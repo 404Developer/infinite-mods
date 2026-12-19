@@ -97,6 +97,19 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(effects.getActiveEffects().containsKey(id), "a submerged diver gains the seabed walking effect");
             test.expect(visitor.pushes().stream().filter(p -> p.y > 0).count() == 1,
                 "one boost per underwater jump · " + visitor.pushes());
+            submerged.onGround = false;
+            submerged.swimJumping = false;
+            motion.setMovementStates(submerged);
+            visitor.forgetPushes();
+        });
+        test.later(wait + 36, () -> {
+            test.expect(visitor.pushes().stream().anyMatch(p -> p.y < 0), "sinking resumes off the floor");
+            submerged.swimJumping = true;
+            motion.setMovementStates(submerged);
+        });
+        test.later(wait + 48, () -> {
+            test.expect(visitor.pushes().stream().noneMatch(p -> p.y > 0),
+                "releasing and pressing jump in midwater cannot add a second boost");
             pool(null);
             for (short i = 0; i < old.length; i++) {
                 if (ItemStack.isEmpty(old[i])) armor.removeItemStackFromSlot(i, false);

@@ -86,11 +86,11 @@ public final class DivingSuit extends DamageEventSystem {
         if (!Fluids.isWater(liquid) && !(BOOTS.equals(worn(armor.getInventory(), LEGS))
             && "Lava".equals(WorldLiquids.liquid(liquid)))) return;
         if (!Fluids.isSource(liquid) && feet.y + .15 - y >= Fluids.level(world, x, y, z) / 8.0) return;
-        if (lift) Pushing.push(world, ref, new Vector3d(0, 7.5, 0), false);
         if (!movement.onGround) {
             if (!jumping) Pushing.push(world, ref, new Vector3d(0, -3.5, 0), false);
             return;
         }
+        if (lift) Pushing.push(world, ref, new Vector3d(0, 7.5, 0), false);
         var effects = store.getComponent(ref, EffectControllerComponent.getComponentType());
         var effect = EntityEffect.getAssetMap().getAsset(FOOTING);
         if (effects != null && effect != null) effects.addEffect(ref, effect, .4f, OverlapBehavior.OVERWRITE, store);

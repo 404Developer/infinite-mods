@@ -161,9 +161,21 @@ public final class Saw implements Component<ChunkStore> {
         }
         List<CraftingRecipe> choices = Parcel.box(stack) ? List.of() : choices(stack);
         int next = selection < 0 || selection >= choices.size() - 1 ? 0 : selection + 1;
-        CraftingRecipe recipe = choices.isEmpty() ? null : choices.get(next);
+        CraftingRecipe recipe = null;
+        if (!choices.isEmpty()) {
+            // Keep the cursor in the full recipe list so a larger load can still pay for
+            // a cut skipped on the previous pass. Probing must never advance the cursor.
+            for (int tried = 0; tried < choices.size(); tried++) {
+                var candidate = choices.get(next);
+                if (SawCuts.needed(candidate) <= stack.getQuantity()) {
+                    recipe = candidate;
+                    break;
+                }
+                next = (next + 1) % choices.size();
+            }
+            if (recipe == null) return 0;
+        }
         int cost = recipe == null ? 1 : SawCuts.needed(recipe);
-        if (stack.getQuantity() < cost) return 0;
         int batches = recipe == null || !KineticSettings.current().bulkCutting() ? 1
             : ProcessingBatch.jobs(recipe, stack, cost, load.getCapacity());
         if (batches < 1) return 0;

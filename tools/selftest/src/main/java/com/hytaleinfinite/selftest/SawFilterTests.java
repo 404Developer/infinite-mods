@@ -335,6 +335,22 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
         for (String id : List.of("Furniture_Crude_Sign", "Furniture_Crude_Trapdoor", "Wood_Softwood_Fence_Gate")) {
             test.expect(!SawCuts.matching(boards, id).isEmpty(), "select the building cut for " + id);
         }
+        var options = new HandlingFilter().sample(new ItemStack("Wood_Softwood_Stairs"))
+            .sample(new ItemStack("Furniture_Crude_Door"));
+        var card = RoutingTools.write(new ItemStack(Handling.FILTER), options);
+        test.expect(Saws.filter(world, at(1, 3), card), "a single saw card selects both stairs and doors");
+        var input = port(1, 3);
+        for (int i = 0; i < 3; i++) {
+            var one = boards.withQuantity(1);
+            test.expect(input.insert(one, true) == 1 && saw(1).contents().isEmpty()
+                && input.insert(one, false) == 1 && new ItemStack("Wood_Softwood_Stairs").equals(saw(1).planned()),
+                "the next affordable cut uses a single board even when a door would be next");
+            Saws.use(world, at(1, 3), null, new ArrayList<>());
+        }
+        test.expect(input.insert(boards, true) == 2 && input.insert(boards, false) == 2
+            && new ItemStack("Furniture_Crude_Door").equals(saw(1).planned()),
+            "a larger offer still reaches the skipped door");
+        Saws.use(world, at(1, 3), null, new ArrayList<>());
         test.expect(choose(1, 3, "Furniture_Crude_Door")
             && port(1, 3).insert(boards.withQuantity(1), false) == 0 && saw(1).contents().isEmpty(),
             "a two-board door never takes a lone board");
