@@ -108,7 +108,7 @@ def flex_states():
     write_json(rail.ITEMS / f"Block/Hitboxes/Infinite/{TARGET}.json",
                hitbox_json([((-16, 0, -16), (16, 4, 16))]))
     for prefix in PREFIXES:
-        for name in ("Rail", "Curved_Rail", "Ramp_Rail"):
+        for name in ("Rail", "Curved_Rail", "Ramp_Rail", "Crossing_Rail"):
             b.edit_item(b.KINETIC, f"Kinetic_{prefix}{name}", _add_flex)
 
 
