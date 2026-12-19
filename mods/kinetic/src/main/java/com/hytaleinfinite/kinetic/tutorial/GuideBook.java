@@ -858,13 +858,13 @@ public final class GuideBook {
 
         lesson("lens", "See inside a machine", Section.TOOLS, Scene.PRESS,
             "goggles engineer lens polish look inspect hud overlay crouch air speed",
-            "Wear the goggles on your head. Crouch to see a second level of detail.",
+            "Try /kinetic overlay move -240 0. Restore defaults with /kinetic overlay reset.",
             step("Polishing_Cloth", "Polish",
                 "Put a Cyan Crystal on a Depot. Right-click it with a Polishing Cloth. A Deployer with the cloth can do this too."),
             step("Polished_Lens", "Lenses",
                 "Repeat for two Polished Lenses. For loose crystals, hold left-click with the cloth for 1.6 seconds."),
             step("Engineer_Goggles", "Goggles",
-                "Make Engineer Goggles and wear them. Look at a powered machine to read its speed and load. Check supplies and progress while it runs.")),
+                "Wear the goggles to see speed and load. Crouch for details. To change the accent, try /kinetic overlay color ffc47d.")),
 
         lesson("paddles", "A larger water wheel", Section.POWER, Scene.DRIVE,
             "water wheel large paddles stream power 4 rpm 512 torque plank wood",

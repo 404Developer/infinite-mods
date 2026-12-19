@@ -1,12 +1,12 @@
-// The labels occupy a fixed area off the reticle. The backdrop follows the number of lines.
+// The air strip and readout move together relative to the reticle.
 Group {
   HitTestVisible: false;
   LayoutMode: Middle;
   Group {
-    Anchor: (Width: 868, Height: 298);
+    Anchor: (Width: 1024, Height: 640);
     LayoutMode: Full;
     Group #AirStrip {
-      Anchor: (Right: 0, Top: 1, Width: 364, Height: 34);
+      Anchor: (Left: 582, Top: 172, Width: 364, Height: 34);
       LayoutMode: Full;
       Visible: false;
       Background: #0d1b26(0.93);
@@ -17,27 +17,27 @@ Group {
         Style: (FontSize: 15, RenderBold: true, TextColor: #c5edf9, VerticalAlignment: Center);
       }
     }
-    Group {
-      Anchor: (Right: 0, Top: 42, Width: 364, Height: 214);
+    Group #Readout {
+      Anchor: (Left: 582, Top: 213, Width: 364, Height: 214);
       LayoutMode: Full;
       Group #Panel1 {
         Anchor: (Top: 0, Left: 0, Width: 364, Height: 101);
         Background: #0d1b26(0.93);
-        Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 101); Background: #4fc8bc; }
+        Group #Accent1 { Anchor: (Left: 0, Top: 0, Width: 4, Height: 101); Background: #4fc8bc; }
         Group { Anchor: (Left: 4, Top: 0, Width: 360, Height: 1); Background: #416678; }
         Group { Anchor: (Left: 4, Top: 100, Width: 360, Height: 1); Background: #416678; }
       }
       Group #Panel2 {
         Anchor: (Top: 0, Left: 0, Width: 364, Height: 145);
         Background: #0d1b26(0.93);
-        Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 145); Background: #4fc8bc; }
+        Group #Accent2 { Anchor: (Left: 0, Top: 0, Width: 4, Height: 145); Background: #4fc8bc; }
         Group { Anchor: (Left: 4, Top: 0, Width: 360, Height: 1); Background: #416678; }
         Group { Anchor: (Left: 4, Top: 144, Width: 360, Height: 1); Background: #416678; }
       }
       Group #Panel3 {
         Anchor: (Top: 0, Left: 0, Width: 364, Height: 211);
         Background: #0d1b26(0.93);
-        Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 211); Background: #4fc8bc; }
+        Group #Accent3 { Anchor: (Left: 0, Top: 0, Width: 4, Height: 211); Background: #4fc8bc; }
         Group { Anchor: (Left: 4, Top: 0, Width: 360, Height: 1); Background: #416678; }
         Group { Anchor: (Left: 4, Top: 210, Width: 360, Height: 1); Background: #416678; }
       }

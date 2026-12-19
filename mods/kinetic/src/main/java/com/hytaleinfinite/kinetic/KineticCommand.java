@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
 import com.hytaleinfinite.kinetic.journal.Milestones;
 import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences;
+import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences.Overlay;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
@@ -34,6 +35,7 @@ final class KineticCommand extends AbstractCommandCollection {
         requireNoPermission();
         addSubCommand(new Goals());
         addSubCommand(new Captions());
+        addSubCommand(new Instruments());
         addSubCommand(new Network());
         addSubCommand(new Settings());
     }
@@ -72,6 +74,63 @@ final class KineticCommand extends AbstractCommandCollection {
                 case ALERTS -> "Only workshop alerts will be shown.";
                 case OFF -> "Workshop sound captions off.";
             });
+        }
+    }
+
+    private static final class Instruments extends AbstractCommandCollection {
+        Instruments() {
+            super("overlay", "Position the workshop readout and choose an accent color.");
+            requireNoPermission();
+            addSubCommand(new OverlayOption("move", "Move the panel relative to the crosshair.") {
+                private final RequiredArg<Integer> x = withRequiredArg("x", "Right (+) or left (-), up to 320", ArgTypes.INTEGER);
+                private final RequiredArg<Integer> y = withRequiredArg("y", "Down (+) or up (-), up to 160", ArgTypes.INTEGER);
+
+                @Override Overlay choose(CommandContext context, Overlay current) {
+                    int dx = context.get(x), dy = context.get(y);
+                    if (dx < -Overlay.MAX_X || dx > Overlay.MAX_X || dy < -Overlay.MAX_Y || dy > Overlay.MAX_Y) {
+                        tell(context, "Use an X from -320 to 320 and a Y from -160 to 160.");
+                        return null;
+                    }
+                    return new Overlay(dx, dy, current.accent());
+                }
+            });
+            addSubCommand(new OverlayOption("color", "Choose a six-digit RGB accent color.") {
+                private final RequiredArg<String> rgb = withRequiredArg("rgb", "Six hex digits, such as ffc47d", ArgTypes.STRING);
+
+                @Override Overlay choose(CommandContext context, Overlay current) {
+                    var color = context.get(rgb);
+                    if (color.startsWith("#")) color = color.substring(1);
+                    if (!color.matches("[0-9a-fA-F]{6}")) {
+                        tell(context, "Use six hex digits, such as /kinetic overlay color ffc47d.");
+                        return null;
+                    }
+                    return new Overlay(current.x(), current.y(), Integer.parseInt(color, 16));
+                }
+            });
+            addSubCommand(new OverlayOption("reset", "Restore the default position and color.") {
+                @Override Overlay choose(CommandContext context, Overlay current) { return Overlay.DEFAULT; }
+            });
+        }
+    }
+
+    private abstract static class OverlayOption extends AbstractWorldCommand {
+        OverlayOption(String name, String description) {
+            super(name, description);
+            requireNoPermission();
+        }
+
+        abstract Overlay choose(CommandContext context, Overlay current);
+
+        @Override protected final void execute(@Nonnull CommandContext context, @Nonnull World world, @Nonnull Store<EntityStore> store) {
+            var ref = context.isPlayer() ? context.senderAsPlayerRef() : null;
+            if (ref == null || !ref.isValid() || ref.getStore() != store) {
+                tell(context, "Use this command on your own character in the current world.");
+                return;
+            }
+            var next = choose(context, WorkshopPreferences.overlay(ref));
+            if (next == null) return;
+            WorkshopPreferences.overlay(ref, next);
+            tell(context, "Workshop overlay at " + next.x() + ", " + next.y() + " with accent " + next.color() + ".");
         }
     }
 

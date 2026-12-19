@@ -101,6 +101,7 @@ final class PretendPlayer {
     final Map<String, String> captions = new ConcurrentHashMap<>();
     final Map<String, String> cab = new ConcurrentHashMap<>();
     final Map<String, String> instruments = new ConcurrentHashMap<>();
+    final Map<String, BsonDocument> instrumentStyle = new ConcurrentHashMap<>();
     final Map<String, String> tools = new ConcurrentHashMap<>();
     final Map<Integer, com.hypixel.hytale.protocol.FluidFX> fluids = new ConcurrentHashMap<>();
     final AtomicInteger instrumentUpdates = new AtomicInteger();
@@ -371,9 +372,17 @@ final class PretendPlayer {
                 case "Infinite_Kinetic_Captions" -> captions;
                 default -> instruments;
             };
-            if (hud.clear) readings.clear();
+            if (hud.clear) {
+                readings.clear();
+                if (readings == instruments) instrumentStyle.clear();
+            }
             if (hud.commands != null) {
                 for (var command : hud.commands) {
+                    if (readings == instruments && command.selector != null && command.data != null
+                            && (command.selector.endsWith(".Anchor") || command.selector.endsWith(".Background"))) {
+                        var data = BsonDocument.parse(command.data).get("0");
+                        if (data != null && data.isDocument()) instrumentStyle.put(command.selector, data.asDocument());
+                    }
                     if (command.selector != null && command.data != null && command.selector.endsWith(".Text")) {
                         var value = BsonDocument.parse(command.data).getString("0").getValue();
                         readings.put(command.selector.substring(1, command.selector.indexOf('.')), value);

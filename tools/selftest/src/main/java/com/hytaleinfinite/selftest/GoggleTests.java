@@ -1,11 +1,13 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.command.system.CommandManager;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -40,6 +42,8 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.kinetic.steam.SteamPlacement;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences;
+import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences.Overlay;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -59,6 +63,8 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         var oldRotation = new Rotation3f(head.getRotation());
         String key = "Infinite_Kinetic_Instruments";
         var text = visitor.instruments;
+        var style = visitor.instrumentStyle;
+        var custom = new Overlay(-230, 70, 0x0a7bd4);
         int wait = Math.max(8, world.getTps() / 2);
         int[] updates = {0};
         String location = " " + (x + .5) + " " + (y + .5) + " " + (z + .5);
@@ -119,9 +125,17 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(5 * wait, () -> {
             test.expect(updates[0] == visitor.instrumentUpdates.get(), "a steady instrument sends no repeat packets");
+            CommandManager.get().handleCommand(visitor.ref(), "kinetic overlay move -230 70");
             head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x + 1.5, y + .5, z + .5)));
         });
         test.later(6 * wait, () -> {
+            var panel = style.get("#Readout.Anchor");
+            var strip = style.get("#AirStrip.Anchor");
+            test.expect(WorkshopPreferences.overlay(ref).x() == -230 && panel != null && strip != null
+                    && panel.getInt32("Left").getValue() == 100 && panel.getInt32("Top").getValue() == 283
+                    && strip.getInt32("Left").getValue() == 100 && strip.getInt32("Top").getValue() == 242,
+                "a personal offset moves the instruments and air strip together " + panel + " / " + strip);
+            CommandManager.get().handleCommand(visitor.ref(), "kinetic overlay color 0A7BD4");
             test.expect(visitor.particles().stream().filter(("Kinetic_Recovery" + location)::equals).count() == 1,
                 "steady power does not repeat the recovery effect");
             var network = KineticNetworks.of(world);
@@ -136,6 +150,15 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             pose.setMovementStates(crouch);
         });
         test.later(7 * wait, () -> {
+            var edge = style.get("#Accent1.Background");
+            test.expect(custom.equals(WorkshopPreferences.overlay(ref)) && edge != null
+                    && edge.equals(style.get("#Accent3.Background")) && edge.equals(style.get("#Tick11.Background"))
+                    && custom.color().equals(edge.getString("Color").getValue()), "update every panel size and bar " + edge);
+            var prefs = WorkshopPreferences.CODEC;
+            var saved = prefs.encode(ref.getStore().getComponent(ref, WorkshopPreferences.type()).clone(), new ExtraInfo());
+            test.expect(custom.equals(prefs.decode(saved, new ExtraInfo()).overlay()), "keep the personal layout across save and clone");
+            CommandManager.get().handleCommand(visitor.ref(), "kinetic overlay move 999 -11");
+            CommandManager.get().handleCommand(visitor.ref(), "kinetic overlay color nope");
             test.expect(text.getOrDefault("Line0", "").contains("524,288 SU")
                     && text.values().stream().anyMatch(s -> s.contains("Connected blocks")),
                 "crouching on a source shows exact supply and network size · " + text);
@@ -148,6 +171,8 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(tank != null && tank.fluidPort(null).insert("Water", 1375, false) == 1375, "fill a tank in sight");
         });
         test.later(9 * wait, () -> {
+            test.expect(custom.equals(WorkshopPreferences.overlay(ref)), "ignore malformed colors and out-of-bounds offsets");
+            CommandManager.get().handleCommand(visitor.ref(), "kinetic overlay reset");
             test.expect(text.values().stream().anyMatch(s -> s.contains("1,375") && s.contains("mB")),
                 "a non-drive shows changing liquid contents · " + text);
             test.place(x, y - 1, z, "Kinetic_Burner", Direction.UP);
@@ -157,6 +182,12 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                 "mount an engine on the far tank wall");
         });
         test.later(10 * wait, () -> {
+            var panel = style.get("#Readout.Anchor");
+            var edge = style.get("#Accent1.Background");
+            test.expect(WorkshopPreferences.overlay(ref).equals(Overlay.DEFAULT) && panel != null && edge != null
+                    && panel.getInt32("Left").getValue() == 582 && panel.getInt32("Top").getValue() == 213
+                    && Overlay.DEFAULT.color().equals(edge.getString("Color").getValue()),
+                "reset a visible readout without changing the inspected block");
             test.expect("BOILER LEVEL 1".equals(text.get("Mode")) && text.getOrDefault("Line0", "").contains("engine")
                 && text.getOrDefault("Line1", "").contains("4 sections") && text.getOrDefault("Line2", "").contains("mB")
                 && text.getOrDefault("Line3", "").contains("Passive") && text.getOrDefault("Line4", "").contains("Needs continuous water flow")
