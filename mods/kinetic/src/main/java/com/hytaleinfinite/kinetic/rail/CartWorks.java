@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.rail.RailOrders.Result;
 import java.util.List;
 
@@ -103,7 +104,7 @@ public final class CartWorks {
     }
 
     public static int cartCouplingRange() {
-        return com.hytaleinfinite.kinetic.KineticSettings.current().cartCouplingRange();
+        return KineticSettings.current().cartCouplingRange();
     }
 
     static boolean cart(Wagon wagon) {
@@ -380,7 +381,10 @@ public final class CartWorks {
             lines.add("Supply chest · " + car.chest.contents().size() + " / 27 stacks · F to fill");
             if (car.parked) lines.add("Crouch-F with freight for the station slot");
         }
-        if (FURNACE.equals(car.frame.getItemId())) lines.add("Fuel · Own freight first, then onboard storage");
+        if (FURNACE.equals(car.frame.getItemId())) {
+            lines.add((KineticSettings.current().furnaceCartOtherFuels() ? "Fuel" : "Plain Charcoal")
+                + " · Own freight first, then onboard storage");
+        }
         if (cart(car)) {
             String turning = switch (car.turnMode) {
                 case Wagon.PAUSE -> "Pause tools on turns";

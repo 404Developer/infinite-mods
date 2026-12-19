@@ -9,8 +9,9 @@ import com.hytaleinfinite.kinetic.mixing.Burner;
 final class FurnaceCart {
     private FurnaceCart() {}
 
-    private static boolean fuel(ItemStack stack) {
+    private static boolean fuel(ItemStack stack, boolean otherFuels) {
         if (ItemStack.isEmpty(stack) || !stack.isValid() || stack.getItem() == null || Containers.holdsItems(stack)) return false;
+        if (!otherFuels) return new ItemStack("Ingredient_Charcoal").isStackableWith(stack);
         double quality = Burner.quality(stack);
         return Double.isFinite(quality) && quality > 0;
     }
@@ -23,6 +24,7 @@ final class FurnaceCart {
 
     static void stoke(Train train) {
         Wagon engine = null;
+        boolean otherFuels = KineticSettings.current().furnaceCartOtherFuels();
         boolean service = train.head().wagon().schedule != null;
         for (var car : train.cars()) {
             var wagon = car.wagon();
@@ -30,7 +32,7 @@ final class FurnaceCart {
             if (!CartWorks.cart(wagon)) service = true;
             if (!CartWorks.FURNACE.equals(wagon.frame.getItemId())) continue;
             if (engine == null) engine = wagon;
-            if (!fuel(wagon.cargo)) continue;
+            if (!fuel(wagon.cargo, otherFuels)) continue;
             light(wagon, wagon.cargo);
             int left = wagon.cargo.getQuantity() - 1;
             wagon.cargo = left > 0 ? wagon.cargo.withQuantity(left) : null;
@@ -45,14 +47,13 @@ final class FurnaceCart {
         }
         // Shared workshop holds also contain harvested wood and finished orders. Only a
         // fitted firebox opts the train into burning those broader fuel categories.
-        ItemStack charcoal = dedicated ? null : new ItemStack("Ingredient_Charcoal");
+        boolean broad = dedicated && otherFuels;
         for (var car : train.cars()) {
             if (car.wagon().spacer) continue;
             for (var hold : car.wagon().holds()) {
                 var port = hold.port(null);
                 if (port == null || !port.canExtract()) continue;
-                var paid = port.extract(1, item -> fuel(item)
-                    && (charcoal == null || charcoal.isStackableWith(item)), false);
+                var paid = port.extract(1, item -> fuel(item, broad), false);
                 if (ItemStack.isEmpty(paid)) continue;
                 light(engine, paid);
                 return;

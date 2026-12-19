@@ -194,8 +194,8 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(312, () -> {
             int i = front();
-            test.expect(i > 12 && freight.withQuantity(9).equals(rail(i).cargo()) && rail(i).fuelDistance() > 2030
-                    && rail(i).fuelDistance() < 2134, "a stick in the firebox gives its own fuel value and preserves marked leftovers · "
+            test.expect(i > 12 && freight.equals(rail(i).cargo()) && rail(i).fuelDistance() == 0,
+                    "a furnace cart leaves ordinary burnable freight intact by default · "
                         + (i > 0 ? rail(i).fuelDistance() : 0));
             if (i > 0 && !rail(i).parked()) use(i, null, false, PARKED);
         });
