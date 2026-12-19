@@ -337,7 +337,7 @@ public final class StockMarketSystem {
                 lines.add("Target " + m.target + " · " + m.pending + " due" + (m.shipments() > 1 ? " in " + m.shipments() + " orders" : ""));
                 lines.add("Expiry " + m.timeout() + (m.pending > 0 ? " · Waiting " + m.waiting + "s" : ""));
                 if (m.pending > 0) lines.add(m.scope == RECIPE ? "Return products to linked storage"
-                    : "Unpack directly into the store · Switch off to reset tracking");
+                    : "Unpack directly into the store · Reset clears tracking at any time");
             }
             if (!m.lines.isEmpty()) lines.add("Shopping list · " + m.lines.size() + " / " + Parcel.SLOTS);
         }

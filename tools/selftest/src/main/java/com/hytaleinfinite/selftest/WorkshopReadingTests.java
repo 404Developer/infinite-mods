@@ -42,14 +42,25 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(281, this::check);
         test.step(295, () -> {
             var dial = SignalReadings.read(world, x, y, z, Kind.AUTO);
-            test.expect(dial != null && dial.percent() == 100 && dial.level() == 14
-                && SignalInputs.level(world, x, y, z + 2) == 14,
-                "the full speed dial reaches fourteen on a real comparator · " + dial);
-            KineticSource.set(world, x - 1, y, z, 0);
+            test.expect(dial != null && dial.percent() == 100 && dial.level() == 15
+                && SignalInputs.level(world, x, y, z + 2) == 15,
+                "the full speed dial reaches fifteen on a real comparator · " + dial);
+            KineticSource.set(world, x - 1, y, z, -1);
         });
-        test.step(310, this::stopped);
-        test.step(315, this::clear);
-        return 316;
+        test.step(310, () -> checkSpeed(1, 30));
+        test.step(325, () -> checkSpeed(7, 100));
+        test.step(340, () -> checkSpeed(11, 128));
+        test.step(355, () -> checkSpeed(12, 0));
+        test.step(370, this::stopped);
+        test.step(375, this::clear);
+        return 376;
+    }
+
+    private void checkSpeed(int expected, int next) {
+        int actual = SignalInputs.level(world, x, y, z + 2);
+        test.expect(level(0, 0) == expected && actual == expected,
+            "speed signal through the comparator expected " + expected + ", measured " + actual);
+        KineticSource.set(world, x - 1, y, z, next);
     }
 
     private void clear() {

@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.signal.SignalReadings.Kind;
 import com.hytaleinfinite.api.signal.SignalReadings.Reading;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -20,15 +21,34 @@ import java.util.List;
 final class WorkshopReadings {
     private WorkshopReadings() {}
 
+    // The comparator needs the original measurement. Rounding a needle to one of its
+    // animation frames first would hide slow movement and shift stress thresholds.
+    private static int speedSignal(float speed) {
+        var settings = KineticSettings.current();
+        double rpm = Math.abs(speed);
+        if (rpm >= settings.maxRotationSpeed()) return 15;
+        int moderate = settings.moderateSpeed(), fast = settings.fastSpeed();
+        double scale;
+        if (rpm < moderate) scale = .45 * rpm / moderate;
+        else if (rpm < fast) scale = .45 + .30 * (rpm - moderate) / (fast - moderate);
+        else scale = .75 + .25 * (rpm - fast) / (settings.maxRotationSpeed() - fast);
+        return (int) Math.ceil(14 * scale);
+    }
+
+    private static int stressSignal(KineticNetworks.Network network) {
+        if (network.status() == KineticNetworks.Status.OVERSTRESSED) return 15;
+        if (network.status() != KineticNetworks.Status.RUNNING || network.capacity() <= 0) return 0;
+        return Math.clamp((int) Math.ceil(14.0 * network.stress() / network.capacity()), 0, 14);
+    }
+
     static void setup() {
         for (String gauge : List.of("Kinetic_Speed_Gauge", "Kinetic_Stress_Gauge")) {
             SignalReadings.register(gauge, (world, x, y, z, kind) -> {
                 if (kind != Kind.ACTIVITY) return null;
                 var node = KineticNetworks.of(world).node(x, y, z);
                 int dial = node == null ? 0 : Math.clamp(node.reading(), 0, KineticAnimation.GAUGE_LEVELS);
-                boolean overload = gauge.equals("Kinetic_Stress_Gauge") && node != null
-                    && node.network().status() == KineticNetworks.Status.OVERSTRESSED;
-                int level = overload ? 15 : dial * 14 / KineticAnimation.GAUGE_LEVELS;
+                int level = node == null ? 0 : gauge.equals("Kinetic_Stress_Gauge")
+                    ? stressSignal(node.network()) : speedSignal(node.speed());
                 return new Reading(kind, dial, KineticAnimation.GAUGE_LEVELS, level);
             });
         }

@@ -160,7 +160,7 @@ public final class ChainUse extends BlockInteraction {
         var c = at.node();
         var item = hand.getItemStack(slot);
         if (at.paused()) return "Paused by signal";
-        if (!c.room()) return c.station() ? "Tray full" : "All 20 hooks are occupied";
+        if (!c.room()) return c.station() ? "Tray full" : "Hooks full · " + c.loadCount() + "/" + c.capacity();
         if (c.station() && !c.sending()) return "This tray receives · Wrench to send";
         if (c.both && Parcel.box(item) && !c.canForward(item)) return "This parcel is already addressed here";
         if (!ChainNode.accepts(item, c.station() && c.loose))

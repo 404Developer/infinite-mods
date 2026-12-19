@@ -26,7 +26,7 @@ record WorkshopChestTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y - 1, z, "Rock_Stone", UP);
             test.place(x, y, z, WOOD, UP);
             test.place(x, y, z + 1, DRILL, SOUTH);
-            test.place(x, y, z + 2, "Rock_Stone", UP);
+            test.place(x, y, z + 2, "Kinetic_Zinc_Ore_Stone", UP);
         });
         test.step(24, this::cut);
         test.step(130, this::depot);
@@ -118,8 +118,9 @@ record WorkshopChestTests(SelfTest test, World world, int x, int y, int z) {
             var slots = BlockMotion.storage(world, landed);
             if (!test.expect(slots != null && parcel.equals(slots.getItemStack(last)) && source.isEmpty(),
                     "a moving drill preserves the ordinary chest's last slot through departure")) return;
-            test.expect(slots.countItemStacks(s -> "Rock_Stone_Cobble".equals(s.getItemId())) == 1,
-                "a moving drill deposits the cut in the ordinary chest");
+            test.expect(slots.countItemStacks(s -> "Rock_Stone_Cobble".equals(s.getItemId())) == 1
+                && slots.countItemStacks(s -> "Kinetic_Raw_Zinc".equals(s.getItemId())) == 1,
+                "a moving drill deposits both zinc and its host stone in the ordinary chest");
             test.place(x + 1, y, z - 1, ITEMS, NORTH);
             test.place(x + 1, y, z - 3, ITEMS, SOUTH);
             var parked = new long[]{landed, BlockPos.offset(landed, DOWN), BlockPos.offset(landed, NORTH)};

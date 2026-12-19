@@ -137,7 +137,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         if (!KineticSettings.current().naturalDrillingOnly()) {
             // Never drill through inventories, drive parts, rails, active machinery or planted crops.
             String id = Blocks.withoutState(target).getId();
-            return !id.startsWith("Kinetic_") && !id.startsWith("Signals_") && !id.startsWith("Circuitry_")
+            return (!id.startsWith("Kinetic_") || id.startsWith("Kinetic_Zinc_Ore_"))
+                && !id.startsWith("Signals_") && !id.startsWith("Circuitry_")
                 && target.getFarming() == null && BlockMotion.cuttable(world, pos) && safeCut(pos, null, true);
         }
         if (target.isState()) return false;

@@ -169,7 +169,7 @@ final class RecipeBrowser {
                 }
             }
             if (part.quantity() <= 0 || part.quantity() > ShoppingListUse.ORDER_LIMIT - counts.getOrDefault(id, 0)) {
-                hint = "A list holds up to 256 units per item.";
+                hint = "A list holds up to " + ShoppingListUse.ORDER_LIMIT + " units per item.";
                 return;
             }
             counts.merge(id, part.quantity(), Integer::sum);
