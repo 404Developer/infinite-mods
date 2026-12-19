@@ -10,7 +10,10 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2FloatMap;
+import it.unimi.dsi.fastutil.longs.Long2FloatMaps;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
@@ -1491,24 +1494,42 @@ public final class KineticNetworks {
         return (d[aAxis] > 0) == (d[bAxis] > 0) ? 1 : -1;
     }
 
-    private void solve(long start, LongOpenHashSet solved) {
-        solved.add(start);
-        Part first = read(start);
-        if (first == null) {
-            if (Blocks.sectionRef(world, BlockPos.x(start), BlockPos.y(start), BlockPos.z(start)) == null) {
-                retire(start);
-            } else {
-                unloaded.remove(start);
-                DriveArchive.of(world).forget(start);
-                drop(start);
-            }
-            return;
-        }
-        solves++;
-        Walk walk = new Walk(start, first);
-        walk.run();
-        LongArrayList order = walk.order;
+    /** The drive inputs of a block whose position and rotation are local to one rigid body. */
+    public record MountedPart(long position, String block, int rotation, @Nullable KineticSource source) {}
 
+    /** Solve isolated machinery with exactly the same gears, limits and loads as a fixed installation.
+     * No part of the walk may consult the terrain, loaded networks or their unloaded neighbours. */
+    public Long2FloatMap mountedDrive(Iterable<MountedPart> blocks) {
+        var local = new Long2ObjectLinkedOpenHashMap<Part>();
+        for (var block : blocks) {
+            var state = new DriveArchive.Member();
+            state.block = block.block;
+            state.rotation = block.rotation;
+            if (block.source != null) {
+                state.speed = block.source.speed();
+                state.factor = block.source.factor();
+            }
+            if (!state.valid()) return Long2FloatMaps.EMPTY_MAP;
+            var part = read(block.position, state);
+            if (part == null || local.put(block.position, part) != null) return Long2FloatMaps.EMPTY_MAP;
+        }
+        var speeds = new Long2FloatOpenHashMap();
+        for (long start : local.keySet()) {
+            if (speeds.containsKey(start)) continue;
+            var walk = new Walk(start, local.get(start), local);
+            walk.run();
+            var result = evaluate(walk);
+            if (result.status == Status.TOO_LARGE) return Long2FloatMaps.EMPTY_MAP;
+            for (long pos : walk.order) speeds.put(pos, result.status == Status.RUNNING
+                ? result.rpm * walk.ratios.get(pos) * walk.parts.get(pos).ownSign() : 0);
+        }
+        return speeds;
+    }
+
+    private record Drive(float rpm, float stress, float capacity, Status status, long firstTooFast) {}
+
+    private static Drive evaluate(Walk walk) {
+        var order = walk.order;
         float rootSpeed = walk.drive();
         boolean anySource = rootSpeed != 0;
         boolean jammed = walk.jammed;
@@ -1546,12 +1567,36 @@ public final class KineticNetworks {
         } else {
             status = Status.RUNNING;
         }
+        return new Drive(rootSpeed, stress, capacity, status, firstTooFast);
+    }
+
+    private void solve(long start, LongOpenHashSet solved) {
+        solved.add(start);
+        Part first = read(start);
+        if (first == null) {
+            if (Blocks.sectionRef(world, BlockPos.x(start), BlockPos.y(start), BlockPos.z(start)) == null) {
+                retire(start);
+            } else {
+                unloaded.remove(start);
+                DriveArchive.of(world).forget(start);
+                drop(start);
+            }
+            return;
+        }
+        solves++;
+        Walk walk = new Walk(start, first);
+        walk.run();
+        LongArrayList order = walk.order;
+
+        var result = evaluate(walk);
+        float rootSpeed = result.rpm;
+        Status status = result.status;
         boolean turning = status == Status.RUNNING;
         LongOpenHashSet flipped = walk.flips();
         double seconds = KineticAnimation.seconds();
         double drive = carriedDrive(walk, flipped, seconds, 0, order.size());
-        Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order),
-            drive, seconds, turning ? rootSpeed / 60.0 : 0, firstTooFast, walk.parts);
+        Network network = new Network(status, result.stress, result.capacity, LongLists.unmodifiable(order),
+            drive, seconds, turning ? rootSpeed / 60.0 : 0, result.firstTooFast, walk.parts);
         int stressReading = KineticAnimation.stressLevel(network);
         var archive = DriveArchive.of(world);
         boolean spanning = DriveArchive.crossesSections(order);
@@ -1596,7 +1641,7 @@ public final class KineticNetworks {
             };
             Node node = new Node(speed, network, rest, ratio, reading,
                 part.impact() * Math.abs(rootSpeed * walk.ratios.get(pos)),
-                anySource ? part.capacity() : 0);
+                rootSpeed != 0 ? part.capacity() : 0);
             Node old = nodes.put(pos, node);
             if (old == null || Math.abs(old.speed() - speed) > EPSILON || old.network().status() != status) {
                 for (var listener : LISTENERS) listener.changed(world, pos, part.front(), old, node);
@@ -1714,7 +1759,14 @@ public final class KineticNetworks {
         private LongArrayList pending;
         private Group group;
 
+        @Nullable private final Long2ObjectMap<Part> mounted;
+
         Walk(long start, Part first) {
+            this(start, first, null);
+        }
+
+        Walk(long start, Part first, @Nullable Long2ObjectMap<Part> mounted) {
+            this.mounted = mounted;
             parts.put(start, first);
             ratios.put(start, 1);
             order.add(start);
@@ -1932,6 +1984,7 @@ public final class KineticNetworks {
 
         @Nullable
         private Part partAt(long pos) {
+            if (mounted != null) return mounted.get(pos);
             Part part = parts.get(pos);
             if (part != null) {
                 return part;

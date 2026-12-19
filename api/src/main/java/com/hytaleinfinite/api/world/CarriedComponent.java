@@ -66,20 +66,25 @@ public final class CarriedComponent {
         if (current == null) return null;
         T saved = copy(current);
         var before = Blocks.rotation(world, x, y, z);
-        return (target, cell) -> {
-            int tx = BlockPos.x(cell), ty = BlockPos.y(cell), tz = BlockPos.z(cell);
-            var ref = BlockModule.getBlockEntity(target, tx, ty, tz);
-            if (ref == null || !ref.isValid() || ref.getStore().getComponent(ref, type) == null) return false;
-            var after = Blocks.rotation(target, tx, ty, tz);
-            // Never change the snapshot itself. A later failed placement can still roll back.
-            T placed = copy(saved);
-            if (rotate != null && before.index() != after.index()) {
-                rotate.accept(placed, face -> turn(face, before, after));
-            }
-            ref.getStore().replaceComponent(ref, type, placed);
-            BlockEntities.markChanged(target, tx, ty, tz);
-            return BlockEntities.get(type, target, tx, ty, tz) == placed;
-        };
+        return (target, cell) -> restore(target, cell, type, saved, before, rotate);
+    }
+
+    /** Restore a detached component to a new shell without sharing its mutable storage with the carrier. */
+    public static <T extends Component<ChunkStore>> boolean restore(World target, long cell,
+            ComponentType<ChunkStore, T> type, T saved, RotationTuple before,
+            @Nullable BiConsumer<T, UnaryOperator<Direction>> rotate) {
+        int tx = BlockPos.x(cell), ty = BlockPos.y(cell), tz = BlockPos.z(cell);
+        var ref = BlockModule.getBlockEntity(target, tx, ty, tz);
+        if (ref == null || !ref.isValid() || ref.getStore().getComponent(ref, type) == null) return false;
+        var after = Blocks.rotation(target, tx, ty, tz);
+        // Never change the snapshot itself. A later failed placement can still roll back.
+        T placed = copy(saved);
+        if (rotate != null && before.index() != after.index()) {
+            rotate.accept(placed, face -> turn(face, before, after));
+        }
+        ref.getStore().replaceComponent(ref, type, placed);
+        BlockEntities.markChanged(target, tx, ty, tz);
+        return BlockEntities.get(type, target, tx, ty, tz) == placed;
     }
 
     @SuppressWarnings("unchecked")

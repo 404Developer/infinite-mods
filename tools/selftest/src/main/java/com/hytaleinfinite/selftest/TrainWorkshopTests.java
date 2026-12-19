@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -31,6 +32,8 @@ import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -116,7 +119,109 @@ final class TrainWorkshopTests {
         test.step(246, this::recover);
         test.step(254, this::cleanup);
         test.step(266, this::sweep);
-        return 267;
+        if (!standard) return 267;
+        for (int lane : List.of(MINE, FARM, FULL)) production(lane);
+        test.step(533, this::clear);
+        test.step(541, this::sweep);
+        return 542;
+    }
+
+    /** Reuse the three cleared tracks for two self-contained drives and one left on the platform. */
+    private void production(int lane) {
+        long car = track(START, lane), stop = track(END, lane);
+        long bowl = offset(car, UP), head = offset(bowl, 0, 2, 0);
+        boolean mixer = lane == FARM, platform = lane == FULL;
+        long motor = offset(head, mixer ? UP : platform ? WEST : EAST);
+        int count = platform ? 5 : 6;
+        String machine = mixer ? CarriedProduction.MIXER : CarriedProduction.PRESS;
+        test.step(270, () -> line(lane, Rail.STANDARD));
+        test.step(278, () -> {
+            use(car, frame(lane), PARKED);
+            put(bowl, CarriedProduction.BASIN);
+            for (int h = 0; h <= 2; h++) put(offset(bowl, 0, h, -1), STONE);
+            put(head, machine);
+            place(motor, CarriedProduction.MOTOR, mixer ? DOWN : platform ? EAST : WEST);
+        });
+        test.step(285, () -> test.expect(KineticSource.set(world, x(motor), y(motor), z(motor), 128),
+            "power the wagon's " + machine));
+        test.step(294, () -> {
+            var basin = Basins.at(world, x(bowl), y(bowl), z(bowl));
+            test.expectSpeed(x(head), y(head), z(head), platform ? 128 : -128,
+                "solve the drive before lifting " + machine);
+            if (!test.expect(basin != null && Basins.configure(world, x(bowl), y(bowl), z(bowl), platform ? EAST : DOWN, null),
+                    "set the " + lane + " basin outlet")) return;
+            if (mixer) {
+                test.expect(basin.insert(new ItemStack("Ingredient_Flour"), false) == 1
+                    && basin.insert(new ItemStack("Food_Egg", 2), false) == 2
+                    && basin.insert(new ItemStack("*Deco_Tankard_State_Filled_Water"), false) == 1,
+                    "load one dough recipe before boarding");
+            } else {
+                test.expect(basin.insert(new ItemStack("Soil_Clay", 4), false) == 4, "give the press four clay");
+                if (platform) test.expect(basin.fluidPort(null).insert("Water", 375, false) == 375, "fill an idle basin");
+            }
+            test.expect(Bonds.join(world, offset(bowl, NORTH), platform ? head : motor) >= count - 1,
+                "glue the overhead drive, supports and basin at " + lane);
+            if (exchange(car, false, count)) {
+                test.expect(air(bowl) && air(head) && air(motor) != platform, "lift only the bonded production parts");
+                var current = rail(car);
+                var saved = Rail.CODEC.encode(current, new ExtraInfo());
+                var read = Rail.CODEC.decode(saved, new ExtraInfo());
+                test.expect(saved.equals(Rail.CODEC.encode(read, new ExtraInfo()))
+                    && saved.equals(Rail.CODEC.encode(current.clone(), new ExtraInfo())),
+                    "the loaded production wagon survives saving and cloning");
+            }
+        });
+        test.step(301, () -> use(car, null, RELEASED));
+        test.step(321, () -> {
+            for (int i = START; i <= END; i++) {
+                long p = track(i, lane);
+                Rail moving = rail(p);
+                if (moving == null || moving.body() == null) continue;
+                reloadProduction(p, moving, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+                return;
+            }
+            test.expect(false, "find the production rig after departure");
+        });
+        test.step(501, () -> {
+            if (!test.expect(stopped(stop, lane), "the production wagon reaches the other end at " + lane)) return;
+            park(stop);
+        });
+        test.step(510, () -> {
+            if (!exchange(stop, true, count)) return;
+            long to = offset(stop, UP), machineCell = offset(to, 0, 2, 0);
+            var basin = Basins.at(world, x(to), y(to), z(to));
+            if (!test.expect(basin != null && is(machineCell, machine)
+                    && basin.route() == (platform ? EAST : DOWN), "land the " + machine + " and its selected outlet")) return;
+            if (platform) {
+                test.expect(basin.contents().equals(List.of(new ItemStack("Soil_Clay", 4))) && basin.fluidPort(null).amount() == 375
+                        && is(motor, CarriedProduction.MOTOR), "the platform motor stays home with the idle basin's materials intact");
+            } else {
+                long source = offset(machineCell, mixer ? UP : EAST);
+                test.expect(Float.valueOf(128).equals(KineticSource.get(world, x(source), y(source), z(source))),
+                    "land the original 128 RPM motor");
+                var made = basin.contents();
+                if (mixer) {
+                    test.expect(made.size() == 2 && made.contains(new ItemStack("Ingredient_Dough"))
+                            && made.contains(new ItemStack("Deco_Tankard")), "mix once and return the empty cup aboard · " + made);
+                } else {
+                    test.expect(made.equals(List.of(new ItemStack("Soil_Clay_Raw_Brick", 4))),
+                        "the press compacts four clay aboard before landing · " + made);
+                }
+            }
+            Bonds.release(world, to);
+        });
+    }
+
+    private <T extends Component<ChunkStore>> void reloadProduction(long pos, Rail before, ComponentType<ChunkStore, T> type) {
+        var entity = BlockModule.getBlockEntity(world, x(pos), y(pos), z(pos));
+        if (!test.expect(type != null && entity != null && entity.isValid(), "the production rig has a live carrier")) return;
+        var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
+        var data = codec.encode(entity.getStore().getComponent(entity, type), new ExtraInfo());
+        var read = codec.decode(data, new ExtraInfo());
+        entity.getStore().replaceComponent(entity, type, read);
+        var after = rail(pos);
+        test.expect(after == read && after != before && after.phase() == before.phase()
+                && data.equals(codec.encode(read, new ExtraInfo())), "restore the working rig at the current train position");
     }
 
     private long track(int i, int lane) { return pack(x + i, y, z + lane); }

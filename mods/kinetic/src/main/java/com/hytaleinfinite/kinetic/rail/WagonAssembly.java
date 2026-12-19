@@ -28,6 +28,7 @@ import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
@@ -421,6 +422,11 @@ final class WagonAssembly {
         if (FunnelTransit.funnel(id))
             return BlockMotion.carryable(world, pos) && FunnelTransit.matches(id, FunnelTransit.at(world, pos))
                 ? null : "Check the funnel and its mounting";
+        if (CarriedProduction.handles(id)) {
+            if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
+            return BlockMotion.carryable(world, pos) && CarriedProduction.capture(world, pos, id) != null
+                ? null : "Check the machine and its mounting";
+        }
         if (KineticTank.BLOCK.equals(id))
             return BlockMotion.carryable(world, pos) && KineticTank.at(world, x(pos), y(pos), z(pos)) != null
                 ? null : "Check the fluid tank section";

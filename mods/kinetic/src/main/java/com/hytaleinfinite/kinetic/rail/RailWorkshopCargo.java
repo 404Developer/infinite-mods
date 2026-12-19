@@ -9,6 +9,9 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.kinetic.DriveRules;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -21,6 +24,7 @@ import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.machine.ShaftTool;
@@ -30,6 +34,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
 import com.hytaleinfinite.kinetic.rail.WagonBody.Part;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +56,8 @@ public final class RailWorkshopCargo {
             .documentation("Work head settings and completed visit.").add()
             .append(new KeyedCodec<>("Burner", Burner.CODEC), (m, v) -> m.burner = v, m -> m.burner)
             .documentation("Ember finch, fuel and headwear while on the train.").add()
+            .append(new KeyedCodec<>("Production", CarriedProduction.CODEC), (m, v) -> m.production = v, m -> m.production)
+            .documentation("A detached motor, press, mixer or basin with its working stock.").add()
             .append(new KeyedCodec<>("Bench", RailBench.CODEC), (m, v) -> m.bench = v, m -> m.bench)
             .documentation("Workbench tier, materials and processing state.").add()
             .append(new KeyedCodec<>("Control", MountedControl.CODEC), (m, v) -> m.control = v, m -> m.control)
@@ -81,6 +88,7 @@ public final class RailWorkshopCargo {
         private long offset;
         private String id = "";
         @Nullable private Burner burner;
+        @Nullable private CarriedProduction production;
         @Nullable private RailBench bench;
         @Nullable private MountedControl control;
         @Nullable private BeltGate funnel;
@@ -99,6 +107,9 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (production != null || CarriedProduction.handles(id))
+                return production != null && production.matches(id) && bench == null && hold == null && shaft == null
+                    && tool == null && control == null && funnel == null && burner == null && toolbox == null;
             if (KineticTank.BLOCK.equals(id) || hold != null && hold.section() != null)
                 return KineticTank.BLOCK.equals(id) && hold != null && hold.section() != null && bench == null
                     && shaft == null && tool == null && control == null && funnel == null && burner == null && toolbox == null;
@@ -130,6 +141,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.production = production == null ? null : production.copy();
             copy.bench = bench == null ? null : bench.copy();
             copy.toolbox = toolbox == null ? null : toolbox.clone();
             copy.burner = burner == null ? null : burner.clone();
@@ -154,6 +166,10 @@ public final class RailWorkshopCargo {
     private final List<Burner> burners = new ArrayList<>();
     private final List<Mount> buttons = new ArrayList<>();
     private final List<Mount> processors = new ArrayList<>();
+    private boolean hasMachines;
+    private final List<Station> stations = new ArrayList<>();
+    private WagonBody solvedBody;
+    private DriveRules solvedRules;
     private int signalTime;
 
     private RailWorkshopCargo() {}
@@ -167,6 +183,8 @@ public final class RailWorkshopCargo {
             if (m.toolbox != null && !m.hold.protectDrawers()) throw new IllegalArgumentException("Invalid toolbox drawers");
             if (m.hold != null && BlockMotion.activeStorage(m.id) == null) cargo.add(m.hold);
             if (m.burner != null) burners.add(m.burner);
+            if (m.production != null && (CarriedProduction.MIXER.equals(m.id)
+                    || CarriedProduction.PRESS.equals(m.id))) hasMachines = true;
             if (m.bench != null && RailBench.processing(m.id)) processors.add(m);
             var control = SignalFittings.control(m.id);
             if (control != null && control.pulse() > 0) buttons.add(m);
@@ -204,7 +222,10 @@ public final class RailWorkshopCargo {
 
     /** Onboard lamps use the six face neighbours of their glued body, independent of train heading. */
     private boolean supplied(Mount target) {
-        if (!target.id.endsWith("_Strip_Light")) return false;
+        return target.id.endsWith("_Strip_Light") && powered(target);
+    }
+
+    private boolean powered(Mount target) {
         for (var face : Direction.ALL) {
             var m = mounts.get(BlockPos.offset(target.offset, face));
             if (m != null && m.setting > 0 && SignalFittings.control(m.id) != null) return true;
@@ -253,8 +274,45 @@ public final class RailWorkshopCargo {
         return changed;
     }
 
-    boolean advance(World world) {
+    private record Station(Mount head, Mount basin, @Nullable Burner burner, KineticBlock drive, float rpm) {}
+
+    /** A body has a fixed layout until disassembly. Solve in its own coordinates, never at the hidden cells. */
+    private void solve(World world, WagonBody body) {
+        solvedBody = body;
+        solvedRules = DriveRules.current();
+        stations.clear();
+        var input = new ArrayList<KineticNetworks.MountedPart>();
+        var solid = new LongOpenHashSet();
+        for (var part : body.parts()) {
+            for (long p : WagonFurniture.shape(part.id(), part.rotation()))
+                solid.add(BlockPos.offset(part.local(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
+            var m = mounts.get(part.local());
+            if (m == null || m.production == null || m.production.basin() != null) continue;
+            input.add(new KineticNetworks.MountedPart(m.offset, m.id, part.rotation(), m.production.motor()));
+        }
+        var speeds = KineticNetworks.of(world).mountedDrive(input);
+        for (var piece : input) {
+            long pos = piece.position();
+            float rpm = speeds.get(pos);
+            if (rpm == 0 || piece.source() != null || solid.contains(BlockPos.offset(pos, Direction.DOWN))) continue;
+            var bowl = mounts.get(BlockPos.offset(pos, 0, -2, 0));
+            if (bowl == null || bowl.production == null || bowl.production.basin() == null) continue;
+            var heater = mounts.get(BlockPos.offset(bowl.offset, Direction.DOWN));
+            var drive = KineticBlock.of(BlockType.getAssetMap().getAsset(piece.block()));
+            if (drive != null) stations.add(new Station(mounts.get(pos), bowl, heater == null ? null : heater.burner, drive, rpm));
+        }
+    }
+
+    boolean advance(World world, @Nullable WagonBody body) {
         boolean changed = pulse(world);
+        if (hasMachines && body != null && body.standing == 0) {
+            if (solvedBody != body || solvedRules != DriveRules.current()) solve(world, body);
+            for (var station : stations) {
+                if (powered(station.head) || powered(station.basin)) continue;
+                changed |= station.head.production.advance(station.basin.production.basin(), station.burner,
+                    station.drive, station.rpm, 1f / Math.max(1, world.getTps()), (world.getTick() + station.head.offset) % 5 == 0);
+            }
+        }
         for (var m : processors) changed |= m.bench.advance(world, m.id);
         for (var burner : burners) {
             if (burner.fixed() || burner.left() <= 0) continue;
@@ -325,6 +383,7 @@ public final class RailWorkshopCargo {
                 drops.add(part.item());
                 if (hold != null) drops.addAll(hold.contents());
                 if (mount != null && mount.shaft != null) drops.addAll(mount.shaft.contents());
+                if (mount != null && mount.production != null) drops.addAll(mount.production.contents());
                 if (mount != null && mount.bench != null) mount.bench.drops(drops);
                 if (mount != null && mount.control != null && mount.control.instrument() != null) {
                     var display = mount.control.instrument().displayItem();
@@ -341,7 +400,7 @@ public final class RailWorkshopCargo {
 
     static boolean attachment(String id) {
         return MobileWorkshop.attachment(id) || MountedMachines.standard(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
-            || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id)
+            || CarriedProduction.handles(id) || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id)
             || KineticTank.BLOCK.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
@@ -382,6 +441,14 @@ public final class RailWorkshopCargo {
             String id = part.id();
             if (!attachment(id)) return true;
             long key = part.local();
+            if (CarriedProduction.handles(id)) {
+                if (pending.containsKey(key)) return true;
+                var mount = new Mount(key, id, null, null);
+                mount.production = CarriedProduction.capture(world, pos, id);
+                if (mount.production == null) return false;
+                pending.put(key, mount);
+                return true;
+            }
             if (WagonFurniture.bench(id)) {
                 var existing = pending.get(key);
                 if (existing != null) return existing.bench != null && existing.bench.lift(world, pos);
@@ -519,6 +586,8 @@ public final class RailWorkshopCargo {
                 }
             } else if (entry.shaft != null) {
                 if (!entry.shaft.restore(world, pos)) return false;
+            } else if (entry.production != null) {
+                if (!entry.production.restore(world, pos)) return false;
             } else if (entry.bench != null) {
                 if (!entry.bench.restore(world, pos)) return false;
             } else if (entry.burner != null) {

@@ -90,7 +90,7 @@ record Train(World world, List<Car> cars) {
         for (var car : train.cars) {
             car.wagon.lastTick = world.getTick();
             var cargo = car.wagon.workshop;
-            if (cargo != null && cargo.advance(world)) car.save(world);
+            if (cargo != null && cargo.advance(world, car.wagon.body)) car.save(world);
         }
         Wagon lead = train.head().wagon;
         if (!lead.derailed) lead.effects.song.tick(train);
