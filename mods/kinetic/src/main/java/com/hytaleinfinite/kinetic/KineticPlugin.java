@@ -367,6 +367,7 @@ public final class KineticPlugin extends JavaPlugin {
 
         Deployers.start(this);
         DriveFaults.start(this);
+        com.hytaleinfinite.kinetic.power.DriveRatings.start();
         MechanicalCrafters.start(this);
         ItemVaults.start(this);
         Handling.start(this);
@@ -460,6 +461,7 @@ public final class KineticPlugin extends JavaPlugin {
     protected void shutdown() {
         com.hytaleinfinite.kinetic.rail.CartWorks.shutdown();
         RailSeatTargets.shutdown();
+        com.hytaleinfinite.kinetic.power.DriveRatings.shutdown();
         com.hytaleinfinite.kinetic.workshop.SoundCaptions.shutdown();
     }
 }

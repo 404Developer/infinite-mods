@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.UpdateType;
+import com.hypixel.hytale.protocol.packets.assets.UpdateTranslations;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -14,6 +17,9 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.power.DriveRatings;
+import java.util.HashMap;
+import java.util.Map;
 import org.bson.BsonDocument;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -27,6 +33,7 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
         var settings = KineticSettings.CODEC.decode(BsonDocument.parse("""
             {"MaxRotationSpeed": 40, "ModerateSpeed": 12, "FastSpeed": 30, "NetworkSizeLimit": 3,
              "MinimumSails": 6, "SailsPerRpm": 2, "CrankStaminaCost": 0.0, "WindmillMaxRpm": 19, "MaxBeltLength": 32,
+             "MediumStressImpact": 5, "HighStressImpact": 6, "MediumCapacity": 48, "HighCapacity": 256,
              "StressImpacts": {"Kinetic_Shaft": 5.0, "Invalid": -2.0},
              "SourceCapacities": {"Kinetic_Creative_Motor": 3.0}}
             """), new ExtraInfo());
@@ -60,7 +67,40 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
         var limits = KineticSettings.CODEC.decode(BsonDocument.parse("{\"ModerateSpeed\":1024,\"FastSpeed\":2}"), new ExtraInfo());
         test.expect(limits.moderateSpeed() == 1023 && limits.fastSpeed() == 1024
             && limits.driveRules().tier(1023) == DriveRules.Tier.MODERATE, "configured thresholds match their effective maximum");
+        ratings(test, KineticSettings.CODEC.decode(KineticSettings.CODEC.encode(settings,
+            new ExtraInfo()), new ExtraInfo()));
         return rules;
+    }
+
+    private static void ratings(SelfTest test, KineticSettings settings) {
+        String prefix = "kinetic.items.Kinetic_", end = ".description";
+        var original = new HashMap<String, String>();
+        for (var name : new String[]{"Shaft", "Press", "Creative_Motor", "Millstone", "Water_Wheel", "Windmill_Bearing", "Steam_Engine"}) {
+            String key = prefix + name + end;
+            original.put(key, I18nModule.get().getMessage(I18nModule.DEFAULT_LANGUAGE, key));
+        }
+        var update = new UpdateTranslations(UpdateType.Init, Map.copyOf(original));
+        DriveRatings.apply(update, settings);
+        var changed = update.translations;
+        test.expect(changed.get(prefix + "Shaft" + end).contains("Moderate load · 5 SU per RPM")
+                && changed.get(prefix + "Press" + end).contains("Heavy load · 8 SU per RPM")
+                && changed.get(prefix + "Millstone" + end).contains("Light load · 4 SU per RPM"),
+            "stock item descriptions use the effective load and both configured cutoffs");
+        test.expect(changed.get(prefix + "Creative_Motor" + end).contains("Moderate capacity · 3 SU per RPM · 48 SU at 16 RPM")
+                && changed.get(prefix + "Water_Wheel" + end).contains("High capacity · 32 SU per RPM · 256 SU at 8 RPM")
+                && changed.get(prefix + "Windmill_Bearing" + end).contains("9,728 SU at 19 RPM")
+                && changed.get(prefix + "Steam_Engine" + end).contains("10,240 SU at 40 RPM"),
+            "capacity tiers use the example speed, the configured limits and the live output rating");
+        test.expect(original.get(prefix + "Shaft" + end).contains("Adds no shaft load.")
+                && !changed.equals(original), "the shared translation table stays independent of the outgoing copy");
+        var off = KineticSettings.CODEC.decode(BsonDocument.parse("""
+            {"StressEnabled":false,"HighStressImpact":2,"MediumStressImpact":9,"MediumCapacity":256,"HighCapacity":50}
+            """), new ExtraInfo());
+        update = new UpdateTranslations(UpdateType.AddOrUpdate, Map.copyOf(original));
+        DriveRatings.apply(update, off);
+        test.expect(off.highStressImpact() == 10 && off.highCapacity() == 257
+                && update.translations.get(prefix + "Press" + end).endsWith("Adds no shaft load."),
+            "disabled stress and reversed cutoffs give consistent tooltip values");
     }
 
     private void gauge(String state, String tier) {

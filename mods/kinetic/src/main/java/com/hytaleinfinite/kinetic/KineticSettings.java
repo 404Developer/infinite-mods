@@ -140,6 +140,18 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("FastSpeed", Codec.INTEGER),
             (s, v) -> s.fastSpeed = Math.clamp(v, 2, 1024), KineticSettings::fastSpeed)
         .documentation("First RPM in the fast speed tier, always at least one above ModerateSpeed.").add()
+        .append(new KeyedCodec<>("MediumStressImpact", Codec.INTEGER),
+            (s, v) -> s.mediumStressImpact = Math.clamp(v, 1, 999_999), KineticSettings::mediumStressImpact)
+        .documentation("First SU per RPM in the moderate load tier.").add()
+        .append(new KeyedCodec<>("HighStressImpact", Codec.INTEGER),
+            (s, v) -> s.highStressImpact = Math.clamp(v, 1, 1_000_000), KineticSettings::highStressImpact)
+        .documentation("First SU per RPM in the heavy load tier.").add()
+        .append(new KeyedCodec<>("MediumCapacity", Codec.INTEGER),
+            (s, v) -> s.mediumCapacity = Math.clamp(v, 1, 999_999), KineticSettings::mediumCapacity)
+        .documentation("First total SU in the moderate capacity tier.").add()
+        .append(new KeyedCodec<>("HighCapacity", Codec.INTEGER),
+            (s, v) -> s.highCapacity = Math.clamp(v, 1, 1_000_000), KineticSettings::highCapacity)
+        .documentation("First total SU in the high capacity tier.").add()
         .append(new KeyedCodec<>("StressEnabled", Codec.BOOLEAN),
             (s, v) -> s.stressEnabled = v, s -> s.stressEnabled)
         .documentation("Apply mechanical stress to driven parts.").add()
@@ -466,6 +478,10 @@ public final class KineticSettings {
     private int maxRotationSpeed = 256;
     private int moderateSpeed = 30;
     private int fastSpeed = 100;
+    private int mediumStressImpact = 4;
+    private int highStressImpact = 8;
+    private int mediumCapacity = 256;
+    private int highCapacity = 1024;
     private boolean stressEnabled = true;
     private int networkSizeLimit;
     private int maxBeltLength = 20;
@@ -638,6 +654,10 @@ public final class KineticSettings {
     public int maxRotationSpeed() { return maxRotationSpeed; }
     public int moderateSpeed() { return moderateSpeed; }
     public int fastSpeed() { return Math.max(moderateSpeed + 1, fastSpeed); }
+    public int mediumStressImpact() { return mediumStressImpact; }
+    public int highStressImpact() { return Math.max(mediumStressImpact + 1, highStressImpact); }
+    public int mediumCapacity() { return mediumCapacity; }
+    public int highCapacity() { return Math.max(mediumCapacity + 1, highCapacity); }
     public boolean stressEnabled() { return stressEnabled; }
     public int networkSizeLimit() { return networkSizeLimit; }
     public int maxBeltLength() { return maxBeltLength; }

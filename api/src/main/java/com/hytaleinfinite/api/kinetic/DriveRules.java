@@ -63,13 +63,13 @@ public record DriveRules(int maxRpm, int moderateRpm, int fastRpm, boolean stres
 
     public boolean overLimit(int count) { return networkLimit > 0 && count > networkLimit; }
 
-    float impact(String id, float base) {
+    public float impact(String id, float base) {
         if (!stressEnabled) return 0;
         var value = impacts.get(id);
         return value == null ? base : value.floatValue();
     }
 
-    float capacity(String id, float base) {
+    public float capacity(String id, float base) {
         var value = capacities.get(id);
         return value == null ? base : value.floatValue();
     }
