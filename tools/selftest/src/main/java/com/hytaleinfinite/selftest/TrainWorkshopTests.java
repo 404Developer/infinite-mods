@@ -161,7 +161,13 @@ final class TrainWorkshopTests {
             }
             test.expect(Bonds.join(world, offset(bowl, NORTH), platform ? head : motor) >= count - 1,
                 "glue the overhead drive, supports and basin at " + lane);
+            var feed = FluidLookup.find(world, x(bowl), y(bowl), z(bowl), null);
+            var lines = FluidLookup.findAll(world, x(bowl), y(bowl), z(bowl), null);
             if (exchange(car, false, count)) {
+                test.expect(feed != null && !lines.isEmpty() && !feed.canInsert()
+                        && feed.insert("Water", 100, false) == 0 && lines.stream().allMatch(port ->
+                            !port.canExtract() && port.amount() == 0 && port.extract("Water", 375, false) == 0),
+                    "the basin closes old single and shared pipe connections at pickup");
                 test.expect(air(bowl) && air(head) && air(motor) != platform, "lift only the bonded production parts");
                 var current = rail(car);
                 var saved = Rail.CODEC.encode(current, new ExtraInfo());

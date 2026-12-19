@@ -42,7 +42,7 @@ public final class FluidLookup {
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
                 FluidPort port = ports.fluidPort(face(ports, world, bx, by, bz, side));
-                return port == null ? null : new Saved(port, world, bx, by, bz);
+                return port == null ? null : new Saved(port, world, bx, by, bz, type, ports);
             }
         }
         return null;
@@ -58,9 +58,9 @@ public final class FluidLookup {
             if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
                 var raw = ports.fluidPorts(face(ports, world, bx, by, bz, side));
                 if (raw.isEmpty()) return List.of();
-                if (raw.size() == 1) return List.of(new Saved(raw.getFirst(), world, bx, by, bz));
+                if (raw.size() == 1) return List.of(new Saved(raw.getFirst(), world, bx, by, bz, type, ports));
                 var result = new ArrayList<FluidPort>(raw.size());
-                for (var port : raw) result.add(new Saved(port, world, bx, by, bz));
+                for (var port : raw) result.add(new Saved(port, world, bx, by, bz, type, ports));
                 return result;
             }
         }
@@ -88,20 +88,28 @@ public final class FluidLookup {
         return FluidStore.storage(port instanceof Saved saved ? saved.port() : port);
     }
 
-    private record Saved(FluidPort port, World world, int x, int y, int z) implements FluidPort {
-        @Override @Nonnull public String fluid() { return port.fluid(); }
-        @Override public int amount() { return port.amount(); }
-        @Override public int capacity() { return port.capacity(); }
-        @Override public boolean canInsert() { return port.canInsert(); }
-        @Override public boolean canExtract() { return port.canExtract(); }
+    /** A remembered coupling must close when its reservoir moves, even if an identical block takes its place. */
+    private record Saved(FluidPort port, World world, int x, int y, int z,
+                         ComponentType<ChunkStore, ? extends Component<ChunkStore>> type, FluidPorts owner) implements FluidPort {
+        private boolean available() {
+            return BlockEntities.get(type, world, x, y, z) == owner && Assemblies.isReady(world, x, y, z);
+        }
+
+        @Override @Nonnull public String fluid() { return available() ? port.fluid() : ""; }
+        @Override public int amount() { return available() ? port.amount() : 0; }
+        @Override public int capacity() { return available() ? port.capacity() : 0; }
+        @Override public boolean canInsert() { return available() && port.canInsert(); }
+        @Override public boolean canExtract() { return available() && port.canExtract(); }
 
         @Override
         public int insert(@Nonnull String id, int amount, boolean simulate) {
+            if (!available()) return 0;
             return changed(port.insert(id, amount, simulate), simulate);
         }
 
         @Override
         public int extract(@Nonnull String id, int amount, boolean simulate) {
+            if (!available()) return 0;
             return changed(port.extract(id, amount, simulate), simulate);
         }
 
