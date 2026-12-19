@@ -86,7 +86,7 @@ final class MechanicalCrafterTests {
         upgradedBench();
         products();
         largeRecipe();
-        return Math.max(692, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
+        return Math.max(707, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
     }
 
     private void largeRecipe() {
@@ -123,10 +123,20 @@ final class MechanicalCrafterTests {
                     && sideways.port(1, 0).insert(iron.withQuantity(3), false) == 1, "restore a full stack and pay only the final missing bar"));
             }
         });
-        test.step(680, () -> {
+        test.step(656, () -> {
             sideways.collect(output, 1);
             test.expect(sideways.face(0, 0).contents().isEmpty() && sideways.root().contents().isEmpty(),
                 "all bulk inputs are consumed once at completion");
+            var pos = BlockPos.pack(sideways.bx(0), sideways.by(0), sideways.bz(0));
+            var paid = List.of(copper.withQuantity(50), iron.withQuantity(2), copper.withQuantity(50), copper.withQuantity(50));
+            test.expect(!CraftingParcels.load(world, pos, paid.subList(1, paid.size()), output, false)
+                && CraftingParcels.load(world, pos, paid, output, true) && sideways.root().supplied() == 0
+                && CraftingParcels.load(world, pos, paid, output, false)
+                && sideways.root().supplied() + sideways.face(0, 0).supplied() == 152,
+                "only a complete bulk parcel loads, including ingredients split between stacks");
+        });
+        test.step(706, () -> {
+            sideways.collect(output, 1);
             sideways.clear();
         });
     }

@@ -51,10 +51,16 @@ public final class CraftingParcels {
                 counts.merge(id, cost.getQuantity(), Integer::sum);
             }
             if (counts.size() > 9) continue;
-            var lines = counts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
-            if (lines.stream().allMatch(s -> s.getQuantity() <= s.getItem().getMaxStack())) {
-                return new Recipe(lines, output.getQuantity());
+            var lines = new ArrayList<ItemStack>();
+            for (var cost : counts.entrySet()) {
+                int limit = Item.getAssetMap().getAsset(cost.getKey()).getMaxStack();
+                if (limit < 1) continue recipes;
+                for (int left = cost.getValue(); left > 0; left -= limit) {
+                    if (lines.size() == 9) continue recipes;
+                    lines.add(new ItemStack(cost.getKey(), Math.min(left, limit)));
+                }
             }
+            return new Recipe(List.copyOf(lines), output.getQuantity());
         }
         return null;
     }
@@ -117,6 +123,12 @@ public final class CraftingParcels {
             if (!product.isEmpty() && !end.product.equals(product)) return false;
             product = end.product;
         }
+        long supplied = 0;
+        for (var stack : goods) {
+            if (ItemStack.isEmpty(stack)) return false;
+            supplied += stack.getQuantity();
+        }
+        if (supplied > 81) return bulk(world, outlet, end, wall, goods, product, simulate);
         Map<Character, ArrayDeque<ItemStack>> stock = new HashMap<>();
         int total = 0;
         for (ItemStack item : goods) {
@@ -181,6 +193,31 @@ public final class CraftingParcels {
             BlockEntities.markChanged(world, x(p), y(p), z(p));
         }
         request(world, outlet, end, product);
+        return true;
+    }
+
+    private static boolean bulk(World world, long outlet, MechanicalCrafter end, Map<Long, MechanicalCrafter> wall,
+                                List<ItemStack> goods, String product, boolean simulate) {
+        var available = wall.entrySet().stream().filter(e -> !e.getValue().covered())
+            .map(Map.Entry::getKey).sorted().toList();
+        var stock = new LinkedHashMap<ItemStack, Integer>();
+        for (var stack : goods) {
+            var sample = stack.withQuantity(1);
+            int previous = stock.getOrDefault(sample, 0);
+            if (stack.getQuantity() > MechanicalCrafter.MAX_UNITS - previous) return false;
+            stock.put(sample, previous + stack.getQuantity());
+        }
+        if (stock.size() > available.size()) return false;
+        String result = WallCrafts.bulkProduct(stock, product, new WallAccess(world, outlet, end));
+        if (result == null) return false;
+        if (simulate) return true;
+        int i = 0;
+        for (var line : stock.entrySet()) {
+            long pos = available.get(i++);
+            wall.get(pos).loadIngredient(line.getKey(), line.getValue());
+            BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+        }
+        request(world, outlet, end, result);
         return true;
     }
 

@@ -183,6 +183,20 @@ public final class WallCrafts {
         return List.copyOf(matched);
     }
 
+    /** Validate all stacks, including a split shipment, using the same assignment as the running wall. */
+    @Nullable
+    static String bulkProduct(Map<ItemStack, Integer> stock, String product, WallAccess access) {
+        var samples = List.copyOf(stock.keySet());
+        choices: for (var match : matches(samples, product, samples, samples.size())) {
+            if (match.quantities == null || !access.allows(match.job.rule)) continue;
+            for (int i = 0; i < samples.size(); i++) {
+                if (stock.get(samples.get(i)) != match.quantities[i]) continue choices;
+            }
+            return match.job.made.getItemId();
+        }
+        return null;
+    }
+
     /** Plan every occupied cell of a parcel before touching the real wall. Preserve the supplied stacks. */
     @Nullable
     static ItemStack[] arrange(List<ItemStack> goods, String product, int width, boolean[] open) {

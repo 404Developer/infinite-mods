@@ -201,6 +201,11 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         return item == null || item.getItem() == null ? 1 : Math.max(1, item.getItem().getMaxStack());
     }
 
+    void loadIngredient(ItemStack sample, int count) {
+        item = sample;
+        extra = count - 1;
+    }
+
     void undoInsertion(int count) {
         if (count <= extra) extra -= count;
         else consume();
