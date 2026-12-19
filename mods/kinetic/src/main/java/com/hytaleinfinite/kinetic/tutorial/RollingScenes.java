@@ -25,6 +25,32 @@ final class RollingScenes {
             0, -.15 + (s.step == 0 ? 0 : 1.6 * (1 - ease(t * 2))), 0, QUARTER, 0);
     }
 
+    static void platform(GuideScene s) {
+        s.cue("Fit three casings on the marked line, including one at the stop.",
+            "Glue the taller load on its own. Join the two planks as a second deck.",
+            "Build all lifts both carriages together. Lower all returns both decks.");
+        double t = s.cycle(6);
+        for (int i = -2; i <= 2; i++) {
+            s.face("track" + i, i == 1 ? "Kinetic_Rail_Stop" : "Kinetic_Rail", i, -.55, 0, -QUARTER, 0);
+        }
+        double lift = s.step == 2 ? .32 * (ease((t - .15) * 5) - ease((t - .75) * 5)) : 0;
+        double x = s.step == 2 ? ease((t - .31) * 6) - ease((t - .5) * 5) : 0;
+        for (int i = -1; i <= 1; i++) {
+            double drop = ease((t - (1 - i) * .28) * 4);
+            if (s.step == 0 && drop < 1) {
+                s.loose("kit" + i, s.part(0), i, 1.55 - 1.55 * drop, 0);
+            } else {
+                s.face("frame" + i, "Kinetic_Train_Bogie", i + x, -.25, 0, QUARTER, 0);
+            }
+            if (s.step > 0) s.still("deck" + i, i == 1 ? "Rock_Stone_Brick" : "Wood_Hardwood_Planks", i + x, .65 + lift, 0);
+        }
+        if (s.step == 0) return;
+        s.still("cap", "Kinetic_Seat", 1 + x, 1.65 + lift, 0);
+        if (s.step == 1) s.loose("glue", s.part(1), t < .5 ? 1 : -ease((t - .5) * 2),
+            t < .5 ? 1.65 - ease(t * 2) : .65, .8);
+        else s.loose("timetable", s.part(2), -1.5, .65 + lift, .95);
+    }
+
     static void trainkits(GuideScene s) {
         s.cue("Fit the wheel assembly first, then the plate.",
             "Press once. The Spout supplies 250 mB of water.",

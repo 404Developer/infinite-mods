@@ -397,6 +397,14 @@ record GuideSceneTests(SelfTest test) {
                 case "mailtrain" -> test.expect(GuideScene.frame(lesson, 2, 7.75).pieces().stream()
                         .anyMatch(p -> p.name().equals("east") && p.state().equals("Loaded")),
                     "the address at the second station receives the mail");
+                case "platform" -> {
+                    var down = GuideScene.frame(lesson, 2, 0).pieces();
+                    var up = GuideScene.frame(lesson, 2, 3).pieces();
+                    test.expect(up.stream().filter(p -> p.item().equals("Kinetic_Train_Bogie")).count() == 3
+                        && up.stream().filter(p -> p.name().startsWith("deck") && p.center().y > .9).count() == 3
+                        && down.stream().filter(p -> p.name().startsWith("deck") && p.center().y < .7).count() == 3,
+                        "the station lifts the two decks on three paid frames together");
+                }
                 case "gates" -> {
                     var left = GuideScene.frame(lesson, 2, 3).pieces();
                     var right = GuideScene.frame(lesson, 2, 3.75).pieces();
