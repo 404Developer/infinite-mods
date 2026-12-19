@@ -47,6 +47,7 @@ public final class TimetablePage extends BlockScreen {
     private RailSchedule automatic;
     private Wagon inspected;
     private WagonBody mounted;
+    @Nullable private TrainAssembly whole;
     @Nullable private WagonRecovery recovery;
     private Conditions conditions;
     private boolean repeat = true;
@@ -112,7 +113,7 @@ public final class TimetablePage extends BlockScreen {
         return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
     }
 
-    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower", "Recover", "Install", "Uninstall", "Gate") : BUTTONS; }
+    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "One", "Whole", "Lower", "Recover", "Install", "Uninstall", "Gate") : BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match", "TimeValue"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -412,6 +413,32 @@ public final class TimetablePage extends BlockScreen {
         return "Glue at least two blocks above the parked bogie";
     }
 
+    private void inspectTrain() {
+        inspected = rail.car;
+        mounted = rail.body();
+        whole = TrainAssembly.capture(world, pos);
+    }
+
+    private void allCars() {
+        if (whole == null || recovery != null) return;
+        boolean lower = whole.lower();
+        var change = whole.apply(world, pos);
+        if (!change.problems().isEmpty()) {
+            var problems = change.problems();
+            if (problems.size() == 1 && problems.getFirst().length() <= 54) {
+                notice = problems.getFirst();
+            } else {
+                for (String problem : problems) playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(problem));
+                notice = problems.size() + (problems.size() == 1 ? " issue" : " issues") + " · See chat for locations";
+            }
+            return;
+        }
+        Railways.sound(world, pos, "Couple");
+        notice = (lower ? "Returned " : "Assembled ") + change.bodies()
+            + (change.bodies() == 1 ? " carriage" : " carriages") + " · " + change.blocks() + " blocks";
+        inspectTrain();
+    }
+
     private void station(String key) {
         if (key.equals("Assembly")) {
             recovery = null;
@@ -419,8 +446,7 @@ public final class TimetablePage extends BlockScreen {
             works = !works && !routing;
             routing = dispatch;
             if (works) {
-                inspected = rail.car;
-                mounted = rail.body();
+                inspectTrain();
                 if (!TrackBuilder.marked(world, playerRef, pos)) TrackBuilder.markStation(world, playerRef, pos, rail);
             }
         } else if (routing) {
@@ -461,6 +487,8 @@ public final class TimetablePage extends BlockScreen {
         } else if (key.equals("Mark")) {
             notice = TrackBuilder.markStation(world, playerRef, pos, rail)
                 ? "Straight rails marked for 90 seconds" : "Track marks off";
+        } else if (key.equals("Whole")) {
+            allCars();
         } else if (key.equals("Recover") && recovery != null) {
             var offer = recovery;
             recovery = null;
@@ -472,8 +500,8 @@ public final class TimetablePage extends BlockScreen {
             Railways.sound(world, pos, "Couple");
             int count = offer.blocked().cardinality();
             notice = "Returned " + (returned - count) + " blocks · Dropped " + count + " at your feet";
-            mounted = rail.body();
-        } else if (key.equals("Mount") || key.equals("Lower")) {
+            inspectTrain();
+        } else if (key.equals("Mount") || key.equals("One") || key.equals("Lower")) {
             recovery = null;
             if (inspected != rail.car || mounted != rail.body()) {
                 notice = "Carriage changed · Reopen Assembly";
@@ -482,7 +510,7 @@ public final class TimetablePage extends BlockScreen {
             boolean lower = key.equals("Lower");
             if (inspected == null || lower != (mounted != null || inspected.buddy != 0)) return;
             int changed = WagonBody.attach(world, pos, lower);
-            mounted = rail.body();
+            inspectTrain();
             if (changed > 0) {
                 Railways.sound(world, pos, "Couple");
                 notice = (lower ? "Returned " : "Assembled ") + changed + " blocks";
@@ -600,9 +628,12 @@ public final class TimetablePage extends BlockScreen {
                 return;
             }
             if (works) {
-                view.text("#Current", rail.car == null ? "Empty track" : rail.body() == null
+                view.text("#Current", whole != null ? whole.count() + " linked frames" : rail.car == null ? "Empty track" : rail.body() == null
                     ? rail.buddy() != 0 ? "Shared deck" : "Parked" : rail.body().parts().size() + " blocks");
-                view.visible("#Mount", recovery == null);
+                view.visible("#Mount", recovery == null && whole == null);
+                view.visible("#One", recovery == null && whole != null);
+                view.visible("#Whole", recovery == null && whole != null);
+                if (whole != null) view.text("#WholeText", whole.lower() ? "Lower all" : "Build all");
                 view.visible("#Recover", recovery != null);
                 if (recovery != null) {
                     int count = recovery.blocked().cardinality();

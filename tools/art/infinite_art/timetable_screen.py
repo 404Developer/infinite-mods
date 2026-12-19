@@ -289,6 +289,9 @@ $C.@PageOverlay {{
             works = panel("Workshop", [
                 key("Mark", "Action", 23, 91),
                 key("Mount", "Commit", 140, 91, TEXT+"mount"),
+                key("One", "Add", 140, 91, TEXT+"mount", hidden=True),
+                key("Whole", "Add", 199, 91, hidden=True),
+                key("Recover", "Commit", 140, 91, hidden=True),
                 key("Lower", "Small", 263, 91, TEXT+"lower")
             ])
             works += "\n    " + panel("Routing", [
