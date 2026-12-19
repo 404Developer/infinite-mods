@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.assembly;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
@@ -31,16 +32,19 @@ final class SequencedAssembly {
             this(work, part, cost, result, null);
         }
 
+        int batch() { return recipe == null ? 1 : recipe.getInput()[0].getQuantity(); }
+
         boolean accepts(ItemStack stock) {
-            return work.equals(stock.getItemId()) && (recipe == null || AssemblySteps.ready(recipe, stock));
+            return work.equals(stock.getItemId()) && stock.getQuantity() >= batch()
+                && (recipe == null || AssemblySteps.ready(recipe, stock));
         }
 
         List<ItemStack> products(ItemStack stock, boolean simulate) {
-            if (recipe != null && recipe.getOutputs()[0].getMetadata() != null) {
-                return AssemblySteps.label(simulate ? MachineRecipes.possible(recipe)
-                    : MachineRecipes.made(recipe, ThreadLocalRandom.current()));
-            }
-            return List.of(DriveAssembly.apply(stock, result));
+            if (recipe == null) return List.of(new ItemStack(result));
+            var products = simulate ? MachineRecipes.possible(recipe)
+                : MachineRecipes.made(recipe, ThreadLocalRandom.current());
+            if (DriveAssembly.completed(stock) == 0) return AssemblySteps.label(products);
+            return AssemblySteps.label(products.stream().map(item -> DriveAssembly.apply(stock, item)).toList());
         }
 
         boolean ready(@Nullable ItemStack held) {
@@ -76,11 +80,18 @@ final class SequencedAssembly {
         for (CraftingRecipe recipe : recipes) {
             var in = recipe.getInput();
             var out = recipe.getOutputs();
-            if (in != null && in.length == 2 && in[0].getItemId() != null && in[0].getQuantity() == 1
-                    && in[1].getItemId() != null && in[1].getQuantity() > 0
-                    && out != null && out.length == 1 && out[0].getItemId() != null && out[0].getQuantity() == 1) {
-                jobs.add(new Application(in[0].getItemId(), in[1].getItemId(), in[1].getQuantity(), out[0].getItemId(), recipe));
+            if (in == null || in.length != 2 || in[0].getItemId() == null || in[0].getQuantity() <= 0
+                    || in[1].getItemId() == null || in[1].getQuantity() <= 0 || out == null || out.length == 0) continue;
+            boolean valid = true;
+            for (var output : out) {
+                var id = output.getItemId();
+                if (id == null || output.getQuantity() <= 0 || Item.getAssetMap().getAsset(id) == null) {
+                    valid = false;
+                    break;
+                }
             }
+            if (valid) jobs.add(new Application(in[0].getItemId(), in[1].getItemId(),
+                in[1].getQuantity(), out[0].getItemId(), recipe));
         }
         current = new Catalogue(recipes, List.copyOf(jobs));
         catalogue = current;
@@ -170,7 +181,7 @@ final class SequencedAssembly {
                 var out = recipe.getOutputs();
                 if (recipe.getId().startsWith(SERIES) && input != null && (input.length == 1 || input.length == 2)
                         && (input.length == 1 || input[1].getItemId() != null)
-                        && out != null && out.length == 1 && out[0].getItemId() != null) {
+                        && out != null && out.length > 0 && out[0].getItemId() != null) {
                     all.add(recipe);
                 }
             }

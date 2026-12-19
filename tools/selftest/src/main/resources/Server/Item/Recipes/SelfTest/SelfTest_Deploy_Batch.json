@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ItemId": "SelfTest_Large_Load",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Plate_Iron",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Salt",
+      "Quantity": 1,
+      "Metadata": {
+        "WorkshopLot": 73,
+        "Chance": 1
+      }
+    },
+    {
+      "ItemId": "Ingredient_Stick",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

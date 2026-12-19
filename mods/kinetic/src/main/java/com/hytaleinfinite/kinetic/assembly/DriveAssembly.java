@@ -43,7 +43,11 @@ public final class DriveAssembly {
     }
 
     private static ItemStack marked(String id, int count) {
-        var stack = new ItemStack(id, 1);
+        return marked(new ItemStack(id, 1), count);
+    }
+
+    private static ItemStack marked(ItemStack stack, int count) {
+        String id = stack.getItemId();
         // Keep initial discs and cores stackable with older plain workpieces.
         if (count <= 0) return stack;
         var marked = stack.withMetadata(PROGRESS, Codec.INTEGER, count);
@@ -57,9 +61,9 @@ public final class DriveAssembly {
             new ItemDisplayMetadata(Message.raw(SequencedAssembly.name(id)), Message.raw(description)));
     }
 
-    static ItemStack apply(ItemStack work, String result) {
-        return DISC.equals(result) || CORE.equals(result)
-            ? marked(result, completed(work)) : new ItemStack(result, 1);
+    static ItemStack apply(ItemStack work, ItemStack result) {
+        return DISC.equals(result.getItemId()) || CORE.equals(result.getItemId())
+            ? marked(result, completed(work)) : result;
     }
 
     public static boolean press(CraftingRecipe recipe, @Nullable ItemStack work) {

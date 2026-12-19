@@ -43,7 +43,7 @@ record RecipeYieldTests(SelfTest test, World world, int x, int y, int z) {
             "checking all yields and an empty outcome leaves the original inventory intact");
     }
 
-    private void deploy(int lane, String work, boolean succeeds) {
+    private void deploy(int lane, String work, int amount, List<ItemStack> products) {
         int at = x + lane;
         var supply = new ItemStack("Ingredient_Bar_Copper", 3);
         test.step(5, () -> {
@@ -56,16 +56,31 @@ record RecipeYieldTests(SelfTest test, World world, int x, int y, int z) {
             var top = Depots.at(world, at, y, z);
             KineticSource.set(world, at, y + 3, z, 128);
             test.expect(arm != null && arm.insert(supply, false) == 3
-                    && top != null && top.port(null).insert(new ItemStack(work), false) == 1,
+                    && top != null && top.port(null).insert(new ItemStack(work, amount), false) == amount,
                 "supply a two-part application to " + work);
+            if (products.size() > 1) {
+                for (var id : List.of("Rock_Stone", "Rock_Basalt", "Rock_Salt")) {
+                    test.expect(top.port(null).insert(new ItemStack(work), false) == 1
+                        && top.make(1, List.of(new ItemStack(id)), false), "reserve a deployer product slot with " + id);
+                }
+            }
+        });
+        if (products.size() > 1) test.step(62, () -> {
+            var arm = Deployer.at(world, at, y + 2, z);
+            var top = Depots.at(world, at, y, z);
+            test.expect(arm != null && supply.equals(arm.hand()) && new ItemStack(work, amount).equals(top.held()),
+                "the work and the full supply wait while only one product would fit");
+            test.expect(top.port(null).extract(1, item -> item.getItemId().equals("Rock_Salt"), false) != null,
+                "free the second required slot for all possible deployer products");
         });
         test.step(132, () -> {
             var arm = Deployer.at(world, at, y + 2, z);
             var top = Depots.at(world, at, y, z);
             test.expect(arm != null && supply.withQuantity(1).equals(arm.hand()) && top != null && ItemStack.isEmpty(top.held()),
                 "one deployer job consumes the work and two supplied parts exactly once · " + work);
-            var marked = new ItemStack(PLATE).withMetadata("WorkshopLot", Codec.INTEGER, 71);
-            test.expect(top != null && top.contents().equals(succeeds ? List.of(marked) : List.of()),
+            var output = top == null ? List.<ItemStack>of()
+                : top.contents().stream().filter(s -> !s.getItemId().startsWith("Rock_")).toList();
+            test.expect(top != null && output.size() == products.size() && output.containsAll(products),
                 "deployer output follows its recipe chance without losing the lot · " + work + " · "
                     + (top == null ? "missing" : top.contents()));
         });
@@ -109,8 +124,10 @@ record RecipeYieldTests(SelfTest test, World world, int x, int y, int z) {
 
     int schedule() {
         test.step(4, this::mix);
-        deploy(10, INPUT, false);
-        deploy(16, "SelfTest_Weak_Motor", true);
+        deploy(10, INPUT, 1, List.of());
+        deploy(16, "SelfTest_Weak_Motor", 1, List.of(new ItemStack(PLATE).withMetadata("WorkshopLot", Codec.INTEGER, 71)));
+        deploy(22, "SelfTest_Large_Load", 2, List.of(new ItemStack(PLATE, 3),
+            new ItemStack(SALT).withMetadata("WorkshopLot", Codec.INTEGER, 73)));
         test.step(1, this::capacity);
         test.step(5, () -> {
             test.place(x, y, z, "Kinetic_Depot", UP);
