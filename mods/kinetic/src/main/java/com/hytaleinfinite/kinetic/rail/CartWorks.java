@@ -193,7 +193,7 @@ public final class CartWorks {
             Train train = Train.find(world, pos, rail);
             if (train != null && stopped(train) && !occupied(train)) {
                 if (rail.works == Program.RELEASE) {
-                    if (fitted(rail.car)) WagonBody.attach(world, pos, true);
+                    if (fitted(rail.car)) unload(train, pos, rail);
                 } else if (rail.works != Program.EXCHANGE) send(train, pos, rail);
             }
         }
@@ -240,16 +240,23 @@ public final class CartWorks {
         }
         for (var member : train.cars()) member.wagon().boost = 0;
         train.brake(true);
-        if (fitted(car) && !occupied(train) && WagonBody.attach(train.world(), lead.pos(), true) > 0 && exchange) {
-            // Setting down a paired deck may split the formation. Only the remaining lead continues.
-            var onward = Train.find(train.world(), lead.pos(), rail);
-            if (onward != null) {
-                onward.head().wagon().dwell = Wagon.SERVED;
-                onward.brake(false);
-            }
-        }
+        if (fitted(car) && !occupied(train)) unload(train, lead.pos(), rail);
         sound(train.world(), lead.pos(), "Couple");
         return true;
+    }
+
+    /** A successful delivery must not go through send(), which would pick up the same load again. */
+    private static void unload(Train train, long pos, Rail rail) {
+        var world = train.world();
+        if (WagonBody.attach(world, pos, true) <= 0) return;
+        if (rail.works != Program.EXCHANGE && (!cart(rail.car)
+                || rail.works != Program.CLAMP && rail.works != Program.RELEASE
+                || !TrackPath.connects(world, pos, rail.car.out))) return;
+        // Setting down a paired deck may split the formation. Only the remaining lead continues.
+        var onward = Train.find(world, pos, rail);
+        if (onward == null || onward.head().pos() != pos) return;
+        onward.head().wagon().dwell = Wagon.SERVED;
+        onward.brake(false);
     }
 
     /** F toggles a vacant clamp, unloads an assembled body for editing, or launches a finished build. */
@@ -335,9 +342,9 @@ public final class CartWorks {
                 lines.add(rail.mode ? "Through track · F to enable assembly" : switch (rail.works) {
                     case EXCHANGE -> "Swap a glued build on arrival · Output while occupied";
                     case BOOST -> "Power to assemble and boost · Off to receive";
-                    case RELEASE -> "Power to stop and unload · Off to pass";
+                    case RELEASE -> "Power to unload · Empty carts continue · Off to pass";
                     case SPEED -> "Signal sets speed · " + ControllerRail.level(world, pos) + "/15 · Off to receive";
-                    case CLAMP -> high(world, pos) ? "Powered · Trains pass through" : "Ready to receive · F to bypass";
+                    case CLAMP -> high(world, pos) ? "Powered · Trains pass through" : "Unload and roll on · F to bypass";
                 });
                 lines.add("Build above one parked frame or span two bogies with a glued deck");
                 lines.add("Up to " + Train.MAX_CARS + " frames across " + Train.MAX_LENGTH + " rails");

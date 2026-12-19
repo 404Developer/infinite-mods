@@ -127,7 +127,7 @@ final class AssemblyProgramTests {
     private void prepare() {
         select(2, 1);
         select(6, 2);
-        select(10, 2);
+        select(10, 0);
         select(14, 3);
         select(18, 5);
         select(22, 4);
@@ -628,12 +628,12 @@ final class AssemblyProgramTests {
             test.expect(rail(18).parked() && paid.equals(rail(18).frame()) && rail(18).body() == null
                 && BlockType.EMPTY == Blocks.type(world, x + 6, y + 1, z)
                 && Bonds.linked(world, floor(10), BlockPos.offset(floor(10), Direction.UP)),
-                "one paid rail kart collected a glued load, delivered it and passed the unpowered activator");
-            test.expect(rail(26).parked() && rail(26).body() == null
+                "a receiving clamp delivers the load and the empty kart continues past an unpowered activator");
+            test.expect(!rail(26).occupied() && rail(30).parked() && rail(30).body() == null
                 && Bonds.linked(world, floor(26), BlockPos.offset(floor(26), Direction.UP)),
-                "the powered activator receives the controlled build");
+                "powered unloading leaves the build behind and releases the cart into the next clamp");
             if (rail(18).parked()) test.expect(paid.equals(use(18, null, true, RECOVERED)), "native kart returns intact");
-            if (rail(26).parked()) use(26, null, true, RECOVERED);
+            if (rail(30).parked()) use(30, null, true, RECOVERED);
         });
         test.step(302, this::clean);
         test.step(316, this::fitCasings);
