@@ -206,6 +206,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             test.place(cx - 1, y + DRUM, cz, "Kinetic_Creative_Motor", EAST);
             if (outer()) {
                 place(-3, DRUM, -1, PULLEY);
+                place(-2, DRUM, 1, PULLEY);
                 test.place(cx - 4, y + DRUM, cz - 1, "Kinetic_Creative_Motor", EAST);
             }
             if (parts == CORNER) place(1, LOW, 0, STONE); // Unselected pavement touches the controls.
@@ -384,9 +385,13 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 && !copy.has(pos(0, LOW, 0), pos(0, LOW, -1)),
                 "the glue save records the current moving floor and roof without their old faces");
             if (outer()) {
-                test.expect(new ElevatorDisplayTests(world, cx - 3, y, cz - 1).roof(drive.height(), true)
-                    && new ElevatorDisplayTests(world, cx, y, cz).roof(drive.height(), true),
-                    "both cables meet their own anchors at the same height");
+                test.expect(Elevators.serving(world, pos(-2, DRUM, 1)) == drive,
+                    "a spare pulley follows a clear floor column without a roof anchor or second motor");
+                test.expect(new ElevatorDisplayTests(world, cx - 3, y, cz - 1).cable(drive.height(), true)
+                    && new ElevatorDisplayTests(world, cx, y, cz).cable(drive.height(), true),
+                    "both roof cables meet their own anchors at the same height");
+                test.expect(new ElevatorDisplayTests(world, cx - 2, y, cz + 1).cable(drive.height(), false),
+                    "the spare cable ends at the moving deck without a false anchor");
             }
             var registry = ChunkStore.REGISTRY.getData();
             var type = registry.getComponentType("KineticElevatorStop");
@@ -406,8 +411,9 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         }
 
         void cutCable() {
-            test.expect(lift().height() == brake && lift().destination() == 2 && lift().status().equals("Power every auxiliary pulley"),
-                "losing power at a single drum preserves the full cabin between floors");
+            test.expect(lift().height() > brake && lift().destination() == 2 && lift().status().equals("Ascending"),
+                "the main drive pulls both unpowered auxiliary cables");
+            brake = lift().height();
             place(-3, DRUM, -1, "air");
         }
 

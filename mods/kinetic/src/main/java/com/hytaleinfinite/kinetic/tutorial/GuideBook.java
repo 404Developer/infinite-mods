@@ -1151,7 +1151,7 @@ public final class GuideBook {
                 "Use a filled canister to select a liquid. Send a train carrying that liquid past the detector and check the signal.")),
         lesson("roofing", "Frame a lift", Section.MOTION, Scene.HOIST,
             "elevator controls platform cabin floor post girder anchor roof cable extra pulley",
-            "For extra cables, add anchors to the roof with pulleys at the same height. The slowest sets the pace.",
+            "A spare pulley at the same height follows an open deck without power. For a roof cable, fit a pulley over its anchor.",
             step("Elevator_Post", "Corner",
                 "Surround the controls with eight platforms. Stack two posts on a corner panel. Keep the two spaces directly over the controls clear."),
             step("Elevator_Girder", "Roof",

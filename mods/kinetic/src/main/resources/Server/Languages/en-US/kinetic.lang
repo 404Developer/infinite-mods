@@ -1390,7 +1390,7 @@ items.Kinetic_Elevator_Post.description = Stack two on a corner of the cabin flo
 items.Kinetic_Elevator_Girder.name = Elevator Girder
 items.Kinetic_Elevator_Girder.description = Connect the posts to an Elevator Anchor. Leave two clear spaces above the controls, then apply Assembly Glue to the controls.
 items.Kinetic_Elevator_Anchor.name = Elevator Anchor
-items.Kinetic_Elevator_Anchor.description = Center the anchor three blocks above the controls, leaving two clear spaces. For extra cables, glue more anchors into the roof and power a pulley above each at the same height as the first. The slowest pulley sets the speed.
+items.Kinetic_Elevator_Anchor.description = Center the anchor three blocks above the controls, leaving two clear spaces. Each extra roof anchor needs a pulley overhead at the same height as the first. An extra pulley over a clear deck can follow without an anchor. Only the main pulley needs power. The slowest driven pulley sets the pace.
 items.Kinetic_Elevator_Footing.name = Elevator Footing
 mobile.moving = Stop the carriage before turning a mobile tool or port.
 

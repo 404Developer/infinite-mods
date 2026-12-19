@@ -28,6 +28,7 @@ final class ElevatorRoute {
     private final List<ElevatorRoute> helpers = new ArrayList<>();
     private ElevatorRoute assisting;
     private boolean missingPulley;
+    private boolean roofCable;
     private boolean multiple;
     private boolean changed;
 
@@ -139,21 +140,25 @@ final class ElevatorRoute {
         return deck == null ? 2 : deck.floor().radius() + 1;
     }
 
-    /** A second anchor is an explicit request for a winder directly above it. Never
-     * attach a nearby pulley by distance alone or let two sets of controls move one cabin. */
+    /** A roof anchor requires a matching pulley. A spare pulley directly above a clear
+     * floor column can also follow the main cable without taking over the shaft. */
     void linkPulleys(Map<Long, ElevatorRoute> shafts) {
         if (deck == null) return;
         var columns = deck.floor().columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             if (bit == 4) continue;
             long socket = BlockPos.offset(CabinCells.floor(cabin, bit), 0, 3, 0);
-            if (!ElevatorDeck.ANCHOR.equals(id(world, socket))) continue;
+            boolean anchored = ElevatorDeck.ANCHOR.equals(id(world, socket));
             var other = shafts.get(CabinCells.floor(pulley, bit));
             if (other == null || other.cabin != ElevatorStop.NONE || other.lift.locked != 0 || other.assisting != null) {
-                missingPulley = true;
-                if (other != null && other.assisting != null) other.assisting.missingPulley = true;
+                if (anchored) {
+                    missingPulley = true;
+                    if (other != null && other.assisting != null) other.assisting.missingPulley = true;
+                }
                 continue;
             }
+            if (!anchored && !clearColumn(other.pulley, BlockPos.y(cabin) + 1)) continue;
+            other.roofCable = anchored;
             other.assisting = this;
             other.lift.primary = pulley;
             other.lift.connected = false;
@@ -210,7 +215,7 @@ final class ElevatorRoute {
             view.show(new ElevatorDeck(world, pulley, center, visible, deck.joined()), lift, clear);
             for (var other : helpers) {
                 other.lift.status = "Auxiliary pulley · " + lift.status;
-                if (clear) view.cable(world, other.pulley, other.lift, lift.height() + 2);
+                if (clear) view.cable(world, other.pulley, other.lift, lift.height() + (other.roofCable ? 2 : 0));
                 else other.lift.cableHeight = Double.NaN;
             }
         }
@@ -220,11 +225,16 @@ final class ElevatorRoute {
         }
     }
 
+    private boolean clearColumn(long top, int first) {
+        for (int h = first; h < BlockPos.y(top); h++) {
+            if (!air(world, BlockPos.x(top), h, BlockPos.z(top))) return false;
+        }
+        return true;
+    }
+
     private boolean cableClear() {
         for (var other : helpers) {
-            for (int h = BlockPos.y(cabin) + 4; h < BlockPos.y(pulley); h++) {
-                if (!air(world, BlockPos.x(other.pulley), h, BlockPos.z(other.pulley))) return false;
-            }
+            if (other.roofCable && !clearColumn(other.pulley, BlockPos.y(cabin) + 4)) return false;
         }
         int x = BlockPos.x(pulley), z = BlockPos.z(pulley);
         for (int y = BlockPos.y(cabin) + 1; y < BlockPos.y(pulley); y++) {
@@ -270,12 +280,9 @@ final class ElevatorRoute {
                 return;
             }
             double speed = Math.abs(KineticNetworks.of(world).speed(bx, y, bz));
-            if (!Double.isFinite(speed) || speed == 0) {
-                doors(false);
-                stop("Power every auxiliary pulley");
-                return;
-            }
-            rpm = Math.min(rpm, Math.min(speed, 12.8 * other.lift.speedLimit()));
+            // A passive cable follows the main winch. A driven one still sets a speed limit.
+            if (Double.isFinite(speed) && speed > 0)
+                rpm = Math.min(rpm, Math.min(speed, 12.8 * other.lift.speedLimit()));
         }
         while (!lift.requests.isEmpty() && lift.destination() == 0) {
             int floor = lift.requests.getFirst();

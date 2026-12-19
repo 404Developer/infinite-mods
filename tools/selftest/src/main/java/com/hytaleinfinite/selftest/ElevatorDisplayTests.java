@@ -95,6 +95,16 @@ final class ElevatorDisplayTests {
             && group.getFirst().at.equals(new Vector3d(x + .5, height, z + .5), EPS);
     }
 
+    private List<Prop> column(List<Prop> group) {
+        return group.stream().filter(p -> Math.abs(p.at.x - x - .5) < EPS && Math.abs(p.at.z - z - .5) < EPS).toList();
+    }
+
+    /** Nearby helper ropes can occupy the same search area. Check each endpoint independently. */
+    boolean cable(double feet, boolean anchored) {
+        return centered(column(ends), feet + (anchored ? 2.5 : .5)) && column(slings).isEmpty()
+            && (anchored ? centered(column(anchors), feet + 2.5) : column(anchors).isEmpty());
+    }
+
     /** A glued roof hides its solid anchor and draws exactly one moving copy until docking. */
     boolean roof(double feet, boolean inTransit) {
         return centered(ends, feet + 2.5) && slings.isEmpty()
