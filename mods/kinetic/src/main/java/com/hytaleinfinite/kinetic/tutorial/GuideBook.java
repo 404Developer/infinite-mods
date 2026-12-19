@@ -788,7 +788,7 @@ public final class GuideBook {
             step("Rail_Stop", "Names",
                 "Use a Rail Timetable on two empty stops to name them. Crouch to rename a stop with a train already there."),
             step("Rail_Timetable", "Route",
-                "Use the timetable on a stationary train. Set the destination order and waits. Check the return path before departure."),
+                "Set the route on a parked train. In Tools, use Wait checks to add a clock or a station pulse. Choose OR and add Delay to set a timeout."),
             step("Rail_Signal", "Sections",
                 "Point the signal arrow along the route and the lamps toward arriving trains. Press F on an empty signal to hold or release.")),
 

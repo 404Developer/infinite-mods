@@ -39,6 +39,7 @@ import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
+import com.hytaleinfinite.kinetic.rail.RailWait;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.TimetablePage;
 import java.io.IOException;
@@ -138,15 +139,36 @@ final class RailScheduleTests {
             test.expect("Spur 4".equals(Parcel.destination(packet)) && List.of(bars(IRON, 7)).equals(Parcel.contents(packet))
                 && take(11, 25) == null && ChainNode.at(world, x + 11, y, z + 18).loadCount() == 0,
                 "train exchanges addressed parcels with two Chain Stations independently of adjacent Postboxes");
+            var timeout = new RailWait(RailWait.Kind.DELAY, RailWait.Comparison.AT_LEAST, 1, "", true);
+            send(9, 25, false, new Visit("Bridge", FILL, 0, 100, List.of(timeout)));
         });
         test.step(366, this::fill);
         test.step(410, this::lostStop);
         test.step(442, this::rename);
         test.step(540, () -> checkDelivery(3, 4));
         test.step(661, this::finish);
-        test.step(666, this::clear);
-        test.step(673, this::sweep);
-        return 674;
+        test.step(646, () -> test.expect(!rail(9, 25).parked() && rail(9, 25).cargo() == null,
+            "an empty platform waits until the alternative delay expires"));
+        int expired = 650 + world.getTps();
+        test.step(expired, () -> {
+            test.expect(rail(9, 25).parked() && rail(9, 25).cargo() == null,
+                "the train can finish a Fill call after its OR delay without inventing freight");
+            var zero = new RailWait(RailWait.Kind.DELAY, RailWait.Comparison.AT_LEAST, 0, "", false);
+            var pulse = new RailWait(RailWait.Kind.PULSE, RailWait.Comparison.EXACT, 0, "", false);
+            send(9, 25, false, new Visit("Bridge", VISIT, 0, 100, List.of(zero, pulse)));
+        });
+        test.step(expired + 8, () -> {
+            test.expect(!rail(9, 25).parked(), "an AND pulse condition still needs a powered stop");
+            place(8, 25, CONSTANT);
+        });
+        test.step(expired + 15, () -> {
+            test.expect(!rail(9, 25).parked(), "the station pulse stays latched until power is released");
+            place(8, 25, "air");
+        });
+        test.step(expired + 27, () -> test.expect(rail(9, 25).parked(), "a pulse can finish a plain Visit call"));
+        test.step(expired + 32, this::clear);
+        test.step(expired + 39, this::sweep);
+        return expired + 40;
     }
 
     private long pos(int i, int k) { return BlockPos.pack(x + i, y, z + k); }
@@ -691,6 +713,17 @@ final class RailScheduleTests {
         var roundTrip = RailSchedule.readCard(new RailSchedule(List.of(fetch), true).write(blank));
         test.expect(roundTrip != null && fetch.equals(roundTrip.next()) && fetch.matches("Pier"),
             "a timetable keeps independent station and parcel patterns through a portable edit");
+        var clock = new RailWait(RailWait.Kind.TIME, RailWait.Comparison.EXACT, 7 * 60 + 30, "15", false);
+        var late = new RailWait(RailWait.Kind.TIME, RailWait.Comparison.EXACT, 1439, "1440", true);
+        test.expect(!clock.clockMatches(7 * 3600 + 29 * 60 + 59) && clock.clockMatches(7 * 3600 + 30 * 60)
+            && clock.clockMatches(7 * 3600 + 45 * 60 + 143) && !clock.clockMatches(7 * 3600 + 45 * 60 + 144)
+            && late.clockMatches(83) && !late.clockMatches(84),
+            "repeating clock checks include the first forty day ticks, including a window across midnight");
+        var clockChecks = new java.util.ArrayList<>(java.util.Collections.nCopies(24, clock));
+        clockChecks.add(late);
+        var extended = new Visit("Station", VISIT, 0, 100, clockChecks);
+        var timed = RailSchedule.readCard(new RailSchedule(List.of(extended), true).write(blank));
+        test.expect(timed != null && timed.next().equals(extended), "save and recall more than one page of departure checks");
         var max = new Visit("P*er", VISIT, RailSchedule.MAX_WAIT, 5);
         var route = new java.util.ArrayList<>(java.util.Collections.nCopies(2048, max));
         route.add(new Visit("Orchard", VISIT, 1));

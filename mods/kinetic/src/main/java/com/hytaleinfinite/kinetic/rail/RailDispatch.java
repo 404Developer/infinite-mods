@@ -163,11 +163,13 @@ public final class RailDispatch {
         var order = lead.schedule;
         if (order == null || order.remaining >= 0 || lead.dwell == Wagon.SERVED) return;
         var call = order.next();
-        if (call != null && call.action() == RailSchedule.Action.SIGNAL
-            && call.matches(train.head().rail().name)) {
+        if (call != null && call.pulse() && call.matches(train.head().rail().name)) {
+            if (lead.dwell == Wagon.ARRIVING && call.postal() && !RailMail.matches(train, train.head().pos(), train.head().rail(), call))
+                return;
             if (call.checks().isEmpty()) order.remaining = call.waitTicks(train.world().getTps());
             else if (order.pulsed) return;
             else order.pulsed = true;
+            lead.retry = 0;
             train.save();
         }
     }
@@ -196,18 +198,24 @@ public final class RailDispatch {
             }
             if (order.remaining < 0) {
                 if (RailWait.cargo(call.checks())) TrainWorkshop.platform(train, order);
+                if (call.timed() && order.waited < RailSchedule.MAX_WAIT * 120) {
+                    order.waited++;
+                    train.head().save(train.world());
+                }
                 if (lead.retry > 0) {
                     lead.retry--;
                     return lead.status;
                 }
                 String waiting = order.pulsed && call.action() == RailSchedule.Action.SIGNAL
                     ? null : exchange(train, call.action());
-                if (waiting == null && !RailWait.ready(train, order, call.checks())) {
+                if (RailWait.ready(train, order, call.checks(), waiting == null)) waiting = null;
+                else if (waiting == null) {
                     waiting = call.checks().size() == 1 ? "Waiting · " + call.checks().getFirst().label()
                         : "Waiting for departure conditions · " + call.checks().size() + " checks";
                 }
                 if (waiting != null) {
-                    lead.retry = 7;
+                    // Wake exactly at the next whole-second boundary for a delay alternative.
+                    lead.retry = call.timed() ? Math.min(7, train.world().getTps() - 1 - order.waited % train.world().getTps()) : 7;
                     return waiting;
                 }
                 order.remaining = call.waitTicks(train.world().getTps());

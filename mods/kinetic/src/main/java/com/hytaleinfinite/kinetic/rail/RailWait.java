@@ -24,13 +24,14 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
         return new RailWait(kind, comparison, amount, "", alternative, DepartureFilter.sample(source, kind == Kind.FLUID));
     }
 
-    public static final int LIMIT = 8;
+    // The card byte budget still applies across all stops, including item filters.
+    public static final int LIMIT = 256;
     private static final Pattern FILTER = Pattern.compile("[\\p{L}\\p{N}_.*' /-]{0,48}");
 
     public enum Kind {
         ITEMS("Items", 100000000), STACKS("Stacks", 1000000), FLUID("Fluid mB", 100000000),
         RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600), WIRELESS("Wireless", 15),
-        UNWATCHED("Area clear", 0);
+        UNWATCHED("Area clear", 0), DELAY("Delay", RailSchedule.MAX_WAIT), PULSE("Station pulse", 0);
 
         final String label;
         final int max;
@@ -41,7 +42,9 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
         }
 
         boolean freight() { return this == ITEMS || this == STACKS || this == FLUID; }
-        boolean filtered() { return freight() || this == WIRELESS; }
+        boolean filtered() { return freight() || this == WIRELESS || this == TIME; }
+        boolean toggle() { return this == UNWATCHED || this == PULSE; }
+        boolean duration() { return this == IDLE || this == DELAY; }
     }
 
     public enum Comparison {
@@ -65,9 +68,25 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
         if (sample != null && (!kind.freight() || sample.fluid() != (kind == Kind.FLUID) || !filter.isEmpty()))
             throw new IllegalArgumentException("Wrong departure sample");
         filter = kind.filtered() ? filter.strip() : "";
-        if (kind == Kind.UNWATCHED) comparison = Comparison.EXACT;
-        if (kind == Kind.IDLE) comparison = Comparison.AT_LEAST;
+        if (kind.toggle()) comparison = Comparison.EXACT;
+        if (kind.duration()) comparison = Comparison.AT_LEAST;
+        if (kind == Kind.TIME && !filter.isEmpty()) {
+            if (comparison != Comparison.EXACT || !filter.matches("[0-9]{1,4}"))
+                throw new IllegalArgumentException("Invalid clock interval");
+            int minutes = Integer.parseInt(filter);
+            if (minutes < 15 || minutes > 1440 || minutes % 15 != 0) throw new IllegalArgumentException("Invalid interval");
+            filter = Integer.toString(minutes);
+        }
         if (kind == Kind.WIRELESS && !filter.matches("[1-9]|1[0-6]")) throw new IllegalArgumentException("Invalid channel");
+    }
+
+    /** A clock window spans 40 of the 24,000 day ticks, independent of the simulation rate. */
+    public boolean clockMatches(int secondOfDay) {
+        if (kind != Kind.TIME || secondOfDay < 0 || secondOfDay >= 86400) return false;
+        if (comparison != Comparison.EXACT) return comparison.accepts(secondOfDay / 60, amount);
+        int interval = filter.isEmpty() ? 1440 : Integer.parseInt(filter);
+        int elapsed = Math.floorMod(secondOfDay - amount * 60, interval * 60);
+        return elapsed * 24_000L < 40L * 86_400;
     }
 
     String encode() {
@@ -89,13 +108,15 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
 
     String label() {
         if (kind == Kind.UNWATCHED) return "Station out of view";
+        if (kind == Kind.PULSE) return "Station pulse";
         if (kind == Kind.WIRELESS) return "Channel " + filter + " " + comparison.label + " " + amount;
         String number = switch (kind) {
             case TIME -> String.format(Locale.ROOT, "%02d:%02d", amount / 60, amount % 60);
-            case IDLE -> amount + " s";
+            case IDLE, DELAY -> amount + " s";
             default -> Integer.toString(amount);
         };
         String match = sample == null ? filter : sample.label();
+        if (kind == Kind.TIME && !filter.isEmpty()) match = "every " + filter + " min";
         return kind.label + " " + comparison.label + " " + number + (match.isEmpty() ? "" : " · " + match);
     }
 
@@ -176,8 +197,8 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     }
 
     /** Check a single platform snapshot. Inactivity starts over after sleeping or restoring a train. */
-    static boolean ready(Train train, RailSchedule order, List<RailWait> rules) {
-        if (rules.isEmpty()) return true;
+    static boolean ready(Train train, RailSchedule order, List<RailWait> rules, boolean serviced) {
+        if (rules.isEmpty()) return serviced;
         var world = train.world();
         Freight freight = cargo(rules) ? Freight.aboard(train) : null;
         long tick = world.getTick();
@@ -186,10 +207,10 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             order.quietSince = tick;
         }
         order.sampled = tick;
-        boolean group = true;
+        boolean group = serviced;
         for (int i = 0; i < rules.size(); i++) {
             var rule = rules.get(i);
-            if (i != 0 && rule.alternative) {
+            if (rule.alternative && (i != 0 || order.next().hasTask())) {
                 if (group) return true;
                 group = true;
             }
@@ -200,12 +221,15 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
                 case WIRELESS -> Instruments.wireless(world, train.head().pos(), Integer.parseInt(rule.filter));
                 case TIME -> {
                     var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameDateTime();
-                    yield time.getHour() * 60L + time.getMinute();
+                    boolean match = rule.clockMatches(time.getHour() * 3600 + time.getMinute() * 60 + time.getSecond());
+                    yield match ? rule.amount : -1;
                 }
+                case PULSE -> order.pulsed ? 0 : 1;
+                case DELAY -> order.waited / Math.max(1, world.getTps());
                 case IDLE -> (tick - order.quietSince) / Math.max(1, world.getTps());
                 case ITEMS, STACKS, FLUID -> freight.count(rule);
             };
-            group = rule.comparison.accepts(actual, rule.amount);
+            group = rule.kind == Kind.TIME ? actual >= 0 : rule.comparison.accepts(actual, rule.amount);
         }
         return group;
     }

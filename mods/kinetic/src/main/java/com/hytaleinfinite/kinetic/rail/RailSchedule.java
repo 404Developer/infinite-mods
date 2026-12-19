@@ -64,6 +64,9 @@ public final class RailSchedule {
             }
         }
 
+        boolean hasTask() { return action != Action.VISIT && !postal(); }
+        boolean timed() { return checks.stream().anyMatch(c -> c.kind() == RailWait.Kind.DELAY); }
+        boolean pulse() { return action == Action.SIGNAL || checks.stream().anyMatch(c -> c.kind() == RailWait.Kind.PULSE); }
         boolean postal() { return action == Action.DELIVER || action == Action.FETCH; }
 
         public boolean matches(String name) { return NamePattern.matches(station, name); }
@@ -107,6 +110,9 @@ public final class RailSchedule {
         .documentation("Next call in the timetable.").add()
         .append(new KeyedCodec<>("Pulsed", Codec.BOOLEAN), (s, b) -> s.pulsed = b, s -> s.pulsed)
         .documentation("A signal pulse arrived while another condition was still pending.").add()
+        .append(new KeyedCodec<>("WaitedTicks", Codec.INTEGER), (s, n) -> s.waited = Math.clamp(n, 0, MAX_WAIT * 120),
+            s -> s.waited == 0 ? null : s.waited)
+        .documentation("Elapsed platform ticks for optional delay checks, before the final dwell timer.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, -1, MAX_WAIT * 120), s -> s.remaining)
         .documentation("Ticks until departure, or minus one while waiting for the condition.").add()
         .build();
@@ -121,6 +127,7 @@ public final class RailSchedule {
     private boolean reported;
     private int index;
     int remaining = -1;
+    int waited;
     boolean pulsed;
     RailWait.Freight freight;
     long quietSince, sampled, dockWake;
@@ -279,12 +286,14 @@ public final class RailSchedule {
         copy.dispatcher = dispatcher;
         copy.index = index;
         copy.remaining = remaining;
+        copy.waited = waited;
         copy.pulsed = pulsed;
         return copy;
     }
 
     void restart() {
         remaining = -1;
+        waited = 0;
         pulsed = false;
         dockWake = 0;
         freight = null;

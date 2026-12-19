@@ -1056,10 +1056,40 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+      Button #ChecksBack {
+      Anchor: (Left: 44, Top: 496, Width: 44, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
       Label {
-      Anchor: (Left: 44, Top: 498, Width: 398, Height: 44);
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "‹";
+    }
+    }
+      Label {
+      Anchor: (Left: 90, Top: 498, Width: 302, Height: 44);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.timetable.groups;
+    }
+      Button #ChecksNext {
+      Anchor: (Left: 394, Top: 496, Width: 44, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "›";
+    }
     }
       Label #ValueHint {
       Anchor: (Left: 472, Top: 128, Width: 240, Height: 28);

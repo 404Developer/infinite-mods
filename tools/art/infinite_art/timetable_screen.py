@@ -151,7 +151,9 @@ def conditions():
     yield label("", 23, 55, 196, 13, 14, GOLD, " #ForStop")
     for i in range(8):
         yield key(f"Check{i}", "Call", 22, 69+22*i, hidden=True)
-    yield label(TEXT+"groups", 22, 249, 199, 22, 14, WHITE)
+    yield key("ChecksBack", "Step", 22, 248, "‹", hidden=True)
+    yield label(TEXT+"groups", 45, 249, 151, 22, 14, WHITE)
+    yield key("ChecksNext", "Step", 197, 248, "›", hidden=True)
     yield label("", 236, 64, 120, 14, 14, GOLD, " #ValueHint")
     yield entry("Threshold", "value", 235, 81, 120, 9)
     yield f'Group {{ {anchor(235, 105, 120, 21)} Background: #141a25; }}'
