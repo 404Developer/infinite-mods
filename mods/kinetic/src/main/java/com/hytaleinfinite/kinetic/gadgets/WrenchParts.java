@@ -85,7 +85,7 @@ final class WrenchParts {
         "Mobile_Deployer", "Mobile_Drill", "Mobile_Harvester", "Mobile_Plough", "Mobile_Roller", "Mobile_Saw",
         "Portable_Fluid_Interface", "Portable_Item_Interface", "Linear_Chassis", "Radial_Chassis", "Adhesive_Block",
         "Gantry_Carriage", "Work_Carriage", "Motion_Control", "Ember_Screen", "Kiln_Screen", "Mist_Screen",
-        "Veil_Brazier", "Packing_Bale", "Belt_Side_Table", "Inspection_Arch", "Workshop_Rack", "Elevator_Anchor",
+        "Veil_Brazier", "Melon", "Packing_Bale", "Belt_Side_Table", "Inspection_Arch", "Workshop_Rack", "Elevator_Anchor",
         "Elevator_Girder", "Elevator_Post", "Train_Controls", "Wooden_Bracket", "Metal_Bracket");
     private static final Set<String> FINISHES = Set.of("Riveted", "Gilt", "Lacquer", "Porcelain", "Steel", "Verdigris");
     private static final Set<String> TRIM = Set.of("Stairs", "Pillar", "Brace", "Girder", "Pane", "Window",

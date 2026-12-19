@@ -98,7 +98,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
             if (hit == null || hit.protrudesUnitBox() && !Gadgets.DOOR.equals(block.getId())) oversized.add(id);
         }
-        test.expect(parts >= 704 && ores == 8 && missed.isEmpty(),
+        test.expect(parts >= 705 && ores == 8 && missed.isEmpty(),
             "wrench recognizes " + parts + " visible placeable parts and leaves " + ores + " ores for mining · " + missed);
         test.expect(oversized.isEmpty(), "multi-cell wrench pickups have explicit handling · " + oversized);
     }
@@ -1235,7 +1235,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
             "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank", "Kinetic_Toolbox_Red",
             "Kinetic_Crafting_Plan", "Kinetic_Drafting_Table", "Kinetic_Item_Placard", "Kinetic_Outfit_Stand",
-            "Kinetic_Workshop_Sign", "Kinetic_Control_Stand", "Kinetic_Fan_Nozzle", "Kinetic_Honey_Block",
+            "Kinetic_Workshop_Sign", "Kinetic_Control_Stand", "Kinetic_Fan_Nozzle", "Kinetic_Honey_Block", "Kinetic_Melon",
             "Kinetic_Elevator_Pulley", "Kinetic_Elevator_Controls", "Kinetic_Elevator_Contact", "Kinetic_Elevator_Gate",
             "Kinetic_Elevator_Indicator", "Kinetic_Elevator_Platform",
             "Kinetic_Rail", "Kinetic_Powered_Rail", "Kinetic_Standard_Switch_Rail", "Kinetic_Wide_Curved_Rail",
