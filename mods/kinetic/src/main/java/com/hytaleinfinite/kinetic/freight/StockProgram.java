@@ -1,0 +1,126 @@
+package com.hytaleinfinite.kinetic.freight;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import javax.annotation.Nullable;
+
+/** A builder's program belongs to the physical Stock Link. Persist progress with the next instruction,
+ * so reopening the ledger or loading a chunk never starts an order over at line one. */
+public final class StockProgram {
+    public static final int LINES = StockCode.LINES;
+    public static final int WIDTH = StockCode.WIDTH;
+    static final BuilderCodec<StockProgram> CODEC = BuilderCodec.builder(StockProgram.class, StockProgram::new)
+        .append(new KeyedCodec<>("Lines", Codec.STRING_ARRAY), StockProgram::load, p -> p.lines.toArray(String[]::new))
+        .documentation("One stock instruction per physical row.").add()
+        .append(new KeyedCodec<>("Next", Codec.INTEGER), (p, v) -> p.row = Math.clamp(v, 1, LINES + 1), p -> p.row)
+        .documentation("Next row, counting from one.").add()
+        .append(new KeyedCodec<>("Value", Codec.INTEGER), (p, v) -> p.value = v, p -> p.value)
+        .documentation("Saved counter or machine reading.").add()
+        .append(new KeyedCodec<>("Wait", Codec.INTEGER), (p, v) -> p.wait = Math.clamp(v, 0, 3600), p -> p.wait)
+        .documentation("Remaining loaded seconds of a delay.").add()
+        .append(new KeyedCodec<>("Running", Codec.BOOLEAN), (p, v) -> p.running = v, p -> p.running)
+        .documentation("Resumes on the same link when enabled.").add()
+        .build();
+
+    public record State(List<String> lines, long revision, boolean running, int row, int value, String status) {}
+    public record Edit(boolean saved, String message) {}
+
+    private List<String> lines = List.of();
+    @Nullable private List<StockCode.Line> code;
+    private long revision = revision();
+    private int row = 1, value, wait;
+    private boolean running;
+    private String status = "";
+    long due;
+
+    private StockProgram() {}
+
+    private static long revision() { return ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE); }
+
+    private void load(String[] source) {
+        if (source.length > LINES || Arrays.stream(source).anyMatch(s -> s == null || s.length() > WIDTH)) return;
+        lines = List.copyOf(Arrays.asList(source));
+    }
+
+    StockProgram copy() {
+        var copy = new StockProgram();
+        copy.lines = lines;
+        copy.code = code;
+        copy.row = row;
+        copy.value = value;
+        copy.wait = wait;
+        copy.running = running;
+        copy.status = status;
+        return copy;
+    }
+
+    static void stop(Freight link, String reason) {
+        if (link.program == null) return;
+        var p = link.program;
+        p.running = false;
+        p.status = reason;
+        p.revision = revision();
+    }
+
+    @Nullable public static String check(List<String> lines) {
+        try {
+            StockCode.compile(lines);
+            return null;
+        } catch (IllegalArgumentException bad) {
+            return bad.getMessage();
+        }
+    }
+
+    @Nullable public static State read(Freight link, UUID author) {
+        if (link.kind() != Freight.LINK || !link.configurable(author)) return null;
+        var p = link.program;
+        if (p == null) return new State(List.of(), 0, false, 1, 0, "No program");
+        String status = !KineticSettings.current().machineAccess() ? "Machine access disabled"
+            : p.running && link.paused() ? "Paused by signal"
+            : p.running && p.wait > 0 ? "Waiting " + p.wait + " s"
+            : !p.status.isBlank() ? p.status : p.running ? "Running" : "Stopped";
+        return new State(p.lines, p.revision, p.running, p.row, p.value, status);
+    }
+
+    /** Save a checked draft, start a fresh run or stop the last saved version. Stopping ignores draft errors. */
+    public enum Command { SAVE, RUN, STOP }
+
+    public static Edit edit(World world, long pos, Freight link, UUID author, long expected,
+                            List<String> source, Command command) {
+        if (!world.isInThread() || link == null || author == null || command == null
+                || FreightSystem.at(world, pos) != link || link.kind() != Freight.LINK || !link.configurable(author))
+            return new Edit(false, "Only the link builder can edit");
+        long current = link.program == null ? 0 : link.program.revision;
+        if (current != expected) return new Edit(false, "Program changed · Reload first");
+        String notice;
+        if (command == Command.STOP) {
+            stop(link, "Stopped by builder");
+            notice = "Program stopped";
+        } else {
+            if (!KineticSettings.current().machineAccess()) return new Edit(false, "Machine access disabled");
+            if (link.reserving) return new Edit(false, "Finish the current order");
+            var next = new StockProgram();
+            try {
+                next.code = StockCode.compile(source);
+            } catch (IllegalArgumentException bad) {
+                return new Edit(false, bad.getMessage());
+            }
+            if (command == Command.RUN && next.code.isEmpty()) return new Edit(false, "Enter an instruction");
+            int end = source.size();
+            while (end > 0 && source.get(end - 1).isBlank()) end--;
+            next.lines = List.copyOf(source.subList(0, end));
+            next.running = command == Command.RUN;
+            link.installProgram(author, end == 0 ? null : next);
+            notice = next.running ? "Program started" : end == 0 ? "Program removed" : "Saved and stopped";
+        }
+        FreightSystem.changed(world, pos);
+        return new Edit(true, notice);
+    }
+}

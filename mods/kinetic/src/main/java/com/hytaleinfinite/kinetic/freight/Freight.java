@@ -116,6 +116,9 @@ public final class Freight implements Component<ChunkStore> {
             for (ItemStack box : boxes) if (!ItemStack.isEmpty(box)) f.fragments.add(box);
         }, f -> f.fragments.toArray(ItemStack[]::new))
         .documentation("Sealed parts awaiting other suppliers of the same order.").add()
+        .append(new KeyedCodec<>("Program", StockProgram.CODEC), (f, v) -> f.program = v,
+            f -> f.kind == LINK && f.builder != null ? f.program : null)
+        .documentation("Builder's optional stock automation and progress.").add()
         .append(new KeyedCodec<>("StockTicket", StockTicket.CODEC), (f, v) -> f.ticket = v, f -> f.ticket)
         .documentation("The restocking order belonging to loose cargo in this unpacker.").add()
         .append(new KeyedCodec<>("Target", Codec.LONG), (f, v) -> f.target = v, f -> f.target)
@@ -132,6 +135,7 @@ public final class Freight implements Component<ChunkStore> {
     private int network = 1;
     @Nullable private UUID owner;
     @Nullable private UUID builder;
+    @Nullable StockProgram program;
     @Nullable UUID group;
     private boolean newGroup;
 
@@ -227,6 +231,7 @@ public final class Freight implements Component<ChunkStore> {
     public boolean pair(UUID player) {
         if (!configurable(player) || queued || reserving || kind != LINK && (kind != REQUESTER || group == null)) return false;
         if (builder == null) builder = player;
+        StockProgram.stop(this, "Pairing changed · Run again");
         group = group == null ? UUID.randomUUID() : null;
         blocked = "";
         return true;
@@ -259,6 +264,13 @@ public final class Freight implements Component<ChunkStore> {
         return player != null && accessible(player) && (builder == null || builder.equals(player));
     }
 
+    @Nullable UUID programmer() { return builder; }
+
+    void installProgram(UUID author, @Nullable StockProgram next) {
+        if (builder == null && next != null) builder = author;
+        program = next;
+    }
+
     boolean install(UUID placedBy, int channel) {
         if (builder != null || owner != null || kind != LINK && kind != REQUESTER && kind != PACKAGER) return false;
         builder = placedBy;
@@ -272,6 +284,7 @@ public final class Freight implements Component<ChunkStore> {
         if (builder == null) builder = player;
         if (kind == LINK && owner != null && !cargo.isEmpty()) return false;
         outlet = false;
+        StockProgram.stop(this, "Privacy changed · Run again");
         owner = owner == null ? player : null;
         blocked = "";
         return true;
@@ -378,6 +391,7 @@ public final class Freight implements Component<ChunkStore> {
 
     public void cycleNetwork(int delta) {
         if (reserving) return;
+        StockProgram.stop(this, "Network changed · Run again");
         network = cycle(network, delta);
         blocked = "";
     }
@@ -558,6 +572,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.newGroup = newGroup;
         copy.owner = owner;
         copy.builder = builder;
+        copy.program = program == null ? null : program.copy();
         for (var category : categories) copy.categories.add(category.copy());
         copy.priority = priority;
         copy.outlet = outlet;
