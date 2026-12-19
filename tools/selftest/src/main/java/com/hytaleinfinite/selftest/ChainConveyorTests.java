@@ -479,6 +479,9 @@ final class ChainConveyorTests {
             "the far junction transmits through its bottom axle when the line resumes");
         test.expect("Running0".equals(state(10, 8)) && mail.equals(tray(4, 8).cargo()) && wheel(10, 8).rpm() == 128,
             "the north pin shows on the turning hub and holds southbound shipments at the sender");
+        test.expect(wheel(4, 8).rpm() == 128 && "Running".equals(state(4, 8))
+            && wheel(4, 8).status().contains("No open route"),
+            "the sender reports the blocked route but its powered chain still turns · " + wheel(4, 8).status());
         for (int i = 0; i < 4; i++) wrench(10, 3, 8, false);
         put(6, 2, 8, STONE);
     }

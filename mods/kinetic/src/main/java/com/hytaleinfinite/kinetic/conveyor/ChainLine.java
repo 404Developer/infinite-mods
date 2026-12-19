@@ -110,9 +110,10 @@ final class ChainLine {
         for (Wheel w : wheels) dispatch(w);
         for (Wheel w : wheels) {
             var c = w.node;
-            String state = w.paused ? "Paused" : w.jammed || w.waiting ? "Jammed"
+            // An occupied exit can hold one hook while the shaft and the other strands keep turning.
+            String state = w.paused ? "Paused" : w.jammed ? "Jammed"
                 : c.rpm < 0 ? "RunningBack" : c.rpm > 0 ? "Running" : Blocks.DEFAULT_STATE;
-            if (c.kind == ChainNode.JUNCTION && c.branch >= 0 && !w.paused && !w.jammed && !w.waiting) {
+            if (c.kind == ChainNode.JUNCTION && c.branch >= 0 && !w.paused && !w.jammed) {
                 w.at.state((c.rpm == 0 ? "Pinned" : state) + c.branch);
             } else {
                 w.at.state(state);
