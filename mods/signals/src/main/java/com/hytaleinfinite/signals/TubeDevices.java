@@ -1,11 +1,14 @@
 package com.hytaleinfinite.signals;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.signals.Tube.Kind;
@@ -76,7 +79,7 @@ final class TubeDevices {
             }
         }
         Direction out = hopper.output(world, pos);
-        boolean moved = send(world, pos, hopper, out);
+        boolean moved = send(world, pos, hopper.inventory(), out, false);
         hopper.blocked = !moved && !hopper.inventory().isEmpty();
         boolean filled = fill(world, pos, hopper, out.opposite());
         if (moved || filled) {
@@ -99,7 +102,7 @@ final class TubeDevices {
             dropper.blocked = false;
             return;
         }
-        dropper.blocked = !send(world, pos, dropper, out);
+        dropper.blocked = !send(world, pos, dropper.inventory(), out, true);
         if (!dropper.blocked) {
             LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Drop");
         }
@@ -131,15 +134,64 @@ final class TubeDevices {
             new Vector3d(mouth).add(.47, .47, .47), storage) > 0;
     }
 
+    /** A movement pulse uses the carried inventory only. The rear intake is for installed signal pulses. */
+    static final class Carriage implements BlockMotion.ActiveStorage {
+        @Override public ItemContainer slots(World world, int x, int y, int z) {
+            var d = Tube.at(world, x, y, z);
+            return d != null && d.kind == Kind.DROPPER && d.cargo == null && d.sample == null
+                && d.inventory().getCapacity() == 9 ? d.inventory() : null;
+        }
+
+        @Override public int setting(World world, int x, int y, int z) {
+            var d = Tube.at(world, x, y, z);
+            return d == null || d.kind != Kind.DROPPER ? -1 : d.powered ? 1 : 0;
+        }
+
+        @Override public boolean validSetting(int setting) { return setting == 0 || setting == 1; }
+
+        @Override public boolean restore(World world, int x, int y, int z, int setting) {
+            var d = Tube.at(world, x, y, z);
+            if (d == null || d.kind != Kind.DROPPER || !validSetting(setting)) return false;
+            d.powered = setting == 1;
+            return true;
+        }
+
+        @Override public Direction outlet(RotationTuple rotation) {
+            return Direction.of(Blocks.rotate(rotation, 0, 1, 0));
+        }
+
+        @Override public boolean refill(int setting, ItemContainer slots, Iterable<ItemContainer> stores) {
+            if (!validSetting(setting) || !slots.isEmpty()) return false;
+            for (var store : stores) {
+                if (store == slots) continue;
+                for (short i = 0; i < store.getCapacity(); i++) {
+                    if (Containers.move(store, i, slots, (short) 0, 1) == 1) return true;
+                }
+            }
+            return false;
+        }
+
+        @Override public void pass(World world, long pos, Direction front, int setting, ItemContainer slots) {
+            if (validSetting(setting) && send(world, pos, slots, front, true))
+                LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Drop");
+        }
+
+        @Override public void arrived(World world, long pos) {
+            var d = Tube.at(world, pos);
+            if (d == null || d.kind != Kind.DROPPER) return;
+            d.blocked = !d.inventory().isEmpty() && !send(world, pos, d.inventory(), d.output(world, pos), true);
+            Tubes.changed(world, pos);
+        }
+    }
+
     /** A blocked outlet retains the item. Only a dropper facing loaded air can create a loose stack. */
-    private static boolean send(World world, long pos, Tube device, Direction out) {
-        var stock = device.inventory();
+    private static boolean send(World world, long pos, ItemContainer stock, Direction out, boolean dropper) {
         if (stock.isEmpty()) {
             return false;
         }
         long destination = offset(pos, out);
         ItemPort target = TubeRoutes.port(world, destination, out.opposite());
-        boolean air = device.kind == Kind.DROPPER && target == null
+        boolean air = dropper && target == null
             && Blocks.isClear(Blocks.type(world, x(destination), y(destination), z(destination)));
         for (short slot = 0; slot < stock.getCapacity(); slot++) {
             ItemStack held = stock.getItemStack(slot);

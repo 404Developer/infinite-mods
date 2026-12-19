@@ -154,7 +154,8 @@ final class TrainWorkshop {
                     if (pose == null) pose = WagonPose.body(train.world(), car.pos(), wagon);
                     var center = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
                     int turns = wagon.body.turns(heading(pose));
-                    var socket = Direction.of(Blocks.rotate(RotationTuple.get(part.turned(turns)), 0, 0, 1));
+                    var rotation = RotationTuple.get(part.turned(turns));
+                    var socket = device == null ? Direction.of(Blocks.rotate(rotation, 0, 0, 1)) : device.outlet(rotation);
                     long cell = pack((int) Math.floor(center.x), (int) Math.floor(center.y), (int) Math.floor(center.z));
                     if (device != null) {
                         if (supplies == null) supplies = Supplies.forCar(train, car);

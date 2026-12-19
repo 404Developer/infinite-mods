@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
@@ -53,6 +54,7 @@ public final class Tubes {
         plugin.getCodecRegistry(Interaction.CODEC).register(TubeInteraction.ID, TubeInteraction.class, TubeInteraction.CODEC);
         WrenchInteraction.register(TubeInteraction::wrench);
         ItemLookup.registerProvider(TubePort::lookup);
+        BlockMotion.registerStorage("Signals_Dropper", 9, new TubeDevices.Carriage());
         for (String id : List.of("Signals_Hopper", "Signals_Dropper", "Signals_Loading_Tube")) {
             SignalInputs.register(id, TubeDevices::signal);
         }

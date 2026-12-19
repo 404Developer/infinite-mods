@@ -361,6 +361,11 @@ public final class BlockMotion {
         /** Fired only after the entire carrier has committed a new cell. */
         void arrived(World world, long position);
 
+        /** Resolve the outlet in the carried block's rotated frame. */
+        default Direction outlet(RotationTuple rotation) {
+            return Direction.of(Blocks.rotate(rotation, 0, 0, 1));
+        }
+
         /** Before a movement pulse, an empty feed may take one compatible item from the build. */
         default boolean refill(int setting, ItemContainer slots, Iterable<ItemContainer> stores) { return false; }
 

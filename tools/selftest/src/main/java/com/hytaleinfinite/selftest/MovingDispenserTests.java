@@ -66,6 +66,21 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             "a blocked outlet holds exactly one refill, leaving the other two in the chest");
     }
 
+    private void tubeDropper() {
+        long from = BlockPos.pack(x + 4, y + 2, z + 1), to = BlockPos.offset(from, EAST);
+        var out = BlockPos.offset(to, DOWN);
+        var slots = BlockMotion.storage(world, from);
+        if (!test.expect(slots != null && slots.addItemStack(FEED).succeeded()
+            && BlockMotion.restoreStorageSetting(world, from, 1), "arm a nine-slot Dropper on a moving build")) return;
+        var moved = WorkshopStep.run(world, new long[]{from}, EAST, new LongOpenHashSet(), false, true);
+        var device = BlockMotion.activeStorage("Signals_Dropper");
+        test.expect(moved.moved() && BlockMotion.storageSetting(world, to) == 1
+            && device.outlet(Blocks.rotation(world, x + 5, y + 2, z + 1)) == DOWN
+            && Containers.stacks(BlockMotion.storage(world, to)).equals(List.of(FEED.withQuantity(3)))
+            && Containers.stacks(BlockMotion.storage(world, out)).equals(List.of(FEED.withQuantity(1))),
+            "a moving Dropper preserves its input latch and feeds one marked bar down through its rotated outlet");
+    }
+
     private void useItems() {
         var program = BlockMotion.activeStorage(Controls.DISPENSER);
         var tank = FluidLookup.find(world, x, y, z + 3, NORTH);
@@ -122,6 +137,8 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i <= 6; i++) for (int j = 0; j <= 3; j++)
                 test.place(x + i, y - 1, z + j, "Rock_Stone", UP);
             test.place(x + 1, y, z + 1, ItemVault.BLOCK, UP);
+            test.place(x + 4, y + 2, z + 1, "Signals_Dropper", DOWN);
+            test.place(x + 5, y + 1, z + 1, ItemVault.BLOCK, UP);
             test.place(x, y, z + 3, "Circuitry_Fluid_Tank", SOUTH);
             test.place(x + 2, y, z + 3, "Furniture_Crude_Chest_Small", UP);
             test.place(x + 4, y, z + 2, ItemVault.BLOCK, UP);
@@ -158,6 +175,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
         });
         // The item spatial index is rebuilt after all systems have finished the spawn tick.
         test.step(35, () -> test.expect(drops() == 1, "both steps put exactly one marked item into the world · " + drops()));
+        test.step(36, this::tubeDropper);
         test.step(39, this::replenish);
         test.step(42, this::dropper);
         test.step(41, this::useItems);
