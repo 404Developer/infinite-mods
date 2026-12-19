@@ -91,6 +91,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         return new BsonDocument("World", new BsonString(target.world().toString()))
             .append("At", new BsonInt64(target.pos()))
             .append("Gauge", new BsonInt32(target.gauge()))
+            .append("Exit", new BsonInt32(target.exit()))
             .append("Operator", new BsonString(target.channel().owner().toString()))
             .append("Name", new BsonString(target.channel().name()));
     }
@@ -98,7 +99,7 @@ public final class GateTransit implements Resource<ChunkStore> {
     private static End address(BsonDocument data) {
         var channel = new Channel(UUID.fromString(data.getString("Operator").getValue()), data.getString("Name").getValue());
         return new End(UUID.fromString(data.getString("World").getValue()), data.getInt64("At").getValue(),
-            data.getInt32("Gauge").getValue(), channel);
+            data.getInt32("Gauge").getValue(), channel, data.getInt32("Exit", new BsonInt32(0)).getValue());
     }
 
     // Each source gate can have at most one outstanding delivery. Traffic from other gates
@@ -277,7 +278,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         var rail = Railways.at(world, end.pos());
         if (rail == null || !end.equals(RailGates.end(world, end.pos(), rail)) || Railways.high(world, end.pos())) return null;
         var cars = decode(trip.cars);
-        return cars == null ? null : RailTransfer.receive(world, end.pos(), end.gauge(), cars);
+        return cars == null ? null : RailTransfer.receive(world, end, cars);
     }
 
     @Nullable private static GatePassengers.Receipt receive(World world, Trip trip, List<GatePassengers.Rider> guests) {

@@ -196,6 +196,7 @@ public final class RailPost implements Component<ChunkStore> {
         rail.mode = rail.redOutput = false;
         if (rail.gateOwner != null) {
             rail.gateOwner = null;
+            rail.gateExit = 0;
             RailGates.remove(world, track);
         }
         rail.name = rail.passingName = "";

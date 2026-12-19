@@ -85,6 +85,9 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Optional cubic rail section with two horizontal routing sockets.").add()
         .append(new KeyedCodec<>("GateOwner", Codec.UUID_STRING), (r, v) -> r.gateOwner = v, r -> r.gateOwner)
         .documentation("Player who enabled this station as a connection to another world.").add()
+        .append(new KeyedCodec<>("GateExit", Codec.INTEGER), (r, v) -> r.gateExit = Integer.signum(v),
+            r -> r.gateOwner == null || r.gateExit == 0 ? null : r.gateExit)
+        .documentation("Side with track at a terminal portal, relative to the stop arrow. Zero keeps a through station.").add()
         .append(new KeyedCodec<>("Wagon", Wagon.CODEC), (r, v) -> r.car = v, r -> r.car)
         .documentation("The rolling stock and its freight.").add()
         .append(new KeyedCodec<>("Wreck", Codec.BOOLEAN), (r, v) -> r.wreck = v, r -> r.wreck ? true : null)
@@ -110,6 +113,7 @@ public final class Rail implements Component<ChunkStore> {
     private int gauge = COMPACT;
     String name = "";
     @Nullable java.util.UUID gateOwner;
+    int gateExit;
     @Nullable RailSchedule automatic;
     CartWorks.Program works = CartWorks.Program.CLAMP;
     boolean mode, left, junction, redOutput;
@@ -177,6 +181,7 @@ public final class Rail implements Component<ChunkStore> {
     public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
     public boolean gate() { return kind() == STOP && gateOwner != null; }
+    public boolean portal() { return gate() && gateExit != 0; }
     public int doorSide() { return doorSide; }
     public int openDoors() { return car == null || car.doors == null ? 0 : car.doors.openCount(); }
     @Nullable public RailSchedule stationRoute() { return automatic == null ? null : automatic.startingAt(0); }
@@ -262,6 +267,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.gauge = gauge;
         copy.name = name;
         copy.gateOwner = gateOwner;
+        copy.gateExit = gateExit;
         copy.automatic = stationRoute();
         copy.mode = mode;
         copy.works = works;

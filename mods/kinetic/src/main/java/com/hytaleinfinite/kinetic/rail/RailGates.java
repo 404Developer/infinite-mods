@@ -17,14 +17,14 @@ public final class RailGates {
     private RailGates() {}
 
     record Channel(UUID owner, String name) {}
-    record End(UUID world, long pos, int gauge, Channel channel) {}
+    record End(UUID world, long pos, int gauge, Channel channel, int exit) {}
     record Match(@Nullable End destination, String status) {}
     private static final Map<World, Map<Long, End>> GATES = new WeakHashMap<>();
 
     @Nullable static End end(World world, long pos, Rail rail) {
         if (rail.kind() != Rail.STOP || rail.gateOwner == null || rail.name().isBlank() || rail.wreck()) return null;
         var channel = new Channel(rail.gateOwner, rail.name().toLowerCase(Locale.ROOT));
-        return new End(world.getWorldConfig().getUuid(), pos, rail.gauge(), channel);
+        return new End(world.getWorldConfig().getUuid(), pos, rail.gauge(), channel, rail.gateExit);
     }
 
     /** Bind this world's saved addresses once, retaining stations already seen during startup. */
@@ -75,7 +75,7 @@ public final class RailGates {
         if (!found || other == null) return new Match(null, "Waiting for a matching gate in another world");
         if (source.world.equals(other.world)) return new Match(null, "Both gates are in the same world");
         if (source.gauge != other.gauge) return new Match(null, "Gate track widths differ");
-        return new Match(other, "Gate linked to another world");
+        return new Match(other, source.exit != 0 ? "Gate linked · Terminal portal" : "Gate linked to another world");
     }
 
     public static String status(World world, long pos) {
@@ -94,7 +94,17 @@ public final class RailGates {
             || rail.occupied() && RailDispatch.editable(world, pos) == null
             || rail.gateOwner != null && !rail.gateOwner.equals(player)
             || enabled && (rail.name.isBlank() || rail.flex() != null)) return false;
+        if (enabled && !rail.gate()) {
+            // A stop at the end of the line is the portal plane. Pin the open side at link time so a
+            // sleeping chunk or a later track change cannot flip the direction of a train in transit.
+            var forward = TrackPath.at(world, pos).front();
+            if (forward == null || forward.dy != 0) return false;
+            var back = forward.opposite();
+            if (RailGrade.pending(world, pos, forward) || RailGrade.pending(world, pos, back)) return false;
+            rail.gateExit = Boolean.compare(TrackPath.connects(world, pos, forward), TrackPath.connects(world, pos, back));
+        }
         rail.gateOwner = enabled ? player : null;
+        if (!enabled) rail.gateExit = 0;
         if (!enabled) remove(world, pos);
         Railways.changed(world, pos, rail);
         return true;

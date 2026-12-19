@@ -79,8 +79,19 @@ final class RailTransfer {
             train.cars().stream().map(Train.Car::wagon).toList(), train);
     }
 
-    @Nullable static Train receive(World world, long target, int gauge, java.util.List<Wagon> cars) {
-        return plan(world, target, gauge, TrackPath.at(world, target).front(), 0, cars, null);
+    @Nullable static Train receive(World world, RailGates.End end, java.util.List<Wagon> cars) {
+        var heading = TrackPath.at(world, end.pos()).front();
+        if (heading == null || cars.isEmpty()) return null;
+        if (end.exit() == 0) return plan(world, end.pos(), end.gauge(), heading, 0, cars, null);
+        if (end.exit() < 0) heading = heading.opposite();
+        // At the end of the line, emerge onto the approach with the last bogie on the portal.
+        // A protected signal, platform, turnout or powered brake must never be skipped on arrival.
+        var train = plan(world, end.pos(), end.gauge(), heading, cars.size() - 1, cars, null);
+        if (train == null) return null;
+        for (var car : train.cars()) {
+            if (car.pos() != end.pos() && car.rail().kind() != Rail.STRAIGHT) return null;
+        }
+        return train;
     }
 
     @Nullable private static Train plan(World world, long target, int gauge, @Nullable Direction heading, int anchor,
