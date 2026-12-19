@@ -44,6 +44,14 @@ public final class FluidPipe implements Component<ChunkStore> {
         return BlockEntities.get(type, world, x, y, z);
     }
 
+    void turn(java.util.function.UnaryOperator<Direction> turn) {
+        pull = Direction.turnMask(pull, turn);
+        closed = Direction.turnMask(closed, turn);
+        controlled = Direction.turnMask(controlled, turn);
+        exporting = Direction.turnMask(exporting, turn);
+        fixed = Direction.turnMask(fixed, turn);
+    }
+
     static int bit(Direction face) {
         return 1 << face.ordinal();
     }

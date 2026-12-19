@@ -10,6 +10,10 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.circuitry.machine.Generators;
+import com.hytaleinfinite.circuitry.storage.BulkStore;
+import com.hytaleinfinite.circuitry.storage.CarryCase;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
+import com.hytaleinfinite.circuitry.transport.ItemSplitter;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -32,6 +36,7 @@ record TravellingMachineTests(SelfTest test, World world, int x, int y, int z) {
     void schedule() {
         tanks();
         test.step(5, this::power);
+        test.step(5, this::storage);
         test.step(5, () -> {
             for (int i = 0; i < ROW.length; i++) test.place(x + i, y, z, "Kinetic_" + ROW[i], UP);
             test.place(x, y - 1, z, "Kinetic_Creative_Motor", UP);
@@ -50,6 +55,36 @@ record TravellingMachineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(20, () -> move(0));
         test.step(24, () -> move(1));
         test.step(32, this::finish);
+    }
+
+    private void storage() {
+        int h = y + 2;
+        String[] row = {"Carry_Case", "Bulk_Store", "Portable_Tank", "Item_Splitter", "Item_Filter", "Item_Pipe",
+            "Fluid_Pipe", "Pipe_Booster", "Fluid_Tank", "Portable_Tank_Large", "Bulk_Store_Large"};
+        long[] cells = new long[row.length];
+        for (int i = 0; i < row.length; i++) {
+            test.place(x + i, h, z, "Circuitry_" + row[i], UP);
+            cells[i] = BlockPos.pack(x + i, h, z);
+        }
+        test.later(5, () -> {
+            var stack = new ItemStack("Ingredient_Bar_Copper", 13);
+            var splitter = ItemSplitter.at(world, x + 3, h, z);
+            splitter.setOutput(NORTH, true);
+            test.expect(CarryCase.at(world, x, h, z).insert(stack, false) == 13
+                && BulkStore.at(world, x + 1, h, z).insert(stack, false) == 13
+                && PortableTank.at(world, x + 2, h, z).insert("Water", 717, false) == 717
+                && splitter.port(UP).insert(stack, false) == 13, "load all four moving stores");
+            for (int i = 0; i < row.length; i++) test.expect(BlockMotion.carryable(world, cells[i]), "carry " + row[i]);
+            if (!test.expect(BlockMotion.carry(world, cells, SOUTH), "move cases, stores, splitter and pipes")) return;
+            test.expect(CarryCase.at(world, x, h, z + 1).used() == 1
+                && BulkStore.at(world, x + 1, h, z + 1).count() == 13
+                && PortableTank.at(world, x + 2, h, z + 1).amount() == 717, "move the exact cargo without dropping a packed store");
+            long at = BlockPos.offset(cells[3], SOUTH);
+            test.expect(BlockMotion.carry(world, java.util.Map.of(at, at), UP, 1), "turn the loaded splitter in place");
+            var turned = ItemSplitter.at(world, x + 3, h, z + 1);
+            test.expect(turned.count() == 13 && !turned.output(NORTH) && turned.reserved(EAST) + turned.reserved(WEST) == 13,
+                "turn the reserved quantities together with the output");
+        });
     }
 
     private void power() {

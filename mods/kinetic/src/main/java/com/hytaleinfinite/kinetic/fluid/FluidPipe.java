@@ -153,16 +153,10 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
     }
 
     void turnSockets(java.util.function.UnaryOperator<Direction> turn) {
-        closed = turnMask(closed, turn);
-        worldFace = turnMask(worldFace, turn);
-        sockets = turnMask(sockets, turn);
+        closed = Direction.turnMask(closed, turn);
+        worldFace = Direction.turnMask(worldFace, turn);
+        sockets = Direction.turnMask(sockets, turn);
         front = turn.apply(front);
-    }
-
-    private static int turnMask(int mask, java.util.function.UnaryOperator<Direction> turn) {
-        int next = 0;
-        for (Direction face : Direction.ALL) if ((mask & bit(face)) != 0) next |= bit(turn.apply(face));
-        return next;
     }
 
     public boolean open(Direction side) {

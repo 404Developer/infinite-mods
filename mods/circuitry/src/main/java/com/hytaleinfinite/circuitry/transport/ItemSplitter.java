@@ -69,6 +69,21 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
         };
     }
 
+    void rotate(java.util.function.UnaryOperator<Direction> rotate) {
+        if (rotate.apply(Direction.UP).dy == 0) return;
+        int[] previous = write();
+        outputs = 0;
+        for (Direction face : Direction.ALL) {
+            if (face.dy != 0) continue;
+            int from = index(face), to = index(rotate.apply(face));
+            if ((previous[0] & (1 << from)) != 0) outputs |= 1 << to;
+            if (previous[2] == from) remainder = to;
+            if (previous[3] == from) turn = to;
+            shares[to] = previous[4 + from];
+            idle[to] = previous[8 + from];
+        }
+    }
+
     public boolean output(Direction face) {
         return index(face) >= 0 && (outputs & 1 << index(face)) != 0;
     }

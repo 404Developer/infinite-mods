@@ -120,6 +120,8 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
     }
 
     /** Refresh on live menu updates. Leases cover disconnects and abrupt page changes. */
+    boolean viewed() { return !viewers.isEmpty(); }
+
     public void view(PlayerRef viewer) {
         if (viewer != null && viewer.getUuid() != null && !detached) {
             viewers.put(viewer.getUuid(), clock + 45);

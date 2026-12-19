@@ -18,7 +18,10 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.circuitry.ui.StoragePage;
 import java.util.List;
 import java.util.Set;
@@ -42,6 +45,14 @@ public final class IndustrialStorage {
         FluidLookup.registerComponent(tanks);
         ItemLookup.registerComponent(cases);
         ItemLookup.registerComponent(bulk);
+        CarriedComponent.register(PortableTank.SMALL, tanks);
+        CarriedComponent.register(PortableTank.LARGE, tanks);
+        BlockMotion.registerFitting(CarryCase.ITEM, (world, pos) -> {
+            var box = CarryCase.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            return box == null || box.viewed() ? null : CarriedComponent.capture(world, pos, cases, null);
+        });
+        CarriedComponent.register(BulkStore.SMALL, bulk);
+        CarriedComponent.register(BulkStore.LARGE, bulk);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register(StorageUse.ID, StorageUse.class, StorageUse.CODEC);
         interactions.register(TankPour.ID, TankPour.class, TankPour.CODEC);

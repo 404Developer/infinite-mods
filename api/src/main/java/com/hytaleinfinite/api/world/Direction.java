@@ -14,6 +14,13 @@ public enum Direction {
 
     public static final Direction[] ALL = values();
 
+    /** Reorient a six-bit mask encoded by face ordinal. */
+    public static int turnMask(int mask, java.util.function.UnaryOperator<Direction> turn) {
+        int next = 0;
+        for (Direction face : ALL) if ((mask & (1 << face.ordinal())) != 0) next |= 1 << turn.apply(face).ordinal();
+        return next;
+    }
+
     public final int dx;
     public final int dy;
     public final int dz;

@@ -18,7 +18,9 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -62,6 +64,8 @@ public final class FluidTransport {
         });
         FluidTank.type = registry.registerComponent(FluidTank.class, FluidTank.ID, FluidTank.CODEC);
         FluidLookup.registerComponent(FluidTank.type);
+        CarriedComponent.register("Circuitry_Fluid_Tank", FluidTank.type);
+        CarriedComponent.register("Circuitry_Fluid_Pipe", FluidPipe.type, FluidPipe::turn);
         Inspector.register(FluidTransport::inspect);
     }
 
@@ -115,12 +119,13 @@ public final class FluidTransport {
             if (pipe != null) {
                 t.pipes.remove(pos);
                 BlockFrames.of(world).letGo(at.x, at.y, at.z);
-                if (reason == RemoveReason.REMOVE) {
+                if (reason == RemoveReason.REMOVE && !StorageTransfer.moving(world, pos)) {
                     t.removed.put(pos, pipe);
                 }
             } else {
                 FluidTank tank = buffer.getComponent(ref, FluidTank.type);
-                if (tank != null && t.tanks.remove(pos) && reason == RemoveReason.REMOVE) {
+                if (tank != null && t.tanks.remove(pos) && reason == RemoveReason.REMOVE
+                        && !StorageTransfer.moving(world, pos)) {
                     t.items.broken(at, tank);
                 }
             }

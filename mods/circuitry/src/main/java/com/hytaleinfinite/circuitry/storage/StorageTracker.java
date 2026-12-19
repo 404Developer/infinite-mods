@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.Arrays;
 import java.util.List;
@@ -42,7 +43,7 @@ abstract class StorageTracker<T extends StorageBlock<T>> extends BlockTracker {
         unit.dirty = true;
         if (reason != AddReason.SPAWN) return;
         var pos = BlockEntities.position(ref, buffer);
-        if (pos == null) return;
+        if (pos == null || StorageTransfer.moving(buffer.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z))) return;
         var request = placements.take(buffer.getExternalData().getWorld(), pos);
         if (request == null || !unit.pristine() || !unit.item().equals(request.stack().getItemId())) return;
         T contents = IndustrialStorage.read(request.stack(), codec);
@@ -62,7 +63,7 @@ abstract class StorageTracker<T extends StorageBlock<T>> extends BlockTracker {
         unit.detached = true;
         if (reason != RemoveReason.REMOVE) return;
         var pos = BlockEntities.position(ref, buffer);
-        if (pos == null) return;
+        if (pos == null || StorageTransfer.moving(buffer.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z))) return;
         var drop = unit.packed();
         var world = buffer.getExternalData().getWorld();
         world.execute(() -> DroppedItems.scatter(world, pos.x, pos.y, pos.z, List.of(drop)));

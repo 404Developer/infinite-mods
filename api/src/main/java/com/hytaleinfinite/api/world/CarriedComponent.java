@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.side.BlockSides;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
@@ -25,15 +26,35 @@ public final class CarriedComponent {
 
     public static <T extends Component<ChunkStore>> void register(String id, ComponentType<ChunkStore, T> type,
             @Nullable BiConsumer<T, UnaryOperator<Direction>> rotate) {
+        register(id, type, rotate, null);
+    }
+
+    public static <T extends Component<ChunkStore>> void register(String id, ComponentType<ChunkStore, T> type,
+            @Nullable BiConsumer<T, UnaryOperator<Direction>> rotate, @Nullable BiConsumer<T, Map<Long, Long>> remap) {
         BlockMotion.registerFitting(id, (world, pos) -> {
             var machine = capture(world, pos, type, rotate);
+            if (machine == null) return null;
             var sides = BlockSides.getComponentType();
-            if (machine == null || Blocks.template(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)), sides) == null)
-                return machine;
             // Side modes use the block's local axes and already follow its rotation.
-            var ports = capture(world, pos, sides, null);
-            if (ports == null) return null;
-            return (target, cell) -> machine.restore(target, cell) && ports.restore(target, cell);
+            var block = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            boolean configured = Blocks.template(block, sides) != null;
+            var ports = configured ? capture(world, pos, sides, null) : null;
+            if (configured && ports == null) return null;
+            if (remap == null && ports == null) return machine;
+            return new BlockMotion.Settings() {
+                @Override public boolean restore(World target, long cell) {
+                    return machine.restore(target, cell) && (ports == null || ports.restore(target, cell));
+                }
+
+                @Override public boolean restoreMoved(World target, long cell, Map<Long, Long> destinations) {
+                    if (!restore(target, cell)) return false;
+                    if (remap == null) return true;
+                    var placed = BlockEntities.get(type, target, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
+                    if (placed == null) return false;
+                    remap.accept(placed, destinations);
+                    return true;
+                }
+            };
         });
     }
 

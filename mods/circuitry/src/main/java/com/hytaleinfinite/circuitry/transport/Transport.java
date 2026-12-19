@@ -26,7 +26,9 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
@@ -80,6 +82,10 @@ public final class Transport {
         ItemLookup.registerProvider(ItemFilter::lookup);
         ItemLookup.registerComponent(ItemSplitter.type);
         EnergyLookup.registerComponent(PipeBooster.type);
+        CarriedComponent.register("Circuitry_Item_Pipe", ItemPipe.type, ItemPipe::turn, ItemPipe::remap);
+        CarriedComponent.register("Circuitry_Item_Filter", ItemFilter.type);
+        CarriedComponent.register("Circuitry_Item_Splitter", ItemSplitter.type, ItemSplitter::rotate);
+        CarriedComponent.register("Circuitry_Pipe_Booster", PipeBooster.type);
         Inspector.register(Transport::inspect);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, FilterPage.class, FilterPage.ID, FilterPage::open);
         WrenchInteraction.register(PipeInteraction::wrench);
@@ -87,7 +93,7 @@ public final class Transport {
 
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
-        registry.registerSystem(new ScatterOnBreak<>(ItemSplitter.type, ItemSplitter::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(ItemSplitter.type, ItemSplitter::contents, true) {});
         registry.registerSystem(new KeepEnergy<>(PipeBooster.type, "Circuitry_Pipe_Booster", PipeBooster::setEnergy) {});
         plugin.getEntityStoreRegistry().registerSystem(new TransportPlacement());
         BlockTracker splitters = new BlockTracker(ItemSplitter.type) {};
@@ -141,7 +147,7 @@ public final class Transport {
             if (pipe != null) {
                 t.loaded.remove(pos);
                 BlockFrames.of(world).letGo(at.x, at.y, at.z);
-                if (reason == RemoveReason.REMOVE) {
+                if (reason == RemoveReason.REMOVE && !StorageTransfer.moving(world, pos)) {
                     t.removed.put(pos, pipe);
                 }
             }
