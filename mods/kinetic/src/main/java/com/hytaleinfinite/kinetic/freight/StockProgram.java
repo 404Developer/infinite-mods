@@ -4,6 +4,8 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.Arrays;
 import java.util.List;
@@ -38,7 +40,7 @@ public final class StockProgram {
     private int row = 1, value, wait;
     private boolean running;
     private String status = "";
-    long due;
+    private long due;
 
     private StockProgram() {}
 
@@ -67,6 +69,94 @@ public final class StockProgram {
         p.running = false;
         p.status = reason;
         p.revision = revision();
+    }
+
+    boolean current(World world, long pos, Freight link) {
+        return running && link.program == this && FreightSystem.at(world, pos) == link
+            && link.kind() == Freight.LINK && link.configurable(link.programmer())
+            && !link.paused() && !link.reserving && KineticSettings.current().machineAccess();
+    }
+
+    boolean ready(long tick) { return running && tick >= due; }
+
+    void advance(World world, long pos, Freight link) {
+        if (!ready(world.getTick()) || !current(world, pos, link)) return;
+        int rate = Math.max(1, world.getTps());
+        due = world.getTick() + rate;
+        try {
+            if (wait > 0 && --wait > 0) return;
+            if (code == null) code = StockCode.compile(lines);
+            for (var line : code) {
+                if (line.row() < row) continue;
+                row = line.row();
+                execute(world, pos, link, line.instruction(), rate);
+                return;
+            }
+            finish("Complete");
+        } catch (IllegalArgumentException problem) {
+            finish("Line " + row + " · " + problem.getMessage());
+        } finally {
+            if (link.program == this && FreightSystem.at(world, pos) == link) FreightSystem.changed(world, pos);
+        }
+    }
+
+    private void finish(String message) {
+        running = false;
+        wait = 0;
+        status = message;
+    }
+
+    private void execute(World world, long pos, Freight link, StockCode.Instruction command, int rate) {
+        int next = row + 1;
+        var user = link.programmer();
+        due = world.getTick() + Math.max(1, (rate + 3) / 4);
+        switch (command) {
+            case StockCode.Simple step -> {
+                switch (step.kind()) {
+                    case STOP -> { finish("Stopped at line " + row); return; }
+                    case WAIT -> {
+                        wait = step.number();
+                        due = world.getTick() + rate;
+                    }
+                    case SET -> value = step.number();
+                    case ADD -> value = Math.clamp((long) value + step.number(), Integer.MIN_VALUE, Integer.MAX_VALUE);
+                    default -> throw new IllegalArgumentException("Unknown instruction");
+                }
+            }
+            case StockCode.Branch jump -> {
+                if (jump.matches(value)) next = jump.line();
+            }
+            case StockCode.Count count -> {
+                value = 0;
+                for (var item : link.ledger(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))) {
+                    if (item.item().equals(count.id()))
+                        value = Math.clamp((long) value + item.count(), 0, Integer.MAX_VALUE);
+                }
+                status = "In stock · " + value;
+            }
+            case StockCode.Order order -> {
+                int amount = order.amount() == null ? value : order.amount();
+                if (amount < 1 || amount > ShoppingListUse.ORDER_LIMIT) throw new IllegalArgumentException("Invalid order size");
+                var access = FreightAccess.connect(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), user);
+                if (access == null) throw new IllegalArgumentException("Link unavailable");
+                var shipment = access.order(order.address(), List.of(new ItemStack(order.id(), amount)), false);
+                value = shipment.count();
+                status = value > 0 ? "Packed " + value : shipment.problem();
+                due = world.getTick() + rate;
+            }
+            case StockCode.Machine machine -> {
+                var reply = StockDevices.run(world, pos, link, this, user, machine, value);
+                if (link.program != this || !running) return;
+                status = reply.message();
+                if (reply.waiting()) {
+                    due = world.getTick() + rate;
+                    return;
+                }
+                value = reply.value();
+            }
+        }
+        row = next;
+        if (wait == 0 && row > code.getLast().row()) finish(status.isEmpty() ? "Complete" : "Done · " + status);
     }
 
     @Nullable public static String check(List<String> lines) {
