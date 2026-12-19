@@ -5,10 +5,16 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.interaction.MachinePermissions.Decision;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.assembly.CarriedHand;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.belt.Belt;
@@ -295,6 +301,7 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                     + placed(-2) + " · " + arm(-5).products());
             test.expect(placed(6) && arm(6).hand() == null && !placed(9) && arm(9).hand() != null,
                 "an absent owner's exact stroke repeats without granting authority to a different hand");
+            unattended();
             join(OWNER, owner -> {
                 test.expect(complete(second, SPAN) && saved(first, 0, true, 3),
                     "the operator rejoining cannot replay completed work or override a manual pause");
@@ -309,6 +316,42 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                 });
             }, done);
         }), done);
+    }
+
+    private void unattended() {
+        var open = KineticSettings.CODEC.decode(new org.bson.BsonDocument("OfflineDeployerWork",
+            new org.bson.BsonString("Always")), new com.hypixel.hytale.codec.ExtraInfo());
+        var typo = KineticSettings.CODEC.decode(new org.bson.BsonDocument("OfflineDeployerWork",
+            new org.bson.BsonString("Alwayss")), new com.hypixel.hytale.codec.ExtraInfo());
+        test.expect(open.offlineDeployerWork() && !typo.offlineDeployerWork() && !KineticSettings.current().offlineDeployerWork(),
+            "dedicated servers require an explicit unattended grant and a typo cannot open new cells");
+        var builder = arm(9).owner();
+        var moving = arm(6).clone();
+        var box = ContainerPort.of(new SimpleItemContainer((short) 1));
+        box.insert(new ItemStack(STONE), false);
+        long pos = BlockPos.pack(x + 9, y - 1, z + SPAN);
+        test.expect(CarriedHand.mounted(world, pos, Direction.DOWN, moving, box, p -> true, () -> true) == null,
+            "a different hand cannot borrow the builder's previous approval");
+        try (var grant = MachinePermissions.register(contact ->
+                contact.world() == world && builder.equals(contact.builder()) && contact.x() == x + 9
+                    && contact.y() == y - 1 && contact.z() == z + SPAN && contact.direction() == Direction.DOWN
+                    && contact.kind() == MachinePermissions.Kind.PLACE && STONE.equals(contact.product())
+                    && STONE.equals(contact.hand().getItemId()) ? Decision.ALLOW : Decision.PASS)) {
+            var first = CarriedHand.mounted(world, pos, Direction.DOWN, moving, box, p -> true, () -> true);
+            try (var veto = MachinePermissions.register(contact -> Decision.DENY)) {
+                test.expect(first != null && !first.run().getAsBoolean() && !placed(9) && moving.hand() == null
+                        && box.extract(1, s -> true, true) != null,
+                    "a claim change during a stroke overrides the grant before taking cargo");
+            }
+            var next = CarriedHand.mounted(world, pos, Direction.DOWN, moving, box, p -> true, () -> true);
+            test.expect(next != null && next.run().getAsBoolean() && placed(9) && moving.hand() == null
+                    && ItemStack.isEmpty(box.extract(1, s -> true, true)),
+                "a claim can approve a new site for an offline builder using the actual borrowed supply");
+        }
+        Blocks.place(world, x + 9, y - 1, z + SPAN, "air", Direction.UP);
+        box.insert(new ItemStack(STONE), false);
+        test.expect(CarriedHand.mounted(world, pos, Direction.DOWN, moving, box, p -> true, () -> true) == null,
+            "a one-time grant is never stored as permanent site approval");
     }
 
     private boolean complete(BlueprintStation printer, int dz) {

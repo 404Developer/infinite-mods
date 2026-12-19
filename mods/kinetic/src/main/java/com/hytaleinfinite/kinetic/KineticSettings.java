@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.server.core.Options;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.map.MapCodec;
@@ -284,6 +285,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("FanWaterDamage", Codec.INTEGER),
             (s, v) -> s.fanWaterDamage = Math.clamp(v, 0, 100), s -> s.fanWaterDamage)
         .documentation("Water damage per washing air contact to exposed fire and frost elementals. Zero disables this effect.").add()
+        .append(new KeyedCodec<>("OfflineDeployerWork", Codec.STRING),
+            (s, v) -> s.offlineDeployerWork = switch (v) {
+                case "Solo", "Always" -> v;
+                default -> "Reviewed";
+            }, s -> s.offlineDeployerWork)
+        .documentation("Unreviewed Deployer sites while the builder is away. Solo permits local singleplayer, Reviewed needs approval, Always trusts all builders. A claim veto always blocks work.").add()
         .append(new KeyedCodec<>("HerdSizeLimit", Codec.INTEGER),
             (s, v) -> s.herdSizeLimit = Math.clamp(v, 0, 128), s -> s.herdSizeLimit)
         .documentation("Limit tamed livestock within eight blocks for paired Deployer meals. Zero allows individual feeding only.").add()
@@ -585,6 +592,7 @@ public final class KineticSettings {
     private boolean hauntWildHorses = true;
     private int fanWaterDamage = 2;
 
+    private String offlineDeployerWork = "Solo";
     private int herdSizeLimit = 12;
 
     private int gluedBearingReach = 2047;
@@ -735,6 +743,11 @@ public final class KineticSettings {
     public int placementRange() { return placementRange; }
     public boolean hauntWildHorses() { return hauntWildHorses; }
     public int fanWaterDamage() { return fanWaterDamage; }
+    public boolean offlineDeployerWork() {
+        return "Always".equals(offlineDeployerWork)
+            || "Solo".equals(offlineDeployerWork) && Options.getOptionSet() != null && Options.getOptionSet().has(Options.SINGLEPLAYER);
+    }
+
     public int herdSizeLimit() { return herdSizeLimit; }
     public int gluedBearingReach() { return gluedBearingReach; }
     public boolean cartPickup() { return cartPickup; }

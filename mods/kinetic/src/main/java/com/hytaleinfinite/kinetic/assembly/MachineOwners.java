@@ -26,7 +26,11 @@ import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.interaction.MachinePermissions.Decision;
+import com.hytaleinfinite.api.interaction.MachinePermissions.Kind;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
@@ -157,14 +161,40 @@ public final class MachineOwners implements Resource<EntityStore> {
         return allowed;
     }
 
+    private static Decision policy(World world, Deployer arm, DeployerStrike strike) {
+        if (!MachinePermissions.registered()) return Decision.PASS;
+        long pos = strike.pos();
+        boolean mine = strike.creature() == null;
+        return MachinePermissions.check(new MachinePermissions.Contact(world, arm.owner,
+            BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), strike.face(), mine ? Kind.BREAK : Kind.ATTACK,
+            mine ? "MINE" : "STRIKE", strike.block(), strike.tool() == null ? ItemStack.EMPTY : strike.tool(), ""));
+    }
+
+    private static Decision policy(World world, Deployer arm, DeployerUse action, int x, int y, int z, @Nullable ItemStack hand) {
+        if (!MachinePermissions.registered()) return Decision.PASS;
+        return MachinePermissions.check(new MachinePermissions.Contact(world, arm.owner, x, y, z, action.face(),
+            placement(action) ? Kind.PLACE : Kind.USE, action.action().name(), action.target(),
+            hand == null ? ItemStack.EMPTY : hand, action.product()));
+    }
+
+    private static boolean unattended(Decision vote) {
+        return vote == Decision.ALLOW || vote == Decision.PASS && KineticSettings.current().offlineDeployerWork();
+    }
+
     static boolean available(World world, Deployer arm, DeployerStrike strike) {
-        return arm.owner == null || strike.creature() != null || player(world, arm.owner) != null
-            || arm.work().approved(key(world, arm, strike));
+        var vote = policy(world, arm, strike);
+        return vote != Decision.DENY && (arm.owner == null || strike.creature() != null || player(world, arm.owner) != null
+            || unattended(vote) || arm.work().approved(key(world, arm, strike)));
     }
 
     static boolean available(World world, Deployer arm, DeployerUse action, int x, int y, int z) {
-        return arm.owner == null || !terrain(action) || player(world, arm.owner) != null
-            || repeatable(action) && arm.work().approved(key(world, arm, action, x, y, z));
+        return available(world, arm, action, x, y, z, arm.hand());
+    }
+
+    static boolean available(World world, Deployer arm, DeployerUse action, int x, int y, int z, @Nullable ItemStack hand) {
+        var vote = policy(world, arm, action, x, y, z, hand);
+        return vote != Decision.DENY && (arm.owner == null || !terrain(action) || player(world, arm.owner) != null
+            || repeatable(action) && (unattended(vote) || arm.work().approved(key(world, arm, action, x, y, z))));
     }
 
     private static boolean repeatable(DeployerUse action) {
@@ -174,7 +204,7 @@ public final class MachineOwners implements Resource<EntityStore> {
     /** A loaded hand can be set up while stopped. Ask once for the exact pending block change.
      * A live builder is still checked at contact. Never preview a creature hit or a use interaction. */
     static void review(World world, Deployer arm, @Nullable DeployerStrike strike) {
-        if (arm.owner == null || strike == null || strike.creature() != null) return;
+        if (arm.owner == null || strike == null || strike.creature() != null || policy(world, arm, strike) == Decision.DENY) return;
         String key = key(world, arm, strike);
         if (key.equals(arm.checkedStroke)) return;
         var ref = player(world, arm.owner);
@@ -184,7 +214,8 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     static void review(World world, Deployer arm, @Nullable DeployerUse action, int x, int y, int z) {
-        if (arm.owner == null || action == null || !placement(action) || !action.fits(world, arm)) return;
+        if (arm.owner == null || action == null || !placement(action) || !action.fits(world, arm)
+                || policy(world, arm, action, x, y, z, arm.hand()) == Decision.DENY) return;
         String key = key(world, arm, action, x, y, z);
         if (key.equals(arm.checkedStroke)) return;
         var ref = player(world, arm.owner);
@@ -195,12 +226,14 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     static boolean permit(World world, Deployer arm, DeployerStrike strike) {
+        var vote = policy(world, arm, strike);
+        if (vote == Decision.DENY) return false;
         if (arm.owner == null) return true;
         // Creatures still go through the live damage system. The target checks exclude unattended PvP.
         if (strike.creature() != null) return true;
         String key = key(world, arm, strike);
         var ref = player(world, arm.owner);
-        if (ref == null) return arm.work().approved(key);
+        if (ref == null) return unattended(vote) || arm.work().approved(key);
         return record(world, arm, key, strike.pos(), strike.face(), checkBreak(world, ref, arm, strike, false));
     }
 
@@ -231,10 +264,12 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     static boolean permit(World world, Deployer arm, DeployerUse action, int x, int y, int z, @Nullable ItemStack hand) {
+        var vote = policy(world, arm, action, x, y, z, hand);
+        if (vote == Decision.DENY) return false;
         if (arm.owner == null || !terrain(action)) return true;
         var ref = player(world, arm.owner);
         String key = key(world, arm, action, x, y, z);
-        if (ref == null) return repeatable(action) && arm.work().approved(key);
+        if (ref == null) return repeatable(action) && (unattended(vote) || arm.work().approved(key));
         boolean allowed = check(world, ref, arm, action, x, y, z, hand, false);
         return repeatable(action) ? record(world, arm, key, BlockPos.pack(x, y, z), action.face(), allowed) : allowed;
     }
