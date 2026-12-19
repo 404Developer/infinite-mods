@@ -90,6 +90,9 @@ public final class PostOffice implements Resource<ChunkStore> {
         return copy;
     }
 
+    public boolean hasPostboxes() { return !trays.isEmpty(); }
+    public boolean known(long pos) { return trays.containsKey(pos); }
+
     public int waiting(long pos) {
         var tray = trays.get(pos);
         return tray == null ? 0 : tray.pending.size();

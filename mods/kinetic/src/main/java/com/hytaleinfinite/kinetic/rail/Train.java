@@ -460,6 +460,7 @@ record Train(World world, List<Car> cars) {
             lead.effects.song.arrive(this);
         }
         if (lead.dwell > 0) {
+            if (RailMail.due(this, lead.dwell == 1)) RailMail.exchange(this);
             status("");
             if (--lead.dwell == 0) lead.dwell = SERVED;
             head.save(world);

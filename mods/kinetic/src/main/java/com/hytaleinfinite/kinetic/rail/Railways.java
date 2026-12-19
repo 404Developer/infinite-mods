@@ -55,6 +55,11 @@ public final class Railways {
         return traffic == null ? new long[0] : traffic.cars(world);
     }
 
+    /** Nearest service for this Postbox. Returns the box position if none is within reach. */
+    public static long mailStop(World world, long box) {
+        return traffic == null ? box : traffic.mailStop(world, box);
+    }
+
     static long[] stations(World world) {
         return traffic == null ? new long[0] : traffic.stations(world);
     }

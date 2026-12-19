@@ -117,6 +117,19 @@ final class RailScheduleTests {
         test.step(355, () -> {
             test.expect(rail(9, 25).occupied() && rail(9, 25).parked(),
                 "empty Fetch and Deliver calls skip their long delays and finish the route");
+            var edge = BlockPos.pack(x + 9, y + 5, z + 18);
+            var gap = BlockPos.offset(edge, 1, 0, 0);
+            var overlap = BlockPos.pack(x + 9, y + 3, z + 22);
+            test.expect(Railways.mailStop(world, edge) == pos(9, 18) && Railways.mailStop(world, gap) == gap
+                && Railways.mailStop(world, overlap) == pos(9, 25),
+                "Postbox range includes five blocks, excludes a diagonal beyond five and selects the closer of two stops");
+            var office = Freight.at(world, x + 9, y + 5, z + 18);
+            var gallery = Freight.at(world, x + 9, y + 5, z + 25);
+            office.address("Office");
+            gallery.address("Gallery");
+            var upstairs = ItemLookup.find(world, x + 9, y + 5, z + 18, DOWN);
+            test.expect(upstairs.insert(Parcel.seal(List.of(bars(COPPER, 5)), "Gallery"), false) == 1,
+                "post a sealed shipment five blocks above the first stop");
             var pier = Freight.at(world, x + 10, y, z + 18);
             pier.cyclePickup();
             test.expect(!pier.acceptsPickup(false) && pier.acceptsPickup(true),
@@ -129,10 +142,22 @@ final class RailScheduleTests {
             var packet = Parcel.seal(List.of(bars(IRON, 7)), "Spur 4");
             test.expect(depot(11, 18).insert(packet, false) == 1
                 && depot(11, 18).insert(bars(IRON, 2), false) == 0, "post a second sealed parcel directly from a Chain Station");
-            send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 1).address("{Arch 3,Spur 4}"),
+            send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 1).address("{Arch 3,Spur 4,Gallery}"),
                 new Visit("Br*", RailSchedule.Action.DELIVER, 0));
+            test.when(() -> rail(9, 18).mail().size() == 3, 160, () -> {
+                var late = Parcel.seal(List.of(bars(COPPER, 9)), "Gallery");
+                test.expect(office.outgoing().isEmpty() && upstairs.insert(late, false) == 1,
+                    "a second parcel arrives during the scheduled pickup wait");
+            });
         });
         test.step(635, () -> {
+            var gallery = ItemLookup.find(world, x + 9, y + 5, z + 25, null);
+            var letter = gallery.extract(1, Parcel::box, false);
+            var late = gallery.extract(1, Parcel::box, false);
+            test.expect("Gallery".equals(Parcel.destination(letter)) && List.of(bars(COPPER, 5)).equals(Parcel.contents(letter))
+                && "Gallery".equals(Parcel.destination(late)) && List.of(bars(COPPER, 9)).equals(Parcel.contents(late))
+                && gallery.extract(1, Parcel::box, true) == null && Freight.at(world, x + 9, y + 5, z + 18).outgoing().isEmpty(),
+                "train collects and delivers exactly once at both five-block boundaries");
             var parcel = take(10, 25);
             test.expect(rail(9, 25).parked() && rail(9, 25).mail().isEmpty() && "Arch 3".equals(Parcel.destination(parcel))
                 && List.of(bars(IRON, 11)).equals(Parcel.contents(parcel)) && take(10, 25) == null,
@@ -184,6 +209,7 @@ final class RailScheduleTests {
 
     private void clear() {
         for (int k : new int[] {4, 12}) test.place(x + 4, y - 1, z + k, "air", UP);
+        for (int k : new int[] {18, 25}) test.place(x + 9, y + 5, z + k, "air", UP);
         for (int k = 14; k <= 26; k++) for (int h = 2; h >= -1; h--) {
             if (Blocks.type(world, x + 4, y + h, z + k) != BlockType.EMPTY) {
                 test.place(x + 4, y + h, z + k, "air", UP);
@@ -237,6 +263,7 @@ final class RailScheduleTests {
         for (int i = 17; i < 21; i++) track(i, 7, i == 17 ? SIGNAL : STRAIGHT, EAST);
         for (int k : new int[] {18, 25}) {
             place(10, k, "Kinetic_Postbox");
+            test.place(x + 9, y + 5, z + k, "Kinetic_Postbox", UP);
             place(11, k, ChainConveyors.STATION);
         }
         for (int k = 18; k <= 25; k++) track(9, k, k == 18 || k == 25 ? STOP : k == 22 ? SIGNAL : k == 20 ? DETECTOR : STRAIGHT, NORTH);

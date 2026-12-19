@@ -2,12 +2,13 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.conveyor.ChainPlatform;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.PostOffice;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,27 +38,69 @@ final class RailMail {
         }
     }
 
-    static List<Counter> counters(World world, long stop) {
-        var boxes = new ArrayList<Counter>(3);
-        for (long point : RailPost.platforms(world, stop)) addCounters(world, point, boxes);
-        return boxes;
+    private record Offset(int dx, int dy, int dz, int square) {
+        long from(long pos) { return offset(pos, dx, dy, dz); }
     }
 
-    private static void addCounters(World world, long stop, List<Counter> boxes) {
-        for (var tray : ChainPlatform.at(world, stop)) boxes.add(new Counter(tray.position(), tray.address(), null, tray));
-        var side = TrackPath.at(world, stop).right();
-        if (side == null || side.dy != 0) return;
-        for (var face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
-            long pos = offset(stop, face);
-            if (boxes.stream().anyMatch(c -> c.pos == pos)) continue;
-            var box = Freight.at(world, x(pos), y(pos), z(pos));
-            if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) {
-                boxes.add(new Counter(pos, box.destination(), box, null));
-            } else if (box == null) {
-                var address = PostOffice.offlineAddress(world, pos);
-                if (address != null) boxes.add(new Counter(pos, address, null, null));
+    private static final List<Offset> REACH = offsets();
+
+    private static List<Offset> offsets() {
+        var cells = new ArrayList<Offset>();
+        for (int dx = -5; dx <= 5; dx++) for (int dy = -5; dy <= 5; dy++) for (int dz = -5; dz <= 5; dz++) {
+            int square = dx * dx + dy * dy + dz * dz;
+            if (square > 0 && square <= 25) cells.add(new Offset(dx, dy, dz, square));
+        }
+        // Stable ties use coordinates. A schedule search and a visit see the same assignment.
+        cells.sort(Comparator.comparingInt(Offset::square));
+        return List.copyOf(cells);
+    }
+
+    /** Index even unnamed platforms, without scanning chunks or forcing any rail to load. */
+    static final class Platforms {
+        private final Long2LongOpenHashMap stops = new Long2LongOpenHashMap();
+        private final Long2LongOpenHashMap posts = new Long2LongOpenHashMap();
+
+        void update(long pos, Rail rail) {
+            remove(pos);
+            if (rail.kind() != Rail.STOP) return;
+            long here = rail.post == 0 ? pos : RailPost.post(pos, rail.post);
+            stops.put(pos, here);
+            if (pos != here) posts.put(here, pos);
+        }
+
+        void remove(long pos) {
+            if (stops.containsKey(pos)) posts.remove(stops.remove(pos), pos);
+        }
+
+        long nearest(World world, long box) {
+            for (var delta : REACH) {
+                long point = delta.from(box);
+                if (stops.containsKey(point)) return point;
+                if (posts.containsKey(point) && RailPost.linked(world, point) != null) return posts.get(point);
+            }
+            return box;
+        }
+    }
+
+    static List<Counter> counters(World world, long stop) {
+        var boxes = new ArrayList<Counter>(3);
+        var office = PostOffice.of(world);
+        for (long point : RailPost.platforms(world, stop)) {
+            for (var tray : ChainPlatform.at(world, point)) boxes.add(new Counter(tray.position(), tray.address(), null, tray));
+            if (!office.hasPostboxes()) continue;
+            for (var delta : REACH) {
+                long pos = delta.from(point);
+                if (!office.known(pos) || Railways.mailStop(world, pos) != stop || boxes.stream().anyMatch(c -> c.pos == pos)) continue;
+                var box = Freight.at(world, x(pos), y(pos), z(pos));
+                if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) {
+                    boxes.add(new Counter(pos, box.destination(), box, null));
+                } else if (box == null) {
+                    var address = PostOffice.offlineAddress(world, pos);
+                    if (address != null) boxes.add(new Counter(pos, address, null, null));
+                }
             }
         }
+        return boxes;
     }
 
     /** The manifest is removed only on actual acceptance. Try exact local destinations before catch-alls. */
@@ -145,6 +188,12 @@ final class RailMail {
             loading = true;
         }
         return loading;
+    }
+
+    /** Revisit active stops during dwell, and take one last look before release. */
+    static boolean due(Train train, boolean last) {
+        var world = train.world();
+        return last || (world.getTick() + Long.hashCode(train.head().pos())) % Math.max(1, world.getTps() / 4) == 0;
     }
 
     static boolean exchange(Train train) { return exchange(train, "*", false); }

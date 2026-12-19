@@ -1527,7 +1527,7 @@ public final class GuideBook {
             "postbox postal address freight demand dispatch fetch deliver outgoing cargo parcel",
             "A powered Postbox pauses mail. Check both address labels and the station name in your timetable.",
             step("Postbox", "Post",
-                "Place an addressed Postbox at the side of each stop. Press F at the first box with a parcel addressed to the second."),
+                "Address each Postbox within 5 blocks of its nearest stop or Station Post. Press F with a parcel addressed to the second box."),
             step("Rail_Timetable", "Fetch",
                 "Set Fetch. In Tools, type an address or pattern and press Mail. Set destination controls the station. Empty mail calls are skipped."),
             step("Rail_Stop", "Deliver",

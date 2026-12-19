@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import com.hytaleinfinite.kinetic.rail.Railways;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
@@ -560,6 +561,9 @@ public final class FreightSystem {
             default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
         if (f.kind() == POSTBOX) {
+            long here = BlockPos.pack(x, y, z);
+            long station = Railways.mailStop(world, here);
+            lines.add(here == station ? "Place within 5 blocks of a Rail Stop or Station Post" : "Train stop · " + BlockPos.toString(station));
             if (!f.acceptsPickup(false)) lines.add(f.acceptsPickup(true) ? "Pickup · Fetch calls only" : "Pickup · By hand");
             if (f.cargo.size() == MAIL_SLOTS) lines.add("Inbox full · Collect a delivery");
             if (!f.outgoing.isEmpty()) lines.add("For the train · " + f.outgoing.size() + " / " + MAIL_SLOTS

@@ -202,6 +202,8 @@ public final class RailDispatch {
                 for (var car : train.cars()) car.wagon().boost = 0;
                 train.save();
                 lead.effects.song.arrive(train);
+            } else if (RailMail.due(train, order.remaining == 0)) {
+                RailMail.exchange(train, call.mail(), call.action() == RailSchedule.Action.FETCH);
             }
             if (order.remaining < 0) {
                 if (RailWait.cargo(call.checks())) TrainWorkshop.platform(train, order);

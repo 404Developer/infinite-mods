@@ -33,6 +33,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         final TrackIndex tracks = new TrackIndex();
         final Long2LongLinkedOpenHashMap gaps = new Long2LongLinkedOpenHashMap();
         final RailMap map = new RailMap();
+        final RailMail.Platforms platforms = new RailMail.Platforms();
         final LongOpenHashSet cars = new LongOpenHashSet();
         final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
         final LongOpenHashSet controllers = new LongOpenHashSet();
@@ -70,6 +71,11 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         return yard == null ? new long[0] : yard.cars.toLongArray();
     }
 
+    long mailStop(World world, long box) {
+        var yard = yards.get(world);
+        return yard == null ? box : yard.platforms.nearest(world, box);
+    }
+
     long[] stations(World world) {
         Yard yard = yards.get(world);
         return yard == null ? new long[0] : yard.map.stations();
@@ -97,6 +103,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         yard.gaps.remove(key);
         yard.tracks.add(key);
         yard.map.add(key, rail);
+        if (rail.kind() == Rail.STOP) yard.platforms.update(key, rail);
         long link = rail.post;
         if (link != 0) world.execute(() -> RailPost.validateTrack(world, key, link));
         if (rail.occupied() || hasState(rail)) changed(world, key, rail);
@@ -114,6 +121,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             if (yard == null) return;
             yard.tracks.remove(key);
             yard.map.remove(key);
+            yard.platforms.remove(key);
             if (reason == RemoveReason.REMOVE) RailGates.remove(world, key);
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
@@ -137,7 +145,9 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     }
 
     void reindex(World world, long pos, Rail rail) {
-        var map = yard(world).map;
+        var yard = yard(world);
+        yard.platforms.update(pos, rail);
+        var map = yard.map;
         map.remove(pos);
         RailSections.remove(world, pos);
         map.add(pos, rail);
