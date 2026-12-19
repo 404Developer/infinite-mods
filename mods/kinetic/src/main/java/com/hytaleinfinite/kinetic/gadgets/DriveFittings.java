@@ -125,8 +125,11 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             if (KineticSettings.current().placementRange() == 0) return;
             if (!joins(stack.getItemId(), anchor.id())) return;
             var end = extension(hand, at, anchor);
-            if (end == null) event.setCancelled(true);
-            else {
+            if (end == null) {
+                // Leave a blocked axial run to the ordinary placement rules for the clicked face.
+                if (RUNS.contains(stack.getItemId())) return;
+                event.setCancelled(true);
+            } else {
                 // Keep the native placement, charge and permission checks, including creative mode.
                 KineticPlacement.align(event, end.at(), end.rotation());
                 if (target.equals(end.at())) return;
@@ -162,29 +165,33 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         // Aiming through the open center of a scaffold can miss every box. A centered
         // fallback has no preferred vertical end and must not extend down by tie order.
         if (ladder && hit.face().dy == 0 && hit.y() == 0) return null;
-        var step = contact ? front : WrenchInteraction.nearestEnd(hit, d ->
+        var preferred = contact ? front : WrenchInteraction.nearestEnd(hit, d ->
             ladder ? d.dy != 0 : floor ? d.dy == 0 : axial == (d.axis() == front.axis())
             && (!Instruments.TUBE.equals(held) || d.dy == 0));
         var turn = contact ? RotationTuple.get(Blocks.rotationFacing(front.opposite())) : anchor.rotation();
-        if (step == null) return null;
-        var cursor = new Vector3i(at);
+        if (preferred == null) return null;
         int range = KineticSettings.current().placementRange();
-        for (int n = 1; n <= range; n++) {
-            cursor.add(step.dx, step.dy, step.dz);
-            if (!ToolPlan.loaded(world, cursor.x, cursor.y, cursor.z)) return null;
-            long pos = BlockPos.pack(cursor.x, cursor.y, cursor.z);
-            var next = ToolPlan.block(world, pos);
-            if (next == null) return null;
-            if (next.empty()) {
-                if (!BlockMotion.clear(world, pos) || !PlacementSupport.valid(world, pos, placed, turn)
-                        || KineticPlacement.decide(world, placed, cursor,
-                            turn, null, null, true).refusal() != null) return null;
-                return new End(cursor, turn, step, hit.face());
+        int attempts = RUNS.contains(held) ? 2 : 1;
+        for (int attempt = 0; attempt < attempts; attempt++) {
+            var step = attempt == 0 ? preferred : preferred.opposite();
+            var cursor = new Vector3i(at);
+            for (int n = 1; n <= range; n++) {
+                cursor.add(step.dx, step.dy, step.dz);
+                if (!ToolPlan.loaded(world, cursor.x, cursor.y, cursor.z)) break;
+                long pos = BlockPos.pack(cursor.x, cursor.y, cursor.z);
+                var next = ToolPlan.block(world, pos);
+                if (next == null) break;
+                if (next.empty()) {
+                    if (!BlockMotion.clear(world, pos) || !PlacementSupport.valid(world, pos, placed, turn)
+                            || KineticPlacement.decide(world, placed, cursor,
+                                turn, null, null, true).refusal() != null) break;
+                    return new End(cursor, turn, step, hit.face());
+                }
+                if (contact || !joins(held, next.id())) break;
+                if ((floor || ladder) && !next.rotation().equals(turn)) break;
+                var nextFront = Direction.of(panel || beam ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
+                if (front.axis() != nextFront.axis() || (panel || ROWS.contains(held)) && front != nextFront) break;
             }
-            if (contact || !joins(held, next.id())) return null;
-            if ((floor || ladder) && !next.rotation().equals(turn)) return null;
-            var nextFront = Direction.of(panel || beam ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
-            if (front.axis() != nextFront.axis() || (panel || ROWS.contains(held)) && front != nextFront) return null;
         }
         return null;
     }
@@ -227,8 +234,9 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         if (at == null || !GadgetHand.visible(world, hand.ref(), at)) return null;
         var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
         if (anchor == null || anchor.empty()) return null;
-        var end = line && joins(id, anchor.id()) ? extension(hand, at, anchor)
-            : guided ? guided(hand, at, type) : null;
+        boolean matched = line && joins(id, anchor.id());
+        var end = matched ? extension(hand, at, anchor) : null;
+        if (end == null && guided && (!matched || RUNS.contains(id))) end = guided(hand, at, type);
         if (end == null) return null;
         var p = end.at();
         if (mark) {

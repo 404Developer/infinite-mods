@@ -665,6 +665,11 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             visitor.stand(shaft.x + .5, shaft.y - 2, shaft.z + 4.5);
             slot(bar, hand, new ItemStack(SHAFT, 4));
             visitor.forgetParticles();
+            var alternate = place.apply(shaft, .28);
+            var preview = DriveFittings.preview(world, visitor.ref(), false);
+            test.expect(!alternate.isCancelled() && end.equals(alternate.getTargetBlock()) && drive.equals(alternate.getRotation())
+                    && preview != null && end.equals(preview.x(), preview.y(), preview.z()) && drive.equals(preview.rotation()),
+                "a gear blocks the preferred end, so both the placement and preview use the far end");
             var event = place.apply(shaft, .72);
             test.expect(!event.isCancelled() && end.equals(event.getTargetBlock()) && drive.equals(event.getRotation()),
                 "a shaft placed on a fitted run continues through an enclosed shaft to the first free cell · "
@@ -681,7 +686,10 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     && Blocks.isClear(Blocks.type(world, end.x, end.y, end.z)) && bar.getItemStack(hand).getQuantity() == 4,
                 "the held shaft previews the actual aligned rotation without building it or spending stock");
             test.place(end.x, end.y, end.z, STONE, Direction.UP);
-            test.expect(place.apply(shaft, .72).isCancelled(), "the helper never skips a wall");
+            var normal = place.apply(shaft, .72);
+            test.expect(!normal.isCancelled() && new Vector3i(shaft).add(south).equals(normal.getTargetBlock())
+                    && bar.getItemStack(hand).getQuantity() == 4,
+                "a wall and a gear leave the shaft at the originally clicked face · " + normal.getTargetBlock());
             stance(motion, true);
             var event = place.apply(shaft, .72);
             test.expect(!event.isCancelled() && new Vector3i(shaft).add(south).equals(event.getTargetBlock())
