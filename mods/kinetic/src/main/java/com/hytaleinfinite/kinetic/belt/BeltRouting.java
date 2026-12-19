@@ -96,7 +96,7 @@ public final class BeltRouting {
                 };
                 if (gate.powered) {
                     gate.ready = 0;
-                } else if (world.getTick() >= gate.ready && !FunnelTransit.inMotion(world, pos)) {
+                } else if (!FunnelTransit.inMotion(world, pos)) {
                     funnel(world, x, y, z, gate, target, ride);
                 }
             }
@@ -167,7 +167,7 @@ public final class BeltRouting {
             if (!world.isInThread() || gate.transferring || BeltGate.at(world, x, y, z) != gate || socket(world, x, y, z) != target
                     || gate.flow() == BeltGate.Flow.FEED || gate.flow() == BeltGate.Flow.AUTO
                         && (target == Direction.UP || along(Belts.ride(world, x, y - 1, z)) == target.opposite())
-                    || world.getTick() < gate.ready || SignalInputs.level(world, x, y, z) > 0) return null;
+                    || SignalInputs.level(world, x, y, z) > 0) return null;
             return inventory(world, x, y, z, target);
         }
 
@@ -185,35 +185,33 @@ public final class BeltRouting {
         }
 
         @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
-            if (ItemStack.isEmpty(stack) || !gate.accepts(null, stack)) return 0;
             var receiver = backing();
             if (receiver == null || !receiver.canInsert()) return 0;
-            gate.transferring = true;
-            try {
-                return insert(receiver, stack, simulate);
-            } finally {
-                gate.transferring = false;
-            }
-        }
-
-        private int insert(ItemPort receiver, ItemStack stack, boolean simulate) {
-            int size = Math.min(gate.amount(), stack.getQuantity());
-            if (gate.exact() && size < gate.amount()) return 0;
-            var offer = stack.withQuantity(size);
-            int space = receiver.insert(offer, true);
-            if (space <= 0 || gate.exact() && space < size) return 0;
-            if (simulate) return Math.min(size, space);
-            int moved = receiver.insert(stack.withQuantity(Math.min(space, size)), false);
-            if (moved > 0) {
-                gate.passed(world, stack, moved);
-                pulse(world, x, y, z, gate);
-                gate.ready = world.getTick() + ticks(world, 8);
-            }
+            int moved = receive(world, gate, receiver, stack, simulate);
+            if (!simulate && moved > 0) pulse(world, x, y, z, gate);
             return moved;
         }
 
         @Override public ItemStack extract(int max, @Nonnull Predicate<ItemStack> allowed, boolean simulate) { return null; }
         @Override public boolean canExtract() { return false; }
+    }
+
+    /** Passive delivery never spends an extraction cycle. A plain lip accepts the entire offer. */
+    static int receive(World world, BeltGate gate, ItemPort receiver, ItemStack stack, boolean simulate) {
+        if (gate.transferring || ItemStack.isEmpty(stack) || !gate.accepts(null, stack)) return 0;
+        int size = gate.kind() == BeltGate.Kind.FUNNEL ? stack.getQuantity() : Math.min(gate.amount(), stack.getQuantity());
+        if (gate.exact() && size < gate.amount()) return 0;
+        gate.transferring = true;
+        try {
+            int space = Math.min(size, receiver.insert(stack.withQuantity(size), true));
+            if (space <= 0 || gate.exact() && space < size) return 0;
+            if (simulate) return space;
+            int moved = receiver.insert(stack.withQuantity(space), false);
+            gate.passed(world, stack, moved);
+            return moved;
+        } finally {
+            gate.transferring = false;
+        }
     }
 
     private static void funnel(World world, int x, int y, int z, BeltGate gate, Direction target, Belts.Ride ride) {
@@ -227,6 +225,8 @@ public final class BeltRouting {
         ItemPort surface = target == Direction.DOWN ? null
             : ItemLookup.find(world, x, y - 1, z, Direction.UP);
         boolean open = surface == null && ride == null;
+        boolean extracting = gate.feeding || surface != null && surface.canExtract();
+        if (extracting && world.getTick() < gate.ready) return;
         boolean moved;
         if (gate.feeding) {
             if (!backing.canExtract()) {
@@ -236,14 +236,14 @@ public final class BeltRouting {
                 return;
             }
             moved = transfer(gate, backing, surface, world, x, y, z);
-        } else if (surface != null && surface.canExtract()) {
+        } else if (extracting) {
             moved = transfer(gate, surface, backing, world, x, y, z);
         } else {
             moved = FunnelTransit.collect(world, gate, backing, x, y, z, target);
         }
         if (moved) {
             pulse(world, x, y, z, gate);
-            gate.ready = world.getTick() + ticks(world, 8);
+            if (extracting) gate.ready = world.getTick() + ticks(world, 8);
         }
     }
 

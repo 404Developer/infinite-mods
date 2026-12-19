@@ -82,6 +82,10 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
         inlet(18, 7);
         inlet(25, 12);
         inlet(25, 4);
+        put(12, -2, 6, "Rock_Stone");
+        put(12, -1, 6, CHEST);
+        test.expect(Blocks.place(world, x + 12, y, z + 6, "Kinetic_Funnel", GatePlacement.towards(DOWN)),
+            "fit a plain collecting funnel on storage");
         put(25, 1, 12, "Kinetic_Chute");
         put(25, 2, 12, "Kinetic_Item_Vault");
         test.place(x + 17, y, z + 4, MOTOR, EAST);
@@ -136,6 +140,12 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.expect(port(18, 0, 4).insert(sample(7), false) == 7, "load a spring aimed into a filtered funnel");
         com.hytaleinfinite.api.item.DroppedItems.drop(world, x + 25.5, y + 1.2, z + 4.5, sample(7));
+        var plain = port(12, 0, 6);
+        test.expect(plain != null && plain.insert(sample(64), true) == 64 && stock(12, -1, 6, 0)
+            && plain.insert(sample(17), false) == 17 && plain.insert(sample(5), false) == 5 && stock(12, -1, 6, 22),
+            "plain funnel previews a stack and accepts two deliveries in one tick");
+        com.hytaleinfinite.api.item.DroppedItems.drop(world, x + 12.5, y + 1.2, z + 6.5, sample(32));
+        com.hytaleinfinite.api.item.DroppedItems.drop(world, x + 12.5, y + 1.2, z + 6.5, new ItemStack(STICK, 9));
         var mouth = port(15, 0, 12);
         test.expect(mouth != null && mouth.insert(sample(3), true) == 0 && mouth.insert(sample(4), true) == 4
             && mouth.insert(new ItemStack(STICK, 8), false) == 0 && stock(15, -1, 12, 0)
@@ -157,6 +167,9 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void openGates() {
+        var stored = port(12, -1, 6);
+        test.expect(stock(12, -1, 6, 54) && new ItemStack(STICK, 9).equals(stored.extract(99,
+            s -> STICK.equals(s.getItemId()), true)), "all loose stacks enter the plain mouth intact");
         var supply = BlockMotion.storage(world, BlockPos.pack(x + 25, y + 2, z + 12));
         var spring = HandlingUnit.at(world, x + 18, y, z + 4);
         test.expect(stock(25, -1, 12, 0) && supply != null && sample(2).equals(supply.getItemStack((short) 0))

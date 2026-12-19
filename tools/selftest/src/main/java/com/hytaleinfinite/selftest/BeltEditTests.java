@@ -296,7 +296,9 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
             stock.setItemStackForSlot((short) 0, cargo);
             test.expect(supply(player, at) && count(stock, cargo.getItemId()) == 4 && count(chest, cargo.getItemId()) == 3,
                 "hand loading sends exactly one matching batch through a funnel into the chest");
-            test.expect(!supply(player, at) && count(stock, cargo.getItemId()) == 4, "a handoff respects the funnel cooldown");
+            test.expect(supply(player, at) && count(stock, cargo.getItemId()) == 1 && count(chest, cargo.getItemId()) == 6,
+                "two handoffs in one tick each respect the exact setting without waiting for extraction");
+            test.expect(!supply(player, at) && count(stock, cargo.getItemId()) == 1, "a partial handoff stays in hand");
             stock.clear();
             stock.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
             var lip = new Vector3i(x, y + 1, z + 7);

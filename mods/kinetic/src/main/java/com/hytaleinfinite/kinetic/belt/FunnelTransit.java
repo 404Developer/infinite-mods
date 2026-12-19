@@ -80,8 +80,8 @@ public final class FunnelTransit {
         gate.expire(world);
         boolean feed = gate.flow() == BeltGate.Flow.FEED || gate.flow() == BeltGate.Flow.AUTO && socket == Direction.UP;
         gate.feeding = feed;
-        gate.ready = world.getTick() + BeltRouting.ticks(world, 8);
         if (feed) {
+            gate.ready = world.getTick() + BeltRouting.ticks(world, 8);
             if (!storage.canExtract() || !Blocks.isClear(Blocks.type(world, x - socket.dx, y - socket.dy, z - socket.dz)))
                 return false;
             var mouth = new Vector3d(x + .5 - .75 * socket.dx, y + .4 - .75 * socket.dy, z + .5 - .75 * socket.dz);
@@ -98,11 +98,7 @@ public final class FunnelTransit {
         var high = new Vector3d(x + 1, y + 1, z + 1);
         low.add(Math.min(0, -.5 * socket.dx), Math.min(0, -.5 * socket.dy), Math.min(0, -.5 * socket.dz));
         high.add(Math.max(0, -.5 * socket.dx), Math.max(0, -.5 * socket.dy), Math.max(0, -.5 * socket.dz));
-        var mouth = new Pickup(gate, storage, world);
-        for (var ref : DroppedItems.within(world, low, high)) {
-            if (DroppedItems.collect(world, ref, mouth) > 0) return true;
-        }
-        return false;
+        return DroppedItems.collect(world, low, high, new Pickup(gate, storage, world)) > 0;
     }
 
     private record Outlet(World world, Vector3d mouth) implements ItemPort {
@@ -116,14 +112,7 @@ public final class FunnelTransit {
 
     private record Pickup(BeltGate gate, ItemPort storage, World world) implements ItemPort {
         @Override public int insert(@Nonnull ItemStack item, boolean simulate) {
-            if (!gate.accepts(null, item)) return 0;
-            int size = gate.amount();
-            if (gate.exact() && item.getQuantity() < size) return 0;
-            var offer = item.withQuantity(Math.min(item.getQuantity(), size));
-            if (gate.exact() && storage.insert(offer, true) < size) return 0;
-            int sent = storage.insert(offer, simulate);
-            if (!simulate) gate.passed(world, item, sent);
-            return sent;
+            return BeltRouting.receive(world, gate, storage, item, simulate);
         }
         @Override public ItemStack extract(int max, @Nonnull Predicate<ItemStack> allowed, boolean simulate) { return null; }
         @Override public boolean canExtract() { return false; }

@@ -72,6 +72,16 @@ record MovingFunnelTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(found == 3, "one marked batch drops outside the lip at the arrival cell · " + found);
             DroppedItems.collect(world, new Vector3d(x - 1, y - 1, z - 1), new Vector3d(x + 7, y + 2, z + 3),
                 ContainerPort.of(new SimpleItemContainer((short) 10)));
+            test.place(x + 4, y, z, "air", UP);
+            test.expect(Blocks.place(world, x + 4, y, z, "Kinetic_Funnel", GatePlacement.towards(SOUTH)),
+                "change to a plain collecting funnel");
+            DroppedItems.drop(world, x + 5.3, y + .15, z + .25, COPPER);
+            DroppedItems.drop(world, x + 5.6, y + .15, z + .25, new ItemStack("Ingredient_Stick", 4));
+        });
+        test.step(57, () -> {
+            var sticks = new ItemStack("Ingredient_Stick", 4);
+            test.expect(move(4) && contents(5).size() == 2 && contents(5).containsAll(List.of(COPPER, sticks))
+                && recover(5).isEmpty(), "a plain moving mouth gathers both whole stacks on one step");
             for (int i = 0; i < 6; i++) for (int j = -1; j <= 2; j++)
                 for (int h = y; h >= y - 1; h--) Blocks.place(world, x + i, h, z + j, "air", UP);
         });
