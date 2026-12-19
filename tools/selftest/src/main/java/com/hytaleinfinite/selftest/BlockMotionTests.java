@@ -56,6 +56,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, () -> clear(27));
         test.step(4, this::build);
         test.step(5, this::drives);
+        new TravellingPlantTests(test, world, x + 3, y + 9, z + 20).schedule();
         new TravellingFurnitureTests(test, world, x + 3, y + 6, z + 26).schedule();
         new TravellingBeltTests(test, world, x + 4, y + 3, z + 24).schedule();
         new TravellingMachineTests(test, world, x + 2, y + 6, z + 22).schedule();

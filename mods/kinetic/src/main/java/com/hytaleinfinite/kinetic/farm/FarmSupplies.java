@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Fluids;
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +33,26 @@ public final class FarmSupplies {
     public static final String WHEEL = "Kinetic_Seed_Wheel";
 
     private FarmSupplies() {}
+
+    /** Carry the farming clock and the soil's watering and fertilizing records with a planted bed. */
+    public static void registerPlants() {
+        var soil = TilledSoilBlock.getComponentType();
+        var growth = FarmingBlock.getComponentType();
+        BlockType.getAssetMap().getAssetMap().forEach((id, type) -> {
+            if (type.isState() || type.isUnknown() || type.getDamageToEntities() > 0 || type.getExplosionConfig() != null
+                    || type.getBlockEntity() != null && type.getBlockEntity().getArchetype().count() > 1) return;
+            if (id.startsWith("Soil_") && Blocks.template(type, soil) != null) {
+                BlockMotion.registerCultivated(id, (world, pos) -> CarriedComponent.capture(world, pos, soil, null));
+            } else if (id.startsWith("Plant_") && type.hasSupport() && type.getGathering() != null
+                    && type.getGathering().isSoft() && type.getGathering().getSoft() != null) {
+                if (Blocks.template(type, growth) != null) {
+                    BlockMotion.registerPlant(id, (world, pos) -> CarriedComponent.capture(world, pos, growth, null));
+                } else if (type.getBlockEntity() == null && type.getFarming() == null) {
+                    BlockMotion.registerPlant(id, (world, pos) -> (target, cell) -> true);
+                }
+            }
+        });
+    }
 
     public static void setup(JavaPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticFarmUse", FarmUse.class, FarmUse.CODEC);

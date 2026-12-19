@@ -64,6 +64,8 @@ public final class BlockMotion {
     private static final Set<String> MOUNTED_FITTINGS = new HashSet<>();
     private static final Set<String> FLOOR_FITTINGS = new HashSet<>();
     private static final Set<String> FURNITURE = new HashSet<>();
+    private static final Set<String> CULTIVATED = new HashSet<>();
+    private static final Set<String> PLANTS = new HashSet<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper", "Post", "End",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
@@ -165,6 +167,16 @@ public final class BlockMotion {
         if (FITTINGS.putIfAbsent(block, capture) != null) {
             throw new IllegalArgumentException("Fitting already registered for " + block);
         }
+    }
+
+    public static void registerCultivated(String id, Capture capture) {
+        registerFitting(id, capture);
+        CULTIVATED.add(id);
+    }
+
+    public static void registerPlant(String id, Capture capture) {
+        registerMountedFitting(id, capture);
+        PLANTS.add(id);
     }
 
     /** Native furniture can fill several cells. Only its origin has settings and needs a moving floor. */
@@ -311,7 +323,7 @@ public final class BlockMotion {
             || id.startsWith("Plant_Moss_Rug_") || id.equals("Plant_Vine_Rug")
             || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle") || id.endsWith("_Ladder")
                 || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;
-        if (!mounted && (type.getBlockEntity() != null || base.getBlockEntity() != null) || type.getFarming() != null
+        if (!mounted && (type.getBlockEntity() != null || base.getBlockEntity() != null) || type.getFarming() != null && !PLANTS.contains(id)
                 || type.getTickProcedure() != null || type.getDamageToEntities() > 0) return false;
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         return bounds != null && (!bounds.protrudesUnitBox() || FURNITURE.contains(id));
@@ -1129,7 +1141,7 @@ public final class BlockMotion {
 
         boolean movable() {
             if (empty() || type.getMaterial() != BlockMaterial.Solid
-                    || type.getBench() != null || type.getFarming() != null
+                    || type.getBench() != null || type.getFarming() != null && !CULTIVATED.contains(Blocks.withoutState(type).getId())
                     || (type.hasSupport() && !(needsFloor() && Blocks.withoutState(type).getId().startsWith("Soil_")) && !trunk())
                     || type.getSeats() != null || type.getBeds() != null
                     || type.getFallingBlockSettings() != null || type.getExplosionConfig() != null

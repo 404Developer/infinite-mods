@@ -290,6 +290,7 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void start() {
+        FarmSupplies.registerPlants();
         com.hytaleinfinite.kinetic.journal.MilestoneTracker.start(this);
         // One subclass per system: the server registers systems by class.
         BlockTracker sequencers = new BlockTracker(sequencerType) {};
