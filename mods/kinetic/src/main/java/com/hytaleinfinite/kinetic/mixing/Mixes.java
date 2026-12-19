@@ -315,18 +315,18 @@ public final class Mixes {
         List<ItemStack> inputs = basin.batch();
         for (Mix mix : mixes) {
             if (heat.suffices(mix.heat()) && plan(mix, basin, inputs) != null) {
-                if (mix.automatic() && reserved(mixes, basin, inputs)) return null;
+                if (mix.automatic() && reserved(mixes, basin, inputs, heat)) return null;
                 return mix;
             }
         }
         return null;
     }
 
-    /** Keep a generic bench craft from taking a dedicated batch while liquid, heat or output space catches up. */
-    private static boolean reserved(List<Mix> mixes, Basin basin, List<ItemStack> inputs) {
+    /** Keep a generic bench craft from taking a batch at its working heat while liquid or output space catches up. */
+    private static boolean reserved(List<Mix> mixes, Basin basin, List<ItemStack> inputs, MachineRecipes.Heat heat) {
         for (Mix mix : mixes) {
             if (mix.automatic()) break;
-            if (!basin.selects(mix) || mix.ingredients().isEmpty()) continue;
+            if (!heat.suffices(mix.heat()) || !basin.selects(mix) || mix.ingredients().isEmpty()) continue;
             if (!mix.take().isEmpty() && mix.take().stream().noneMatch(l -> basin.fluids.available(l.id()) > 0)) continue;
             if (MachineRecipes.take(mix.ingredients(), inputs) != null) return true;
         }

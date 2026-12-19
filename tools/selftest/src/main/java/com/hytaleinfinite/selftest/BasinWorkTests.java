@@ -134,6 +134,15 @@ final class BasinWorkTests {
         test.expect(builder != null && !Mixes.make(builder, basin, cold) && basin.contents().size() == 2,
             "recognize a basic bench recipe and refuse one missing log without spending stone");
         basin.insert(new ItemStack("Wood_Oak_Trunk", 1), false);
+        if (builder != null) {
+            var heated = new Mixes.Mix(builder.recipe(), builder.ingredients(), MachineRecipes.Heat.HEATED,
+                1, builder.size(), List.of(), List.of(), List.of(new ItemStack("Rock_Basalt")));
+            var choices = List.of(heated, builder);
+            test.expect(builder.automatic() && Mixes.find(choices, basin, cold) == builder
+                && Mixes.status(choices, basin, cold, false).contains(builder.describe())
+                && Mixes.find(choices, basin, MachineRecipes.Heat.HEATED) == heated,
+                "a different heated product reserves the same solids only at its working heat");
+        }
         test.expect(builder != null && Mixes.make(builder, basin, cold) && !Mixes.make(builder, basin, cold)
             && basin.contents().equals(List.of(new ItemStack("Bench_Builders"))),
             "mix six logs with three stone for a builder's bench · " + mixes.size() + " total mixes, " + packing.size() + " press jobs");
