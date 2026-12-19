@@ -158,6 +158,11 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
                 hand, (short) 0, visitor.getUuid(), "AccessNetwork", station.quote())) && !station.locked(),
                 "a shared target edit never transfers the lock");
             station.act(world, x + GAUGE, y, z + 6, hand, (short) 0, player.ref().getUuid(), "AccessNetwork", station.quote());
+            visitor.setLanguage("pt-BR");
+            var localized = InstrumentSnapshot.read(open(visitor, GAUGE));
+            test.expect("Pulso".equals(localized.labels().get("#ReadMode")) && "Traseira ›".equals(localized.labels().get("#ScopeText"))
+                && !localized.visible().contains("#Enable"), "a Portuguese visitor sees the gauge mode and scope without edit controls");
+            visitor.setLanguage("en-US");
             var guest = InstrumentSnapshot.read(open(visitor, GAUGE));
             test.expect("Pulse".equals(guest.labels().get("#ReadMode")) && !guest.visible().contains("#Sample")
                 && !guest.visible().contains("#Enable") && guest.controls().contains("#Copy"),

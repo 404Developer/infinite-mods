@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 
 /** Resolve the same strings used by client labels when composing server-side text and search indexes. */
 public record KineticText(PlayerRef viewer) {
+    public static final KineticText DEFAULT = new KineticText(null);
+
     public String ui(String key) {
         return get(viewer == null ? null : viewer.getLanguage(), "customUI." + key);
     }

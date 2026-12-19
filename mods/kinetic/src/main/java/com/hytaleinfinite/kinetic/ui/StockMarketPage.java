@@ -5,7 +5,6 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -13,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
@@ -24,6 +24,7 @@ import org.joml.Vector3i;
 
 /** The station owns orders and stock. Selection, the displayed offer and feedback belong to each viewer. */
 public final class StockMarketPage extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     public static final String ID = "Kinetic_Stock_Market";
     private static final List<String> SLOTS = List.of("Pick0", "Pick1", "Pick2", "Pick3", "Pick4",
         "Pick5", "Pick6", "Pick7", "Pick8");
@@ -150,13 +151,7 @@ public final class StockMarketPage extends BlockScreen {
     }
 
     private String word(String key) {
-        String path = "kinetic.customUI.market." + key;
-        var texts = I18nModule.get();
-        String value = texts.getMessage(playerRef.getLanguage(), path);
-        if (value == null) {
-            value = texts.getMessage(I18nModule.DEFAULT_LANGUAGE, path);
-        }
-        return value == null ? key : value;
+        return labels.ui("market." + key);
     }
 
     private static String shorten(String value, int limit) {
@@ -181,16 +176,16 @@ public final class StockMarketPage extends BlockScreen {
             return shorten(notice, 60);
         }
         if (market.kind() == StockMarket.FILTER) {
-            return "Address " + market.destination() + " · Use either arrow with a tag to set";
+            return labels.ui("market.addressHint", market.destination());
         }
         if (market.kind() == StockMarket.GAUGE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId())) {
-            return "Click a Mail arrow to use " + Parcel.destination(chosen);
+            return labels.ui("market.useMail", Parcel.destination(chosen));
         }
         if (market.shipping() && !ItemStack.isEmpty(chosen) && ShoppingListUse.ITEM.equals(chosen.getItemId()))
-            return "Copy adds an offer · Buy pays the whole list";
-        if (market.shipping()) return "Ships to " + market.destination() + " · Link " + market.networkLabel();
+            return word("copyHelp");
+        if (market.shipping()) return labels.ui("market.ships", market.destination()) + " · " + word("network") + " " + market.networkLabel();
         if (editing && market.kind() == StockMarket.TABLE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId()))
-            return "Ship uses your closest private link within 16";
+            return word("shipHelp");
         if (market.bundle()) {
             return word(editing && !market.enabled() ? "bundleSetup" : "bundleHelp");
         }
@@ -204,15 +199,15 @@ public final class StockMarketPage extends BlockScreen {
             return word(market.enabled() ? "tableHelp" : "tableSetup");
         }
         if (market.pending() > 0) {
-            return market.ordersRecipes() ? "Return finished goods to linked storage." : word("pendingHelp");
+            return market.ordersRecipes() ? word("finishHelp") : word("pendingHelp");
         }
-        if (market.monitorsNetwork()) return "Counts linked storage. Select Recipe to order inputs.";
+        if (market.monitorsNetwork()) return word("networkHelp");
         if (market.ordersRecipes() && !market.routes().isEmpty())
-            return market.routes().size() + " linked inputs · Add sets amounts · Clear unlinks";
+            return labels.ui("market.linked", market.routes().size());
         if (market.ordersRecipes()) return market.list().isEmpty()
-            ? "Uses a wall recipe. Return the output to linked storage."
-            : "List = ingredients. Sample size = yield per order.";
-        if (market.destination().length() > 4) return "Address " + market.destination();
+            ? word("wallHelp")
+            : word("ingredients");
+        if (market.destination().length() > 4) return labels.ui("market.at", market.destination());
         return word(market.sample() == null ? "gaugeSetup" : "gaugeHelp");
     }
 
@@ -246,11 +241,11 @@ public final class StockMarketPage extends BlockScreen {
             view.visible("#" + key, editing && (!key.equals("AccessNetwork") || market.controlsAccess(playerRef.getUuid())));
         }
         view.text("#Access", word(editing ? "owner" : table ? "buyer" : "guest"));
-        view.text("#State", table ? market.mode() : word(market.enabled() ? "on" : "off"));
+        view.text("#State", table ? market.mode(labels) : word(market.enabled() ? "on" : "off"));
         view.text("#EnableText", word(table ? market.enabled() ? "shut" : "open" : market.enabled() ? "stop" : "start"));
         if (!table) {
-            view.text("#ReadMode", editing ? "" : market.mode());
-            view.text("#ModeText", market.mode());
+            view.text("#ReadMode", editing ? "" : market.mode(labels));
+            view.text("#ModeText", market.mode(labels));
             view.text("#Address", shorten(market.destination(), 4));
         }
         ItemStack chosen = null;
@@ -259,14 +254,14 @@ public final class StockMarketPage extends BlockScreen {
             view.text("#Paper", editing ? word("paper") : word("copy") + " · " + word("list"));
             view.slots("#Product", List.of(icon(market.sample())));
             view.text("#ItemName", market.bundle() ? word("bundle") : name(market.sample(), 18));
-            view.text("#Current", market.incomplete() ? "?" : market.current() == Integer.MAX_VALUE ? "Infinite" : Format.number(market.current()));
+            view.text("#Current", market.incomplete() ? "?" : market.current() == Integer.MAX_VALUE ? labels.ui("common.infinite") : Format.number(market.current()));
             if (table) {
                 view.slots("#Cost", List.of(icon(market.price())));
                 view.text("#PriceName", name(market.price(), 18));
                 view.visible("#Outlet", editing && !market.shipping());
                 view.visible("#Collect", editing && !market.shipping());
-                view.text("#ShipText", market.shipping() ? "Local" : "Ship");
-                view.text("#BuyerGuide", market.shipping() && !editing ? "Ships to " + shorten(market.destination(), 25)
+                view.text("#ShipText", market.shipping() ? labels.ui("common.local") : word("ship"));
+                view.text("#BuyerGuide", market.shipping() && !editing ? labels.ui("market.ships", shorten(market.destination(), 25))
                     : editing ? "" : word("buyHelp"));
                 view.text("#Sales", Format.number(market.sales()));
                 String outlet = market.outlet() ? " ↓ " : " · ";
@@ -279,19 +274,20 @@ public final class StockMarketPage extends BlockScreen {
             } else {
                 view.visible("#Panel", plate.panelCount() > 1);
                 view.visible("#Access", plate.panelCount() == 1);
-                view.text("#PanelText", "Panel " + (plate.indexOf(market) + 1) + "/" + plate.panelCount());
-                view.text("#SuggestText", "Find address");
+                view.text("#PanelText", labels.ui("market.panel", (plate.indexOf(market) + 1) + "/" + plate.panelCount()));
+                view.text("#SuggestText", word("find"));
                 view.visible("#Stamp", editing && market.ordersRecipes());
-                view.text("#StampText", market.stamped() ? "Grid 3x3" : "Grid off");
-                view.text("#ScopeText", market.scope() + " ›");
-                view.text("#ExpiryText", "Wait " + market.timeout());
+                view.text("#StampText", word(market.stamped() ? "gridOn" : "gridOff"));
+                view.text("#ScopeText", (market.monitorsNetwork() ? labels.ui("ledger.network")
+                    : word(market.ordersRecipes() ? "recipe" : "from")) + " ›");
+                view.text("#ExpiryText", labels.ui("timetable.wait") + " " + market.timeout());
                 view.text("#Target", Format.number(market.target()));
                 view.text("#Pending", Format.number(market.pending()));
-                view.text("#AccessNetworkText", market.locked() ? "You" : "All");
+                view.text("#AccessNetworkText", market.locked() ? word("you") : labels.ui("desk.all"));
                 view.text("#Network", market.networkLabel());
             }
         }
-        view.text("#Status", shorten(market.status(), 24));
+        view.text("#Status", shorten(market.status(labels), 24));
         view.text("#Receipt", shorten(market.receipt(), 34));
         view.text("#Help", help(editing, chosen));
         lastRefresh = world.getTick();

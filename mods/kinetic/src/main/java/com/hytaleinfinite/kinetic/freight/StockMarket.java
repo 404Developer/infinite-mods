@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.freight;
 
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.KineticText;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
@@ -391,10 +392,12 @@ public final class StockMarket implements Component<ChunkStore> {
         return List.of(new ItemStack("Kinetic_Factory_Gauge", inserts.size()));
     }
 
-    public String mode() {
-        if (kind == FILTER) return mode == 0 ? "Allow" : "Deny";
-        if (kind == TABLE) return enabled() ? (bundle ? "Bundle" : "Open") : "Closed";
-        return mode == AUTO ? "Auto" : mode == PULSE ? "Pulse" : "Manual";
+    public String mode() { return mode(KineticText.DEFAULT); }
+
+    public String mode(KineticText labels) {
+        if (kind == FILTER) return labels.ui(mode == 0 ? "common.allow" : "market.deny");
+        if (kind == TABLE) return labels.ui(!enabled() ? "market.closed" : bundle ? "market.asBundle" : "market.opened");
+        return labels.ui(mode == AUTO ? "threshold.auto" : mode == PULSE ? "market.pulse" : "market.manual");
     }
 
     boolean paused() {
@@ -419,20 +422,22 @@ public final class StockMarket implements Component<ChunkStore> {
         };
     }
 
-    public String status() {
-        if (paused()) return "Signal pause";
-        if (incomplete()) return "Network unloaded";
-        if (activity > 0) return "Active";
-        if (kind == TABLE && !enabled()) return "Closed";
-        if (kind == TABLE && !paymentFits()) return "Collect payments";
+    public String status() { return status(KineticText.DEFAULT); }
+
+    public String status(KineticText labels) {
+        if (paused()) return labels.ui("market.signalPause");
+        if (incomplete()) return labels.ui("market.unloaded");
+        if (activity > 0) return labels.ui("market.active");
+        if (kind == TABLE && !enabled()) return labels.ui("market.closed");
+        if (kind == TABLE && !paymentFits()) return labels.ui("market.collectPayments");
         if (!blocked.isEmpty()) return blocked;
-        if (kind == GAUGE && pending > 0) return scope == RECIPE ? "Awaiting product" : "Awaiting delivery";
-        if (kind == GAUGE && sample == null) return "Choose an item";
-        if (!enabled()) return "Off";
-        if (kind == FILTER) return cargo.isEmpty() ? "Ready" : "Parcel held";
-        if (kind == TABLE) return satisfied() ? "Open" : "Sold out";
-        if (scope == NETWORK) return satisfied() ? "Target reached" : "Below target";
-        return satisfied() ? "Target reached" : mode == PULSE ? "Awaiting pulse" : "Below target";
+        if (kind == GAUGE && pending > 0) return labels.ui(scope == RECIPE ? "market.awaitProduct" : "market.awaitDelivery");
+        if (kind == GAUGE && sample == null) return labels.ui("market.choose");
+        if (!enabled()) return labels.ui("market.off");
+        if (kind == FILTER) return labels.ui(cargo.isEmpty() ? "market.ready" : "market.held");
+        if (kind == TABLE) return labels.ui(satisfied() ? "market.opened" : "market.soldOut");
+        if (satisfied()) return labels.ui("market.reached");
+        return labels.ui(scope != NETWORK && mode == PULSE ? "market.awaitPulse" : "market.below");
     }
 
     void start(String message) {
