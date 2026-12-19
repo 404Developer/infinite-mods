@@ -149,7 +149,9 @@ public final class MilestoneTracker implements Resource<EntityStore> {
                     batch.observe(Kind.PLACE.name() + "/" + Milestones.family(site.id), 1);
                 }
                 var book = store.ensureAndGetComponent(ref, WorkshopJournal.type);
+                int previous = book.revision();
                 var earned = book.record(batch.best);
+                if (batch.arriving || previous != book.revision()) MilestoneObjectives.sync(ref, book, earned, batch.arriving);
                 if (earned.isEmpty() || batch.arriving || book.quiet() || !KineticSettings.current().milestoneNotifications()) return;
                 notices.compute(ref, (r, old) -> old == null
                     ? new Notice(world.getTick() + 10, earned.getFirst(), earned.size())
