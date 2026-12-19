@@ -42,6 +42,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.belt.BeltChange;
 import com.hytaleinfinite.kinetic.belt.BeltPath;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import java.util.ArrayList;
@@ -554,11 +555,30 @@ final class BeltTests {
         return found;
     }
 
+    private void checkCasing(Vector3i at) {
+        var plan = BeltChange.decorate(world, at, "CaseSteel");
+        test.expect(plan.refusal() == null && plan.decorate(world) && BeltChange.cased(world, at)
+                && Blocks.state(world, at.x, at.y, at.z).endsWith("TintCaseSteel"),
+            "a steel casing fits the moving belt at " + at + " · " + plan.refusal());
+    }
+
     private void checkSlope() {
         double gone = first(Belts.places(world, slope, y, z0)) - slopeWas;
         test.expect(Math.abs(gone - 10 * SLOW * Math.sqrt(0.5)) < 0.02,
             "on a slope, things go up it as fast as the belt goes, so a little slower over the ground (" + gone + ")");
         test.expect(Belts.worktop(world, slope, y + 1, z0 + 1) == null, "and no machine can work on them there");
+        for (int step : new int[]{0, 1, 3}) {
+            checkCasing(new Vector3i(ox + 19, y + step, zr));
+            checkCasing(new Vector3i(slope, y + step, z0 + step));
+        }
+        var top = new Vector3i(ox + 19, y + 3, zr);
+        var remove = BeltChange.decorate(world, top, "Case");
+        test.expect(remove.refusal() == null && remove.decorate(world) && !BeltChange.cased(world, top),
+            "the upper end of a vertical drive can be uncased independently");
+        test.later(8, () -> {
+            test.expectSpeed(ox + 19, y + 3, zr, 64, "cased vertical drive still turns its upper shaft");
+            test.expectSpeed(slope, y + 3, z0 + 3, 64, "cased incline retains its shaft speed");
+        });
     }
 
     private void checkLoose() {

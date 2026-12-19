@@ -184,7 +184,6 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
         Map<Long, Part> before = new LinkedHashMap<>(), after = new LinkedHashMap<>();
         if (p == null || !collect(world, p, before, new HashSet<>())) return refuse(INCOMPLETE);
         if (colour.startsWith("Case")) {
-            if (p.slopes() || !p.carries()) return refuse("A casing fits a level, upright belt.");
             long pos = BlockPos.pack(at.x, at.y, at.z);
             var part = before.get(pos);
             String cover = "Case".equals(colour) ? "" : colour;

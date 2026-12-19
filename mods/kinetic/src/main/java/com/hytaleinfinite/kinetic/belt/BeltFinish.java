@@ -29,9 +29,10 @@ final class BeltFinish {
         var gate = BeltGate.at(world, x, y + 1, z);
         String old = read(world, x, y, z);
         if (cover(old).startsWith("Case")) return;
-        String auto = gate == null || gate.funnel() ? ""
+        // A removed tunnel leaves an ordinary wrench-removable casing on this segment.
+        String next = gate == null || gate.funnel() ? cover(old).replace("Auto", "Case")
             : gate.kind() == BeltGate.Kind.SORTER ? "AutoGilt" : "AutoRiveted";
-        if (!cover(old).equals(auto)) set(world, x, y, z, combine(colour(old), auto));
+        if (!cover(old).equals(next)) set(world, x, y, z, combine(colour(old), next));
     }
 
     static String read(World world, int x, int y, int z) {

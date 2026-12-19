@@ -264,9 +264,9 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(135, () -> {
             test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRedCaseSteel")
-                    && Blocks.state(world, x, y, z + 6).endsWith("TintRed")
-                    && Blocks.state(world, x, y, z + 5).endsWith("TintRed"),
-                "only the automatic covers go with their tunnels");
+                    && Blocks.state(world, x, y, z + 6).endsWith("TintRedCaseGilt")
+                    && Blocks.state(world, x, y, z + 5).endsWith("TintRedCaseRiveted"),
+                "removed tunnels leave the original tint and a removable casing on each segment");
             var states = new MovementStates();
             states.crouching = true;
             motion.setMovementStates(states);
