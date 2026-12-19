@@ -43,6 +43,13 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
     private void recipes() {
         var book = RecipeIndex.read("en-US");
         var entries = book.entries();
+        for (String product : List.of("Signals_Button", "Bench_Furnace", "Tool_Pickaxe_Cobalt")) {
+            test.expect(entries.stream().anyMatch(row -> row.group() == BookRecipe.Group.BENCH
+                && row.station().equals("Bench_WorkBench")
+                && (!product.equals("Tool_Pickaxe_Cobalt") || row.note().contains("tier 2"))
+                && row.outputs().stream().anyMatch(item -> product.equals(item.key()))),
+                "keep the native Workbench recipe and its tier alongside wall recipes for " + product);
+        }
         var missing = EnumSet.allOf(BookRecipe.Group.class);
         missing.remove(BookRecipe.Group.ALL);
         var invalid = new HashSet<String>();

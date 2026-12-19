@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.tutorial;
 
+import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemDropList;
@@ -59,7 +60,9 @@ public final class RecipeIndex {
         this.language = language;
         this.revision = revision;
         List<BookRecipe> list = new ArrayList<>();
-        bench(list, Group.BENCH, MachineRecipes.crafted("Workbench"), "Craft at a Workbench.");
+        for (var recipe : MachineRecipes.crafted("Workbench")) {
+            add(list, Group.BENCH, recipe, workbench(recipe));
+        }
         bench(list, Group.BUILD, MachineRecipes.structural("Builders"), "Use the Builder's Workbench. Pick the matching stone, then select its cut.");
         building(list);
         mining(list);
@@ -222,6 +225,22 @@ public final class RecipeIndex {
                     List.of(item(next, 1, 1)), List.of()));
             }
         }
+    }
+
+    private static String workbench(CraftingRecipe recipe) {
+        var options = new java.util.LinkedHashSet<String>();
+        for (var bench : recipe.getBenchRequirement()) {
+            if (bench.type != BenchType.Crafting || !"Workbench".equals(bench.id)) continue;
+            String name = "Workbench" + (bench.requiredTierLevel > 1 ? " tier " + bench.requiredTierLevel : "");
+            if (bench.requiredAugmentTags != null && bench.requiredAugmentTags.length > 0) {
+                name += " with " + String.join(" + ", bench.requiredAugmentTags).replace('_', ' ');
+            }
+            options.add(name);
+        }
+        String note = "Craft at a " + String.join(" or ", options) + ".";
+        if (recipe.isKnowledgeRequired()) note += " Learn the recipe first.";
+        if (recipe.getRequiredMemoriesLevel() > 1) note += " Memories level " + recipe.getRequiredMemoriesLevel() + ".";
+        return note;
     }
 
     private void bench(List<BookRecipe> list, Group group, List<CraftingRecipe> source, String note) {
