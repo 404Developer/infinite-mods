@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
@@ -194,6 +195,21 @@ final class FloorRiders {
             if (Math.abs(low.y - level) > CONTACT || !top(world, pack(floor(end.x), level - 1, floor(end.z)))) return;
         }
         if (aboard.add(ref)) rides.add(new Ride(ref, new Vector3d(at), end, box, item, null, true));
+    }
+
+    @Nullable
+    static Runnable stepAside(World world, Set<Long> swept, Set<Ref<EntityStore>> bystanders) {
+        var result = new FloorRiders();
+        var store = world.getEntityStore().getStore();
+        for (var ref : bystanders) {
+            if (!ref.isValid() || ref.getStore() != store) return null;
+            boolean item = store.getComponent(ref, ItemComponent.getComponentType()) != null;
+            if (!result.evade(world, ref, Map.of(), Map.of(), swept, item) || !result.aboard(ref)) return null;
+        }
+        long tick = world.getTick();
+        return () -> {
+            if (world.isInThread() && world.getTick() == tick) result.land(world);
+        };
     }
 
     /** Move sideways only as far as needed to leave the footprint. Test each exit before moving anyone. */

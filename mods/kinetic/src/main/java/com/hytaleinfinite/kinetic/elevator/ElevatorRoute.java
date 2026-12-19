@@ -365,6 +365,7 @@ final class ElevatorRoute {
                 stop(jam);
                 return;
             }
+            passengers.landed();
             lift.accept(move);
             lift.descending = direction < 0;
             lift.locked = deck.mask();

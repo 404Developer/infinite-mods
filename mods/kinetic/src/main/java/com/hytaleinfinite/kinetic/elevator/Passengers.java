@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -28,6 +29,7 @@ public final class Passengers implements Resource<EntityStore> {
     private final Map<Ref<EntityStore>, ElevatorRide> rides = new HashMap<>();
     private final Map<Long, ElevatorSurface> surfaces = new HashMap<>();
     private int tps;
+    @Nullable private Runnable stepAside;
 
     @Override
     public Passengers clone() {
@@ -56,6 +58,7 @@ public final class Passengers implements Resource<EntityStore> {
     }
 
     void finish(World world) {
+        stepAside = null;
         rides.values().removeIf(ride -> !ride.visited || !ride.active);
         surfaces.values().removeIf(ElevatorSurface::retire);
     }
@@ -103,9 +106,16 @@ public final class Passengers implements Resource<EntityStore> {
         if (surface != null) surface.remove();
     }
 
+    void landed() {
+        var action = stepAside;
+        stepAside = null;
+        if (action != null) action.run();
+    }
+
     /** Check the entire swept space before allowing a floor write. Only follow a successful move. */
     @Nullable
     String prepare(ElevatorDeck deck, double feet, double to, boolean boarding) {
+        stepAside = null;
         World world = deck.world();
         int x = BlockPos.x(deck.center()), y = BlockPos.y(deck.center()), z = BlockPos.z(deck.center());
         int nextCell = ElevatorDeck.cell(Elevator.supportAt(to));
@@ -132,6 +142,7 @@ public final class Passengers implements Resource<EntityStore> {
             }
         }
         var walkers = new ArrayList<ElevatorRide>();
+        var below = new LinkedHashSet<Ref<EntityStore>>();
         boolean needsSurface = false;
         for (var ref : nearby) {
             if (!ref.isValid()) {
@@ -154,6 +165,10 @@ public final class Passengers implements Resource<EntityStore> {
             }
             var player = store.getComponent(ref, Player.getComponentType());
             boolean item = store.getComponent(ref, ItemComponent.getComponentType()) != null;
+            if (to < feet && body.head() <= feet && body.soles() < feet - 1 && !rides.containsKey(ref)) {
+                below.add(ref);
+                continue;
+            }
             if (player != null && !deck.floor().covers(body.columns())) {
                 return "Step fully onto the platform";
             }
@@ -180,6 +195,18 @@ public final class Passengers implements Resource<EntityStore> {
             }
             needsSurface |= player != null;
             walkers.add(ride == null ? new ElevatorRide(deck, ref, feet, item) : ride);
+        }
+        if (!below.isEmpty()) {
+            var footprint = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            var columns = deck.floor().columns();
+            for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
+                long panel = ElevatorDeck.panel(deck.center(), bit);
+                for (int h = (int) Math.floor(low); h < feet; h++)
+                    footprint.add(BlockPos.offset(panel, 0, h - y, 0));
+            }
+            var exit = BlockMotion.stepAside(world, footprint, below);
+            if (exit == null) return OBSTRUCTED;
+            if (boarding) stepAside = exit;
         }
         if (needsSurface && (!board(deck, feet) || boarding && !supported(deck))) {
             return "Waiting for the moving floor";

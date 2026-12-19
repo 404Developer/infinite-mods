@@ -699,6 +699,38 @@ final class ElevatorTests {
         });
     }
 
+    /** A full block beside the shaft can receive a bystander, unlike the unsupported corner above. */
+    private void clearUnderside(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var motion = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
+        var before = new MovementStates(motion.getMovementStates());
+        player.stand(visitor.cx + 4.5, y + LOW, visitor.cz - .5);
+        visitor.press(2, MID, false);
+        visitor.speed(64);
+        test.later(3 * world.getTps(), () -> {
+            visitor.check(MID, "return the empty car for underside clearance");
+            visitor.put(2, LOW - 1, -1, STONE);
+            player.stand(visitor.cx + 1.5, y + LOW, visitor.cz - .5);
+            var standing = new MovementStates();
+            standing.onGround = true;
+            motion.setMovementStates(standing);
+            visitor.press(2, LOW, false);
+            visitor.speed(-64);
+            test.later(3 * world.getTps(), () -> {
+                var p = ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition();
+                test.expect(visitor.lift().height() == y + LOW && !Elevators.riding(ref)
+                    && Math.floor(p.x) == visitor.cx + 2 && Math.abs(p.y - y - LOW) < .01
+                    && Math.floor(p.z) == visitor.cz - 1,
+                    "the elevator steps a bystander onto the adjacent landing without boarding · " + p + " · " + visitor.lift().status());
+                visitor.speed(0);
+                motion.setMovementStates(before);
+                player.stand(visitor.cx + .5, y + LOW, visitor.cz + 2.5);
+                visitor.put(2, LOW - 1, -1, "air");
+                test.later(5, then);
+            });
+        });
+    }
+
     /** Simulate horizontal controls on the test player. Only the lift can supply a change in height. */
     private static final class Walker {
         private final Ref<EntityStore> ref;
@@ -1006,7 +1038,7 @@ final class ElevatorTests {
                 beneath(player, then);
             } else {
                 visitor.speed(0);
-                test.later(6, then);
+                test.later(6, () -> clearUnderside(player, then));
             }
         }
 

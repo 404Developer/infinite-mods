@@ -475,6 +475,15 @@ public final class BlockMotion {
         return riders == null ? null : new Clearance(world, riders);
     }
 
+    /**
+     * For carriers with their own block transaction. Check exits together and apply the returned
+     * displacement only after a successful landing in this world tick. A null plan vetoes the move.
+     */
+    @Nullable public static Runnable stepAside(World world, Set<Long> swept, Set<Ref<EntityStore>> bystanders) {
+        if (!world.isInThread() || swept.isEmpty() || bystanders.isEmpty()) return null;
+        return FloorRiders.stepAside(world, swept, bystanders);
+    }
+
     public static final class Clearance {
         private final World world;
         private final FloorRiders riders;
