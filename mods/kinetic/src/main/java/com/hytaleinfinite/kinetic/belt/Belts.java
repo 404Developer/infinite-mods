@@ -264,7 +264,7 @@ public final class Belts {
                 return arrived || before != thing.items;
             }
             if (!path.slopes()) {
-                int taken = Crushers.fromBelt(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), thing.items);
+                int taken = Crushers.fromBelt(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), out(path, way), thing.items);
                 if (taken >= 0) {
                     boolean arrived = thing.at != middle;
                     thing.at = middle;

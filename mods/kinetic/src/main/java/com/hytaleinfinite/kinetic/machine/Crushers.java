@@ -709,10 +709,10 @@ public final class Crushers {
         return null;
     }
 
-    /** Supply a downward gap from the moving belt directly below. Unknown materials pass untouched. */
-    public static int fromBelt(World world, int x, int y, int z, ItemStack stack) {
-        if (!(port(world, x, y + 1, z, Direction.UP) instanceof GapPort gap)
-                || gap.pair().facing() != Direction.DOWN || recipe(stack) == null) return -1;
+    /** Flat wheels must pull along the belt. Upright downward feeds keep their existing return path. */
+    public static int fromBelt(World world, int x, int y, int z, Direction travel, ItemStack stack) {
+        if (!(port(world, x, y + 1, z, travel.opposite()) instanceof GapPort gap)
+                || gap.pair().facing() != Direction.DOWN && gap.pair().facing() != travel || recipe(stack) == null) return -1;
         return gap.insert(stack, false);
     }
 

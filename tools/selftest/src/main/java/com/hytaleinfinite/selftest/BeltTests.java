@@ -151,10 +151,21 @@ final class BeltTests {
         test.step(from + 51, () -> test.when(() -> inChest(line, y, z0 + 6, WHEAT) == 4 && inChest(line, y, z0 + 6, STICK) == 1, 200, this::checkIntoChest));
         test.step(from + 52, () -> test.when(() -> inChest(slope, y + 3, z0 + 4, STICK) == 1, 200, this::checkUpTheSlope));
         test.step(from + 53, () -> test.when(() -> inChest(pressed, y, z0 + 5, IRON_PLATE) == 3, 400, this::checkPressed));
-        test.step(from + 8, () -> crush(WHEAT, 7));
+        test.step(from + 8, () -> {
+            var grain = new ItemStack(WHEAT, 7);
+            var top = ItemLookup.find(world, ox + 19, y, zr + 5, Direction.UP);
+            test.expect(com.hytaleinfinite.kinetic.machine.Crushers.fromBelt(world, ox + 19, y, zr + 7,
+                    Direction.NORTH, grain) == -1, "a belt running against the wheels can pass the gap");
+            test.expect(top != null && top.insert(grain, false) == 7, "load a belt under two horizontal crushing wheels");
+            crush(WHEAT, 7);
+        });
         test.step(from + 23, () -> crush(WHEAT, 7));
         test.step(from + 38, () -> crush("Signals_Lever", 1));
         test.step(from + 210, () -> {
+            int across = inChest(ox + 19, y, zr + 10, "Ingredient_Flour");
+            int left = inChest(ox + 19, y, zr + 10, WHEAT);
+            test.expect(across == 1 && left == 2,
+                "flat wheels draw from the belt and drop the result ahead · " + across + " flour, " + left + " grain");
             int flour = inChest(ox + 14, y, zr + 10, "Ingredient_Flour");
             int grain = inChest(ox + 14, y, zr + 10, WHEAT);
             test.expect(flour == 2 && grain == 4 && inChest(ox + 14, y, zr + 10, "Signals_Lever") == 1,
@@ -280,6 +291,13 @@ final class BeltTests {
             test.place(ox + i, y + 1, zr + 7, "Kinetic_Crushing_Wheel", Direction.SOUTH);
         }
         test.place(ox + 14, y, zr + 10, CHEST, Direction.UP);
+        test.place(ox + 18, y, zr + 5, MOTOR, Direction.EAST);
+        belt(ox + 19, y, zr + 5, y, zr + 9);
+        for (int i : new int[]{18, 20}) {
+            test.place(ox + i, y, zr + 7, MOTOR, Direction.UP);
+            test.place(ox + i, y + 1, zr + 7, "Kinetic_Crushing_Wheel", Direction.UP);
+        }
+        test.place(ox + 19, y, zr + 10, CHEST, Direction.UP);
         test.log("built the belts");
     }
 
@@ -313,6 +331,9 @@ final class BeltTests {
     }
 
     private void speedUp() {
+        KineticSource.set(world, ox + 18, y, zr + 5, 64);
+        KineticSource.set(world, ox + 18, y, zr + 7, -128);
+        KineticSource.set(world, ox + 20, y, zr + 7, 128);
         KineticSource.set(world, ox + 13, y, zr + 5, 64);
         KineticSource.set(world, ox + 13, y + 1, zr + 6, -128);
         KineticSource.set(world, ox + 15, y + 1, zr + 6, 128);
