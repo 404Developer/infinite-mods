@@ -89,6 +89,10 @@ public final class CarriedHand {
     }
 
     public static boolean accepts(ItemStack sample) {
+        return DeployerUse.accepts(sample);
+    }
+
+    public static boolean prefersUse(ItemStack sample) {
         return DeployerUse.uses(sample);
     }
 
@@ -123,6 +127,7 @@ public final class CarriedHand {
         if (sample != null && arm.insert(sample, false) != 1 || !MachineOwners.available(world, arm, action, x, y, z)) return null;
         return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z) && current.getAsBoolean()
             && pay(world, pos, cargo, arm, () -> {
+                if (wait && action.action() == DeployerUse.Action.COLLECT && cargo.insert(action.transfer(), true) != 1) return false;
                 if (wait && action.measure() != null && cargo.insert(action.measure().result(), true) != 1) return false;
                 return action.apply(world, x, y, z, arm);
             }));

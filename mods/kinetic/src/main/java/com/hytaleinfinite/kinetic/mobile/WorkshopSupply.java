@@ -44,12 +44,13 @@ final class WorkshopSupply {
         if (mode != Mode.FEED) {
             if (mode == Mode.STRIKE && CarriedHand.tool(held)) mode = Mode.STRIKE;
             else if (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null
-                    || mode == Mode.USE && CarriedHand.accepts(held)) mode = Mode.USE;
+                    || mode == Mode.USE && CarriedHand.prefersUse(held)) mode = Mode.USE;
             else if (FarmSupplies.dressing(id)) mode = Mode.DRESS;
             else if (plant(id) != null) mode = Mode.PLANT;
             else if (paving(held) || BuilderEdits.supply(held)) mode = Mode.BUILD;
-            else if (CarriedHand.accepts(held)) mode = Mode.USE;
+            else if (CarriedHand.prefersUse(held)) mode = Mode.USE;
             else if (CarriedHand.tool(held)) mode = Mode.STRIKE;
+            else if (CarriedHand.accepts(held)) mode = Mode.USE;
             else return null;
         }
         return new ToolSettings(mode.name(), id, settings.extended());

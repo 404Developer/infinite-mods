@@ -46,6 +46,10 @@ import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
+import com.hytaleinfinite.kinetic.machine.Millstones;
+import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
@@ -397,6 +401,16 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldStations() {
+        for (int i : new int[]{3, 8, 15}) {
+            place(i, 0, 6, STONE);
+            place(i, 3, 6, Deployer.BLOCK);
+            test.place(x + i, y + 4, z + 6, MOTOR, DOWN);
+        }
+        place(3, 1, 6, "Kinetic_Basin");
+        place(8, 1, 6, "Kinetic_Millstone");
+        test.expect(Blocks.place(world, x + 15, y + 1, z + 6, MechanicalCrafters.BLOCK, RotationTuple.NONE),
+            "put a mechanical crafting face in front of a hand");
+        test.place(x + 15, y + 1, z + 5, MOTOR, Direction.SOUTH);
         for (int i : new int[] {4, 11, 18}) {
             place(i, 0, 2, STONE);
             place(i, 3, 2, Deployer.BLOCK);
@@ -451,6 +465,13 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldFeed() {
+        put(3, 3, 6, "Ingredient_Flour", 2);
+        put(8, 3, 6, "Plant_Crop_Wheat_Item", 2);
+        put(15, 3, 6, IRON, 1);
+        test.expect(MechanicalCrafters.select(world, x + 15, y + 1, z + 6, new ItemStack(SHAFT)),
+            "select four shafts and drive the wall independently of its loader");
+        for (int i : new int[]{3, 8, 15}) KineticSource.set(world, x + i, y + 4, z + 6, 256);
+        KineticSource.set(world, x + 15, y + 1, z + 5, 256);
         test.expect(Blocks.setState(world, x + 4, y + 1, z + 13, "Off"), "start with an unlit brazier");
         put(4, 3, 13, "Furniture_Crude_Torch", 1);
         KineticSource.set(world, x + 4, y + 4, z + 13, 128);
@@ -496,6 +517,19 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldCheck() {
+        var bowl = Basins.at(world, x + 3, y + 1, z + 6);
+        var mill = Millstones.at(world, x + 8, y + 1, z + 6);
+        var wall = MechanicalCrafter.at(world, x + 15, y + 1, z + 6);
+        test.expect(bowl != null && bowl.contents().equals(List.of(new ItemStack("Ingredient_Flour", 2)))
+                && arm(3, 6).hand() == null && arm(3, 6).products().isEmpty(),
+            "two strokes put flour into the basin and the empty hand leaves the ingredients alone");
+        test.expect(mill != null && mill.contents().equals(List.of(new ItemStack("Plant_Crop_Wheat_Item", 2)))
+                && arm(8, 6).hand() == null && arm(8, 6).products().isEmpty(),
+            "the hand feeds wheat into the stopped mill without pulling it back out");
+        var returned = arm(15, 6).products();
+        test.expect(wall != null && wall.item() == null && arm(15, 6).hand() == null
+                && returned.equals(List.of(new ItemStack(SHAFT, 4))),
+            "load a face and collect just its four finished shafts · " + returned + " / " + (wall == null ? "" : wall.status()));
         test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 4, y + 1, z + 13))
                 && new ItemStack("Furniture_Crude_Torch").equals(arm(4, 13).hand()),
             "a torch relights the brazier and leaves it burning through later strokes");
