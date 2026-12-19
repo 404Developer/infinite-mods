@@ -6,12 +6,15 @@ import com.hytaleinfinite.kinetic.conveyor.ChainPlatform;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.PostOffice;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -26,15 +29,15 @@ final class RailMail {
         }
 
         boolean waiting(World world, String filter) {
-            if (box != null || tray != null) return collect(world, filter, true, true) != null;
+            if (box != null || tray != null) return collect(world, filter, true, null) != null;
             if (!PostOffice.of(world).outgoing(pos, filter)) return false;
             RailTickets.search(world, pos);
             return true;
         }
 
-        @Nullable ItemStack collect(World world, String filter, boolean simulate, boolean fetch) {
-            return tray != null ? tray.collect(filter, simulate)
-                : box == null ? null : box.collectMail(world, pos, filter, simulate, fetch);
+        @Nullable ItemStack collect(World world, String filter, boolean fetch, @Nullable Predicate<ItemStack> receiver) {
+            return tray != null ? tray.sendMail(filter, receiver)
+                : box == null ? null : box.sendMail(world, pos, filter, fetch, receiver);
         }
     }
 
@@ -85,12 +88,15 @@ final class RailMail {
     static List<Counter> counters(World world, long stop) {
         var boxes = new ArrayList<Counter>(3);
         var office = PostOffice.of(world);
-        for (long point : RailPost.platforms(world, stop)) {
+        var platforms = RailPost.platforms(world, stop);
+        var visited = platforms.length > 1 && office.hasPostboxes() ? new LongOpenHashSet() : null;
+        for (long point : platforms) {
             for (var tray : ChainPlatform.at(world, point)) boxes.add(new Counter(tray.position(), tray.address(), null, tray));
             if (!office.hasPostboxes()) continue;
             for (var delta : REACH) {
                 long pos = delta.from(point);
-                if (!office.known(pos) || Railways.mailStop(world, pos) != stop || boxes.stream().anyMatch(c -> c.pos == pos)) continue;
+                if (!office.known(pos) || visited != null && !visited.add(pos)) continue;
+                if (Railways.mailStop(world, pos) != stop) continue;
                 var box = Freight.at(world, x(pos), y(pos), z(pos));
                 if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) {
                     boxes.add(new Counter(pos, box.destination(), box, null));
@@ -139,6 +145,9 @@ final class RailMail {
             if (wagon.spacer) continue;
             destination(destinations, wagon.cargo);
             for (var parcel : wagon.mail) destination(destinations, parcel);
+            for (var hold : wagon.mailHolds()) {
+                if (hold.canPack()) for (var item : hold.contents()) destination(destinations, item);
+            }
         }
         return new Query("", Set.copyOf(destinations));
     }
@@ -150,7 +159,14 @@ final class RailMail {
     }
 
     private static boolean room(Train train) {
-        return train.cars().stream().anyMatch(car -> !car.wagon().spacer && car.wagon().mail.size() < Freight.MAIL_SLOTS);
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            if (wagon.spacer) continue;
+            var holds = wagon.mailHolds();
+            if (holds.isEmpty() && wagon.mail.size() < Freight.MAIL_SLOTS) return true;
+            for (var hold : holds) if (hold.canPack() && hold.contents().size() < hold.slots()) return true;
+        }
+        return false;
     }
 
     /** Mail jobs use the ordinary station-name filter, then check the actual mail, room and signal. */
@@ -167,6 +183,10 @@ final class RailMail {
             if (wagon.spacer) continue;
             if (Parcel.box(wagon.cargo) && accepts(train.world(), boxes, wagon.cargo)) return true;
             for (var parcel : wagon.mail) if (accepts(train.world(), boxes, parcel)) return true;
+            for (var hold : wagon.mailHolds()) {
+                if (!hold.canPack()) continue;
+                for (var item : hold.contents()) if (Parcel.box(item) && accepts(train.world(), boxes, item)) return true;
+            }
         }
         return false;
     }
@@ -196,6 +216,31 @@ final class RailMail {
         return last || (world.getTick() + Long.hashCode(train.head().pos())) % Math.max(1, world.getTps() / 4) == 0;
     }
 
+    /** The same slots back cargo screens, storage interfaces, timetable counts and the saved wagon. */
+    private static boolean unload(World world, List<Counter> counters, MobileHold hold) {
+        var port = hold.port(null);
+        if (port == null) return false;
+        boolean changed = false;
+        for (var parcel : hold.contents()) {
+            if (!Parcel.box(parcel) || !accepts(world, counters, parcel)) continue;
+            var taken = port.extract(1, parcel::equals, false);
+            if (taken == null) continue;
+            if (deliver(world, counters, taken)) changed = true;
+            else port.insert(taken, false);
+        }
+        return changed;
+    }
+
+    /** A plain frame keeps its built-in mailbag. Fitting storage makes that space the capacity limit. */
+    private static boolean load(List<MobileHold> holds, Wagon wagon, ItemStack parcel) {
+        if (holds.isEmpty()) return wagon.mail.size() < Freight.MAIL_SLOTS && wagon.mail.add(parcel);
+        for (var hold : holds) {
+            var port = hold.port(null);
+            if (port != null && port.insert(parcel, false) == 1) return true;
+        }
+        return false;
+    }
+
     static boolean exchange(Train train) { return exchange(train, "*", false); }
 
     static boolean exchange(Train train, String filter, boolean fetch) {
@@ -211,13 +256,11 @@ final class RailMail {
                 wagon.cargo = null;
                 changed = true;
             }
+            var holds = wagon.mailHolds();
+            for (var hold : holds) changed |= unload(world, counters, hold);
+            Predicate<ItemStack> receive = parcel -> deliver(world, counters, parcel) || load(holds, wagon, parcel);
             for (var counter : counters) {
-                while (wagon.mail.size() < Freight.MAIL_SLOTS) {
-                    var box = counter.collect(world, filter, false, fetch);
-                    if (box == null) break;
-                    if (!deliver(world, counters, box)) wagon.mail.add(box);
-                    changed = true;
-                }
+                while (counter.collect(world, filter, fetch, receive) != null) changed = true;
             }
             if (changed) {
                 car.save(world);

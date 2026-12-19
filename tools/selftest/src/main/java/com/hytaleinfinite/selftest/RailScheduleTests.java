@@ -142,12 +142,22 @@ final class RailScheduleTests {
             var packet = Parcel.seal(List.of(bars(IRON, 7)), "Spur 4");
             test.expect(depot(11, 18).insert(packet, false) == 1
                 && depot(11, 18).insert(bars(IRON, 2), false) == 0, "post a second sealed parcel directly from a Chain Station");
+            for (int i = 0; i < 23; i++) shuttle(bars(IRON, 1).withMetadata("Bin", Codec.INTEGER, i), false, LOADED);
+            shuttle(Parcel.seal(List.of(bars(COPPER, 3)), "Island"), false, LOADED);
             send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 1).address("{Arch 3,Spur 4,Gallery}"),
                 new Visit("Br*", RailSchedule.Action.DELIVER, 0));
-            test.when(() -> rail(9, 18).mail().size() == 3, 160, () -> {
+            test.when(() -> rail(9, 18).cartSupplies().size() == 26 && rail(9, 18).cartSupplies().stream()
+                .filter(Parcel::box).noneMatch(p -> "Island".equals(Parcel.destination(p))), 160, () -> {
+                var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(9, 18), new ExtraInfo()), new ExtraInfo());
+                test.expect(saved.mail().isEmpty() && saved.cartSupplies().equals(rail(9, 18).cartSupplies())
+                    && saved.cartSupplies().stream().filter(Parcel::box).count() == 3
+                    && saved.clone().cartSupplies().equals(saved.cartSupplies()),
+                    "sealed train mail shares the real Chest Cart inventory and survives save and clone");
                 var late = Parcel.seal(List.of(bars(COPPER, 9)), "Gallery");
                 test.expect(office.outgoing().isEmpty() && upstairs.insert(late, false) == 1,
                     "a second parcel arrives during the scheduled pickup wait");
+                test.expect(upstairs.insert(Parcel.seal(List.of(bars(COPPER, 10)), "Gallery"), false) == 1,
+                    "offer one parcel more than the cart can carry");
             });
         });
         test.step(635, () -> {
@@ -156,8 +166,15 @@ final class RailScheduleTests {
             var late = gallery.extract(1, Parcel::box, false);
             test.expect("Gallery".equals(Parcel.destination(letter)) && List.of(bars(COPPER, 5)).equals(Parcel.contents(letter))
                 && "Gallery".equals(Parcel.destination(late)) && List.of(bars(COPPER, 9)).equals(Parcel.contents(late))
-                && gallery.extract(1, Parcel::box, true) == null && Freight.at(world, x + 9, y + 5, z + 18).outgoing().isEmpty(),
+                && gallery.extract(1, Parcel::box, true) == null,
                 "train collects and delivers exactly once at both five-block boundaries");
+            var left = Freight.at(world, x + 9, y + 5, z + 18).outgoing();
+            test.expect(left.size() == 1 && List.of(bars(COPPER, 10)).equals(Parcel.contents(left.getFirst()))
+                && rail(9, 25).cartSupplies().size() == 23 && rail(9, 25).cartSupplies().stream().noneMatch(Parcel::box),
+                "a full cart leaves the excess parcel at its source without using hidden space or taking supplies");
+            var manual = take(10, 18);
+            test.expect("Island".equals(Parcel.destination(manual)) && List.of(bars(COPPER, 3)).equals(Parcel.contents(manual)),
+                "deliver a hand-loaded parcel from the same chest while fetching the next batch");
             var parcel = take(10, 25);
             test.expect(rail(9, 25).parked() && rail(9, 25).mail().isEmpty() && "Arch 3".equals(Parcel.destination(parcel))
                 && List.of(bars(IRON, 11)).equals(Parcel.contents(parcel)) && take(10, 25) == null,
@@ -365,7 +382,7 @@ final class RailScheduleTests {
         name(9, 18, "Ferry");
         name(9, 25, "Bridge");
         use(9, 22, false, false, HOLD);
-        use(9, 25, true, true, PARKED);
+        shuttle(new ItemStack(CartWorks.CHEST), true, PARKED);
         test.expect(RailDispatch.renameTrain(world, pos(9, 25), "River Run"), "name the passing shuttle");
         send(9, 25, false, new Visit("Ferry", VISIT, 0));
     }
@@ -718,6 +735,14 @@ final class RailScheduleTests {
         test.expect("Northern Passenger and Cargo No. 47".equals(rail(4, 12).trainName())
             && rail(4, 11).trainName().equals(rail(4, 12).trainName()), "both cars carry the name after reversing");
         give(3, 12, bars(COPPER, 3));
+    }
+
+    private void shuttle(ItemStack item, boolean frame, RailOrders.Result result) {
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, item);
+        var action = RailOrders.use(world, x + 9, y, z + 25, hand, (short) 0, frame);
+        test.expect(action == result && ItemStack.isEmpty(hand.getItemStack((short) 0)),
+            "load shuttle cart with " + item.getItemId() + " · " + action);
     }
 
     private void postal() {

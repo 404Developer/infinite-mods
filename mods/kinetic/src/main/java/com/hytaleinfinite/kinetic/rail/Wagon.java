@@ -189,8 +189,12 @@ public final class Wagon {
         }
     }
 
-    List<MobileHold> holds() {
-        var onboard = workshop == null ? List.<MobileHold>of() : workshop.holds();
+    List<MobileHold> holds() { return withChest(workshop == null ? List.of() : workshop.holds()); }
+
+    /** Exclude drawers with filters, processing slots and liquid tanks from automatic mail. */
+    List<MobileHold> mailHolds() { return withChest(workshop == null ? List.of() : workshop.mailHolds()); }
+
+    private List<MobileHold> withChest(List<MobileHold> onboard) {
         if (chest == null) return onboard;
         if (onboard.isEmpty()) return List.of(chest);
         var all = new ArrayList<MobileHold>(onboard.size() + 1);

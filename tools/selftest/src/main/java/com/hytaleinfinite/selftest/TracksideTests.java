@@ -264,6 +264,7 @@ record TracksideTests(SelfTest test, World world, long corner) {
         var before = bar.getInventory().getItemStack(slot);
         long detector = offset(corner, -5, 0, 0), ramp = offset(corner, 0, 0, 4);
         long station = offset(corner, 0, 0, 16), mast = offset(ramp, 3, 0, 0), beacon = offset(detector, 0, 0, 3);
+        long mailbox = offset(station, 4, 0, -3);
         for (int i = -6; i < 0; i++) put(offset(corner, i, 0, 0), Railways.TRACK.get(STRAIGHT), EAST);
         put(corner, Railways.TRACK.get(CURVE), SOUTH);
         for (int i = 1; i < 8; i++) put(offset(corner, 0, i > 4 ? 1 : 0, i), Railways.TRACK.get(i == 4 ? RAMP : STRAIGHT), SOUTH);
@@ -298,6 +299,8 @@ record TracksideTests(SelfTest test, World world, long corner) {
             test.expect(saved != null && saved.clone().track(station) == corner && RailPost.linked(world, station) == rail(corner)
                 && road.kind() == STOP && road.clone().shape() == CURVE && RailDispatch.name(world, corner, "Summit"),
                 "a platform exactly sixteen blocks away retains its curve and station address after reload");
+            test.expect(Railways.mailStop(world, mailbox) == corner,
+                "mail five blocks from the remote post belongs to the linked track");
             bar.getInventory().setItemStackForSlot(slot, new ItemStack(RailDispatch.TIMETABLE), false);
             test.expect(TimetablePage.open(visitor.ref(), world, new Vector3i(x(station), y(station), z(station)), true) != null,
                 "a timetable at the post can edit a stop beyond normal reach");
@@ -352,6 +355,8 @@ record TracksideTests(SelfTest test, World world, long corner) {
         test.later(186, () -> {
             test.expect(SignalInputs.level(world, x(stopped), y(stopped), z(stopped)) == 0,
                 "removing a remote Station Post clears the comparator");
+            test.expect(Railways.mailStop(world, mailbox) == mailbox,
+                "removing a remote Station Post also releases its nearby mailboxes");
             test.expect(rail(corner).kind() == CURVE && rail(corner).name().isEmpty() && RailPost.linked(world, mast) == null
                 && signal(mast) == 0 && SignalInputs.level(world, x(indicator), y(indicator), z(indicator)) == 0,
                 "breaking either side releases the remote connection and turns off both outputs");

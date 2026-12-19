@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /** The conveyor tick indexes only positions. Train routing rechecks the live tray and its signal. */
@@ -97,12 +98,18 @@ public final class ChainPlatform {
     }
 
     @Nullable public ItemStack collect(String filter, boolean simulate) {
+        return sendMail(filter, simulate ? null : box -> true);
+    }
+
+    /** Keep the parcel in the tray until the train can accept it. */
+    @Nullable public ItemStack sendMail(String filter, @Nullable Predicate<ItemStack> receiver) {
         var node = tray.node();
         if (!node.sending() || node.outbox.isEmpty() || tray.paused() || !tray.live() || !node.atTrain()) return null;
         for (int i = 0; i < node.outbox.size(); i++) {
             var parcel = node.outbox.get(i);
             if (!ChainNode.accepts(parcel, false) || !Parcel.matches(filter, Parcel.destination(parcel))) continue;
-            if (!simulate) {
+            if (receiver != null) {
+                if (!receiver.test(parcel)) return null;
                 node.outbox.remove(i);
                 dock(true);
             }

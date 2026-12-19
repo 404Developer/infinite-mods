@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /** One station. Even in flight the only transferable copy of a package belongs to its sending port. */
@@ -493,11 +494,18 @@ public final class Freight implements Component<ChunkStore> {
 
     @Nullable
     public ItemStack collectMail(World world, long pos, String filter, boolean simulate, boolean fetch) {
+        return sendMail(world, pos, filter, fetch, simulate ? null : box -> true);
+    }
+
+    /** Only remove the offered parcel after the receiver accepts it. A null receiver just inspects. */
+    @Nullable
+    public ItemStack sendMail(World world, long pos, String filter, boolean fetch, @Nullable Predicate<ItemStack> receiver) {
         if (!acceptsPickup(fetch) || paused() || outgoing.isEmpty() || FreightSystem.at(world, pos) != this) return null;
         for (int i = 0; i < outgoing.size(); i++) {
             var box = outgoing.get(i);
-            if (!Parcel.matches(filter, Parcel.destination(box))) continue;
-            if (!simulate) {
+            if (!Parcel.matches(filter, Parcel.destination(box)) || Parcel.contents(box).isEmpty()) continue;
+            if (receiver != null) {
+                if (!receiver.test(box)) return null;
                 outgoing.remove(i);
                 start();
                 FreightSystem.changed(world, pos);

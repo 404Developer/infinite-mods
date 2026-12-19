@@ -181,7 +181,12 @@ public final class PostOffice implements Resource<ChunkStore> {
                                   @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
             super.onEntityAdded(ref, reason, store, buffer);
             var station = buffer.getComponent(ref, Freight.type);
-            if (station != null) station.initializeGroup();
+            if (station == null) return;
+            station.initializeGroup();
+            if (station.kind() == POSTBOX) {
+                var at = BlockEntities.position(ref, buffer);
+                if (at != null) buffer.getResource(PostOffice.type).record(pack(at.x, at.y, at.z), station);
+            }
         }
 
         @Override

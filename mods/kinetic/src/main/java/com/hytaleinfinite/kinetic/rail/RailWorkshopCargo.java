@@ -162,6 +162,7 @@ public final class RailWorkshopCargo {
 
     private final Long2ObjectLinkedOpenHashMap<Mount> mounts = new Long2ObjectLinkedOpenHashMap<>();
     private List<MobileHold> holds = List.of();
+    private final List<MobileHold> mailHolds = new ArrayList<>();
     private final List<Burner> burners = new ArrayList<>();
     private final List<Mount> buttons = new ArrayList<>();
     private final List<Mount> switches = new ArrayList<>();
@@ -180,7 +181,10 @@ public final class RailWorkshopCargo {
                 throw new IllegalArgumentException("Invalid or duplicate wagon attachment");
             }
             if (m.toolbox != null && !m.hold.protectDrawers()) throw new IllegalArgumentException("Invalid toolbox drawers");
-            if (m.hold != null && BlockMotion.activeStorage(m.id) == null) cargo.add(m.hold);
+            if (m.hold != null && BlockMotion.activeStorage(m.id) == null) {
+                cargo.add(m.hold);
+                if (!m.hold.tank() && m.toolbox == null) mailHolds.add(m.hold);
+            }
             if (m.burner != null) burners.add(m.burner);
             if (m.production != null && m.production.crank() != null) cranks.add(m.production.crank());
             if (m.production != null && !CarriedProduction.MOTOR.equals(m.id) && !CarriedProduction.CRANK.equals(m.id))
@@ -211,6 +215,7 @@ public final class RailWorkshopCargo {
 
     /** Stable order for both work supplies and station transfers. */
     public List<MobileHold> holds() { return holds; }
+    List<MobileHold> mailHolds() { return mailHolds; }
 
     @Nullable public MobileHold hold(Part part) {
         var m = mounts.get(part.local());
