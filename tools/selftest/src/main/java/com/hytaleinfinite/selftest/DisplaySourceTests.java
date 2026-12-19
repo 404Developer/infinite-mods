@@ -28,7 +28,7 @@ import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
 record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
     private static final String COPPER = "Ingredient_Bar_Copper";
     private static final String STICK = "Ingredient_Stick";
-    void schedule() {
+    int schedule() {
         test.step(0, this::clear);
         test.step(228, this::build);
         test.step(234, this::configure);
@@ -41,7 +41,20 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.step(280, this::pause);
         test.step(299, this::resume);
         test.step(309, this::reset);
-        test.step(313, this::clear);
+        test.step(310, () -> {
+            mode(24, Mode.PER_MINUTE);
+            InstrumentUse.adjust(world, x + 24, y, z + 2, false, null, true);
+        });
+        int rate = world.getTps();
+        for (int i = 0; i < 12; i++) test.step(314 + i * rate, () -> {
+            var inlet = ItemLookup.find(world, x + 24, y, z, UP);
+            test.expect(inlet != null && inlet.insert(new ItemStack(COPPER), false) == 1, "one delivery per second");
+        });
+        for (int i = 0; i <= rate; i++) test.step(318 + 10 * rate + i, () ->
+            test.expect(at(24).value() == 60, "steady flow stays at 60 items per minute on every tick · " + at(24).value()));
+        int end = 324 + 12 * rate;
+        test.step(end, this::clear);
+        return end + 1;
     }
     private void clear() {
         Blocks.place(world, x + 24, y - 1, z, "air", UP);

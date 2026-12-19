@@ -35,7 +35,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         new PlacardTests(test, world, new Vector3i(x + 18, y, z + 5)).schedule();
         new ThresholdUnitTests(test, world, x, y, z + 13).schedule();
-        new DisplaySourceTests(test, world, x, y, z + 18).schedule();
+        int displays = new DisplaySourceTests(test, world, x, y, z + 18).schedule();
         test.step(245, this::build);
         test.step(253, this::charge);
         test.step(264, this::sides);
@@ -53,7 +53,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(355, () -> checkSpeed(12, 0));
         test.step(370, this::stopped);
         test.step(375, this::clear);
-        return 376;
+        return Math.max(displays, 376);
     }
 
     private void checkSpeed(int expected, int next) {

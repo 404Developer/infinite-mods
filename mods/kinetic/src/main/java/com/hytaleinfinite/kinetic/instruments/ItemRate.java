@@ -1,37 +1,45 @@
 package com.hytaleinfinite.kinetic.instruments;
 
-/** Ten one-second samples. Resetting one display never affects another on the same gate. */
+import java.util.ArrayDeque;
+
+/** A sliding ten-second window, including the current tick. Empty ticks need no storage. */
 final class ItemRate {
-    private final long[] bins = new long[10];
-    private long start = -1, last;
-    private long count;
+    private record Sample(long tick, long quantity) {}
+
+    private final ArrayDeque<Sample> deliveries = new ArrayDeque<>();
+    private long start = -1, last, count;
+    private int rate = 1;
 
     void sample(long tick, int tps, long quantity) {
-        if (start < 0) start = tick;
-        long second = Math.max(0, tick - start) / Math.max(1, tps);
-        if (second < last || second - last >= bins.length) {
-            java.util.Arrays.fill(bins, 0);
+        int current = Math.max(1, tps);
+        if (start < 0 || tick < last || current != rate) {
+            start = tick;
+            rate = current;
             count = 0;
-            last = second;
+            deliveries.clear();
         }
-        while (last < second) {
-            int slot = (int) (++last % bins.length);
-            count -= bins[slot];
-            bins[slot] = 0;
+        last = tick;
+        while (!deliveries.isEmpty() && deliveries.getFirst().tick() <= tick - 10L * rate) {
+            count -= deliveries.removeFirst().quantity();
         }
-        bins[(int) (second % bins.length)] += quantity;
-        count += quantity;
+        if (quantity > 0) {
+            deliveries.addLast(new Sample(tick, quantity));
+            count += quantity;
+        }
     }
 
     long average(int period) {
-        return Math.round((double) count * period / Math.min(last + 1, bins.length));
+        // Wait a second before extrapolating short bursts. Once full, expire one tick at a time.
+        long ticks = Math.clamp(last - start + 1, rate, 10L * rate);
+        return Math.round((double) count * period * rate / ticks);
     }
 
     ItemRate copy() {
         var other = new ItemRate();
-        System.arraycopy(bins, 0, other.bins, 0, bins.length);
+        other.deliveries.addAll(deliveries);
         other.start = start;
         other.last = last;
+        other.rate = rate;
         other.count = count;
         return other;
     }
