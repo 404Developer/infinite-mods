@@ -372,7 +372,7 @@ public final class MechanicalPumps {
         if (!pipe.open(end)) return null;
         long cell = BlockPos.offset(pos, end);
         if (x(cell) != x(pos) + end.dx || y(cell) != y(pos) + end.dy || z(cell) != z(pos) + end.dz) return null;
-        return OutletFire.open(Blocks.type(world, x(cell), y(cell), z(cell))) ? end : null;
+        return PipeEnd.open(world, x(cell), y(cell), z(cell)) ? end : null;
     }
 
     private void updateJoints(World world, int rate) {
@@ -514,7 +514,7 @@ public final class MechanicalPumps {
                 return List.of(new PumpPath.Storage(at, new PipeEnd(world, pipe, pipe.outlet, previous, at)));
             }
             var pump = MechanicalPump.at(world, x(previous), y(previous), z(previous));
-            if (pump == null || !pump.worldEnds() || !OutletFire.open(Blocks.type(world, x, y, z))) return List.of();
+            if (pump == null || !pump.worldEnds() || !PipeEnd.open(world, x, y, z)) return List.of();
             Direction axis = front(world, x(previous), y(previous), z(previous));
             if (axis == null || axis.axis() != side.axis()) return List.of();
             var socket = axis == side.opposite() ? pump.front : pump.back;

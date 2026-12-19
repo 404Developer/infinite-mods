@@ -329,12 +329,15 @@ final class MechanicalPumpTests {
     private void topUp() {
         test.expect(source().amount() == 600 && mouth().buffered() == 0 && source().insert("Water", 400, false) == 400,
             "reversing recovers all 600 mB before a top up");
+        test.place(x + 6, y + 1, z + 2, "Rock_Stone_Half", UP);
         MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
     }
 
     private void placed() {
         test.expect(source().amount() == 0 && mouth().buffered() == 0 && spring(2),
             "the full bucket creates exactly one source");
+        test.expect(spring(2) && "Rock_Stone_Half".equals(Blocks.type(world, x + 6, y + 1, z + 2).getId()),
+            "an open end fills the available space of a half block without replacing it");
         MechanicalPumps.toggle(world, x + 5, y + 1, z + 2, EAST);
         MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
     }
@@ -347,6 +350,9 @@ final class MechanicalPumpTests {
     private void drawn() {
         test.expect(source().amount() == 1000 && mouth().buffered() == 0 && !spring(2),
             "the exposed inlet takes one finite source, even at fractional rates · " + source().amount());
+        test.expect("Rock_Stone_Half".equals(Blocks.type(world, x + 6, y + 1, z + 2).getId()),
+            "reversing the outlet leaves the drained half block intact");
+        test.place(x + 6, y + 1, z + 2, "air", UP);
         test.place(x + 6, y, z + 2, "air", UP);
         for (int j = 1; j <= 3; j++) Fluids.set(world, x + 6, y + 1, z + j, "Water_Source", 1);
     }

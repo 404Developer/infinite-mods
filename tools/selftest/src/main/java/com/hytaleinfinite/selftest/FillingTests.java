@@ -111,7 +111,18 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         new Measure("Kinetic_Grain_Roll", "Kinetic_Sweet_Roll", "Milk", 250),
         new Measure("Kinetic_Ember_Base", "Kinetic_Ember_Cake", "Lava", 250));
 
+    private static final List<Measure> ASH = List.of(
+        new Measure("Soil_Ash", "Ingredient_Crystal_Red", "Potion_Health", 25),
+        new Measure("Soil_Ash", "Ingredient_Crystal_Yellow", "Potion_Stamina", 25),
+        new Measure("Soil_Ash", "Ingredient_Powder_Boom", "Potion_Signature", 25));
+
+    private Spout ashSpout(int i) { return Spout.at(world, x + i, y + 2, z + 8); }
+
     private void sheetLine() {
+        for (int i = 0; i < ASH.size(); i++) {
+            test.place(x + i, y + 1, z + 8, DEPOT, UP);
+            test.place(x + i, y + 2, z + 8, SPOUT, UP);
+        }
         for (int i = 0; i < PANTRY.size(); i++) {
             test.place(x + i, y + 1, z + 9, DEPOT, UP);
             test.place(x + i, y + 2, z + 9, SPOUT, UP);
@@ -121,7 +132,7 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
             put(i, 1, 9, job.empty);
             test.expect(Spout.at(world, x + i, y + 2, z + 9).insert(job.id, 300, false) == 300, "prime the " + job.id + " line");
         }
-        test.expect(SpoutRecipes.all().size() >= 8
+        test.expect(SpoutRecipes.all().size() >= 11
             && SpoutRecipes.all().stream().allMatch(job -> job.amount() >= 1 && job.amount() <= 1_000),
             "the Spout catalogue includes measured material jobs");
         for (int i = 0; i <= 4; i++) {
@@ -180,6 +191,14 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     private Spout nozzle(int dx) { return Spout.at(world, x + dx, y + 2, z); }
 
     private void feedSheet() {
+        for (int i = 0; i < ASH.size(); i++) {
+            var job = ASH.get(i);
+            var potion = LiquidMeasure.drain(new ItemStack(job.id));
+            test.expect(potion != null && job.id.equals(potion.liquid()) && potion.amount() == 10 * job.amount
+                && one(potion.result(), "Potion_Empty"), "one full " + job.id + " makes ten mineral doses");
+            put(i, 1, 8, job.empty);
+            test.expect(ashSpout(i).insert(job.id, 24, false) == 24, "charge one millibucket short for " + job.filled);
+        }
         KineticSource.set(world, x + 7, y + 3, z, 256);
         KineticSource.set(world, x + 7, y + 3, z + 3, 256);
         put(0, 1, 0, "Rock_Magma_Cooled");
@@ -206,6 +225,13 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void measureSheet() {
+        for (int i = 0; i < ASH.size(); i++) {
+            var job = ASH.get(i);
+            test.expect(ashSpout(i).amount() == 24 && one(ItemLookup.worktop(world, x + i, y + 1, z + 8).held(), job.empty)
+                && ashSpout(i).insert(ASH.get((i + 1) % ASH.size()).id, 1, false) == 0
+                && ashSpout(i).insert(job.id, 226, false) == 226,
+                "a short dose waits without accepting a different potion for " + job.filled);
+        }
         test.expect(WorldLiquids.hasSource("Honey") && WorldLiquids.hasSource("Chocolate")
             && !WorldLiquids.hasSource("BuildersTea"), "syrup and cocoa have world sources while tea sprays");
         for (int i = 0; i < PANTRY.size(); i++) {
@@ -245,6 +271,12 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void pressSheet() {
+        for (int i = 0; i < ASH.size(); i++) {
+            var job = ASH.get(i);
+            takeDepot(i, 8, job.filled);
+            test.expect(ashSpout(i).amount() == 225 && job.id.equals(ashSpout(i).fluid()),
+                "use precisely 25 mB of " + job.id + " for one " + job.filled);
+        }
         takeDepot(4, 0, "Soil_Grass");
         test.expect(nozzle(4).amount() == 0, "grass costs half a bucket per dirt block");
         var blank = ItemLookup.find(world, x, y + 1, z, DOWN).extract(1, s -> true, false);

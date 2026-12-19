@@ -44,6 +44,9 @@ public final class FluidContainers {
             case "Tar_Void" -> "Void Tar";
             case "BuildersTea" -> "Builder's Tea";
             case "MosshornMilk" -> "Mosshorn Milk";
+            case "Potion_Health" -> "Health Potion";
+            case "Potion_Stamina" -> "Stamina Potion";
+            case "Potion_Signature" -> "Energy Potion";
             default -> id.replace('_', ' ');
         };
     }

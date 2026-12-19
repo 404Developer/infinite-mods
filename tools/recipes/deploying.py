@@ -22,8 +22,11 @@ def deploying(recipe):
          (None, "Precision_Drive"))
     def pour(name, work, liquid, mb, result):
         job = recipe("Kinetic_Spout", work, 1, [(result, 1)], 1)
-        job["Input"].append({"ItemId": "Infinite_Canister_" + liquid, "Quantity": 1,
-                             "Metadata": {"Millibuckets": mb}})
+        dose = {"Millibuckets": mb}
+        if liquid.startswith("Potion_"):
+            dose["InfiniteCanisterFluid"] = liquid
+            liquid = "Sample"
+        job["Input"].append({"ItemId": "Infinite_Canister_" + liquid, "Quantity": 1, "Metadata": dose})
         jobs[f"Filling/Kinetic_{name}"] = job
 
     # One stock item carries its next recipe across the whole line. Check the same marker at
@@ -63,6 +66,9 @@ def deploying(recipe):
     pour("Filling_Mud", "Soil_Dirt", "Water", 250, "Soil_Mud")
     pour("Filling_Dough", "Ingredient_Flour", "Water", 100, "Ingredient_Dough")
     pour("Filling_Basalt", "Rock_Basalt_Cobble", "Lava", 250, "Rock_Basalt")
+    pour("Filling_Red_Crystal", "Soil_Ash", "Potion_Health", 25, "Ingredient_Crystal_Red")
+    pour("Filling_Yellow_Crystal", "Soil_Ash", "Potion_Stamina", 25, "Ingredient_Crystal_Yellow")
+    pour("Filling_Boom_Powder", "Soil_Ash", "Potion_Signature", 25, "Ingredient_Powder_Boom")
     line("Plate_Copper", ("Kinetic_Plate_Gold", "Traced_Plate"), ("Ingredient_Crystal_Cyan", "Crystal_Board"),
          (None, "Control_Circuit"))
     line("Plate_Iron", ("Ingredient_Bar_Iron", "Braced_Plate"), (None, "Half_Frame"),

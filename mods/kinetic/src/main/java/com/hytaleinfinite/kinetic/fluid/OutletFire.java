@@ -5,7 +5,6 @@ import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
@@ -17,10 +16,6 @@ import javax.annotation.Nullable;
 /** Only a loose flame disappears. Switch off a light or stop a campfire at its own bench. */
 final class OutletFire {
     private OutletFire() {}
-
-    static boolean open(@Nullable BlockType block) {
-        return WorldLiquids.permeable(block) || lit(block);
-    }
 
     static boolean lit(@Nullable BlockType block) {
         if (block == null) return false;

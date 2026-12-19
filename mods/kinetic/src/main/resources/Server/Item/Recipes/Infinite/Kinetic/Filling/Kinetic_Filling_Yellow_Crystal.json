@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Ash",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Sample",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 25,
+        "InfiniteCanisterFluid": "Potion_Stamina"
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Crystal_Yellow",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Spout"
+    }
+  ],
+  "TimeSeconds": 1
+}

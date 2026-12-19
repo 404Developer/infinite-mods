@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.fluid;
 
 import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
@@ -26,10 +27,19 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
             : MechanicalPump.at(world, x(at), y(at), z(at)) == machine;
     }
 
+    /** The engine checks the actual rotated footprint, including partial-height blocks. */
+    static boolean open(World world, int x, int y, int z) {
+        var block = Blocks.type(world, x, y, z);
+        if (WorldLiquids.permeable(block) || OutletFire.lit(block)) return true;
+        if (block == null || block.isUnknown() || block.getBlockEntity() != null || Blocks.reservedPart(block)) return false;
+        var section = Blocks.section(world, x, y, z);
+        return section != null && FluidTicker.canPlaceFluidInside(section, x, y, z);
+    }
+
     private boolean clear() {
         return y(cell) > 0 && present()
             && Blocks.sectionRef(world, x(cell), y(cell), z(cell)) != null
-            && OutletFire.open(Blocks.type(world, x(cell), y(cell), z(cell)))
+            && open(world, x(cell), y(cell), z(cell))
             && !KineticNetworks.of(world).isSwept(x(cell), y(cell), z(cell));
     }
 
@@ -47,7 +57,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     private String source() {
         var fluid = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return WorldLiquids.source(fluid) && world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()
-            && clear() && WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell))) ? WorldLiquids.liquid(fluid) : "";
+            && clear() && !OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell))) ? WorldLiquids.liquid(fluid) : "";
     }
 
     /** Only supported ordinary water between two renewable horizontal neighbours is inexhaustible. */
