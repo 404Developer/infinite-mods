@@ -41,6 +41,7 @@ import static com.hytaleinfinite.kinetic.freight.StockMarket.*;
 public final class StockMarketSystem {
     public static final List<String> BLOCKS = List.of("Kinetic_Factory_Gauge", "Kinetic_Sale_Table", "Kinetic_Parcel_Filter", MarketCloth.ID);
     private static final int PERIOD = 30;
+    private static final int DELIVERY_PERIOD = 5;
     private static BlockTracker tracker;
 
     static long[] positions(World world) { return tracker.positions(world); }
@@ -136,6 +137,7 @@ public final class StockMarketSystem {
             if (m.kind() == GAUGE && !m.incomplete && m.age(Math.max(1, world.getTps()))) FreightSystem.changed(world, pos);
             if (m.activity > 0) {
                 m.activity--;
+                if (m.pending > 0 && m.activity % DELIVERY_PERIOD == 0) measure(world, pos, m);
                 FreightSystem.changed(world, pos);
             } else if (m.retry > 0) {
                 m.retry--;
@@ -171,7 +173,7 @@ public final class StockMarketSystem {
 
     @Nullable
     private static ItemPort measure(World world, long pos, StockMarket m) {
-        m.retry = PERIOD - 1;
+        m.retry = (m.pending > 0 ? DELIVERY_PERIOD : PERIOD) - 1;
         m.current = 0;
         m.blocked = "";
         if (m.kind() == GAUGE && unavailable(world, pos, m)) return null;
@@ -182,10 +184,7 @@ public final class StockMarketSystem {
         }
         if (m.kind() == GAUGE && m.scope != STORE) {
             m.current = StockNetwork.count(world, pos, m.network, m.sample, m);
-            if (m.scope == RECIPE && m.pending > 0 && m.current >= m.expected) {
-                m.clearOrder("Product received");
-                FreightSystem.changed(world, pos);
-            }
+            if (m.scope == RECIPE && m.observe()) FreightSystem.changed(world, pos);
             return null;
         }
         ItemPort stock = rear(world, pos);
@@ -205,6 +204,7 @@ public final class StockMarketSystem {
             m.current = m.lines.isEmpty() ? 0 : sets;
         } else {
             m.current = StockNetwork.count(stock, m.sample);
+            if (m.kind() == GAUGE && m.observe()) FreightSystem.changed(world, pos);
         }
         return stock;
     }
@@ -279,9 +279,7 @@ public final class StockMarketSystem {
             m.pulse = false;
             int ingredients = lines.stream().mapToInt(ItemStack::getQuantity).sum();
             int sets = result.items() / ingredients;
-            m.pending = Math.clamp((long) producing * sets, 1, Integer.MAX_VALUE);
-            m.expected = Math.clamp((long) m.current + m.pending, 1, Integer.MAX_VALUE);
-            m.restartTimer();
+            m.awaitProduct(Math.clamp((long) producing * sets, 1, Integer.MAX_VALUE));
         }
         m.start(result.items() + " sent · " + result.boxes() + " parcel" + (result.boxes() == 1 ? "" : "s")
             + " · to " + m.destination());

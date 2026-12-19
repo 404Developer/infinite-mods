@@ -133,6 +133,9 @@ public final class StockMarket implements Component<ChunkStore> {
             .append(new KeyedCodec<>("Waiting", Codec.INTEGER),
                 (m, v) -> m.waiting = Math.clamp(v, 0, MAX_TIMEOUT), m -> m.waiting)
             .documentation("Elapsed loaded seconds since the last receipt.").add()
+            .append(new KeyedCodec<>("Observed", Codec.INTEGER),
+                (m, v) -> m.observed = Math.max(-1, v), m -> m.observed)
+            .documentation("Last complete stock reading while an order is outstanding.").add()
             .append(new KeyedCodec<>("Expected", Codec.INTEGER), (m, v) -> m.expected = Math.max(0, v), m -> m.expected)
             .documentation("Network stock expected after completing the current recipe.").add()
             .append(new KeyedCodec<>("Receipt", Codec.STRING), (m, v) -> m.receipt = v, m -> m.receipt)
@@ -145,6 +148,9 @@ public final class StockMarket implements Component<ChunkStore> {
                 m -> m.activity)
             .documentation("Ticks left in the current stroke.").add()
             .afterDecode(m -> {
+                if (m.scope == RECIPE && m.observed < 0 && m.pending > 0 && m.expected >= m.pending) {
+                    m.observed = m.expected - m.pending;
+                }
                 if (m.scope != STORE) return;
                 if (m.order != null && m.pending > 0 && m.deliveries.isEmpty()) {
                     m.deliveries.add(new GaugeDelivery(m.order, Math.min(Parcel.LIMIT, m.pending), m.waiting));
@@ -208,7 +214,8 @@ public final class StockMarket implements Component<ChunkStore> {
     int scope;
     int timeout = KineticSettings.current().gaugeExpirySeconds();
     int waiting;
-    int expected;
+    private int expected;
+    private int observed = -1;
     private int elapsed;
     String receipt = "";
     int sales;
@@ -296,6 +303,41 @@ public final class StockMarket implements Component<ChunkStore> {
         if (deliveries.isEmpty()) restartTimer();
         deliveries.add(new GaugeDelivery(ticket, quantity, 0));
         pending += quantity;
+        observed = current;
+    }
+
+    void awaitProduct(int amount) {
+        pending = amount;
+        observed = current;
+        expected = Math.clamp((long) current + pending, 1, Integer.MAX_VALUE);
+        restartTimer();
+    }
+
+    /** Only changes between complete readings count. Spending stock never undoes a delivery. */
+    boolean observe() {
+        if (pending == 0 || current == observed) return false;
+        int gained = observed < 0 ? 0 : Math.min(pending, Math.max(0, current - observed));
+        observed = current;
+        if (scope == RECIPE) {
+            pending -= gained;
+            if (pending == 0) clearOrder("Product received");
+            else {
+                expected = Math.clamp((long) current + pending, 1, Integer.MAX_VALUE);
+                if (gained > 0) restartTimer();
+            }
+        } else if (gained > 0) {
+            // Goods without a return label settle the oldest outstanding quantities first.
+            while (gained > 0 && !deliveries.isEmpty()) {
+                var delivery = deliveries.getFirst();
+                int accepted = Math.min(gained, delivery.quantity);
+                gained -= accepted;
+                delivery.quantity -= accepted;
+                delivery.age = 0;
+                if (delivery.quantity == 0) deliveries.removeFirst();
+            }
+            delivered();
+        }
+        return true;
     }
 
     private void updateTotals() {
@@ -304,6 +346,7 @@ public final class StockMarket implements Component<ChunkStore> {
             pending += delivery.quantity;
             waiting = Math.max(waiting, delivery.age);
         }
+        if (pending == 0) observed = -1;
     }
 
     void restartTimer() {
@@ -314,6 +357,7 @@ public final class StockMarket implements Component<ChunkStore> {
         order = null;
         deliveries.clear();
         pending = expected = retry = restockTicks = 0;
+        observed = -1;
         restartTimer();
         receipt = message;
     }
@@ -448,19 +492,28 @@ public final class StockMarket implements Component<ChunkStore> {
     }
 
     boolean received(UUID ticket, ItemStack goods, int accepted) {
-        for (var insert : inserts) if (insert.received(ticket, goods, accepted)) return true;
-        if (kind != GAUGE || pending <= 0 || sample == null || !StockNetwork.matches(sample, goods) || accepted <= 0)
-            return false;
+        boolean changed = false;
+        for (var insert : inserts) changed |= insert.received(ticket, goods, accepted);
+        if (kind != GAUGE || scope != STORE || pending <= 0 || sample == null || accepted <= 0
+            || !StockNetwork.matches(sample, goods)) return changed;
+        // A labelled arrival, even a late one from before Reset, is never a second unlabelled gain.
+        if (observed >= 0) observed = Math.clamp((long) observed + accepted, 0, Integer.MAX_VALUE);
+        retry = 0;
         var delivery = deliveries.stream().filter(d -> ticket.equals(d.id)).findFirst().orElse(null);
-        if (delivery == null) return false;
-        delivery.age = 0;
-        delivery.quantity -= accepted;
-        if (delivery.quantity <= 0) deliveries.remove(delivery);
+        if (delivery != null) {
+            delivery.age = 0;
+            delivery.quantity -= accepted;
+            if (delivery.quantity <= 0) deliveries.remove(delivery);
+            delivered();
+        }
+        return true;
+    }
+
+    private void delivered() {
         updateTotals();
         retry = 0;
         blocked = "";
         receipt = pending == 0 ? "Delivered · address " + destination() : "Delivered part · " + pending + " due";
-        return true;
     }
 
     /** Called on the world thread with the real player inventory and the revision last shown to that player. */
@@ -532,6 +585,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.timeout = timeout;
         m.waiting = waiting;
         m.expected = expected;
+        m.observed = observed;
         m.elapsed = elapsed;
         m.receipt = receipt;
         m.sales = sales;

@@ -32,6 +32,7 @@ public final class Freight implements Component<ChunkStore> {
     public static final int REQUESTER = 5;
     public static final int MAIL_SLOTS = 18;
     static final int STROKE = 24;
+    private static final int MAX_PULSES = 64;
     /** Count outstanding sealed packages when selecting a supplier for a new order. */
     public enum Demand {
         PLAYER(50), REQUESTER(20), RESTOCK(10);
@@ -93,8 +94,11 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("RepeatDelay", Codec.INTEGER),
             (f, v) -> f.repeatDelay = Math.clamp(v, 0, 1200), f -> f.repeatDelay > 0 ? f.repeatDelay : null)
         .documentation("Ticks before a held packing signal may repeat. A separate edge is still queued.").add()
-        .append(new KeyedCodec<>("Queued", Codec.BOOLEAN), (f, v) -> f.queued = v, f -> f.queued)
-        .documentation("One unprocessed press or rising edge.").add()
+        .append(new KeyedCodec<>("Queued", Codec.BOOLEAN), (f, v) -> { if (v) f.pulses++; }, Freight::queued)
+        .documentation("The first unprocessed press or rising edge, also read by older saves.").add()
+        .append(new KeyedCodec<>("ExtraPulses", Codec.INTEGER),
+            (f, v) -> f.pulses += Math.clamp(v, 0, MAX_PULSES - 1), f -> f.pulses > 1 ? f.pulses - 1 : null)
+        .documentation("Additional distinct signal edges received while busy.").add()
         .append(new KeyedCodec<>("Activity", Codec.INTEGER), (f, v) -> f.activity = Math.clamp(v, 0, STROKE), f -> f.activity)
         .documentation("Ticks remaining in this stroke.").add()
         .append(new KeyedCodec<>("Incoming", Codec.BOOLEAN), (f, v) -> f.incoming = v, f -> f.incoming)
@@ -153,7 +157,7 @@ public final class Freight implements Component<ChunkStore> {
     boolean partial;
     boolean lastSuccess;
     boolean powered;
-    boolean queued;
+    private int pulses;
     int repeatDelay;
     int activity;
     boolean incoming;
@@ -229,7 +233,7 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable public UUID stockGroup() { return group; }
 
     public boolean pair(UUID player) {
-        if (!configurable(player) || queued || reserving || kind != LINK && (kind != REQUESTER || group == null)) return false;
+        if (!configurable(player) || queued() || reserving || kind != LINK && (kind != REQUESTER || group == null)) return false;
         if (builder == null) builder = player;
         StockProgram.stop(this, "pairing");
         group = group == null ? UUID.randomUUID() : null;
@@ -280,7 +284,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean togglePrivate(UUID player) {
-        if (!configurable(player) || kind != LINK && kind != REQUESTER && kind != PACKAGER || queued || reserving) return false;
+        if (!configurable(player) || kind != LINK && kind != REQUESTER && kind != PACKAGER || queued() || reserving) return false;
         if (builder == null) builder = player;
         if (kind == LINK && owner != null && !cargo.isEmpty()) return false;
         outlet = false;
@@ -361,7 +365,7 @@ public final class Freight implements Component<ChunkStore> {
     public boolean toggleRelay() {
         if (kind != REPACKAGER || incoming || activity > 0 || !cargo.isEmpty() || !fragments.isEmpty()) return false;
         relay = !relay;
-        queued = false;
+        clearPulses();
         retry = 0;
         blocked = "";
         return true;
@@ -378,7 +382,7 @@ public final class Freight implements Component<ChunkStore> {
         if (!blocked.isEmpty()) return blocked;
         if (flight > 0) return "In transit";
         if (activity > 0) return "Active";
-        if (queued) return "Queued";
+        if (queued()) return "Queued";
         if (!cargo.isEmpty()) return "Loaded";
         if (!outgoing.isEmpty()) return "Awaiting train";
         return fragments.isEmpty() ? "Ready" : "Waiting for matching parcels";
@@ -427,7 +431,7 @@ public final class Freight implements Component<ChunkStore> {
         partial = ShoppingListUse.partial(example);
         lastSuccess = false;
         sample = ItemStack.isEmpty(example) ? null : example.withQuantity(Math.min(Parcel.LIMIT, example.getQuantity()));
-        queued = false;
+        clearPulses();
         blocked = "";
         return true;
     }
@@ -492,7 +496,7 @@ public final class Freight implements Component<ChunkStore> {
     public boolean canDismantle() {
         if (reserving || locked() || ticket != null || flight != 0 || !outgoing.isEmpty()) return false;
         return kind == PACKAGER || kind == REPACKAGER
-            || !queued && !incoming && activity == 0 && cargo.isEmpty() && fragments.isEmpty();
+            || !queued() && !incoming && activity == 0 && cargo.isEmpty() && fragments.isEmpty();
     }
 
     /** Detach the exact loads before the removal callback can scatter them. Restore both queues on failure. */
@@ -518,20 +522,26 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean acceptsOrders(Demand demand) {
-        if (kind != PACKAGER || reserving || incoming || queued || paused() || ticket != null || flight != 0
+        if (kind != PACKAGER || reserving || incoming || queued() || paused() || ticket != null || flight != 0
             || cargo.size() >= demand.limit) return false;
         return cargo.stream().allMatch(Parcel::box);
     }
 
     boolean ready() {
-        return !reserving && activity == 0 && cargo.isEmpty() && (relay() ? powered || queued : !queued) && !paused();
+        return !reserving && activity == 0 && cargo.isEmpty() && (relay() ? powered || queued() : !queued()) && !paused();
     }
+
+    public int pendingPulses() { return pulses; }
+    boolean queued() { return pulses > 0; }
+    void enqueuePulse() { if (pulses < MAX_PULSES) pulses++; }
+    void consumePulse() { if (pulses > 0) pulses--; }
+    void clearPulses() { pulses = 0; }
 
     boolean trigger() {
         if (!ready() || kind != PACKAGER && (kind != REQUESTER || sample == null)) {
             return false;
         }
-        queued = true;
+        enqueuePulse();
         retry = 0;
         blocked = "";
         return true;
@@ -583,7 +593,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.lastSuccess = lastSuccess;
         copy.powered = powered;
         copy.relay = relay;
-        copy.queued = queued;
+        copy.pulses = pulses;
         copy.repeatDelay = repeatDelay;
         copy.activity = activity;
         copy.incoming = incoming;

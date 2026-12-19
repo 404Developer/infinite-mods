@@ -121,7 +121,7 @@ final class FreightTests {
             var owner = new java.util.UUID(39, 176);
             var request = at(9, 12);
             supply(2, 13, batch(3));
-            supply(6, 13, batch(6));
+            supply(6, 13, batch(8));
             test.expect(link(6).pair(owner) && request.pair(owner) && link(6).togglePrivate(owner) && request.togglePrivate(owner)
                     && request.order(batch(2)) && press(2, 12) && press(9, 12),
                 "start a direct press and a private request on independent supplies");
@@ -129,7 +129,7 @@ final class FreightTests {
         test.step(231, () -> {
             test.expect(at(2, 12).activity() > 0 && at(9, 12).activity() > 0 && at(9, 12).lastSuccess(),
                 "both shipping strokes are in progress before a short pulse");
-            supply(2, 13, batch(4));
+            supply(2, 13, Parcel.seal(List.of(batch(4)), 8));
             put(3, 12, SIGNAL);
             put(10, 12, SIGNAL);
         });
@@ -144,6 +144,18 @@ final class FreightTests {
                 test.expect(!saved.powered() && saved.activity() > 0 && queued(saved),
                     "a short signal is saved once while the mechanism is busy at " + i);
             }
+            supply(2, 13, Parcel.seal(List.of(batch(5)), 8));
+            put(3, 12, SIGNAL);
+            put(10, 12, SIGNAL);
+        });
+        test.step(247, () -> {
+            for (int i : new int[]{2, 9}) {
+                var saved = reload(at(i, 12).clone());
+                test.expect(saved.powered() && saved.pendingPulses() == 2,
+                    "two distinct pulses survive a save during a single stroke at " + i);
+            }
+            put(3, 12, "air");
+            put(10, 12, "air");
         });
         test.step(265, () -> {
             var firstParcel = take(13, 11);
@@ -152,23 +164,25 @@ final class FreightTests {
                 "one button pulse with an open output seals just one of two ready parcels");
             test.expect(LeverInteraction.use(world, x + 14, y + 1, z + 12), "press the button a second time");
             var press = reload(at(2, 12));
-            test.expect(press.activity() == 0 && queued(press) && press.contents().size() == 1
+            test.expect(press.activity() == 0 && press.pendingPulses() == 2 && press.contents().size() == 1
                     && Parcel.contents(press.contents().getFirst()).equals(List.of(batch(3))),
-                "the waiting parcel and unspent pulse survive a blocked output");
+                "the waiting parcel and two unspent pulses survive a blocked output");
             put(2, 11, ItemVault.BLOCK);
         });
         test.step(335, () -> {
             for (int i : new int[]{2, 6}) {
                 var first = take(i, 11);
                 var second = take(i, 11);
-                test.expect(first != null && second != null && Parcel.contents(first).equals(List.of(batch(i == 2 ? 3 : 2)))
-                        && Parcel.contents(second).equals(List.of(batch(i == 2 ? 4 : 2))) && take(i, 11) == null
+                var third = take(i, 11);
+                test.expect(first != null && second != null && third != null && Parcel.contents(first).equals(List.of(batch(i == 2 ? 3 : 2)))
+                        && Parcel.contents(second).equals(List.of(batch(i == 2 ? 4 : 2)))
+                        && Parcel.contents(third).equals(List.of(batch(i == 2 ? 5 : 2))) && take(i, 11) == null
                         && at(i, 12).contents().isEmpty(),
                     "each pulse pays for one shipment after the obstruction clears at " + i);
             }
             test.expect(take(2, 13) == null && batch(2).equals(take(6, 13)) && !queued(at(2, 12))
                     && !queued(at(9, 12)) && at(9, 12).lastSuccess(),
-                "the two orders leave enough stock for a third and never run it without a pulse");
+                "the three orders leave enough stock for a fourth and never run it without a pulse");
             Blocks.place(world, x + 6, y + 2, z + 12, "air", Direction.UP);
             for (int i : new int[]{2, 6}) for (int k = 11; k <= 13; k++) put(i, k, "air");
             put(9, 12, "air");

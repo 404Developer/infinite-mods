@@ -68,18 +68,22 @@ final class AdvancedStockTests {
         test.step(129, this::gate);
         test.step(138, this::sealing);
         test.step(145, this::cashUp);
+        test.step(149, () -> put(2, 5, SIGNAL));
         test.step(162, this::release);
         test.step(168, this::breakage);
         test.step(181, this::passing);
         test.step(184, this::watchStock);
         test.step(218, this::requestParts);
         test.step(254, this::finishProduct);
+        test.step(274, this::spendProduct);
+        test.step(294, this::finishBatch);
         test.step(317, this::checkProduct);
         test.step(321, this::largeRestock);
         test.step(365, this::firstRestock);
         test.step(398, this::restockDelay);
         test.step(509, this::secondRestock);
         test.step(554, this::receiveLast);
+        test.step(571, this::checkLooseDelivery);
         test.step(600, this::receiveFirst);
         test.step(246, this::partial);
         test.step(273, this::pulse);
@@ -423,6 +427,7 @@ final class AdvancedStockTests {
         test.expect(station(3).pending() == 5 && machine(3, 9).contents().size() == 1
             && !port(3, 8).canInsert() && "Paused".equals(Blocks.state(world, x + 3, y + 1, z + 8)),
             "a paused gate leaves the order with its sender");
+        test.expect(station(3).powered(), "pause stock readings while temporarily filling the receiving depot");
         supply(3, 6, copper(maximum - 3));
         put(2, 8, "air");
 
@@ -498,11 +503,23 @@ final class AdvancedStockTests {
                 "one distinct sealed shipment per craft and no premature acknowledgement · " + i);
         }
         test.expect(take(23, 7, 1) == null, "no fourth craft without a fourth ingredient");
-        supply(23, 6, new ItemStack("Kinetic_Shaft", 12));
+        supply(23, 6, new ItemStack("Kinetic_Shaft", 4));
+    }
+
+    private void spendProduct() {
+        test.expect(station(11).current() == 4 && reload(station(11)).pending() == 8
+            && new ItemStack("Kinetic_Shaft", 4).equals(port(23, 6).extract(4, item -> item.getItemId().equals("Kinetic_Shaft"), false)),
+            "save credit for the first finished batch and consume it before the rest arrives");
+    }
+
+    private void finishBatch() {
+        test.expect(station(11).current() == 0 && station(11).pending() == 8,
+            "spending the first four shafts does not undo receipt of that batch");
+        supply(23, 6, new ItemStack("Kinetic_Shaft", 8));
     }
 
     private void checkProduct() {
-        test.expect(station(11).current() == 12 && station(11).pending() == 0
+        test.expect(station(11).current() == 8 && station(11).pending() == 0
             && station(11).receipt().equals("Product received"), "products in linked storage finish the recipe promise");
     }
 
@@ -557,7 +574,19 @@ final class AdvancedStockTests {
         var gauge = reload(station(19));
         test.expect(gauge.pending() == topUpSize() && gauge.shipments() == 1,
             "receive the later delivery first and keep the older ticket intact · " + gauge.pending());
+        supply(19, 6, copper(3));
+        supply(19, 6, new ItemStack(COPPER, 1));
         if (firstTopUp != null) supply(19, 7, firstTopUp);
+    }
+
+    private void checkLooseDelivery() {
+        var gauge = reload(station(19));
+        test.expect(gauge.pending() == topUpSize() - 3 && gauge.shipments() == 1,
+            "three matching loose bars count once alongside the labelled shipment, the other variant does not");
+        var store = port(19, 6);
+        test.expect(copper(3).equals(store.extract(3, item -> item.equals(copper(item.getQuantity())), false))
+            && new ItemStack(COPPER, 1).equals(store.extract(1, item -> item.equals(new ItemStack(COPPER, item.getQuantity())), false)),
+            "consume those loose bars before the first parcel arrives");
     }
 
     private void receiveFirst() {
@@ -581,6 +610,7 @@ final class AdvancedStockTests {
             && gauge.pending() == 3 && gauge.receipt().contains("3 due") && copper(maximum).equals(port(3, 6).extract(999, s -> true, true)),
             "a partly filled store confirms only the two items it actually accepted");
         test.expect(copper(maximum - 3).equals(take(3, 6, maximum - 3)), "leave three units and reopen room for the remainder");
+        put(2, 5, "air");
     }
 
     private void pulse() {

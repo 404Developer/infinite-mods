@@ -197,13 +197,13 @@ public final class FreightSystem {
         if (!stop) station.repeatDelay = 0;
         if (station.powered) {
             if (station.kind() == PACKAGER && !linked(world, BlockPos.pack(x, y, z))
-                || station.kind() == REQUESTER && station.sample() != null || station.relay()) station.queued = true;
+                || station.kind() == REQUESTER && station.sample() != null || station.relay()) station.enqueuePulse();
         }
         station.retry = 0;
         BlockEntities.markChanged(world, x, y, z);
     }
 
-    /** Empty-hand use and rising edges share the same single pending action. */
+    /** Empty-hand use requires an idle station. A rising edge can also wait through a stroke. */
     public static boolean trigger(World world, int x, int y, int z) {
         Freight station = Freight.at(world, x, y, z);
         if (station == null || station.kind() == PACKAGER && linked(world, BlockPos.pack(x, y, z)) || !station.trigger()) {
@@ -264,23 +264,23 @@ public final class FreightSystem {
         // A remote order can outlive a short pulse. Leave the next edge queued until the
         // world that owns the supply confirms the withdrawal or releases the reservation.
         if (station.reserving) return;
-        if (station.kind() == PACKAGER && (station.powered || station.queued) && station.cargo.isEmpty()) {
+        if (station.kind() == PACKAGER && (station.powered || station.queued()) && station.cargo.isEmpty()) {
             // A button can outlast a stroke. Delay held repeats only, never a new edge,
             // an outgoing parcel, or a retry that has not consumed stock yet.
-            if (!station.queued && station.repeatDelay > 0) return;
+            if (!station.queued() && station.repeatDelay > 0) return;
             if (linked(world, pos)) {
-                if (station.queued) {
-                    station.queued = false;
+                if (station.queued()) {
+                    station.clearPulses();
                     changed(world, pos);
                 }
                 station.retry = RETRY;
                 return;
             }
-            station.queued = true;
+            if (!station.queued()) station.enqueuePulse();
         }
-        if (station.relay() && !station.queued && !station.powered && station.cargo.isEmpty()) return;
-        if (station.queued && !station.relay() && station.cargo.isEmpty()) {
-            station.queued = false;
+        if (station.relay() && !station.queued() && !station.powered && station.cargo.isEmpty()) return;
+        if (station.queued() && !station.relay() && station.cargo.isEmpty()) {
+            station.consumePulse();
             if (station.kind() == REQUESTER) {
                 StockNetwork.request(world, pos, station);
             } else if (station.kind() == PACKAGER && station.cargo.isEmpty()) {
