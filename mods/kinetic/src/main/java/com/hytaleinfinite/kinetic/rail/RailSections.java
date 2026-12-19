@@ -217,7 +217,11 @@ final class RailSections {
 
     /** Forecast a stop without taking a chain reservation or disturbing an existing one. */
     static boolean clearAhead(Train train, long pos, Rail rail, Direction exit) {
-        return allows(permission(train, pos, rail, exit, RailGrade.step(train.world(), pos, exit), false));
+        return allows(forecast(train, pos, rail, exit));
+    }
+
+    static Aspect forecast(Train train, long pos, Rail rail, Direction exit) {
+        return permission(train, pos, rail, exit, RailGrade.step(train.world(), pos, exit), false);
     }
 
     private static Aspect permission(Train train, long pos, Rail origin, Direction front, long target, boolean reserve) {

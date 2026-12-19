@@ -148,8 +148,7 @@ public final class RailDispatch {
     }
 
     @Nullable
-    static String blocked(Train train, long target, Rail next, Direction to) {
-        var aspect = RailSections.admit(train, target);
+    static String blocked(Train train, RailSections.Aspect aspect) {
         return switch (aspect) {
             case CLEAR, APPROACH -> null;
             case HELD -> RailRiders.driven(train) ? "Red · Wrench the signal to release it" : "Red · Manual hold on signal";

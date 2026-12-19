@@ -111,7 +111,8 @@ record Train(World world, List<Car> cars) {
         lead.drive.start(train);
         // Even a slow service with less than one movement unit this tick still keeps platform time.
         // A train waiting for its conductor must report zero speed even between fractional steps.
-        boolean atStop = lead.phase == 0 && (train.head().rail.kind() == STOP || train.head().rail.controller()
+        int kind = train.head().rail.kind();
+        boolean atStop = lead.phase == 0 && (kind == STOP || kind == SIGNAL || kind == POWERED || train.head().rail.controller()
             || lead.schedule != null && lead.schedule.requiresConductor());
         while (lead.drive.remaining() > 0 || atStop) {
             atStop = false;
@@ -284,10 +285,20 @@ record Train(World world, List<Car> cars) {
                     return null;
                 }
             }
-            if (w.drive.remaining() == 0) return this;
             if (head.rail.kind() == POWERED && !on(world, head.pos, head.rail)) {
                 status("Brake · Apply a signal or use F");
                 return null;
+            }
+            if (w.drive.remaining() == 0) {
+                // At a red signal, fractional ticks cannot build up velocity or claim an exit route.
+                if (head.rail.kind() == SIGNAL) {
+                    var wait = RailDispatch.blocked(this, RailSections.forecast(this, head.pos, head.rail, w.out));
+                    if (wait != null) {
+                        halt(wait);
+                        return null;
+                    }
+                }
+                return this;
             }
         }
 
@@ -342,7 +353,7 @@ record Train(World world, List<Car> cars) {
             return null;
         }
         if (w.phase == 0) {
-            String wait = RailDispatch.blocked(this, target, next, to);
+            String wait = RailDispatch.blocked(this, RailSections.admit(this, target));
             if (wait != null) {
                 halt(wait);
                 return null;
