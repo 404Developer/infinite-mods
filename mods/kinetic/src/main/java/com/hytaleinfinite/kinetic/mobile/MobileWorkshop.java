@@ -293,7 +293,8 @@ public final class MobileWorkshop {
         } else if (tool(name)) {
             lines.add("Facing " + face(world, pos) + (GantryDisplays.hidden(world, pos)
                 ? " · stop the assembly to turn" : " · wrench to turn"));
-            lines.add("Glue to a train, piston, pulley or gantry · take a Mobile Chest for supplies and drops");
+            lines.add("Glue to a train, cart, piston, pulley, gantry, lift, bearing or windmill");
+            lines.add("Take a Mobile Chest for supplies and drops");
             var tool = MobileTool.at(world, pos);
             if (tool != null && ToolSettings.configurable(name)) {
                 lines.add(tool.settings.describe(name));

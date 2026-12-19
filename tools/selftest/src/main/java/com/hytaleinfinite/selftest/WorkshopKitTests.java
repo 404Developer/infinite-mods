@@ -27,6 +27,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -451,6 +452,22 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
                 && (!name.equals(MobileWorkshop.ROLLER) || target.sample().equals("Rock_Stone")),
                 "copy a mobile mode, sample and reach without identity or cargo · " + name + " · " + plan);
             MobileWorkshop.configure(world, b.x, b.y, b.z, null, false);
+            if (name.equals(MobileWorkshop.ROLLER)) {
+                test.expect("LEVEL".equals(target.operation(name)) && "Rock_Stone".equals(target.sample())
+                    && !ControlNotes.drawing(world, b).isEmpty(),
+                    "changing roller modes keeps the locked paving block and a valid preset");
+                MobileWorkshop.configure(world, b.x, b.y, b.z, new ItemStack("Rock_Stone"), false);
+                test.expect(target.sample().isEmpty(), "repeat the paving sample to clear it after a mode change");
+            } else if (name.equals(MobileWorkshop.DEPLOYER)) {
+                test.expect("PLANT".equals(target.operation(name)) && target.sample().isEmpty(),
+                    "a build sample cannot lock the planting mode to stone");
+                for (int i = 0; i < 3; i++) MobileWorkshop.configure(world, b.x, b.y, b.z, null, false);
+                MobileWorkshop.configure(world, b.x, b.y, b.z, new ItemStack(LiquidMeasure.BUCKET), false);
+                MobileWorkshop.configure(world, b.x, b.y, b.z, null, false);
+                test.expect("USE".equals(target.operation(name)) && LiquidMeasure.BUCKET.equals(target.sample())
+                    && target.extended() && !ControlNotes.drawing(world, b).isEmpty(),
+                    "compatible hand modes retain the bucket filter and reach without a new sample");
+            }
             test.expect(ControlNotes.restore(world, b, name, plan) && plan.equals(ControlNotes.drawing(world, b))
                 && !ControlNotes.accepts(name, "PRINT/1/Kinetic_Blueprint") && !ControlNotes.accepts(name, "PAVE/2/Rock_Stone"),
                 "drawings validate each head's own settings · " + name);

@@ -104,7 +104,11 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
     ToolSettings next(String name) {
         List<Mode> options = modes(name);
         Mode choice = options.get((options.indexOf(mode(name)) + 1) % options.size());
-        return new ToolSettings(choice.name(), "", extended);
+        var next = new ToolSettings(choice.name(), "", extended);
+        // A print pin belongs to one job. Ordinary samples can stay if the new mode can actually use them.
+        if (sample.isEmpty() || mode(name) == Mode.PRINT || Item.getAssetMap().getAsset(sample) == null) return next;
+        var picked = WorkshopSupply.sample(name, next, new ItemStack(sample));
+        return picked != null && picked.mode(name) == choice ? picked : next;
     }
 
     ToolSettings withMode(String value) { return new ToolSettings(value, sample, extended, drawing, operator); }
