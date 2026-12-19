@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.CraftOrder;
+import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe;
 import com.hytaleinfinite.kinetic.tutorial.FieldGuide;
@@ -84,6 +86,21 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.SAW
                     && book.matches(r, BookRecipe.Match.PRODUCT, "#Wood_Planks", new String[0])),
             "following a wood resource finds recipes for actual planks");
+        var timber = entries.stream().filter(r -> r.group() == BookRecipe.Group.WALL
+            && r.inputs().stream().anyMatch(p -> "#Wood_Planks".equals(p.key()))).findFirst().orElseThrow();
+        var slots = new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 9);
+        var stocked = List.of(new Freight.Offer(new ItemStack("Wood_Blackwood_Planks"), 20));
+        var automatic = CraftOrder.draft(timber, slots);
+        var paper = new ItemStack(ShoppingListUse.ITEM);
+        var selected = automatic == null ? null : CraftOrder.read(automatic.write(paper, false));
+        test.expect(selected != null && selected.stocked(stocked).unit().stream()
+                .anyMatch(p -> p.getItemId().equals("Wood_Blackwood_Planks")),
+            "a written family can select stocked planks without a sample");
+        slots.setItemStackForSlot((short) 0, new ItemStack("Wood_Hardwood_Planks"), false);
+        var manual = CraftOrder.draft(timber, slots);
+        test.expect(manual != null && manual.stocked(stocked).unit().stream()
+                .anyMatch(p -> p.getItemId().equals("Wood_Hardwood_Planks")),
+            "a hotbar choice pins the requested wood even if other wood is stocked");
         var stone = entries.stream().filter(r -> r.group() == BookRecipe.Group.BUILD).toList();
         test.expect(stone.size() == 266 && stone.stream().allMatch(r -> !r.inputs().getFirst().icon().isEmpty()
                 && r.matches(BookRecipe.Match.USE, r.inputs().getFirst().icon(), new String[0]))
@@ -447,6 +464,13 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                 new ItemStack("Rock_Stone_Cobble", 8), new ItemStack("Ingredient_Bar_Bronze", 4), new ItemStack(SHAFT, 2)))
                 && reader.text("RecipeNote0").startsWith("Listed one craft"),
                 "copy exact merged ingredients for one five-by-five craft to a blank shopping list");
+            var craft = CraftOrder.read(bar.getItemStack(next));
+            var doubled = craft == null ? null : craft.times(2).write(new ItemStack(ShoppingListUse.ITEM), true);
+            test.expect(craft != null && craft.count() == 1 && craft.unit().equals(order) && doubled != null
+                && CraftOrder.read(doubled).count() == 2 && ShoppingListUse.partial(doubled)
+                && ShoppingListUse.read(doubled).contains(new ItemStack(SHAFT, 4))
+                && CraftOrder.read(ShoppingListUse.write(doubled, order)) == null,
+                "list metadata keeps whole crafts and clears on a plain rewrite");
             reader.click("RecipeList");
         }, () -> {
             test.expect(reader.text("RecipeNote0").startsWith("Put a blank")

@@ -149,7 +149,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         try {
             Message description = lines.isEmpty() ? sheet.getItem().getDescriptionTranslationMessage()
                 : Message.raw(summary(lines) + (partial ? "\nAllow partial orders" : "") + (price == null ? "" : "\nTotal · " + Format.items(price)));
-            ItemStack result = MarketBasket.clear(sheet).withMetadata(KEY, LINES, lines.toArray(ItemStack[]::new))
+            ItemStack result = CraftOrder.clear(MarketBasket.clear(sheet)).withMetadata(KEY, LINES, lines.toArray(ItemStack[]::new))
                 .withMetadata(PARTIAL, Codec.BOOLEAN, partial)
                 .withMetadata(COST, LINES, price == null ? new ItemStack[0] : new ItemStack[]{price})
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,

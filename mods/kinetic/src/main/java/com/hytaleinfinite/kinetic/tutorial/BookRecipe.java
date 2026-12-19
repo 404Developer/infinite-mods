@@ -64,7 +64,7 @@ public record BookRecipe(Group group, String id, String station, String note, Li
             return Format.number(quantity) + units + odds;
         }
 
-        boolean accepts(String target) {
+        public boolean accepts(String target) {
             if (key.equals(target)) return true;
             if (target.isEmpty() || target.startsWith("#") || target.startsWith("~")) return false;
             if (alternatives != null) return CraftingManager.matches(alternatives, new ItemStack(target, Math.max(1, quantity)));
