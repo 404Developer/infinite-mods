@@ -188,6 +188,16 @@ public final class KineticNetworks {
             return firstTooFast;
         }
 
+        /** Compare the inputs that actually changed, independent of the speed propagated to neighbors. */
+        public boolean inputChanged(Network before, long pos) {
+            var old = before.parts.get(pos);
+            var part = parts.get(pos);
+            return old != null && part != null && (old.speed() != part.speed()
+                || old.shifted() != part.shifted() || old.front() != part.front()
+                || !java.util.Objects.equals(old.control(), part.control())
+                || !java.util.Objects.equals(old.chain(), part.chain()));
+        }
+
         public Status status() {
             return status;
         }

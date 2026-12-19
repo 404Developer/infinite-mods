@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.kinetic.KineticSounds;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.gadgets.DriveFaults;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -68,6 +69,12 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     void use(PretendPlayer visitor, Runnable done) {
+        var counter = new DriveFaults.Reversals();
+        boolean stable = true;
+        for (int n = 1; n < 60; n++) stable &= !counter.changed(n, n, n + 1, 10);
+        test.expect(stable && !counter.changed(60, 60, 0, 10) && !counter.changed(61, 0, 16, 10)
+                && counter.changed(62, 16, -16, 10) && !counter.changed(82, -16, 16, 10),
+            "only starts, stops and reversals increase the decaying score");
         var guard = BreakGuard.protect(world, new Vector3i(x + 1, y, z + 4));
         visitor.stand(x + 7.5, y, z + 6.5);
         for (int row : new int[]{0, 4, 8, 12, 16, 20}) {
@@ -83,6 +90,13 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(x + 2, y, z + row, MOTOR, Direction.WEST);
             }
         }
+        test.place(x + 11, y, z, LARGE, Direction.EAST);
+        test.place(x + 11, y + 1, z + 1, COG, Direction.EAST);
+        for (int row : new int[]{4, 8}) {
+            test.place(x + 10, y, z + row, MOTOR, Direction.EAST);
+            test.place(x + 12, y, z + row, MOTOR, Direction.WEST);
+        }
+        KineticSource.set(world, x + 12, y, z + 4, -16);
         KineticSource.set(world, x, y, z + 8, 192);
         test.place(x + 1, y + 1, z + 13, COG, Direction.EAST);
         test.place(x + 2, y, z + 12, COG, Direction.EAST);
@@ -94,6 +108,9 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
             connect(visitor, 2, 1, 12, COG, false);
             connect(visitor, 1, 0, 16, SHAFT, true);
             connect(visitor, 1, 0, 20, SHAFT, false);
+            connect(visitor, 10, 0, 0, MOTOR, false);
+            connect(visitor, 11, 0, 4, "Kinetic_Gearshift", false);
+            connect(visitor, 11, 0, 8, "Kinetic_Flywheel", false);
             test.later(6, () -> {
                 try {
                     var networks = KineticNetworks.of(world);
@@ -111,7 +128,20 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
                         && count(16, SHAFT) == 0, "cancelled placement never authorizes a fault drop");
                 } finally {
                     guard.close();
-                    flicker(0, done);
+                    var drives = KineticNetworks.of(world);
+                    test.expect(open(11, 0, 8), "release a conflicting flywheel through the normal dismantling rules");
+                    test.expect(Math.abs(drives.speed(x + 11, y + 1, z + 1)) == 32
+                            && drives.speed(x + 11, y, z + 4) == 16,
+                        "an installed motor and a straight gearshift both run before adjustment");
+                    KineticSource.set(world, x + 10, y, z, 192);
+                    drives.setShifted(x + 11, y, z + 4, true);
+                    test.later(6, () -> {
+                        test.expect(open(11, 1, 1) && drives.speed(x + 11, y, z) == 192,
+                            "raising an installed motor releases its first overspeed member");
+                        test.expect(open(11, 0, 4) && drives.speed(x + 10, y, z + 4) == 16,
+                            "a reversing gearshift releases itself when it opposes the other motor");
+                        flicker(0, done);
+                    });
                 }
             });
         });

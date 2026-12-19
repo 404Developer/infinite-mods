@@ -1,8 +1,13 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -34,6 +39,9 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + dx, y + 2, z + SPAN, "Kinetic_Creative_Motor", Direction.DOWN);
             test.place(x + dx, y - 2, z + SPAN, STONE, Direction.UP);
         }
+        test.place(x + 11, y, z + 2, "Kinetic_Creative_Motor", Direction.EAST);
+        test.place(x + 13, y, z + 2, "Kinetic_Creative_Motor", Direction.WEST);
+        KineticSource.set(world, x + 13, y, z + 2, -16);
         test.place(x + 7, y + 1, z + 2, MobileWorkshop.DEPLOYER, Direction.DOWN);
         test.place(x + 8, y + 1, z + 2, MobileWorkshop.CHEST, Direction.UP);
         test.place(x, y, z, PRINTER, Direction.UP);
@@ -81,6 +89,11 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void start(PretendPlayer owner, Runnable done) {
+        var gear = new Vector3i(x + 12, y, z + 2);
+        var rotation = RotationTuple.get(Blocks.rotationFacing(Direction.EAST));
+        var event = new PlaceBlockEvent(world.getChunkStore(), new ItemStack("Kinetic_Gearshift"), gear, rotation);
+        KineticPlacement.planned(owner.ref().getReference(), event);
+        if (!event.isCancelled()) test.place(gear.x, gear.y, gear.z, "Kinetic_Gearshift", Direction.EAST);
         var first = station(0);
         var second = station(SPAN);
         if (!test.expect(first != null && second != null && station(-SPAN) != null, "all printers have live inventories")) {
@@ -120,6 +133,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             test.when(() -> second.status().startsWith("Need ") && placed(6), 100, () -> {
                 test.expect(placed(6) && arm(6).hand().getQuantity() == 1 && !placed(9),
                     "one hand records the builder's approved stroke before the restart");
+                test.expect(KineticNetworks.of(world).speed(x + 12, y, z + 2) == 16,
+                    "both motors agree through the builder's gearshift before saving");
                 test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
                 test.expect(saved(second, SPAN, false, 0) && second.status().startsWith("Need "),
                     "the second order waits for materials after paying once · " + second.status());
@@ -148,6 +163,10 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.expect(arm(6).owner() != null && arm(6).owner().equals(arm(9).owner()) && placed(6),
             "both deployer builders survived the restart");
+        var gear = BlockEntities.get(KineticBlock.getComponentType(), world, x + 12, y, z + 2);
+        test.expect(gear != null && arm(6).owner().equals(gear.builder()),
+            "the drive remembers its original builder across a restart");
+        KineticNetworks.of(world).setShifted(x + 12, y, z + 2, true);
         Blocks.place(world, x + 6, y - 1, z + SPAN, "air", Direction.UP);
         arm(9).insert(new ItemStack(STONE), false);
         for (int dx : new int[]{6, 9}) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
@@ -158,6 +177,9 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         guarded.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         join(GUEST, stranger -> test.when(() -> !second.running(), 200, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, x + 12, y, z + 2))
+                    && KineticNetworks.of(world).speed(x + 11, y, z + 2) == 16,
+                "the same prechecked gearshift releases during a fault with the builder away");
             test.expect(print().finished() && STONE.equals(Blocks.type(world, x + 7, y, z + 2).getId())
                     && cargo().contents().size() == 1 && !STONE.equals(cargo().contents().getFirst().getItemId()),
                 "a prechecked moving head pays once after restart and keeps the drawing · " + headState());

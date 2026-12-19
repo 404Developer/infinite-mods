@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -113,6 +114,10 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("SoundWhen", Codec.STRING), KineticBlock::setSoundWhen, b -> pretty(b.soundWhen))
         .documentation("When the block makes its sound: Turning (the default), all the while it turns, or Working, only while its mod says it's at work, as a machine with something to grind.")
         .add()
+        .append(new KeyedCodec<>("DriveBuilder", Codec.UUID_STRING), (b, v) -> b.builder = v, b -> b.builder)
+        .documentation("Builder of this particular drive part.").add()
+        .append(new KeyedCodec<>("DriveClearance", Codec.STRING), (b, v) -> b.clearance = v, b -> b.clearance)
+        .documentation("Site where a fault may release this part while its builder is away.").add()
         .build();
 
     /** How a block's sound follows its speed. */
@@ -176,9 +181,14 @@ public final class KineticBlock implements Component<ChunkStore> {
     private float soundPitch = 1;
     private SoundWhen soundWhen = SoundWhen.TURNING;
 
+    private UUID builder;
+    private String clearance;
+
     public KineticBlock() {}
 
     private KineticBlock(KineticBlock other) {
+        builder = other.builder;
+        clearance = other.clearance;
         shape = other.shape;
         axis = other.axis;
         alignToShaft = other.alignToShaft;
@@ -220,6 +230,16 @@ public final class KineticBlock implements Component<ChunkStore> {
     public static KineticBlock of(@Nullable BlockType blockType) {
         return Blocks.template(blockType, type);
     }
+
+    /** Only use on the placed block entity, never the shared block type template. */
+    public void installed(UUID player, @Nullable String site) {
+        builder = player;
+        clearance = site;
+    }
+
+    @Nullable public UUID builder() { return builder; }
+
+    public boolean approved(String site) { return builder != null && site.equals(clearance); }
 
     public KineticShape shape() {
         return shape;

@@ -181,7 +181,7 @@ public final class KineticSettings {
         .documentation("Stamina spent per successful hand crank input outside Creative. Set to zero for free use.").add()
         .append(new KeyedCodec<>("BreakOnDriveFault", Codec.BOOLEAN),
             (s, v) -> s.breakOnDriveFault = v, s -> s.breakOnDriveFault)
-        .documentation("Drop a permitted drive part on placement faults or sustained rapid speed changes.").add()
+        .documentation("Drop a permitted drive part on conflicting connections, excessive speed or sustained rapid reversals.").add()
         .append(new KeyedCodec<>("CreativeCrateAlwaysActive", Codec.BOOLEAN),
             (s, v) -> s.creativeCrateAlwaysActive = v, s -> s.creativeCrateAlwaysActive)
         .documentation("Allow automation on preconfigured Creative Supply Crates in empty and mixed-mode worlds. Only Creative players may place and edit crates.").add()
@@ -415,7 +415,7 @@ public final class KineticSettings {
         .documentation("Maximum overload and recovery particles per world tick. Zero disables them.").add()
         .append(new KeyedCodec<>("SpeedChangeLimit", Codec.INTEGER),
             (s, v) -> s.speedChangeLimit = Math.clamp(v, 0, 1024), s -> s.speedChangeLimit)
-        .documentation("Rapid reversals on a new simple drive part add five points per speed change, decaying by one each tick. Drop it above this score with BreakOnDriveFault. Zero disables this check.").add()
+        .documentation("Starting, stopping or reversing a drive adds five points, decaying by one each tick. Drop it above this score with BreakOnDriveFault. Zero disables this check.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
