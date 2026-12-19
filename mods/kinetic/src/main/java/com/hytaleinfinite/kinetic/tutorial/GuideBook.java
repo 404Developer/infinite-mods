@@ -1204,14 +1204,14 @@ public final class GuideBook {
             step("Workshop_Sign", "Words",
                 "Press F to write a sign. With a Display Link, press F on the sign and place the link on a source. Live text leaves the saved address intact.")),
         lesson("alarms", "At the hour", Section.SIGNAL, Scene.PULSE,
-            "clock alarm time world rear drive surprise clock hour minutes display link noon moon owl",
-            "The one-use Surprise Clock bursts at noon or 18:31. Stay more than three blocks away.",
+            "clock alarm time world rear drive surprise clock fire essence hour minutes display link noon moon owl",
+            "The Fire Essence recipe makes a one-use Clock. Stay more than three blocks away.",
             step("Clock", "Time",
                 "Power the rear shaft. Press F to advance the alarm one hour. Crouch and press F to go back. The clock sends a signal below for that game hour."),
             step("Display_Link", "Minutes",
                 "Fit a Display Link to read world time with minutes. Listen for the sunfinch at noon and the moon owl at 18:31."),
             step("Surprise_Clock", "One use",
-                "Power the rear shaft and stand clear. The blast can hurt you. "
+                "With rear power it bursts at noon or 18:31. The blast can hurt you. "
                     + (SETTINGS.clockBlockDamage() ? "It can damage nearby blocks on this server."
                         : "It leaves nearby blocks intact on this server."))),
         lesson("sprocket", "Variable gearing", Section.POWER, Scene.GEARS,

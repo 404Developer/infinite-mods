@@ -1,12 +1,15 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import org.bson.BsonDocument;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
@@ -69,6 +72,12 @@ record ClockTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(settle + 19, () -> {
             test.expect(Instrument.at(world, x, y, z) != null, "an unwound surprise clock stays intact at noon");
+            var items = Item.getAssetMap();
+            var lines = Inspector.inspect(world, x, y, z);
+            test.expect(Format.name(items.getAsset(CLOCK), "en-US").equals(Format.name(items.getAsset("Kinetic_Surprise_Clock"), "en-US"))
+                && lines.stream().anyMatch(line -> line.contains("Fire Essence"))
+                && lines.stream().anyMatch(line -> line.contains(damage ? "players and blocks" : "Blocks protected")),
+                "both recipes produce a Clock and inspection states the exact Fire Essence hazard · " + lines);
             test.place(x + 1, y, z, "Soil_Dirt", UP);
             test.place(x + 5, y, z, "Soil_Dirt", UP);
             test.expect(sample(1) == 1 && sample(5) == 1, "both clock samples start at full health");

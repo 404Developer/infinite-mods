@@ -521,7 +521,8 @@ public final class Instruments {
             case BOARD -> s.twoLines ? channel + " · " + s.digits + " columns · Lines " + s.row + "–" + (s.row + 1)
                 : channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
             case LAMP -> channel + " · " + s.colour + " · Lights at " + Format.number(Instrument.LIMITS[s.limit]);
-            case CLOCK, SURPRISE -> "Alarm " + Reading.two(s.alarm) + ":00 · Output below";
+            case CLOCK -> "Alarm " + Reading.two(s.alarm) + ":00 · Output below";
+            case SURPRISE -> "Alarm " + Reading.two(s.alarm) + ":00 · Fire Essence · Bursts at noon or 18:31";
             default -> channel + " · F to tune row";
         };
     }
@@ -554,7 +555,11 @@ public final class Instruments {
             }
             case BELL, VEIL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");
             case LAMP -> lines.add("Output " + s.output + " · Comparator " + s.lampLevel + " · Wrench toggles · Crouch + wrench for colour");
-            case CLOCK, SURPRISE -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
+            case CLOCK, SURPRISE -> {
+                lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
+                if (SURPRISE.equals(id)) lines.add(com.hytaleinfinite.kinetic.KineticSettings.current().clockBlockDamage()
+                    ? "Blast radius 3 · Damages players and blocks" : "Blast radius 3 · Damages players · Blocks protected");
+            }
             case BOARD, TUBE -> {
                 if (!s.ink.isEmpty()) lines.add("Colour · " + s.ink.replace('_', ' '));
                 if (s.glowing) lines.add("Glowing letters");
