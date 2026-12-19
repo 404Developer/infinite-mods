@@ -503,6 +503,13 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
             && LinearDrive.at(world, a.x, a.y, a.z).stopMode() == StopMode.PLACE
             && !ControlNotes.restore(world, a, LinearMotion.STICKY, "3"), "only a valid stop mode can change a sticky piston");
         clear(a);
+        put(a, LinearMotion.GANTRY);
+        test.expect(ControlNotes.paste(world, a, saved(board)) && LinearDrive.at(world, a.x, a.y, a.z).stopMode() == StopMode.HOME,
+            "a gantry accepts a compatible piston stop mode");
+        var screw = ControlNotes.copy(world, a, blank);
+        test.expect(screw != null && ControlNotes.paste(world, b, saved(screw)) && LinearDrive.at(world, b.x, b.y, b.z).stopMode() == StopMode.HOME
+            && ControlNotes.accepts(LinearMotion.GANTRY, ControlNotes.drawing(world, a)), "gantry stop mode survives copying to a pulley and a drawing");
+        clear(a);
         clear(b);
     }
 

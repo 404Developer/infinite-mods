@@ -59,6 +59,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
     PISTON("Mechanical_Piston"),
     STICKY("Sticky_Mechanical_Piston"),
     PULLEY("Rope_Pulley"),
+    GANTRY("Gantry_Shaft"),
     CLAMP("Cart_Assembler"),
     ROLLER("Mobile_Roller"),
     PLOUGH("Mobile_Plough"),
@@ -104,7 +105,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 var rail = Rail.at(world, x, y, z);
                 yield rail == null || rail.kind() != Rail.ASSEMBLER ? null : new int[]{rail.program().ordinal(), rail.mode() ? 1 : 0};
             }
-            case PISTON, STICKY, PULLEY -> {
+            case PISTON, STICKY, PULLEY, GANTRY -> {
                 var drive = LinearDrive.at(world, x, y, z);
                 yield drive == null ? null : new int[]{drive.stopMode().ordinal()};
             }
@@ -227,7 +228,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         }
         int value = settings[0];
         return switch (this) {
-            case PISTON, STICKY, PULLEY -> value >= 0 && value < StopMode.values().length;
+            case PISTON, STICKY, PULLEY, GANTRY -> value >= 0 && value < StopMode.values().length;
             case LEVER -> value >= 0 && value <= 15;
             case MOTOR, CONTROLLER -> value >= -KineticSource.maxSpeed() && value <= KineticSource.maxSpeed()
                 && (this == CONTROLLER || value != 0);
@@ -258,7 +259,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 return Chassis.configure(world, BlockPos.pack(x, y, z),
                     new Chassis.Setting(settings[0], Chassis.Faces.values()[settings[1]], this == RADIAL));
             }
-            case PISTON, STICKY, PULLEY -> {
+            case PISTON, STICKY, PULLEY, GANTRY -> {
                 return MotionControl.configure(world, BlockPos.pack(x, y, z), StopMode.values()[settings[0]]);
             }
             case BEARING, CLOCK, TABLE -> {
@@ -377,7 +378,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
             case CLAMP -> CartWorks.Program.values()[data[0]].label() + (data[1] == 1 ? " · Through" : "");
             case LINEAR, RADIAL -> (data[0] == 0 ? "Default reach" : "Reach " + data[0])
                 + (this == LINEAR ? " · " + Chassis.Faces.values()[data[1]] : "");
-            case PISTON, STICKY, PULLEY -> StopMode.values()[data[0]].label();
+            case PISTON, STICKY, PULLEY, GANTRY -> StopMode.values()[data[0]].label();
             case BEARING, CLOCK, TABLE -> Bearing.describe(block, data);
             case WIRELESS -> Frequency.note(data).label();
             case LEVER -> data[0] + " / 15";
@@ -468,8 +469,8 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 return null;
             }
         }
-        if (this == PISTON || this == STICKY || this == PULLEY) {
-            for (var source : new ControlNotes[]{PISTON, STICKY, PULLEY}) {
+        if (this == PISTON || this == STICKY || this == PULLEY || this == GANTRY) {
+            for (var source : new ControlNotes[]{PISTON, STICKY, PULLEY, GANTRY}) {
                 var data = source.note(board);
                 if (data != null) return data;
             }

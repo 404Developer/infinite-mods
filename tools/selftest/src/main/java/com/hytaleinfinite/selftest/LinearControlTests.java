@@ -75,6 +75,10 @@ final class LinearControlTests {
         test.step(12, this::buildTools);
         test.step(21, this::start);
         test.step(21, this::startTools);
+        test.step(21, () -> test.expect(MotionControl.configure(world, pos(4, 3, 19), StopMode.HOME)
+                && LinearDrive.at(world, x + 2, y + 3, z + 19).stopMode() == StopMode.HOME
+                && LinearDrive.at(world, x + 5, y + 3, z + 19).stopMode() == StopMode.HOME,
+            "one middle shaft applies home mode to the entire gantry"));
         test.step(44, this::enable);
         test.step(65, this::unblock);
         test.step(65, this::unblockTools);
@@ -239,6 +243,7 @@ final class LinearControlTests {
         test.expect(paved && is(5, 4, 19, CARRIAGE) && count(5, 5, 19, STONE) == 1
             && Bonds.linked(world, pos(5, 5, 19), pos(5, 5, 20)),
             "ordinary gantry places one paid block at each stop including the end");
+        test.expect(GantryDisplays.mounted(world, pos(5, 4, 19)), "home mode leaves a remote carriage attached at the end");
         test.expect(reloadedDrill && arm.length() == 2 && is(14, 6, 20, MobileWorkshop.DRILL) && faces(14, 6, 20, SOUTH)
             && count(14, 6, 19, COBBLE) == 2 && is(14, 6, 21, STONE) && is(15, 6, 19, STONE),
             "inline piston drill cuts exactly two blocks after reload · " + arm.status() + " length " + arm.length());
@@ -257,6 +262,8 @@ final class LinearControlTests {
         test.expect(is(2, 4, 19, CARRIAGE) && count(2, 5, 19, STONE) == 1 && count(21, 8, 18, COBBLE) == 2
             && is(21, 7, 18, MobileWorkshop.DRILL) && faces(21, 7, 18, DOWN) && is(21, 6, 18, BlockType.EMPTY_KEY),
             "both reverse trips restore the original facing without repeated spending or cutting");
+        test.expect(!GantryDisplays.mounted(world, pos(2, 4, 19)) && !GantryDisplays.mounted(world, pos(2, 5, 20))
+                && Bonds.selectable(world, pos(2, 5, 19)), "the returning carriage releases its editable load only at home");
         for (int[] p : new int[][]{{2, 5, 19}, {14, 6, 19}, {21, 8, 18}}) {
             var port = ItemLookup.find(world, x + p[0], y + p[1], z + p[2], UP);
             if (port != null) port.extract(64, s -> true, false);
@@ -590,6 +597,10 @@ final class LinearControlTests {
         test.expect(drum().length() == 0 && water(8) && copper(6, 4, 7, 11) && piston().length() == 0
             && is(7, 4, 7, CONTROL) && is(3, 5, 16, CONTROL) && is(3, 3, 14, CARRIAGE),
             "reversing all drives restores loads, panels and both cars");
+        test.expect(StopMode.PLACE.label().equals(MotionControl.placement(world, pos(5, 2, 15)))
+            && LinearDrive.at(world, x + 9, y + 3, z + 15).stopMode() == StopMode.PLACE, "paper on the shaft brake switches to placement at stops");
+        test.later(14, () -> test.expect(!GantryDisplays.mounted(world, pos(3, 4, 15)) && bridge.stream().noneMatch(Ref::isValid)
+            && Bonds.selectable(world, pos(3, 5, 15)) && is(3, 5, 16, CONTROL), "the parked rig retires, revealing the carriage, block and control"));
         speed(14, 9, 6, 128);
     }
 

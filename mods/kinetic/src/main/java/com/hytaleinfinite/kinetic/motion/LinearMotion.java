@@ -77,11 +77,15 @@ public final class LinearMotion {
             LinearDrive drive = LinearDrive.at(world, from);
             if (drive == null || drive.passage != null || drive.servicing != 0) return null;
             boolean reverse = drive.reverse;
+            StopMode mode = drive.stopMode;
+            int[] offsets = drive.carriageTravel.clone();
             double travel = drive.travel;
             return (where, pos) -> {
                 LinearDrive next = LinearDrive.at(where, pos);
                 if (next == null || !GANTRY.equals(id(where, pos))) return false;
                 next.reverse = reverse;
+                next.stopMode = mode;
+                next.carriageTravel = offsets.clone();
                 next.travel = travel;
                 changed(where, pos);
                 return true;
@@ -435,6 +439,7 @@ public final class LinearMotion {
         }
         if (GANTRY.equals(name)) {
             lines.add(drive.gantryOutput ? "Signal brake · carriage output engaged" : "Signal the screw to drive carriage tools");
+            lines.add(drive.stopMode.label() + " · F with Paper on a fitted Motion Control");
         }
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));

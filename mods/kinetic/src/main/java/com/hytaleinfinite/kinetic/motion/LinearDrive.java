@@ -23,6 +23,9 @@ public final class LinearDrive implements Component<ChunkStore> {
         .documentation("Number of complete sections out in front of the drive.").add()
         .append(new KeyedCodec<>("StopMode", Codec.STRING), (d, v) -> d.stopMode = StopMode.read(v), d -> d.stopMode.name())
         .documentation("Leave the load attached, place at every stop, or place only at home.").add()
+        .append(new KeyedCodec<>("CarriageTravel", Codec.INT_ARRAY),
+            (d, v) -> d.carriageTravel = v.length == 6 ? v.clone() : new int[0], d -> d.carriageTravel)
+        .documentation("Signed displacement of the carriage on each face from its own starting section.").add()
         .append(new KeyedCodec<>("Placed", Codec.INTEGER), (d, v) -> d.placed = Math.clamp(v, -1, 2), d -> d.placed)
         .documentation("Last placed direction. Two means no landing is latched.").add()
         .append(new KeyedCodec<>("Limit", Codec.INTEGER), (d, v) -> d.limit = Math.clamp(v, 1, MAX_ROPE), d -> d.limit)
@@ -56,6 +59,7 @@ public final class LinearDrive implements Component<ChunkStore> {
         .build();
 
     StopMode stopMode = StopMode.HOLD;
+    int[] carriageTravel = new int[0];
     static final int FREE = 2;
     int placed = FREE;
     boolean atLimit;
@@ -173,6 +177,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     void copyTo(LinearDrive copy) {
         copy.length = length;
         copy.stopMode = stopMode;
+        copy.carriageTravel = carriageTravel.clone();
         copy.placed = placed;
         copy.limit = limit;
         copy.travel = travel;

@@ -88,6 +88,45 @@ final class Gantry {
         return 0;
     }
 
+    static boolean configure(World world, long pos, StopMode mode) {
+        Direction axis = positive(world, pos);
+        long base = start(world, pos, axis);
+        for (long part = base; shaft(world, part, axis); part = BlockPos.offset(part, axis)) {
+            if (LinearDrive.at(world, part) == null) return false;
+        }
+        for (long part = base; shaft(world, part, axis); part = BlockPos.offset(part, axis)) {
+            var drive = LinearDrive.at(world, part);
+            if (drive.stopMode == mode) continue;
+            drive.stopMode = mode;
+            changed(world, part);
+        }
+        return true;
+    }
+
+    /** Each face can have a different home, even on a screw that changes orientation halfway along. */
+    static boolean placeAtRest(World world, long car) {
+        var side = facing(world, car);
+        long shaft = BlockPos.offset(car, side.opposite());
+        var drive = LinearDrive.at(world, shaft);
+        return drive != null && (drive.stopMode == StopMode.PLACE || drive.stopMode == StopMode.HOME
+            && (drive.carriageTravel.length == 0 || drive.carriageTravel[side.ordinal()] == 0));
+    }
+
+    private static void advanceHome(World world, long from, long to, Direction side, int step) {
+        var before = LinearDrive.at(world, from);
+        var after = LinearDrive.at(world, to);
+        if (before == null || after == null) return;
+        int slot = side.ordinal();
+        int travelled = before.carriageTravel.length == 0 ? 0 : before.carriageTravel[slot];
+        if (travelled != 0) {
+            before.carriageTravel[slot] = 0;
+            changed(world, from);
+        }
+        if (after.carriageTravel.length == 0) after.carriageTravel = new int[6];
+        after.carriageTravel[slot] = travelled + step;
+        changed(world, to);
+    }
+
     static String reverse(World world, long pos) {
         Direction axis = positive(world, pos);
         pos = start(world, pos, axis);
@@ -116,6 +155,7 @@ final class Gantry {
         }
         float rate = rpm(world, base) * facing(world, base).sign();
         boolean braked = false, manual = false, ready = true, servicing = false;
+        StopMode mode = first.stopMode;
         LongArrayList track = new LongArrayList();
         for (long pos = base; shaft(world, pos, axis); pos = BlockPos.offset(pos, axis)) {
             track.add(pos);
@@ -124,11 +164,28 @@ final class Gantry {
             LinearDrive drive = LinearDrive.at(world, pos);
             ready &= drive != null && rpm(world, pos) * facing(world, pos).sign() == rate;
             servicing |= drive != null && drive.servicing != 0;
+            if (drive == null) continue;
+            if (mode == StopMode.HOLD) mode = drive.stopMode;
+            if (drive.carriageTravel.length != 0) {
+                for (Direction side : Direction.ALL) {
+                    if (drive.carriageTravel[side.ordinal()] == 0) continue;
+                    long car = BlockPos.offset(pos, side);
+                    if (loaded(world, car) && !rides(world, car, side)) {
+                        drive.carriageTravel[side.ordinal()] = 0;
+                        changed(world, pos);
+                    }
+                }
+            }
         }
         boolean switched = false;
         for (long pos : track) {
             var drive = LinearDrive.at(world, pos);
-            if (drive == null || drive.gantryOutput == braked) continue;
+            if (drive == null) continue;
+            if (drive.stopMode != mode) {
+                drive.stopMode = mode;
+                changed(world, pos);
+            }
+            if (drive.gantryOutput == braked) continue;
             drive.gantryOutput = braked;
             KineticNetworks.of(world).markDirtyAround(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             switched = true;
@@ -237,6 +294,7 @@ final class Gantry {
                 }
                 // Both kinds of carriage have now landed their entire load, including any fitted boxes.
                 long[] landed = MotionGroup.commit(world, load, way);
+                advanceHome(world, pos, track.getLong(index + step), side, step);
                 moved = true;
                 if (first.passage == null) {
                     first.passage = new Passage(axis, first.travel - step, world.getTick());

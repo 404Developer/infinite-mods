@@ -74,7 +74,8 @@ public final class MotionControl extends BlockInteraction {
     public static String placement(World world, long panel) {
         if (!CONTROL.equals(id(world, panel))) return null;
         long base = mount(world, panel);
-        if (!isActuator(id(world, base))) return null;
+        String support = id(world, base);
+        if (!isActuator(support) && !GANTRY.equals(support)) return null;
         var drive = LinearDrive.at(world, base);
         if (drive == null) return null;
         if (!configure(world, base, drive.stopMode.next())) return null;
@@ -83,7 +84,10 @@ public final class MotionControl extends BlockInteraction {
     }
 
     public static boolean configure(World world, long base, StopMode mode) {
-        if (!world.isInThread() || mode == null || !isActuator(id(world, base))) return false;
+        if (!world.isInThread() || mode == null) return false;
+        String support = id(world, base);
+        if (GANTRY.equals(support)) return Gantry.configure(world, base, mode);
+        if (!isActuator(support)) return false;
         var drive = LinearDrive.at(world, base);
         if (drive == null) return false;
         if (drive.stopMode != mode) {
@@ -214,6 +218,8 @@ public final class MotionControl extends BlockInteraction {
             if (drive != null) lines.add(drive.stopMode.label() + " · F with Paper to change");
         } else if (GANTRY.equals(support)) {
             lines.add("Shaft brake · stops every carriage on this screw");
+            var drive = LinearDrive.at(world, mount(world, panel));
+            if (drive != null) lines.add(drive.stopMode.label() + " · F with Paper to change");
         } else {
             lines.add("Load brake · attach the back to cargo or a carriage");
             lines.add("F with a mobile tool or portable interface selects just that kind");

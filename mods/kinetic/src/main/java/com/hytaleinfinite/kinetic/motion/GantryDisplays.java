@@ -253,6 +253,7 @@ public final class GantryDisplays {
 
     /** No need to keep entities on an unattended screw with only plain building materials. */
     static boolean keepRig(World world, long[] load) {
+        if (load.length == 0 || Gantry.placeAtRest(world, load[0])) return false;
         boolean visible = false;
         for (long pos : load) {
             String part = id(world, pos);
@@ -503,7 +504,7 @@ public final class GantryDisplays {
             Prop prop = entry.getValue();
             if (prop.mounted) {
                 // A stationary stroke is only valid while its actuator renews it. A carriage
-                // remains fitted through brakes, work and docking until detached from its screw.
+                // can release at every stop or only on returning to its starting section.
                 if (prop.linear && prop.frame != frame || current.containsKey(pos) || current.containsKey(prop.car)
                     || !mounted(world, prop.car) || !prop.matches(world, pos) || !prop.atRest(world, pos, frame)) {
                     entries.remove();
