@@ -395,6 +395,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BoostedRailCurveSpeed", Codec.INTEGER),
             (s, v) -> s.boostedRailCurveSpeed = Math.clamp(v, 1, 64), s -> s.boostedRailCurveSpeed)
         .documentation("Maximum fueled or boosted train speed through level bends in blocks per second.").add()
+        .append(new KeyedCodec<>("RailStorageFuel", Codec.BOOLEAN),
+            (s, v) -> s.railStorageFuel = v, s -> s.railStorageFuel)
+        .documentation("Trains can burn plain charcoal from onboard supplies without a Furnace Cart. Freight slots stay separate.").add()
         .append(new KeyedCodec<>("RailFuelDistance", Codec.INTEGER),
             (s, v) -> s.railFuelDistance = Math.clamp(v, 1, 8192), s -> s.railFuelDistance)
         .documentation("Boosted travel per charcoal in blocks. Stored fuel stays at its paid distance, up to 8192 blocks per wagon.").add()
@@ -610,6 +613,7 @@ public final class KineticSettings {
     private int railCurveSpeed = 14;
     private int boostedRailCurveSpeed = 20;
 
+    private boolean railStorageFuel = true;
     private int railFuelDistance = 512;
     private int controllerRailRange = 8;
 
@@ -736,6 +740,7 @@ public final class KineticSettings {
     public int sharedBlueprintSlots() { return sharedBlueprintSlots; }
     public int railCurveSpeed() { return railCurveSpeed; }
     public int boostedRailCurveSpeed() { return boostedRailCurveSpeed; }
+    public boolean railStorageFuel() { return railStorageFuel; }
     public int railFuelDistance() { return railFuelDistance; }
     public int controllerRailRange() { return controllerRailRange; }
     public int driveSoundRange() { return driveSoundRange; }

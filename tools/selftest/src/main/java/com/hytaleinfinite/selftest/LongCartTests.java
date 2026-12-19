@@ -117,8 +117,9 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         service();
         packing();
         outlet();
-        test.step(542, this::clear);
-        return 543;
+        onboardFuel();
+        test.step(616, this::clear);
+        return 617;
     }
 
     private ItemStack use(int i, ItemStack held, boolean crouch, RailOrders.Result expected) {
@@ -321,6 +322,30 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
             }
             for (int k = 2; k >= 1; k--) for (int j = 0; j >= -1; j--)
                 Blocks.place(world, x + 60, y + j, z + k, "air", RotationTuple.NONE);
+        });
+    }
+
+    private void onboardFuel() {
+        var fuel = new ItemStack("Ingredient_Charcoal", 3);
+        var freight = new ItemStack("Ingredient_Stick", 4);
+        test.step(539, () -> {
+            use(8, new ItemStack(CartWorks.CHEST), true, PARKED);
+            use(10, new ItemStack(Railways.WAGON), true, PARKED);
+            use(8, fuel, false, LOADED);
+            use(10, freight, false, LOADED);
+            test.expect(RailOrders.wrench(world, x + 10, y, z, true) == COUPLED, "attach a supply chest to an ordinary wagon");
+        });
+        test.step(556, () -> {
+            test.expect(rail(9).cartSupplies().contains(fuel) && rail(10).fuelDistance() == 0,
+                "a stopped service leaves fuel banked in the supply chest");
+            use(10, null, false, RELEASED);
+        });
+        test.step(593, () -> {
+            int i = front();
+            test.expect(i > 10 && rail(i).fuelDistance() > 0 && freight.equals(rail(i).cargo())
+                    && rail(i - 1).cartSupplies().equals(java.util.List.of(fuel.withQuantity(2))),
+                "a train without a furnace burns one onboard charcoal and leaves burnable ordinary freight intact");
+            if (i > 0 && !rail(i).parked()) use(i, null, false, PARKED);
         });
     }
 
