@@ -21,6 +21,19 @@ public enum Direction {
         return next;
     }
 
+    /** Rotate a drawing around its vertical axis, then reflect across X, Z or height. */
+    public static int orientMask(int mask, int turns, int axis) {
+        return turnMask(mask, d -> {
+            for (int i = 0; i < (turns & 3); i++) d = of(d.dz, d.dy, -d.dx);
+            return switch (axis) {
+                case 1 -> of(-d.dx, d.dy, d.dz);
+                case 2 -> of(d.dx, d.dy, -d.dz);
+                case 3 -> of(d.dx, -d.dy, d.dz);
+                default -> d;
+            };
+        });
+    }
+
     public final int dx;
     public final int dy;
     public final int dz;

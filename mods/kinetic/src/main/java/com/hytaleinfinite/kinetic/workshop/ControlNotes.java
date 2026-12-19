@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.BlockPresets;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.control.Controls;
@@ -320,7 +321,13 @@ public enum ControlNotes implements ClipboardBook.Profile {
     /** Only the same bounded, editable fields as the clipboard can travel on a drawing. */
     @Nullable public static String drawing(World world, Vector3i pos) {
         var type = at(world, pos);
-        if (type == null) return RoutingNotes.drawing(world, pos);
+        if (type == null) {
+            var base = Blocks.withoutState(Blocks.type(world, pos.x, pos.y, pos.z));
+            var profile = base == null ? null : BlockPresets.forItem(base.getId());
+            if (profile == null) return RoutingNotes.drawing(world, pos);
+            var note = profile.capture(world, pos);
+            return note != null && (note.isEmpty() || profile.valid(note)) ? note : null;
+        }
         int[] settings = type.capture(world, pos);
         if (!type.valid(settings)) return "";
         if (type == WIRELESS || type.head()) return new String(settings, 0, settings.length);
@@ -349,17 +356,26 @@ public enum ControlNotes implements ClipboardBook.Profile {
 
     public static boolean accepts(String id, String data) {
         for (var kind : values()) if (kind.matches(id)) return kind.valid(kind.parse(data));
-        return RoutingNotes.accepts(id, data);
+        var profile = BlockPresets.forItem(id);
+        return profile != null ? profile.valid(data) : RoutingNotes.accepts(id, data);
     }
 
     public static String orient(String id, String settings, int turns, int axis) {
+        var profile = BlockPresets.forItem(id);
+        if (profile != null) return settings.isEmpty() ? "" : profile.orient(settings, turns, axis);
         return RoutingNotes.orient(id, settings, turns, axis);
     }
 
     /** A plan can only configure a freshly paid block of the matching type. */
     public static boolean restore(World world, Vector3i pos, String id, String data) {
         var kind = at(world, pos);
-        if (kind == null) return RoutingNotes.restore(world, pos, id, data);
+        if (kind == null) {
+            var profile = BlockPresets.forItem(id);
+            if (profile == null) return RoutingNotes.restore(world, pos, id, data);
+            var base = Blocks.withoutState(Blocks.type(world, pos.x, pos.y, pos.z));
+            return base != null && id.equals(base.getId()) && profile.valid(data)
+                && (data.equals(profile.capture(world, pos)) || profile.apply(world, pos, data));
+        }
         if (!kind.matches(id)) return false;
         var values = kind.parse(data);
         return kind.valid(values) && (java.util.Arrays.equals(kind.capture(world, pos), values) || kind.apply(world, pos, values));

@@ -11,7 +11,6 @@ import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Cell;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -44,16 +43,7 @@ final class PlanWires {
 
     static String orient(String note, int turns, int axis) {
         int packed = mask(note);
-        UnaryOperator<Direction> transform = d -> {
-            for (int i = 0; i < turns; i++) d = Direction.of(d.dz, d.dy, -d.dx);
-            return switch (axis) {
-                case 1 -> Direction.of(-d.dx, d.dy, d.dz);
-                case 2 -> Direction.of(d.dx, d.dy, -d.dz);
-                case 3 -> Direction.of(d.dx, -d.dy, d.dz);
-                default -> d;
-            };
-        };
-        return note(Direction.turnMask(packed & 63, transform), Direction.turnMask(packed >>> 6, transform));
+        return note(Direction.orientMask(packed & 63, turns, axis), Direction.orientMask(packed >>> 6, turns, axis));
     }
 
     static boolean face(Cell cell) {

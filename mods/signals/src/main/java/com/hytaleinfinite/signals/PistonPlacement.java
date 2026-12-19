@@ -42,7 +42,7 @@ final class PistonPlacement extends EntityEventSystem<EntityStore, PlaceBlockEve
             return;
         }
         Vector3i target = event.getTargetBlock();
-        if (target == null || !Pistons.base(id) || !event.getChunkGrid().isMainChunkGrid()) {
+        if (target == null || !Pistons.base(id) || !event.getChunkGrid().isMainChunkGrid() || KineticPlacement.planned(event)) {
             return;
         }
         World world = store.getExternalData().getWorld();

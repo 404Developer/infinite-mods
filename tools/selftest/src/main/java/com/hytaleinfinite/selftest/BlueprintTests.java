@@ -206,6 +206,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 + " · material " + supply + " · placed " + placed + " · drawn " + (sheet != null));
             Blocks.place(world, at.x, at.y, at.z, "air", UP);
         }
+        signalSettings(printer, at);
         int parts = 0;
         for (var entry : Item.getAssetMap().getAssetMap().entrySet()) {
             String id = entry.getKey();
@@ -217,6 +218,32 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.expect(parts >= 96 && !BlueprintStation.supply(new ItemStack("Kinetic_Piston_Head")),
             "survey independent wiring parts without charging for piston heads · " + parts);
+    }
+
+    private void signalSettings(BlueprintStation printer, Vector3i at) {
+        for (String config : List.of("Repeater 3", "Timer 2", "Pulse_Extender 2", "Comparator 1", "Daylight_Sensor 1",
+                "Bundled_Gate 5", "Note_Block 21", "Junction 10", "Item_Tube 17", "Distributor 20",
+                "Filter_Tube 0|Rock_Stone", "Wire_Relay 7", "Vibration_Sensor 3|Rock_Stone", "Tripwire_Hook 2",
+                "Trapped_Reader 1|Rock_Stone", "Light_Weighted_Pressure_Plate 2", "Heavy_Weighted_Pressure_Plate 1",
+                "Target_Pad 2", "Utility_Dispenser 2")) {
+            var pair = config.split(" ");
+            String id = "Signals_" + pair[0], note = "S1:" + pair[1];
+            boolean placed = Blocks.place(world, at.x, at.y, at.z, id, RotationTuple.NONE);
+            boolean tuned = placed && ControlNotes.restore(world, at, id, note);
+            var copy = ControlNotes.drawing(world, at);
+            var drawing = BlueprintStation.survey(world, at, at);
+            test.expect(tuned && note.equals(copy) && drawing != null && printer.accepts(0, save(drawing))
+                    && !ControlNotes.restore(world, at, id, "S1:500")
+                    && note.equals(ControlNotes.drawing(world, at)),
+                "save only the chosen configuration for " + id + " · " + tuned + " · " + copy + " · " + (drawing != null));
+            Blocks.place(world, at.x, at.y, at.z, "air", UP);
+        }
+        test.expect(!ControlNotes.accepts("Signals_Filter_Tube", "S1:0|Removed_Item")
+                && !ControlNotes.accepts("Signals_Repeater", "S1:2|Rock_Stone")
+                && !ControlNotes.accepts("Signals_Timer", "S1:-2") && !ControlNotes.accepts("Signals_Daylight_Sensor", "S1:2")
+                && !ControlNotes.accepts("Signals_Wire_Relay", "S1:8")
+                && "S1:8".equals(ControlNotes.orient("Signals_Junction", "S1:2", 0, 1)),
+            "reject malformed settings and reflect the junction's local right side");
     }
 
     private void survey() {
@@ -719,7 +746,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!station.running() && is(11, 1, GUARD + 1, CHEST) && stock(station, STONE) == 1,
                 "even explicit replacement cannot remove storage");
             test.later(8, () -> table(visitor, station, at, () ->
-                foldedWire(visitor, station, at, () -> test.later(7, () -> glue(visitor, station, at, then)))));
+                foldedWire(visitor, station, at, () -> test.later(7, () -> signalRow(visitor, station, at, () -> glue(visitor, station, at, then))))));
         });
     }
 
@@ -828,6 +855,43 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 }
                 then.run();
             });
+        });
+    }
+
+    private void signalRow(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        var from = new Vector3i(x + 4, y + 6, z + 17);
+        var to = new Vector3i(x + 11, y + 6, z + 17);
+        String[] items = {"Signals_Repeater", "Signals_Filter_Tube", "Signals_Item_Tube"};
+        String[] values = {"S1:3", "S1:0|Ingredient_Bar_Iron", "S1:32"};
+        station.inventory().clear();
+        for (int i = 0; i < items.length; i++) {
+            var src = new Vector3i(from).add(i, 0, 0);
+            Blocks.place(world, src.x, src.y - 1, src.z, STONE, UP);
+            Blocks.place(world, to.x, to.y - 1, to.z + i, STONE, UP);
+            Blocks.place(world, src.x, src.y, src.z, items[i], RotationTuple.NONE);
+            test.expect(ControlNotes.restore(world, src, items[i], values[i]), "prepare " + items[i]);
+            station.inventory().setItemStackForSlot((short) (1 + i), new ItemStack(items[i]));
+        }
+        var plan = BlueprintStation.survey(world, from, new Vector3i(from).add(2, 0, 0));
+        if (plan != null) station.inventory().setItemStackForSlot((short) 0, save(plan));
+        station.configure(world, at, new int[]{1, 2, 1, 5, -2});
+        click(visitor, GUARD, "Preview");
+        click(visitor, GUARD, "Print");
+        test.when(() -> !station.running(), 120, () -> {
+            var face = new Vector3i(to).add(0, 0, 2);
+            var delay = com.hytaleinfinite.signals.SignalLogic.at(world, to.x, to.y, to.z);
+            var filter = com.hytaleinfinite.signals.Tube.at(world, to.x, to.y, to.z + 1);
+            var tube = com.hytaleinfinite.signals.Tube.at(world, face.x, face.y, face.z);
+            test.expect(station.progress() == 3 && delay != null && delay.delay() == 4 && delay.output() == 0
+                    && filter != null && new ItemStack("Ingredient_Bar_Iron").equals(filter.sample()) && filter.contents().isEmpty()
+                    && tube != null && !tube.open(Direction.SOUTH) && tube.open(Direction.NORTH) && tube.open(Direction.EAST),
+                "print a four-step repeater, an empty sample filter and a reflected closed tube end · " + station.status()
+                    + " · " + ControlNotes.drawing(world, to) + " · " + ControlNotes.drawing(world, face));
+            for (int i = 0; i < items.length; i++) for (int j = 0; j >= -1; j--) {
+                Blocks.place(world, from.x + i, from.y + j, from.z, "air", UP);
+                Blocks.place(world, to.x, to.y + j, to.z + i, "air", UP);
+            }
+            then.run();
         });
     }
 

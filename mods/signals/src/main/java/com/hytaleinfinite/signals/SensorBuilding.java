@@ -34,6 +34,7 @@ final class SensorBuilding {
                 return;
             }
             Sensors.building(store.getExternalData().getWorld(), BlockPos.pack(target.x, target.y, target.z));
+            if (com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)) return;
             ItemStack item = event.getItemInHand();
             String key = ItemStack.isEmpty(item) ? null : item.getBlockKey();
             if (key != null && Blocks.template(BlockType.getAssetMap().getAsset(key), SignalSensor.type) != null) {

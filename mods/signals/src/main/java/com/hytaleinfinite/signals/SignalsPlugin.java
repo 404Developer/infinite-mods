@@ -55,6 +55,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SurfaceWires.setup(this);
         Controls.setup(this);
         SignalFixtures.setup();
+        SignalPresets.setup();
         SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
             Blocks.setState(world, x, y, z, level == 0 ? Blocks.DEFAULT_STATE : "Level" + level));

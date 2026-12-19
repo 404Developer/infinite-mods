@@ -150,19 +150,40 @@ public final class SignalLogic implements Component<ChunkStore> {
     }
 
     boolean configure(World world, int x, int y, int z) {
-        if (kind == Kind.DAYLIGHT) {
-            inverted = !inverted;
-            refreshSky = true; // Commit the new picture and output together on the next step.
-        } else if (kind == Kind.REPEATER || timed()) {
-            delay = delay % 4 + 1;
-        } else if (kind == Kind.COMPARATOR) {
-            subtract = !subtract;
-        } else if (kind == Kind.BUNDLED_GATE) {
-            operation = operation % OPERATIONS.length + 1;
+        int values = switch (kind) {
+            case DAYLIGHT, COMPARATOR -> 2;
+            case REPEATER, TIMER, PULSE_EXTENDER -> 4;
+            case BUNDLED_GATE -> OPERATIONS.length;
+            default -> 0;
+        };
+        if (values == 0 || !configure(world, x, y, z, (setting() + 1) % values)) return false;
+        LeverInteraction.sound(world, x, y, z, "Press");
+        return true;
+    }
+
+    int setting() {
+        return switch (kind) {
+            case DAYLIGHT -> inverted ? 1 : 0;
+            case REPEATER, TIMER, PULSE_EXTENDER -> delay - 1;
+            case COMPARATOR -> subtract ? 1 : 0;
+            case BUNDLED_GATE -> operation - 1;
+            default -> -1;
+        };
+    }
+
+    boolean configure(World world, int x, int y, int z, int value) {
+        if (value < 0) return false;
+        if (kind == Kind.DAYLIGHT && value < 2) {
+            inverted = value != 0;
+            refreshSky = true;
+        } else if ((kind == Kind.REPEATER || timed()) && value < 4) {
+            delay = value + 1;
+        } else if (kind == Kind.COMPARATOR && value < 2) {
+            subtract = value != 0;
+        } else if (kind == Kind.BUNDLED_GATE && value < OPERATIONS.length) {
+            operation = value + 1;
             refreshMode = true;
-        } else {
-            return false;
-        }
+        } else return false;
         if (repeaterOrComparator()) {
             Blocks.setState(world, x, y, z, diodeState());
         } else if (timed()) {
@@ -173,7 +194,6 @@ public final class SignalLogic implements Component<ChunkStore> {
             Blocks.setState(world, x, y, z, timingState());
         }
         BlockEntities.markChanged(world, x, y, z);
-        LeverInteraction.sound(world, x, y, z, "Press");
         return true;
     }
 
