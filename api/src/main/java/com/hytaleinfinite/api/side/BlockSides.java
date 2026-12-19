@@ -116,7 +116,12 @@ public final class BlockSides implements Component<ChunkStore> {
             // Asleep, with no player near; or placed before its type had sides to set.
             sides = Blocks.template(Blocks.type(world, bx, by, bz), componentType);
         }
-        return sides == null ? null : sides.energy.getOrDefault(own(world, bx, by, bz, side), SideMode.OFF);
+        return sides == null ? null : sides.energy(own(world, bx, by, bz, side));
+    }
+
+    /** Port mode in model coordinates, also usable on a detached machine. */
+    public SideMode energy(Direction local) {
+        return energy.getOrDefault(local, SideMode.OFF);
     }
 
     /**

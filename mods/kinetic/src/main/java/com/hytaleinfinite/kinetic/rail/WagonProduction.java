@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hytaleinfinite.api.energy.MountedEnergy;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -39,6 +40,7 @@ final class WagonProduction {
     private final CraftingWall.Mounted wall = new CraftingWall.Mounted();
     private final List<Outlet> outlets = new ArrayList<>();
     private final List<Station> stations = new ArrayList<>();
+    @Nullable private final MountedEnergy electrical;
     @Nullable private final MountedChutes chutes;
     private final WagonBody body;
     private final DriveRules rules;
@@ -49,10 +51,13 @@ final class WagonProduction {
         var input = new ArrayList<KineticNetworks.MountedPart>();
         var pieces = new Long2ObjectOpenHashMap<Part>();
         var column = new ArrayList<MountedChutes.Segment>();
+        var appliances = new ArrayList<MountedEnergy.Part>();
         var solid = new LongOpenHashSet();
         int index = 0;
         for (var part : body.parts()) {
             pieces.put(part.local(), part);
+            var power = cargo.electrical(part);
+            if (power != null) appliances.add(new MountedEnergy.Part(part.local(), part.rotation(), power));
             for (long p : body.shape(index++, cargo))
                 solid.add(BlockPos.offset(part.local(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
             var machine = cargo.production(part);
@@ -72,6 +77,7 @@ final class WagonProduction {
                 if (machine != null && machine.basin() != null) outlets.add(outlet(part, machine, pieces, solid, cargo));
             }
         }
+        electrical = appliances.isEmpty() ? null : new MountedEnergy(appliances);
         var speeds = KineticNetworks.of(world).mountedDrive(input);
         chutes = column.isEmpty() ? null : new MountedChutes(column, new MountedChutes.Connections() {
             @Override public boolean clear(long pos) { return !solid.contains(pos); }
@@ -139,6 +145,8 @@ final class WagonProduction {
     @Nullable private static ItemPort destination(@Nullable Part target, Direction side, RailWorkshopCargo cargo) {
         if (target == null || BlockMotion.activeStorage(target.id()) != null) return null;
         var inlet = side.toLocal(RotationTuple.get(target.rotation()));
+        var power = cargo.electrical(target);
+        if (power != null) return power.items(inlet);
         var machine = cargo.production(target);
         if (machine != null && machine.crafter() != null) return machine.crafter().port(inlet);
         if (machine != null && machine.chute() != null) return machine.chute().port(inlet);
@@ -169,10 +177,14 @@ final class WagonProduction {
             ItemPort items = destination(target, face.opposite(), cargo);
             List<FluidPort> liquid = List.of();
             var lower = target == null ? null : cargo.production(target);
+            var power = target == null ? null : cargo.electrical(target);
             var hold = target == null ? null : cargo.hold(target);
             if (lower != null && lower.basin() != null) {
                 var inlet = face.opposite().toLocal(RotationTuple.get(target.rotation()));
                 liquid = lower.basin().fluidPorts(inlet);
+            } else if (power != null) {
+                var inlet = power.fluid(face.opposite().toLocal(RotationTuple.get(target.rotation())));
+                if (inlet != null) liquid = List.of(inlet);
             } else if (hold != null && BlockMotion.activeStorage(target.id()) == null) {
                 var valve = hold.fluidPort(null);
                 if (valve != null) liquid = List.of(valve);
@@ -194,6 +206,7 @@ final class WagonProduction {
             changed |= wall.advance(world, origin);
         }
         float seconds = 1f / Math.max(1, world.getTps());
+        if (electrical != null) changed |= electrical.advance(seconds, cargo::powered);
         for (var outlet : outlets) changed |= outlet.basin.deliver(outlet.way, outlet.items, outlet.liquid);
         for (var station : stations) {
             if (cargo.powered(station.pos) || station.basin != null && cargo.powered(BlockPos.offset(station.pos, 0, -2, 0)))

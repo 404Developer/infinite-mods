@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
@@ -55,6 +56,8 @@ public final class RailWorkshopCargo {
             .documentation("Work head settings and completed visit.").add()
             .append(new KeyedCodec<>("Burner", Burner.CODEC), (m, v) -> m.burner = v, m -> m.burner)
             .documentation("Ember finch, fuel and headwear while on the train.").add()
+            .append(new KeyedCodec<>("Electrical", CarriedPower.CODEC), (m, v) -> m.electrical = v, m -> m.electrical)
+            .documentation("Detached electrical equipment with private inventory and local sides.").add()
             .append(new KeyedCodec<>("Production", CarriedProduction.CODEC), (m, v) -> m.production = v, m -> m.production)
             .documentation("A detached machine with its working stock.").add()
             .append(new KeyedCodec<>("Bench", RailBench.CODEC), (m, v) -> m.bench = v, m -> m.bench)
@@ -87,6 +90,7 @@ public final class RailWorkshopCargo {
         private long offset;
         private String id = "";
         @Nullable private Burner burner;
+        @Nullable private CarriedPower electrical;
         @Nullable private CarriedProduction production;
         @Nullable private RailBench bench;
         @Nullable private MountedControl control;
@@ -106,6 +110,9 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (electrical != null || CarriedPower.handles(id))
+                return electrical != null && electrical.matches(id) && production == null && bench == null && hold == null
+                    && shaft == null && tool == null && control == null && funnel == null && burner == null && toolbox == null;
             if (production != null || CarriedProduction.handles(id))
                 return production != null && production.matches(id) && bench == null && hold == null && shaft == null
                     && tool == null && control == null && funnel == null && burner == null && toolbox == null;
@@ -140,6 +147,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.electrical = electrical == null ? null : electrical.copy();
             copy.production = production == null ? null : production.copy();
             copy.bench = bench == null ? null : bench.copy();
             copy.toolbox = toolbox == null ? null : toolbox.clone();
@@ -187,6 +195,7 @@ public final class RailWorkshopCargo {
             }
             if (m.burner != null) burners.add(m.burner);
             if (m.production != null && m.production.crank() != null) cranks.add(m.production.crank());
+            if (m.electrical != null) hasMachines = true;
             if (m.production != null && !CarriedProduction.MOTOR.equals(m.id) && !CarriedProduction.CRANK.equals(m.id))
                 hasMachines = true;
             if (m.bench != null && RailBench.processing(m.id)) processors.add(m);
@@ -229,6 +238,11 @@ public final class RailWorkshopCargo {
     @Nullable RailBench bench(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.bench : null;
+    }
+
+    @Nullable CarriedPower electrical(Part part) {
+        var mount = mounts.get(part.local());
+        return mount != null && mount.id.equals(part.id()) ? mount.electrical : null;
     }
 
     @Nullable CarriedProduction production(Part part) {
@@ -380,7 +394,9 @@ public final class RailWorkshopCargo {
             if (selected != null && !selected.get(index++)) continue;
             var hold = car.workshop == null ? null : car.workshop.hold(part);
             var mount = car.workshop == null ? null : car.workshop.mounts.get(part.local());
-            if (hold != null && mount != null && mount.toolbox != null) {
+            if (mount != null && mount.electrical != null) {
+                mount.electrical.drops(part.item(), drops);
+            } else if (hold != null && mount != null && mount.toolbox != null) {
                 drops.addAll(mount.toolbox.loadedDrops(hold.boxSnapshot()));
             } else if (hold != null && hold.tank()) {
                 drops.add(hold.sealed());
@@ -405,7 +421,7 @@ public final class RailWorkshopCargo {
 
     static boolean attachment(String id) {
         return MobileWorkshop.attachment(id) || MountedMachines.standard(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
-            || CarriedProduction.handles(id) || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id)
+            || CarriedPower.handles(id) || CarriedProduction.handles(id) || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id)
             || KineticTank.BLOCK.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
@@ -448,6 +464,14 @@ public final class RailWorkshopCargo {
             String id = part.id();
             if (!attachment(id)) return true;
             long key = part.local();
+            if (CarriedPower.handles(id)) {
+                if (pending.containsKey(key)) return true;
+                var mount = new Mount(key, id, null, null);
+                mount.electrical = CarriedPower.capture(world, pos, id);
+                if (mount.electrical == null) return false;
+                pending.put(key, mount);
+                return true;
+            }
             if (CarriedProduction.handles(id)) {
                 if (pending.containsKey(key)) return true;
                 var mount = new Mount(key, id, null, null);
@@ -593,6 +617,8 @@ public final class RailWorkshopCargo {
                 }
             } else if (entry.shaft != null) {
                 if (!entry.shaft.restore(world, pos)) return false;
+            } else if (entry.electrical != null) {
+                if (!entry.electrical.restore(world, pos)) return false;
             } else if (entry.production != null) {
                 if (!entry.production.restore(world, pos)) return false;
             } else if (entry.bench != null) {

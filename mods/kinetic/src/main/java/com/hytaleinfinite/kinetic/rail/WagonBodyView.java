@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
@@ -96,7 +97,7 @@ final class WagonBodyView {
             if (full != null) filled[i] = full.getId();
         }
         boolean turn = seats[i] && RailSeat.FRONT != Direction.SOUTH || MobileWorkshop.attachment(id)
-            || CarriedProduction.handles(id) || CoachFittings.shift(id);
+            || CarriedProduction.handles(id) || CarriedPower.handles(id) || CoachFittings.shift(id);
         rotations[i] = turn ? visualRotation(block.rotation()) : block.rotation();
     }
 

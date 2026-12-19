@@ -12,7 +12,7 @@ import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionTyp
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyRate;
-import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
@@ -31,7 +31,12 @@ import javax.annotation.Nullable;
  * The small generator burns furnace fuel. The large generator also has a liquid inlet and
  * two module sockets. The current charge stays in the burner until it is spent.
  */
-public final class Generator implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station, FluidPorts, BlockConfigSync.Configurable<Generator> {
+public final class Generator implements Component<ChunkStore>, CarriedPower.Device, ItemPorts.Station, FluidPorts, BlockConfigSync.Configurable<Generator> {
+    @Override public boolean advance(float seconds, boolean powered) {
+        if (large) modules(null, null);
+        return burn(seconds, large && powered, null);
+    }
+
     public static final String ID = "CircuitryGenerator";
     public static final int LIQUID_CAPACITY = 4_000;
     public static final int LIQUID_BATCH = 100;

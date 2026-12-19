@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
@@ -425,6 +426,11 @@ final class WagonAssembly {
         if (FunnelTransit.funnel(id))
             return BlockMotion.carryable(world, pos) && FunnelTransit.matches(id, FunnelTransit.at(world, pos))
                 ? null : "Check the funnel and its mounting";
+        if (CarriedPower.handles(id)) {
+            if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
+            return BlockMotion.carryable(world, pos) && CarriedPower.capture(world, pos, id) != null
+                ? null : "Check the electrical equipment and its mounting";
+        }
         if (CarriedProduction.handles(id)) {
             if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
             return BlockMotion.carryable(world, pos) && CarriedProduction.capture(world, pos, id) != null

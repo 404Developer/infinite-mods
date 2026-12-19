@@ -21,10 +21,15 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.side.BlockSides;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.circuitry.energy.Batteries;
+import com.hytaleinfinite.circuitry.machine.Generators;
+import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -134,7 +139,10 @@ final class TrainWorkshopTests {
         for (int lane : List.of(MINE, FARM, FULL)) chutes(lane);
         test.step(1115, this::clear);
         test.step(1124, this::sweep);
-        return 1125;
+        for (int lane : List.of(MINE, FARM, FULL)) electrical(lane);
+        test.step(1395, this::clear);
+        test.step(1403, this::sweep);
+        return 1404;
     }
 
     /** Reuse the three cleared tracks for two self-contained drives and one left on the platform. */
@@ -392,6 +400,60 @@ final class TrainWorkshopTests {
                 "route only complete matching batches to an actual receiver at " + lane + " · "
                     + (source == null ? "-" : source.contents()) + " / " + (target == null ? "-" : target.contents()));
             Bonds.release(world, offset(stop, UP));
+        });
+    }
+
+    private void electrical(int lane) {
+        long car = track(START, lane), stop = track(END, lane), wire = offset(car, UP);
+        long source = offset(wire, NORTH), load = offset(wire, SOUTH);
+        boolean generator = lane == MINE, closed = lane == FULL;
+        test.step(1129, () -> line(lane, Rail.STANDARD));
+        test.step(1137, () -> {
+            use(car, frame(lane), PARKED);
+            put(wire, "Circuitry_Cable");
+            put(load, "Circuitry_Pulverizer");
+            put(source, generator ? "Circuitry_Fuel_Generator" : "Circuitry_Battery");
+        });
+        test.step(1149, () -> {
+            var machine = PoweredMachines.at(world, x(load), y(load), z(load));
+            if (!test.expect(machine != null, "install a pulverizer on track " + lane)) return;
+            machine.input().setItemStackForSlot((short) 0, new ItemStack("Ore_Copper"), false);
+            if (generator) {
+                Generators.at(world, x(source), y(source), z(source)).fuel()
+                    .setItemStackForSlot((short) 0, new ItemStack("Ingredient_Stick"), false);
+            } else {
+                Batteries.at(world, x(source), y(source), z(source)).setEnergy(8192);
+                BlockSides.setEnergy(world, x(source), y(source), z(source), SOUTH, SideMode.EXPORT);
+            }
+            if (closed) BlockSides.setEnergy(world, x(load), y(load), z(load), NORTH, SideMode.OFF);
+            assemble(car, NORTH, SOUTH);
+        });
+        test.step(1156, () -> use(car, null, RELEASED));
+        test.step(1176, () -> reloadAt(lane));
+        test.step(1356, () -> {
+            if (test.expect(stopped(stop, lane), "bring the electrical rig to its stop on " + lane)) park(stop);
+        });
+        test.step(1365, () -> {
+            if (!exchange(stop, true, 3)) return;
+            long center = offset(stop, UP), mill = offset(center, SOUTH), supply = offset(center, NORTH);
+            var machine = PoweredMachines.at(world, x(mill), y(mill), z(mill));
+            if (!test.expect(machine != null, "unload the pulverizer on " + lane)) return;
+            var items = machine.contents();
+            if (closed) {
+                test.expect(items.equals(List.of(new ItemStack("Ore_Copper"))) && machine.getAmount() == 0
+                        && BlockSides.energy(world, x(mill), y(mill), z(mill), NORTH) == SideMode.OFF,
+                    "a closed port stays shut through travel and reload " + items);
+            } else {
+                test.expect(items.equals(List.of(new ItemStack("Circuitry_Dust_Copper"),
+                            new ItemStack("Circuitry_Dust_Small_Copper", 3))),
+                    "grind one ore aboard using the " + (generator ? "generator" : "battery") + " " + items);
+            }
+            long stored = generator ? Generators.at(world, x(supply), y(supply), z(supply)).getAmount()
+                : Batteries.at(world, x(supply), y(supply), z(supply)).getAmount();
+            long total = stored + machine.getAmount() + (closed ? 0 : 2400);
+            test.expect(total == (generator ? 7680 : 8192), "account for production, work and storage on "
+                + lane + " with " + total + " E");
+            Bonds.release(world, center);
         });
     }
 

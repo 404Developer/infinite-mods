@@ -27,7 +27,7 @@ import com.hytaleinfinite.circuitry.forge.AtomicForges;
 import com.hytaleinfinite.circuitry.storage.IndustrialStorage;
 import com.hytaleinfinite.circuitry.suit.PoweredSuit;
 import com.hytaleinfinite.api.world.BlockConfigSync;
-import com.hytaleinfinite.api.world.CarriedComponent;
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.energy.CreativePower;
@@ -128,12 +128,12 @@ public final class CircuitryPlugin extends JavaPlugin {
         batteryType = getChunkStoreRegistry().registerComponent(Battery.class, Battery.ID, Battery.CODEC);
         generatorType = getChunkStoreRegistry().registerComponent(Generator.class, Generator.ID, Generator.CODEC);
         machineType = getChunkStoreRegistry().registerComponent(PoweredMachine.class, PoweredMachine.ID, PoweredMachine.CODEC);
-        for (var id : Set.of(BATTERY, Batteries.HIGH_CAPACITY, Batteries.LARGE)) CarriedComponent.register(id, batteryType);
-        for (var id : Set.of(GENERATOR, LARGE_GENERATOR)) CarriedComponent.register(id, generatorType);
+        for (var id : Set.of(BATTERY, Batteries.HIGH_CAPACITY, Batteries.LARGE)) CarriedPower.register(id, batteryType, Battery.CODEC);
+        for (var id : Set.of(GENERATOR, LARGE_GENERATOR)) CarriedPower.register(id, generatorType, Generator.CODEC);
         for (var id : Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER,
-                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE)) CarriedComponent.register(id, machineType);
+                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE)) CarriedPower.register(id, machineType, PoweredMachine.CODEC);
         for (var id : Set.of("Circuitry_Cable", "Circuitry_Advanced_Cable", "Circuitry_Ultimate_Cable"))
-            CarriedComponent.register(id, com.hytaleinfinite.api.energy.EnergyCable.getComponentType());
+            CarriedPower.registerCable(id);
         EnergyLookup.registerComponent(batteryType);
         EnergyLookup.registerComponent(generatorType);
         EnergyLookup.registerComponent(machineType);

@@ -13,7 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyRate;
-import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -37,7 +37,15 @@ import javax.annotation.Nullable;
  * "CircuitryMachine": a machine that waits for the ingredients of a recipe, energy to run it
  * and room for all its products together.
  */
-public final class PoweredMachine implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station, FluidPorts, BlockConfigSync.Configurable<PoweredMachine> {
+public final class PoweredMachine implements Component<ChunkStore>, CarriedPower.Device, ItemPorts.Station, FluidPorts, BlockConfigSync.Configurable<PoweredMachine> {
+    @Override public boolean advance(float seconds, boolean powered) {
+        float before = progress;
+        clearModules(0);
+        if (powered) pause(true);
+        else work(seconds, null);
+        return before != progress || status == Status.WORKING;
+    }
+
     public static final String ID = "CircuitryMachine";
     public static final String CENTRIFUGE = "Circuitry_Centrifuge";
     public static final String WASHING = "Circuitry_Washing";

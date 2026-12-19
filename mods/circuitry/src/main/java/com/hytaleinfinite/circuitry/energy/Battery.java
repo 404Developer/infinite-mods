@@ -6,12 +6,17 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyRate;
-import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.energy.CarriedPower;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import javax.annotation.Nonnull;
 
 /** "CircuitryBattery": stores energy and lets it in and out at a limited rate. */
-public final class Battery implements Component<ChunkStore>, EnergyStorage, BlockConfigSync.Configurable<Battery> {
+public final class Battery implements Component<ChunkStore>, CarriedPower.Device, BlockConfigSync.Configurable<Battery> {
+    @Override public boolean advance(float seconds, boolean powered) {
+        tick();
+        return false;
+    }
+
     public static final String ID = "CircuitryBattery";
     static final int SOCKETS = 8;
     private static final long EXTRA_CAPACITY = 2_000_000;
