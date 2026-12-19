@@ -288,6 +288,7 @@ final class SelfTest {
                     });
                 });
             } else if ("tuning".equals(System.getProperty("infinite.test"))) {
+                RoutePatternTests.check(this, false);
                 var tuning = new ProcessingSettingsTests(this, world, LAB + 2, 114, OZ + 2);
                 int last = Math.max(74, tuning.schedule());
                 last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());

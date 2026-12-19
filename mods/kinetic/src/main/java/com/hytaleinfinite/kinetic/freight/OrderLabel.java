@@ -93,7 +93,7 @@ public final class OrderLabel {
             if (counted.add(old.id)) reserved += old.total;
             if (!id.equals(old.id)) continue;
             if (old.total != total || !old.product.equals(product) || !old.pattern.equals(pattern)
-                || old.part == part || !Parcel.destination(other).equalsIgnoreCase(Parcel.destination(box))
+                || old.part == part || !AddressPattern.same(Parcel.destination(other), Parcel.destination(box))
                 || !StockTicket.same(ticket, StockTicket.read(other))) return false;
         }
         return reserved <= CAPACITY;

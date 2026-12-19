@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.AddressPattern;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -94,7 +95,7 @@ final class RailSections {
         World world = train.world();
         var network = NETWORKS.get(world.getChunkStore());
         if (network == null) return List.of();
-        var names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        var names = new TreeSet<>(AddressPattern.order());
         int gauge = train.head().rail().gauge();
         for (long other : network.stations) {
             if (!inRange(train.head().pos(), other) && !inRange(train.last().pos(), other)) continue;

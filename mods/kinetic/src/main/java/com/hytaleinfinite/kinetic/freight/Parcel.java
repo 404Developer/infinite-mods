@@ -94,7 +94,7 @@ public final class Parcel {
         if (filter.isEmpty() || address.isEmpty() || filter.length() > NAME_LENGTH || address.length() > NAME_LENGTH)
             return false;
         if (BLANK.equals(filter) || BLANK.equals(address)) return filter.equals(address) || filter.equals("*");
-        if (filter.equalsIgnoreCase(address)) return true;
+        if (AddressPattern.same(filter, address)) return true;
         return !AddressPattern.literal(filter) && AddressPattern.fits(filter, address)
             || !AddressPattern.literal(address) && AddressPattern.fits(address, filter);
     }

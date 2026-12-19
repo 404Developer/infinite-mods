@@ -424,7 +424,7 @@ public final class FreightSystem {
             boolean combine = StockTicket.read(first) == null && OrderLabel.read(first) == null;
             while (combine && source != null && source.canExtract() && batch.size() < Parcel.SLOTS) {
                 ItemStack next = source.extract(1, box -> {
-                    if (!Parcel.destination(box).equalsIgnoreCase(Parcel.destination(first)) || StockTicket.read(box) != null
+                    if (!AddressPattern.same(Parcel.destination(box), Parcel.destination(first)) || StockTicket.read(box) != null
                         || OrderLabel.read(box) != null) return false;
                     var extra = Parcel.contents(box);
                     return !extra.isEmpty() && batch.size() + extra.size() <= Parcel.SLOTS;

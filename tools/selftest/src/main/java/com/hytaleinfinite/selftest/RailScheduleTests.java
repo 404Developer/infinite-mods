@@ -367,7 +367,7 @@ final class RailScheduleTests {
             && !RailDispatch.renameTrain(world, pos(4, 12), "a".repeat(36))
             && "Northern Passenger and Cargo No. 47".equals(rail(4, 12).trainName()),
             "forming a longer train preserves the name and invalid input cannot overwrite it");
-        send(4, 12, true, new Visit("foundry", FILL, 1), new Visit("Harbour", RailSchedule.Action.UNLOAD, 0));
+        send(4, 12, true, new Visit("Foundry", FILL, 1), new Visit("Harbour", RailSchedule.Action.UNLOAD, 0));
         name(10, 14, "Quarry");
         name(10, 4, "Workshop");
         use(10, 4, true, true, PARKED);
@@ -645,7 +645,7 @@ final class RailScheduleTests {
         test.expect(current.startsWith("NORTHERN PASSENGER AND CARGO NO. 47|1/2 > FOUNDRY|"),
             "station reads the train name, current schedule row and live status · " + current);
         var future = RailReports.arrivals(world, pos(4, 4), "NOR*47", "FOU*");
-        test.expect(future.number() == 1 && future.lines().startsWith("? Northern") && future.lines().contains("foundry P1"),
+        test.expect(future.number() == 1 && future.lines().startsWith("? Northern") && future.lines().contains("Foundry P1"),
             "an unlearned later stop lists the train and its onward call without inventing an ETA · " + future);
         var grouped = RailReports.arrivals(world, pos(4, 12), "NOR*47 / *", "");
         var single = RailReports.arrivals(world, pos(4, 12), "nor*/Har*", "Foun*");
@@ -900,6 +900,7 @@ final class RailScheduleTests {
     }
 
     private void portable(PretendPlayer player, Runnable finish) {
+        RoutePatternTests.check(test, true);
         var blank = new ItemStack(RailDispatch.TIMETABLE, 1);
         var fetch = new Visit("P*er", RailSchedule.Action.FETCH, 0).address("River [2-5]").delayTicks(4);
         var roundTrip = RailSchedule.readCard(new RailSchedule(List.of(fetch), true).write(blank));
@@ -922,8 +923,8 @@ final class RailScheduleTests {
         var full = new RailSchedule(route, false, "Long service");
         var card = RailSchedule.readCard(full.write(blank));
         test.expect(card != null && card.visits().equals(full.visits()) && !card.repeat()
-            && card.next().matches("PIER") && !card.next().matches("Prime") && !card.next().matches(""),
-            "keep two hours, minimum speed and case-insensitive wildcard on every card row");
+            && card.next().matches("Pier") && !card.next().matches("PIER") && !card.next().matches("Prime") && !card.next().matches(""),
+            "keep two hours, minimum speed and a case-sensitive wildcard on every card row");
         test.expect(card != null && card.visits().size() == 2049 && "Orchard".equals(card.visits().getLast().station()),
             "the final stop survives a card far beyond 64 rows");
         boolean rejected = false;

@@ -234,6 +234,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("ClockBlockDamage", Codec.BOOLEAN),
             (s, v) -> { s.clockBlockDamage = v; s.clockRuleSpecified = true; }, s -> s.clockBlockDamage)
         .documentation("Fire Essence clocks can damage nearby blocks. Enabled on new installations. Older configurations without this key keep block protection.").add()
+        .append(new KeyedCodec<>("CaseSensitiveRoutes", Codec.BOOLEAN),
+            (s, v) -> { s.caseSensitiveRoutes = v; s.routeCaseSpecified = true; }, s -> s.caseSensitiveRoutes)
+        .documentation("Distinguish upper and lower case in station, gate and parcel destinations. Older configurations keep case-insensitive matching.").add()
         .append(new KeyedCodec<>("ChainCapacity", Codec.INTEGER),
             (s, v) -> s.chainCapacity = Math.clamp(v, 1, 64), s -> s.chainCapacity)
         .documentation("Maximum simultaneous loads per chain wheel. A lower setting lets existing cargo drain.").add()
@@ -448,6 +451,7 @@ public final class KineticSettings {
             // Config files written before the block damage option predate destructive clock bursts.
             if (!s.clockRuleSpecified) s.clockBlockDamage = false;
             if (!s.spillRuleSpecified) s.spillUnplaceableFluids = false;
+            if (!s.routeCaseSpecified) s.caseSensitiveRoutes = false;
         })
         .build();
 
@@ -560,6 +564,8 @@ public final class KineticSettings {
 
     private boolean clockBlockDamage = true;
     private boolean clockRuleSpecified;
+    private boolean caseSensitiveRoutes = true;
+    private boolean routeCaseSpecified;
 
     private int chainCapacity = 20;
     private int gaugeRestockSeconds = 5;
@@ -665,10 +671,12 @@ public final class KineticSettings {
     static void use(KineticSettings settings, boolean newConfig) {
         if (newConfig && !settings.clockRuleSpecified) settings.clockBlockDamage = true;
         if (newConfig && !settings.spillRuleSpecified) settings.spillUnplaceableFluids = true;
+        if (newConfig && !settings.routeCaseSpecified) settings.caseSensitiveRoutes = true;
         active = settings;
         DriveRules.install(settings.driveRules());
         MovementRules.install(settings.movementRules());
     }
+    public boolean caseSensitiveRoutes() { return caseSensitiveRoutes; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
     public int tankCapacity() { return tankCapacity; }

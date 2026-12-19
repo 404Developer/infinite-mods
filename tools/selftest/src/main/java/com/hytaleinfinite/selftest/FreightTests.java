@@ -500,23 +500,24 @@ final class FreightTests {
         test.expect(Parcel.address(fresh) == 1 && Parcel.address(tag) == 14, "tuning one address tag leaves other tags alone");
         tag = Parcel.tune(tag, "Workshop 14");
         test.expect("Workshop 14".equals(Parcel.destination(tag)) && "3".equals(Parcel.destination(Parcel.tune(tag, 3)))
-            && Parcel.clean("X".repeat(26)).isEmpty() && Parcel.matches("W*SHOP *4", Parcel.destination(tag))
+            && Parcel.clean("X".repeat(26)).isEmpty() && Parcel.matches("W*shop *4", Parcel.destination(tag))
+            && !Parcel.matches("W*SHOP *4", Parcel.destination(tag))
             && Parcel.matches("Shop 14", "*") && !Parcel.matches("W*p 1", Parcel.destination(tag)),
             "names can be reset to a number and both labels expand bounded wildcards");
         String pattern = "D?ck {East,West} [1-3]*";
         test.expect(pattern.equals(Parcel.destination(Parcel.tune(tag, pattern)))
-            && Parcel.matches(pattern, "Dock EAST 3") && Parcel.matches("Deck west 17", pattern)
+            && Parcel.matches(pattern, "Dock East 3") && Parcel.matches("Deck West 17", pattern)
             && !Parcel.matches(pattern, "Dock East 47") && !Parcel.matches(pattern, "Dock 3")
             && Parcel.matches("*[!ab5-7]?", "Stock C1") && !Parcel.matches("*[!ab5-7]?", "Stock 61")
             && Parcel.matches("Bay ?", "Bay 𐐀") && !Parcel.matches("Bay ??", "Bay 𐐀"),
             "one-character wildcards, choices and inclusive and inverted sets work on either end");
         test.expect(Parcel.rank("Shop", "*") == 0 && Parcel.rank("?hop", "shop") == 1
             && Parcel.rank("*", "Shop") == 2 && Parcel.rank("Shop", "store") == -1
-            && List.of("bad[", "[]", "x[!]", "[z-a]", "{one}", "{,two}", "{a,{b,c}}", "{a,*}", "]", "a/b")
+            && List.of("bad[", "[]", "x[!]", "[z-a]", "{one}", "{,two}", "{a,{b,c}}", "{a,*", "]", "a/b")
                 .stream().allMatch(s -> Parcel.clean(s).isEmpty() && Parcel.tune(fresh, s) == fresh),
             "routing ranks concrete addresses first and refuses malformed expressions");
         at(2, 5).address(Parcel.destination(tag));
-        at(6, 4).address("work*");
+        at(6, 4).address("Work*");
         manifest.add(tag);
         manifest.add(new ItemStack("Tool_Hatchet_Iron", 1).withMaxDurability(60).withDurability(23));
         for (int i = 1; i <= 7; i++) {
@@ -605,8 +606,8 @@ final class FreightTests {
         source.setItemStackForSlot((short) 0, mail);
         test.expect(delivery.insert(mail, false) == 0 && !access.send(Direction.UP, source, (short) 0)
             && mail.equals(source.getItemStack((short) 0)), "the optional intake filter checks the destination");
-        at(4, 4).address("*SHOP *");
-        var stencil = com.hytaleinfinite.kinetic.handling.HandlingFilter.read(Parcel.tune(new ItemStack(Parcel.TAG), "work*"));
+        at(4, 4).address("*shop *");
+        var stencil = com.hytaleinfinite.kinetic.handling.HandlingFilter.read(Parcel.tune(new ItemStack(Parcel.TAG), "Work*"));
         test.expect(delivery.insert(mail, true) == 1 && stencil.accepts(mail) && !stencil.accepts(batch(1))
             && !stencil.accepts(Parcel.seal(List.of(batch(1)), "Depot")), "ports and reusable sorting stencils accept only matching mail");
         at(4, 4).clearFilter();
@@ -722,7 +723,7 @@ final class FreightTests {
             "the postbox flag stays raised after receipt");
         test.expect(FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack("Cloth_Block_Wool_Blue_Light"))
             && state(6, 4).equals("TintBlueLightLoaded") && "Blue_Light".equals(reload(at(6, 4)).enamel())
-            && at(6, 4).destination().equals("work*") && !FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack(IRON)),
+            && at(6, 4).destination().equals("Work*") && !FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack(IRON)),
             "a wool swatch changes the enamel without lowering a full mailbox flag");
         int all = 0, originals = 0;
         ItemStack original = null;

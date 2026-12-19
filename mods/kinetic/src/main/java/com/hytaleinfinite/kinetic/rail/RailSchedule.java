@@ -9,7 +9,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.UUID;
 import com.hytaleinfinite.kinetic.KineticSettings;
-import com.hytaleinfinite.kinetic.NamePattern;
+import com.hytaleinfinite.kinetic.freight.AddressPattern;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -29,8 +29,6 @@ public final class RailSchedule {
     public static final int NAME_LIMIT = 25;
     private static final Pattern TRAIN = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._'-]{0,34}");
     private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ,._'-]{0," + (NAME_LIMIT - 1) + "}");
-
-    private static final Pattern DESTINATION = Pattern.compile("[*\\p{L}\\p{N}][*\\p{L}\\p{N} ,._'-]{0," + (NAME_LIMIT - 1) + "}");
 
     public enum Action {
         VISIT("Visit"), LOAD("Load"), FILL("Load all"), UNLOAD("Unload"), SIGNAL("Pulse"),
@@ -70,7 +68,7 @@ public final class RailSchedule {
         boolean pulse() { return action == Action.SIGNAL || checks.stream().anyMatch(c -> c.kind() == RailWait.Kind.PULSE); }
         boolean postal() { return action == Action.DELIVER || action == Action.FETCH; }
 
-        public boolean matches(String name) { return NamePattern.matches(station, name); }
+        public boolean matches(String name) { return AddressPattern.fits(station, name); }
 
         public Visit address(String pattern) { return new Visit(station, action, seconds, speed, checks, ticks, pattern); }
         Visit to(String name) { return new Visit(name, action, seconds, speed, checks, ticks, mail); }
@@ -249,7 +247,9 @@ public final class RailSchedule {
     }
 
     static String destination(String name) {
-        return clean(name, DESTINATION);
+        if (name == null || name.length() > 64) return "";
+        String value = name.strip().replaceAll(" +", " ");
+        return AddressPattern.station(value, NAME_LIMIT) ? value : "";
     }
 
     private static String clean(String name, Pattern pattern) {

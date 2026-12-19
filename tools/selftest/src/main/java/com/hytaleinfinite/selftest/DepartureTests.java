@@ -159,8 +159,10 @@ record DepartureTests(SelfTest test, World world, int x, int y, int z, int remot
                 case 13 -> List.of(waitFor(SLOTS, 1));
                 default -> List.of(one);
             };
-            var sheet = new RailSchedule(List.of(new RailSchedule.Visit("Source " + i, VISIT, i == 6 ? 5 : 0, 100, rules),
-                new RailSchedule.Visit("Sink " + i, VISIT, 0)), false);
+            String origin = i == 2 ? "{Source,Hub} ?" : "Source " + i;
+            String target = i == 2 ? "Sink [1-3]" : "Sink " + i;
+            var sheet = new RailSchedule(List.of(new RailSchedule.Visit(origin, VISIT, i == 6 ? 5 : 0, 100, rules),
+                new RailSchedule.Visit(target, VISIT, 0)), false);
             var copy = RailSchedule.readCard(sheet.write(new ItemStack(RailDispatch.TIMETABLE)));
             test.expect(copy != null && copy.visits().equals(sheet.visits()) && RailDispatch.program(world, from, copy),
                 "install departure rules from card " + i);

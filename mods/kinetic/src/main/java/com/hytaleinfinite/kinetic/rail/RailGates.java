@@ -4,10 +4,10 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.kinetic.KineticText;
+import com.hytaleinfinite.kinetic.freight.AddressPattern;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -20,7 +20,9 @@ import javax.annotation.Nullable;
 public final class RailGates {
     private RailGates() {}
 
-    record Channel(UUID owner, String name) {}
+    record Channel(UUID owner, String name) {
+        Channel { name = AddressPattern.key(name); }
+    }
     record End(UUID world, long pos, int gauge, Channel channel, int exit) {}
     record Match(@Nullable End destination, String key) {
         String status() { return KineticText.DEFAULT.ui(key); }
@@ -54,7 +56,7 @@ public final class RailGates {
 
     @Nullable static End end(World world, long pos, Rail rail) {
         if (rail.kind() != Rail.STOP || rail.gateOwner == null || rail.name().isBlank() || rail.wreck()) return null;
-        var channel = new Channel(rail.gateOwner, rail.name().toLowerCase(Locale.ROOT));
+        var channel = new Channel(rail.gateOwner, rail.name());
         return new End(world.getWorldConfig().getUuid(), pos, rail.gauge(), channel, rail.gateExit);
     }
 

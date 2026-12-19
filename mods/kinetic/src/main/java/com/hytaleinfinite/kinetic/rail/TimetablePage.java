@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.freight.AddressPattern;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.instruments.Frequency;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Action;
@@ -422,9 +423,9 @@ public final class TimetablePage extends BlockScreen {
         }
     }
 
-    /** Station matching in the editor follows the same case-insensitive ordering as dispatch. */
+    /** Station matching in the editor follows the same ordering as dispatch. */
     private int stationIndex(String station) {
-        int index = Collections.binarySearch(names, station, String.CASE_INSENSITIVE_ORDER);
+        int index = Collections.binarySearch(names, station, AddressPattern.order());
         return index < 0 ? -1 : index;
     }
 

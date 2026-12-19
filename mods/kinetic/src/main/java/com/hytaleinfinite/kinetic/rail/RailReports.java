@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.kinetic.NamePattern;
+import com.hytaleinfinite.kinetic.freight.AddressPattern;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -28,6 +29,8 @@ public final class RailReports {
                 + " P" + (platform == 0 ? "?" : platform);
         }
 
+        // Display panels store their filters in upper case. The train itself still selects
+        // its stops with the saved route's full pattern and the server's case rule.
         boolean matches(String filter, String target) {
             return (filter.isBlank() || NamePattern.matches(filter, call.name))
                 && (target.isBlank() || NamePattern.matches(target, destination));
@@ -44,7 +47,7 @@ public final class RailReports {
     private static final class Arrivals {
         private final long until;
         private final Map<Long, List<Forecast>> routed = new HashMap<>();
-        private final Map<String, List<Forecast>> named = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        private final Map<String, List<Forecast>> named = new java.util.TreeMap<>(AddressPattern.order());
         private final List<Forecast> wildcard = new ArrayList<>();
         private final Map<Long, List<Arrival>> rows = new HashMap<>();
 
@@ -54,7 +57,7 @@ public final class RailReports {
 
         void add(@Nullable Long station, Forecast call) {
             if (station != null) routed.computeIfAbsent(station, key -> new ArrayList<>()).add(call);
-            else if (call.visit.station().contains("*")) wildcard.add(call);
+            else if (!AddressPattern.literal(call.visit.station())) wildcard.add(call);
             else named.computeIfAbsent(call.visit.station(), key -> new ArrayList<>()).add(call);
         }
 

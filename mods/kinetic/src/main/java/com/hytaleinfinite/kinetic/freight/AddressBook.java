@@ -14,7 +14,6 @@ import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 
 /** Personal suggestions from carried tags and active notes, never a network or private stock directory. */
 public final class AddressBook {
@@ -125,7 +124,7 @@ public final class AddressBook {
         if (notes.size() >= ClipboardBook.limit(false)) return board;
         for (var line : notes) {
             String text = line.text().strip();
-            if (text.startsWith("#") && text.substring(1).strip().equalsIgnoreCase(address)) return board;
+            if (text.startsWith("#") && AddressPattern.same(text.substring(1).strip(), address)) return board;
         }
         notes.add(new ClipboardBook.Line("#" + address, false));
         return ClipboardBook.write(board, false, notes);
@@ -139,6 +138,6 @@ public final class AddressBook {
     }
 
     private void add(String value) {
-        if (!value.isEmpty() && names.size() < LIMIT) names.putIfAbsent(value.toLowerCase(Locale.ROOT), value);
+        if (!value.isEmpty() && names.size() < LIMIT) names.putIfAbsent(AddressPattern.key(value), value);
     }
 }
