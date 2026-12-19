@@ -521,7 +521,7 @@ public final class BlockMotion {
             && (BlockPos.offset(from, Direction.UP) == to || !occupied(world, to));
     }
 
-    /** A swept cell can contain water and light cover. A bystander always stops it. */
+    /** A swept cell can contain water, lava and light cover. A bystander always stops it. */
     public static boolean path(@Nonnull World world, long pos) {
         Cell cell = read(world, pos, true);
         return cell != null && cell.passable(world) && !occupied(world, pos);
@@ -530,14 +530,16 @@ public final class BlockMotion {
     /** Dry air or water. A solid, a second liquid, a filler or a bystander still blocks the cell. */
     public static boolean openWater(World world, long pos) {
         Cell cell = read(world, pos, true);
-        return cell != null && cell.block().empty() && !occupied(world, pos);
+        return cell != null && cell.block().empty() && (cell.water == null || Fluids.isWater(cell.water))
+            && !occupied(world, pos);
     }
 
     /** A checked surface for a multi-cell placement. Keep the old cover until the entire line commits. */
     @Nullable
     public static Surface surface(World world, long pos) {
         Cell old = read(world, pos, true);
-        if (old == null || old.damage > 0 || occupied(world, pos)) return null;
+        if (old == null || old.damage > 0 || occupied(world, pos) || old.water != null && !Fluids.isWater(old.water)
+            || old.block.type.getFarming() != null) return null;
         if (!old.block.empty()) {
             var type = old.block.type;
             String id = type.getId();
@@ -589,10 +591,7 @@ public final class BlockMotion {
         /** Resolve the removed cover only after the new assembly and its face links have committed. */
         public void drops(World world) {
             if (!covered()) return;
-            if ("Soil_Snow_Half".equals(old.block.type.getId())) {
-                DroppedItems.scatter(world, BlockPos.x(old.pos), BlockPos.y(old.pos), BlockPos.z(old.pos),
-                    java.util.List.of(new ItemStack(old.block.type.getId())));
-            } else old.dropCover(world);
+            old.dropCover(world);
         }
 
         @Override public boolean equals(Object o) { return o instanceof Surface s && old.equals(s.old); }
@@ -608,8 +607,14 @@ public final class BlockMotion {
         if (type == null || type.isUnknown() || type == BlockType.EMPTY) return false;
         Block next = new Block(BlockType.getAssetMap().getIndex(key), type,
             RotationTuple.VALUES[Blocks.rotationFacing(face)]);
+        var capture = old.block.fitting();
+        var saved = capture == null ? null : capture.capture(world, pos);
+        if (capture != null && saved == null) return false;
         if (!old.write(world, next)) {
-            if (!old.matches(old.block())) old.write(world, old.block());
+            if (!old.matches(old.block())) {
+                old.write(world, old.block());
+                if (saved != null) saved.restore(world, pos);
+            }
             return false;
         }
         old.displaced(world);
@@ -734,6 +739,16 @@ public final class BlockMotion {
                 Cell target = read(world, to, cargo);
                 if (target == null || !(cargo ? target.passable(world) : target.block().empty())) {
                     return false;
+                }
+                var cover = target.block.fitting();
+                if (cover != null) {
+                    var saved = cover.capture(world, to);
+                    if (saved == null) return false;
+                    // A displaced plant only returns on rollback. The arriving block owns this cell on success.
+                    fittings.add(new Fitting(to, to, new Settings() {
+                        @Override public boolean restore(World world, long pos) { return saved.restore(world, pos); }
+                        @Override public boolean restoreMoved(World world, long pos, Map<Long, Long> plan) { return true; }
+                    }));
                 }
                 before.put(to, target);
             }
@@ -878,7 +893,8 @@ public final class BlockMotion {
         Fluid water = null;
         int level = 0;
         if (fluids != null && fluids.getFluidId(index) != Fluid.EMPTY_ID) {
-            if (!cargo || !Fluids.isWater(water = fluids.getFluid(index))) return null;
+            water = fluids.getFluid(index);
+            if (!cargo || water == null || !Fluids.isWater(water) && !water.getId().startsWith("Lava")) return null;
             level = fluids.getFluidLevel(index);
         }
         if (section == null
@@ -1038,11 +1054,14 @@ public final class BlockMotion {
             String id = base.getId();
             boolean grass = id.startsWith("Plant_Grass_") && !type.isState()
                 && (type.getGathering() == null || !type.getGathering().isHarvestable());
-            boolean soft = (id.startsWith("Plant_Flower_") && !type.isState()
+            boolean plant = PLANTS.contains(id);
+            boolean snow = "Soil_Snow_Half".equals(id);
+            boolean soft = (plant || id.startsWith("Plant_Flower_") && !type.isState()
                 || fixture(type) && (id.endsWith("_Torch") || id.equals("Wood_Torch_Wall") || id.endsWith("_Candle")))
                 && base.getGathering() != null && base.getGathering().isSoft() && base.getGathering().getSoft() != null;
-            if (container || !grass && !soft || type.getFarming() != null || base.getFarming() != null
-                || type.getBlockEntity() != null || base.getBlockEntity() != null || type.getDamageToEntities() > 0
+            if (container || !grass && !soft && !snow || type.getDamageToEntities() > 0
+                || !plant && (type.getFarming() != null || base.getFarming() != null
+                    || type.getBlockEntity() != null || base.getBlockEntity() != null)
                 || Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length != 1) return false;
             var rules = world.getGameplayConfig().getWorldConfig();
             return rules.isBlockGatheringAllowed() && rules.isBlockBreakingAllowed(type);
@@ -1058,7 +1077,14 @@ public final class BlockMotion {
         void dropCover(World world) {
             var base = Blocks.withoutState(block.type());
             if (base.getId().startsWith("Plant_Grass_")) return;
-            var soft = base.getGathering().getSoft();
+            if ("Soil_Snow_Half".equals(base.getId())) {
+                DroppedItems.scatter(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos),
+                    java.util.List.of(new ItemStack(base.getId())));
+                return;
+            }
+            var gathering = block.type().getGathering();
+            var soft = gathering != null && gathering.isSoft() && gathering.getSoft() != null
+                ? gathering.getSoft() : base.getGathering().getSoft();
             String table = soft.getDropListId();
             String item = soft.getItemId();
             var drops = table != null && !table.isBlank()
