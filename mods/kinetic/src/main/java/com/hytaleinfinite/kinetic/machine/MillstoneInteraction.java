@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.Hands;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,24 +52,26 @@ public final class MillstoneInteraction extends BlockInteraction {
         @Nullable ItemStack held,
         @Nonnull Vector3i block
     ) {
+        var machine = Millstones.at(world, block.x, block.y, block.z);
+        if (machine == null || !use(machine, commandBuffer, context, held, block)) return false;
+        BlockEntities.markChanged(world, block.x, block.y, block.z);
+        return true;
+    }
+
+    public static boolean use(Millstone machine, CommandBuffer<EntityStore> commandBuffer, InteractionContext context,
+                              @Nullable ItemStack held, Vector3i block) {
         Ref<EntityStore> entity = context.getEntity();
-        if (entity == null) {
-            return false;
-        }
-        var container = context.getHeldItemContainer();
-        short slot = context.getHeldItemSlot();
-        if (!ItemStack.isEmpty(held) && (container == null || slot < 0 || slot >= container.getCapacity()
-                || !held.equals(container.getItemStack(slot)))) return false;
+        if (entity == null || !ItemStack.isEmpty(held) && !Hands.holding(context, held)) return false;
         var movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
         if (movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching) {
-            if (!Millstones.filter(world, block.x, block.y, block.z, held)) return false;
+            if (!machine.select(held)) return false;
             var player = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
             if (player != null) player.sendMessage(Message.translation(ItemStack.isEmpty(held)
                 ? "kinetic.production.feedClear" : "kinetic.production.feedSet"));
             return true;
         }
         List<ItemStack> taken = new ArrayList<>();
-        int put = Millstones.use(world, block.x, block.y, block.z, held, taken);
+        int put = Millstones.use(machine, held, taken);
         Hands.swap(commandBuffer, context, entity, held, put, taken, block);
         return put > 0 || !taken.isEmpty();
     }

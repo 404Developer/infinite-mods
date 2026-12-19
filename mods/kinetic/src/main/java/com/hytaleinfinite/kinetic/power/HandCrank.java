@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import javax.annotation.Nonnull;
 
@@ -28,6 +29,9 @@ public final class HandCrank implements Component<ChunkStore>, BlockConfigSync.C
     boolean turning;
     /** Average repeat interval in world ticks. Zero until known. */
     long interval;
+    KineticSource drive;
+
+    @javax.annotation.Nullable public KineticSource drive() { return drive; }
 
     public HandCrank() {}
 

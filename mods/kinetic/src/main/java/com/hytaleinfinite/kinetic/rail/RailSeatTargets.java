@@ -30,6 +30,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -99,9 +100,13 @@ public final class RailSeatTargets implements Resource<EntityStore> {
 
         // The entity origin is the middle of the block. RailPlatforms owns the walking surface.
         var interactions = new Interactions();
-        interactions.setInteractionId(InteractionType.Use, ROOT);
+        boolean crank = CarriedProduction.CRANK.equals(id);
+        interactions.setInteractionId(InteractionType.Use, crank ? "Kinetic_Rail_Crank" : ROOT);
         interactions.setInteractionHint(controls ? "kinetic.interactionHints.controls"
             : fitting ? "kinetic.interactionHints.onboardSwitch"
+            : crank ? "kinetic.interactionHints.crank"
+            : CarriedProduction.BASIN.equals(id) ? "kinetic.interactionHints.basin"
+            : CarriedProduction.MILL.equals(id) ? "kinetic.interactionHints.millstone"
             : RailCargo.tank(id) ? "kinetic.interactionHints.tank"
             : RailCargo.accessible(id) ? "kinetic.interactionHints.onboardCargo" : "kinetic.interactionHints.board");
         if (store.getComponent(ref, NetworkId.getComponentType()) == null) {

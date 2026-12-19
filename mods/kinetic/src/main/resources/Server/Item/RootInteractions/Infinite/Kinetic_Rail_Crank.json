@@ -1,0 +1,11 @@
+{
+  "Cooldown": {
+    "Id": "Kinetic_Crank",
+    "Cooldown": 0.2
+  },
+  "Interactions": [
+    {
+      "Type": "KineticRailBoard"
+    }
+  ]
+}

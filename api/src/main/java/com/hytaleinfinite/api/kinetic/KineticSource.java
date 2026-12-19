@@ -55,6 +55,13 @@ public final class KineticSource implements Component<ChunkStore> {
 
     public KineticSource() {}
 
+    /** Momentary shaft input for a drive which has no block entity in the world. */
+    public static KineticSource temporary(float rpm) {
+        var source = new KineticSource();
+        source.speed = clamp(rpm);
+        return source;
+    }
+
     private KineticSource(KineticSource other) {
         speed = other.speed;
         factor = other.factor;

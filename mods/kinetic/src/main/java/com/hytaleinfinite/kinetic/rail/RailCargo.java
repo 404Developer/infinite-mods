@@ -10,9 +10,13 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.machine.MillstoneInteraction;
+import com.hytaleinfinite.kinetic.mixing.BasinInteraction;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.CargoPage;
 import com.hytaleinfinite.kinetic.mobile.MobileAccess;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.power.CrankInteraction;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -23,15 +27,35 @@ record RailCargo(World world, Wagon wagon, RailSeat target, WagonBody body,
     static boolean tank(String id) { return MobileWorkshop.TANK.equals(id) || KineticTank.BLOCK.equals(id); }
 
     static boolean accessible(String id) {
-        return tank(id) || MobileWorkshop.CHEST.equals(id) || RailWorkshopCargo.ordinary(id) && BlockMotion.activeStorage(id) == null;
+        return CarriedProduction.CRANK.equals(id) || CarriedProduction.BASIN.equals(id) || CarriedProduction.MILL.equals(id)
+            || tank(id) || MobileWorkshop.CHEST.equals(id) || RailWorkshopCargo.ordinary(id) && BlockMotion.activeStorage(id) == null;
     }
 
     static boolean use(World world, Ref<EntityStore> actor, Wagon car, RailSeat target,
                        CommandBuffer<EntityStore> entities, InteractionContext context) {
         if (target.part() == null || car.workshop == null || !accessible(target.id())) return false;
+        var manifest = new RailCargo(world, car, target, car.body, car.workshop);
+        if (CarriedProduction.CRANK.equals(target.id())) {
+            var machine = car.workshop.production(target.part());
+            if (machine == null || machine.crank() == null || manifest.center() == null) return false;
+            var before = machine.motor();
+            if (!CrankInteraction.mounted(world, entities, actor, machine.crank())) return false;
+            if (before == null || before.speed() != machine.motor().speed()) car.workshop.driveChanged();
+            return true;
+        }
+        if (CarriedProduction.BASIN.equals(target.id()) || CarriedProduction.MILL.equals(target.id())) {
+            var machine = car.workshop.production(target.part());
+            var center = manifest.center();
+            if (machine == null || center == null) return false;
+            var cell = new Vector3i((int) Math.floor(center.x), (int) Math.floor(center.y), (int) Math.floor(center.z));
+            var held = context.getHeldItem();
+            boolean used = machine.basin() != null ? BasinInteraction.use(machine.basin(), entities, context, held, cell)
+                : machine.mill() != null && MillstoneInteraction.use(machine.mill(), entities, context, held, cell);
+            if (used) manifest.changed();
+            return used;
+        }
         var first = car.workshop.hold(target.part());
         if (first == null) return false;
-        var manifest = new RailCargo(world, car, target, car.body, car.workshop);
         if (first.tank()) {
             if (manifest.center() == null || !MobileAccess.useTank(entities, context, first)) return false;
             manifest.changed();

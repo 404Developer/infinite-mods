@@ -16,27 +16,38 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
+import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.Press;
 import com.hytaleinfinite.kinetic.machine.Presses;
+import com.hytaleinfinite.kinetic.power.HandCrank;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** One detached machine. All ingredients, even a partly mixed batch, belong to the basin. */
+/** One detached production machine. Mixing and compacting inputs stay in the basin until completion. */
 public final class CarriedProduction {
     public static final String MOTOR = "Kinetic_Creative_Motor";
     public static final String BASIN = "Kinetic_Basin";
     public static final String PRESS = "Kinetic_Press";
+    public static final String CRANK = "Kinetic_Hand_Crank";
+    public static final String MILL = "Kinetic_Millstone";
     public static final String MIXER = "Kinetic_Mixer";
 
+    private static ComponentType<ChunkStore, HandCrank> cranks;
+    private static ComponentType<ChunkStore, Millstone> mills;
     private static ComponentType<ChunkStore, Mixer> mixers;
     private static ComponentType<ChunkStore, Press> presses;
     private static ComponentType<ChunkStore, Basin> basins;
 
     public static void setup(ComponentType<ChunkStore, Mixer> mixer, ComponentType<ChunkStore, Press> press,
-                             ComponentType<ChunkStore, Basin> basin) {
+                             ComponentType<ChunkStore, Basin> basin, ComponentType<ChunkStore, Millstone> mill,
+                             ComponentType<ChunkStore, HandCrank> crank) {
+        cranks = crank;
+        mills = mill;
         mixers = mixer;
         presses = press;
         basins = basin;
+        CarriedComponent.register(CRANK, cranks);
+        CarriedComponent.register(MILL, mills);
         CarriedComponent.register(MOTOR, KineticSource.getComponentType());
         CarriedComponent.register(MIXER, mixers);
         CarriedComponent.register(PRESS, presses);
@@ -44,6 +55,10 @@ public final class CarriedProduction {
     }
 
     public static final BuilderCodec<CarriedProduction> CODEC = BuilderCodec.builder(CarriedProduction.class, CarriedProduction::new)
+        .append(new KeyedCodec<>("Crank", HandCrank.CODEC), CarriedProduction::load, CarriedProduction::crank)
+        .documentation("Hand crank gearing. A new hand must supply power after loading.").add()
+        .append(new KeyedCodec<>("Millstone", Millstone.CODEC), CarriedProduction::load, s -> s.data instanceof Millstone m ? m : null)
+        .documentation("Millstone contents, material selection and recipe progress.").add()
         .append(new KeyedCodec<>("Motor", KineticSource.CODEC), CarriedProduction::load, s -> s.data instanceof KineticSource m ? m : null)
         .documentation("Motor speed and capacity.").add()
         .append(new KeyedCodec<>("Press", Press.CODEC), CarriedProduction::load, s -> s.data instanceof Press p ? p : null)
@@ -70,6 +85,8 @@ public final class CarriedProduction {
 
     @Nullable private static ComponentType<ChunkStore, ?> type(String id) {
         return switch (id) {
+            case CRANK -> cranks;
+            case MILL -> mills;
             case MOTOR -> KineticSource.getComponentType();
             case MIXER -> mixers;
             case PRESS -> presses;
@@ -82,6 +99,8 @@ public final class CarriedProduction {
 
     public boolean matches(String id) {
         return switch (id) {
+            case CRANK -> data instanceof HandCrank;
+            case MILL -> data instanceof Millstone;
             case MOTOR -> data instanceof KineticSource;
             case MIXER -> data instanceof Mixer;
             case PRESS -> data instanceof Press;
@@ -113,15 +132,29 @@ public final class CarriedProduction {
         return copy;
     }
 
+    @Nullable public Millstone mill() { return data instanceof Millstone mill ? mill : null; }
     @Nullable public Basin basin() { return data instanceof Basin b ? b : null; }
-    public List<ItemStack> contents() { return data instanceof Basin b ? b.contents() : List.of(); }
+    public List<ItemStack> contents() {
+        return switch (data) {
+            case Basin b -> b.contents();
+            case Millstone m -> m.contents();
+            default -> List.of();
+        };
+    }
 
-    @Nullable public KineticSource motor() { return data instanceof KineticSource source ? source : null; }
+    @Nullable public HandCrank crank() { return data instanceof HandCrank c ? c : null; }
+
+    @Nullable public KineticSource motor() {
+        if (data instanceof HandCrank c) return c.drive();
+        return data instanceof KineticSource source ? source : null;
+    }
 
     /** Run only against the actual basin on this body. A selection never pays for the output by itself. */
-    public boolean advance(Basin basin, @Nullable Burner fire, KineticBlock drive, float speed, float seconds, boolean check) {
+    public boolean advance(@Nullable Basin basin, @Nullable Burner fire, KineticBlock drive, float speed, float seconds, boolean check) {
         float rpm = Math.abs(speed);
         if (rpm == 0 || !Float.isFinite(rpm)) return false;
+        if (data instanceof Millstone mill) return mill.grind(rpm, seconds);
+        if (basin == null) return false;
         float travel = rpm * seconds / 60;
         if (turns < 0) {
             turns = Math.min(0, turns + travel);
@@ -175,6 +208,9 @@ public final class CarriedProduction {
     public boolean restore(World world, long pos) {
         return switch (data) {
             case KineticSource m -> CarriedComponent.restore(world, pos, KineticSource.getComponentType(), m, RotationTuple.NONE, null);
+            case HandCrank c -> CarriedComponent.restore(world, pos, cranks, c, RotationTuple.NONE, null)
+                && KineticSource.set(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), 0);
+            case Millstone m -> CarriedComponent.restore(world, pos, mills, m, RotationTuple.NONE, null);
             case Press p -> CarriedComponent.restore(world, pos, presses, p, RotationTuple.NONE, null);
             case Mixer m -> CarriedComponent.restore(world, pos, mixers, m, RotationTuple.NONE, null);
             case Basin b -> CarriedComponent.restore(world, pos, basins, b, RotationTuple.NONE, Basin::turnOutlet);

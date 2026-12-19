@@ -113,7 +113,7 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
      * Grinds for {@code seconds}, turning at {@code rpm}. Returns whether it's at work: it isn't
      * when it's still, has too little to grind, or has no room for what it would make.
      */
-    boolean grind(float rpm, float seconds) {
+    public boolean grind(float rpm, float seconds) {
         ItemStack stack = input.getItemStack((short) 0);
         CraftingRecipe recipe = MachineRecipes.find(recipes, stack);
         if (recipe == null || stack.getQuantity() < needed(recipe)) {

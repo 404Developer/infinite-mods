@@ -186,6 +186,12 @@ public final class Basins {
         if (basin == null) {
             return 0;
         }
+        int put = use(basin, held, taken);
+        if (put > 0 || !taken.isEmpty()) BlockEntities.markChanged(world, x, y, z);
+        return put;
+    }
+
+    static int use(Basin basin, @Nullable ItemStack held, List<ItemStack> taken) {
         int put = 0;
         if (ItemStack.isEmpty(held)) {
             taken.addAll(basin.takeAll());
@@ -202,9 +208,6 @@ public final class Basins {
             }
         } else {
             put = basin.insert(held, false);
-        }
-        if (put > 0 || !taken.isEmpty()) {
-            BlockEntities.markChanged(world, x, y, z);
         }
         return put;
     }

@@ -47,6 +47,9 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.machine.Millstones;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -414,7 +417,8 @@ final class RailDriverTests {
         var model = store.getComponent(actor, ModelComponent.getComponentType());
         var eye = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
         eye.y += model == null || model.getModel() == null ? 1.6 : model.getModel().getEyeHeight(actor, store);
-        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || MobileWorkshop.CHEST.equals(id)
+        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || CarriedProduction.MILL.equals(id)
+            || MobileWorkshop.CHEST.equals(id)
             || id.endsWith("_Fence_Gate") || id.equals("Signals_Lever") || id.equals("Signals_Button") || id.equals("Kinetic_Riveted_Floor_Hatch") ? 2.5 : 1.5);
         var fitting = BlockType.getAssetMap().getAsset(id);
         var head = store.getComponent(actor, HeadRotation.getComponentType());
@@ -1439,7 +1443,8 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
-                leadPassenger(player, () -> coachChair(player, () -> coachCargo(player, () -> coachSwitches(player, () -> coachDoors(player, () -> conductor(player, then))))));
+                leadPassenger(player, () -> coachChair(player, () -> coachMill(player, () -> coachCargo(player,
+                    () -> coachSwitches(player, () -> coachDoors(player, () -> conductor(player, then)))))));
             });
         });
     }
@@ -1701,6 +1706,10 @@ final class RailDriverTests {
     }
 
     private void measure(Ref<EntityStore> actor, double column, String id, String input, String output, boolean deny) {
+        handle(actor, column, id, new ItemStack(input), new ItemStack(output), deny);
+    }
+
+    private void handle(Ref<EntityStore> actor, double column, String id, ItemStack input, ItemStack output, boolean deny) {
         var store = actor.getStore();
         var hotbar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
         var contents = hotbar.getInventory();
@@ -1709,17 +1718,84 @@ final class RailDriverTests {
         var old = contents.getItemStack(slot);
         try {
             if (active < 0) hotbar.setActiveSlot((byte) slot, actor, store);
-            contents.setItemStackForSlot(slot, new ItemStack(input), false);
+            contents.setItemStackForSlot(slot, input, false);
             var result = hit(actor, LINE, id, new Vector3d(), deny, column);
             var after = contents.getItemStack(slot);
-            test.expect(result.used == !deny && result.events == 1 && after != null && output.equals(after.getItemId()),
-                "measure liquid on " + id + (deny ? " · denied" : " · allowed")
+            test.expect(result.used == !deny && result.events == 1
+                    && (output == null ? ItemStack.isEmpty(after) : output.equals(after)),
+                "exchange the held stack on " + id + (deny ? " · denied" : " · allowed")
                     + " · " + result.props + " props, " + result.events + " events, " + after);
         } finally {
             if (ItemStack.isEmpty(old)) contents.removeItemStackFromSlot(slot, false);
             else contents.setItemStackForSlot(slot, old, false);
             if (active < 0) hotbar.setActiveSlot(active, actor, store);
         }
+    }
+
+    private void coachMill(PretendPlayer player, Runnable then) {
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        var stats = actor.getStore().getComponent(actor, EntityStatMap.getComponentType());
+        int stamina = DefaultEntityStatTypes.getStamina();
+        long car = BlockPos.pack(x + 5, y, z + LINE);
+        long drive = BlockPos.offset(car, UP);
+        var wheat = new ItemStack("Plant_Crop_Wheat_Item", 10);
+        for (int i = 4; i <= 6; i++) {
+            put(i, -1, LINE, "Rock_Stone");
+            rail(i, LINE, Rail.STRAIGHT, EAST);
+        }
+        test.later(4, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park the grain wagon");
+            test.place(x + 5, y + 1, z + LINE, CarriedProduction.CRANK, Direction.DOWN);
+            put(5, 2, LINE, CarriedProduction.MILL);
+            put(4, 1, LINE, CarriedProduction.BASIN);
+        });
+        test.later(9, () -> {
+            var mill = Millstones.at(world, x + 5, y + 2, z + LINE);
+            test.expect(mill != null && mill.port(null).insert(wheat.withQuantity(5), false) == 5
+                    && Bonds.join(world, drive, BlockPos.offset(drive, UP)) == 1
+                    && Bonds.join(world, drive, BlockPos.offset(drive, Direction.WEST)) == 1
+                    && WagonBody.attach(world, car, false) == 3,
+                "mount a hand crank, millstone and basin · " + at(5, LINE).bodyStatus());
+        });
+        var feed = wheat.withQuantity(5);
+        var bars = new ItemStack("Ingredient_Bar_Iron", 3);
+        boolean creative = Creatures.isCreative(actor.getStore(), actor);
+        test.later(11, () -> handle(actor, 5.5, CarriedProduction.MILL, feed, creative ? feed : null, false));
+        test.later(12, () -> handle(actor, 4.5, CarriedProduction.BASIN, bars, bars, true));
+        test.later(13, () -> handle(actor, 4.5, CarriedProduction.BASIN, bars, creative ? bars : null, false));
+        test.later(14, () -> {
+            stats.maximizeStatValue(stamina);
+            float start = stats.get(stamina).get();
+            var blocked = hit(actor, LINE, CarriedProduction.CRANK, new Vector3d(), true, 5.5);
+            test.expect(!blocked.used && blocked.events == 1 && stats.get(stamina).get() == start,
+                "a protected crank spends no stamina · " + blocked.props + " props, " + blocked.events + " events");
+        });
+        // At 32 RPM one recipe takes 75 ticks. Releasing the handle must stop before the second.
+        for (int t = 16; t <= 88; t += 8) test.later(t, () -> {
+            float start = stats.get(stamina).get();
+            var turned = hit(actor, LINE, CarriedProduction.CRANK, new Vector3d(), false, 5.5);
+            test.expect(turned.used && turned.events == 1
+                    && (Creatures.isCreative(actor.getStore(), actor) || stats.get(stamina).get() < start),
+                "turn the mounted crank with the usual stamina cost · " + turned.props + " props, " + turned.events + " events");
+        });
+        test.later(190, () -> {
+            test.expect(WagonBody.attach(world, car, true) == 3, "land the grain wagon");
+            var basin = Basins.at(world, x + 4, y + 1, z + LINE);
+            test.expect(basin != null && basin.contents().equals(List.of(bars)), "the basin takes only the authorized stack");
+            if (basin != null) Basins.use(world, x + 4, y + 1, z + LINE, null, new java.util.ArrayList<>());
+            var mill = Millstones.at(world, x + 5, y + 2, z + LINE);
+            var stock = mill == null ? List.of() : mill.contents();
+            test.expect(stock.size() == 2 && stock.contains(wheat.withQuantity(5))
+                    && stock.contains(new ItemStack("Ingredient_Flour")),
+                "one batch ground aboard and the other stays in the mill after release · " + stock);
+            if (mill != null) Millstones.use(world, x + 5, y + 2, z + LINE, null, new java.util.ArrayList<>());
+            Bonds.release(world, drive);
+        });
+        test.later(195, () -> {
+            prepare();
+            then.run();
+        });
     }
 
     private void coachCargo(PretendPlayer player, Runnable then) {

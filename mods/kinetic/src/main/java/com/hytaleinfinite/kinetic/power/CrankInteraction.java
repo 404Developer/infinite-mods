@@ -32,6 +32,27 @@ public final class CrankInteraction extends BlockInteraction {
         .documentation("Turns a hand crank. Repeats while Use is held; crouch to turn it the other way.")
         .build();
 
+    private static boolean back(CommandBuffer<EntityStore> entities, Ref<EntityStore> actor) {
+        var movement = entities.getComponent(actor, MovementStatesComponent.getComponentType());
+        return movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
+    }
+
+    private static void recordTurn(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, boolean back) {
+        var actor = entities.getComponent(entity, PlayerRef.getComponentType());
+        if (actor == null) return;
+        MilestoneTracker.action(actor, Action.CRANK);
+        if (back) MilestoneTracker.action(actor, Action.REVERSE);
+    }
+
+    public static boolean mounted(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> actor, HandCrank crank) {
+        var player = entities.getComponent(actor, Player.getComponentType());
+        boolean back = back(entities, actor);
+        if (player == null || !HandCranks.turnMounted(world, crank, back, player.getGameMode() == GameMode.Creative,
+                entities.getComponent(actor, EntityStatMap.getComponentType()))) return false;
+        recordTurn(entities, actor, back);
+        return true;
+    }
+
     @Override
     protected boolean interact(
         @Nonnull World world,
@@ -43,19 +64,14 @@ public final class CrankInteraction extends BlockInteraction {
         boolean back = false;
         Ref<EntityStore> entity = context.getEntity();
         if (entity != null) {
-            MovementStatesComponent movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
-            back = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
+            back = back(commandBuffer, entity);
             var player = commandBuffer.getComponent(entity, Player.getComponentType());
             if (player != null) {
                 boolean turned = player.getGameMode() == GameMode.Creative
                     ? HandCranks.turn(world, block.x, block.y, block.z, back)
                     : HandCranks.turnByHand(world, block.x, block.y, block.z, back,
                         commandBuffer.getComponent(entity, EntityStatMap.getComponentType()));
-                var actor = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
-                if (turned && actor != null) {
-                    MilestoneTracker.action(actor, Action.CRANK);
-                    if (back) MilestoneTracker.action(actor, Action.REVERSE);
-                }
+                if (turned) recordTurn(commandBuffer, entity, back);
                 return turned;
             }
         }

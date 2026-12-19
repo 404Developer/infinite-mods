@@ -256,11 +256,10 @@ public final class KineticPlugin extends JavaPlugin {
         FanNozzles.setup(this);
         burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
         ItemLookup.registerComponent(burnerType);
-        CarriedProduction.setup(mixerType, pressType, basinType);
+        CarriedProduction.setup(mixerType, pressType, basinType, millstoneType, crankType);
         CarriedComponent.register("Kinetic_Sequenced_Gearshift", sequencerType);
         CarriedComponent.register("Kinetic_Fan", fanType);
         CarriedComponent.register("Kinetic_Burner", burnerType);
-        CarriedComponent.register("Kinetic_Millstone", millstoneType);
         CarriedComponent.register("Kinetic_Crushing_Wheel", crushingWheelType);
         CarriedComponent.register("Kinetic_Chute", chuteType, Chute::turnOutlet);
         CarriedComponent.register("Kinetic_Smart_Chute", chuteType, Chute::turnOutlet);

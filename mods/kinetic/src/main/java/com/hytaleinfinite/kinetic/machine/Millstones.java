@@ -81,13 +81,16 @@ public final class Millstones {
         if (millstone == null) {
             return 0;
         }
+        int put = use(millstone, held, taken);
+        if (put > 0 || !taken.isEmpty()) BlockEntities.markChanged(world, x, y, z);
+        return put;
+    }
+
+    static int use(Millstone millstone, @Nullable ItemStack held, List<ItemStack> taken) {
         boolean grinds = millstone.grinds(held);
         int put = grinds ? millstone.port(null).insert(held, false) : 0;
         if (put == 0) {
             taken.addAll(millstone.takeAll(!grinds));
-        }
-        if (put > 0 || !taken.isEmpty()) {
-            BlockEntities.markChanged(world, x, y, z);
         }
         return put;
     }

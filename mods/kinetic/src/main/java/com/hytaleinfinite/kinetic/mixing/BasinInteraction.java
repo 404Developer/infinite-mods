@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.Hands;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,22 +38,20 @@ public final class BasinInteraction extends BlockInteraction {
         @Nullable ItemStack held,
         @Nonnull Vector3i block
     ) {
+        var machine = Basins.at(world, block.x, block.y, block.z);
+        if (machine == null || !use(machine, commandBuffer, context, held, block)) return false;
+        BlockEntities.markChanged(world, block.x, block.y, block.z);
+        return true;
+    }
+
+    public static boolean use(Basin machine, CommandBuffer<EntityStore> commandBuffer, InteractionContext context,
+                              @Nullable ItemStack held, Vector3i block) {
         Ref<EntityStore> entity = context.getEntity();
-        if (entity == null) {
-            return false;
-        }
-        // A second use can arrive after the preceding exchange changed this slot.
-        if (!ItemStack.isEmpty(held)) {
-            var hand = context.getHeldItemContainer();
-            short slot = context.getHeldItemSlot();
-            if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) {
-                return false;
-            }
-        }
+        if (entity == null || !ItemStack.isEmpty(held) && !Hands.holding(context, held)) return false;
         var movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();
         if (states != null && states.crouching) {
-            if (!Basins.filter(world, block.x, block.y, block.z, held)) {
+            if (!machine.filter(held)) {
                 return false;
             }
             PlayerRef player = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
@@ -63,7 +62,7 @@ public final class BasinInteraction extends BlockInteraction {
             return true;
         }
         List<ItemStack> taken = new ArrayList<>();
-        int put = Basins.use(world, block.x, block.y, block.z, held, taken);
+        int put = Basins.use(machine, held, taken);
         Hands.swap(commandBuffer, context, entity, held, put, taken, block);
         return put > 0 || !taken.isEmpty();
     }
