@@ -18,12 +18,13 @@ public final class SymmetryCompass {
     private static final String BREAKING = "MirrorBreaking";
     private static final String CENTRE = "CompassCentre", WORLD = "CompassWorld", SETTING = "CompassMode";
     public static final List<String> MODES = List.of("X", "Z", "Cross XZ", "Spin 90°", "X + Y + Z", "Y", "X + Y", "Z + Y",
-        "Diagonal /", "Diagonal \\", "Diagonal cross", "Diagonal cross + Y");
+        "Diagonal /", "Diagonal \\", "Diagonal cross", "Diagonal cross + Y", "Eightfold XZ");
+    static final int EIGHTFOLD = 13;
 
     private SymmetryCompass() {}
 
     record Mark(Vector3i pivot, int mode, boolean breaking) {
-        boolean diagonal() { return mode >= 9; }
+        boolean diagonal() { return mode >= 9 && mode <= 12; }
         boolean horizontal() { return mode >= 5 && mode <= 8 || mode == 12; }
         int planes() {
             return switch (mode) {

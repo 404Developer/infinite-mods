@@ -137,12 +137,12 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x, y + d, z, "air", TURN);
             }
             bag.clear();
-            fixtures(visitor, bag, () -> wheel(visitor, bar, () -> {
+            fixtures(visitor, bag, () -> wheel(visitor, bar, () -> eightfold(visitor, bag, () -> {
                 head.setRotation(old);
                 all.clear();
                 if (active != 0) hotbar.setActiveSlot(active, ref, store);
                 then.run();
-            }));
+            })));
         });
     }
 
@@ -156,7 +156,7 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
         var key = "Kinetic_Toolbox_Wheel";
         visitor.input(key, InputActionTrigger.Started);
         test.later(6, () -> {
-            test.expect(visitor.hasPage(), "hold the tool key for the twelve compass modes");
+            test.expect(visitor.hasPage(), "hold the tool key for the thirteen compass modes");
             visitor.hover("Plane5", true);
         });
         test.later(11, () -> {
@@ -179,6 +179,48 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
         test.later(36, () -> {
             test.expect(!visitor.hasPage() && SymmetryCompass.mode(bar.getItemStack(slot)) == 5,
                 "canceling a held compass choice leaves the previous mode in place");
+            visitor.input(key, InputActionTrigger.Started);
+        });
+        test.later(42, () -> visitor.click("Plane13"));
+        test.later(48, () -> {
+            var selected = reload(bar.getItemStack(slot));
+            test.expect(!visitor.hasPage() && SymmetryCompass.mode(selected) == 13
+                && SymmetryCompass.location(world, selected).equals(SymmetryCompass.location(world, compass)),
+                "select the horizontal eightfold mode without moving the pivot");
+            then.run();
+        });
+    }
+
+    private void eightfold(PretendPlayer visitor, ItemContainer bag, Runnable then) {
+        var source = new Vector3i(x + 2, y + 1, z + 1);
+        var ring = new java.util.ArrayList<Vector3i>();
+        for (int dx : new int[]{-2, -1, 1, 2}) for (int dz : new int[]{-2, -1, 1, 2}) {
+            if (Math.abs(dx) != Math.abs(dz)) ring.add(new Vector3i(x + dx, y + 1, z + dz));
+        }
+        bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 8));
+        test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
+            "build one off-axis block above the pivot");
+        test.later(6, () -> {
+            test.expect(bag.isEmpty() && ring.stream().allMatch(p -> rock(p.x - x, 1, p.z - z)
+                && !rock(p.x - x, -1, p.z - z)), "all eight placements stay on one level and spend exactly eight blocks");
+            var actor = visitor.ref().getReference();
+            var event = new BreakBlockEvent(world.getChunkStore(), null, new Vector3i(source),
+                Blocks.type(world, source.x, source.y, source.z));
+            actor.getStore().invoke(actor, event);
+            Blocks.place(world, source.x, source.y, source.z, "air", TURN);
+        });
+        test.later(11, () -> {
+            test.expect(ring.stream().noneMatch(p -> rock(p.x - x, 1, p.z - z)),
+                "the same seven partners follow a matching break");
+            bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 8));
+            test.expect(BuilderEdits.place(world, visitor.ref(), new Vector3i(x + 1, y + 1, z + 1), TURN,
+                bag, (short) 0, true, () -> true), "place directly on a diagonal");
+        });
+        test.later(16, () -> {
+            test.expect(corners() == 4 && new ItemStack(STONE, 4).equals(bag.getItemStack((short) 0)),
+                "diagonal overlaps buy only three spares");
+            for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-1, 1})
+                Blocks.place(world, x + dx, y + 1, z + dz, "air", TURN);
             then.run();
         });
     }

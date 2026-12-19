@@ -56,7 +56,7 @@ $C.@PageOverlay {
     }
     }
     Button #Plane4 {
-      Anchor: (Left: 98, Top: 344, Width: 178, Height: 48);
+      Anchor: (Left: 28, Top: 344, Width: 164, Height: 48);
       Style: (
         Default: (Background: #21424e),
         Hovered: (Background: #476977),
@@ -64,13 +64,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Spin 90°";
     }
     }
-    Button #Plane5 {
-      Anchor: (Left: 288, Top: 344, Width: 178, Height: 48);
+    Button #Plane13 {
+      Anchor: (Left: 206, Top: 344, Width: 164, Height: 48);
       Style: (
         Default: (Background: #21424e),
         Hovered: (Background: #476977),
@@ -78,13 +78,27 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Eightfold XZ";
+    }
+    }
+    Button #Plane5 {
+      Anchor: (Left: 384, Top: 344, Width: 164, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "X + Y + Z";
     }
     }
     Button #Plane12 {
-      Anchor: (Left: 478, Top: 344, Width: 178, Height: 48);
+      Anchor: (Left: 562, Top: 344, Width: 164, Height: 48);
       Style: (
         Default: (Background: #21424e),
         Hovered: (Background: #476977),
@@ -92,7 +106,7 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Diagonal cross + Y";
     }

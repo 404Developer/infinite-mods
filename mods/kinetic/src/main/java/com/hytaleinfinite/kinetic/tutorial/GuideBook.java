@@ -1468,7 +1468,7 @@ public final class GuideBook {
             step("Symmetry_Compass", "Centre",
                 "Right-click a block to set the centre. Hold the tool wheel key to choose a mode, or left-click to cycle planes."),
             step("Riveted_Pillar", "Mirror",
-                "Select a single vertical plane. Keep the compass on your hotbar. Build one pillar beside the plane. Watch for its partner across the centre."),
+                "Keep it in your hotbar. Build a pillar beside one plane, or use Eightfold XZ for a ring at the same height."),
             step("Symmetry_Compass", "Remove",
                 "Crouch and left-click with the compass to toggle matching breaks. Turn that off before taking down just one side.")),
         lesson("brushes", "Creative brushes", Section.TOOLS, Scene.BUILD,

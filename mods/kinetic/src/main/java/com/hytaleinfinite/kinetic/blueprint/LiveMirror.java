@@ -94,10 +94,12 @@ public final class LiveMirror implements Resource<EntityStore> {
                 }
             }
             for (int i = -3; i <= 3; i++) {
-                for (int line = 1; line <= 2; line++) {
-                    if (i == 0 ? line != 1 : mode == 4 || (line & mode) == 0) continue;
-                    int x = pivot.x + (line == 2 || diagonal ? i : 0);
-                    int z = pivot.z + (line == 1 ? i : diagonal ? -i : 0);
+                boolean eight = mode == SymmetryCompass.EIGHTFOLD;
+                for (int line = 1; line <= (eight ? 4 : 2); line++) {
+                    if (i == 0 ? line != 1 : !eight && (mode == 4 || (line & mode) == 0)) continue;
+                    boolean slanted = diagonal || line > 2;
+                    int x = pivot.x + (line == 2 || slanted ? i : 0);
+                    int z = pivot.z + (line % 2 == 1 ? i : slanted ? -i : 0);
                     if (BlueprintPlan.loaded(world, x, pivot.y, z)) {
                         ParticleUtil.spawnParticleEffect(BlueprintPreview.OUTLINE,
                             new Vector3d(x + .5, pivot.y + .5, z + .5), List.of(ref), ref.getStore());
@@ -283,10 +285,16 @@ public final class LiveMirror implements Resource<EntityStore> {
     /** Coordinates are relative to a block-centred pivot. One cell on an axis is never charged twice. */
     static List<BlueprintPlan.Cell> copies(BlueprintPlan.Cell source, int mode, boolean diagonal) {
         if (mode == 0) return List.of();
-        if (mode == 4) {
+        if (mode == 4 || mode == SymmetryCompass.EIGHTFOLD) {
             var first = source.quarter(1);
             var second = first.quarter(1);
-            return List.of(first, second, second.quarter(1));
+            var third = second.quarter(1);
+            if (mode == 4) return List.of(first, second, third);
+            // The four turns of the original and of one vertical reflection stay at the same height.
+            var mirror = source.reflect(1, 1, 1);
+            var next = mirror.quarter(1);
+            var opposite = next.quarter(1);
+            return List.of(first, second, third, mirror, next, opposite, opposite.quarter(1));
         }
         var x = source.reflect(1, 1, 1);
         var z = source.reflect(2, 1, 1);
