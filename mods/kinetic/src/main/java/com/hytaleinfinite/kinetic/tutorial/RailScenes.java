@@ -99,6 +99,27 @@ final class RailScenes {
         if (s.step == 2) car(s, "car", BOGIE, -3 + 3 * ease(t * 3) + 3 * ease((t - .6) * 3));
     }
 
+    static void services(GuideScene s) {
+        s.cue("Two stops may share a name. Trains prefer a clear approach.",
+            "Install a copied route in Dispatch. The arriving train takes a fresh copy.",
+            "Count seated players separately when a creature is already riding.");
+        double t = s.cycle(8);
+        double x = 2.75 * (ease(t * 3) + ease((t - .66) * 3) - 1);
+        if (s.step == 0) {
+            for (int i = -3; i <= 3; i++) rail(s, i, Math.abs(i) == 3 ? s.part(0) : TRACK);
+            s.loose("name", s.part(1), -3 + 6 * ease(t), .72, 0);
+            return;
+        }
+        line(s, 0, s.part(0));
+        car(s, "wagon", s.part(2), x);
+        if (s.step == 1) s.loose("route", s.part(1), t < .5 ? 0 : x,
+            .83 + .3 * Math.sin(Math.PI * t), 1.1 * (1 - ease((t - .33) * 4)));
+        else {
+            s.still("seat", "Kinetic_Seat", x, .67, 0);
+            s.loose("ticket", s.part(1), x, 1.58, 1.8 * (1 - ease((t - .33) * 3)));
+        }
+    }
+
     static void cart(GuideScene s) {
         s.cue("Park two matching bogies and leave room at the ends.",
             "Glue the deck. Use the glue on the rail below a bogie to lift the joined body.",

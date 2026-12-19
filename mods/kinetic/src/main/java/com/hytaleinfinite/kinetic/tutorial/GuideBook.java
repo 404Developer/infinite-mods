@@ -79,6 +79,7 @@ public final class GuideBook {
             case "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel" -> "wrench";
             case "Kinetic_Pulse_Repeater" -> "sequence";
             case "Kinetic_Chain_Junction" -> "chain";
+            case "Kinetic_Deployer" -> "hands";
             case "Kinetic_Mobile_Deployer" -> "tend";
             case "Kinetic_Elevator_Platform" -> "lift";
             case "Circuitry_Field_Detector", "Circuitry_Field_Channel" -> "laps";
@@ -391,6 +392,16 @@ public final class GuideBook {
                 "Face the powered saw sideways into the base of a tree. Collect the logs clear of the blade."),
             step("Deployer", "Deployer",
                 "For assembly, aim a Deployer at a Depot or Belt. Load its hand with F and turn its gear. A signal pauses it.")),
+
+        lesson("hands", "Use and strike", Section.PRODUCTION, Scene.PRESS,
+            "deployer use hand strike punch controls doors lever lamp tool pickaxe supply filter",
+            "Leave one block clear between the hand and its target. Power the gear. A signal pauses the hand.",
+            step("Deployer", "Use",
+                "In Use mode an empty hand can press a control or switch a lamp. Press F with a tool to load it. Try a hoe on dirt."),
+            step("Infinite_Wrench", "Strike",
+                "Crouch and use the wrench for Strike. A bare hand can dig dirt. Load a suitable tool for tougher blocks. Take out drops with F."),
+            step("Item_Filter", "Supply",
+                "Crouch and press F with a sample or filter to choose supplies. In Strike mode the hand waits for a match. Repeat empty to clear.")),
 
         lesson("seed", "Sow a wider row", Section.PRODUCTION, Scene.FARM,
             "seed meal dressing farming seed wheel fertilize",
@@ -791,6 +802,16 @@ public final class GuideBook {
                 "Set the route on a parked train. In Tools, use Wait checks to add a clock or a station pulse. Choose OR and add Delay to set a timeout."),
             step("Rail_Signal", "Sections",
                 "Point the signal arrow along the route and the lamps toward arriving trains. Press F on an empty signal to hold or release.")),
+
+        lesson("services", "Change train service", Section.RAIL, Scene.TRAIN,
+            "timetable name route platform signal traffic replace automatic copy delay rider player count check",
+            "A train calling here takes the new route. A train heading elsewhere passes without changing its orders.",
+            step("Rail_Stop", "Name",
+                "Name stops with up to 25 characters. For stops with the same name a train considers waiting traffic and held signals as well as distance."),
+            step("Rail_Timetable", "Assign",
+                "Copy a route to the timetable. At the stop, open Dispatch and choose Use timetable. Choose Clear route to stop assigning it."),
+            step("Cargo_Wagon", "Wait",
+                "In Wait checks, Players counts only seated players. Seated includes creatures too. Use More than 0 players to wait for a passenger.")),
 
         lesson("cart", "Build a custom car", Section.RAIL, Scene.TRAIN,
             "bogie bogey assembler cart coupling",

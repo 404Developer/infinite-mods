@@ -197,6 +197,28 @@ final class ProductionScenes {
         }
     }
 
+    static void hands(GuideScene s) {
+        s.cue("Leave space for the hand. The empty hand can turn this lamp off and on.",
+            "Crouch with the wrench to switch modes. Aim a pick at the stone.",
+            "Set a sample. A matching pick can enter the hand before the next stroke.");
+        double t = s.cycle(4);
+        boolean waiting = s.step == 2 && t < .42;
+        double stroke = ease(1 - Math.abs(2 * t - 1));
+        s.still("hand", s.part(0), 0, .65, 0);
+        s.face("shaft", "Kinetic_Shaft", 0, 1.65, 0, s.rpm(30), 0);
+        if (s.step == 0) {
+            s.state("lamp", "Deco_Lantern", 0, -1.35, 0, 0, 0, t < .5 ? "" : "Off");
+            s.still("stand", "Rock_Stone", 0, -2.35, 0);
+            return;
+        }
+        if (s.step == 1) s.loose("wrench", s.part(1), -1 - s.approach(), .65, 0);
+        else s.loose("sample", s.part(2), -1, .65, 0);
+        s.loose("pick", "Tool_Pickaxe_Iron", waiting ? 2 * (1 - ease(t / .42)) : 0,
+            waiting ? .65 : -.05 - .81 * (s.step == 1 ? stroke : ease(1 - Math.abs((t - .7) / .28))), 0);
+        if (s.step == 2 || t < .5) s.still("stone", "Rock_Stone", 0, -1.35, 0);
+        else s.loose("drop", "Rock_Stone_Cobble", 0, -1.35 + 1.31 * ease(2 * t - 1), 0);
+    }
+
     static void seed(GuideScene s) {
         s.cue("Till five beds. Aim the Seed Wheel at the middle and keep seeds in the next slot.",
             "Mill hay for four Seed Meals. Add Plant Fiber, dirt and 500 mB water to one meal in a Basin.",
