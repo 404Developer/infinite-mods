@@ -268,7 +268,7 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         chest().setItemStackForSlot((short) 1, new ItemStack(IRON, 3));
         chest().setItemStackForSlot((short) 2, new ItemStack(STICK, 8));
         filter(STICK);
-        KineticSource.set(world, x + 11, y, z, 32);
+        KineticSource.set(world, x + 11, y, z, 128);
         tune(0, 6, 2, true);
         tune(3, 6, 3, true);
         tune(6, 7, 4, true);
@@ -402,7 +402,7 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(saved.count() == 2 && saved.mode() == Instrument.Mode.PULSES && saved.channel() == 5,
             "counter settings and count survive saving");
         wrench(9, 7);
-        KineticSource.set(world, x + 11, y, z, -32);
+        KineticSource.set(world, x + 11, y, z, -128);
     }
 
     private void reset() {

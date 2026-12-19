@@ -160,7 +160,7 @@ final class Displays {
             s.source = upper == null || !end.caption.isEmpty() ? null : upper.position();
             float rpm = at.rpm(world);
             if (rpm < 30 || top.isEmpty() && bottom.isEmpty()) {
-                flap(world, anchor, s, Blocks.DEFAULT_STATE, rpm);
+                s.flaps = null;
                 at.show(world, Blocks.DEFAULT_STATE);
                 continue;
             }
@@ -169,11 +169,10 @@ final class Displays {
                 glyphs[i] = DisplayText.cell(top, column + i, width, step);
                 glyphs[4 + i] = DisplayText.cell(bottom, column + i, width, step);
             }
-            int left = roll(world, anchor, s, String.join("/", glyphs), rpm);
-            if (left > 0) {
-                for (int i = 0; i < glyphs.length; i++) {
-                    if (!Blocks.DEFAULT_STATE.equals(glyphs[i])) glyphs[i] = before(glyphs[i], left);
-                }
+            var wheels = wheels(s, 8);
+            for (int i = 0; i < glyphs.length; i++) {
+                boolean scrolling = (i < 4 ? top : bottom).length() > width;
+                glyphs[i] = flap(world, anchor, at, wheels, i, glyphs[i], rpm, scrolling);
             }
             // Beyond the small type's viewing radius, leave a legible large scrolling row.
             at.show(world, letters.compact(world, at, glyphs) ? Blocks.DEFAULT_STATE
@@ -233,7 +232,8 @@ final class Displays {
         long number = reading == null ? 0 : reading.value();
         int remaining = reading == null ? 0 : reading.digits();
         int capacity = row.size() * width;
-        if (!letters && remaining > capacity) {
+        boolean panning = !letters && remaining > capacity;
+        if (panning) {
             // Pan from most to least significant digit, with one dark frame between readings.
             int last = remaining - capacity;
             int frameIndex = (int) (step % (last + 2));
@@ -267,7 +267,17 @@ final class Displays {
                 state = Blocks.DEFAULT_STATE;
             }
             if (board) {
-                state = flap(world, anchor, s, state, rpm);
+                if (rpm < 30 || Blocks.DEFAULT_STATE.equals(state)) {
+                    s.flaps = null;
+                    state = Blocks.DEFAULT_STATE;
+                } else if (state.startsWith("Value")) {
+                    var wheels = wheels(s, 2);
+                    String first = flap(world, anchor, at, wheels, 0, "Glyph" + state.charAt(5), rpm, panning);
+                    String last = flap(world, anchor, at, wheels, 1, "Glyph" + state.charAt(6), rpm, panning);
+                    state = "Value" + first.charAt(5) + last.charAt(5);
+                } else {
+                    state = flap(world, anchor, at, wheels(s, 1), 0, state, rpm, text.length() > row.size());
+                }
                 if ((s.glowing || !s.ink.isEmpty()) && Radio.spectrum(world).boards.show(world, at, state)) {
                     state = Blocks.DEFAULT_STATE;
                 }
@@ -278,47 +288,21 @@ final class Displays {
         }
     }
 
-    /** Change a slow split flap in a few visible steps. Fast drives settle in the same tick. */
-    private static String flap(World world, Station anchor, Instrument s, String state, float rpm) {
-        if (rpm < 30 || Blocks.DEFAULT_STATE.equals(state)) {
-            s.flap = "";
-            s.flippingUntil = 0;
-            return Blocks.DEFAULT_STATE;
-        }
-        int left = roll(world, anchor, s, state, rpm);
-        return left > 0 ? before(state, left) : state;
+    private static FlapRoll wheels(Instrument s, int cells) {
+        if (s.flaps == null || s.flaps.cells() != cells) s.flaps = new FlapRoll(cells);
+        return s.flaps;
     }
 
-    private static int roll(World world, Station anchor, Instrument s, String state, float rpm) {
+    private static String flap(World world, Station anchor, Station at, FlapRoll wheels, int slot,
+                               String state, float rpm, boolean scrolling) {
         long now = world.getTick();
-        if (!state.equals(s.flap)) {
-            s.flap = state;
-            // Keep the first deadline on rapidly changing readings, so an active counter can settle.
-            if (now > s.flippingUntil) {
-                int frames = rpm >= 128 ? 0 : Math.clamp(Math.round(4f * world.getTps() / rpm), 1, 6);
-                s.flippingUntil = now + frames;
-            }
-            var sign = anchor.device();
-            if (now >= sign.clackAfter) {
-                long p = anchor.pos();
-                InstrumentUse.sound(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p), "SFX_Kinetic_Flap");
-                sign.clackAfter = now + Math.max(1, world.getTps() / 4);
-            }
+        var sign = anchor.device();
+        if (wheels.change(slot, state, now, world.getTps(), rpm, at.pos(), scrolling) && now >= sign.clackAfter) {
+            long p = anchor.pos();
+            InstrumentUse.sound(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p), "SFX_Kinetic_Flap");
+            sign.clackAfter = now + Math.max(1, world.getTps() / 4);
         }
-        if (rpm >= 128 || now >= s.flippingUntil) {
-            s.flippingUntil = 0;
-            return 0;
-        }
-        return (int) (s.flippingUntil - now);
-    }
-
-    private static String before(String state, int left) {
-        if (state.startsWith("Value")) return digits(100 + Integer.parseInt(state.substring(5)) - left, true);
-        char target = state.charAt(5);
-        if (state.length() == 6 && target >= 'A' && target <= 'Z') {
-            return "Glyph" + (char) ('A' + Math.floorMod(target - 'A' - left, 26));
-        }
-        return "Glyph" + Math.floorMod(target - '0' - left, 10);
+        return wheels.show(slot, now, world.getTps());
     }
 
     static String digits(long number, boolean board) {

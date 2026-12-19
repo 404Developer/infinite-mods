@@ -254,8 +254,7 @@ public final class Instrument implements Component<ChunkStore> {
     int row;
     int height;
     String text = "";
-    String flap = "";
-    long flippingUntil;
+    @Nullable FlapRoll flaps;
     long clackAfter;
 
     @Nullable
@@ -380,8 +379,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.row = row;
         copy.height = height;
         copy.text = mode == Mode.PLUGIN ? "" : text;
-        copy.flap = flap;
-        copy.flippingUntil = flippingUntil;
+        copy.flaps = flaps == null ? null : flaps.copy();
         copy.clackAfter = clackAfter;
     }
 }

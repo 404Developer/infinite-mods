@@ -59,15 +59,35 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         test.step(release + 6, this::quiet);
         test.step(release + 12, this::split);
         test.step(release + 17, this::fallback);
-        int burst = release + 22;
-        test.step(burst - 4, this::writeSign);
-        test.step(burst - 3, () -> test.expect(!"GlyphM".equals(state(5, 1, 8))
-            && state(5, 1, 8).startsWith("Glyph"), "a 64 RPM board advances through a preceding letter"));
-        test.step(burst, this::burst);
+        int write = release + 25;
+        test.step(release + 18, () -> KineticSource.set(world, x + 5, y, z + 7, 30));
+        test.step(write, this::writeSign);
+        test.step(write + 3, () -> test.expect(state(5, 1, 8).startsWith("Glyph")
+            && "MINE".equals(at(5, 1, 8).text()), "a slow flap keeps its incoming text available during the spin"));
+        int burst = write + Math.ceilDiv(45 * world.getTps(), 20) + 2;
+        var movements = new java.util.HashSet<String>();
+        var landings = new java.util.HashSet<Integer>();
+        for (int tick = write + 1; tick < burst; tick++) {
+            test.step(tick, () -> {
+                String current = state(5, 1, 8);
+                if (current.startsWith("Glyph")) movements.add(current);
+                int matches = 0;
+                for (int col = 0; col < 4; col++) {
+                    if (state(5 + col, 1, 8).equals("Glyph" + "MINE".charAt(col))) matches++;
+                    if (state(5 + col, 0, 8).equals("Glyph" + "DOCK".charAt(col))) matches++;
+                }
+                landings.add(matches);
+            });
+        }
+        test.step(burst, () -> {
+            test.expect(movements.size() >= 3 && landings.size() >= 3 && landings.contains(8),
+                "the lowest board speed cycles letters and lands each flap separately · " + movements + " " + landings);
+            burst();
+        });
         test.step(burst + 1, this::readSign);
         test.step(burst + 10, () -> InstrumentUse.adjust(world, x + 6, y, z + 8, false,
             Parcel.tune(new ItemStack(Parcel.TAG, 1), "Ramp"), false));
-        test.step(burst + 11, () -> row(0, "RAMP", "GlyphR", "GlyphA", "GlyphM", "GlyphP"));
+        test.step(burst + 13, () -> row(0, "RAMP", "GlyphR", "GlyphA", "GlyphM", "GlyphP"));
         test.step(burst + 15, () -> {
             use(6, 0, 8, false, false);
             use(14, 0, 7, false, false);
@@ -172,7 +192,7 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         use(12, 0, 3, true, false);
         use(15, 0, 3, false, true);
         stock(23);
-        KineticSource.set(world, x + 5, y, z + 7, 64);
+        KineticSource.set(world, x + 5, y, z + 7, 256);
         for (int n = 0; n < 4; n++) {
             use(6, 1, 8, true, false);
             use(10, 0, 8, true, false);
@@ -326,7 +346,7 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         var restored = Instrument.CODEC.decode(Instrument.CODEC.encode(sign.clone(), new ExtraInfo()), new ExtraInfo());
         test.expect(restored.caption().equals("MINE") && "AB".equals(at(14, 0, 7).text())
             && tubeLetters(world, x + 14, y, z + 7) == 2, "keep a clipboard caption through reload and show two tag letters");
-        KineticSource.set(world, x + 5, y, z + 7, 128);
+        KineticSource.set(world, x + 5, y, z + 7, 256);
     }
 
     private void tap(UUID who, int channel, int presses) {
