@@ -20,7 +20,12 @@ import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.recipe.MachineRecipes.Heat;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.interaction.MachineUse;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.CarriedHand;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.farm.FarmUse;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -100,6 +105,11 @@ record FarmSupplyTests(SelfTest test, World world, int x, int y, int z) {
         put(18, 1, 3, CROP + "_Eternal");
         put(20, 0, 3, BED);
         put(20, 1, 3, "Rock_Stone");
+        put(16, 0, 6, BED);
+        put(16, 2, 6, Deployer.BLOCK);
+        test.place(x + 16, y + 3, z + 6, MOTOR, Direction.DOWN);
+        put(18, 0, 6, BED);
+        put(20, 0, 6, "Rock_Stone_Brick");
     }
 
     private boolean makes(String machine, String item, String product, int count) {
@@ -156,7 +166,33 @@ record FarmSupplyTests(SelfTest test, World world, int x, int y, int z) {
             "a reloaded batch for " + output + " spends exact ingredients once at the proper heat");
     }
 
+    private void handTools() {
+        var spreader = Deployer.at(world, x + 16, y + 2, z + 6);
+        test.expect(spreader != null && spreader.insert(new ItemStack("Tool_Fertilizer"), false) == 1,
+            "a stationary mechanical hand accepts the game's ordinary fertilizer");
+        KineticSource.set(world, x + 16, y + 3, z + 6, 256);
+        var cargo = ContainerPort.of(new SimpleItemContainer((short) 2));
+        var hand = new Deployer();
+        var hammer = new ItemStack("Tool_Hammer_Crude");
+        cargo.insert(hammer, false);
+        long pos = BlockPos.pack(x + 20, y, z + 6);
+        var action = CarriedHand.mounted(world, pos, Direction.DOWN, hand, cargo, p -> true, () -> true);
+        test.expect(action != null && action.run().getAsBoolean() && hand.hand() != null
+                && hand.hand().getDurability() == hammer.getDurability() - 1
+                && "Rock_Stone_Brick_Decorative".equals(Blocks.type(world, x + 20, y, z + 6).getId()),
+            "a travelling hammer follows its target's block group and wears once · " + MachineUse.operation(hammer));
+        var crystal = new ItemStack("Tool_Fertilizer_Crystal");
+        cargo.insert(crystal, false);
+        long bed = BlockPos.pack(x + 18, y, z + 6);
+        var change = CarriedHand.mounted(world, bed, Direction.DOWN, new Deployer(), cargo, p -> true, () -> true);
+        test.expect(change != null && change.run().getAsBoolean()
+                && ItemStack.isEmpty(cargo.extract(1, s -> true, true))
+                && "Soil_Dirt_Crystal".equals(Blocks.type(world, x + 18, y, z + 6).getId()),
+            "a native block-change action pays the quantity in the item's interaction · " + MachineUse.operation(crystal));
+    }
+
     private void feed() {
+        handTools();
         KineticSource.set(world, x + 2, y, z + 3, 256);
         KineticSource.set(world, x + 6, y + 3, z + 3, 128);
         KineticSource.set(world, x + 11, y, z + 1, 64);
@@ -226,6 +262,11 @@ record FarmSupplyTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void milled() {
+        var spreader = Deployer.at(world, x + 16, y + 2, z + 6);
+        var soil = BlockEntities.get(TilledSoilBlock.getComponentType(), world, x + 16, y, z + 6);
+        test.expect(soil != null && soil.isFertilized() && spreader != null && spreader.hand() != null
+                && spreader.hand().getDurability() == new ItemStack("Tool_Fertilizer").getDurability() - 1,
+            "the soil accepts one dose and stops charging a running hand · " + Inspector.inspect(world, x + 16, y + 2, z + 6));
         var result = new ArrayList<ItemStack>();
         Millstones.use(world, x + 2, y + 1, z + 3, null, result);
         KineticSource.set(world, x + 2, y, z + 3, 0);

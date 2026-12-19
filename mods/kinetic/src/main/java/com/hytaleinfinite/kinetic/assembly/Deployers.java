@@ -41,7 +41,16 @@ public final class Deployers {
 
     private Deployers() {}
 
+    private static Runnable unregisterTools;
+
+    public static void shutdown() {
+        if (unregisterTools != null) unregisterTools.run();
+        unregisterTools = null;
+    }
+
     public static void setup(KineticPlugin plugin) {
+        shutdown();
+        unregisterTools = HandTools.register();
         Deployer.type = plugin.getChunkStoreRegistry().registerComponent(Deployer.class, Deployer.ID, Deployer.CODEC);
         MachineOwners.type = plugin.getEntityStoreRegistry().registerResource(MachineOwners.class, MachineOwners::new);
         ItemLookup.registerComponent(Deployer.type);

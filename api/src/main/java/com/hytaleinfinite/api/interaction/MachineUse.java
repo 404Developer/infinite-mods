@@ -3,6 +3,7 @@ package com.hytaleinfinite.api.interaction;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -19,7 +20,8 @@ import javax.annotation.Nullable;
  * Register by item ID, by the item's Secondary interaction root, or by target block ID.
  * The machine owns payment and returns. No player inventory or network session is required. */
 public final class MachineUse {
-    public enum Trigger { ITEM, SECONDARY, BLOCK }
+    /** OPERATION uses the fully qualified class name of a single Secondary operation. */
+    public enum Trigger { ITEM, SECONDARY, OPERATION, BLOCK }
     public enum Cost { KEEP, WEAR, CONSUME }
 
     /** The supply is one complete item including its metadata, or ItemStack.EMPTY. */
@@ -70,6 +72,10 @@ public final class MachineUse {
             }
             if (ItemStack.isEmpty(stack)) return false;
             if (trigger == Trigger.ITEM) return keys.contains(stack.getItemId());
+            if (trigger == Trigger.OPERATION) {
+                var operation = operation(stack);
+                return operation != null && keys.contains(operation.getClass().getName());
+            }
             var actions = stack.getItem().getInteractions();
             String root = actions == null ? null : actions.get(InteractionType.Secondary);
             return root != null && keys.contains(root) && RootInteraction.getAssetMap().getAsset(root) != null;
@@ -100,6 +106,16 @@ public final class MachineUse {
         for (var other : ACTIONS) if (other.id.equals(id)) throw new IllegalArgumentException("Duplicate action " + id);
         ACTIONS.add(binding);
         return () -> ACTIONS.remove(binding);
+    }
+
+    @Nullable
+    public static Interaction operation(ItemStack supply) {
+        if (ItemStack.isEmpty(supply) || supply.getItem() == null) return null;
+        var actions = supply.getItem().getInteractions();
+        String use = actions == null ? null : actions.get(InteractionType.Secondary);
+        var root = use == null ? null : RootInteraction.getAssetMap().getAsset(use);
+        if (root == null || root.getInteractionIds() == null || root.getInteractionIds().length != 1) return null;
+        return Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]);
     }
 
     public static boolean accepts(ItemStack supply) {
