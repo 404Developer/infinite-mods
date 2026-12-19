@@ -71,14 +71,29 @@ public final class WorkshopStep {
     /** A hoist with several drums vacates every attached hook in the same step. */
     public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
                                  boolean step, long tip, LongSet retreating, double blocksPerSecond) {
-        return visit(world, payload, way, claimed, end, step, tip, null, retreating, blocksPerSecond);
+        return visit(world, payload, way, claimed, end, step, tip, null, retreating, blocksPerSecond, false);
+    }
+
+    /** The lift validates its own shaft and passenger clearances. Its tools are making
+     * a regular advancing stroke, not the final stationary visit at the end of a track. */
+    public static Result cabin(World world, long[] payload, Direction way, long center) {
+        return visit(world, payload, way, LongSet.of(), false, true, center, null, LongSet.of(), 0, true);
+    }
+
+    /** Check only the leading cutter. Storage and the whole cabin are rechecked at impact. */
+    public static boolean canCut(World world, long head, Direction way) {
+        String name = MountedMachines.operation(id(world, head));
+        if (!DRILL.equals(name) && !SAW.equals(name) && !HARVESTER.equals(name)) return false;
+        var jobs = new WorkshopJobs(world, way, LongSet.of(head), LongSet.of(),
+            new ContainerPort(List.of(), List.of()), List.of(), false, 0);
+        return jobs.canClear(head, BlockPos.offset(head, way));
     }
 
     /** Service the real positions of a mechanical bearing before each powered quarter turn. */
     public static Result rotary(World world, long[] payload, LongSet claimed, long pivot, Direction axis, int sign) {
         var spin = new Spin(pivot, AxialRotation.about(axis), sign);
         double rpm = KineticNetworks.of(world).speed(BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
-        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin, LongSet.of(), Math.abs(rpm) / 25.6);
+        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin, LongSet.of(), Math.abs(rpm) / 25.6, false);
     }
 
     private record Spin(long pivot, AxialRotation frame, int sign) {
@@ -93,7 +108,7 @@ public final class WorkshopStep {
     }
 
     private static Result visit(World world, long[] payload, Direction way, LongSet claimed, boolean end,
-                                boolean step, long tip, Spin spin, LongSet retreating, double blocksPerSecond) {
+                                boolean step, long tip, Spin spin, LongSet retreating, double blocksPerSecond, boolean cabin) {
         var frame = new LongOpenHashSet(payload);
         if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
         var disabled = new HashSet<String>();
@@ -163,7 +178,7 @@ public final class WorkshopStep {
             ToolContact.apply(local, pos, MountedMachines.operation(id(world, pos)), face);
         }
         var passage = new BlockMotion.Passage(world, payload, way);
-        if (spin == null && !end) {
+        if (spin == null && !end && !cabin) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
                 // Contact tools handle their own impacts. Never also push the target with the moving frame.
@@ -199,7 +214,7 @@ public final class WorkshopStep {
                 changed(world, pos);
             }
         }
-        if (busy || end) {
+        if (busy || end || cabin) {
             return busy ? WAIT : END;
         }
         // Only the bearing knows the complete arc. It rechecks that arc before committing the turn.

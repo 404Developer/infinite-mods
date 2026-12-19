@@ -10,7 +10,10 @@ final class CabinCells {
     static final int RADIUS = 15;
     private static final int WIDTH = 2 * RADIUS + 1;
     static final int COLUMNS = WIDTH * WIDTH;
-    static final int SIZE = COLUMNS * 4;
+    // Keep all existing floor and wall slots stable. A separately bonded working head
+    // can hang directly beneath a floor panel, outside the passenger compartment.
+    private static final int UNDERSIDE = COLUMNS * 4;
+    static final int SIZE = UNDERSIDE + COLUMNS;
     static final int CORE = 36;
     private static final int[] INDEX = new int[COLUMNS];
     private static final int[] X = new int[COLUMNS], Z = new int[COLUMNS];
@@ -40,9 +43,11 @@ final class CabinCells {
     static int z(int column) { return Z[column]; }
     static long floor(long center, int column) { return BlockPos.offset(center, X[column], 0, Z[column]); }
 
-    static int slot(int column, int h) { return column < 9 ? h * 9 + column : 4 * column + h; }
-    static int column(int slot) { return slot < CORE ? slot % 9 : slot / 4; }
-    static int layer(int slot) { return slot < CORE ? slot / 9 : slot % 4; }
+    static int slot(int column, int h) {
+        return h == -1 ? UNDERSIDE + column : column < 9 ? h * 9 + column : 4 * column + h;
+    }
+    static int column(int slot) { return slot >= UNDERSIDE ? slot - UNDERSIDE : slot < CORE ? slot % 9 : slot / 4; }
+    static int layer(int slot) { return slot >= UNDERSIDE ? -1 : slot < CORE ? slot / 9 : slot % 4; }
 
     static long core(BitSet cells) {
         long value = 0;

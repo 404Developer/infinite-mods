@@ -170,7 +170,7 @@ final class ElevatorShift {
         var columns = deck.floor().columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long floor = ElevatorDeck.panel(deck.center(), bit);
-            for (int h = 0; h <= (upper ? 3 : 0); h++) {
+            for (int h = upper ? -1 : 0; h <= (upper ? 3 : 0); h++) {
                 if (h != 0 && !carries(load, bit, h)) {
                     continue;
                 }

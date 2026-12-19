@@ -14,6 +14,7 @@ import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.elevator.CabinGlue;
 import com.hytaleinfinite.kinetic.elevator.Elevator;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.List;
@@ -26,7 +27,7 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
 
     int schedule() {
         test.step(0, () -> {
-            for (int h = 10; h >= 0; h--) for (int dx = -2; dx <= 2; dx++) for (int dz = -3; dz <= 3; dz++) {
+            for (int h = 10; h >= -1; h--) for (int dx = -2; dx <= 2; dx++) for (int dz = -3; dz <= 3; dz++) {
                 if (Blocks.type(world, x + dx, y + h, z + dz) != BlockType.EMPTY)
                     test.place(x + dx, y + h, z + dz, "air", UP);
             }
@@ -38,6 +39,10 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y + 9, z, Elevators.PULLEY, UP);
             test.place(x - 1, y + 9, z, "Kinetic_Creative_Motor", EAST);
             test.place(x, y + 1, z - 1, MountedMachines.DRILL, NORTH);
+            test.place(x, y + 2, z - 1, ROCK, UP);
+            test.place(x, y + 3, z - 1, MountedMachines.DRILL, UP);
+            test.place(x - 1, y - 1, z, MountedMachines.DRILL, DOWN);
+            for (int h = 4; h <= 7; h++) test.place(x, y + h, z - 1, ROCK, UP);
             test.place(x, y + 1, z + 1, Deployer.BLOCK, NORTH);
             test.place(x - 1, y + 1, z, "Furniture_Crude_Chest_Small", UP);
             test.place(x, y, z + 3, ROCK, UP);
@@ -48,7 +53,9 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
             var box = BlockMotion.storage(world, BlockPos.pack(x - 1, y + 1, z));
             var sample = new ItemStack(SUPPLY);
             int count = CabinGlue.apply(world, BlockPos.pack(x, y, z), false);
-            test.expect(count == 3 && arm != null && box != null && Deployers.filter(world, x, y + 1, z + 1, sample)
+            test.expect(Bonds.join(world, BlockPos.pack(x - 1, y, z), BlockPos.pack(x - 1, y - 1, z)) == 1,
+                "bond a downward cutter beneath the western platform");
+            test.expect(count == 5 && arm != null && box != null && Deployers.filter(world, x, y + 1, z + 1, sample)
                     && arm.insert(sample, false) == 1, "glue the drill, hand and chest into the lift · " + count);
             if (box != null) box.setItemStackForSlot((short) 3, sample.withQuantity(3), false);
             test.expect(KineticSource.set(world, x - 1, y + 9, z, Math.min(512, KineticSettings.current().maxRotationSpeed())),
@@ -57,15 +64,16 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
         test.step(36, () -> Elevators.use(world, x + 2, y + 5, z, false));
         int stop = 36 + 8 * world.getTps();
         test.step(stop, () -> {
-            verify(5, 4);
+            verify(5, 4, 4);
+            for (int h = -1; h <= 2; h++) test.place(x - 1, y + h, z, ROCK, UP);
             Elevators.use(world, x + 2, y + 1, z, false);
         });
-        int back = stop + 6 * world.getTps();
-        test.step(back, () -> verify(1, 5));
+        int back = stop + 8 * world.getTps();
+        test.step(back, () -> verify(1, 5, 8));
         return back;
     }
 
-    private void verify(int h, int count) {
+    private void verify(int h, int count, int vertical) {
         var lift = Elevator.at(world, x, y + 9, z);
         var arm = Deployer.at(world, x, y + h, z + 1);
         var box = BlockMotion.storage(world, BlockPos.pack(x - 1, y + h, z));
@@ -75,8 +83,12 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
             "elevator tools arrive with the same filter and aim at level " + h + " · "
                 + (lift == null ? "missing" : lift.height() + " " + lift.status()));
         var items = box == null ? List.of() : Containers.stacks(box);
-        test.expect(items.equals(List.of(new ItemStack("Rock_Stone_Cobble", count))),
-            "exact elevator drill returns after " + count + " cuts · " + items);
+        test.expect(MobileWorkshop.face(world, BlockPos.pack(x, y + h + 2, z - 1)) == UP
+            && MobileWorkshop.face(world, BlockPos.pack(x - 1, y + h - 2, z)) == DOWN
+            && Bonds.linked(world, BlockPos.pack(x - 1, y + h - 1, z), BlockPos.pack(x - 1, y + h - 2, z)),
+            "both vertical cutters return attached and facing away from the platform");
+        test.expect(items.equals(List.of(new ItemStack("Rock_Stone_Cobble", count + vertical))),
+            "exact elevator drill returns after " + (count + vertical) + " cuts · " + items);
         boolean clear = true;
         for (int i = 1; i <= 5; i++) {
             clear &= (i <= count ? BlockType.EMPTY_KEY : ROCK).equals(Blocks.type(world, x, y + i, z - 2).getId());

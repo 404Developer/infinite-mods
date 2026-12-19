@@ -10,11 +10,10 @@ import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
-import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.BitSet;
 import javax.annotation.Nullable;
 
-/** Side work at each actual cabin position. The elevator alone owns the shaft, floor and passenger clearance. */
+/** Service the tools at each actual position after the lift checks its shaft and passenger clearance. */
 final class CabinWorkshop {
     private CabinWorkshop() {}
 
@@ -32,6 +31,7 @@ final class CabinWorkshop {
         var columns = deck.floor().columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long floor = CabinCells.floor(deck.center(), bit);
+            if (deck.joined() != null && deck.joined().get(CabinCells.slot(bit, -1))) return true;
             for (int h = 1; h <= 3; h++)
                 if (MobileWorkshop.head(Elevators.id(deck.world(), BlockPos.offset(floor, 0, h, 0)))) return true;
         }
@@ -46,8 +46,7 @@ final class CabinWorkshop {
             long floor = CabinCells.floor(deck.center(), CabinCells.column(i));
             payload[index++] = BlockPos.offset(floor, 0, CabinCells.layer(i), 0);
         }
-        var result = WorkshopStep.prepare(deck.world(), payload, dy > 0 ? Direction.UP : Direction.DOWN,
-            LongSet.of(), true, true, deck.center());
+        var result = WorkshopStep.cabin(deck.world(), payload, dy > 0 ? Direction.UP : Direction.DOWN, deck.center());
         return result.finished() ? null : result.status();
     }
 }

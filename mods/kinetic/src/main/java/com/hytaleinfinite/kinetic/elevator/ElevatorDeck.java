@@ -10,6 +10,8 @@ import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -132,7 +134,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 return "Clear attachments or repair the platform";
             }
             for (int h = low; h <= high; h++) {
-                if (h != 0 && !carries(load, bit, h) && !usable(BlockPos.offset(pos, 0, h, 0), true)) {
+                if (h != 0 && !carries(load, bit, h) && !clearance(load, bit, pos, h, dy)) {
                     return "Glue the cabin or clear the shaft and leave two blocks of headroom";
                 }
             }
@@ -141,7 +143,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 && BlockMotion.occupied(world, BlockPos.offset(pos, 0, 1, 0))) {
                 return "Stand clear of the cabin walls";
             }
-            for (int h = 1; h <= 3; h++) {
+            for (int h = -1; h <= 3; h++) {
                 if (!carries(load, bit, h)) {
                     continue;
                 }
@@ -173,19 +175,20 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 }
                 // Validate the whole sweep before committing either end. Keep the occupied
                 // space below a descending roof available for the passengers moving with it.
-                if (h > 1 && BlockMotion.occupied(world, from)) return "Clear the cabin walls and roof";
+                if (h != 1 && BlockMotion.occupied(world, from)) return "Clear the cabin walls and roof";
                 for (int n = 1; n <= Math.abs(dy); n++) {
                     int offset = n * Integer.signum(dy);
                     long to = BlockPos.offset(from, 0, offset, 0);
-                    if (h + offset != 0 && !carries(load, bit, h + offset) && !usable(to, true)) {
+                    if (h + offset != 0 && !carries(load, bit, h + offset)
+                            && !clearance(load, bit, pos, h + offset, dy)) {
                         return "Clear the shaft above the cabin roof";
                     }
                     if (dy > 0 && !carries(load, bit, h + n) && BlockMotion.occupied(world, to)
-                        || dy < 0 && h == 1 && BlockMotion.occupied(world, to)) {
+                        || dy < 0 && h <= 1 && BlockMotion.occupied(world, to)) {
                         return "Clear the cabin walls and roof";
                     }
                 }
-                if (dy < 0 && !carries(load, bit, h + 1) && BlockMotion.occupied(world, BlockPos.offset(from, 0, 1, 0))) {
+                if (dy < 0 && h > 0 && !carries(load, bit, h + 1) && BlockMotion.occupied(world, BlockPos.offset(from, 0, 1, 0))) {
                     return "Clear the cabin walls and roof";
                 }
             }
@@ -206,6 +209,16 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
             lift.extension = extension;
         }
         return null;
+    }
+
+    /** A cutter may clear its own next cell. ElevatorShift still requires actual empty
+     * space after the stroke before any block or passenger can change cells. */
+    private boolean clearance(BitSet load, int bit, long floor, int height, int dy) {
+        long to = BlockPos.offset(floor, 0, height, 0);
+        if (usable(to, true)) return true;
+        if (Math.abs(dy) != 1 || !carries(load, bit, height - dy) || !usable(to, false)) return false;
+        return WorkshopStep.canCut(world, BlockPos.offset(floor, 0, height - dy, 0),
+            dy > 0 ? Direction.UP : Direction.DOWN);
     }
 
     private boolean proxy(long pos, @Nullable ElevatorStop stop, int layer) {

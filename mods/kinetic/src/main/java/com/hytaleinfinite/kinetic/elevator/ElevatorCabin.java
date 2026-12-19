@@ -16,14 +16,14 @@ import java.util.ArrayDeque;
 import java.util.BitSet;
 import javax.annotation.Nullable;
 
-/** Three layers over the deck. A bond never reaches sideways into the shaft or below the floor. */
+/** Three layers above the deck. Only explicitly bonded downward tools can hang below it. */
 final class ElevatorCabin {
     private static final int LAYER = (1 << 9) - 1;
 
     private ElevatorCabin() {}
 
     static boolean carries(BitSet load, int panel, int h) {
-        return h >= 1 && h <= 3 && load.get(CabinCells.slot(panel, h));
+        return (h == -1 || h >= 1 && h <= 3) && load.get(CabinCells.slot(panel, h));
     }
 
     /** Only the lowest layer can bond directly to a panel. Elsewhere one sticky face suffices. */
@@ -60,7 +60,10 @@ final class ElevatorCabin {
             int dz = BlockPos.z(member) - BlockPos.z(center);
             int dy = BlockPos.y(member) - BlockPos.y(center);
             int column = CabinCells.column(dx, dz);
-            if (column < 0 || dy < 0 || dy > 3) return false;
+            if (column < 0 || dy < -1 || dy > 3) return false;
+            if (dy == -1 && (!MobileWorkshop.head(Elevators.id(world, member))
+                    || MobileWorkshop.face(world, member) != Direction.DOWN
+                    || !Bonds.linked(world, member, BlockPos.offset(member, Direction.UP)))) return false;
             joined.set(CabinCells.slot(column, dy));
         }
         return true;
@@ -130,6 +133,8 @@ final class ElevatorCabin {
             int bottom = CabinCells.slot(bit, 0);
             occupied.set(bottom);
             load.set(bottom);
+            int below = CabinCells.slot(bit, -1);
+            if (load.get(below)) occupied.set(below);
             for (int h = 1; h <= 3; h++) {
                 long pos = BlockPos.offset(floor, 0, h, 0);
                 BlockType type = Elevators.type(world, pos);
