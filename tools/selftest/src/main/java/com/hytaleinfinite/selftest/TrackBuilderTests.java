@@ -54,7 +54,8 @@ final class TrackBuilderTests {
         test.step(67, this::waterTrack);
         test.step(78, this::launch);
         for (int i = 100; i < 269; i++) test.step(i, this::wetCart);
-        test.step(285, this::ashore);
+        // The loaded cart loses momentum over the sixteen-block crossing.
+        test.step(301, this::ashore);
         test.step(304, this::clearBed);
         test.step(312, () -> {
             track(p(4, 3, 4), TRACK.get(STRAIGHT), EAST);
@@ -308,10 +309,14 @@ final class TrackBuilderTests {
     }
 
     private void ashore() {
-        var dest = rail(bedCell(19));
-        test.expect(crossed && dest != null && dest.parked(), "a loaded cart passed underwater and reached the receiving clamp");
+        long last = bedCell(19);
+        var dest = rail(last);
+        test.expect(crossed, "the two-block mast travelled submerged through the water source");
+        test.expect(dest != null && dest.parked() && dest.body() == null
+            && "Wood_Hardwood_Planks".equals(Blocks.type(world, x(last), y(last) + 1, z(last)).getId())
+            && "Rock_Stone_Brick".equals(Blocks.type(world, x(last), y(last) + 2, z(last)).getId()),
+            "the shore clamp stopped the coasting cart and restored both mast blocks");
         if (dest != null && dest.parked()) {
-            long last = bedCell(19);
             if (dest.body() == null) Bonds.release(world, offset(last, UP));
             else com.hytaleinfinite.kinetic.rail.PackedCart.pickup(world, last, new SimpleItemContainer((short) 1));
         }
