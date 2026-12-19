@@ -29,7 +29,8 @@ public final class DisplayPairing {
 
     private static boolean display(World world, long pos) {
         String id = Instruments.block(world, x(pos), y(pos), z(pos));
-        return Instruments.BOARD.equals(id) || Instruments.TUBE.equals(id) || Instruments.SIGN.equals(id);
+        return Instruments.BOARD.equals(id) || Instruments.TUBE.equals(id) || Instruments.SIGN.equals(id)
+            || com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(id);
     }
 
     public static boolean select(World world, PlayerRef viewer, Vector3i at, boolean clear) {

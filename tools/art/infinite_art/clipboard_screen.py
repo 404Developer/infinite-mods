@@ -100,6 +100,7 @@ def elements():
     for i in range(4):
         yield hidden(f"Line{i}", 21, 69+i*25, 306, 22, "\n      ".join(row(i)))
     yield label("", 36, 105, 278, 22, 17, INK, " #Empty").replace("Style:", "Visible: false;\n      Style:")
+    yield button("Live", "Action", KEY+"live", 30, 171, hidden=True)
     yield button("Previous", "Small", "<", 108, 171)
     yield label("", 130, 171, 91, 19, 15, INK, " #Page")
     yield button("Next", "Small", ">", 222, 171)

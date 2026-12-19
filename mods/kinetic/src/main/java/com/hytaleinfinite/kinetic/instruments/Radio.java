@@ -250,6 +250,10 @@ final class Radio {
         return closest(to, line, limit, direct == null ? data.get(channel) : direct);
     }
 
+    boolean addressedTo(long to, long now) {
+        return now - tick <= 1 && targets.containsKey(to);
+    }
+
     @Nullable Message addressed(long to, int line) {
         return closest(to, line, displayRangeSquared(), targets.get(to));
     }

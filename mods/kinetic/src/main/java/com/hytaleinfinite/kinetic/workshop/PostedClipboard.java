@@ -21,6 +21,8 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.instruments.DisplayPairing;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
@@ -138,7 +140,10 @@ public final class PostedClipboard implements Component<ChunkStore> {
             var player = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
             if (player == null) return false;
             var target = new Vector3i(block);
-            world.execute(() -> open(world, player, target));
+            if (!ItemStack.isEmpty(held) && Instruments.LINK.equals(held.getItemId())) {
+                boolean clear = WorkshopKit.crouching(entities, ref);
+                world.execute(() -> DisplayPairing.select(world, player, target, clear));
+            } else world.execute(() -> open(world, player, target));
             return true;
         }
     }

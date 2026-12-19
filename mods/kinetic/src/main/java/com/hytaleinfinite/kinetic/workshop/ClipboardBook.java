@@ -15,7 +15,7 @@ import javax.annotation.Nullable;
 /** Portable checklists, a separate snapshot of printer supplies, and validated machine presets. */
 public final class ClipboardBook {
     public static final int PAGES = 51;
-    static final int ROWS = 4;
+    public static final int ROWS = 4;
     public static final int LIMIT = ROWS * PAGES;
     public static final int NOTE_LENGTH = 72;
     public static final int LENGTH = 40;

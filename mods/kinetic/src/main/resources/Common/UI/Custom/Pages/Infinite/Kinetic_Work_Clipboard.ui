@@ -294,6 +294,22 @@ $C.@PageOverlay {
       Text: "";
     }
 
+    Button #Live {
+      Anchor: (Left: 60, Top: 342, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.live;
+    }
+    }
+
     Button #Previous {
       Anchor: (Left: 216, Top: 342, Width: 42, Height: 38);
       Style: (

@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.instruments.LivePages;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -15,7 +16,7 @@ import org.joml.Vector3i;
 
 /** Only the holder of this particular clipboard can change it. The draft and cursor are local to its page. */
 public final class ClipboardPage extends BlockScreen {
-    private static final List<String> BUTTONS = List.of("Notes", "Supplies", "Settings", "Share",
+    private static final List<String> BUTTONS = List.of("Notes", "Supplies", "Settings", "Share", "Live",
         "Row0", "Row1", "Row2", "Row3", "Check0", "Check1", "Check2", "Check3",
         "Up", "Down", "Add", "Write", "Remove", "ClearDone", "Previous", "Next");
     private static final int ROWS = ClipboardBook.ROWS;
@@ -27,6 +28,9 @@ public final class ClipboardPage extends BlockScreen {
     private int page;
     private boolean supplies;
     private boolean settings;
+    private boolean live;
+    private List<String> readings = List.of();
+    private long checked = Long.MIN_VALUE;
     private String draft = "";
     private String hint = "Select a note to edit it · Tick a box to finish";
     private String removing;
@@ -45,6 +49,7 @@ public final class ClipboardPage extends BlockScreen {
         int size = ClipboardBook.lines(current, false).size();
         select(board.page() * ROWS, size);
         hint = "Shared notes · Changes are visible to everyone";
+        if (sample()) openReadings();
     }
 
     static boolean open(World world, PlayerRef reader, Vector3i target, PostedClipboard board) {
@@ -88,8 +93,31 @@ public final class ClipboardPage extends BlockScreen {
         return true;
     }
 
+    private boolean sample() {
+        if (posted == null || world.getTick() == checked) return false;
+        checked = world.getTick();
+        List<String> next = LivePages.read(world, x, y, z);
+        if (next.equals(readings)) return false;
+        boolean changed = live || readings.isEmpty() != next.isEmpty();
+        readings = next;
+        if (live) page = Math.min(page, Math.max(0, readings.size() - 1) / ROWS);
+        return changed;
+    }
+
+    private void openReadings() {
+        settings = supplies = false;
+        live = true;
+        page = 0;
+        for (int i = 0; i < readings.size(); i++) {
+            if (!readings.get(i).isEmpty()) {
+                page = i / ROWS;
+                break;
+            }
+        }
+    }
+
     @Override protected void showLive(@Nonnull View view) {
-        if (refresh()) show(view);
+        if (sample() || refresh()) show(view);
     }
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return List.of("Draft"); }
@@ -101,7 +129,7 @@ public final class ClipboardPage extends BlockScreen {
 
     @Override
     protected void input(@Nonnull String field, @Nonnull String value) {
-        if (settings) return;
+        if (settings || live) return;
         removing = null;
         draft = ClipboardBook.valid(value, supplies) ? value.strip() : "";
         hint = draft.isEmpty() ? "Use 1–" + (supplies ? ClipboardBook.LENGTH : ClipboardBook.NOTE_LENGTH)
@@ -150,12 +178,24 @@ public final class ClipboardPage extends BlockScreen {
         removing = null;
         if (button.equals("Notes") || button.equals("Supplies") || button.equals("Settings")) {
             selected = page = 0;
+            live = false;
             settings = button.equals("Settings");
             supplies = button.equals("Supplies");
             if (posted != null && !settings && !supplies) posted.showPage(world, x, y, z, page);
             hint = settings ? "Left-click a matching machine to paste"
                 : supplies ? "A fresh printer snapshot replaces this list"
                 : "Select a line, then type its replacement";
+            return;
+        }
+        if (button.equals("Live")) {
+            if (posted != null && !readings.isEmpty()) openReadings();
+            return;
+        }
+        if (live) {
+            if (button.equals("Next") || button.equals("Previous")) {
+                int count = Math.max(1, Math.ceilDiv(readings.size(), ROWS));
+                page = Math.floorMod(page + (button.equals("Next") ? 1 : -1), count);
+            }
             return;
         }
         if (button.equals("Share")) {
@@ -259,18 +299,22 @@ public final class ClipboardPage extends BlockScreen {
     @Override
     protected void show(@Nonnull View view) {
         refresh();
-        var profiles = ClipboardBook.profiles(current);
-        var lines = ClipboardBook.lines(current, supplies);
-        int size = settings ? profiles.size() : lines.size();
-        String title = settings ? "Machine settings" : supplies ? "Printer supplies" : "Workshop notes";
+        sample();
+        var profiles = settings ? ClipboardBook.profiles(current) : List.<ClipboardBook.Profile>of();
+        var lines = live || settings ? List.<ClipboardBook.Line>of() : ClipboardBook.lines(current, supplies);
+        int size = live ? readings.size() : settings ? profiles.size() : lines.size();
+        String title = live ? "Live readings" : settings ? "Machine settings" : supplies ? "Printer supplies" : "Workshop notes";
         view.text("#Title", title + " · " + size);
         view.text("#Page", (page + 1) + " / " + Math.max(1, Math.ceilDiv(size, ROWS)));
-        view.text("#Hint", fit(hint, 54));
-        view.visible("#Editors", !settings);
-        view.visible("#ClearDone", !settings && lines.stream().anyMatch(ClipboardBook.Line::done));
+        view.text("#Hint", live ? "Read only · Select Notes to edit the saved clipboard" : fit(hint, 54));
+        view.visible("#Live", !readings.isEmpty());
+        view.visible("#Editors", !settings && !live);
+        view.visible("#Remove", !live);
+        view.visible("#Share", !live);
+        view.visible("#ClearDone", !settings && !live && lines.stream().anyMatch(ClipboardBook.Line::done));
         view.visible("#PasteTip", settings);
         view.visible("#Empty", size == 0);
-        view.text("#Empty", settings ? java.util.Objects.requireNonNullElse(
+        view.text("#Empty", live ? "Waiting for a linked reading" : settings ? java.util.Objects.requireNonNullElse(
             I18nModule.get().getMessage(playerRef.getLanguage(), "kinetic.workshop.control"),
             "Right-click a machine to record its settings")
             : supplies ? "Copy a printer or mirror to list its materials" : "Type a note below and press Add");
@@ -279,11 +323,11 @@ public final class ClipboardPage extends BlockScreen {
             boolean present = index < size;
             view.visible("#Line" + i, present);
             if (!present) continue;
-            view.visible("#Selected" + i, selected == index);
-            view.visible("#Check" + i, !settings);
-            view.visible("#Checked" + i, !settings && lines.get(index).done());
+            view.visible("#Selected" + i, !live && selected == index);
+            view.visible("#Check" + i, !settings && !live);
+            view.visible("#Checked" + i, !settings && !live && lines.get(index).done());
             view.text("#Number" + i, Integer.toString(index + 1));
-            String text = settings ? fit(profiles.get(index).line(current), 44) : lines.get(index).text();
+            String text = live ? readings.get(index) : settings ? fit(profiles.get(index).line(current), 44) : lines.get(index).text();
             int split = settings || text.length() <= 40 ? 0 : wrap(text);
             view.text("#Note" + i, split == 0 ? text : "");
             view.text("#Upper" + i, split == 0 ? "" : text.substring(0, split).stripTrailing());

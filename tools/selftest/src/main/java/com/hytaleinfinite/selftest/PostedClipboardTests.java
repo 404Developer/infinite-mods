@@ -4,7 +4,9 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -21,7 +23,9 @@ import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.instruments.DisplayPairing;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.LivePages;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
@@ -136,6 +140,7 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
             visitor.click("Share");
         });
+        var live = new Vector3i(x + 3, y + 2, z);
         test.later(step + 35, () -> {
             if (visitor.hasPage()) visitor.dismiss();
             var display = Instrument.at(world, at.x, at.y + 1, at.z);
@@ -150,6 +155,50 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
                     && bar.getItemStack(slot).getFromMetadataOrNull("WorkStamp", Codec.INTEGER) == null,
                     "a mounted board saves private marks while its held copy gets just the public notes");
             }
+            bar.setItemStackForSlot(slot, new ItemStack(Instruments.LINK), false);
+            test.expect(DisplayPairing.select(world, visitor.ref(), at, false), "mark the posted clipboard as a destination");
+            Blocks.place(world, x + 2, y + 2, z, "Rock_Stone", Direction.UP);
+            var eye = BlockHit.eye(store, ref);
+            head.setRotation(Rotation3f.lookAt(new Vector3d(x + 3, y + 2.5, z + .5).sub(eye)));
+            var event = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(slot), new Vector3i(live), RotationTuple.NONE);
+            store.invoke(ref, event);
+            test.expect(!event.isCancelled() && Blocks.place(world, live.x, live.y, z, Instruments.LINK, event.getRotation()),
+                "mount a marked clipboard link beside the support");
+        });
+        test.later(step + 39, () -> {
+            head.setRotation(Rotation3f.lookAt(-1, 0, 0));
+            bar.removeItemStackFromSlot(slot, false);
+            test.expect(Instruments.configure(world, live.x, live.y, z, 5, Instrument.Port.LEFT,
+                Instrument.Mode.TEXT, 50, "LAST PAGE|TWO|THREE|FOUR|OVERFLOW", ""), "address the last live page");
+        });
+        test.later(step + 43, () -> {
+            var rows = LivePages.read(world, at.x, at.y, at.z);
+            test.expect(rows.size() == 200 && "LAST PAGE".equals(rows.get(196)) && "FOUR".equals(rows.getLast())
+                && PostedClipboard.open(world, visitor.ref(), at), "limit a linked reading to fifty pages · " + rows.size());
+        });
+        test.later(step + 48, () -> {
+            if (!test.expect(visitor.hasPage() && "LAST PAGE".equals(visitor.text("Note0"))
+                && "50 / 50".equals(visitor.text("Page")), "the reader starts at the targeted live page")) return;
+            visitor.click("Remove");
+            visitor.click("Remove");
+            Instruments.configure(world, live.x, live.y, z, 5, Instrument.Port.LEFT,
+                Instrument.Mode.TEXT, 0, "SHIFT|B|C|D|SECOND PAGE", "");
+        });
+        test.later(step + 54, () -> {
+            if (!test.expect(visitor.hasPage() && "SECOND PAGE".equals(visitor.text("Note0")),
+                "the live reader follows the source and clamps to its new page count")) return;
+            visitor.click("Previous");
+        });
+        test.later(step + 59, () -> {
+            if (!test.expect(visitor.hasPage() && "SHIFT".equals(visitor.text("Note0")), "browse the first live page")) return;
+            visitor.click("Notes");
+        });
+        test.later(step + 64, () -> {
+            test.expect(visitor.hasPage() && "Prepare spare shafts".equals(visitor.text("Note1"))
+                && "Workshop west".equals(AddressBook.at(world, x, y, z)), "live rows cannot edit a work order or its destination");
+            if (visitor.hasPage()) visitor.dismiss();
+            Blocks.place(world, live.x, live.y, z, "air", Direction.UP);
+            Blocks.place(world, x + 2, y + 2, z, "air", Direction.UP);
             visitor.stand(x + 35.5, y, z);
             test.expect(!AddressBook.collect(visitor.ref(), slot).contains("Workshop west")
                 && !PostedClipboard.open(world, visitor.ref(), at), "a distant board grants no address or editing access");
@@ -163,7 +212,9 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             var marked = Parcel.seal(List.of(new ItemStack("Ingredient_Bar_Iron")), "Original");
             test.expect(redirect != null && redirect.insert(marked, false) == 1, "redirect from a board without setting a tag");
         });
-        test.later(step + 94, () -> {
+        // Start the repackaging window after the reader closes and the redirected box arrives.
+        int ready = step + 64 + Math.max(59, 2 * world.getTps());
+        test.later(ready, () -> {
             var output = ItemLookup.find(world, x, y, z, null);
             var box = output == null ? null : output.extract(1, Parcel::box, false);
             test.expect("Workshop west".equals(Parcel.destination(box)) && Parcel.contents(box)
@@ -173,7 +224,7 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(AddressBook.at(world, x, y, z).isEmpty(), "taking the board down restores unpack mode");
             Blocks.place(world, x, y, z, "air", Direction.UP);
         });
-        test.later(step + 100, () -> {
+        test.later(ready + 6, () -> {
             var changed = ClipboardBook.write(board, false, List.of(new ClipboardBook.Line("#Workshop west", false),
                 new ClipboardBook.Line("Prepare spare shafts", false)));
             recover(changed, Direction.EAST);
