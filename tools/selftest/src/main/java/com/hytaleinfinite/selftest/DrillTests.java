@@ -100,11 +100,12 @@ final class DrillTests {
         test.step(from + 4, this::start);
         test.step(from + 5, this::watch);
         test.step(from + 25, this::checkCracked);
-        generator(from);
+        // Keep both motor changes out of the shared world's idle-network check at ticks 75–110.
+        generator(Math.max(from, 110));
         test.step(from + 100, this::checkBroken);
         test.step(from + 101, this::placeAgain);
         test.step(from + 160, this::checkBrokenAgain);
-        return from + 162;
+        return Math.max(from, 110) + 162;
     }
 
     private void generator(int from) {

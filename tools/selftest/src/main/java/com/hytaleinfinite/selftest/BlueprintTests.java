@@ -575,12 +575,14 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 && guard.shots() == 0 && stock(guard, BlueprintStation.POWDER) == 1,
                 "the first payment loads 400, leaving 399 across a save, while blocked and signalled jobs keep loose powder");
             Blocks.place(world, x + 9, y + 1, z + SINGLE, "Kinetic_Creative_Supply_Crate", UP);
+            test.expect(printer.fuel(world, x + 10, y + 1, z + SINGLE, visitor.ref()).startsWith("Creative Crate"),
+                "an adjacent crate offers free supplies by default even after a paid first shot");
+            Blocks.place(world, x + 9, y + 1, z + SINGLE, "air", UP);
         });
         test.later(27, () -> {
             test.expect(!aimed(), "the nozzle retracts once a stalled shot cycle ends");
             test.expect(printer.progress() == 1 && printer.running() && !printer.working() && printer.status().startsWith("Need "),
-                "an inactive crate cannot bypass a missing survival plank");
-            Blocks.place(world, x + 9, y + 1, z + SINGLE, "air", UP);
+                "a removed crate cannot bypass a missing survival plank");
             click(visitor, SINGLE, "Stop");
             click(visitor, SINGLE, "Preview");
             test.expect(printer.materials().stream().anyMatch(row -> row.item().equals(STONE) && row.needed() == 0),

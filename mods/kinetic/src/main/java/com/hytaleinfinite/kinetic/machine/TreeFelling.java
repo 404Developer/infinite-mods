@@ -44,7 +44,7 @@ public final class TreeFelling {
         return block != null && block.getId().startsWith("Wood_") && block.getId().endsWith("_Roots");
     }
 
-    private static boolean leaves(String id) {
+    static boolean leaves(String id) {
         return id.startsWith("Plant_Leaves_") && !id.endsWith("_Floor");
     }
 

@@ -34,6 +34,9 @@ public final class CutSupports {
                 int x = BlockPos.x(near), y = BlockPos.y(near), z = BlockPos.z(near);
                 var other = Blocks.type(world, x, y, z);
                 if (other == null || other.isUnknown() || other == BlockType.EMPTY) continue;
+                // The canopy pass already assigned leaves to the nearest stem. Hytale allows
+                // support from several faces, so a touching leaf need not fall with this tree.
+                if (!columns && TreeFelling.leaves(other.getId())) continue;
                 boolean column = columns && face == BlockFace.DOWN && falling(other);
                 if (!column) {
                     if (!other.hasSupport() || !BlockMotion.dependsOn(other, Blocks.rotation(world, x, y, z).index(),
