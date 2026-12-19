@@ -232,6 +232,8 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(BlockMotion.movable(world, pos(5, 5, 4)) && BlockMotion.movable(world, pos(ARM, 3, 5))
             && BlockMotion.movable(world, pos(CLOCK, 2, 6)) && BlockMotion.movable(world, pos(7, 2, 20)),
             "rotor fixtures are dry and movable, fluid at hub " + Fluids.fluid(world, x + 5, y + 5, z + 4));
+        test.expect(Boolean.FALSE.equals(Windmills.clearance(world, x + 5, y + 5, z + 3)),
+            "choose a clear arc for the obstruction check on a custom rotor");
         var msg = Windmills.use(world, x + 5, y + 5, z + 3);
         test.expect(msg != null && "kinetic.windmill.blocked".equals(msg.getMessageId()) && !mill().isTurning()
             && !reserved() && blades() == 0, "rotor refuses an obstruction inside the wheel before reserving cells ("

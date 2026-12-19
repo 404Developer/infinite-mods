@@ -453,6 +453,9 @@ final class WindmillTests {
      * its sails as they were built.
      */
     private void startCrowded() {
+        test.expect(Windmills.at(world, crowded.x, crowded.y, crowded.z).throughTerrain()
+                && Boolean.FALSE.equals(Windmills.clearance(world, crowded.x, crowded.y, crowded.z)),
+            "a new windmill turns through terrain until its builder requires a clear arc");
         Message refused = Windmills.use(world, crowded.x, crowded.y, crowded.z);
         String id = refused == null ? null : refused.getMessageId();
         test.expect((MESSAGES + "blocked").equals(id) && !carries(crowded) && !Windmills.isStarting(world, crowded.x, crowded.y, crowded.z)

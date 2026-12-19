@@ -78,7 +78,9 @@
         "InfiniteKineticSource": {
           "Speed": 0
         },
-        "KineticWindmill": {}
+        "KineticWindmill": {
+          "ThroughTerrain": true
+        }
       }
     },
     "InteractionHint": "kinetic.interactionHints.windmill",
