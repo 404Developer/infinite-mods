@@ -63,6 +63,8 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         int[] updates = {0};
         String location = " " + (x + .5) + " " + (y + .5) + " " + (z + .5);
         String extra = " " + (x + 1.5) + " " + (y + .5) + " " + (z + .5);
+        // The full suite reuses this visitor and these coordinates after the placement tests.
+        visitor.forgetParticles();
         visitor.stand(x + .5, y - 1, z + 4.5);
         var eye = BlockHit.eye(store, ref);
         var look = Rotation3f.lookAt(eye, new Vector3d(x + .5, y + .5, z + .5));
@@ -99,7 +101,7 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(3 * wait + 3, () -> {
             test.expect(KineticNetworks.of(world).speed(x + 1, y, z) != 0
                 && visitor.particles().stream().noneMatch(s -> s.startsWith("Kinetic_Ring_") && s.endsWith(extra)),
-                "first observing an already turning shaft does not announce a speed change");
+                "first observing an already turning shaft does not announce a speed change · " + visitor.particles());
             KineticSource.set(world, x - 1, y, z, -32);
         });
         test.later(4 * wait, () -> {
