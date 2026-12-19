@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
+import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -11,6 +14,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticSettings;
@@ -149,7 +153,53 @@ final class MechanicalPumpTests {
                 && Fluids.fluid(world, x + 5, y + 1, z + 2) != null, "an absent pump owner cannot draw a source");
             restorePit();
         });
-        return bare + 109;
+        return firefighting(bare + 117);
+    }
+
+    private int firefighting(int start) {
+        int tx = x + 6, ty = y + 1, tz = z + 2;
+        test.step(start, () -> {
+            openLine();
+            test.place(tx, ty, tz, "Furniture_Crude_Candle", UP);
+            test.expect(Blocks.setState(world, tx, ty, tz, "On"), "light a candle in front of a pipe");
+        });
+        test.step(start + 7, () -> {
+            source().insert("Water", 1000, false);
+            motor(-256);
+        });
+        test.step(start + 41, () -> {
+            test.expect(source().amount() == 0 && "Off".equals(Blocks.state(world, tx, ty, tz))
+                && Fluids.fluid(world, tx, ty, tz) == null, "a water outlet snuffs a candle without replacing it");
+            test.place(tx, ty, tz, "air", UP);
+            test.place(tx, ty - 2, tz, "Rock_Stone", UP);
+            test.place(tx, ty - 1, tz, "Deco_Fire", UP);
+        });
+        test.step(start + 51, () -> source().insert("Water", 250, false));
+        test.step(start + 76, () -> {
+            test.expect(Blocks.type(world, tx, ty - 1, tz).getId().equals(com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY_KEY)
+                && mouth().buffered() == 250, "a partial water stream puts out a loose flame in the cell below");
+            test.place(tx, ty - 1, tz, "Rock_Stone", UP);
+            test.place(tx, ty, tz, "Bench_Campfire", UP);
+        });
+        test.step(start + 82, () -> {
+            var processor = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, tx, ty, tz);
+            var bench = BlockEntities.get(BenchBlock.getComponentType(), world, tx, ty, tz);
+            var info = BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, tx, ty, tz);
+            test.expect(processor != null && bench != null && info != null
+                && ItemStack.isEmpty(processor.getFuelContainer().addItemStack(new ItemStack("Ingredient_Charcoal", 4)).getRemainder())
+                && ItemStack.isEmpty(processor.getInputContainer().addItemStack(new ItemStack("Food_Wildmeat_Raw", 2)).getRemainder())
+                && processor.setActive(true, bench, info), "light a campfire with a meal in progress under the pipe");
+        });
+        test.step(start + 94, () -> source().insert("Water", 750, false));
+        test.step(start + 128, () -> {
+            var processor = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, tx, ty, tz);
+            test.expect(source().amount() == 0 && mouth().buffered() == 0 && processor != null && !processor.isActive()
+                && !processor.getInputContainer().isEmpty() && !processor.getFuelContainer().isEmpty(),
+                "water turns off a lit campfire, leaving the food and spare fuel intact");
+            test.place(tx, ty - 2, tz, "air", UP);
+            restorePit();
+        });
+        return start + 129;
     }
 
     private MechanicalPump barePump() {

@@ -28,7 +28,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     private boolean clear() {
         return y(cell) > 0 && present()
             && Blocks.sectionRef(world, x(cell), y(cell), z(cell)) != null
-            && WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell)))
+            && OutletFire.open(Blocks.type(world, x(cell), y(cell), z(cell)))
             && !KineticNetworks.of(world).isSwept(x(cell), y(cell), z(cell));
     }
 
@@ -46,7 +46,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     private String source() {
         var fluid = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return WorldLiquids.source(fluid) && world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()
-            && clear() ? WorldLiquids.liquid(fluid) : "";
+            && clear() && WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell))) ? WorldLiquids.liquid(fluid) : "";
     }
 
     /** Only ordinary water with two renewable horizontal neighbours is inexhaustible. */
@@ -92,6 +92,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     private boolean canPour(String id) {
         if ((PipeSpray.measure(id) == VOLUME && !WorldLiquids.hasSource(id)) || !clear()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
+        if (OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))) return "Water".equals(id);
         var current = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current))
             || Cooling.into(world, cell, id, current) != null;
@@ -126,7 +127,9 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
             var other = Fluids.fluid(world, x(cell), y(cell), z(cell));
             rock = Cooling.into(world, cell, id, other);
             if (pipe.buffer.amount() == measure) {
-                poured = rock != null ? Cooling.place(world, cell, rock, other)
+                poured = OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))
+                    ? OutletFire.douse(world, x(cell), y(cell), z(cell))
+                    : rock != null ? Cooling.place(world, cell, rock, other)
                     : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
             }
         }
@@ -135,7 +138,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
             pipe.buffer.set("", 0);
             PipeSpray.splash(world, cell, rock == null ? id : "Steam");
         }
-        if (n > 0 && rock == null && (poured || measure == VOLUME)) PipeSpray.wet(world, cell, id, pipe);
+        if (n > 0 && rock == null && (poured || measure == VOLUME)) PipeSpray.wet(world, cell, id, pipe, machine);
         changed(poured);
         return n;
     }

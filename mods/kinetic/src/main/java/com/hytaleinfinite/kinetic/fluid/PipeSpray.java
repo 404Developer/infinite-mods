@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import java.util.List;
 import org.joml.Vector3d;
 
@@ -75,12 +76,13 @@ final class PipeSpray {
         ParticleUtil.spawnParticleEffect(particle, center, store);
     }
 
-    static void wet(World world, long cell, String id, PipeOutlet outlet) {
+    static void wet(World world, long cell, String id, PipeOutlet outlet, MachineOwners.Machine machine) {
         if (!id.equals("Water") && !id.equals("Lava") && measure(id) != LiquidMeasure.CUP) return;
         if (!outlet.ready(world.getTick(), id)) return;
         outlet.sprayed(world.getTick(), world.getTps(), id);
         Store<EntityStore> store = world.getEntityStore().getStore();
         int x = BlockPos.x(cell), y = BlockPos.y(cell), z = BlockPos.z(cell);
+        if (id.equals("Water")) OutletFire.below(world, machine, x, y - 1, z);
         for (var ref : Creatures.touching(world, new Vector3d(x, y - 1, z), new Vector3d(x + 1, y + 1, z + 1))) {
             if (!ref.isValid()) continue;
             var player = store.getComponent(ref, Player.getComponentType());
