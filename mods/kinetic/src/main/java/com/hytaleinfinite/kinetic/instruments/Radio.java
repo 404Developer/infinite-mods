@@ -209,6 +209,7 @@ final class Radio {
     }
 
     void publish(long from, Instrument link) {
+        if (link.destination == null && !link.tuned) return;
         var message = new Message(from, link.reading, link.line, link.text, link.mode == Instrument.Mode.TEXT);
         if (link.destination == null) data.computeIfAbsent(link.channel, unused -> new ArrayList<>()).add(message);
         else if (withinDisplayRange(from, link.destination)) {

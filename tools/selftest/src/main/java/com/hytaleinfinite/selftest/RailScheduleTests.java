@@ -78,7 +78,7 @@ final class RailScheduleTests {
         test.step(0, this::clear);
         test.step(6, this::build);
         test.step(14, () -> {
-            // The three display links start on channel one until the dispatcher programs them.
+            // The three display links stay local until the dispatcher programs them.
             for (int k : new int[]{7, 9}) {
                 com.hytaleinfinite.kinetic.instruments.InstrumentUse.adjust(world, x + 3, y, z + k, false, null, false);
             }

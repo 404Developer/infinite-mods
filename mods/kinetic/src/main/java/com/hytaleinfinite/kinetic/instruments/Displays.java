@@ -259,7 +259,9 @@ final class Displays {
                 Radio.spectrum(world).letters.show(world, at, text, --column, capacity, step);
                 state = Blocks.DEFAULT_STATE;
             } else if (letters) state = DisplayText.cell(text, --column, row.size(), step);
-            else state = remaining > 0 ? digits(number, width == 2) : Blocks.DEFAULT_STATE;
+            else if (remaining <= 0) state = Blocks.DEFAULT_STATE;
+            else if (board && remaining == 1) state = "Glyph" + number % 10;
+            else state = digits(number, width == 2 && remaining > 1);
             if (!board && !s.ink.isEmpty() && !letters && aspect == null && remaining > 0) {
                 Radio.spectrum(world).letters.show(world, at, state.substring(5), 0, width, 0);
                 state = Blocks.DEFAULT_STATE;

@@ -171,6 +171,7 @@ public final class InstrumentUse extends BlockInteraction {
                     s.count = s.elapsed = s.throughput = 0;
                     s.rate = null;
                 } else if (crouch) {
+                    s.tuned = true;
                     if (s.destination != null) s.destination = null;
                     else s.channel = Instrument.tune(s.channel, false);
                 } else {

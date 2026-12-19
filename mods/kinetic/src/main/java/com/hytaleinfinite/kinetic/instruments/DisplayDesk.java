@@ -132,7 +132,7 @@ final class DisplayDesk extends BlockScreen {
                 }
             }
         }
-        configure(world, x, y, z, channel, port, mode, line, caption, lit);
+        configure(world, x, y, z, channel, port, mode, line, caption, lit, button.startsWith("Ch"));
     }
 
     @Override
@@ -152,7 +152,7 @@ final class DisplayDesk extends BlockScreen {
             view.visible("#ModeLit" + i, mode == link.mode);
         }
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
-            view.visible("#Tuned" + i, i == link.channel);
+            view.visible("#Tuned" + i, link.tuned && i == link.channel);
         }
         view.visible("#LineLit0", link.line == 0);
         for (int i = 1; i <= LINES_PER_PAGE; i++) {

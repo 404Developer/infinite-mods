@@ -256,6 +256,10 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void configure() {
+        test.expect(!reload(9, 2).tuned() && at(12, 1).value() == -1,
+            "fresh links keep their measurements off channel one, including after a save");
+        test.expect(com.hytaleinfinite.kinetic.instruments.Instruments.configure(world, x + 9, y, z + 2, 1, Instrument.Port.REAR, Instrument.Mode.AUTO, 0, "", "")
+            && reload(9, 2).tuned(), "choosing channel one enables a saved broadcast");
         Controls.configure(world, x, y, z, 9);
         use(4, 1, false);
         use(7, 1, false);
@@ -339,6 +343,15 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(signal(4, 2) == 9, "breaking a transmitter restores the quieter signal and a stick cannot send a pulse");
         test.expect(signal(7, 2) == 0, "a handset 256 blocks away is out of range");
         state(15, 1, "Value3", "a new observer filter reaches the tube");
+        state(12, 1, "Glyph3", "a single digit on a board has no leading zero");
+        chest().setItemStackForSlot((short) 3, new ItemStack(IRON, 60));
+        chest().setItemStackForSlot((short) 4, new ItemStack(IRON, 60));
+        test.later(5, () -> {
+            state(14, 1, "Value1", "a three-digit count starts with one digit");
+            state(15, 1, "Value23", "the two low digits stay together");
+            use(12, 1, false);
+            use(14, 1, false);
+        });
         test.expect(at(4, 5).value() == 0 && signal(5, 5) == 0 && FluidLookup.find(world, x + 3, y, z + 5, null).amount() == 8765,
             "a different canister rejects the water without draining it");
         state(10, 4, Blocks.DEFAULT_STATE, "a minimum of five rejects three");
@@ -361,8 +374,6 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         test.later(ticks, () -> test.expect(at(7, 1).output() == 0,
             "the remote releases the receiver after 1.5 seconds of server ticks"));
         Controls.configure(world, x + 9, y, z + 6, 0);
-        use(12, 1, false);
-        use(14, 1, false);
     }
 
     private void retune() {

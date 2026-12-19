@@ -131,6 +131,11 @@ public final class Instruments {
     /** Change a complete link programme on the world thread. Readings come from the next settled frame. */
     public static boolean configure(World world, int x, int y, int z, int channel, Instrument.Port port,
                                     Instrument.Mode mode, int line, String caption, String litCaption) {
+        return configure(world, x, y, z, channel, port, mode, line, caption, litCaption, true);
+    }
+
+    static boolean configure(World world, int x, int y, int z, int channel, Instrument.Port port,
+                             Instrument.Mode mode, int line, String caption, String litCaption, boolean tune) {
         if (channel < 1 || channel > Instrument.CHANNELS || line < 0 || line > DisplayText.LINES
             || port == null || mode == null || !LINK.equals(block(world, x, y, z))) {
             return false;
@@ -144,6 +149,7 @@ public final class Instruments {
             s.clearPublication();
         }
         s.channel = channel;
+        s.tuned |= tune;
         if (s.port != port || s.mode.rate() != mode.rate()) {
             s.rate = null;
             s.throughput = 0;
@@ -480,7 +486,8 @@ public final class Instruments {
                 String name = s.rule != null ? s.rule.describe() : item == null ? "Any" : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
                 yield s.mode.label + " · Filter " + name + " · Crouch + F to change reading";
             }
-            case LINK -> channel + " · " + s.mode.label + (s.paused ? " · Paused" : "") + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
+            case LINK -> (s.destination == null && !s.tuned ? "Choose a display or channel" : channel)
+                + " · " + s.mode.label + (s.paused ? " · Paused" : "") + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
             case BELL, VEIL -> s.tone.label + " chime · F to ring · Wrench to tune";
             case BOARD -> s.twoLines ? channel + " · " + s.digits + " columns · Lines " + s.row + "–" + (s.row + 1)
                 : channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
@@ -512,7 +519,7 @@ public final class Instruments {
             case WIRELESS -> lines.add((s.receiving ? "Output" : "Input") + " on all sides · Range " + com.hytaleinfinite.kinetic.KineticSettings.current().wirelessRange());
             case OBSERVER -> lines.add("Watching " + front.opposite() + " · Other sides " + s.output + " / 15");
             case LINK -> {
-                lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range 64"));
+                lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range " + com.hytaleinfinite.kinetic.KineticSettings.current().displayRange()));
                 lines.add(Format.number(s.count) + " pulses · Wrench to reset");
             }
             case BELL, VEIL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");

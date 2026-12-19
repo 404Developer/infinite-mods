@@ -89,7 +89,10 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("An ordered pair of item identifiers on a wireless link.").add()
         .append(new KeyedCodec<>("DisplayTarget", Codec.LONG), (s, v) -> s.destination = v, s -> s.destination)
         .documentation("Specific board or tube cell, overriding numbered broadcast.").add()
-        .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 1, CHANNELS), s -> s.channel)
+        .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> {
+            s.channel = Math.clamp(v, 1, CHANNELS);
+            s.tuned = true;
+        }, s -> s.tuned || s.channel != 1 ? s.channel : null)
         .documentation("Wireless or display channel. The two networks are separate.").add()
         .append(new KeyedCodec<>("Receiving", Codec.BOOLEAN), (s, v) -> s.receiving = v, s -> s.receiving)
         .documentation("A receiving link emits a signal on every face.").add()
@@ -155,6 +158,9 @@ public final class Instrument implements Component<ChunkStore> {
     @Nullable Long destination;
     @Nullable Frequency pair;
     int channel = 1;
+    // A receiver can listen immediately. Only a deliberately programmed link may broadcast.
+    // A saved channel, including channel one from older worlds, is an existing programme.
+    boolean tuned;
     boolean receiving;
     Mode mode = Mode.AUTO;
     String filter = "";
@@ -253,6 +259,7 @@ public final class Instrument implements Component<ChunkStore> {
     public Frequency frequency() { return pair == null ? Frequency.numbered(channel) : pair; }
     public boolean receiving() { return receiving; }
     public int channel() { return channel; }
+    public boolean tuned() { return tuned; }
     public int output() { return output; }
     public long value() { return reading == null ? -1 : reading.value(); }
     public Mode mode() { return mode; }
@@ -300,6 +307,7 @@ public final class Instrument implements Component<ChunkStore> {
 
     public void copyInto(Instrument copy, java.util.Map<Long, Long> destinations) {
         copy.channel = channel;
+        copy.tuned = tuned;
         copy.destination = destination == null ? null : destinations.getOrDefault(destination, destination);
         copy.pair = pair;
         copy.receiving = receiving;
