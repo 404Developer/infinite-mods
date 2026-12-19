@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.ui;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockProgram;
@@ -15,19 +16,20 @@ import java.util.UUID;
 final class StockEditor {
     static final List<String> BUTTONS = List.of("Code", "ReloadCode", "BlankCode", "SampleCode",
         "SaveCode", "RunCode", "StopCode", "PageCode", "TipsCode");
-    private static final String[] TIPS = {
-        "Pick stock for COUNT · Try Example on a blank page",
-        "Save stops · Run restarts · Stop keeps the draft",
-        "SET 8  ·  ADD -1  ·  IF > 0 GOTO 2  ·  STOP",
-        "COUNT Ingredient_Stick  ·  WAIT 5  ·  GOTO 1",
-        "ORDER 4 Ingredient_Stick Mill  ·  $ uses the value",
-        "Device offsets use X Y Z from here · Range 16",
-        "READ 1 0 0 RPM  ·  READ 0 1 0 INPUT",
-        "LEVEL 0 -1 0 $  ·  ANGLE 0 0 1 90  ·  RPM -1 0 0 48",
-        "DO 1 0 0 PULSE  ·  TRIGGER 0 -1 0  ·  SHOW 0 0 2 $",
-        "Machine steps wait for you · Power pauses the link"
-    };
+    private static final int TIPS = 10;
 
+    private String tip() {
+        return switch (tip) {
+            case 2 -> "SET 8  ·  ADD -1  ·  IF > 0 GOTO 2  ·  STOP";
+            case 3 -> "COUNT Ingredient_Stick  ·  WAIT 5  ·  GOTO 1";
+            case 6 -> "READ 1 0 0 RPM  ·  READ 0 1 0 INPUT";
+            case 7 -> "LEVEL 0 -1 0 $  ·  ANGLE 0 0 1 90  ·  RPM -1 0 0 48";
+            case 8 -> "DO 1 0 0 PULSE  ·  TRIGGER 0 -1 0  ·  SHOW 0 0 2 $";
+            default -> labels.ui("program.tip" + tip);
+        };
+    }
+
+    private final KineticText labels;
     private final Freight link;
     private final UUID author;
     private final String[] draft = new String[StockProgram.LINES];
@@ -36,9 +38,10 @@ final class StockEditor {
     private boolean opened, loaded, fill;
     private String message = "";
 
-    StockEditor(Freight link, UUID author) {
+    StockEditor(Freight link, KineticText labels) {
         this.link = link;
-        this.author = author;
+        this.labels = labels;
+        this.author = labels.viewer().getUuid();
     }
 
     boolean open() { return opened; }
@@ -60,7 +63,7 @@ final class StockEditor {
         if (!opened || index / 6 != page || index < 0 || index >= draft.length) return;
         if (value.length() > StockProgram.WIDTH || value.chars().anyMatch(Character::isISOControl)) {
             fill = true;
-            message = "Use one line of up to " + StockProgram.WIDTH + " characters";
+            message = labels.ui("program.characters", StockProgram.WIDTH);
             return;
         }
         draft[index] = value;
@@ -70,7 +73,7 @@ final class StockEditor {
     void count(String id) {
         String command = "COUNT " + id;
         if (command.length() > StockProgram.WIDTH) {
-            message = "This item ID is too long";
+            message = labels.ui("program.longId");
             return;
         }
         for (int i = 0; i < draft.length; i++) {
@@ -79,15 +82,15 @@ final class StockEditor {
             draft[row] = command;
             page = row / 6;
             fill = true;
-            message = "Added COUNT on line " + (row + 1);
+            message = labels.ui("program.added", row + 1);
             return;
         }
-        message = "Clear a line first";
+        message = labels.ui("program.clear");
     }
 
     private void example(List<ItemStack> cart, String address) {
         if (Arrays.stream(draft).anyMatch(line -> !line.isBlank())) {
-            message = "Choose Blank first to replace your draft";
+            message = labels.ui("program.blankFirst");
             return;
         }
         String id = cart.isEmpty() ? "Ingredient_Stick" : cart.getFirst().getItemId();
@@ -95,17 +98,17 @@ final class StockEditor {
         String to = address.isEmpty() ? "Mill" : address;
         var lines = List.of("COUNT " + id, "IF >= " + quantity + " GOTO 4", "STOP",
             "ORDER " + quantity + " " + id + " " + to, "STOP");
-        String error = StockProgram.check(lines);
+        String error = StockProgram.check(lines, labels);
         if (error != null) {
             message = error;
             return;
         }
         replace(lines);
-        message = "Draft only · Check the address before Run";
+        message = labels.ui("program.draft");
     }
 
     void click(World world, long pos, String button, List<ItemStack> cart, String address) {
-        var live = StockProgram.read(link, author);
+        var live = StockProgram.read(link, author, labels);
         if (live == null) { reset(); return; }
         if (button.equals("Code")) {
             opened = !opened;
@@ -121,28 +124,28 @@ final class StockEditor {
             }
             case "BlankCode" -> {
                 replace(List.of());
-                message = "Blank draft · Save to remove the program";
+                message = labels.ui("program.blank");
             }
             case "SampleCode" -> example(cart, address);
             case "PageCode" -> page ^= 1;
             case "TipsCode" -> {
-                tip = (tip + 1) % TIPS.length;
+                tip = (tip + 1) % TIPS;
                 message = "";
             }
             case "SaveCode", "RunCode", "StopCode" -> {
                 var command = button.equals("RunCode") ? Command.RUN : button.equals("SaveCode") ? Command.SAVE : Command.STOP;
-                var result = StockProgram.edit(world, pos, link, author, revision, List.of(draft), command);
+                var result = StockProgram.edit(world, pos, link, author, revision, List.of(draft), command, labels);
                 message = result.message();
-                if (result.saved()) revision = StockProgram.read(link, author).revision();
+                if (result.saved()) revision = StockProgram.read(link, author, labels).revision();
             }
         }
     }
 
     void show(BlockScreen.View view) {
-        var live = StockProgram.read(link, author);
+        var live = StockProgram.read(link, author, labels);
         if (live == null && loaded) reset();
         view.visible("#Code", live != null);
-        view.text("#CodeText", opened ? "Order" : "Code");
+        view.text("#CodeText", labels.ui(opened ? "market.order" : "landing.code"));
         view.visible("#CartPanel", !opened);
         view.visible("#ProgramPanel", opened);
         if (!opened || live == null) return;
@@ -153,10 +156,10 @@ final class StockEditor {
             for (int i = 0; i < draft.length; i++) view.inputValue("#Script" + i, draft[i]);
             fill = false;
         }
-        String state = live.running() ? "Running" : "Stopped";
-        view.text("#ProgramLine", state + " · " + (live.row() > draft.length ? "End" : "Line " + live.row()));
-        view.text("#ProgramValue", "Value " + live.value());
-        view.text("#ProgramStatus", live.revision() == revision ? live.status() : "Program changed · Reload first");
-        view.text("#ProgramHint", !message.isEmpty() ? message : TIPS[tip]);
+        String state = labels.ui(live.running() ? "program.running" : "program.stopped");
+        view.text("#ProgramLine", state + " · " + labels.ui(live.row() > draft.length ? "program.end" : "program.line", live.row()));
+        view.text("#ProgramValue", labels.ui("program.value", live.value()));
+        view.text("#ProgramStatus", live.revision() == revision ? live.status() : labels.ui("program.changed"));
+        view.text("#ProgramHint", !message.isEmpty() ? message : tip());
     }
 }

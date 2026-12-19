@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.freight;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
+import com.hytaleinfinite.kinetic.freight.ProgramNotice.Problem;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAccess;
 import java.util.Objects;
 import java.util.UUID;
@@ -14,15 +15,15 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class StockDevices {
     private StockDevices() {}
 
-    record Result(int value, String message, boolean waiting) {}
+    record Result(int value, ProgramNotice message, boolean waiting) {}
 
     static Result run(World world, long origin, Freight link, StockProgram program, UUID user,
                       StockCode.Machine instruction, int value) {
         int x = x(origin) + instruction.x(), y = y(origin) + instruction.y(), z = z(origin) + instruction.z();
         long target = pack(x, y, z);
-        if (x(target) != x || z(target) != z || y < 0 || y >= 320) throw new IllegalArgumentException("Outside the world");
-        if (MachineOwners.player(world, user) == null) return new Result(value, "Waiting for builder", true);
-        if (!FreightSystem.loaded(world, target)) return new Result(value, "Waiting for target chunk", true);
+        if (x(target) != x || z(target) != z || y < 0 || y >= 320) throw new Problem("outside");
+        if (MachineOwners.player(world, user) == null) return new Result(value, ProgramNotice.note("builder"), true);
+        if (!FreightSystem.loaded(world, target)) return new Result(value, ProgramNotice.note("target"), true);
         if (instruction.kind() == StockCode.Kind.TRIGGER) {
             var station = FreightSystem.at(world, target);
             var type = Blocks.type(world, x, y, z);
@@ -30,14 +31,14 @@ final class StockDevices {
                     || station.kind() != Freight.REQUESTER && station.kind() != Freight.PACKAGER
                     || !MachineOwners.permitUse(world, user, x, y, z, type)
                     || FreightSystem.at(world, target) != station || !station.configurable(user)
-                    || !program.current(world, origin, link)) throw new IllegalArgumentException("Cannot trigger this station");
+                    || !program.current(world, origin, link)) throw new Problem("cannotTrigger");
             var access = FreightAccess.connect(world, x, y, z, user);
             return result(access != null && access.trigger());
         }
 
         var access = WorkshopAccess.connect(world, x, y, z, user);
         if (access == null || !program.current(world, origin, link))
-            throw new IllegalArgumentException("Device unavailable or denied");
+            throw new Problem("denied");
         int setting = Objects.requireNonNullElse(instruction.value(), value);
         String argument = instruction.argument();
         return switch (instruction.kind()) {
@@ -48,15 +49,15 @@ final class StockDevices {
             case SHOW -> result(access.publish(Math.max(0, value), argument.replace("$", Integer.toString(value)), 10));
             case READ -> {
                 var reading = read(access.read(), argument);
-                if (reading == null || !Double.isFinite(reading)) throw new IllegalArgumentException("Reading unavailable");
-                yield new Result(Math.clamp(Math.round(reading), Integer.MIN_VALUE, Integer.MAX_VALUE), argument, false);
+                if (reading == null || !Double.isFinite(reading)) throw new Problem("unavailable");
+                yield new Result(Math.clamp(Math.round(reading), Integer.MIN_VALUE, Integer.MAX_VALUE), ProgramNotice.raw(argument), false);
             }
-            default -> throw new IllegalArgumentException("Unknown device operation");
+            default -> throw new Problem("operation");
         };
     }
 
     private static Result result(boolean ok) {
-        return new Result(ok ? 1 : 0, ok ? "Action accepted" : "Action refused", false);
+        return new Result(ok ? 1 : 0, ProgramNotice.note(ok ? "accepted" : "refused"), false);
     }
 
     @Nullable private static Double read(@Nullable WorkshopAccess.Snapshot snapshot, String key) {

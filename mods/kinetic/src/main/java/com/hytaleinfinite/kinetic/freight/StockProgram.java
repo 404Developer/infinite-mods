@@ -8,6 +8,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.KineticText;
+import com.hytaleinfinite.kinetic.freight.ProgramNotice.Problem;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
@@ -17,6 +19,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.kinetic.freight.ProgramNotice.note;
 
 /** A builder's program belongs to the physical Stock Link. Persist progress with the next instruction,
  * so reopening the ledger or loading a chunk never starts an order over at line one. */
@@ -45,7 +49,7 @@ public final class StockProgram {
     private long revision = revision();
     private int row = 1, value, wait;
     private boolean running;
-    private String status = "";
+    @Nullable private ProgramNotice status;
     private long due;
 
     private StockProgram() {}
@@ -96,7 +100,7 @@ public final class StockProgram {
         if (link.program == null) return;
         var p = link.program;
         p.running = false;
-        p.status = reason;
+        p.status = note(reason);
         p.revision = revision();
     }
 
@@ -123,18 +127,18 @@ public final class StockProgram {
                 execute(world, pos, link, line.instruction(), rate);
                 return;
             }
-            finish("Complete");
+            finish(note("complete"));
         } catch (IllegalArgumentException problem) {
-            finish("Line " + row + " · " + problem.getMessage());
+            finish(ProgramNotice.reason(problem).at(row));
         } catch (RuntimeException failure) {
-            finish("Line " + row + " · Device error");
+            finish(note("deviceError").at(row));
             LOG.atWarning().withCause(failure).log("Stopped stock program at %d on line %d", pos, row);
         } finally {
             if (link.program == this && FreightSystem.at(world, pos) == link) FreightSystem.changed(world, pos);
         }
     }
 
-    private void finish(String message) {
+    private void finish(ProgramNotice message) {
         running = false;
         wait = 0;
         status = message;
@@ -147,7 +151,7 @@ public final class StockProgram {
         switch (command) {
             case StockCode.Simple step -> {
                 switch (step.kind()) {
-                    case STOP -> { finish(status.isBlank() ? "Stopped at line " + row : "Stopped · " + status); return; }
+                    case STOP -> { finish(status == null ? note("stoppedAt", row) : status.after("stopped")); return; }
                     case WAIT -> {
                         wait = step.number();
                         due = world.getTick() + rate;
@@ -155,9 +159,9 @@ public final class StockProgram {
                     case SET, ADD -> {
                         value = step.kind() == StockCode.Kind.SET ? step.number()
                             : Math.clamp((long) value + step.number(), Integer.MIN_VALUE, Integer.MAX_VALUE);
-                        status = "Counter · " + value;
+                        status = note("counter", value);
                     }
-                    default -> throw new IllegalArgumentException("Unknown instruction");
+                    default -> throw new Problem("unknown");
                 }
             }
             case StockCode.Branch jump -> {
@@ -169,16 +173,17 @@ public final class StockProgram {
                     if (item.item().equals(count.id()))
                         value = Math.clamp((long) value + item.count(), 0, Integer.MAX_VALUE);
                 }
-                status = "In stock · " + value;
+                status = note("inStock", value);
             }
             case StockCode.Order order -> {
                 int amount = order.amount() == null ? value : order.amount();
-                if (amount < 1 || amount > ShoppingListUse.ORDER_LIMIT) throw new IllegalArgumentException("Invalid order size");
+                if (amount < 1 || amount > ShoppingListUse.ORDER_LIMIT) throw new Problem("orderSize");
                 var access = FreightAccess.connect(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), user);
-                if (access == null) throw new IllegalArgumentException("Link unavailable");
+                if (access == null) throw new Problem("link");
                 var shipment = access.order(order.address(), List.of(new ItemStack(order.id(), amount)), false);
                 value = shipment.count();
-                status = value > 0 ? "Packed " + value : java.util.Objects.requireNonNullElse(shipment.problem(), "Order refused");
+                status = value > 0 ? note("packed", value) : shipment.problem() == null || shipment.problem().isBlank()
+                    ? note("orderRefused") : ProgramNotice.raw(shipment.problem());
                 due = world.getTick() + rate;
             }
             case StockCode.Machine machine -> {
@@ -193,26 +198,34 @@ public final class StockProgram {
             }
         }
         row = next;
-        if (wait == 0 && row > code.getLast().row()) finish(status.isEmpty() ? "Complete" : "Done · " + status);
+        if (wait == 0 && row > code.getLast().row()) finish(status == null ? note("complete") : status.after("done"));
     }
 
     @Nullable public static String check(List<String> lines) {
+        return check(lines, KineticText.DEFAULT);
+    }
+
+    @Nullable public static String check(List<String> lines, KineticText labels) {
         try {
             StockCode.compile(lines);
             return null;
         } catch (IllegalArgumentException bad) {
-            return bad.getMessage();
+            return ProgramNotice.reason(bad).show(labels);
         }
     }
 
     @Nullable public static State read(Freight link, UUID author) {
+        return read(link, author, KineticText.DEFAULT);
+    }
+
+    @Nullable public static State read(Freight link, UUID author, KineticText labels) {
         if (link.kind() != Freight.LINK || !link.configurable(author)) return null;
         var p = link.program;
-        if (p == null) return new State(List.of(), 0, false, 1, 0, "No program");
-        String status = KineticSettings.current().stockProgramBudget() == 0 ? "Programs disabled"
-            : p.running && link.paused() ? "Paused by signal"
-            : p.running && p.wait > 0 ? "Waiting " + p.wait + " s"
-            : !p.status.isBlank() ? p.status : p.running ? "Running" : "Stopped";
+        if (p == null) return new State(List.of(), 0, false, 1, 0, labels.ui("program.none"));
+        String status = KineticSettings.current().stockProgramBudget() == 0 ? labels.ui("program.disabled")
+            : p.running && link.paused() ? labels.ui("common.pausedBySignal")
+            : p.running && p.wait > 0 ? labels.ui("program.waiting", p.wait)
+            : p.status != null ? p.status.show(labels) : labels.ui(p.running ? "program.running" : "program.stopped");
         return new State(p.lines, p.revision, p.running, p.row, p.value, status);
     }
 
@@ -221,32 +234,37 @@ public final class StockProgram {
 
     public static Edit edit(World world, long pos, Freight link, UUID author, long expected,
                             List<String> source, Command command) {
+        return edit(world, pos, link, author, expected, source, command, KineticText.DEFAULT);
+    }
+
+    public static Edit edit(World world, long pos, Freight link, UUID author, long expected,
+                            List<String> source, Command command, KineticText labels) {
         if (!world.isInThread() || link == null || author == null || command == null
                 || FreightSystem.at(world, pos) != link || link.kind() != Freight.LINK || !link.configurable(author))
-            return new Edit(false, "Only the link builder can edit");
+            return new Edit(false, labels.ui("program.onlyBuilder"));
         long current = link.program == null ? 0 : link.program.revision;
-        if (current != expected) return new Edit(false, "Program changed · Reload first");
+        if (current != expected) return new Edit(false, labels.ui("program.changed"));
         String notice;
         if (command == Command.STOP) {
-            stop(link, "Stopped by builder");
-            notice = "Program stopped";
+            stop(link, "byBuilder");
+            notice = labels.ui("program.halted");
         } else {
-            if (!KineticSettings.current().machineAccess()) return new Edit(false, "Machine access disabled");
-            if (command == Command.RUN && KineticSettings.current().stockProgramBudget() == 0) return new Edit(false, "Programs disabled");
-            if (link.reserving) return new Edit(false, "Finish the current order");
+            if (!KineticSettings.current().machineAccess()) return new Edit(false, labels.ui("program.machinesOff"));
+            if (command == Command.RUN && KineticSettings.current().stockProgramBudget() == 0) return new Edit(false, labels.ui("program.disabled"));
+            if (link.reserving) return new Edit(false, labels.ui("program.finishOrder"));
             var next = new StockProgram();
             try {
                 next.code = StockCode.compile(source);
             } catch (IllegalArgumentException bad) {
-                return new Edit(false, bad.getMessage());
+                return new Edit(false, ProgramNotice.reason(bad).show(labels));
             }
-            if (command == Command.RUN && next.code.isEmpty()) return new Edit(false, "Enter an instruction");
+            if (command == Command.RUN && next.code.isEmpty()) return new Edit(false, labels.ui("program.enter"));
             int end = source.size();
             while (end > 0 && source.get(end - 1).isBlank()) end--;
             next.lines = List.copyOf(source.subList(0, end));
             next.running = command == Command.RUN;
             link.installProgram(author, end == 0 ? null : next);
-            notice = next.running ? "Program started" : end == 0 ? "Program removed" : "Saved and stopped";
+            notice = labels.ui(next.running ? "program.started" : end == 0 ? "program.removed" : "program.saved");
         }
         FreightSystem.changed(world, pos);
         return new Edit(true, notice);

@@ -212,14 +212,23 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         test.later(60, () -> {
             test.expect(player.text("ProgramHint").startsWith("Line 7") && StockProgram.read(link, id).lines().size() == 5,
                 "a bad line on the other page leaves the previous program intact · " + player.text("ProgramHint"));
+            player.ref().setLanguage("es-ES");
+            var labels = new com.hytaleinfinite.kinetic.KineticText(player.ref());
+            var reason = StockProgram.check(List.of("#", "ADD wrong"), labels);
+            test.expect("Línea 2 · Usa un número entero".equals(reason),
+                "the program error names its physical line in the active language · " + reason);
             player.type("Script6", "ADD 13");
         });
         test.later(65, () -> player.click("RunCode"));
         test.later(111, () -> {
             var saved = StockProgram.read(link, id);
             test.expect(!saved.running() && saved.value() == 18 && saved.lines().size() == 7
-                && saved.lines().getFirst().equals("COUNT " + STICK) && "Value 18".equals(player.text("ProgramValue")),
-                "two pages share one counter, skip hidden input and update the live readout · " + saved);
+                && saved.lines().getFirst().equals("COUNT " + STICK) && "Valor 18".equals(player.text("ProgramValue"))
+                && "Listo · Contador · 18".equals(player.text("ProgramStatus"))
+                && "Done · Counter · 18".equals(saved.status()),
+                "two pages share a counter, skip hidden input and report results per language · " + saved
+                    + " · " + player.text("ProgramStatus"));
+            player.ref().setLanguage("en-US");
             player.click("BlankCode");
         });
         test.later(116, () -> player.click("SaveCode"));

@@ -97,7 +97,7 @@ public final class FreightScreen extends BlockScreen {
     private FreightScreen(PlayerRef player, World world, Vector3i pos, Freight link) {
         super(player, world, pos, "Pages/Infinite/" + ID + ".ui");
         this.link = link;
-        editor = new StockEditor(link, player.getUuid());
+        editor = new StockEditor(link, labels);
         addresses = new AddressChoices(player, (short) -1);
         network = link.network();
         group = link.stockGroup();

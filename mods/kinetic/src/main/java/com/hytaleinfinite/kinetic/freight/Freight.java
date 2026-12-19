@@ -231,7 +231,7 @@ public final class Freight implements Component<ChunkStore> {
     public boolean pair(UUID player) {
         if (!configurable(player) || queued || reserving || kind != LINK && (kind != REQUESTER || group == null)) return false;
         if (builder == null) builder = player;
-        StockProgram.stop(this, "Pairing changed · Run again");
+        StockProgram.stop(this, "pairing");
         group = group == null ? UUID.randomUUID() : null;
         blocked = "";
         return true;
@@ -284,7 +284,7 @@ public final class Freight implements Component<ChunkStore> {
         if (builder == null) builder = player;
         if (kind == LINK && owner != null && !cargo.isEmpty()) return false;
         outlet = false;
-        StockProgram.stop(this, "Privacy changed · Run again");
+        StockProgram.stop(this, "privacy");
         owner = owner == null ? player : null;
         blocked = "";
         return true;
@@ -391,7 +391,7 @@ public final class Freight implements Component<ChunkStore> {
 
     public void cycleNetwork(int delta) {
         if (reserving) return;
-        StockProgram.stop(this, "Network changed · Run again");
+        StockProgram.stop(this, "network");
         network = cycle(network, delta);
         blocked = "";
     }
