@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.adventure.objectives.ObjectivePlugin;
+import com.hypixel.hytale.builtin.adventure.objectives.config.ObjectiveAsset;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -11,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.journal.MilestoneObjectives;
 import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
 import com.hytaleinfinite.kinetic.journal.Milestones;
 import com.hytaleinfinite.kinetic.journal.Milestones.Goal;
@@ -29,6 +33,12 @@ record MilestoneTests(SelfTest test) {
     private static final String DEPOT = "Kinetic_Depot";
 
     void catalogue() {
+        test.expect(MilestoneObjectives.available() && Milestones.ALL.stream().allMatch(goal -> {
+            var asset = ObjectiveAsset.getAssetMap().getAsset(MilestoneObjectives.id(goal));
+            return asset != null && "Kinetic".equals(asset.getCategory())
+                && asset.getTaskSets().length == 1 && asset.getTaskSets()[0].getTasks().length == goal.needs().size()
+                && asset.getCompletionHandlers().length == 0;
+        }), "every journal goal has its own native objective without extra rewards");
         Set<String> lessons = GuideBook.LESSONS.stream().filter(GuideBook.Lesson::available)
             .map(GuideBook.Lesson::key).collect(Collectors.toSet());
         var ids = new HashSet<String>();
@@ -82,6 +92,33 @@ record MilestoneTests(SelfTest test) {
         return Milestones.ALL.stream().filter(g -> g.key().equals(key)).findFirst().orElseThrow();
     }
 
+    private int completions(PretendPlayer reader, String key) {
+        var ref = reader.ref().getReference();
+        var history = ref.getStore().getComponent(ref, ObjectivePlugin.get().getObjectiveHistoryComponentType());
+        if (history == null) return 0;
+        var id = MilestoneObjectives.id(goal(key));
+        var data = history.getObjectiveHistoryMap().get(id);
+        return data == null || !id.equals(data.getId()) || !"Kinetic".equals(data.getCategory())
+            || data.getLastCompletionTimestamp() == null ? 0 : data.getTimesCompleted();
+    }
+
+    static int progress(PretendPlayer reader, Goal goal) {
+        var ref = reader.ref().getReference();
+        var player = ref.getStore().getComponent(ref, Player.getComponentType());
+        var service = ObjectivePlugin.get().getObjectiveDataStore();
+        var ids = player.getPlayerConfigData().getActiveObjectiveUUIDs();
+        if (ids != null) for (var uuid : ids) {
+            var objective = service.getObjective(uuid);
+            if (objective != null && objective.getObjectiveId().equals(MilestoneObjectives.id(goal))) {
+                var packet = objective.toPacket();
+                if (packet.tasks.length == goal.needs().size() && packet.tasks[0].taskDescriptionKey != null
+                        && packet.tasks[0].completionNeeded == goal.needs().getFirst().amount())
+                    return packet.tasks[0].currentCompletion;
+            }
+        }
+        return -1;
+    }
+
     void trial(World world, PretendPlayer reader, ItemContainer bar, short slot, short next, Vector3i at, Runnable finish) {
         var book = MilestoneTracker.journal(reader.ref());
         if (!test.expect(book != null, "the progress journal is attached to the player")) {
@@ -94,13 +131,18 @@ record MilestoneTests(SelfTest test) {
             "aiming the book at the powered shaft counts the actual 16 RPM");
         test.expect(reader.milestones().stream().filter(m -> m.startsWith("Open the guide")).count() == 1,
             "opening and reopening the book sends one milestone toast · " + reader.milestones());
+        test.expect(completions(reader, "page") == 1 && completions(reader, "quick") == 0
+            && !MilestoneObjectives.toggle(reader.ref(), goal("page")),
+            "earned goals enter objective history once and cannot be restarted");
         int notifications = reader.milestones().size();
         book.quiet(true);
+        test.expect(MilestoneObjectives.toggle(reader.ref(), goal("pattern")), "track a goal with two requirements");
         test.place(at.x, at.y, at.z, "air", Direction.UP);
         bar.setItemStackForSlot(slot, new ItemStack(CRAFTER, 2), false);
         var need = goal("pattern").needs().getFirst();
         test.later(4, () -> {
             test.expect(book.count(need) == 2 && !book.met(need), "inventory event remembers a partial crafter set");
+            test.expect(progress(reader, goal("pattern")) == 2, "the objective packet carries the two verified crafters");
             bar.removeItemStackFromSlot(slot, false);
             bar.setItemStackForSlot(next, new ItemStack(CRAFTER, 2), false);
         });
@@ -110,6 +152,10 @@ record MilestoneTests(SelfTest test) {
         });
         test.later(12, () -> {
             test.expect(book.met(need) && !book.earned(goal("pattern")), "three held crafters still need a placement");
+            test.expect(progress(reader, goal("pattern")) == 3 && completions(reader, "pattern") == 0
+                && MilestoneObjectives.toggle(reader.ref(), goal("cab")) && progress(reader, goal("pattern")) == -1
+                && MilestoneObjectives.selected(reader.ref()) == goal("cab"),
+                "switching a pin retires the old objective without completing it");
             bar.setItemStackForSlot(slot, new ItemStack(DEPOT), false);
             var event = event(world, reader, at);
             event.setCancelled(true);
@@ -132,7 +178,14 @@ record MilestoneTests(SelfTest test) {
             bar.setItemStackForSlot(slot, new ItemStack("Kinetic_Seat_Red"), false);
             bar.setItemStackForSlot(next, new ItemStack("Kinetic_Toolbox_Blue"), false);
         });
+        test.later(31, () -> bar.setItemStackForSlot(next, new ItemStack("Kinetic_Train_Controls"), false));
         test.later(39, () -> {
+            test.expect(book.earned(goal("cab")) && MilestoneObjectives.selected(reader.ref()) == null
+                && completions(reader, "cab") == 1 && completions(reader, "pattern") == 0,
+                "the tracked goal finishes once in native history even with journal alerts muted · earned "
+                    + book.earned(goal("cab")) + " · pin " + MilestoneObjectives.selected(reader.ref())
+                    + " · tracked " + progress(reader, goal("cab")) + " · history " + completions(reader, "cab")
+                    + " · prior " + completions(reader, "pattern"));
             var saved = WorkshopJournal.CODEC.encode(book, new ExtraInfo());
             var copy = WorkshopJournal.CODEC.decode(saved, new ExtraInfo());
             test.expect(copy.quiet() && copy.total() == book.total() && copy.met(need)
