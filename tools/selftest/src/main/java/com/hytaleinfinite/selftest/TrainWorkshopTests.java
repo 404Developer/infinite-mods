@@ -171,7 +171,11 @@ final class TrainWorkshopTests {
         put(deck(6, MINE), STONE);
         put(deck(7, MINE), ORE);
         put(safe, CHEST);
-        put(offset(paved, DOWN), DIRT);
+        // The standard hand can now bridge air. Keep its first two targets occupied and leave the third unsupported.
+        if (standard) {
+            put(deck(START, MINE - 3), DIRT);
+            put(deck(START + 1, MINE - 3), DIRT);
+        } else put(offset(paved, DOWN), DIRT);
         put(offset(paved, 1, -1, 0), DIRT);
         for (long plant : List.of(oak, ripe, young)) put(offset(plant, DOWN), DIRT);
         for (int h = 0; h < 3; h++) put(offset(oak, 0, h, 0), LOG);
@@ -426,7 +430,9 @@ final class TrainWorkshopTests {
         test.expect(reloaded && stopped(mineStop, MINE) && payload(car) && mined(aboard(car, false))
             && air(deck(6, MINE)) && air(deck(7, MINE)), "mine both stones and the ore once each across the moving reload");
         test.expect(is(paved, STONE) && air(offset(paved, SOUTH)) && air(offset(paved, EAST)),
-            "an extended side deployer spends its only stone on the first supported cell");
+            "an extended side deployer spends its only stone on the first eligible cell");
+        if (standard) test.expect(is(deck(START, MINE - 3), DIRT) && is(deck(START + 1, MINE - 3), DIRT)
+            && air(offset(paved, DOWN)), "the regular deployer skips occupied cells before bridging an air gap");
         var protectedBox = hold(safe);
         test.expect(protectedBox != null && protectedBox.contents().equals(List.of(reserve)),
             "the drill stops before a loaded machine without taking or replacing its stock");

@@ -9,8 +9,8 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.mobile.WorkshopDrops;
-import java.util.List;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
@@ -21,18 +21,35 @@ public final class CarriedHand {
 
     public record Contact(String key, BooleanSupplier run) {}
 
-    /** A standard arm keeps its own output and hand. A filter can request a refill from shared cargo. */
+    /** Empty hands prefer a control at the target. Otherwise borrow a fitting supply from shared cargo. */
     @Nullable
     public static Contact mounted(World world, long pos, Direction face, Deployer arm, ContainerPort cargo,
                                   LongPredicate clear, BooleanSupplier current) {
-        if (arm.excluded() || arm.returnsFull()) return null;
+        if (arm.excluded() || arm.spent() || arm.returnsFull()) {
+            var item = arm.extract(64, stack -> cargo.insert(stack, true) > 0, true);
+            return item == null ? null : new Contact(pos + "/stow/" + item.getItemId(),
+                () -> current.getAsBoolean() && arm.stow(cargo));
+        }
         var held = arm.hand();
-        var refill = held == null && !arm.supply().isEmpty()
-            ? cargo.extract(1, s -> arm.insert(s.withQuantity(1), true) == 1, true) : null;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        boolean operate = held == null && arm.supply().isEmpty() && !arm.punching()
+            && DeployerUse.plan(world, x, y, z, face, null) != null;
+        var refill = held == null && !operate ? cargo.extract(1, stack -> {
+            var unit = stack.withQuantity(1);
+            if (arm.insert(unit, true) != 1) return false;
+            if (arm.punching()) {
+                if (arm.supply().isEmpty() && !DeployerStrike.tool(unit)) return false;
+                var trial = arm.clone();
+                trial.insert(unit, false);
+                return DeployerStrike.plan(world, x, y, z, face, trial) != null;
+            }
+            var use = DeployerUse.plan(world, x, y, z, face, unit);
+            return use != null && use.action() != DeployerUse.Action.SERVE && use.fits(arm)
+                && (use.action() != DeployerUse.Action.BUILD || BuilderEdits.fits(pos, use.supply(), use.rotation(), clear));
+        }, true) : null;
         if (refill == null && held == null && !arm.supply().isEmpty()) return null;
         var preview = refill == null ? arm : arm.clone();
         if (refill != null && preview.insert(refill, false) != 1) return null;
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var mode = arm.punching();
         var rule = arm.supplyRule();
         String sample = arm.supply();
@@ -43,7 +60,7 @@ public final class CarriedHand {
             if (hit == null || !MachineOwners.available(world, arm, hit)
                     || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
             return new Contact(strikeKey(pos, hit), () -> MachineOwners.permit(world, arm, hit) && ready.getAsBoolean()
-                && load(cargo, arm, refill) && hit.apply(world, arm));
+                && load(cargo, arm, refill) && finish(arm, cargo, hit.apply(world, arm)));
         }
         var action = DeployerUse.plan(world, x, y, z, face, preview.hand());
         if (action == null || action.action() == DeployerUse.Action.SERVE || !action.fits(preview)
@@ -52,7 +69,13 @@ public final class CarriedHand {
             || BuilderEdits.fits(pos, action.supply(), action.rotation(), clear);
         if (!space.getAsBoolean()) return null;
         return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z, preview.hand())
-            && ready.getAsBoolean() && space.getAsBoolean() && load(cargo, arm, refill) && action.apply(world, x, y, z, arm));
+            && ready.getAsBoolean() && space.getAsBoolean() && load(cargo, arm, refill)
+            && finish(arm, cargo, action.apply(world, x, y, z, arm)));
+    }
+
+    private static boolean finish(Deployer arm, ContainerPort cargo, boolean applied) {
+        if (applied) arm.stow(cargo);
+        return applied;
     }
 
     private static boolean load(ContainerPort cargo, Deployer arm, @Nullable ItemStack refill) {

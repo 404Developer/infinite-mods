@@ -170,6 +170,20 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return hand;
     }
 
+    /** A travelling hand puts away its products. Remainders stay aboard even when the hold is full. */
+    boolean stow(ContainerPort cargo) {
+        int moved = 0;
+        for (short i = 0; i < returns.getCapacity(); i++) moved += Containers.move(returns, i, cargo, Integer.MAX_VALUE);
+        if (spent() || excluded()) {
+            int count = cargo.insert(hand, false);
+            if (count > 0) {
+                moved += count;
+                hand = count == hand.getQuantity() ? null : hand.withQuantity(hand.getQuantity() - count);
+            }
+        }
+        return moved > 0;
+    }
+
     public List<ItemStack> products() {
         return Containers.stacks(returns);
     }

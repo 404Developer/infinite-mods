@@ -143,10 +143,10 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
             }, 60, () -> {
                 var next = Deployer.at(world, x, y + 1, z + 1);
                 var filled = new ItemStack(LiquidMeasure.WATER);
-                boolean carried = test.expect(next != null && next.hand() == null && next.products().equals(java.util.List.of(filled))
+                boolean carried = test.expect(next != null && next.hand() == null && next.products().isEmpty()
                         && player.ref().getUuid().equals(next.owner()) && next.supply().equals(empty.getItemId())
-                        && first.amount() == 200 && chest(1).contents().equals(java.util.List.of(empty)),
-                    "the carried arm keeps its returns, owner and supply filter · " + state[0].status());
+                        && first.amount() == 200 && chest(1).contents().equals(java.util.List.of(empty, filled)),
+                    "the arm stores the filled bucket in cargo while keeping its owner and supply filter · " + state[0].status());
                 if (!carried || !test.expect(step(1, false).moved(), "the hand travels across a gap without spending its spare")) {
                     clearStandard(then);
                     return;
@@ -154,13 +154,14 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(!arm.canInsert() && !arm.canExtract() && arm.insert(empty, false) == 0
                         && arm.extract(1, s -> true, false) == null,
                     "a cached port on the previous arm cannot add or duplicate its supplies");
+                test.expect(Deployers.filter(world, x, y + 1, z + 2, null), "clear the filter to use compatible cargo");
                 step(2, true);
                 test.when(() -> step(2, true).finished(), 60, () -> {
                     var last = Deployer.at(world, x, y + 1, z + 2);
-                    test.expect(last != null && last.hand() == null && second.amount() == 300 && chest(2).contents().isEmpty()
-                            && last.products().stream().filter(s -> filled.getItemId().equals(s.getItemId()))
+                    test.expect(last != null && last.hand() == null && second.amount() == 300 && last.products().isEmpty()
+                            && chest(2).contents().stream().filter(s -> filled.getItemId().equals(s.getItemId()))
                                 .mapToInt(ItemStack::getQuantity).sum() == 2,
-                        "a filtered arm spends its matching spare exactly once at the next tank");
+                        "an unfiltered arm finds the spare and returns both full buckets to the travelling hold");
                     test.later(5, () -> {
                         var loose = new SimpleItemContainer((short) 12);
                         DroppedItems.collect(world, new Vector3d(x - 2, y - 4, z - 2),
