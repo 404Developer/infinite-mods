@@ -15,6 +15,14 @@ public final class WallLayout {
 
     private WallLayout() {}
 
+    public static boolean mirrors(CraftingRecipe recipe) {
+        if (recipe.getBenchRequirement() != null) for (var bench : recipe.getBenchRequirement()) {
+            if (bench.type != BenchType.Processing || !MechanicalCrafters.BLOCK.equals(bench.id) || bench.categories == null) continue;
+            for (String category : bench.categories) if ("NoMirror".equals(category)) return false;
+        }
+        return true;
+    }
+
     /** Empty means any arrangement. Invalid layouts are rejected instead of quietly becoming unordered. */
     @Nullable
     public static List<String> rows(CraftingRecipe recipe) {
@@ -56,9 +64,10 @@ public final class WallLayout {
         return sides == 15;
     }
 
-    static boolean matches(List<String> rows, List<MaterialQuantity> units, List<ItemStack> cells, int width) {
+    static boolean matches(List<String> rows, List<MaterialQuantity> units, List<ItemStack> cells, int width, boolean mirrors) {
         if (width != rows.getFirst().length() || rows.size() * width != cells.size()) return false;
         orientations: for (boolean mirror : new boolean[]{false, true}) {
+            if (mirror && !mirrors) break;
             for (int i = 0; i < cells.size(); i++) {
                 int x = i % width;
                 char slot = rows.get(i / width).charAt(mirror ? width - 1 - x : x);

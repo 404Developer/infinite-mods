@@ -114,7 +114,8 @@ public final class RecipeIndex {
                     grid.add(List.copyOf(cells));
                 }
                 list.add(BookRecipe.create(Group.WALL, recipe.getId(), Group.WALL.machine,
-                    "Front view · cover blanks. Mirrored layouts also work.",
+                    WallLayout.mirrors(recipe) ? "Front view · cover blanks. Mirrored layouts also work."
+                        : "Front view · cover blanks. Keep this exact orientation.",
                     input.stream().map(q -> part(q, false)).toList(), java.util.Arrays.stream(recipe.getOutputs())
                         .filter(amount -> MachineRecipes.chance(amount) > 0).map(amount -> part(amount, true)).toList(), grid));
             }

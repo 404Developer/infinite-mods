@@ -325,6 +325,11 @@ final class MechanicalCrafterTests {
             && stick.equals(bracket.face(0, 1).item()) && shared.insert(board, false) == 0
             && shared.extract(1, i -> true, false) == null,
             "one feeder loads the whole shaped wall in reading order without exposing ingredients");
+        var cable = new ItemStack("SelfTest_Thin_Cable");
+        var ironBar = new ItemStack(IRON);
+        test.expect(one(WallCrafts.layout(List.of(cable, ironBar, ItemStack.EMPTY, cable), 2, ""), "Kinetic_Plate_Iron", 1)
+            && WallCrafts.layout(List.of(ironBar, cable, cable, ItemStack.EMPTY), 2, "") == null,
+            "a pack can require the exact front orientation of its wall recipe");
         var supplies = new ArrayList<ItemStack>();
         for (int j = 0; j < 9; j++) {
             var unit = new ItemStack(j % 3 == 0 ? "Rock_Stone" : "Wood_Oak_Trunk");

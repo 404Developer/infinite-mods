@@ -163,7 +163,7 @@ public final class WallCrafts {
         jobs: for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
             if (!product.isEmpty() && !job.made().getItemId().equals(product)) continue;
             if (!job.rows().isEmpty()) {
-                if (WallLayout.matches(job.rows(), job.units(), cells, width)) matched.add(new Candidate(job, null));
+                if (WallLayout.matches(job.rows(), job.units(), cells, width, WallLayout.mirrors(job.recipe))) matched.add(new Candidate(job, null));
                 continue;
             }
             Arrays.fill(slots, -1);
@@ -233,6 +233,7 @@ public final class WallCrafts {
                 return cells;
             }
             orientations: for (boolean mirror : new boolean[]{false, true}) {
+                if (mirror && !WallLayout.mirrors(job.recipe)) break;
                 var cells = new ItemStack[open.length];
                 boolean[] used = new boolean[goods.size()];
                 for (int i = 0; i < cells.length; i++) {
