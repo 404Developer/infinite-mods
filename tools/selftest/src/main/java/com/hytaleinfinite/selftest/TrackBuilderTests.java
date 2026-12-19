@@ -73,7 +73,10 @@ final class TrackBuilderTests {
         test.step(380, this::diagonal);
         test.step(382, this::corners);
         test.step(387, this::rollDiagonal);
+        for (int i = 388; i < 650; i++) test.step(i, this::diagonalDistance);
         test.step(680, () -> {
+            test.expect(measured > 6 && Math.abs(measured - integrated) < .21,
+                "wheel distance follows the speedometer across diagonal joints · " + measured + " / " + integrated);
             var receiver = rail(p(14, 4, 15));
             String location = "";
             for (int x = 4; x <= 14; x++) for (int z = 5; z <= 15; z++) {
@@ -93,6 +96,19 @@ final class TrackBuilderTests {
             clearBridges();
         });
         return 681;
+    }
+
+    private double begin = Double.NaN, measured, integrated;
+
+    private void diagonalDistance() {
+        for (int i = 18; i <= 23; i++) {
+            Rail here = rail(p(i, 2, i - 12));
+            if (here == null || !here.occupied()) continue;
+            double distance = (i + here.phase() / 12.0) * Math.sqrt(2);
+            if (Double.isNaN(begin)) begin = distance;
+            else integrated += here.speed() / Math.max(1, world.getTps());
+            measured = distance - begin;
+        }
     }
 
     private void corners() {
