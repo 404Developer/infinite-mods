@@ -42,7 +42,9 @@ record RollerBedTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(149, () -> {
             test.expect(count(0) == 3 && column(0, 0, 12), "roller pays for all twelve clay blocks from bedrock to grade");
-            test.expect(count(2) == 15 && column(2, 0, 0), "roller refuses a thirteen-deep gap");
+            test.expect(count(2) == 14 && BRICK.equals(Blocks.type(world, x + 2, y - 1, z).getId())
+                    && Blocks.type(world, x + 2, y - 2, z) == BlockType.EMPTY,
+                "a paver spends one road block across a dry gap beyond its foundation depth");
             for (int side = -3; side <= 3; side++) {
                 int height = Math.min(3, 4 - Math.abs(side));
                 test.expect(column(4, side, height), "a three-wide road has a sloped shoulder · " + side);

@@ -312,16 +312,26 @@ final class MobileSurfaceTests {
     }
 
     private void tunnels() {
-        for (int i : new int[]{4, 11}) {
+        for (int i : new int[]{4, 11, 18}) {
             put(i, 4, 25, ROLLER, DOWN);
             put(i, 5, 25, CHEST, UP);
             put(i + 1, 3, 25, DIRT, UP);
             put(i + 1, 4, 25, ROCK, UP);
-            put(i + 1, 5, 25, i == 4 ? ROCK : CHEST, UP);
+            put(i, 3, 25, DIRT, UP);
+            put(i + 1, 5, 25, i == 11 ? CHEST : ROCK, UP);
             put(i + 1, 6, 25, ROCK, UP);
         }
         test.later(5, () -> {
             for (int i : new int[]{4, 11}) cycle(i, 25, 4);
+            var paver = MobileHold.at(world, x + 18, y + 5, z + 25);
+            paver.port(null).insert(new ItemStack(BRICK, 2), false);
+            sample(18, 25, BRICK);
+            long[] road = {pos(18, 4, 25), pos(18, 5, 25)};
+            test.when(() -> WorkshopStep.prepare(world, road, EAST, new LongOpenHashSet(), false, true, road[0]).ready(),
+                100, () -> test.expect(is(18, 3, 25, BRICK) && is(19, 4, 25, BlockType.EMPTY_KEY)
+                        && is(19, 5, 25, BlockType.EMPTY_KEY) && is(19, 6, 25, ROCK)
+                        && paver.contents().contains(new ItemStack(BRICK)),
+                    "the default roller clears two blocks ahead and spends one matching brick under its drum"));
             long[] good = {pos(4, 4, 25), pos(4, 5, 25)};
             long[] blocked = {pos(11, 4, 25), pos(11, 5, 25)};
             test.expect(WorkshopStep.prepare(world, blocked, EAST, new LongOpenHashSet(), false, true, blocked[0]).blocked()

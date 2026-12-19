@@ -17,9 +17,11 @@ import javax.annotation.Nullable;
 import static com.hytaleinfinite.api.world.BlockPos.offset;
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
-/** A paid cross-section. Each column starts at the ground and is checked again before spending. */
+/** A paid cross-section. Each column or bridge deck is checked again before spending. */
 public record RollerBed(WorkshopJobs jobs) {
-    private record Column(long top, int depth, String old) {}
+    private record Column(long top, int depth, String old, boolean bridge) {
+        Column(long top, int depth, String old) { this(top, depth, old, false); }
+    }
     private static int limit() { return KineticSettings.current().rollerDepth(); }
 
     public static boolean followsTrack(MobileTool tool) { return tool.settings.mode(ROLLER) == Mode.TRACK; }
@@ -95,7 +97,7 @@ public record RollerBed(WorkshopJobs jobs) {
         String existing = id(jobs.world(), pos);
         if (!jobs.available(pos)) return null;
         if (jobs.block(pos) == BlockType.EMPTY) {
-            if (face != Direction.DOWN || !column(bed, pos, limit())) {
+            if (face != Direction.DOWN || !column(bed, pos, limit(), mode == Mode.PAVE)) {
                 tool.status = "Needs a dry, solid bed within " + limit() + " blocks";
                 return null;
             }
@@ -136,14 +138,20 @@ public record RollerBed(WorkshopJobs jobs) {
     }
 
     private boolean column(List<Column> bed, long pos, int max) {
+        return column(bed, pos, max, false);
+    }
+
+    private boolean column(List<Column> bed, long pos, int max, boolean bridge) {
         int depth = 0;
         long at = pos;
         while (depth < max && jobs.block(at) == BlockType.EMPTY && jobs.clear(at)) {
             at = offset(at, Direction.DOWN);
             depth++;
         }
-        if (depth == 0 || !WorkshopSupply.floor(jobs, at)) return false;
-        bed.add(new Column(pos, depth, ""));
+        if (depth == 0) return false;
+        if (WorkshopSupply.floor(jobs, at)) bed.add(new Column(pos, depth, ""));
+        else if (bridge && depth == max && jobs.clear(at)) bed.add(new Column(pos, 1, "", true));
+        else return false;
         return true;
     }
 
@@ -155,7 +163,9 @@ public record RollerBed(WorkshopJobs jobs) {
             if (col.depth == 0) {
                 if (!col.old.equals(id(jobs.world(), top)) || !jobs.safeCut(top, null, false)) return false;
             } else {
-                if (!WorkshopSupply.floor(jobs, offset(top, 0, -col.depth, 0))) return false;
+                if (col.bridge) {
+                    for (int i = 1; i <= limit(); i++) if (!jobs.clear(offset(top, 0, -i, 0))) return false;
+                } else if (!WorkshopSupply.floor(jobs, offset(top, 0, -col.depth, 0))) return false;
                 for (int i = 0; i < col.depth; i++) {
                     long at = offset(top, 0, -i, 0);
                     if (jobs.block(at) != BlockType.EMPTY || !jobs.clear(at)) return false;

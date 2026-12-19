@@ -21,7 +21,7 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
         TILL("Cultivate", "Turn exposed dirt and grass into farmland beneath the blade"),
         SWEEP("Sweep", "Clear light brush and snow into a Mobile Chest"),
         STRIP("Strip", "Cut a layer of natural soil in the blade's direction"),
-        PAVE("Pave", "Face down to replace natural ground or fill dry gaps from solid foundations"),
+        PAVE("Pave", "Clear two blocks ahead and pave below · bridge deep dry gaps at road level"),
         FILL("Fill gaps", "Fill only dry gaps with a solid bottom"),
         LEVEL("Level", "Shave raised terrain ahead and fill dips from a Mobile Chest"),
         BANK("Embankment", "Face down for a three-wide bed with sloping sides · supply a single material"),
@@ -39,6 +39,8 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
         FEED("Supply", "Deliver one matching item to an adjacent input"),
         USE("Use", "Operate a control empty or use a matching supply from cargo"),
         STRIKE("Strike", "Swing a matching tool or melee weapon from cargo and return it after contact");
+
+        boolean cutsTunnel() { return this == PAVE || this == TUNNEL; }
 
         final String title;
         final String hint;

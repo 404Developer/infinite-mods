@@ -11,7 +11,7 @@ import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
-/** A blade works its own lane. A drum builds up from firm ground, never across a bottomless gap. */
+/** A plough works the soil. A paving drum clears two cells ahead and lays the road below. */
 record SurfaceWork(WorkshopJobs jobs) {
     private static final Set<String> EARTH = Set.of("Soil_Dirt", "Soil_Grass", "Soil_Clay", "Soil_Gravel", "Soil_Sand");
 
@@ -28,7 +28,7 @@ record SurfaceWork(WorkshopJobs jobs) {
                 && jobs.safeCut(next, null, false);
         }
         if (!ROLLER.equals(head) || forward != Direction.DOWN || jobs.way().dy != 0) return false;
-        if (mode == Mode.TUNNEL) return jobs.drillable(next);
+        if (mode.cutsTunnel()) return jobs.drillable(next);
         return mode == Mode.LEVEL && WorkshopJobs.STONE.contains(id(jobs.world(), next)) && jobs.safeCut(next, null, false);
     }
 
@@ -44,10 +44,11 @@ record SurfaceWork(WorkshopJobs jobs) {
             tool.status = "Face down from a wagon to lay a track bed";
             return null;
         }
-        if (!plough && mode == Mode.TUNNEL)
-            return !end && forward == Direction.DOWN && way.dy == 0 ? tunnel(next, tool) : null;
         Stroke clear = null;
-        if (!end && jobs.available(next) && canClear(name, forward, next, mode)) {
+        if (!plough && mode.cutsTunnel()) {
+            if (!end && forward == Direction.DOWN && way.dy == 0) clear = tunnel(next, tool);
+            if (mode == Mode.TUNNEL) return clear;
+        } else if (!end && jobs.available(next) && canClear(name, forward, next, mode)) {
             clear = jobs.gather(next, tool, false);
         } else if (plough && forward.axis() != way.axis() && jobs.available(face)
             && (brush(face) || mode == Mode.STRIP && EARTH.contains(id(jobs.world(), face))
@@ -73,7 +74,7 @@ record SurfaceWork(WorkshopJobs jobs) {
         });
     }
 
-    /** Check both layers before cutting the roof first. Keep the existing road beneath them. */
+    /** Check both layers before cutting the roof first. Floor work is a separate part of the stroke. */
     @Nullable
     private Stroke tunnel(long low, MobileTool tool) {
         long high = BlockPos.offset(low, Direction.UP);

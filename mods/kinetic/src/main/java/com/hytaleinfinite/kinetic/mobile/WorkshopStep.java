@@ -235,7 +235,7 @@ public final class WorkshopStep {
         long head = BlockPos.offset(pos, Direction.DOWN);
         if (!jobs.frame().contains(head) || !ROLLER.equals(id(jobs.world(), head))) return false;
         var tool = MobileTool.at(jobs.world(), head);
-        return tool != null && tool.settings.mode(ROLLER) == ToolSettings.Mode.TUNNEL && jobs.canClear(head, next);
+        return tool != null && tool.settings.mode(ROLLER).cutsTunnel() && jobs.canClear(head, next);
     }
 
     /** Only a successful carrier commit starts a fresh visit. A failed cap leaves paid work completed. */

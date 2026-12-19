@@ -61,7 +61,7 @@ public final class TrainJobs {
     public boolean canClear(Head head, long next) {
         if (!active(head)) return false;
         long low = BlockPos.offset(head.pos, jobs.way());
-        if (next != low && !(ROLLER.equals(head.name) && head.tool.settings.mode(ROLLER) == ToolSettings.Mode.TUNNEL
+        if (next != low && !(ROLLER.equals(head.name) && head.tool.settings.mode(ROLLER).cutsTunnel()
                 && next == BlockPos.offset(low, Direction.UP))) return false;
         return jobs.canClear(head.name, head.face, head.tool, next);
     }
