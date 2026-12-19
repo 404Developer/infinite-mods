@@ -265,7 +265,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
                 pos = BlockPos.offset(pos, forward);
             }
             if (forward != way && frame.contains(BlockPos.offset(pos, way.opposite()))) return null;
-            if (contact ? !reachable(pos) : !available(pos)) return null;
+            if (contact || tool.settings.mode(name) == ToolSettings.Mode.PRINT ? !reachable(pos) : !available(pos)) return null;
             return WorkshopSupply.plan(this, pos, forward, tool);
         }
         if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos, SAW.equals(name))) return null;

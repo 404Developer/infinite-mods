@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
@@ -286,12 +287,14 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(cargo.insert(sheet, false) == 1 && !step(0, false).moved()
                 && Blocks.type(world, x, y, z) == BlockType.EMPTY, "an eligible cell starts one paid stroke");
             test.later(10, () -> {
+                Fluids.set(world, x, y, z, "Water_Source", 8);
                 var visit = step(0, false);
                 if (!test.expect(visit.moved() && chest(1) != null, "the deployer and chest move together · " + visit.status())) {
                     finish(then);
                     return;
                 }
                 var moved = chest(1).port(null);
+                test.expect(Fluids.fluid(world, x, y, z) == null, "the traveling print head clears water at impact");
                 test.expect("Rock_Sandstone_Brick".equals(Blocks.type(world, x, y, z).getId())
                     && chest(1).contents().contains(new ItemStack("Rock_Sandstone_Brick"))
                     && chest(1).contents().contains(sheet), "placed the last drawn block first, paying once and keeping the drawing");

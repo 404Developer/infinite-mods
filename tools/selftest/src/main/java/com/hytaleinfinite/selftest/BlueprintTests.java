@@ -856,9 +856,12 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             var mobile = MobileDrawing.bind(world, visitor.ref(), pinned);
             if (test.expect(mobile != null, "pin the slab drawing to a moving deployer")) {
                 var paid = new ItemStack(half);
+                Fluids.set(world, target.x, target.y, target.z, "Water_Source", 8);
                 test.expect(mobile.place(world, pinned, pos, paid, () -> true)
                     && half.equals(Blocks.type(world, target.x, target.y, target.z).getId()),
                     "one moving print stroke lays only one half");
+                test.expect(Fluids.fluid(world, target.x, target.y, target.z) == null,
+                    "a moving print stroke displaces the water in its target");
                 test.expect(!mobile.place(world, pinned, pos, paid, () -> false)
                     && half.equals(Blocks.type(world, target.x, target.y, target.z).getId()),
                     "a cancelled second stroke leaves the paid half in place");
@@ -868,6 +871,27 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                     && !mobile.place(world, pinned, pos, paid, () -> true),
                     "a moving head completes the pair once and cannot charge a third half");
                 Blocks.place(world, target.x, target.y, target.z, "air", UP);
+            }
+            String door = "Furniture_Crude_Door";
+            Blocks.place(world, source.x, source.y - 1, source.z, STONE, UP);
+            Blocks.place(world, target.x, target.y - 1, target.z, STONE, UP);
+            Blocks.place(world, source.x, source.y, source.z, door, RotationTuple.NONE);
+            var fixture = BlueprintStation.survey(world, source, new Vector3i(source).add(0, 1, 0));
+            if (test.expect(fixture != null, "draw a two-block door for a moving head")) {
+                var scroll = fixture.withMetadata("KineticAnchor", Codec.LONG, pos)
+                    .withMetadata("KineticAnchorWorld", Codec.STRING, world.getWorldConfig().getUuid().toString());
+                var tall = MobileDrawing.bind(world, visitor.ref(), scroll);
+                test.expect(tall != null && !tall.fits(world, scroll, pos, p -> p == pos)
+                        && tall.fits(world, scroll, pos, p -> true),
+                    "a mounted printer must have space for both halves of a door");
+                test.expect(tall != null && tall.place(world, scroll, pos, new ItemStack(door), () -> true)
+                        && door.equals(Blocks.type(world, target.x, target.y, target.z).getId())
+                        && Blocks.origin(world, target.x, target.y + 1, target.z) == pos,
+                    "a moving printer installs both halves of the door for one item");
+            }
+            for (var p : List.of(source, target)) {
+                Blocks.place(world, p.x, p.y, p.z, "air", UP);
+                Blocks.place(world, p.x, p.y - 1, p.z, "air", UP);
             }
             test.later(8, () -> turnBasin(visitor, station, at, then));
         });

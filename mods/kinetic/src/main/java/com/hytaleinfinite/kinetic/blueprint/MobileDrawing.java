@@ -62,8 +62,7 @@ public final class MobileDrawing {
         for (var cell : pose.layout(plan).cells()) {
             if (cell.connector() || cell.mount() && !PlanDisplays.secondHalf(cell)) continue;
             var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
-            // A moving hand only owns its contact cell. Never extend a fixture into the carrier's path.
-            if (shape == null || !shape.single()) continue;
+            if (shape == null) continue;
             int x = at.x + cell.x(), y = at.y + cell.y(), z = at.z + cell.z();
             long pos = BlockPos.pack(x, y, z);
             if (BlockPos.x(pos) == x && BlockPos.y(pos) == y && BlockPos.z(pos) == z) cells.put(pos, cell);
@@ -82,7 +81,7 @@ public final class MobileDrawing {
         if (!key.equals(index.key)) return null;
         var cell = index.cells.get(pos);
         if (cell == null) return null;
-        if (BlockMotion.clear(world, pos)) {
+        if (BlockMotion.clear(world, pos) || BlockMotion.printSurface(world, pos) != null) {
             // A pair is indexed by the last operation at this address. The first visit still
             // lays a single half and consumes one item. A later pass can complete it.
             return cell.mount() ? new BlueprintPlan.Cell(cell.x(), cell.y(), cell.z(), cell.item(), cell.rotation()) : cell;
@@ -98,13 +97,20 @@ public final class MobileDrawing {
         return cell == null ? null : cell.item();
     }
 
+    public boolean fits(World world, ItemStack sheet, long pos, java.util.function.LongPredicate space) {
+        var cell = cell(world, sheet, pos);
+        if (cell == null) return false;
+        var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+        return shape != null && shape.inside(pos, space);
+    }
+
     public boolean place(World world, ItemStack sheet, long pos, ItemStack paid, BooleanSupplier active) {
         var cell = cell(world, sheet, pos);
         if (cell == null || !new ItemStack(cell.item()).equals(paid)) return false;
         var actor = MachineOwners.player(world, operator);
         if (actor == null) return false;
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        var result = BlueprintPlacement.placeNew(world, actor, cell, at,
+        var result = BlueprintPlacement.mobile(world, actor, cell, at, sheet, BlockMotion.printSurface(world, pos) != null,
             () -> actor.equals(MachineOwners.player(world, operator)) && active.getAsBoolean());
         // A settings failure still leaves the new block in the world and must consume its supply.
         return result == BlueprintPlacement.Step.PLACED || result == BlueprintPlacement.Step.SETTINGS;

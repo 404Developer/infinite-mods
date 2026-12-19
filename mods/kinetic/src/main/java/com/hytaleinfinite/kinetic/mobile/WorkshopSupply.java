@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.CarriedHand;
@@ -139,7 +140,7 @@ final class WorkshopSupply {
                 () -> spend(jobs, pos, offer, paid -> into.insert(paid, false) == 1));
         }
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return null;
-        if (mode == Mode.PRINT) return print(jobs, pos, tool);
+        if (mode == Mode.PRINT) return print(jobs, pos, tool, attached);
         if (mode == Mode.WATER) return water(jobs, pos, tool);
         if (mode == Mode.DRESS) {
             var kind = FarmSupplies.canFeed(world, x, y, z, FarmSupplies.TREE) ? FarmSupplies.TREE : FarmSupplies.DRESSING;
@@ -187,9 +188,9 @@ final class WorkshopSupply {
     }
 
     @Nullable
-    private static Stroke print(WorkshopJobs jobs, long pos, MobileTool tool) {
+    private static Stroke print(WorkshopJobs jobs, long pos, MobileTool tool, java.util.function.BooleanSupplier attached) {
         var drawing = tool.settings.drawing();
-        if (drawing == null || !jobs.available(pos)) return null;
+        if (drawing == null || !jobs.reachable(pos) || BlockMotion.occupied(jobs.world(), pos)) return null;
         var world = jobs.world();
         var cargo = jobs.freight();
         var sheet = cargo.extract(1, s -> ScrollPage.ITEM.equals(s.getItemId()) && s.getQuantity() == 1
@@ -198,6 +199,11 @@ final class WorkshopSupply {
             tool.status = "Check the pinned drawing and the head's path";
             return null;
         }
+        java.util.function.BooleanSupplier current = () -> attached.getAsBoolean() && tool.settings.drawing() == drawing
+            && sheet.equals(cargo.extract(1, sheet::equals, true))
+            && drawing.fits(world, sheet, pos, p -> p == pos
+                ? jobs.reachable(p) && !BlockMotion.occupied(world, p) : jobs.clear(p));
+        if (!current.getAsBoolean()) return null;
         var id = drawing.material(world, sheet, pos);
         var material = cargo.extract(1, s -> s.getItemId().equals(id) && BlueprintStation.supply(s), true);
         if (ItemStack.isEmpty(material)) {
@@ -205,8 +211,7 @@ final class WorkshopSupply {
             return null;
         }
         return new Stroke(pos + "/print/" + drawing.save(), .15, () -> spend(jobs, pos, material,
-            paid -> drawing.place(world, sheet, pos, paid, () -> tool.settings.drawing() == drawing
-                && jobs.available(pos) && sheet.equals(cargo.extract(1, sheet::equals, true)))));
+            paid -> drawing.place(world, sheet, pos, paid, current)));
     }
 
     @Nullable
