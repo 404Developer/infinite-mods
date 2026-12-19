@@ -123,9 +123,13 @@ final class WindmillRotor {
 
     /** Take fixtures with the surface that supports them. Never take a whole second glued group by accident. */
     @Nullable
-    private static long[] withFixtures(World world, long[] selected) {
+    private static long[] withFixtures(World world, long[] selected, @Nullable Windmill mill) {
         int limit = KineticSettings.current().movingBlocks();
-        if (selected == null || selected.length == 0 || selected.length > limit) return null;
+        if (selected == null || selected.length == 0) return null;
+        if (selected.length > limit) {
+            if (mill != null) mill.problem(world, selected[limit], "Rotor exceeds " + limit + " blocks");
+            return null;
+        }
         var members = new LongOpenHashSet(selected);
         var order = new LongArrayList(selected);
         for (int i = 0; i < order.size(); i++) {
@@ -133,7 +137,11 @@ final class WindmillRotor {
             for (Direction d : Direction.ALL) {
                 long near = BlockPos.offset(pos, d);
                 if (members.contains(near) || !BlockMotion.attachedTo(world, near, pos)) continue;
-                if (members.size() >= limit || Bonds.group(world, near).length != 1) return null;
+                if (members.size() >= limit || Bonds.group(world, near).length != 1) {
+                    if (mill != null) mill.problem(world, near, members.size() >= limit
+                        ? "Rotor exceeds " + limit + " blocks" : "Fixture belongs to another glued build");
+                    return null;
+                }
                 members.add(near);
                 order.add(near);
             }
@@ -150,14 +158,17 @@ final class WindmillRotor {
                     break;
                 }
             }
-            if (!backed) return null;
+            if (!backed) {
+                if (mill != null) mill.problem(world, pos, "Include the supporting block");
+                return null;
+            }
         }
         return order.toLongArray();
     }
 
     @Nullable
-    static WindmillRotor select(World world, long pivot, Direction front, long[] group, boolean sheet) {
-        group = withFixtures(world, group);
+    static WindmillRotor select(Windmill mill, World world, long pivot, Direction front, long[] group, boolean sheet) {
+        group = withFixtures(world, group, mill);
         if (group == null) return null;
         var pieces = new Part[group.length];
         for (int i = 0; i < group.length; i++) {
@@ -166,10 +177,16 @@ final class WindmillRotor {
             var type = Blocks.type(world, x, y, z);
             var rotation = Blocks.rotation(world, x, y, z);
             if (type == null || rotation == null || !Bonds.selectable(world, pos)
-                || !eligible(world, pos, front)) return null;
+                || !eligible(world, pos, front)) {
+                mill.problem(world, pos, "Cannot mount this block on the rotor");
+                return null;
+            }
             var part = new Part(x - BlockPos.x(pivot), y - BlockPos.y(pivot), z - BlockPos.z(pivot),
                 rotation.index(), type.getId());
-            if (!part.allowed(front)) return null;
+            if (!part.allowed(front)) {
+                mill.problem(world, pos, "Outside the rotor's radius or depth");
+                return null;
+            }
             pieces[i] = part;
         }
         return new WindmillRotor(pieces, sheet);
@@ -341,7 +358,7 @@ final class WindmillRotor {
 
         boolean matches(World world, long pivot, Windmill mill) {
             long hub = BlockPos.offset(pivot, axis);
-            var members = withFixtures(world, rotor.sheet ? Windmills.sheet(world, pivot, axis) : Bonds.group(world, hub));
+            var members = withFixtures(world, rotor.sheet ? Windmills.sheet(world, pivot, axis) : Bonds.group(world, hub), null);
             if (members == null || members.length != cells.length) return false;
             var joined = new LongOpenHashSet(members);
             for (int i = 0; i < cells.length; i++) {

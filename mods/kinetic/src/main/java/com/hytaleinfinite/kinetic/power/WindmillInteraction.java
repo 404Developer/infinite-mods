@@ -36,7 +36,8 @@ public final class WindmillInteraction extends BlockInteraction {
         @Nullable ItemStack held,
         @Nonnull Vector3i block
     ) {
-        if (Windmills.at(world, block.x, block.y, block.z) == null) {
+        var mill = Windmills.at(world, block.x, block.y, block.z);
+        if (mill == null) {
             return false;
         }
         Ref<EntityStore> entity = context.getEntity();
@@ -45,6 +46,8 @@ public final class WindmillInteraction extends BlockInteraction {
         PlayerRef player = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
         if (message != null && player != null) {
             player.sendMessage(message);
+            var issue = mill.issue();
+            if (issue != null) player.sendMessage(Message.raw(issue.summary(player.getLanguage()) + " · " + issue.location()));
         }
         return true;
     }

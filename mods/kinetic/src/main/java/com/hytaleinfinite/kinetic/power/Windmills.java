@@ -145,6 +145,7 @@ public final class Windmills {
             KineticNetworks.Carry carry = networks.carrying(x, y, z);
             long[] blocked = carry == null || mill.through ? new long[0] : networks.inTheWay(carry.sweep());
             if (count < least() || blocked.length > 0) {
+                if (blocked.length > 0) mill.problem(world, blocked[0], "Rotor path blocked");
                 showInTheWay(world, blocked, null);
                 stop(world, x, y, z, mill);
             } else {
@@ -218,6 +219,7 @@ public final class Windmills {
         KineticNetworks.Carry carry = networks.carrying(x, y, z);
         long[] blocked = carry == null || mill.through ? new long[0] : networks.inTheWay(carry.sweep());
         if (carried.length < least() || blocked.length > 0) {
+            if (blocked.length > 0) mill.problem(world, blocked[0], "Rotor path blocked");
             showInTheWay(world, blocked, null);
             stop(world, x, y, z, mill);
             return;
@@ -267,6 +269,7 @@ public final class Windmills {
         if (mill == null) {
             return null;
         }
+        mill.issue = null;
         if (mill.isTurning()) {
             stop(world, x, y, z, mill);
             return null;
@@ -298,20 +301,25 @@ public final class Windmills {
         }
         long pivot = BlockPos.pack(x, y, z);
         long[] joined = Bonds.group(world, BlockPos.offset(pivot, front));
-        var rotor = joined.length <= 1 ? WindmillRotor.EMPTY : WindmillRotor.select(world, pivot, front, joined, false);
+        var rotor = joined.length <= 1 ? WindmillRotor.EMPTY : WindmillRotor.select(mill, world, pivot, front, joined, false);
         if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
         Found found = rotor == WindmillRotor.EMPTY ? sails(world, x, y, z, front)
-            : new Found(rotor.sails(world, pivot), false);
-        if (found.tooFar()) {
+            : new Found(rotor.sails(world, pivot), null);
+        if (found.beyond() != null) {
+            mill.problem(world, found.beyond(), "Outside the sail radius");
             return Message.translation(MESSAGES + "tooFar").param("reach", KineticSettings.current().bearingRadius());
         }
         if (found.sails().length > KineticSettings.current().movingBlocks()) {
+            int limit = KineticSettings.current().movingBlocks();
+            mill.problem(world, found.sails()[limit], "Rotor exceeds " + limit + " blocks");
             return Message.translation(MESSAGES + "invalidRotor");
         }
         if (found.sails().length == 0) {
+            mill.problem(world, BlockPos.offset(pivot, front), "Start the sails here");
             return Message.translation(MESSAGES + "noSails");
         }
         if (found.sails().length < least()) {
+            mill.problem(world, found.sails()[0], "Add " + (least() - found.sails().length) + " more sails");
             return Message.translation(MESSAGES + "fewSails").param("sails", found.sails().length).param("least", least());
         }
         KineticNetworks networks = KineticNetworks.of(world);
@@ -319,7 +327,10 @@ public final class Windmills {
             // A loose sail bank must never tear off part of an adjacent glued build.
             boolean displays = false;
             for (long sail : found.sails()) {
-                if (Bonds.group(world, sail).length != 1) return Message.translation(MESSAGES + "glueHub");
+                if (Bonds.group(world, sail).length != 1) {
+                    mill.problem(world, sail, "Glue this sail to the hub");
+                    return Message.translation(MESSAGES + "glueHub");
+                }
                 if (displays) continue;
                 int reach = KineticAnimation.ORBIT_REACH;
                 displays = wool(world, sail) || shaded(world, sail)
@@ -334,21 +345,26 @@ public final class Windmills {
             }
             // Keep every panel in phase when any one of them needs a display or exceeds the built-in orbit states.
             if (displays) {
-                rotor = WindmillRotor.select(world, pivot, front, found.sails(), true);
+                rotor = WindmillRotor.select(mill, world, pivot, front, found.sails(), true);
                 if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
             }
         }
         long[] sweep = networks.sweep(x, y, z, rotor == WindmillRotor.EMPTY ? found.sails() : rotor.positions(pivot));
-        if (rotor != WindmillRotor.EMPTY && !WindmillRotor.loaded(world, sweep)) {
-            return Message.translation(MESSAGES + "unloaded");
+        if (rotor != WindmillRotor.EMPTY) for (long cell : sweep) {
+            if (Blocks.sectionRef(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) == null) {
+                mill.problem(world, cell, "Section unloaded");
+                return Message.translation(MESSAGES + "unloaded");
+            }
         }
         for (long cell : sweep) {
             if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))) {
+                mill.problem(world, cell, "Rotor paths overlap");
                 return Message.translation(MESSAGES + "otherRotor");
             }
         }
         long[] blocked = mill.through ? new long[0] : networks.inTheWay(sweep);
         if (blocked.length > 0) {
+            mill.problem(world, blocked[0], "Rotor path blocked");
             showInTheWay(world, blocked, player);
             return Message.translation(MESSAGES + "blocked");
         }
@@ -477,7 +493,7 @@ public final class Windmills {
      * The sails a bearing at x, y, z would take up: the one on the block in front of it, and those
      * joined to it side by side, on the plane across its axis. Use the same radius as glued rotors.
      */
-    private record Found(long[] sails, boolean tooFar) {}
+    private record Found(long[] sails, @Nullable Long beyond) {}
 
     static boolean shaded(World world, long pos) {
         return Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).startsWith("Tint");
@@ -490,14 +506,14 @@ public final class Windmills {
 
     static long[] sheet(World world, long pivot, Direction front) {
         var found = sails(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot), front);
-        return found.tooFar() ? new long[0] : found.sails();
+        return found.beyond() != null ? new long[0] : found.sails();
     }
 
     private static Found sails(World world, int x, int y, int z, Direction front) {
         int axis = front.axis();
         long first = BlockPos.pack(x + front.dx, y + front.dy, z + front.dz);
         if (!isSail(world, first, axis)) {
-            return new Found(new long[0], false);
+            return new Found(new long[0], null);
         }
         LongArrayList found = new LongArrayList();
         LongOpenHashSet seen = new LongOpenHashSet();
@@ -520,14 +536,14 @@ public final class Windmills {
                 int[] off = {BlockPos.x(next) - x, BlockPos.y(next) - y, BlockPos.z(next) - z};
                 off[axis] = 0;
                 if (off[0] * off[0] + off[1] * off[1] + off[2] * off[2] > radius * radius) {
-                    return new Found(new long[0], true);
+                    return new Found(new long[0], next);
                 }
                 found.add(next);
-                if (found.size() > settings.movingBlocks()) return new Found(found.toLongArray(), false);
+                if (found.size() > settings.movingBlocks()) return new Found(found.toLongArray(), null);
                 queue.enqueue(next);
             }
         }
-        return new Found(found.toLongArray(), false);
+        return new Found(found.toLongArray(), null);
     }
 
     /** Whether the block at {@code pos} is a sail facing along this axis, and nothing carries it yet. */
@@ -616,6 +632,10 @@ public final class Windmills {
         Windmill mill = at(world, x, y, z);
         if (mill == null) {
             return;
+        }
+        if (mill.issue != null) {
+            lines.add(mill.issue.summary());
+            lines.add(mill.issue.location());
         }
         lines.add((mill.through ? "Through terrain" : "Clear arc") + " · crouch + wrench to switch");
         String way = mill.clockwise ? "clockwise" : "counterclockwise";

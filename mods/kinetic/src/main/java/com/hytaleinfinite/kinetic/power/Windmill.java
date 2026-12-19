@@ -4,9 +4,12 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.motion.AssemblyIssue;
+import javax.annotation.Nullable;
 
 /**
  * "KineticWindmill": a windmill's bearing. Used, it takes up the sails built on the block in front
@@ -38,6 +41,14 @@ public final class Windmill implements Component<ChunkStore> {
     boolean through;
     int[] sails = new int[0];
     WindmillRotor rotor = WindmillRotor.EMPTY;
+    @Nullable AssemblyIssue issue;
+
+    @Nullable public AssemblyIssue issue() { return issue; }
+
+    void problem(World world, long cell, String reason) {
+        if (issue == null) issue = AssemblyIssue.at(world, cell, reason);
+    }
+
     double pickup;
     /**
      * While it starts, its sails locking on: the tick it started at, the last it's seen to, and the

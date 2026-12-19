@@ -277,6 +277,9 @@ final class WindmillTests {
 
     private void expectRefused(Vector3i at, String why, String what) {
         Message message = Windmills.use(world, at.x, at.y, at.z);
+        var issue = Windmills.at(world, at.x, at.y, at.z).issue();
+        test.expect(issue != null && Inspector.inspect(world, at.x, at.y, at.z).contains(issue.location()),
+            "windmill probe keeps a location for " + why);
         String id = message == null ? null : message.getMessageId();
         test.expect((MESSAGES + why).equals(id) && KineticNetworks.of(world).carrying(at.x, at.y, at.z) == null
                 && !Windmills.isStarting(world, at.x, at.y, at.z), what + " (" + id + ")");
@@ -461,11 +464,15 @@ final class WindmillTests {
         test.expect((MESSAGES + "blocked").equals(id) && !carries(crowded) && !Windmills.isStarting(world, crowded.x, crowded.y, crowded.z)
                 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, crowded.x, sy, crowded.z)),
             "a windmill won't start with a stone where its sails would turn (" + id + ")");
+        var issue = Windmills.at(world, crowded.x, crowded.y, crowded.z).issue();
+        test.expect(issue != null && issue.pos() == BlockPos.pack(stone.x, stone.y, stone.z) && STONE.equals(issue.block())
+            && Inspector.inspect(world, crowded.x, crowded.y, crowded.z).contains(issue.location()), "the probe locates the obstructing stone");
         test.expect(Boolean.TRUE.equals(Windmills.clearance(world, crowded.x, crowded.y, crowded.z)),
             "allow the crowded windmill to pass through terrain");
         Message started = Windmills.use(world, crowded.x, crowded.y, crowded.z);
         test.expect(started == null && Windmills.isStarting(world, crowded.x, crowded.y, crowded.z),
             "the bearing starts with the stone still present");
+        test.expect(Windmills.at(world, crowded.x, crowded.y, crowded.z).issue() == null, "a permitted restart clears the last fault");
         test.when(() -> carries(crowded), STARTING, () -> {
             test.expect(carries(crowded), "and takes its sails up");
             test.expect(Blocks.type(world, stone.x, stone.y, stone.z).getId().equals(STONE)
