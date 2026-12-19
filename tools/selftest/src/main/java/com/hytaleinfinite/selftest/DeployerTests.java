@@ -413,9 +413,15 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
             for (Direction d : Direction.ALL) if (d.dy == 0) place(11 + d.dx, 1, j + d.dz, STONE);
             place(4, 1, j, "Kinetic_Fluid_Tank");
         }
-        for (int i : new int[] {4, 11}) {
+        for (int i : new int[] {4, 8, 11}) {
             place(i, 0, 13, STONE);
-            place(i, 1, 13, i == 4 ? "Furniture_Goblin_Brazier" : "Deco_Lantern");
+            place(i, 1, 13, i == 4 ? "Furniture_Goblin_Brazier" : i == 8 ? "Furniture_Lumberjack_Lamp" : "Deco_Lantern");
+            if (i == 8) {
+                // Approach the standing lamp from the front, clear of its overhang.
+                test.place(x + 8, y + 1, z + 11, Deployer.BLOCK, Direction.NORTH);
+                test.place(x + 8, y + 1, z + 10, MOTOR, Direction.SOUTH);
+                continue;
+            }
             place(i, 3, 13, Deployer.BLOCK);
             test.place(x + i, y + 4, z + 13, MOTOR, DOWN);
         }
@@ -448,6 +454,12 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Blocks.setState(world, x + 4, y + 1, z + 13, "Off"), "start with an unlit brazier");
         put(4, 3, 13, "Furniture_Crude_Torch", 1);
         KineticSource.set(world, x + 4, y + 4, z + 13, 128);
+        KineticSource.set(world, x + 8, y + 1, z + 10, 64);
+        test.when(() -> "Off".equals(Blocks.state(world, x + 8, y + 1, z + 13)), 65, () -> {
+            test.expect("Off".equals(Blocks.state(world, x + 8, y + 1, z + 13)),
+                "an empty hand follows a lamp's own use interaction without a naming convention");
+            KineticSource.set(world, x + 8, y + 1, z + 10, 0);
+        });
         KineticSource.set(world, x + 11, y + 4, z + 13, 64);
         test.when(() -> "Off".equals(Blocks.state(world, x + 11, y + 1, z + 13)), 65, () -> {
             test.expect("Off".equals(Blocks.state(world, x + 11, y + 1, z + 13)), "an empty hand can switch off a lantern");

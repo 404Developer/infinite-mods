@@ -23,6 +23,7 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.modules.projectile.component.Projectile;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -49,7 +50,7 @@ final class DeployerPermissionTests {
     private final World world;
     private final int x, y, z;
     private PlayerRef builder;
-    private int places, breaks, uses;
+    private int places, breaks, uses, throwsChecked;
     private boolean allow;
     private Ref<EntityStore> victim;
     private int attacks;
@@ -91,6 +92,8 @@ final class DeployerPermissionTests {
                     && trial.builder == chunk.getComponent(index, PlayerRef.getComponentType())
                     && event.getTargetBlock().equals(trial.x + 10, trial.y + 1, trial.z)) {
                 trial.uses++;
+                var held = event.getContext().getHeldItem();
+                if (!ItemStack.isEmpty(held) && held.getItemId().equals("Weapon_Kunai")) trial.throwsChecked++;
                 if (!trial.allow) event.setCancelled(true);
             }
         }
@@ -184,7 +187,53 @@ final class DeployerPermissionTests {
                     for (int slot = 0; slot < 3; slot++) hand.extract(99, s -> true, false);
                     for (int h = 4; h >= 0; h--) Blocks.place(world, x + dx, y + h, z, "air", UP);
                 }
-                test.later(4, () -> melee(next));
+                test.later(4, () -> throwing(() -> melee(next)));
+            });
+        });
+    }
+
+    private boolean inFlight() {
+        return world.getEntityStore().getStore().forEachChunk(Projectile.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var pose = chunk.getComponent(i, TransformComponent.getComponentType());
+                if (pose == null) continue;
+                var at = pose.getPosition();
+                if (Math.abs(at.x - x - 10.5) < 1.5 && Math.abs(at.z - z - .5) < 1.5
+                        && at.y > y - 1 && at.y < y + 4) return true;
+            }
+            return false;
+        });
+    }
+
+    private void throwing(Runnable next) {
+        int column = x + 10;
+        test.place(column, y - 1, z, STONE, UP);
+        test.place(column, y + 3, z, Deployer.BLOCK, UP);
+        test.place(column, y + 4, z, "Kinetic_Creative_Motor", DOWN);
+        test.later(5, () -> {
+            var arm = Deployer.at(world, column, y + 3, z);
+            arm.bind(builder.getUuid());
+            var knife = new ItemStack("Weapon_Kunai").withMaxDurability(12).withDurability(12);
+            allow = false;
+            active = this;
+            test.expect(arm.insert(knife, false) == 1, "load a reusable thrown weapon in Use mode");
+            KineticSource.set(world, column, y + 4, z, 256);
+            test.when(() -> throwsChecked != 0, 45, () -> {
+                test.expect(throwsChecked != 0 && knife.equals(arm.hand()) && !inFlight(),
+                    "the builder's use event sees the actual knife and can veto a throw without wear");
+                allow = true;
+                int prior = throwsChecked;
+                test.when(() -> arm.hand() != null && arm.hand().getDurability() < 12, 45, () -> {
+                    test.expect(inFlight() && arm.hand() != null && arm.hand().getDurability() == 11,
+                        "one native projectile leaves the hand into open air with one wear");
+                    test.later(5, () -> {
+                        test.expect(throwsChecked == prior + 1 && arm.hand() != null && arm.hand().getDurability() == 11,
+                            "the throwing cooldown prevents a second use on the next stroke");
+                        active = null;
+                        for (int h : new int[]{4, 3, -1}) Blocks.place(world, column, y + h, z, "air", UP);
+                        test.later(4, next);
+                    });
+                });
             });
         });
     }

@@ -70,6 +70,11 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     boolean reversed;
     Boolean loading;
     boolean done;
+    private long nextThrow;
+
+    /** An installed hand and its moving head share the same cooldown. */
+    public boolean canThrow(long tick) { return tick >= nextThrow; }
+    public void thrownUntil(long tick) { nextThrow = tick; }
     Direction travel;
     String target = "";
     DockLink link;
@@ -216,6 +221,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         copy.settings = settings;
         copy.approved.addAll(approved);
         copy.done = done;
+        copy.nextThrow = nextThrow;
         return copy;
     }
 }

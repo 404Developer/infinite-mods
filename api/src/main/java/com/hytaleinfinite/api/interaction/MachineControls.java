@@ -48,10 +48,12 @@ public final class MachineControls {
     @Nullable
     public static String lightChange(@Nullable BlockType block) {
         if (block == null || block.getInteractions() == null || block.getBlockEntity() != null) return null;
-        String id = Blocks.withoutState(block).getId();
-        if (!(id.equals("Wood_Torch_Wall") || id.startsWith("Deco_Lantern")
-                || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle")
-                    || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return null;
+        // Determine the fixture from its light and the exact interaction, including lamps
+        // whose item name says nothing about their function. Stateful machines own their use.
+        var base = Blocks.withoutState(block);
+        if (base == null || base.getLight() == null
+                || base.getBlockEntity() != null || base.getBench() != null || base.isDoor()
+                || base.getExplosionConfig() != null || base.getDamageToEntities() > 0) return null;
         String use = block.getInteractions().get(InteractionType.Use);
         var root = use == null ? null : RootInteraction.getAssetMap().getAsset(use);
         if (root == null || root.getInteractionIds() == null || root.getInteractionIds().length != 1) return null;
@@ -63,7 +65,10 @@ public final class MachineControls {
         String next = change.stateChanges.get(state);
         boolean turningOn = "Off".equals(state) && ("On".equals(next) || Blocks.DEFAULT_STATE.equals(next));
         boolean turningOff = (Blocks.DEFAULT_STATE.equals(state) || "On".equals(state)) && "Off".equals(next);
-        return (turningOn || turningOff) && block.getBlockForState(next) != null ? next : null;
+        if (!turningOn && !turningOff) return null;
+        var after = block.getBlockForState(next);
+        return after != null && after.getBlockEntity() == null && after.getBench() == null && !after.isDoor()
+            && after.getExplosionConfig() == null && after.getDamageToEntities() <= 0 ? next : null;
     }
 
     private static boolean light(World world, int x, int y, int z) {

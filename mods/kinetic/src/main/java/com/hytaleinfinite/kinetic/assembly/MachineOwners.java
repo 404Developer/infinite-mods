@@ -168,7 +168,7 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     private static boolean repeatable(DeployerUse action) {
-        return action.animal() == null && action.diner() == null;
+        return action.action() != DeployerUse.Action.THROW && action.animal() == null && action.diner() == null;
     }
 
     static boolean permit(World world, Deployer arm, DeployerStrike strike) {
@@ -190,7 +190,7 @@ public final class MachineOwners implements Resource<EntityStore> {
 
     static boolean terrain(DeployerUse action) {
         return switch (action.action()) {
-            case TILL, PATH, STRIP, CASE, FINISH, BUILD, PLANT, SOW, GROW, SCOOP, POUR, PRESS, TEND, SERVE, LIGHT -> true;
+            case TILL, PATH, STRIP, CASE, FINISH, BUILD, PLANT, SOW, GROW, SCOOP, POUR, PRESS, THROW, TEND, SERVE, LIGHT -> true;
             default -> false;
         };
     }
@@ -225,12 +225,17 @@ public final class MachineOwners implements Resource<EntityStore> {
             return !event.isCancelled() && at.equals(event.getTargetBlock()) && rotation.equals(event.getRotation())
                 && unit.equals(event.getItemInHand()) && ref.equals(player(world, arm.owner));
         }
-        return permitUse(world, arm.owner, x, y, z, action.target())
+        return permitUse(world, arm.owner, x, y, z, action.target(), hand == null ? ItemStack.EMPTY : hand)
             && (action.animal() == null || action.animal().pair() == null || action.animal().pair().permit(world, arm.owner));
     }
 
     /** Run the same cancellable use hook before altering terrain, without taking anything from the player. */
     public static boolean permitUse(World world, @Nullable UUID owner, int x, int y, int z, BlockType target) {
+        return permitUse(world, owner, x, y, z, target, null);
+    }
+
+    private static boolean permitUse(World world, @Nullable UUID owner, int x, int y, int z, BlockType target,
+                                     @Nullable ItemStack hand) {
         if (owner == null) return true;
         var ref = player(world, owner);
         if (ref == null) return false;
@@ -239,9 +244,11 @@ public final class MachineOwners implements Resource<EntityStore> {
         var manager = store.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
         if (manager == null) return false;
         var context = InteractionContext.forInteraction(manager, ref, InteractionType.Use, store);
+        if (hand != null) context.setHeldItem(hand);
         var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), target);
         store.invoke(ref, event);
         return !event.isCancelled() && at.equals(event.getTargetBlock()) && event.getBlockType() == target
+            && (hand == null || hand.equals(context.getHeldItem()))
             && ref.equals(player(world, owner));
     }
 }

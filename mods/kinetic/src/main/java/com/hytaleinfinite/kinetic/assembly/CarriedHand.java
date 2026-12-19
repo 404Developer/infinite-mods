@@ -44,7 +44,7 @@ public final class CarriedHand {
                 return DeployerStrike.plan(world, x, y, z, face, trial) != null;
             }
             var use = DeployerUse.plan(world, x, y, z, face, unit);
-            return use != null && use.action() != DeployerUse.Action.SERVE && use.fits(arm)
+            return use != null && use.action() != DeployerUse.Action.SERVE && use.fits(world, arm)
                 && (use.action() != DeployerUse.Action.BUILD || BuilderEdits.fits(pos, use.supply(), use.rotation(), clear));
         }, true) : null;
         if (refill == null && held == null && !arm.supply().isEmpty()) return null;
@@ -63,7 +63,7 @@ public final class CarriedHand {
                 && load(cargo, arm, refill) && finish(arm, cargo, hit.apply(world, arm)));
         }
         var action = DeployerUse.plan(world, x, y, z, face, preview.hand());
-        if (action == null || action.action() == DeployerUse.Action.SERVE || !action.fits(preview)
+        if (action == null || action.action() == DeployerUse.Action.SERVE || !action.fits(world, preview)
                 || !MachineOwners.available(world, arm, action, x, y, z)) return null;
         BooleanSupplier space = () -> action.action() != DeployerUse.Action.BUILD
             || BuilderEdits.fits(pos, action.supply(), action.rotation(), clear);

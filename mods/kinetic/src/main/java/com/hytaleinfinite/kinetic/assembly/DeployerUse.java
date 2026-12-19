@@ -38,7 +38,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         this(action, supply, product, target, support, face, null, null, null);
     }
 
-    enum Action { TILL, PATH, STRIP, FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, LIGHT, PRESS, FILL, DRAIN, SCOOP, POUR }
+    enum Action { TILL, PATH, STRIP, FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, LIGHT, PRESS, THROW, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
@@ -50,7 +50,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         return surfaceTool(id) && !stack.isBroken() || "Furniture_Crude_Torch".equals(id) || Livestock.supply(id)
             || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
-            || CopperWork.tool(stack) || Burners.fuel(stack) || CasingWork.FINISHES.containsKey(id);
+            || CopperWork.tool(stack) || Burners.fuel(stack) || CasingWork.FINISHES.containsKey(id) || HandThrow.find(stack) != null;
     }
 
     private static boolean surfaceTool(String id) {
@@ -106,6 +106,10 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         }
         if (BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
         if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
+        if (type == BlockType.EMPTY && Fluids.fluid(world, x, y, z) == null) {
+            var shot = HandThrow.find(hand);
+            if (shot != null) return new DeployerUse(Action.THROW, hand.getItemId(), shot.projectile().getId(), type, floor, face);
+        }
         String id = hand.getItemId();
         if (surfaceTool(id)) return workSurface(world, x, y, z, type, floor, face, hand);
         if (id.equals("Furniture_Crude_Torch") && MachineControls.lightChange(type) != null) {
@@ -194,7 +198,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         };
     }
 
-    boolean fits(Deployer arm) {
+    boolean fits(World world, Deployer arm) {
+        if (action == Action.THROW) return arm.owner != null && arm.work().canThrow(world.getTick());
         if (diner != null && diner.equals(arm.served)) return false;
         return measure == null || arm.output.insert(measure.result(), true) == 1;
     }
@@ -202,8 +207,9 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
     /** Recompute immediately before the world edit. Inventory is charged only after a successful edit. */
     boolean apply(World world, int x, int y, int z, Deployer arm) {
         var hand = arm.hand();
-        if (!equals(plan(world, x, y, z, face, hand)) || !fits(arm)) return false;
+        if (!equals(plan(world, x, y, z, face, hand)) || !fits(world, arm)) return false;
         boolean applied = switch (action) {
+            case THROW -> HandThrow.launch(world, x, y, z, face, arm, product);
             case SERVE -> MealService.serve(world, diner, arm);
             case TEND -> animal.use(world, arm);
             case PRESS, LIGHT -> MachineControls.at(target).press(world, x, y, z);
@@ -228,7 +234,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             MachineOwners.printed(world, product, at, arm.owner);
             com.hytaleinfinite.kinetic.freight.StockTuning.printed(world, product, at, arm.owner);
         }
-        if (applied && action != Action.PRESS && action != Action.TEND && action != Action.LIGHT) {
+        if (applied && action != Action.THROW && action != Action.PRESS && action != Action.TEND && action != Action.LIGHT) {
             if (action == Action.TILL || action == Action.PATH || action == Action.STRIP) arm.wear();
             else if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
             else arm.consumeOne();
@@ -239,6 +245,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     String describe() {
         return switch (action) {
+            case THROW -> "Throw along the arm · The builder must be in this world";
             case SERVE -> "Offer one serving to a crouching player";
             case TEND -> animal.pair() != null ? "Feed both adults to raise a young animal"
                 : animal.feeding() ? "Feed tamed livestock"

@@ -197,7 +197,7 @@ public final class Deployers {
             var contact = arm.action;
             arm.action = null;
             var input = arm.hand();
-            if (!contact.equals(DeployerUse.plan(world, tx, ty, tz, d, input)) || !contact.fits(arm)) return;
+            if (!contact.equals(DeployerUse.plan(world, tx, ty, tz, d, input)) || !contact.fits(world, arm)) return;
             if (!MachineOwners.permit(world, arm, contact, tx, ty, tz)) {
                 arm.blocked = "Waiting for permission to change the target";
                 return;
@@ -211,7 +211,7 @@ public final class Deployers {
         }
         if (stroke >= 0 && arm.action == null) return;
         var next = DeployerUse.plan(world, tx, ty, tz, d, arm.hand());
-        if (next != null && !next.fits(arm)) next = null;
+        if (next != null && !next.fits(world, arm)) next = null;
         if (next != null && !MachineOwners.available(world, arm, next, tx, ty, tz)) {
             arm.action = null;
             arm.blocked = "New work · builder needed for permission";
@@ -339,7 +339,8 @@ public final class Deployers {
         int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
         if (arm.punching()) {
             if (arm.blow != null) lines.add("Striking");
-            else if (!DeployerStrike.tool(hand)) lines.add("Light punch · load a tool to mine or a weapon for combat");
+            else if (ItemStack.isEmpty(hand) && !arm.supply().isEmpty()) lines.add("Waiting for the selected tool");
+            else if (!DeployerStrike.tool(hand)) lines.add("Light punch · use a tool for harder blocks");
             else if (products.size() >= 10) lines.add("Make room for drops");
             else lines.add("Aim at a suitable block or creature two blocks ahead");
             return;
@@ -348,7 +349,9 @@ public final class Deployers {
         if (top == null && (ItemStack.isEmpty(hand) || DeployerUse.accepts(hand))) {
             var action = DeployerUse.plan(world, tx, ty, tz, d, hand);
             lines.add(action == null ? "Check the work or control two blocks ahead"
-                : action.fits(arm) ? action.describe() : "Make room for the returned container");
+                : action.fits(world, arm) ? action.describe()
+                : action.action() == DeployerUse.Action.THROW ? "Waiting for the builder or the next throw"
+                : "Make room for the returned container");
             return;
         }
         if (top == null || ItemStack.isEmpty(top.held())) {
