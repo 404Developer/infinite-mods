@@ -42,6 +42,7 @@ public final class Drill implements Component<ChunkStore> {
     double since;
     String target = "";
     long cutAt;
+    TreeFelling.Hold hold;
     String material = "";
     /** Steps until it next hurts whoever's in its way. */
     int hurting;
@@ -59,6 +60,7 @@ public final class Drill implements Component<ChunkStore> {
     boolean reset() {
         boolean dirty = progress != 0 || wait != Drills.IDLE || !target.isEmpty();
         target = "";
+        hold = null;
         progress = 0;
         wait = Drills.IDLE;
         return dirty;

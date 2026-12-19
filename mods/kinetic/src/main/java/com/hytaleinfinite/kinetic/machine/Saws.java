@@ -312,7 +312,9 @@ public final class Saws {
             lines.add("Saw: turn it sideways for trees or face up to cut items");
         } else {
             lines.add("Tree saw: " + saw.drive.progress * 10 + "% through");
-            if (face != null) {
+            if (saw.drive.hold != null && saw.drive.hold.remains(world)) {
+                lines.add(saw.drive.hold.message());
+            } else if (face != null) {
                 long root = BlockPos.pack(x + face.dx, y, z + face.dz);
                 int cells = TreeFelling.plan(world, root).length;
                 if (cells > 1) lines.add("Whole cut · " + cells + " blocks from the top down");

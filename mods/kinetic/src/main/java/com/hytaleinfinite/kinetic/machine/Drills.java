@@ -131,6 +131,7 @@ public final class Drills {
                 || Bonds.group(world, at).length > 1) return drill.reset();
         if (drill.cutAt != at || !drill.target.equals(block.getId())) {
             drill.progress = 0;
+            drill.hold = null;
             if (!drill.target.isEmpty()) drill.wait = 0;
             drill.target = block.getId();
             drill.cutAt = at;
@@ -145,7 +146,7 @@ public final class Drills {
         int tenths = hardness == 0 ? THROUGH : (int) Math.min(THROUGH, strength / hardness);
         drill.progress += Math.clamp(tenths, 1, THROUGH - drill.progress);
         if (drill.progress >= THROUGH) {
-            boolean done = saw ? TreeFelling.cut(world, at)
+            boolean done = saw ? TreeFelling.cut(world, at, drill)
                 : !BlockMotion.occupied(world, at) && !BlockMotion.occupied(world, BlockPos.offset(at, Direction.UP))
                     && breakMaterial(world, at, block, bx, by, bz);
             if (!done) {

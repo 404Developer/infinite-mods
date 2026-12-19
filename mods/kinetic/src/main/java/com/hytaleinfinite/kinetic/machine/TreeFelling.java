@@ -184,8 +184,39 @@ public final class TreeFelling {
         return CutSupports.include(world, plan, false, limit);
     }
 
+    enum Obstacle { OCCUPIED, GLUED, SUPPORT }
+
+    /** A retry may cheaply prove a cut is still unsafe. Only a fresh plan may approve it. */
+    record Hold(long at, Obstacle cause, @Nullable BlockType block, long until) {
+        boolean remains(World world) {
+            if (world.getTick() >= until) return false;
+            return switch (cause) {
+                case OCCUPIED -> BlockMotion.occupied(world, at);
+                case GLUED -> Bonds.group(world, at).length > 1;
+                case SUPPORT -> Blocks.type(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) == block;
+            };
+        }
+
+        String message() {
+            String reason = switch (cause) {
+                case OCCUPIED -> "Clear the occupied space";
+                case GLUED -> "Remove glue";
+                case SUPPORT -> "Check attached block";
+            };
+            return reason + " · " + BlockPos.toString(at);
+        }
+    }
+
+    private static boolean hold(World world, Drill drill, long pos, Obstacle cause) {
+        drill.hold = new Hold(pos, cause, Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)),
+            world.getTick() + 2L * Math.max(1, world.getTps()));
+        return false;
+    }
+
     /** The stationary head still cuts a lone post. Never propagate through a protected or occupied tree. */
-    static boolean cut(World world, long base) {
+    static boolean cut(World world, long base, Drill drill) {
+        if (drill.hold != null && drill.hold.remains(world)) return false;
+        drill.hold = null;
         long[] plan = plan(world, base);
         if (plan.length == 0) {
             if (SawPlants.accepts(Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)))) return false;
@@ -201,10 +232,13 @@ public final class TreeFelling {
             if (wood == null || BlockBreaking.hardness(wood) < 0 || !rules.isBlockBreakingAllowed(wood)
                     || Blocks.base(world, x, y, z) != p || KineticNetworks.of(world).isSwept(x, y, z)
                     || Fluids.fluid(world, x, y, z) != null && !SawPlants.underwater(world, p)
-                        && !Fluids.isWater(Fluids.fluid(world, x, y, z))
-                    || attached(world, p, wood, cutting)
-                    || Bonds.group(world, p).length > 1 || BlockMotion.occupied(world, p)
-                    || BlockMotion.occupied(world, BlockPos.offset(p, Direction.UP))) return false;
+                        && !Fluids.isWater(Fluids.fluid(world, x, y, z))) return false;
+            var support = attached(world, p, wood, cutting);
+            if (support != null) return hold(world, drill, support, Obstacle.SUPPORT);
+            if (Bonds.group(world, p).length > 1) return hold(world, drill, p, Obstacle.GLUED);
+            if (BlockMotion.occupied(world, p)) return hold(world, drill, p, Obstacle.OCCUPIED);
+            long above = BlockPos.offset(p, Direction.UP);
+            if (BlockMotion.occupied(world, above)) return hold(world, drill, above, Obstacle.OCCUPIED);
         }
         for (long p : plan) {
             int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
@@ -233,19 +267,19 @@ public final class TreeFelling {
     }
 
     /** Refusing a whole crown must also prevent taking a supporting log out from under it. */
-    private static boolean attached(World world, long p, BlockType wood, Set<Long> cutting) {
+    @Nullable private static Long attached(World world, long p, BlockType wood, Set<Long> cutting) {
         for (var face : BlockFace.VALUES) {
             var d = face.getDirection();
             long next = BlockPos.offset(p, -d.x(), -d.y(), -d.z());
             if (cutting.contains(next)) continue;
             int x = BlockPos.x(next), y = BlockPos.y(next), z = BlockPos.z(next);
             var other = Blocks.type(world, x, y, z);
-            if (other == null || other.isUnknown()) return true;
+            if (other == null || other.isUnknown()) return next;
             if (other == BlockType.EMPTY || other.getId().startsWith("Plant_Leaves_")
                 || Blocks.origin(world, x, y, z) == p) continue;
             if (BlockMotion.dependsOn(other, Blocks.rotation(world, x, y, z).index(), face, wood)
-                    && !rootedElsewhere(world, next, other, cutting::contains)) return true;
+                    && !rootedElsewhere(world, next, other, cutting::contains)) return next;
         }
-        return false;
+        return null;
     }
 }

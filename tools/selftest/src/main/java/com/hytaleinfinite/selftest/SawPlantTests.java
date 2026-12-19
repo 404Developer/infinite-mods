@@ -2,10 +2,12 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.machine.SawPlants;
 import com.hytaleinfinite.kinetic.machine.TreeFelling;
 
@@ -31,6 +33,12 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
         test.step(118, this::clear);
         test.step(122, this::woods);
         test.step(126, this::sawWoods);
+        test.step(169, () -> {
+            var lines = Inspector.inspect(world, lane(0), y, z + 1);
+            test.expect(is(0, 0, OAK) && is(0, 1, OAK) && lines.stream().anyMatch(s -> s.contains("Remove glue")),
+                "a bound branch holds the complete tree and identifies the obstruction · " + lines);
+            test.expect(Bonds.release(world, BlockPos.pack(lane(0), y + 1, z + 2)) == 1, "free the held branch");
+        });
         test.step(213, this::checkWoods);
         test.step(218, this::clear);
         return 220;
@@ -107,6 +115,8 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void sawWoods() {
+        long branch = BlockPos.pack(lane(0), y + 1, z + 2);
+        test.expect(Bonds.join(world, branch, BlockPos.offset(branch, EAST)) == 1, "bond a branch above the saw");
         int s = lane(4);
         long base = BlockPos.pack(s, y, z + 2);
         var cut = TreeFelling.plan(world, base);
