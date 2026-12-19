@@ -293,6 +293,17 @@ public final class Elevators {
             return Message.translation(MESSAGES + "unlinked");
         }
         if (PULLEY.equals(name)) {
+            if (lift.detached || !crouch && lift.parked()) {
+                lift.detached = !lift.detached;
+                lift.connected = false;
+                lift.dwell = 0;
+                lift.selected = -1;
+                lift.floors = new int[0];
+                lift.names.clear();
+                lift.codes.clear();
+                dirty(world, base);
+                return Message.translation(MESSAGES + (lift.detached ? "released" : "assemble"));
+            }
             lift.brake = !lift.brake;
             dirty(world, base);
             return Message.translation(MESSAGES + (lift.brake ? "brake" : "resume"));
@@ -393,7 +404,9 @@ public final class Elevators {
         }
         if (PULLEY.equals(name)) {
             lines.add("Limit " + lift.speedLimit() + " blocks/s · wrench to change");
-            lines.add("F toggles brake · crouch and wrench to clear calls");
+            if (lift.detached) lines.add("F to reassemble");
+            else if (lift.parked()) lines.add("F to release the cabin · crouch + F to brake");
+            else lines.add("F toggles brake · crouch and wrench to clear calls");
         }
     }
 }

@@ -101,6 +101,19 @@ final class ElevatorTests {
     int schedule() {
         test.step(0, this::clear);
         test.step(14, this::install);
+        test.step(19, () -> visitor.press(0, DRUM, false));
+        test.step(22, () -> {
+            var lift = visitor.lift();
+            var copy = Elevator.CODEC.decode(Elevator.CODEC.encode(lift, new ExtraInfo()), new ExtraInfo());
+            var pos = BlockPos.pack(visitor.cx, y + DRUM, visitor.cz);
+            test.expect(lift.detached() && copy != null && copy.detached() && lift.clone().detached()
+                && lift.floor() == 0 && Elevators.loose(world, pos), "release an idle cabin and remember it after reload");
+            visitor.press(2, HIGH, false);
+            test.expect(lift.calls().length == 0, "a released pulley ignores landing calls");
+            visitor.press(0, DRUM, false);
+        });
+        test.step(26, () -> test.expect(!visitor.lift().detached() && visitor.lift().floor() == 1,
+            "a second use of the pulley reconnects the existing cabin"));
         test.step(26, this::configure);
         test.step(36, this::dispatch);
         test.step(at(60), this::brake);
@@ -1035,7 +1048,7 @@ final class ElevatorTests {
                 return;
             }
             if (settling == 0) {
-                visitor.press(0, DRUM, false);
+                visitor.press(0, DRUM, true);
                 walker.walk(strideX, strideZ, world.getTps(), false);
             } else if (settling == 1) {
                 referenceAxes |= walker.activeAxes();

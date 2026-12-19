@@ -31,6 +31,8 @@ public final class Elevator implements Component<ChunkStore> {
         .documentation("Next destination selected on the cabin panel.").add()
         .append(new KeyedCodec<>("Descending", Codec.BOOLEAN), (e, v) -> e.descending = v, e -> e.descending)
         .documentation("Continue down the floor list until the lowest landing.").add()
+        .append(new KeyedCodec<>("Detached", Codec.BOOLEAN), (e, v) -> e.detached = v, e -> e.detached)
+        .documentation("Keep a deliberately released pulley disconnected until the next assembly.").add()
         .append(new KeyedCodec<>("Brake", Codec.BOOLEAN), (e, v) -> e.brake = v, e -> e.brake)
         .documentation("Manual emergency brake.").add()
         .append(new KeyedCodec<>("Speed", Codec.INTEGER), (e, v) -> e.setting = Math.clamp(v, 0, LIMITS.length - 1), e -> e.setting)
@@ -58,6 +60,7 @@ public final class Elevator implements Component<ChunkStore> {
     int selected = -1;
     boolean descending;
     boolean brake;
+    boolean detached;
     int setting = LIMITS.length - 1;
     int locked;
     int bonded = -1;
@@ -103,6 +106,12 @@ public final class Elevator implements Component<ChunkStore> {
     public int[] calls() { return requests.stream().mapToInt(Integer::intValue).toArray(); }
     public int stops() { return floors.length; }
     public boolean braked() { return brake; }
+    public boolean detached() { return detached; }
+
+    boolean parked() {
+        return connected && primary == ElevatorStop.NONE && !brake && locked == 0 && requests.isEmpty()
+            && velocity == 0 && phase == 0 && step > 0 && step % STEPS == 0;
+    }
     public int step() { return step; }
     public double height() { return step / (double) STEPS + phase; }
     public double speedLimit() { return LIMITS[setting]; }
@@ -257,6 +266,7 @@ public final class Elevator implements Component<ChunkStore> {
         e.selected = selected;
         e.descending = descending;
         e.brake = brake;
+        e.detached = detached;
         e.setting = setting;
         e.locked = locked;
         e.step = step;

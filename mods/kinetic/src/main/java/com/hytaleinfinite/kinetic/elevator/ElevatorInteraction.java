@@ -23,7 +23,7 @@ public final class ElevatorInteraction extends BlockInteraction {
     static final String ID = "Kinetic_UseElevator";
     static final BuilderCodec<ElevatorInteraction> CODEC = BuilderCodec
         .builder(ElevatorInteraction.class, ElevatorInteraction::new, SimpleBlockInteraction.CODEC)
-        .documentation("Call a lift, dispatch the cabin or set the emergency brake.").build();
+        .documentation("Call a lift, dispatch or release the cabin, or set the emergency brake.").build();
 
     @Override
     protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,

@@ -706,7 +706,7 @@ public final class GuideBook {
             "ride brake deck floor cabin controls",
             "Line up contacts at foot height outside the car, up to " + blocks(SETTINGS.elevatorRange()) + " below the pulley.",
             step("Elevator_Pulley", "Top drive",
-                "Set the pulley above the centre of the shaft. Leave three clear blocks above the highest stop. Power either axle end."),
+                "Power the pulley above the controls. Leave three clear blocks above the top stop. F at rest releases or reassembles the cabin. Crouch + F to brake."),
             step("Elevator_Controls", "Deck",
                 "Place Controls under the pulley. Surround them with Elevator Platforms or a solid floor joined with Assembly Glue."),
             step("Elevator_Contact", "Call",

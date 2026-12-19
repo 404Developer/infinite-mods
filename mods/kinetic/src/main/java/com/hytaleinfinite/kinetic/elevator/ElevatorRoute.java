@@ -37,6 +37,7 @@ final class ElevatorRoute {
         this.pulley = pulley;
         this.lift = lift;
         lift.primary = ElevatorStop.NONE;
+        if (lift.locked != 0) lift.detached = false;
     }
 
     void add(long pos, String name) {
@@ -150,7 +151,7 @@ final class ElevatorRoute {
             long socket = BlockPos.offset(CabinCells.floor(cabin, bit), 0, 3, 0);
             boolean anchored = ElevatorDeck.ANCHOR.equals(id(world, socket));
             var other = shafts.get(CabinCells.floor(pulley, bit));
-            if (other == null || other.cabin != ElevatorStop.NONE || other.lift.locked != 0 || other.assisting != null) {
+            if (other == null || other.lift.detached || other.cabin != ElevatorStop.NONE || other.lift.locked != 0 || other.assisting != null) {
                 if (anchored) {
                     missingPulley = true;
                     if (other != null && other.assisting != null) other.assisting.missingPulley = true;
@@ -167,7 +168,7 @@ final class ElevatorRoute {
     }
 
     boolean reaches(Direction toward, int distance, boolean gate) {
-        if (assisting != null) return false;
+        if (assisting != null || lift.detached) return false;
         if (distance <= 2) return true;
         if (deck == null) return false;
         int x = -toward.dx, z = -toward.dz;
@@ -178,6 +179,12 @@ final class ElevatorRoute {
 
     void tick(ElevatorView view, Passengers passengers) {
         if (assisting != null) return;
+        if (lift.detached && lift.locked == 0) {
+            lift.connected = false;
+            lift.cableHeight = Double.NaN;
+            stop("Released · F on the pulley to reassemble");
+            return;
+        }
         lift.connected = deck != null;
         if (deck != null) {
             int actual = BlockPos.y(cabin) * Elevator.STEPS + ElevatorDeck.height(state(world, cabin));
