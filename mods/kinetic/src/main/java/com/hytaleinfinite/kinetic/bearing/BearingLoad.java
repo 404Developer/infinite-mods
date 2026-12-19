@@ -11,6 +11,7 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import com.hytaleinfinite.kinetic.belt.CarriedBelt;
 import com.hytaleinfinite.kinetic.motion.Chassis;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
@@ -226,6 +227,7 @@ final class BearingLoad {
                 }
             }
             selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
+            if (!CarriedBelt.collect(world, pos, name, queue::add)) return null;
             if (LinearMotion.STICKER.equals(name)) continue; // Its cargo is picked at each departure.
             boolean exact = glued;
             Direction end = !exact && LINEAR.equals(name) ? face(world, pos) : null;
@@ -299,7 +301,7 @@ final class BearingLoad {
         if (type != null) {
             String id = Blocks.withoutState(type).getId();
             if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || LinearMotion.STICKER.equals(id)
-                    || MobileWorkshop.mounted(id)) return id;
+                    || MobileWorkshop.mounted(id) || BlockMotion.registered(id)) return id;
         }
         return type == null || Blocks.isClear(type) && !BlockMotion.fixture(type) ? null : type.getId();
     }

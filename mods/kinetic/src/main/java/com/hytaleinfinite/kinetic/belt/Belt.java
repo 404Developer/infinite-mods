@@ -84,6 +84,7 @@ public final class Belt implements Component<ChunkStore>, BlockConfigSync.Config
         copySettingsFrom(other);
         index = other.index;
         length = other.length;
+        way = other.way;
         other.things.forEach(thing -> things.add(thing.copy()));
     }
 

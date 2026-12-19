@@ -62,6 +62,9 @@ final class BeltThing {
         BeltThing copy = new BeltThing(items, at);
         copy.aside = aside;
         copy.done = done;
+        copy.waits = waits;
+        copy.cameAt = cameAt;
+        copy.cameThrough = cameThrough;
         copy.treated = new Treated(treated);
         return copy;
     }

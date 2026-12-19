@@ -105,6 +105,11 @@ public final class BlockMotion {
         REBUILDABLE.add(blockId);
     }
 
+    /** A machine may change its display state without becoming a different block on a bearing. */
+    public static boolean registered(String id) {
+        return FITTINGS.containsKey(id) || REBUILDABLE.contains(id);
+    }
+
     /** Capture a detached copy of a fitting's settings. Returning null refuses the move. */
     @FunctionalInterface
     public interface Capture {

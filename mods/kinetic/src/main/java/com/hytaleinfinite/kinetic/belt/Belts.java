@@ -28,8 +28,10 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.machine.Crushers;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
@@ -123,7 +125,7 @@ public final class Belts {
 
     public void tick(@Nonnull World world) {
         long[] positions = belts.positions(world);
-        DISPLAYS.keep(world, positions);
+        var starts = new LongArrayList();
         KineticNetworks networks = KineticNetworks.of(world);
         long tick = world.getTick();
         boolean any = false;
@@ -157,8 +159,10 @@ public final class Belts {
                     BlockEntities.markChanged(world, x, y, z);
                 }
             }
+            starts.add(pos);
             DISPLAYS.show(world, pos, look(path, block));
         }
+        DISPLAYS.keep(world, starts.toLongArray());
         if (any) {
             RUNNING.add(world);
         } else {
@@ -812,7 +816,7 @@ public final class Belts {
     // --- taking it apart ------------------------------------------------------------------------
 
     /** Whether the blocks beside one, of the belt it's part of, are there; as far as they're loaded. */
-    private static boolean belongs(World world, int x, int y, int z, Belt block) {
+    static boolean belongs(World world, int x, int y, int z, Belt block) {
         int i = block.index();
         int length = block.length();
         BeltPath path = block.path(world, x, y, z);
@@ -913,6 +917,7 @@ public final class Belts {
             if (path != null) {
                 // Blocks go while the world's entities are being worked through: the rest waits until after.
                 World world = commandBuffer.getExternalData().getWorld();
+                if (StorageTransfer.moving(world, path.block(block.index()))) return;
                 world.execute(() -> {
                     if (!block.gone) {
                         broken(world, block, path);

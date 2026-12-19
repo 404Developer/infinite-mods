@@ -29,6 +29,7 @@ import com.hytaleinfinite.kinetic.belt.BeltRiders;
 import com.hytaleinfinite.kinetic.belt.BeltRouting;
 import com.hytaleinfinite.kinetic.belt.BeltUseInteraction;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.belt.CarriedBelt;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fan.Fan;
 import com.hytaleinfinite.kinetic.fan.Fans;
@@ -216,6 +217,7 @@ public final class KineticPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FreightScreen.class, FreightScreen.ID, FreightScreen::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StockMarketPage.class, StockMarketPage.ID, StockMarketPage::open);
         beltType = getChunkStoreRegistry().registerComponent(Belt.class, Belt.ID, Belt.CODEC);
+        CarriedBelt.setup(beltType);
         ItemLookup.registerProvider(Belts::port);
         ItemLookup.registerWorktops(Belts::worktop);
         ItemLookup.registerOpen(Belts::open);
