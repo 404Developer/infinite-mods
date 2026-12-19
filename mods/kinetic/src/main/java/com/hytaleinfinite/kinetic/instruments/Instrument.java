@@ -32,7 +32,7 @@ public final class Instrument implements Component<ChunkStore> {
         ARRIVALS("Arrivals"), TRAIN_STATUS("Train"), PASSING("Passing"),
         FLOOR("Floor"), SEATED("Seats"), TUBES("Tubes"), NOTES("Notes"),
         DEATHS("Deaths"), SCORES("Scores"), ARCANE("Arcane power"), GAUGE_ROW("Gauge row"), FLOOR_CODE("Floor code"),
-        PLUGIN("Plugin");
+        PLUGIN("Plugin"), RUNE_LEVEL("Rune level");
 
         final String label;
 

@@ -371,7 +371,7 @@ kinetic.remote.hold = Hold to power this key’s channel while holding a Remote 
 items.Kinetic_Smart_Observer.name = Smart Observer
 items.Kinetic_Smart_Observer.description = Watches a neighbour and powers the other five sides. F with an item to filter, empty hand to clear. Crouch + F changes what to watch.
 items.Kinetic_Display_Link.name = Display Link
-items.Kinetic_Display_Link.description = With this link in hand, F marks a board, tube or Workshop Sign. Place on the source within range. A new link stays local until you choose a display or channel. Crouch + F on the link to return to broadcast. F sets source, channel, row and text. More opens extra readings and Rows cycles through 64 lines. Use # for the live value and | for a new row. Power the face opposite the source to pause. Release or wrench to reset counters. Plugin accepts temporary readings from a compatible server plugin. Default range 64 blocks.
+items.Kinetic_Display_Link.description = With this link in hand, F marks a board, tube or Workshop Sign. Place on the source within range. A new link stays local until you choose a display or channel. Crouch + F on the link to return to broadcast. F sets source, channel, row and text. More opens extra readings and Rows cycles through 64 lines. Use # for the live value and | for a new row. Power the face opposite the source to pause. Release or wrench to reset counters. Deaths ranks players and # shows the world total. Rune level shows two levels per clear shelf, up to 30. Plugin accepts temporary readings from a compatible server plugin. Default range 64 blocks.
 items.Kinetic_Display_Board.name = Display Board
 items.Kinetic_Display_Board.description = Drive the rear cog at 30 RPM or faster. Aim near an edge to extend a matching row or column. Crouch for manual placement. Group equal rows for a sign. F with Paper switches between large type and two lines of four characters per block. F tunes the sign, crouch + F goes back. Wrench tunes just one row. F with wool sets a row colour, Yellow Crystal toggles glow and a Water Canister resets it. Crouch for the lower line. F with a clipboard or address tag writes directly. Empty hand clears a written row. Adds no shaft load.
 items.Kinetic_Number_Tube.name = Number Tube
@@ -1526,6 +1526,7 @@ customUI.desk.mode35 = Arcane power
 customUI.desk.mode36 = Gauge row
 customUI.desk.mode37 = Floor code
 customUI.desk.mode38 = Plugin
+customUI.desk.mode39 = Rune level
 
 caption.Air_Fill = Air tank fills
 caption.Arm = Arm swings

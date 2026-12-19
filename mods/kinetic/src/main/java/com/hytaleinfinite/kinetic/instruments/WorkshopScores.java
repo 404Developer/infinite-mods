@@ -21,11 +21,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** Per-world display sources. Deaths are anonymous and count once per player death event. */
+/** The world total includes deaths recorded before individual standings were saved. */
 public final class WorkshopScores implements Resource<ChunkStore> {
     private static final int LIMIT = 4096;
     private static ResourceType<ChunkStore, WorkshopScores> type;
@@ -49,9 +50,41 @@ public final class WorkshopScores implements Resource<ChunkStore> {
         }
     }
 
+    private static final class Tally {
+        static final BuilderCodec<Tally> CODEC = BuilderCodec.builder(Tally.class, Tally::new)
+            .append(new KeyedCodec<>("Player", Codec.UUID_STRING), (r, v) -> r.player = v, r -> r.player)
+            .documentation("Stable identity across name changes.").add()
+            .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = displayName(v), r -> r.name)
+            .documentation("Most recent name on the flaps.").add()
+            .append(new KeyedCodec<>("Count", Codec.LONG), (r, v) -> r.count = v, r -> r.count)
+            .documentation("Player deaths in this world.").add().build();
+        UUID player;
+        String name = "";
+        long count;
+
+        Tally() {}
+        Tally(UUID player, String name, long count) {
+            this.player = player;
+            this.name = displayName(name);
+            this.count = count;
+        }
+
+        private static String displayName(String name) {
+            String text = DisplayText.clean(name.replace('|', ' ').replace('_', ' '));
+            return text.isBlank() ? "PLAYER" : text;
+        }
+    }
+
     public static final BuilderCodec<WorkshopScores> CODEC = BuilderCodec.builder(WorkshopScores.class, WorkshopScores::new)
         .append(new KeyedCodec<>("Deaths", Codec.LONG), (s, v) -> s.deaths = Math.max(0, v), s -> s.deaths)
         .documentation("Number of player deaths observed in this world.").add()
+        .append(new KeyedCodec<>("Players", new ArrayCodec<>(Tally.CODEC, n -> {
+            if (n > LIMIT) throw new IllegalArgumentException("Too many player totals");
+            return new Tally[n];
+        })), (s, values) -> {
+            for (var row : values) if (row.player != null && row.count > 0) s.players.put(row.player, row);
+        }, s -> s.players.values().toArray(Tally[]::new))
+        .documentation("Individual totals since player tracking began.").add()
         .append(new KeyedCodec<>("Rows", new ArrayCodec<>(Row.CODEC, n -> {
             if (n > LIMIT) throw new IllegalArgumentException("Too many score rows");
             return new Row[n];
@@ -62,6 +95,8 @@ public final class WorkshopScores implements Resource<ChunkStore> {
 
     private final Map<String, Row> rows = new HashMap<>();
     private final Map<String, Reading> rankings = new HashMap<>();
+    private final Map<UUID, Tally> players = new HashMap<>();
+    private Reading deathRows;
     private long deaths;
 
     static void setup(JavaPlugin plugin) {
@@ -78,19 +113,45 @@ public final class WorkshopScores implements Resource<ChunkStore> {
         @Override public void onComponentAdded(@Nonnull Ref<EntityStore> ref, @Nonnull DeathComponent death,
                                                 @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
             var scores = of(store.getExternalData().getWorld());
-            if (scores.deaths < Long.MAX_VALUE) scores.deaths++;
+            var player = store.getComponent(ref, PlayerRef.getComponentType());
+            if (player != null) scores.record(player.getUuid(), player.getUsername());
         }
     }
 
     @Override public WorkshopScores clone() {
         var copy = new WorkshopScores();
         copy.deaths = deaths;
+        copy.players.putAll(players);
         copy.rows.putAll(rows); // Published rows are never edited in place.
         return copy;
     }
 
     private static String label(String value) { return value.strip().toUpperCase(Locale.ROOT); }
     private static String key(String board, String name) { return label(board) + "/" + label(name); }
+
+    private void record(UUID id, String name) {
+        if (deaths < Long.MAX_VALUE) deaths++;
+        deathRows = null;
+        var old = players.get(id);
+        if (old == null && players.size() >= LIMIT) return;
+        long count = old == null ? 1 : Math.min(old.count, Long.MAX_VALUE - 1) + 1;
+        players.put(id, new Tally(id, name, count));
+    }
+
+    Reading deathReport() {
+        if (deathRows == null) {
+            String lines = players.values().stream()
+                .sorted(Comparator.comparingLong((Tally r) -> r.count).reversed().thenComparing(r -> r.name))
+                .limit(DisplayText.LINES).map(r -> r.name + " " + r.count).collect(Collectors.joining("|"));
+            deathRows = new Reading(deaths, "deaths", lines);
+        }
+        return deathRows;
+    }
+
+    public long deaths(UUID player) {
+        var row = players.get(player);
+        return row == null ? 0 : row.count;
+    }
 
     public long deaths() { return deaths; }
     public boolean set(String board, String name, int score) {

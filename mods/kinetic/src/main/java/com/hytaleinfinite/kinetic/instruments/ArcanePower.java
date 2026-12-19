@@ -30,7 +30,11 @@ public final class ArcanePower {
         return Math.min(15, shelves.size());
     }
 
-    public static int batch(int level) {
-        return 1 + Math.clamp(level, 0, 15) * 4 / 15;
+    public static int level(int shelves) {
+        return Math.clamp(shelves, 0, 15) * 2;
+    }
+
+    public static int batch(int shelves) {
+        return 1 + level(shelves) * 4 / 30;
     }
 }

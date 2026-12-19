@@ -25,6 +25,9 @@ record ScoreTests(SelfTest test, World world, int x, int y, int z) {
     void run(PretendPlayer visitor, Runnable then) {
         var scores = WorkshopScores.of(world);
         long before = scores.deaths();
+        var player = visitor.ref().getUuid();
+        long individual = scores.deaths(player);
+        String name = visitor.ref().getUsername().replace('_', ' ').toUpperCase(java.util.Locale.ROOT);
         var command = CommandManager.get().getCommandRegistration().get("kineticscore");
         test.expect(command != null && "kinetic.score.edit".equals(command.getPermission()), "only score editors may change the standings");
         test.expect(scores.set("Main", "Copper", 20) && scores.set("MAIN", "Brass", 20)
@@ -44,18 +47,27 @@ record ScoreTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(reading(6).value() == 1, "one reachable shelf contributes one arcane power · " + reading(6).value());
             scores.set("Main", "Iron", 35);
             scores.remove("Main", "Brass");
-            test.place(x + 7, y, z, "Rock_Stone", UP);
-            test.place(x + 7, y + 1, z, "Rock_Stone", UP);
+            test.expect(Instruments.configure(world, x + 6, y, z + 1, 14, Instrument.Port.REAR, RUNE_LEVEL, 0, "", ""),
+                "select rune level separately from the shelf count");
             var ref = visitor.ref().getReference();
             DeathComponent.tryAddComponent(ref.getStore(), ref, new Damage(Damage.NULL_SOURCE, DamageCause.FALL, 200));
         });
-        test.later(11, () -> {
+        test.later(9, () -> {
+            test.expect(reading(6).value() == 2 && com.hytaleinfinite.kinetic.instruments.ArcanePower.level(16) == 30,
+                "a clear shelf supplies two rune levels up to level thirty");
+            test.place(x + 7, y, z, "Rock_Stone", UP);
+            test.place(x + 7, y + 1, z, "Rock_Stone", UP);
+        });
+        test.later(15, () -> {
             test.expect("IRON 35|COPPER 20".equals(reading(0).text()) && reading(0).value() == 35, "broadcast amended standings");
             test.expect(reading(6).value() == 0, "occluded shelves no longer count · " + reading(6).value());
             var saved = WorkshopScores.CODEC.decode(WorkshopScores.CODEC.encode(scores, new ExtraInfo()), new ExtraInfo());
             test.expect(saved.points("main", "iron") == 35 && saved.points("Main", "Brass") == 0
                 && saved.deaths() == before + 1 && reading(-4).value() == before + 1,
                 "one player death reaches the link and persists alongside the named scores · " + saved.deaths());
+            test.expect(saved.deaths(player) == individual + 1 && saved.clone().deaths(player) == individual + 1
+                && reading(-4).text().contains(name + " " + (individual + 1)),
+                "named standings survive save and clone alongside the total · " + reading(-4).text());
             then.run();
         });
     }

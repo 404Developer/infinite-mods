@@ -102,9 +102,9 @@ final class DisplaySources {
                     : Long.toString(tube.value())) : tube.text;
                 yield new Reading(tube.value(), "tube", text);
             }
-            case DEATHS -> new Reading(WorkshopScores.of(world).deaths(), "deaths");
+            case DEATHS -> WorkshopScores.of(world).deathReport();
             case SCORES -> WorkshopScores.of(world).report(world, x, y, z);
-            case ARCANE -> arcane(world, x, y, z);
+            case ARCANE, RUNE_LEVEL -> arcane(world, x, y, z, mode);
             case NOTES -> {
                 if (Instruments.SIGN.equals(Instruments.block(world, x, y, z))) {
                     var sign = Instrument.at(world, x, y, z);
@@ -128,9 +128,10 @@ final class DisplaySources {
     }
 
     @Nullable
-    private static Reading arcane(World world, int x, int y, int z) {
+    private static Reading arcane(World world, int x, int y, int z, Mode mode) {
         int level = ArcanePower.read(world, x, y, z);
-        return level < 0 ? null : new Reading(level, "arcane power");
+        return level < 0 ? null : mode == Mode.RUNE_LEVEL ? new Reading(ArcanePower.level(level), "rune level")
+            : new Reading(level, "arcane power");
     }
 
     private static String name(ItemStack stack) {
