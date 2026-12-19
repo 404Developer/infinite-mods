@@ -170,6 +170,8 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 } else if (PLATFORM.equals(block)) {
                     if (!proxy(from, ElevatorStop.at(world, from), h)) return "Check the moving wall panels";
                     custom.set(CabinCells.slot(bit, h));
+                } else if (!MobileWorkshop.head(block) && !MountedControl.handles(block) && BlockMotion.fitting(block) != null) {
+                    if (!BlockMotion.carryable(world, from)) return "Check the machine and its supports";
                 } else if (!ElevatorCabin.movable(world, from)) {
                     return "Use intact building blocks for the cabin and remove attachments";
                 } else if (MobileWorkshop.head(block)) {

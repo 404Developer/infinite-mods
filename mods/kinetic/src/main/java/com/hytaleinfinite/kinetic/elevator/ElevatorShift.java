@@ -116,6 +116,11 @@ final class ElevatorShift {
                 var snapshot = MountedControl.capture(world, pos);
                 return snapshot == null ? null : new Block(type, rotation, null, snapshot);
             }
+            var capture = BlockMotion.fitting(name);
+            if (capture != null && panel == null && BlockMotion.storageCapacity(type) == 0) {
+                var snapshot = capture.capture(world, pos);
+                return snapshot == null ? null : new Block(type, rotation, null, snapshot);
+            }
             return new Block(type, rotation, panel);
         }
 
@@ -167,18 +172,20 @@ final class ElevatorShift {
         var edits = new ArrayList<Edit>();
         var clear = new ArrayList<Edit>();
         var cargo = new java.util.HashMap<Long, Long>();
+        var captured = new java.util.HashMap<Long, Block>();
         var columns = deck.floor().columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long floor = ElevatorDeck.panel(deck.center(), bit);
             int top = upper ? CabinCells.top(load) : 0;
             for (int h = upper ? CabinCells.bottom(load) : 0; h <= top; h++) {
-                if (h != 0 && !carries(load, bit, h)) {
+                if (h != 0 && (!carries(load, bit, h) || dy == 0 && !custom.get(CabinCells.slot(bit, h)))) {
                     continue;
                 }
                 long from = BlockPos.offset(floor, 0, h, 0);
                 long to = BlockPos.offset(from, 0, dy, 0);
-                Block source = Block.read(world, from);
-                Block previous = from == to ? source : Block.read(world, to);
+                // A destination can itself be another source. Capture its component just once.
+                Block source = captured.computeIfAbsent(from, key -> Block.read(world, key));
+                Block previous = from == to ? source : captured.computeIfAbsent(to, key -> Block.read(world, key));
                 boolean occupied = h + dy == 0 || carries(load, bit, h + dy);
                 if (source == null || previous == null || source == AIR || occupied != (previous != AIR)) {
                     return false;
@@ -217,13 +224,17 @@ final class ElevatorShift {
         edits.addAll(clear);
         var fittings = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         for (Edit edit : edits) if (edit.before.fitting != null || edit.after.fitting != null) fittings.add(edit.pos);
+        var targets = new java.util.HashMap<Long, Long>();
         if (!fittings.isEmpty()) {
+            if (dy == 0) return false;
+            for (int i = 0; i < count; i++) targets.put(fromCells[i], toCells[i]);
+            for (var edit : edits) if (edit.before.fitting != null && !edit.before.fitting.canMove(targets)) return false;
             fittings.addAll(cargo.keySet());
             fittings.addAll(cargo.values());
         }
         if (!StorageTransfer.carry(world, cargo,
-            () -> exchange(world, edits, fittings, true),
-            () -> exchange(world, edits, fittings, false))) return false;
+            () -> exchange(world, edits, fittings, targets, true),
+            () -> exchange(world, edits, fittings, targets, false))) return false;
         if (dy != 0) {
             Bonds.relocate(world, fromCells, toCells);
             if (!fittings.isEmpty()) {
@@ -352,54 +363,71 @@ final class ElevatorShift {
     }
 
     private static boolean exchange(World world, ArrayList<Edit> edits, it.unimi.dsi.fastutil.longs.LongSet fittings,
-                                    boolean forward) {
-        if (fittings.isEmpty()) return forward ? commit(world, edits) : rollback(world, edits, edits.size());
-        return StorageTransfer.during(world, fittings::contains,
-            () -> forward ? commit(world, edits) : rollback(world, edits, edits.size()));
+                                    java.util.Map<Long, Long> targets, boolean forward) {
+        if (fittings.isEmpty()) return forward ? commit(world, edits) : rollback(world, edits, edits.size(), 0, 0);
+        return StorageTransfer.during(world, fittings::contains, () -> forward
+            ? commit(world, edits, targets) : rollback(world, edits, edits.size(), edits.size(), edits.size()));
     }
 
     private static boolean commit(World world, ArrayList<Edit> edits) {
-        int touched = 0;
+        return commit(world, edits, java.util.Map.of());
+    }
+
+    private static boolean commit(World world, ArrayList<Edit> edits, java.util.Map<Long, Long> targets) {
+        int touched = 0, lifted = 0, installed = 0;
+        boolean complete = false;
         try {
-            for (Edit edit : edits) {
-                if (!edit.before.matches(world, edit.pos)) {
-                    return rollback(world, edits, touched);
-                }
+            if (!targets.isEmpty()) for (var edit : edits) {
+                if (edit.before.fitting != null && !edit.before.fitting.lift(world, edit.pos)) return false;
+                lifted++;
+            }
+            for (var edit : edits) {
+                if (!edit.before.matches(world, edit.pos)) return false;
                 touched++;
-                if (!edit.before.equals(edit.after) && !edit.after.write(world, edit.pos)) {
-                    return rollback(world, edits, touched);
-                }
+                if (!edit.before.equals(edit.after) && !edit.after.write(world, edit.pos)) return false;
             }
-            // Move component data after every support and its final orientation are in place.
-            // Two adjacent identical controls may trade cells without any visible block change.
-            java.util.Map<Long, Long> targets = java.util.Map.of();
-            for (Edit edit : edits) if (edit.after.fitting instanceof MountedControl control) {
-                if (targets.isEmpty()) targets = new java.util.HashMap<>();
-                targets.put(control.origin(), edit.pos);
+            for (var edit : edits) if (!edit.after.matches(world, edit.pos)) return false;
+            // Restore components only after every support and orientation has landed.
+            // Identical neighbouring machines can trade cells without a visible block change.
+            if (!targets.isEmpty()) for (var edit : edits) {
+                installed++;
+                if (edit.after.fitting != null && !edit.after.fitting.restoreMoved(world, edit.pos, targets)) return false;
             }
-            for (Edit edit : edits) {
-                if (!edit.after.matches(world, edit.pos)
-                    || edit.after.fitting != null && !edit.after.fitting.restoreMoved(world, edit.pos, targets)) {
-                    return rollback(world, edits, touched);
-                }
-            }
+            complete = true;
             return true;
         } catch (RuntimeException failure) {
             LOGGER.atWarning().withCause(failure).log("Elevator travel stopped in %s", world.getName());
-            return rollback(world, edits, touched);
+            return false;
+        } finally {
+            if (!complete) rollback(world, edits, touched, lifted, installed);
         }
     }
 
-    private static boolean rollback(World world, ArrayList<Edit> edits, int touched) {
-        while (touched > 0) {
-            Edit edit = edits.get(--touched);
+    private static boolean rollback(World world, ArrayList<Edit> edits, int touched, int lifted, int installed) {
+        while (installed > 0) {
+            var edit = edits.get(--installed);
             try {
-                if (!edit.before.matches(world, edit.pos) && !edit.before.write(world, edit.pos)
-                    || edit.before.fitting != null && !edit.before.fitting.restore(world, edit.pos)) {
+                if (edit.after.fitting != null) edit.after.fitting.withdraw(world, edit.pos);
+            } catch (RuntimeException failure) {
+                LOGGER.atSevere().withCause(failure).log("Could not withdraw fitting at %s", BlockPos.toString(edit.pos));
+            }
+        }
+        while (touched > 0) {
+            var edit = edits.get(--touched);
+            try {
+                if (!edit.before.matches(world, edit.pos) && !edit.before.write(world, edit.pos))
                     LOGGER.atSevere().log("Could not restore cabin at %s", BlockPos.toString(edit.pos));
-                }
             } catch (RuntimeException failure) {
                 LOGGER.atSevere().withCause(failure).log("Cabin restoration failed at %s", BlockPos.toString(edit.pos));
+            }
+        }
+        for (int i = 0; i < lifted; i++) {
+            var edit = edits.get(i);
+            try {
+                if (edit.before.fitting != null && !edit.before.fitting.restore(world, edit.pos))
+                    LOGGER.atSevere().log("Could not restore fitting at %s", BlockPos.toString(edit.pos));
+            } catch (RuntimeException failure) {
+                LOGGER.atSevere().withCause(failure).log("Fitting restoration failed at %s", BlockPos.toString(edit.pos));
             }
         }
         return false;

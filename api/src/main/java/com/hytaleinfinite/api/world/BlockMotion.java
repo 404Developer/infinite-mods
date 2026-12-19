@@ -113,6 +113,10 @@ public final class BlockMotion {
         return FITTINGS.containsKey(id) || REBUILDABLE.contains(id);
     }
 
+    /** Moving platforms can use the same opt-in snapshot as a translating or rotating drive.
+     * Each origin must follow the full lift, restore and rollback protocol in Settings. */
+    @Nullable public static Capture fitting(String id) { return FITTINGS.get(id); }
+
     /** Capture a detached copy of a fitting's settings. Returning null refuses the move. */
     @FunctionalInterface
     public interface Capture {

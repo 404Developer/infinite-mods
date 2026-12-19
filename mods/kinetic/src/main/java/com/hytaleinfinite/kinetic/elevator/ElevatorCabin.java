@@ -235,8 +235,7 @@ final class ElevatorCabin {
 
     static boolean decoration(World world, long pos) {
         var type = Elevators.type(world, pos);
-        return BlockMotion.fixture(type) && !BlockMotion.registered(Blocks.withoutState(type).getId())
-            && BlockMotion.carryable(world, pos);
+        return BlockMotion.fixture(type) && BlockMotion.carryable(world, pos);
     }
 
     /** The cabin gate has a transient shaft link. Powered controls need a full settings snapshot. */

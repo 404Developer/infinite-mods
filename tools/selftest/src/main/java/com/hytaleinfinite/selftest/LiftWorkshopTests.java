@@ -58,6 +58,11 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(count == 5 && arm != null && box != null && Deployers.filter(world, x, y + 1, z + 1, sample)
                     && arm.insert(sample, false) == 1, "glue the drill, hand and chest into the lift · " + count);
             if (box != null) box.setItemStackForSlot((short) 3, sample.withQuantity(3), false);
+            test.place(x + 1, y, z, Elevators.PLATFORM, UP);
+            for (int i = 1; i <= 2; i++) test.place(x + 1, y + i, z, "Kinetic_Creative_Motor", EAST);
+            test.expect(KineticSource.set(world, x + 1, y + 1, z, -48) && KineticSource.set(world, x + 1, y + 2, z, 64)
+                && Bonds.join(world, BlockPos.pack(x + 1, y, z), BlockPos.pack(x + 1, y + 2, z)) == 2,
+                "bond two identical drive blocks with distinct settings beside the cabin controls");
             test.expect(KineticSource.set(world, x - 1, y + 9, z, Math.min(512, KineticSettings.current().maxRotationSpeed())),
                 "power the elevator workshop");
         });
@@ -82,6 +87,9 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
                 && SUPPLY.equals(arm.supply()) && MobileWorkshop.face(world, drill) == NORTH,
             "elevator tools arrive with the same filter and aim at level " + h + " · "
                 + (lift == null ? "missing" : lift.height() + " " + lift.status()));
+        test.expect(Float.valueOf(-48).equals(KineticSource.get(world, x + 1, y + h, z))
+            && Float.valueOf(64).equals(KineticSource.get(world, x + 1, y + h + 1, z)),
+            "overlapping lift cells retain independent motor settings on arrival at " + h);
         var items = box == null ? List.of() : Containers.stacks(box);
         test.expect(MobileWorkshop.face(world, BlockPos.pack(x, y + h + 2, z - 1)) == UP
             && MobileWorkshop.face(world, BlockPos.pack(x - 1, y + h - 2, z)) == DOWN
