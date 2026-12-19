@@ -1829,11 +1829,15 @@ final class RailDriverTests {
             key(player, "Pass", true);
         });
         test.later(68, () -> {
-            test.expect(cab() == 7 && at(7, LINE).phase() == 0 && at(9, LINE + turn).parked(),
-                "acknowledging red does not overrun the occupied section");
+            test.expect(cabPosition(LINE) > 7.5 && at(7, LINE).mode() && at(9, LINE + turn).parked(),
+                "a driver holding Pass can enter an occupied section while the signal stays red · " + cabPosition(LINE));
+        });
+        test.later(88, () -> {
+            key(player, "Pass", false);
+            test.expect(cab() == 9 && at(9, LINE).phase() == 0 && at(9, LINE + turn).parked(),
+                "passing a signal does not let one train replace the next train on the rail · " + cab());
             test.expect(use(9, LINE + turn, "", true) == RECOVERED, "clear the branch for the driver");
         });
-        test.later(88, () -> key(player, "Pass", false));
         test.later(104, () -> key(player, side, false));
         test.later(153, () -> {
             var stop = at(9, end);

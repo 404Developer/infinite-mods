@@ -230,8 +230,11 @@ final class RailSections {
         if (!signal && !anySignals(train.world(), origin.gauge())) return Aspect.CLEAR;
         boolean facing = signal && front == TrackPath.at(train.world(), pos).front();
         if (origin.oneWay() && !facing) return Aspect.WRONG_WAY;
-        // The driver can acknowledge a hold. Traffic, one-way checks and chain reservations still apply.
-        if (facing && !RailRiders.of(train.world()).keys.pass(train.head().wagon())) {
+        // A driver holding Pass takes responsibility for a red section. This never transfers
+        // a reserved cell or relaxes the physical joint, clearance and impact checks in Train.
+        if (facing && RailRiders.driven(train) && RailRiders.of(train.world()).keys.pass(train.head().wagon()))
+            return Aspect.CLEAR;
+        if (facing) {
             if (origin.mode) return Aspect.HELD;
             if (Railways.high(train.world(), pos)) return Aspect.POWERED;
         }
