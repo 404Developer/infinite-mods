@@ -99,11 +99,10 @@ public final class RecipeIndex {
             if (rows == null) continue;
             if (rows.isEmpty()) {
                 String requirements = WallCrafts.requirements(recipe);
-                String hint = WallCrafts.bulk(recipe)
-                    ? "One face per ingredient. Add one of each, then feed the rest to those faces."
-                    : "Any order · one item per face.";
-                add(list, Group.WALL, recipe, hint + " " + (requirements.isEmpty()
-                    ? "Crouch + F with a product on the last arrow to choose the result." : requirements));
+                String hint = WallCrafts.bulk(recipe) ? "One face per ingredient. Fill each amount. "
+                    : requirements.isEmpty() ? "Any order · one item per face. " : "";
+                add(list, Group.WALL, recipe, hint + (requirements.isEmpty()
+                    ? "Crouch + F with a product on the last arrow to choose it." : requirements));
             } else {
                 var grid = new ArrayList<List<Part>>();
                 var input = MachineRecipes.ingredients(recipe);

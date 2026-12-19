@@ -363,8 +363,8 @@ public final class GuideBook {
                 "Put a Raw Roll on the tray. The hot stream cooks it into a Grain Roll. Try a Filled Tart next.")),
 
         lesson("craft", "An automatic crafting grid", Section.PRODUCTION, Scene.BUILD,
-            "mechanical crafter pulse empty pattern",
-            "Follow the arrows. All occupied paths must reach one exit.",
+            "mechanical crafter pulse empty pattern upgrade bench",
+            "Follow the arrows to one exit. For upgrades, put the required bench beside that exit.",
             step("Mechanical_Crafter", "Grid",
                 "Arrange Mechanical Crafters in the shape of your recipe with their fronts facing you. Leave a path to the output."),
             step("Gearbox", "Drive",

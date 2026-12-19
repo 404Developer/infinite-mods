@@ -205,7 +205,7 @@ final class MechanicalCrafterTests {
             test.expect(jobs.stream().anyMatch(r -> pick.equals(r.getOutputs()[0].getItemId())
                     && WallCrafts.requirements(r).contains("tier 2"))
                 && jobs.stream().anyMatch(r -> "Rune_Aoe_Up".equals(r.getOutputs()[0].getItemId())
-                    && WallCrafts.requirements(r).contains("goblin lab recipe c"))
+                    && WallCrafts.requirements(r).contains("power + recipe c"))
                 && jobs.stream().anyMatch(r -> "Food_Pie_Apple".equals(r.getOutputs()[0].getItemId())
                     && WallCrafts.requirements(r).contains("Learn recipe"))
                 && jobs.stream().anyMatch(r -> WallCrafts.requirements(r).contains("Memories level")),

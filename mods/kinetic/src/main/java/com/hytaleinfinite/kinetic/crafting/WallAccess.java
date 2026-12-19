@@ -27,12 +27,12 @@ record WallAccess(World world, long pos, MechanicalCrafter outlet) {
         var options = Arrays.stream(recipe.getBenchRequirement()).filter(b -> b.type == BenchType.Crafting).toList();
         if (options.stream().anyMatch(b -> b.requiredTierLevel <= 1 && !augmented(b)
                 && !recipe.isRestrictedByBenchTierLevel(b.id, 1))) options = List.of();
-        String hint = options.isEmpty() ? "" : "Beside outlet · " + options.stream()
+        String hint = options.isEmpty() ? "" : "At outlet · " + options.stream()
             .map(b -> b.id.replace('_', ' ') + (b.requiredTierLevel > 1 ? " tier " + b.requiredTierLevel : "")
-                + (augmented(b) ? " with " + String.join(" + ", b.requiredAugmentTags).replace('_', ' ') : ""))
+                + (augmented(b) ? " with " + String.join(" + ", b.requiredAugmentTags).replace("goblin_lab_", "").replace('_', ' ') : ""))
             .collect(Collectors.joining(" or "));
         if (memories > 1) hint = join("Memories level " + memories, hint);
-        if (!lesson.isEmpty()) hint = join("Learn recipe, then crouch + F with the result on the outlet", hint);
+        if (!lesson.isEmpty()) hint = join("Learn recipe · teach with crouch + F", hint);
         return new Rule(lesson, memories, options, hint);
     }
 
