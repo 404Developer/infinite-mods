@@ -3071,6 +3071,7 @@ customUI.program.unknown = 未知指令
 customUI.program.integer = 请输入整数
 customUI.program.register = 请使用 A 到 Z 之间的字母
 customUI.program.zero = 除数不能为零
+customUI.program.arguments = 请检查方法参数
 customUI.program.opNumber = 使用 {value} 和一个数字
 customUI.program.trigger = 使用 TRIGGER x y z
 customUI.program.coordinates = 使用 {value} x y z 数值

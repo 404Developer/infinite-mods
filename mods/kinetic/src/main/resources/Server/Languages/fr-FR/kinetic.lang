@@ -3071,6 +3071,7 @@ customUI.program.unknown = Instruction inconnue
 customUI.program.integer = Entrez un nombre entier
 customUI.program.register = Utilisez une lettre de A à Z
 customUI.program.zero = Division par zéro impossible
+customUI.program.arguments = Vérifiez les arguments de la méthode
 customUI.program.opNumber = Utilisez {value} et un nombre
 customUI.program.trigger = Utilisez TRIGGER x y z
 customUI.program.coordinates = Utilisez {value} x y z valeur

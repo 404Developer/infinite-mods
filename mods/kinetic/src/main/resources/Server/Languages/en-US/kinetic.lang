@@ -3085,6 +3085,7 @@ customUI.program.unknown = Unknown instruction
 customUI.program.integer = Use a whole number
 customUI.program.register = Use a letter from A to Z
 customUI.program.zero = Cannot divide by zero
+customUI.program.arguments = Check the method arguments
 customUI.program.opNumber = Use {value} and a number
 customUI.program.trigger = Use TRIGGER x y z
 customUI.program.coordinates = Use {value} x y z value

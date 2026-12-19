@@ -3071,6 +3071,7 @@ customUI.program.unknown = Невідома команда
 customUI.program.integer = Введіть ціле число
 customUI.program.register = Використайте латинську літеру від A до Z
 customUI.program.zero = Не можна ділити на нуль
+customUI.program.arguments = Перевірте аргументи методу
 customUI.program.opNumber = Вкажіть {value} і число
 customUI.program.trigger = Введіть TRIGGER x y z
 customUI.program.coordinates = Введіть {value} x y z значення

@@ -16,7 +16,7 @@ import java.util.UUID;
 final class StockEditor {
     static final List<String> BUTTONS = List.of("Code", "ReloadCode", "BlankCode", "SampleCode",
         "SaveCode", "RunCode", "StopCode", "PreviousCode", "PageCode", "TipsCode");
-    private static final int TIPS = 14;
+    private static final int TIPS = 18;
     private static final int ROWS = 6;
     private static final int PAGES = StockProgram.LINES / ROWS;
 
@@ -31,6 +31,10 @@ final class StockEditor {
             case 11 -> "SET $A  ·  MUL 3  ·  DIV 2  ·  MIN 64  ·  MAX 1";
             case 12 -> "SET 7  ·  MOD 4  ·  STORE B  ·  ADD $B";
             case 13 -> "STORE Z  ·  LEVEL 0 1 0 $Z  ·  WAIT $Z";
+            case 14 -> "CALL 1 0 0 PERCENT_FLUID  ·  STORE F";
+            case 15 -> "CALL 1 0 0 DELAY 20 0 0  ·  CALL 2 0 0 LIMITS 10 90 0";
+            case 16 -> "CALL 1 0 0 STEP_TURN 1 90 1  ·  CALL 1 0 0 STEP_WAIT 2";
+            case 17 -> "CALL 1 0 0 STEP_MOVE 1 5 -1  ·  CALL 1 0 0 STEP_END 2";
             default -> labels.ui("program.tip" + tip);
         };
     }

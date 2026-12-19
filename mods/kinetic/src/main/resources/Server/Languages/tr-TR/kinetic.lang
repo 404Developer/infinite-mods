@@ -3071,6 +3071,7 @@ customUI.program.unknown = Bilinmeyen komut
 customUI.program.integer = Tam sayı kullan
 customUI.program.register = A ile Z arasında bir harf kullan
 customUI.program.zero = Sıfıra bölünemez
+customUI.program.arguments = Yöntem parametrelerini kontrol et
 customUI.program.opNumber = {value} ve bir sayı kullan
 customUI.program.trigger = TRIGGER x y z kullan
 customUI.program.coordinates = {value} x y z değer kullan

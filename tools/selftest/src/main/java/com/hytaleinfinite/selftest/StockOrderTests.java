@@ -26,6 +26,9 @@ import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockProgram;
 import com.hytaleinfinite.kinetic.freight.StockProgram.Command;
+import com.hytaleinfinite.kinetic.freight.StockPeripherals;
+import com.hytaleinfinite.kinetic.power.Sequencer;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAccess;
 import com.hytaleinfinite.kinetic.ui.FreightScreen;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
@@ -116,7 +119,7 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         var id = player.ref().getUuid();
         var other = java.util.UUID.randomUUID();
         long pos = BlockPos.pack(x - 3, y, z);
-        for (String bad : List.of("GOTO 49", "WAIT 0", "DIV 0", "MOD 0", "SET $AA", "STORE 1", "SET 2147483648", "DO 0 0 1 MISSING", "READ 16 0 1 RPM",
+        for (String bad : List.of("GOTO 49", "WAIT 0", "DIV 0", "MOD 0", "CALL 0 0 0 bad/name", "CALL 1 0 0 ADD 0 1 2 3 4", "SET $AA", "STORE 1", "SET 2147483648", "DO 0 0 1 MISSING", "READ 16 0 1 RPM",
                 "ORDER 0 Ingredient_Stick Home", "COUNT No_Such_Resource", "STOP\nGOTO 1", "X".repeat(113))) {
             String reason = StockProgram.check(List.of("# setup", bad));
             test.expect(reason != null && reason.startsWith("Line 2"), "reject invalid stock instruction at its physical line " + bad);
@@ -182,8 +185,47 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                         && !StockProgram.edit(world, pos, link, id, token, actions, Command.RUN).saved()
                         && StockProgram.edit(world, pos, link, id, StockProgram.read(link, id).revision(), List.of(), Command.SAVE).saved(),
                         "a network change stops the loop and invalidates its draft even when the channel is restored");
-                    editor(player, link, then);
+                    peripherals(player, link, () -> editor(player, link, then));
                 });
+            });
+        });
+    }
+
+    private void peripherals(PretendPlayer player, Freight link, Runnable then) {
+        int gx = x - 4;
+        long pos = BlockPos.pack(x - 3, y, z);
+        var id = player.ref().getUuid();
+        String gear = WorkshopAccess.Device.SEQUENCER.block;
+        test.place(gx, y, z, gear, com.hytaleinfinite.api.world.Direction.UP);
+        int[] calls = {0};
+        var registration = StockPeripherals.register(gear, "twice", 1, (contact, args) -> {
+            if (contact.world() != world || !id.equals(contact.operator()) || contact.link() != pos
+                    || contact.x() != gx || contact.y() != y || contact.z() != z) return null;
+            calls[0]++;
+            return 2 * args.getFirst();
+        });
+        var source = List.of("SET 4", "STORE A", "CALL -1 0 0 TWICE $A", "STORE M",
+            "CALL -1 0 0 STEP_MOVE 1 $M -2", "CALL -1 0 0 STEP_WAIT 2", "CALL -1 0 0 STEP_END 3", "STOP");
+        test.expect(StockProgram.edit(world, pos, link, id, 0, source, Command.RUN).saved(),
+            "start an owner-checked peripheral program");
+        test.when(() -> !StockProgram.read(link, id).running(), 150, () -> {
+            registration.close();
+            var state = StockProgram.read(link, id);
+            var access = WorkshopAccess.connect(world, gx, y, z, id);
+            test.expect(calls[0] == 1 && state.value() == 1 && access != null
+                    && access.program().getFirst().equals(new Sequencer.Step(Sequencer.Mode.MOVE, 8, -2))
+                    && access.program().get(1).mode() == Sequencer.Mode.WAIT && access.program().get(2).mode() == Sequencer.Mode.END,
+                "a registered method programs three real gearshift slots with the computed value · " + state);
+            test.expect(StockProgram.edit(world, pos, link, id, state.revision(), source, Command.RUN).saved(),
+                "restart without the provider to check the registration lifetime");
+            test.when(() -> !StockProgram.read(link, id).running(), 100, () -> {
+                var refused = StockProgram.read(link, id);
+                test.expect(calls[0] == 1 && refused.row() == 3 && refused.status().startsWith("Line 3")
+                        && Integer.valueOf(0).equals(StockProgram.variable(link, id, 'M')),
+                    "the removed peripheral stops the fresh run at its call with cleared variables · " + refused);
+                StockProgram.edit(world, pos, link, id, refused.revision(), List.of(), Command.SAVE);
+                Blocks.place(world, gx, y, z, "air", RotationTuple.NONE);
+                then.run();
             });
         });
     }

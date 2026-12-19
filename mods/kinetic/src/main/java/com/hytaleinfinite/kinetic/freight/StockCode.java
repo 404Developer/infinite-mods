@@ -17,7 +17,7 @@ final class StockCode {
     private StockCode() {}
 
     sealed interface Instruction permits Simple, Branch, Count, Order, Machine {}
-    enum Kind { STOP, SET, ADD, SUB, MUL, DIV, MOD, MIN, MAX, STORE, WAIT, READ, DO, TRIGGER, LEVEL, RPM, ANGLE, SHOW }
+    enum Kind { STOP, SET, ADD, SUB, MUL, DIV, MOD, MIN, MAX, STORE, WAIT, READ, DO, TRIGGER, LEVEL, RPM, ANGLE, SHOW, CALL }
     /** $ is the current result. $A through $Z refer to local saved registers. */
     record Operand(int literal, int register) {
         static final Operand CURRENT = new Operand(0, REGISTERS);
@@ -46,7 +46,8 @@ final class StockCode {
     }
     record Count(String id) implements Instruction {}
     record Order(String id, Operand amount, String address) implements Instruction {}
-    record Machine(Kind kind, int x, int y, int z, String argument, Operand value) implements Instruction {}
+    record Machine(Kind kind, int x, int y, int z, String argument, Operand value,
+                   List<Operand> parameters) implements Instruction {}
     record Line(int row, Instruction instruction) {}
 
     static List<Line> compile(List<String> lines) {
@@ -107,7 +108,7 @@ final class StockCode {
                 if (quantity.register() < 0) bounded(order[1], 1, ShoppingListUse.ORDER_LIMIT);
                 yield new Order(item(order[2]), quantity, to);
             }
-            case "READ", "DO", "TRIGGER", "LEVEL", "RPM", "ANGLE", "SHOW" -> machine(Kind.valueOf(op), words);
+            case "READ", "DO", "TRIGGER", "LEVEL", "RPM", "ANGLE", "SHOW", "CALL" -> machine(Kind.valueOf(op), words);
             default -> throw new Problem("unknown");
         };
     }
@@ -120,7 +121,16 @@ final class StockCode {
         require(x * x + y * y + z * z <= 256, "radius");
         String argument = words.length == 4 ? "" : words[4];
         Operand value = Operand.CURRENT;
+        List<Operand> parameters = List.of();
         switch (kind) {
+            case CALL -> {
+                String[] args = argument.split(" +");
+                require(args.length <= StockPeripherals.MAX_ARGS + 1, "arguments");
+                argument = StockPeripherals.name(args[0]);
+                var values = new ArrayList<Operand>();
+                for (int i = 1; i < args.length; i++) values.add(operand(args[i]));
+                parameters = List.copyOf(values);
+            }
             case READ -> {
                 argument = upper(argument);
                 if (!Set.of("RPM", "INPUT", "STRESS", "CAPACITY", "SIZE").contains(argument))
@@ -133,7 +143,7 @@ final class StockCode {
             case RPM, ANGLE, LEVEL -> value = operand(argument);
             default -> {}
         }
-        return new Machine(kind, x, y, z, argument, value);
+        return new Machine(kind, x, y, z, argument, value, parameters);
     }
 
     private static <E extends Enum<E>> boolean known(Class<E> type, String name) {
