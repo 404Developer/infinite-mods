@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.control.Controls;
@@ -19,6 +20,10 @@ import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.motion.Chassis;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.MotionControl;
+import com.hytaleinfinite.kinetic.motion.StopMode;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
@@ -43,7 +48,12 @@ public enum ControlNotes implements ClipboardBook.Profile {
     WIRELESS("Wireless_Link"),
     BEARING("Mechanical_Bearing"),
     CLOCK("Clockwork_Bearing"),
-    TABLE("Turntable");
+    TABLE("Turntable"),
+    LINEAR("Linear_Chassis"),
+    RADIAL("Radial_Chassis"),
+    PISTON("Mechanical_Piston"),
+    STICKY("Sticky_Mechanical_Piston"),
+    PULLEY("Rope_Pulley");
 
     private final String block;
     private final String key;
@@ -70,6 +80,14 @@ public enum ControlNotes implements ClipboardBook.Profile {
     private int[] capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         return switch (this) {
+            case PISTON, STICKY, PULLEY -> {
+                var drive = LinearDrive.at(world, x, y, z);
+                yield drive == null ? null : new int[]{drive.stopMode().ordinal()};
+            }
+            case LINEAR, RADIAL -> {
+                var chassis = Chassis.get(world, BlockPos.pack(x, y, z), this == RADIAL);
+                yield new int[]{chassis.reach(), chassis.faces().ordinal()};
+            }
             case BEARING, CLOCK, TABLE -> {
                 var bearing = Bearing.at(world, x, y, z);
                 yield bearing == null ? null : bearing.settings();
@@ -133,6 +151,10 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (settings == null) {
             return false;
         }
+        if (this == LINEAR || this == RADIAL) {
+            return settings.length == 2 && settings[0] >= 0 && settings[0] <= 64 && settings[1] >= 0
+                && settings[1] < (this == RADIAL ? 1 : Chassis.Faces.values().length);
+        }
         if (this == BEARING || this == CLOCK || this == TABLE) return Bearing.describe(block, settings) != null;
         if (this == PRINTER || this == MIRROR) return BlueprintStation.validSettings(this == MIRROR, settings);
         if (this == WIRELESS) {
@@ -176,6 +198,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         }
         int value = settings[0];
         return switch (this) {
+            case PISTON, STICKY, PULLEY -> value >= 0 && value < StopMode.values().length;
             case LEVER -> value >= 0 && value <= 15;
             case MOTOR, CONTROLLER -> value >= -KineticSource.maxSpeed() && value <= KineticSource.maxSpeed()
                 && (this == CONTROLLER || value != 0);
@@ -192,6 +215,13 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (at(world, pos) != this || !valid(settings)) return false;
         int x = pos.x, y = pos.y, z = pos.z;
         switch (this) {
+            case LINEAR, RADIAL -> {
+                return Chassis.configure(world, BlockPos.pack(x, y, z),
+                    new Chassis.Setting(settings[0], Chassis.Faces.values()[settings[1]], this == RADIAL));
+            }
+            case PISTON, STICKY, PULLEY -> {
+                return MotionControl.configure(world, BlockPos.pack(x, y, z), StopMode.values()[settings[0]]);
+            }
             case BEARING, CLOCK, TABLE -> {
                 var bearing = Bearing.at(world, x, y, z);
                 if (bearing == null || !bearing.configure(block, settings)) return false;
@@ -304,6 +334,9 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 case 4 -> "Spin";
                 default -> "Original";
             } + " · " + data[2] + ", " + data[3] + ", " + data[4];
+            case LINEAR, RADIAL -> (data[0] == 0 ? "Default reach" : "Reach " + data[0])
+                + (this == LINEAR ? " · " + Chassis.Faces.values()[data[1]] : "");
+            case PISTON, STICKY, PULLEY -> StopMode.values()[data[0]].label();
             case BEARING, CLOCK, TABLE -> Bearing.describe(block, data);
             case WIRELESS -> Frequency.note(data).label();
             case LEVER -> data[0] + " / 15";
@@ -392,6 +425,12 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 if (raw == null || raw.length != 0) return null;
             } catch (RuntimeException unreadable) {
                 return null;
+            }
+        }
+        if (this == PISTON || this == STICKY || this == PULLEY) {
+            for (var source : new ControlNotes[]{PISTON, STICKY, PULLEY}) {
+                var data = source.note(board);
+                if (data != null) return data;
             }
         }
         if (this == MOTOR || this == CONTROLLER) {

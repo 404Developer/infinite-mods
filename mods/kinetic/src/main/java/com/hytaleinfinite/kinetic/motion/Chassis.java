@@ -72,6 +72,16 @@ public final class Chassis extends BlockInteraction {
         else saved.overrides.put(pos, value);
     }
 
+    public static boolean configure(World world, long pos, Setting setting) {
+        if (!world.isInThread() || setting == null || setting.reach < 0 || setting.reach > 64
+            || setting.faces == null || setting.radial && setting.faces != Faces.FRONT
+            || !(setting.radial ? RADIAL : CHASSIS).equals(id(world, pos)) || moving(world, pos)) return false;
+        var saved = MotionSettings.of(world);
+        if (saved == null) return false;
+        set(saved, pos, setting);
+        return true;
+    }
+
     static Message adjust(World world, long pos, boolean radial, boolean decrease) {
         var saved = MotionSettings.of(world);
         if (saved == null || moving(world, pos)) return Message.translation(KEY + "moving");

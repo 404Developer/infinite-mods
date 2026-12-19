@@ -35,12 +35,18 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.motion.Chassis;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.MotionControl;
+import com.hytaleinfinite.kinetic.motion.StopMode;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
@@ -376,6 +382,47 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         clear(into);
     }
 
+    private void movementPresets() {
+        var a = new Vector3i(x + 8, y + 5, z + 19);
+        var b = new Vector3i(x + 10, y + 5, z + 19);
+        var from = BlockPos.pack(a.x, a.y, a.z);
+        var to = BlockPos.pack(b.x, b.y, b.z);
+        var blank = new ItemStack(WorkshopKit.CLIPBOARD);
+        for (boolean radial : new boolean[]{false, true}) {
+            String id = radial ? "Kinetic_Radial_Chassis" : LinearMotion.CHASSIS;
+            put(a, id);
+            put(b, id);
+            var wanted = new Chassis.Setting(7, radial ? Chassis.Faces.FRONT : Chassis.Faces.BOTH, radial);
+            test.expect(Chassis.configure(world, from, wanted), "set chassis reach on " + id);
+            var copy = ControlNotes.copy(world, a, blank);
+            test.expect(copy != null && ControlNotes.paste(world, b, saved(copy)) && Chassis.get(world, to, radial).equals(wanted)
+                && ControlNotes.accepts(id, ControlNotes.drawing(world, a)) && !ControlNotes.accepts(id, "65,0")
+                && !ControlNotes.accepts(id, radial ? "5,1" : "6,3"), "safe reach and face presets on " + id);
+            clear(a);
+            clear(b);
+        }
+        put(a, LinearMotion.PISTON);
+        test.expect(MotionControl.configure(world, from, StopMode.HOME), "save a piston home setting");
+        var board = ControlNotes.copy(world, a, blank);
+        put(b, LinearMotion.PULLEY);
+        test.expect(board != null && ControlNotes.paste(world, b, saved(board))
+            && LinearDrive.at(world, b.x, b.y, b.z).stopMode() == StopMode.HOME,
+            "a pulley takes a piston stop mode when it has no dedicated preset");
+        MotionControl.configure(world, to, StopMode.PLACE);
+        if (board == null) return;
+        var both = ControlNotes.copy(world, b, board);
+        test.expect(both != null && ControlNotes.paste(world, a, both)
+            && LinearDrive.at(world, a.x, a.y, a.z).stopMode() == StopMode.HOME,
+            "dedicated stop modes take priority over compatible presets");
+        clear(a);
+        put(a, LinearMotion.STICKY);
+        test.expect(ControlNotes.restore(world, a, LinearMotion.STICKY, ControlNotes.drawing(world, b))
+            && LinearDrive.at(world, a.x, a.y, a.z).stopMode() == StopMode.PLACE
+            && !ControlNotes.restore(world, a, LinearMotion.STICKY, "3"), "only a valid stop mode can change a sticky piston");
+        clear(a);
+        clear(b);
+    }
+
     private void sensorPresets() {
         var at = new Vector3i(x + 8, y + 5, z + 19);
         var into = new Vector3i(x + 10, y + 5, z + 19);
@@ -505,6 +552,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         }
         bearingPresets();
         sensorPresets();
+        movementPresets();
         routingPresets();
         var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
         test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),

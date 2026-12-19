@@ -77,11 +77,21 @@ public final class MotionControl extends BlockInteraction {
         if (!isActuator(id(world, base))) return null;
         var drive = LinearDrive.at(world, base);
         if (drive == null) return null;
-        drive.stopMode = drive.stopMode.next();
-        drive.placed = LinearDrive.FREE;
-        changed(world, base);
+        if (!configure(world, base, drive.stopMode.next())) return null;
         sound(world, panel);
         return drive.stopMode.label();
+    }
+
+    public static boolean configure(World world, long base, StopMode mode) {
+        if (!world.isInThread() || mode == null || !isActuator(id(world, base))) return false;
+        var drive = LinearDrive.at(world, base);
+        if (drive == null) return false;
+        if (drive.stopMode != mode) {
+            drive.stopMode = mode;
+            drive.placed = LinearDrive.FREE;
+            changed(world, base);
+        }
+        return true;
     }
 
     static boolean paused(World world, long pos) {
