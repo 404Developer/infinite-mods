@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import java.util.List;
@@ -46,6 +47,8 @@ public final class FillingStations {
         FluidLookup.registerComponent(Spout.type);
         FluidLookup.registerComponent(ItemDrain.type);
         ItemLookup.registerComponent(ItemDrain.type);
+        CarriedComponent.register("Kinetic_Spout", Spout.type);
+        CarriedComponent.register("Kinetic_Item_Drain", ItemDrain.type, ItemDrain::turnExit);
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(ItemDrainInteraction.ID, ItemDrainInteraction.class, ItemDrainInteraction.CODEC);
         Inspector.register(FillingStations::inspect);
@@ -59,7 +62,7 @@ public final class FillingStations {
         registry.registerSystem(vessels);
         registry.registerSystem(spouts);
         registry.registerSystem(drains);
-        registry.registerSystem(new ScatterOnBreak<>(ItemDrain.type, ItemDrain::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(ItemDrain.type, ItemDrain::contents, true) {});
         WorldTicks.register(world -> {
             for (long pos : vessels.positions(world)) GardenVessel.tick(world, pos);
             for (long pos : spouts.positions(world)) {

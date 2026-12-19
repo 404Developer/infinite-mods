@@ -6,6 +6,11 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.ItemDrain;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.machine.Millstones;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.mixing.Burners;
@@ -21,6 +26,7 @@ record TravellingMachineTests(SelfTest test, World world, int x, int y, int z) {
         "Mechanical_Crafter", "Sequenced_Gearshift", "Rotation_Speed_Controller", "Chute", "Smart_Chute"};
 
     void schedule() {
+        tanks();
         test.step(5, () -> {
             for (int i = 0; i < ROW.length; i++) test.place(x + i, y, z, "Kinetic_" + ROW[i], UP);
             test.place(x, y - 1, z, "Kinetic_Creative_Motor", UP);
@@ -39,6 +45,62 @@ record TravellingMachineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(20, () -> move(0));
         test.step(24, () -> move(1));
         test.step(32, this::finish);
+    }
+
+    private void tanks() {
+        int h = y + 4;
+        String[] line = {"Fluid_Pipe", "Filtered_Fluid_Pipe", "Glass_Fluid_Pipe", "Encased_Fluid_Pipe",
+            "Industrial_Filter", "Mechanical_Pump", "Fluid_Valve", "Spout", "Item_Drain"};
+        test.step(5, () -> {
+            test.place(x, h, z, "Kinetic_Fluid_Tank", UP);
+            test.place(x, h + 1, z, "Kinetic_Fluid_Tank", UP);
+            for (int i = 0; i < line.length; i++) test.place(x + 3 + i, h, z, "Kinetic_" + line[i], UP);
+        });
+        test.step(10, () -> {
+            var port = KineticTank.at(world, x, h, z).fluidPort(null);
+            int cap = KineticTank.capacityPerSection();
+            test.expect(KineticTank.sections(port) == 2 && port.insert("Water", cap + 251, false) == cap + 251,
+                "load a full tank and part of the next section");
+            test.expect(BlockMotion.carry(world, new long[]{BlockPos.pack(x, h, z), BlockPos.pack(x, h + 1, z)}, UP)
+                && !port.canExtract(), "overlap two moving tank sections and retire the former port");
+            var bar = new ItemStack("Ingredient_Bar_Copper");
+            test.expect(Spout.at(world, x + 10, h, z).insert("Water", 375, false) == 375
+                && ItemDrain.at(world, x + 11, h, z).port(WEST).insert(bar, false) == 1
+                && MechanicalPumps.toggle(world, x + 3, h, z, NORTH), "fill the spout, load the drain and close a pipe end");
+            long[] array = new long[line.length];
+            for (int i = 0; i < line.length; i++) {
+                array[i] = BlockPos.pack(x + i + 3, h, z);
+                test.expect(BlockMotion.carryable(world, array[i]), "carry a " + line[i]);
+            }
+            if (test.expect(BlockMotion.carry(world, array, SOUTH), "move a complete row of fluid equipment")) {
+                var pipe = FluidPipe.at(world, x + 3, h, z + 1);
+                test.expect(!pipe.open(NORTH) && pipe.open(SOUTH) && Spout.at(world, x + 10, h, z + 1).amount() == 375
+                    && bar.equals(ItemDrain.at(world, x + 11, h, z + 1).port(DOWN).extract(1, i -> true, false)),
+                    "preserve closed sockets, fluid and the single item riding the drain");
+                long origin = BlockPos.offset(array[0], SOUTH);
+                test.expect(BlockMotion.carry(world, java.util.Map.of(origin, origin), UP, 1)
+                    && FluidPipe.at(world, x + 3, h, z + 1).open(NORTH)
+                    && FluidPipe.at(world, x + 3, h, z + 1).open(WEST) != FluidPipe.at(world, x + 3, h, z + 1).open(EAST),
+                    "a plugged pipe end rotates with the build");
+            }
+        });
+        test.step(15, () -> {
+            var tank = KineticTank.at(world, x, h + 1, z);
+            var port = tank.fluidPort(null);
+            test.expect(KineticTank.sections(port) == 2 && port.amount() == KineticTank.capacityPerSection() + 251
+                && tank.storedAmount() == KineticTank.capacityPerSection(), "rejoin one tank with exactly the original water");
+            test.expect(BlockMotion.carry(world, new long[]{BlockPos.pack(x, h + 1, z)}, EAST),
+                "carry just the lower section away");
+        });
+        test.step(20, () -> {
+            var lower = KineticTank.at(world, x + 1, h + 1, z).fluidPort(null);
+            var upper = KineticTank.at(world, x, h + 2, z).fluidPort(null);
+            test.expect(lower != upper && lower.amount() == KineticTank.capacityPerSection() && upper.amount() == 251,
+                "a partial move does not also pay the carried water to the remaining section");
+            test.place(x + 1, h + 1, z, "air", UP);
+            test.place(x, h + 2, z, "air", UP);
+            for (int i = 0; i < line.length; i++) test.place(x + i + 3, h, z + 1, "air", UP);
+        });
     }
 
     private void move(int dz) {

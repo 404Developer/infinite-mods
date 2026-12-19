@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import java.util.List;
@@ -28,6 +29,7 @@ public final class FluidValves {
 
     public static void setup(KineticPlugin plugin) {
         FluidValve.type = plugin.getChunkStoreRegistry().registerComponent(FluidValve.class, FluidValve.ID, FluidValve.CODEC);
+        CarriedComponent.register(BLOCK, FluidValve.type);
         Inspector.register(FluidValves::inspect);
         WrenchInteraction.register((world, buffer, player, block) -> turn(world, block.x, block.y, block.z));
     }

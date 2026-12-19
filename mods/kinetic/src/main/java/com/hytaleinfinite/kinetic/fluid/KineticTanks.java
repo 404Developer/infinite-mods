@@ -20,8 +20,10 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrays;
@@ -82,7 +84,30 @@ public final class KineticTanks extends BlockTracker {
     public static void start(JavaPlugin plugin) {
         KineticTanks tanks = new KineticTanks();
         plugin.getChunkStoreRegistry().registerSystem(tanks);
+        BlockMotion.registerFitting("Kinetic_Fluid_Tank", tanks::capture);
+        BlockMotion.registerFitting("Kinetic_Creative_Fluid_Tank", tanks::capture);
         WorldTicks.register(tanks::tick);
+    }
+
+    private BlockMotion.Settings capture(World world, long pos) {
+        var tank = KineticTank.at(world, x(pos), y(pos), z(pos));
+        if (tank == null) return null;
+        KineticTank saved = tank.clone();
+        return (target, cell) -> {
+            var placed = KineticTank.at(target, x(cell), y(cell), z(cell));
+            var edits = changes.get(target);
+            if (placed == null || edits == null || placed.creative != saved.creative) return false;
+            placed.selection = saved.selection;
+            placed.sample = saved.sample;
+            placed.covered = saved.covered;
+            placed.share.set(saved.share.fluid(), saved.share.amount());
+            // A sliding column may keep an identical block in the middle of the move.
+            // Break its old port even if no block change event was needed at that cell.
+            TankVolume.reset(placed, edits);
+            edits.rebuild = true;
+            BlockEntities.markChanged(target, x(cell), y(cell), z(cell));
+            return true;
+        };
     }
 
     public static boolean wrench(World world, int x, int y, int z) {
@@ -151,7 +176,9 @@ public final class KineticTanks extends BlockTracker {
         super.onEntityRemove(ref, reason, store, buffer);
         KineticTank tank = buffer.getComponent(ref, KineticTank.type);
         if (tank != null && tank.volume != null) {
-            tank.volume.detach(tank, reason == RemoveReason.REMOVE, buffer);
+            boolean broken = reason == RemoveReason.REMOVE
+                && !StorageTransfer.moving(buffer.getExternalData().getWorld(), tank.position);
+            tank.volume.detach(tank, broken, buffer);
             tank.info = null;
             Changes edits = changes.get(buffer.getExternalData().getWorld());
             edits.rebuild = true;

@@ -30,6 +30,7 @@ import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.kinetic.KineticSettings;
@@ -98,6 +99,9 @@ public final class MechanicalPumps {
         var registry = plugin.getChunkStoreRegistry();
         MechanicalPump.type = registry.registerComponent(MechanicalPump.class, MechanicalPump.ID, MechanicalPump.CODEC);
         FluidPipe.type = registry.registerComponent(FluidPipe.class, FluidPipe.ID, FluidPipe.CODEC);
+        CarriedComponent.register(MechanicalPump.BLOCK, MechanicalPump.type);
+        for (String id : java.util.List.of(FluidPipe.BLOCK, FluidPipe.GLASS, FluidPipe.FILTERED, FluidPipe.ENCASED, FluidPipe.INDUSTRIAL))
+            CarriedComponent.register(id, FluidPipe.type, FluidPipe::turnSockets);
         PipeConnections.register(FluidPipe.type, PipeConnections.Kind.FLUID, (world, x, y, z, face) -> {
             var pipe = FluidPipe.at(world, x, y, z);
             return pipe != null && pipe.open(face);

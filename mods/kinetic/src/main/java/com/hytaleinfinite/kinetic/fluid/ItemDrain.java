@@ -53,6 +53,12 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
     FillingStroke stroke = new FillingStroke();
     @Nullable private ItemStack item;
     @Nullable private Direction exit;
+
+    void turnExit(java.util.function.UnaryOperator<Direction> turn) {
+        if (exit == null) return;
+        Direction next = turn.apply(exit);
+        if (next.dy == 0) exit = next;
+    }
     private double offset;
 
     @Nullable
