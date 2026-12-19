@@ -114,13 +114,21 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
             test.later(6, () -> {
                 try {
                     var networks = KineticNetworks.of(world);
-                    test.expect(open(1, 0, 0) && count(0, SHAFT) == 1 && networks.speed(x, y, z) == 16
-                        && networks.speed(x + 2, y, z) == 16, "the opposing motors recover and drop only their new connector");
+                    boolean released = open(1, 0, 0);
+                    int shafts = count(0, SHAFT);
+                    float left = networks.speed(x, y, z), right = networks.speed(x + 2, y, z);
+                    test.expect(released && shafts == 1 && left == 16 && right == 16,
+                        "the opposing motors recover and drop only their new connector"
+                            + " · open " + released + " · shafts " + shafts + " · RPM " + left + "/" + right);
                     var blocked = networks.node(x + 1, y, z + 4);
                     test.expect(guard.denied() == 1 && blocked != null && blocked.network().status() == KineticNetworks.Status.JAMMED
                         && count(4, SHAFT) == 0, "a cancelled break leaves a jam intact without a drop");
-                    test.expect(open(1, 1, 9) && count(8, COG) == 1 && networks.speed(x + 1, y, z + 8) == 192,
-                        "an overspeed small cog drops and leaves its large driver running");
+                    int cogs = count(8, COG);
+                    boolean detached = open(1, 1, 9);
+                    float driver = networks.speed(x + 1, y, z + 8);
+                    test.expect(detached && cogs == 1 && driver == 192,
+                        "an overspeed small cog drops and leaves its large driver running"
+                            + " · open " + detached + " · cogs " + cogs + " · RPM " + driver);
                     test.expect(open(2, 1, 12) && count(12, COG) == 1 && networks.speed(x + 1, y, z + 12) == 16,
                         "the final cog closing an impossible ratio loop releases once");
                     var cancelled = networks.node(x + 1, y, z + 16);
@@ -152,6 +160,8 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!open(1, 0, 20) && count(20, SHAFT) == 0, "a short series of changes stays below the fault threshold");
         }
         if (i == 40) {
+            test.expect(count(0, SHAFT) == 1 && count(8, COG) == 1,
+                "exactly one released connector and one overspeed cog remain in their rows after the motors settle");
             test.expect(open(1, 0, 20) && count(20, SHAFT) == 1
                 && KineticNetworks.of(world).speed(x, y, z + 20) == 16,
                 "sustained rapid reversals eject one shaft and leave its drive intact");
@@ -164,6 +174,9 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
 
     private void connect(PretendPlayer visitor, int i, int h, int j, String block, boolean cancel) {
         var at = new Vector3i(x + i, y + h, z + j);
+        // The tests run above the terrain. Catch drops in their own rows even if several physics steps
+        // pass between observations. The lower cog in the loop occupies y, so the floor goes below it.
+        if (SHAFT.equals(block) || COG.equals(block)) test.place(at.x, y - 1, at.z, "Rock_Stone", Direction.UP);
         var rotation = RotationTuple.get(Blocks.rotationFacing(Direction.EAST));
         var event = new PlaceBlockEvent(world.getChunkStore(), new ItemStack(block), new Vector3i(at), rotation);
         KineticPlacement.planned(visitor.ref().getReference(), event);
