@@ -3,7 +3,6 @@ package com.hytaleinfinite.kinetic.crafting;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -45,7 +44,7 @@ public final class CraftingParcels {
             var output = job.getOutputs()[0];
             if (!product.equals(output.getItemId())) continue;
             Map<String, Integer> counts = new LinkedHashMap<>();
-            for (var cost : MachineRecipes.ingredients(job)) {
+            for (var cost : job.getInput()) {
                 String id = cost.getItemId();
                 if (id == null || Item.getAssetMap().getAsset(id) == null) continue recipes;
                 counts.merge(id, cost.getQuantity(), Integer::sum);
@@ -171,7 +170,7 @@ public final class CraftingParcels {
         }
         var units = new ArrayList<ItemStack>(total);
         for (var item : goods) for (int i = 0; i < item.getQuantity(); i++) units.add(item.withQuantity(1));
-        var delivery = WallCrafts.arrange(units, product, width, open);
+        var delivery = WallCrafts.arrange(units, product, width, open, new WallAccess(world, outlet, end));
         if (delivery == null) return false;
         if (simulate) return true;
         for (int i = 0; i < delivery.length; i++) {

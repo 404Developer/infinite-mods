@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -12,6 +13,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -81,7 +83,63 @@ final class MechanicalCrafterTests {
         test.step(502, this::feedParcel);
         test.step(549, this::last);
         test.step(571, this::clear);
-        return Math.max(572, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
+        upgradedBench();
+        return Math.max(692, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
+    }
+
+    private void upgradedBench() {
+        var wall = new Rig(18, 17, SOUTH, "XXXXX", "XXXXX", "XXXXX");
+        int bx = wall.bx(wall.end), by = wall.by(2), bz = wall.bz(wall.end);
+        long outlet = BlockPos.pack(bx, by, bz);
+        String pick = "Tool_Pickaxe_Cobalt";
+        var parts = List.of(new ItemStack("Ingredient_Bar_Cobalt", 7), new ItemStack("Ingredient_Leather_Heavy", 2),
+            new ItemStack("Ingredient_Fabric_Scrap_Shadoweave", 4));
+        test.step(580, () -> {
+            wall.build();
+            for (int i = -2; i <= 2; i++) test.place(bx + i, by - 1, bz + 1, "Rock_Stone", UP);
+        });
+        test.step(585, () -> {
+            wall.route();
+            wall.speed(250);
+            var jobs = WallCrafts.recipes();
+            test.expect(jobs.stream().anyMatch(r -> pick.equals(r.getOutputs()[0].getItemId())
+                    && WallCrafts.requirements(r).contains("tier 2"))
+                && jobs.stream().anyMatch(r -> "Rune_Aoe_Up".equals(r.getOutputs()[0].getItemId())
+                    && WallCrafts.requirements(r).contains("goblin lab recipe c"))
+                && jobs.stream().anyMatch(r -> "Food_Pie_Apple".equals(r.getOutputs()[0].getItemId())
+                    && WallCrafts.requirements(r).contains("Learn recipe"))
+                && jobs.stream().anyMatch(r -> WallCrafts.requirements(r).contains("Memories level")),
+                "the wall lists tier, augment, knowledge and memory requirements · " + jobs.size());
+            test.expect(!CraftingParcels.load(world, outlet, parts, pick, true),
+                "a package cannot supply a cobalt pick without the upgrade");
+            test.place(bx, by, bz + 1, "Bench_WorkBench", UP);
+        });
+        test.step(591, () -> {
+            var bench = BlockEntities.get(BenchBlock.getComponentType(), world, bx, by, bz + 1);
+            if (!test.expect(bench != null && !CraftingParcels.load(world, outlet, parts, pick, false)
+                    && wall.face(0, 0).item() == null, "a basic workbench refuses the delivery without taking ingredients")) return;
+            bench.setTierLevel(2);
+            test.expect(CraftingParcels.load(world, outlet, parts, pick, true)
+                && CraftingParcels.load(world, outlet, parts, pick, false), "a tier two bench beside the outlet accepts all thirteen parts");
+        });
+        test.step(602, () -> {
+            paused = wall.root().progress();
+            test.expect(paused > 0, "an upgraded recipe starts turning · " + wall.root().status());
+            var bench = BlockEntities.get(BenchBlock.getComponentType(), world, bx, by, bz + 1);
+            if (bench != null) bench.setTierLevel(1);
+        });
+        test.step(626, () -> {
+            test.expect(wall.root().progress() == paused && wall.root().status().contains("tier 2")
+                && wall.face(0, 0).item() != null, "loss of the upgrade pauses a cached order with all ingredients in place");
+            var bench = BlockEntities.get(BenchBlock.getComponentType(), world, bx, by, bz + 1);
+            if (bench != null) bench.setTierLevel(2);
+        });
+        test.step(690, () -> {
+            wall.collect(pick, 1);
+            wall.clear();
+            test.place(bx, by, bz + 1, "air", UP);
+            for (int i = -2; i <= 2; i++) test.place(bx + i, by - 1, bz + 1, "air", UP);
+        });
     }
 
     private void clear() {

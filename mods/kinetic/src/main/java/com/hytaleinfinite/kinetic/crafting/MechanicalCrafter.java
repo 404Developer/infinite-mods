@@ -39,6 +39,9 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .documentation("Shared input edges on this face. Each neighbour must agree.").add()
         .append(new KeyedCodec<>("Product", Codec.STRING), (c, v) -> c.product = v, c -> c.product)
         .documentation("Product sample used when this face is the outlet.").add()
+        .append(new KeyedCodec<>("Lessons", Codec.STRING_ARRAY), (c, v) -> c.lessons = List.of(v),
+            c -> c.lessons.isEmpty() ? null : c.lessons.toArray(String[]::new))
+        .documentation("Known recipes taught with the current product sample.").add()
         .append(new KeyedCodec<>("Shipment", Codec.STRING), (c, v) -> c.shipment = v, c -> c.shipment)
         .documentation("Product requested for this delivery only. Empty for a manually loaded wall.").add()
         .append(new KeyedCodec<>("Order", Codec.LONG), (c, v) -> c.order = v, c -> c.order)
@@ -76,6 +79,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     private Arrow arrow = Arrow.DOWN;
     int joins;
     String product = "";
+    List<String> lessons = List.of();
     String shipment = "";
     @Nullable WallCrafts.Match match;
     // Only the outlet tracks the job. The other faces still own their individual ingredients.
@@ -200,6 +204,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         copy.covered = covered;
         copy.arrow = arrow;
         copy.product = product;
+        copy.lessons = lessons;
         copy.shipment = shipment;
         copy.joins = joins;
         copy.order = order;

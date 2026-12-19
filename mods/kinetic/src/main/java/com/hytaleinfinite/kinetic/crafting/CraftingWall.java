@@ -250,7 +250,18 @@ final class CraftingWall {
             for (Face face : group) {
                 if (face.block.item() != null) cells[(face.row - top) * width + face.column - left] = face.block.item();
             }
-            result = WallCrafts.resolve(end.block, Arrays.asList(cells), width, product);
+            var resolved = WallCrafts.resolve(new WallAccess(world, end.pos, end.block), Arrays.asList(cells), width, product);
+            if (!resolved.missing().isEmpty()) {
+                // Leave a parcel and any pulse in place while the required bench is offline.
+                for (Face member : group) {
+                    member.block.status = resolved.missing();
+                    member.block.busy = false;
+                }
+                end.block.pulse = pulse;
+                return;
+            }
+            result = resolved.made();
+            if (resolved.recipe() != null) key = 31 * key + resolved.recipe().getId().hashCode();
         }
         if (result != null) key = 31 * key + result.hashCode();
         if (key == 0) {

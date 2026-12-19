@@ -220,7 +220,7 @@ public final class KineticSettings {
         .documentation("Maximum combined wood and canopy blocks a saw can fell in one cut.").add()
         .append(new KeyedCodec<>("AutomaticWallRecipes", Codec.BOOLEAN),
             (s, v) -> s.automaticWallRecipes = v, s -> s.automaticWallRecipes)
-        .documentation("Allow eligible basic bench recipes with one output stack on mechanical crafting walls.").add()
+        .documentation("Allow bench recipes on crafting walls. Upgrades and augments require a bench next to the outlet.").add()
         .append(new KeyedCodec<>("WirelessRange", Codec.INTEGER),
             (s, v) -> s.wirelessRange = Math.clamp(v, 1, 4096), s -> s.wirelessRange)
         .documentation("Wireless Link and Remote Control range in blocks. Endpoints must be strictly inside this distance.").add()

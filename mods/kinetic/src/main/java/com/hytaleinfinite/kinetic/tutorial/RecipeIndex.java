@@ -98,8 +98,10 @@ public final class RecipeIndex {
             var rows = WallLayout.rows(recipe);
             if (rows == null) continue;
             if (rows.isEmpty()) {
-                add(list, Group.WALL, recipe,
-                    "Any order · one item per face. Crouch + F with a product on the last arrow to choose the result.");
+                String requirements = WallCrafts.requirements(recipe);
+                add(list, Group.WALL, recipe, requirements.isEmpty()
+                    ? "Any order · one item per face. Crouch + F with a product on the last arrow to choose the result."
+                    : "Any order · one item per face. " + requirements);
             } else {
                 var grid = new ArrayList<List<Part>>();
                 var input = MachineRecipes.ingredients(recipe);

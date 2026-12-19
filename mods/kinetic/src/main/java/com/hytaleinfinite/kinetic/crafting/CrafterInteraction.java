@@ -42,7 +42,10 @@ public final class CrafterInteraction extends BlockInteraction {
         }
         var motion = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
         if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
-            return (ItemStack.isEmpty(held) || Hands.holding(context, held)) && MechanicalCrafters.select(world, block.x, block.y, block.z, held);
+            var teacher = commandBuffer.getComponent(entity, Player.getComponentType());
+            return (ItemStack.isEmpty(held) || Hands.holding(context, held))
+                && MechanicalCrafters.select(world, block.x, block.y, block.z, held,
+                    teacher == null ? java.util.Set.of() : teacher.getPlayerConfigData().getKnownRecipes());
         }
         if (face.item() != null) {
             ItemStack taken = MechanicalCrafters.take(world, block.x, block.y, block.z);

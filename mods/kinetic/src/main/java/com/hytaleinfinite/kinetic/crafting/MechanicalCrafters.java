@@ -91,6 +91,10 @@ public final class MechanicalCrafters {
     }
 
     public static boolean select(World world, int x, int y, int z, @Nullable ItemStack sample) {
+        return select(world, x, y, z, sample, java.util.Set.of());
+    }
+
+    static boolean select(World world, int x, int y, int z, @Nullable ItemStack sample, java.util.Set<String> learned) {
         MechanicalCrafter face = MechanicalCrafter.at(world, x, y, z);
         if (face == null || face.finished() || !ItemStack.isEmpty(sample) && !sample.isValid()) return false;
         Direction front = front(world, x, y, z);
@@ -98,6 +102,7 @@ public final class MechanicalCrafters {
         int nx = x + arrow.dx, ny = y + arrow.dy, nz = z + arrow.dz;
         if (MechanicalCrafter.at(world, nx, ny, nz) != null && front(world, nx, ny, nz) == front) return false;
         face.product = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
+        face.lessons = WallCrafts.lessons(face.product, learned);
         face.cancel();
         BlockEntities.markChanged(world, x, y, z);
         sound(world, BlockPos.pack(x, y, z), "SFX_Kinetic_Shift");
