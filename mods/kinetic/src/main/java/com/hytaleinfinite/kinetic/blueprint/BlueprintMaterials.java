@@ -7,9 +7,11 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockBreaking;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.PlacementSupport;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Set;
@@ -71,23 +73,36 @@ final class BlueprintMaterials {
         return box != null && (box.getDroplist() == null || box.getDroplist().isBlank());
     }
 
+    /** Only the base item is recorded. A fresh bench, bed or chest receives no upgrades, owner or contents. */
+    static boolean furnishing(BlockType type) {
+        var base = Blocks.withoutState(type);
+        if (base == null) return false;
+        String id = base.getId();
+        return storage(base) || id.equals("Signals_Soldering_Bench") || id.equals("Signals_Automatic_Door")
+            || (id.startsWith("Furniture_") || id.startsWith("Bench_")) && BlockMotion.registered(id);
+    }
+
+    private static boolean plant(BlockType type) {
+        return type.getId().startsWith("Plant_") && BlockMotion.registered(type.getId()) && BlockMotion.fixture(type);
+    }
+
     static boolean printable(String id) {
         if (id == null || id.length() > 96) return false;
         Item item = Item.getAssetMap().getAsset(id);
         if (item == null || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) return false;
         BlockType block = BlockType.getAssetMap().getAsset(id);
         if (block == null || !id.equals(block.getId()) || block.isUnknown() || block.isState()
-                || block.getMaterial() != BlockMaterial.Solid || block.getBench() != null
-                || block.getFarming() != null || block.getSeats() != null || block.getBeds() != null
                 || block.getFallingBlockSettings() != null || block.getExplosionConfig() != null
-                || block.getDamageToEntities() > 0 || block.isTrigger() || block.getTickProcedure() != null
-                || !BlockMotion.passiveSurface(block)
-                || BlockBreaking.hardness(block) < 0) return false;
+                || block.getDamageToEntities() > 0 || block.isTrigger() || block.getTickProcedure() != null) return false;
+        boolean plant = plant(block);
+        boolean furnishing = furnishing(block);
+        if (!plant && (block.getMaterial() != BlockMaterial.Solid || block.getFarming() != null
+                || !BlockMotion.passiveSurface(block) || BlockBreaking.hardness(block) < 0)) return false;
+        if (!furnishing && (block.getBench() != null || block.getSeats() != null || block.getBeds() != null)) return false;
         var footprint = Footprint.of(block, RotationTuple.NONE);
-        if (footprint == null || !footprint.single() && machine(id)) return false;
+        if (footprint == null || !footprint.single() && machine(id) && !furnishing) return false;
         if (storage(block)) return block.hasSupport();
-        if (block.hasSupport() && !block.shouldIgnoreSupportWhenPlaced()
-                && !BlockMotion.needsFullFloor(block, RotationTuple.NONE)) return false;
+        if (furnishing || plant) return true;
         // Architectural blocks can come from any pack. Keep moving parts and interactive
         // machines opt-in even when their resting variant looks like an ordinary cube.
         return machine(id) || block.getBlockEntity() == null
@@ -95,21 +110,26 @@ final class BlueprintMaterials {
     }
 
     static boolean readable(World world, long pos, String id) {
-        if (machine(id)) return BlockMotion.intact(world, pos)
+        if (machine(id) && !furnishing(BlockType.getAssetMap().getAsset(id))) return BlockMotion.intact(world, pos)
             && Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length == 1;
-        if (storage(BlockType.getAssetMap().getAsset(id))) return BlockMotion.carryable(world, pos);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.type(world, x, y, z);
-        var shape = Footprint.of(type, Blocks.rotation(world, x, y, z));
-        return shape != null && type.getBlockEntity() == null && BlockMotion.intact(world, pos)
-            && shape.complete(world, x, y, z) && (type.getInteractions() == null || type.getInteractions().isEmpty());
+        var base = BlockType.getAssetMap().getAsset(id);
+        var shape = Footprint.of(base, Blocks.rotation(world, x, y, z));
+        if (shape == null || !BlockMotion.intact(world, pos) || !shape.complete(world, x, y, z)) return false;
+        if (storage(base)) {
+            var box = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
+            return box != null && (box.getDroplist() == null || box.getDroplist().isBlank());
+        }
+        return furnishing(base) || plant(base) || type.getBlockEntity() == null
+            && (type.getInteractions() == null || type.getInteractions().isEmpty());
     }
 
     static boolean supported(World world, long pos, String id, RotationTuple rotation) {
         BlockType type = BlockType.getAssetMap().getAsset(id);
         var shape = Footprint.of(type, rotation);
         return shape != null && shape.clear(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), type, rotation, true)
-            && (!type.hasSupport() || !storage(type) && type.shouldIgnoreSupportWhenPlaced()
-            || BlockMotion.canStand(world, pos, type, rotation));
+            && (storage(type) ? BlockMotion.canStand(world, pos, type, rotation)
+                : PlacementSupport.valid(world, pos, type, rotation));
     }
 }

@@ -159,6 +159,30 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         return restored;
     }
 
+    private void surveyFurniture(BlueprintStation printer) {
+        var p = new Vector3i(x + 4, y + 1, z + 13);
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++)
+            Blocks.place(world, p.x + i, p.y - 1, p.z + j, "Soil_Dirt", UP);
+        for (String id : List.of("Furniture_Crude_Bed", "Furniture_Crude_Door", "Furniture_Village_Chair",
+                "Furniture_Crude_Chest_Large", "Bench_WorkBench", "Bench_Furnace", "Bench_Salvage", "Bench_Tannery",
+                "Signals_Soldering_Bench", "Signals_Automatic_Door",
+                "Plant_Flower_Common_White", "Plant_Sapling_Oak", "Plant_Grass_Lush")) {
+            boolean material = BlueprintStation.supply(new ItemStack(id));
+            boolean placed = Blocks.place(world, p.x, p.y, p.z, id, RotationTuple.NONE);
+            var low = new Vector3i(p);
+            var high = new Vector3i(p);
+            for (long space : Blocks.spaces(world, p.x, p.y, p.z)) {
+                var cell = new Vector3i(BlockPos.x(space), BlockPos.y(space), BlockPos.z(space));
+                low.min(cell);
+                high.max(cell);
+            }
+            var sheet = placed ? BlueprintStation.survey(world, low, high) : null;
+            test.expect(material && placed && sheet != null && printer.accepts(0, save(sheet)), "survey the whole " + id
+                + " · material " + material + " · placed " + placed + " · saved " + (sheet != null));
+            Blocks.place(world, p.x, p.y, p.z, "air", UP);
+        }
+    }
+
     private void surveyMachines(BlueprintStation printer) {
         var at = new Vector3i(x + 4, y + 1, z + 13);
         for (String id : List.of("Kinetic_Large_Cogwheel", "Kinetic_Encased_Large_Cogwheel", "Kinetic_Flywheel",
@@ -175,6 +199,17 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 + " · material " + supply + " · placed " + placed + " · drawn " + (sheet != null));
             Blocks.place(world, at.x, at.y, at.z, "air", UP);
         }
+        int parts = 0;
+        for (var entry : Item.getAssetMap().getAssetMap().entrySet()) {
+            String id = entry.getKey();
+            var item = entry.getValue();
+            if (!id.startsWith("Signals_") || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) continue;
+            boolean ordinary = !id.endsWith("_Piston_Head") && !id.equals("Signals_Surface_Wire");
+            test.expect(BlueprintStation.supply(new ItemStack(id)) == ordinary, "printer material rule for " + id);
+            if (ordinary) parts++;
+        }
+        test.expect(parts >= 96 && !BlueprintStation.supply(new ItemStack("Kinetic_Piston_Head")),
+            "survey independent wiring parts without charging for piston heads · " + parts);
     }
 
     private void survey() {
@@ -222,8 +257,9 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             Blocks.place(world, extra.x, extra.y, extra.z, "air", UP);
         }
         Blocks.place(world, extra.x, extra.y - 1, extra.z, "air", UP);
-        test.expect(!BlueprintStation.supply(new ItemStack("Furniture_Crude_Stool"))
-            && !BlueprintStation.supply(new ItemStack("Bench_Builders")), "seating and crafting behavior still require explicit support");
+        test.expect(BlueprintStation.supply(new ItemStack("Furniture_Crude_Stool"))
+            && BlueprintStation.supply(new ItemStack("Bench_Builders")), "fresh seats and crafting benches are paid materials");
+        surveyFurniture(printer);
         var span = BlueprintStation.survey(world, new Vector3i(x + 2, y + 3, z + 3), new Vector3i(x + 24, y + 3, z + 3));
         var reader = new BlueprintStation();
         if (test.expect(span != null, "survey a beam longer than sixteen blocks")) {

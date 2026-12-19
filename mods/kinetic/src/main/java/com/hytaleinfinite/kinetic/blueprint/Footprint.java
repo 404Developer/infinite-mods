@@ -37,7 +37,7 @@ record Footprint(int left, int right, int top, int back, int front) {
         if (!boxes.protrudesUnitBox()) return ONE;
         if (type.getVariantRotation() != VariantRotation.NESW || rotation.pitch() != Rotation.None
                 || rotation.roll() != Rotation.None) return null;
-        if (!live && (type.getBlockEntity() != null
+        if (!live && !BlueprintMaterials.furnishing(type) && (type.getBlockEntity() != null
                 || type.getState() != null && !type.getState().getStateNames().isEmpty()
                 || type.getConnectedBlockRuleSet() != null
                 || type.getInteractions() != null && !type.getInteractions().isEmpty())) return null;
@@ -114,7 +114,7 @@ record Footprint(int left, int right, int top, int back, int front) {
         return all((dx, dy, dz) -> {
             if (!BlueprintPlan.loaded(world, x + dx, y + dy, z + dz)) return false;
             long pos = BlockPos.pack(x + dx, y + dy, z + dz);
-            if (support && dy == 0 && block.hasSupport() && !block.shouldIgnoreSupportWhenPlaced()
+            if (support && dy == 0 && !BlueprintMaterials.furnishing(block) && block.hasSupport() && !block.shouldIgnoreSupportWhenPlaced()
                     && !BlockMotion.canStand(world, pos, block, rotation)) return false;
             if (dx == 0 && dy == 0 && dz == 0) return true;
             var cell = PrinterEdit.prepare(world, pos, block.getId(), rotation, false);
