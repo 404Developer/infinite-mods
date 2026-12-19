@@ -30,6 +30,7 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -131,6 +132,27 @@ public final class BlockMotion {
     }
 
     private record Fitting(long from, long to, Settings settings) {}
+
+    /** Health is indexed by cell, even when two identical blocks exchange places without a block write. */
+    private record Cracks(float damage) implements Settings {
+        private boolean set(World world, long pos, float amount) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            var ref = Blocks.sectionRef(world, x, y, z);
+            if (ref == null) return false;
+            int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
+            var store = world.getChunkStore().getStore();
+            var type = BlockHealthModule.get().getBlockHealthSectionComponentType();
+            var health = amount > 0 ? store.ensureAndGetComponent(ref, type) : store.getComponent(ref, type);
+            if (health == null) return amount == 0;
+            health.clearHealth(index);
+            if (amount > 0) health.damage(index, amount, Instant.now());
+            return Math.abs(health.getHealth(index) - (1f - amount)) < 1e-5f;
+        }
+
+        @Override public boolean lift(World world, long pos) { return set(world, pos, 0); }
+        @Override public boolean restore(World world, long pos) { return set(world, pos, damage); }
+        @Override public void withdraw(World world, long pos) { set(world, pos, 0); }
+    }
 
     /** For components with explicit snapshots, including any private slots. These cannot be cut as scenery. */
     public static void registerFitting(String block, Capture capture) {
@@ -479,7 +501,7 @@ public final class BlockMotion {
     @Nullable
     public static Surface surface(World world, long pos) {
         Cell old = read(world, pos, true);
-        if (old == null || occupied(world, pos)) return null;
+        if (old == null || old.damage > 0 || occupied(world, pos)) return null;
         if (!old.block.empty()) {
             var type = old.block.type;
             String id = type.getId();
@@ -651,6 +673,7 @@ public final class BlockMotion {
                     fittings.add(new Fitting(from, entry.getValue(), snapshot));
                 }
             }
+            if (source.damage > 0) fittings.add(new Fitting(from, entry.getValue(), new Cracks(source.damage)));
             Block turned = source.block().turn(axis, turns);
             if (mount != null) {
                 // The original support has to follow, and still occupy the rotated backing cell.
@@ -800,7 +823,7 @@ public final class BlockMotion {
             level = fluids.getFluidLevel(index);
         }
         if (section == null || section.getFiller(index) != FillerBlockUtil.NO_FILLER
-                || (health != null && (health.isFragile(index) || purpose != Purpose.CUT && health.isDamaged(index)))
+                || (health != null && (health.isFragile(index) || purpose == Purpose.SURVEY && health.isDamaged(index)))
                 || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) {
             return null;
         }
@@ -817,7 +840,9 @@ public final class BlockMotion {
         if (purpose != Purpose.SURVEY && container && (!cargo
                 || !block.fullFloor() && (type.hasSupport() || registeredStorage(type) == null)
                 || StorageTransfer.storage(world, pos) == null)) return null;
-        return new Cell(pos, ref, section, block, container, water, level);
+        float damage = health != null && health.isDamaged(index) ? 1f - health.getHealth(index) : 0;
+        if (purpose == Purpose.MOVE && !(damage >= 0 && damage < 1)) return null;
+        return new Cell(pos, ref, section, block, container, water, level, damage);
     }
 
     private static boolean inBounds(World world, int x, int y, int z) {
@@ -944,8 +969,9 @@ public final class BlockMotion {
     }
 
     private record Cell(long pos, Ref<ChunkStore> ref, BlockSection section, Block block, boolean container,
-                        @Nullable Fluid water, int level) {
+                        @Nullable Fluid water, int level, float damage) {
         boolean passable(World world) {
+            if (damage > 0) return false;
             if (block.empty()) return true;
             var type = block.type();
             var base = Blocks.withoutState(type);

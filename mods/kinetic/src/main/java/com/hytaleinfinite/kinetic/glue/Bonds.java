@@ -123,7 +123,7 @@ public final class Bonds implements Resource<ChunkStore> {
                 }
                 var health = world.getChunkStore().getStore().getComponent(ref,
                     BlockHealthModule.get().getBlockHealthSectionComponentType());
-                if (health != null && (health.isDamaged(index) || health.isFragile(index))) return new Cell(id, false);
+                if (health != null && health.isFragile(index)) return new Cell(id, false);
             }
             return new Cell(id, true);
         }

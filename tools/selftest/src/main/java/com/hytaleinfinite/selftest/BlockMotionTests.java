@@ -276,6 +276,14 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
+    private float health(int dx) {
+        var ref = Blocks.sectionRef(world, x + dx, y + 1, z + 3);
+        var section = world.getChunkStore().getStore().getComponent(ref,
+            com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection.getComponentType());
+        int mask = com.hypixel.hytale.math.util.ChunkUtil.SIZE_MASK;
+        return section == null ? 1 : section.getHealth((x + dx) & mask, (y + 1) & mask, (z + 3) & mask);
+    }
+
     private void obstructions() {
         for (int dx : new int[]{8, 16, 20}) {
             test.expect(!BlockMotion.movable(world, at(dx, 3)), "motion refuses a protected block at " + dx);
@@ -298,7 +306,16 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 "the same three items are recoverable exactly once");
         }
         BlockBreaking.crack(world, x + 23, y + 1, z + 3, .5f);
-        test.expect(!BlockMotion.movable(world, at(23, 3)), "a damaged block stays at its health record");
+        long left = at(23, 3), right = at(24, 3);
+        test.expect(health(23) == .5f && BlockMotion.movable(world, left) && !BlockMotion.intact(world, left)
+            && BlockMotion.carry(world, new long[]{left}, EAST) && health(23) == 1 && health(24) == .5f,
+            "move the cracked block and leave no damage at its old cell");
+        put(23, 3, STONE);
+        BlockBreaking.crack(world, x + 23, y + 1, z + 3, .25f);
+        test.expect(!BlockMotion.carry(world, new long[]{left}, EAST) && health(23) == .75f && health(24) == .5f,
+            "a collision leaves both health records intact");
+        test.expect(BlockMotion.move(world, Map.of(left, right, right, left), 0)
+            && health(23) == .5f && health(24) == .75f, "swap damage even when the two stones look identical");
         test.expect(!BlockMotion.translate(world, new long[]{at(19, 7)}, UP) && is(19, 7, "Soil_Sand"),
             "sand cannot lift into a cell supported only by its old position");
         test.place(x + 20, y, z + 7, STONE, UP);

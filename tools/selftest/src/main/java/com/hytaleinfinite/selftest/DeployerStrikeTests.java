@@ -73,8 +73,8 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
                     .getAsset(METAL), arm(3).hand()), "both tools can chip stone and the pick rejects an incorrect metal spec");
         test.when(() -> arm(7).hand().getDurability() < 20, 35, () -> {
             long partial = BlockPos.pack(x + 7, y + 1, z + 6);
-            test.expect(!BlockMotion.movable(world, partial) && BlockMotion.cuttable(world, partial),
-                "a cracked block can take another blow but cannot move");
+            test.expect(!BlockMotion.intact(world, partial) && BlockMotion.movable(world, partial) && BlockMotion.cuttable(world, partial),
+                "a cracked block can move with its damage or take another blow");
         });
         var full = new SimpleItemContainer((short) 10);
         for (short i = 0; i < 10; i++) full.setItemStackForSlot(i, new ItemStack("Ingredient_Stick", 1), false);
