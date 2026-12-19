@@ -15,7 +15,7 @@ record DriveStreamingTests(SelfTest test, World world, int x, int y, int z) {
     private static final String DYNAMO = "Kinetic_Dynamo";
     private static final String SHAFT = "Kinetic_Shaft";
 
-    private void load(Runnable ready, Runnable done) {
+    void load(Runnable ready, Runnable done) {
         var future = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, z);
         test.when(future::isDone, 20 * world.getTps(), () -> {
             if (!test.expect(future.isDone() && !future.isCompletedExceptionally() && future.join() != null

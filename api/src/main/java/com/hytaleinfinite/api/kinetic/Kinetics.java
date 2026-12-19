@@ -16,6 +16,7 @@ public final class Kinetics {
 
     /** From the plugin's setup: before block assets load, so blocks can name the component. */
     public static void setup(JavaPlugin plugin) {
+        DriveArchive.setup(plugin);
         KineticChain.type = plugin.getChunkStoreRegistry().registerComponent(KineticChain.class, KineticChain.ID, KineticChain.CODEC);
         KineticBlock.setComponentType(
             plugin.getChunkStoreRegistry().registerComponent(KineticBlock.class, KineticBlock.ID, KineticBlock.CODEC)

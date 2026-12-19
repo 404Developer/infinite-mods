@@ -34,6 +34,15 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             test.when(() -> station(0) != null && station(SPAN) != null && station(-SPAN) != null, 100, () -> resume(done));
             return;
         }
+        // The loaded printing workshop begins exactly one block east of the motor section.
+        new DriveStreamingTests(test, world, x - 9, y, z + 9).load(() -> build(done), done);
+    }
+
+    private void build(Runnable done) {
+        test.place(x - 9, y, z + 9, "Kinetic_Creative_Motor", Direction.EAST);
+        KineticSource.set(world, x - 9, y, z + 9, 33);
+        test.place(x - 8, y, z + 9, "Kinetic_Shaft", Direction.EAST);
+        test.place(x - 7, y, z + 9, "Kinetic_Dynamo", Direction.WEST);
         for (int dx : new int[]{6, 9}) {
             test.place(x + dx, y + 1, z + SPAN, Deployer.BLOCK, Direction.UP);
             test.place(x + dx, y + 2, z + SPAN, "Kinetic_Creative_Motor", Direction.DOWN);
@@ -133,6 +142,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             test.when(() -> second.status().startsWith("Need ") && placed(6), 100, () -> {
                 test.expect(placed(6) && arm(6).hand().getQuantity() == 1 && !placed(9),
                     "one hand records the builder's approved stroke before the restart");
+                test.expect(KineticNetworks.of(world).speed(x - 7, y, z + 9) == -33,
+                    "the workshop gets power across the boundary before saving");
                 test.expect(KineticNetworks.of(world).speed(x + 12, y, z + 2) == 16,
                     "both motors agree through the builder's gearshift before saving");
                 test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
@@ -163,6 +174,13 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.expect(arm(6).owner() != null && arm(6).owner().equals(arm(9).owner()) && placed(6),
             "both deployer builders survived the restart");
+        var drives = KineticNetworks.of(world);
+        var load = drives.node(x - 7, y, z + 9);
+        test.expect(Blocks.sectionRef(world, x - 9, y, z + 9) == null && drives.node(x - 9, y, z + 9) == null
+                && load != null && load.speed() == -33 && load.network().capacity() == 33 * 16_384
+                && load.network().size() == 3,
+            "the saved drive powers a cold workshop without waking the source section · " + load);
+        test.place(x - 8, y, z + 9, "air", Direction.UP);
         var gear = BlockEntities.get(KineticBlock.getComponentType(), world, x + 12, y, z + 2);
         test.expect(gear != null && arm(6).owner().equals(gear.builder()),
             "the drive remembers its original builder across a restart");
@@ -177,6 +195,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         guarded.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         join(GUEST, stranger -> test.when(() -> !second.running(), 200, () -> {
+            test.expect(drives.speed(x - 7, y, z + 9) == 0,
+                "cutting the live shaft disconnects the remembered source");
             test.expect(Blocks.isClear(Blocks.type(world, x + 12, y, z + 2))
                     && KineticNetworks.of(world).speed(x + 11, y, z + 2) == 16,
                 "the same prechecked gearshift releases during a fault with the builder away");

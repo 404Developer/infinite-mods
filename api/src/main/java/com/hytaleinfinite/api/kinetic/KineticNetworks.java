@@ -1277,7 +1277,7 @@ public final class KineticNetworks {
      * @param axles which ends of a gear can transmit rotation along its axis
      * @param chain the axis and current ratio of the two side sprockets, or null for other blocks
      */
-    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity, float impact,
+    record Part(String asset, float factor, KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity, float impact,
                         RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, String fitting,
                         @Nullable KineticChain.Drive chain, KineticSpans.Links spans) {
         boolean open() {
@@ -1329,15 +1329,18 @@ public final class KineticNetworks {
 
     @Nullable
     private Part read(long pos) {
+        return read(pos, null);
+    }
+
+    @Nullable
+    private Part read(long pos, @Nullable DriveArchive.Member saved) {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
-        BlockType type = Blocks.type(world, x, y, z);
+        BlockType type = saved == null ? Blocks.type(world, x, y, z) : BlockType.getAssetMap().getAsset(saved.block);
         KineticBlock block = KineticBlock.of(type);
-        if (block == null) {
-            return null;
-        }
-        RotationTuple rotation = Blocks.rotation(world, x, y, z);
+        if (block == null) return null;
+        RotationTuple rotation = saved == null ? Blocks.rotation(world, x, y, z) : RotationTuple.get(saved.rotation);
         block = block.drive(rotation);
         Direction front = block.front(rotation);
         if (front == null) {
@@ -1353,18 +1356,28 @@ public final class KineticNetworks {
         float speed = block.speed();
         var rules = DriveRules.current();
         String id = Blocks.withoutState(type).getId();
-        float capacity = rules.capacity(id, block.capacity());
+        float factor = 1;
         if (KineticSource.hasOwnSpeed(type)) {
-            var source = KineticSource.read(world, x, y, z);
-            speed = source == null ? 0 : source.speed();
-            if (source != null) capacity *= source.factor();
+            if (saved != null) {
+                speed = Math.clamp(saved.speed, -rules.maxRpm(), rules.maxRpm());
+                factor = saved.factor;
+            } else {
+                var source = KineticSource.read(world, x, y, z);
+                speed = source == null ? 0 : source.speed();
+                if (source != null) factor = source.factor();
+            }
         }
-        KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
+        float capacity = rules.capacity(id, block.capacity()) * factor * Math.abs(speed);
+        KineticControl control = saved == null ? KineticControl.read(block.shape(), world, x, y, z) : saved.control;
+        if (saved != null && Math.abs(control.setting()) > (block.shape() == KineticShape.SEQUENCER ? 2 : rules.maxRpm()))
+            control = KineticControl.OFF;
         GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
-        KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
-        return new Part(block, front, side, speed, capacity * Math.abs(speed), rules.impact(id, block.impact()),
+        KineticChain.Drive chain = null;
+        if (block.shape().isChain())
+            chain = saved == null ? KineticChain.read(world, x, y, z, block.shape(), rotation) : saved.chain;
+        return new Part(type.getId(), factor, block, front, side, speed, capacity, rules.impact(id, block.impact()),
             rotation, block.shape().switchable() && isShifted(type), control, axles,
-            GearAxles.fitting(type), chain, KineticSpans.read(type, world, x, y, z));
+            GearAxles.fitting(type), chain, saved == null ? KineticSpans.read(type, world, x, y, z) : saved.links());
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */
@@ -1486,6 +1499,7 @@ public final class KineticNetworks {
                 retire(start);
             } else {
                 unloaded.remove(start);
+                DriveArchive.of(world).forget(start);
                 drop(start);
             }
             return;
@@ -1539,6 +1553,8 @@ public final class KineticNetworks {
         Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order),
             drive, seconds, turning ? rootSpeed / 60.0 : 0, firstTooFast, walk.parts);
         int stressReading = KineticAnimation.stressLevel(network);
+        var archive = DriveArchive.of(world);
+        boolean spanning = DriveArchive.crossesSections(order);
 
         // Every block is sent its angle at this one moment, the unchanged ones too: each player's
         // game plays a block on from the last angle it was sent, on a clock that can fall behind
@@ -1562,6 +1578,8 @@ public final class KineticNetworks {
             }
             unloaded.remove(pos);
             Part part = walk.parts.get(pos);
+            if (spanning) archive.remember(pos, part);
+            else archive.forget(pos);
             float speed = turning ? rootSpeed * walk.ratios.get(pos) * part.ownSign() : 0;
             if (speed == 0) {
                 speed = 0; // no negative zero
@@ -1925,8 +1943,12 @@ public final class KineticNetworks {
             if (part == null) {
                 var node = nodes.get(pos);
                 var prior = node == null ? unloaded.get(pos) : node.network();
-                if (prior != null && Blocks.sectionRef(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null) {
-                    part = prior.parts.get(pos);
+                if (Blocks.sectionRef(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null) {
+                    if (prior != null) part = prior.parts.get(pos);
+                    if (part == null) {
+                        var saved = DriveArchive.of(world).get(pos);
+                        if (saved != null) part = read(pos, saved);
+                    }
                     if (part != null) {
                         if (remembered == null) remembered = new LongOpenHashSet();
                         remembered.add(pos);
