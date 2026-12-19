@@ -1135,7 +1135,9 @@ public final class GuideBook {
             step("Chest_Cart", "Supply",
                 "Press F with supplies to fill the cart for onboard tools. It holds 27 stacks. Crouch and press F to load the separate station slot."),
             step("Furnace_Cart", "Fuel",
-                "One Charcoal gives " + blocks(SETTINGS.railFuelDistance()) + " of boost. " + (SETTINGS.railStorageFuel()
+                "One Charcoal gives " + (SETTINGS.railTimedFuel()
+                    ? com.hytaleinfinite.kinetic.rail.Railways.fuelLabel(SETTINGS.railFuelDistance())
+                    : blocks(SETTINGS.railFuelDistance())) + ". " + (SETTINGS.railStorageFuel()
                     ? "Trains can burn plain charcoal from onboard chests. Only a Furnace Cart burns its freight."
                     : "An empty Furnace Cart can draw fuel from onboard chests."))),
         lesson("freighteye", "Detect a load", Section.RAIL, Scene.TRAIN,

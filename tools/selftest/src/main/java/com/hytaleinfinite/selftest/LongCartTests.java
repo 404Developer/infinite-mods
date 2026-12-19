@@ -155,7 +155,7 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(226, () -> {
             int i = front();
-            if (!test.expect(i > 10 && rail(i).fuelDistance() > 475 && rail(i).fuelDistance() < 512,
+            if (!test.expect(i > 10 && rail(i).fuelDistance() > 3110 && rail(i).fuelDistance() < 3200,
                 "the furnace drew one charcoal from the other car at departure · front " + i
                 + " · range " + (i > 0 ? rail(i).fuelDistance() : 0) + " · " + (i > 2 ? rail(i - 2).cartSupplies() : ""))) return;
             if (!rail(i).parked()) use(i, null, false, PARKED);
@@ -181,8 +181,8 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(312, () -> {
             int i = front();
-            test.expect(i > 12 && freight.withQuantity(9).equals(rail(i).cargo()) && rail(i).fuelDistance() > 300
-                    && rail(i).fuelDistance() < 342, "a stick in the firebox gives its own fuel value and preserves marked leftovers · "
+            test.expect(i > 12 && freight.withQuantity(9).equals(rail(i).cargo()) && rail(i).fuelDistance() > 2030
+                    && rail(i).fuelDistance() < 2134, "a stick in the firebox gives its own fuel value and preserves marked leftovers · "
                         + (i > 0 ? rail(i).fuelDistance() : 0));
             if (i > 0 && !rail(i).parked()) use(i, null, false, PARKED);
         });

@@ -398,9 +398,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("RailStorageFuel", Codec.BOOLEAN),
             (s, v) -> s.railStorageFuel = v, s -> s.railStorageFuel)
         .documentation("Trains can burn plain charcoal from onboard supplies without a Furnace Cart. Freight slots stay separate.").add()
+        .append(new KeyedCodec<>("RailTimedFuel", Codec.BOOLEAN),
+            (s, v) -> s.railTimedFuel = v, s -> s.railTimedFuel)
+        .documentation("Burn fuel by moving time. Disable for a fixed travel distance per charge.").add()
         .append(new KeyedCodec<>("RailFuelDistance", Codec.INTEGER),
             (s, v) -> s.railFuelDistance = Math.clamp(v, 1, 8192), s -> s.railFuelDistance)
-        .documentation("Boosted travel per charcoal in blocks. Stored fuel stays at its paid distance, up to 8192 blocks per wagon.").add()
+        .documentation("Full-speed blocks per charcoal, up to 8192 stored per wagon. With timed fuel, 3200 at 40 blocks/s lasts 80 seconds in motion.").add()
         .append(new KeyedCodec<>("ControllerRailRange", Codec.INTEGER),
             (s, v) -> s.controllerRailRange = Math.clamp(v, 1, 64), s -> s.controllerRailRange)
         .documentation("Maximum number of aligned controller rails a direct feed reaches in each direction.").add()
@@ -614,7 +617,8 @@ public final class KineticSettings {
     private int boostedRailCurveSpeed = 20;
 
     private boolean railStorageFuel = true;
-    private int railFuelDistance = 512;
+    private boolean railTimedFuel = true;
+    private int railFuelDistance = 3200;
     private int controllerRailRange = 8;
 
     private int driveSoundRange = 16;
@@ -741,6 +745,7 @@ public final class KineticSettings {
     public int railCurveSpeed() { return railCurveSpeed; }
     public int boostedRailCurveSpeed() { return boostedRailCurveSpeed; }
     public boolean railStorageFuel() { return railStorageFuel; }
+    public boolean railTimedFuel() { return railTimedFuel; }
     public int railFuelDistance() { return railFuelDistance; }
     public int controllerRailRange() { return controllerRailRange; }
     public int driveSoundRange() { return driveSoundRange; }

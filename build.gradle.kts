@@ -379,7 +379,7 @@ tasks.register("selfTest") {
                     "PrinterCheckBudget": 16,
                     "SurveyReach": 12, "SurveyCellsPerTick": 64, "MirrorRange": 8,
                     "BlueprintFileSlots": 12, "SharedBlueprintSlots": 0,
-                    "RailFuelDistance": 4096, "ControllerRailRange": 4,
+                    "RailFuelDistance": 4096, "RailTimedFuel": false, "ControllerRailRange": 4,
                     "MinimumSails": 12, "SailsPerRpm": 4, "WindmillMaxRpm": 22, "ChainCapacity": 27,
                     "WirelessRange": 40, "DeliveryRange": 41, "PumpRange": 1, "PistonPoles": 17, "ClockBlockDamage": true,
                     "RopeLength": 82, "ChassisReach": 9, "CartCouplingRange": 15, "ElevatorRange": 93,

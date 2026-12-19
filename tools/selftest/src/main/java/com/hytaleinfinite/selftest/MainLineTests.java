@@ -85,8 +85,8 @@ final class MainLineTests {
                     return;
                 }
                 Rail lead = fast.at(BRAKE), follower = fast.at(BRAKE - 1);
-                test.expect(lead.fuelDistance() == 512 - BRAKE + START,
-                    "remaining range after restart is " + (512 - BRAKE + START) + " blocks, got " + lead.fuelDistance());
+                test.expect(lead.fuelDistance() > 1500 && lead.fuelDistance() < 3200 - BRAKE + START,
+                    "a resumed service keeps its time debit while accelerating and braking · " + lead.fuelDistance());
                 test.expect(follower != null && follower.index() == 1 && BOX.equals(follower.cargo()),
                     "a server restart retains the coupled follower and its marked freight");
                 test.expect(COAL.equals(ordinary.at(BRAKE).cargo()),
@@ -230,11 +230,11 @@ final class MainLineTests {
             "loaded charcoal stays freight unless the operator asks for fuel");
         use(8, START, wagon, true, PARKED);
         var rest = use(8, START, COAL.withQuantity(3), true, FUELED);
-        test.expect(COAL.withQuantity(2).equals(rest) && fast.at(START).fuelDistance() == 512,
+        test.expect(COAL.withQuantity(2).equals(rest) && fast.at(START).fuelDistance() == 3200,
             "charging a parked wagon spends exactly one charcoal");
         var paid = use(8, START, null, true, RECOVERED);
         use(8, START, paid, true, PARKED);
-        test.expect(fast.at(START).fuelDistance() == 512, "a charged frame keeps its range after recovery");
+        test.expect(fast.at(START).fuelDistance() == 3200, "a charged frame keeps its range after recovery");
         use(8, START, wagon, false, COUPLED);
         use(8, START - 1, BOX, false, LOADED);
         for (int lane : new int[]{0, 8}) {
@@ -342,7 +342,7 @@ final class MainLineTests {
         private final int lane, limit;
         private int pos = START;
         private double previous = START, top, measured;
-        private int ticksAtLimit;
+        private int ticksAtLimit, movingTicks;
         private double distanceAtLimit;
         private String fault = "";
         private boolean arrived;
@@ -364,10 +364,11 @@ final class MainLineTests {
                 fault = "unexpected travel " + previous + " to " + now;
             }
             if (lane != 0) {
+                if (now > previous) movingTicks++;
                 Rail tail = at(pos - 1);
                 if (tail == null || tail.index() != 1 || tail.phase() != head.phase() || !BOX.equals(tail.cargo())
-                    || Math.abs(head.fuelDistance() - (512 - now + START)) > 1e-6) {
-                    fault = "lost a frame, cargo or fuel at " + now;
+                    || Math.abs(head.fuelDistance() - (3200 - 40.0 * movingTicks / world.getTps())) > 1e-6) {
+                    fault = "lost a frame, cargo or fuel at " + now + " · " + movingTicks + " moving ticks, " + head.fuelDistance() + " left";
                 }
             }
             if (pos > START + 2 && at(pos - 2).occupied()) fault = "abandoned a copy behind " + pos;
@@ -392,8 +393,9 @@ final class MainLineTests {
             if (lane == 0) {
                 test.expect(copy.fuelDistance() == 0 && COAL.equals(copy.cargo()), "normal service preserves coal as cargo");
             } else {
-                test.expect(copy.fuelDistance() == 512 - BRAKE + START && at(pos).clone().fuelDistance() == copy.fuelDistance(),
-                    "fuel spent once per block for the whole train survives both save and copy");
+                test.expect(Math.abs(copy.fuelDistance() - (3200 - 40.0 * movingTicks / world.getTps())) < 1e-6
+                        && at(pos).clone().fuelDistance() == copy.fuelDistance(),
+                    "fuel charged once per moving tick for the whole train survives save, copy and stopped time");
             }
         }
     }

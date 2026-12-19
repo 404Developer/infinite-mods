@@ -45,6 +45,12 @@ public final class Railways {
 
     private Railways() {}
 
+    public static String fuelLabel(double blocks) {
+        var settings = com.hytaleinfinite.kinetic.KineticSettings.current();
+        return settings.railTimedFuel() ? Format.number((float) (blocks / settings.boostedRailSpeed())) + " s in motion"
+            : Format.number((float) blocks) + " blocks";
+    }
+
     static long[] cars(World world) {
         return traffic == null ? new long[0] : traffic.cars(world);
     }
@@ -330,7 +336,7 @@ public final class Railways {
         }
         boolean works = rail.kind() == ASSEMBLER || CartWorks.rolling(w);
         boolean seated = RailRiders.inspect(world, pos, w, lines);
-        if (w.fuel > 0) lines.add("Fuel on this wagon · " + Format.number((float) rail.fuelDistance()) + " blocks");
+        if (w.fuel > 0) lines.add("Fuel on this wagon · " + fuelLabel(rail.fuelDistance()));
         if (w.parked) lines.add("Crouch-F with charcoal to fuel · F alone loads it as freight");
         if (w.drive.speed() > 0) lines.add("Speed · " + Format.number((float) w.drive.speed()) + " blocks/s");
         if (w.parked && !w.assembly.isEmpty()) lines.add(w.assembly);

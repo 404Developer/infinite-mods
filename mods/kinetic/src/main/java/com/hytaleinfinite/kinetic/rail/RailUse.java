@@ -46,7 +46,7 @@ public final class RailUse extends BlockInteraction {
         int line = rail.occupied() ? rail.wagonLine() : rail.line();
         player.sendMessage(Message.translation("kinetic.rail." + result.name().toLowerCase(Locale.ROOT))
             .param("line", line).param("seconds", Format.number(rail.dwell() / 30f))
-            .param("blocks", KineticSettings.current().railFuelDistance()));
+            .param("fuel", Railways.fuelLabel(KineticSettings.current().railFuelDistance())));
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {

@@ -13,10 +13,22 @@ final class TrainSpeed {
     private double velocity;
     private double fraction;
     private int remaining;
+    private boolean burned;
 
     double speed() { return velocity; }
     int remaining() { return remaining; }
     void spend(int amount) { remaining -= amount; }
+
+    /** A fast train can cross multiple joints in one tick. Debit moving time only once for the whole train. */
+    int fuelCost(int amount, long tick, int rate) {
+        var settings = KineticSettings.current();
+        if (!settings.railTimedFuel()) return amount;
+        if (burned) return 0;
+        burned = true;
+        int i = Math.floorMod(tick, rate);
+        int units = settings.boostedRailSpeed() * (2 * Wagon.HALF);
+        return (i + 1) * units / rate - i * units / rate;
+    }
 
     void stop() {
         remaining = 0;
@@ -24,6 +36,7 @@ final class TrainSpeed {
     }
 
     void start(Train train) {
+        burned = false;
         int rate = Math.max(1, train.world().getTps());
         var head = train.head();
         var wagon = head.wagon();
