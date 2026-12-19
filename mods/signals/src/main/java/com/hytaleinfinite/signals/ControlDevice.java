@@ -20,7 +20,7 @@ public final class ControlDevice implements Component<ChunkStore> {
     public static final BuilderCodec<ControlDevice> CODEC = BuilderCodec
         .builder(ControlDevice.class, ControlDevice::new)
         .documentation("An automatic door, gate, utility dispenser or target pad.")
-        .append(new KeyedCodec<>("Setting", Codec.INTEGER), (d, n) -> d.setting = Math.clamp(n, 0, 4), d -> d.setting)
+        .append(new KeyedCodec<>("Setting", Codec.INTEGER), (d, n) -> d.setting = Math.clamp(n, 0, 5), d -> d.setting)
         .documentation("Selected hold time, pulse length or dispenser program.").add()
         .append(new KeyedCodec<>("Remaining", Codec.DOUBLE), (d, t) -> d.remaining = bounded(t, 6.4), d -> d.remaining)
         .documentation("Seconds left on the current hold or pulse.").add()

@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
@@ -63,6 +64,30 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             "a blocked outlet holds exactly one refill, leaving the other two in the chest");
     }
 
+    private void dropper() {
+        var device = BlockMotion.activeStorage(Controls.DISPENSER);
+        var feed = new SimpleItemContainer((short) 9);
+        var iron = new ItemStack("Ingredient_Bar_Iron", 3).withMetadata("Batch", Codec.INTEGER, 556);
+        feed.addItemStack(iron);
+        var target = BlockMotion.storage(world, BlockPos.offset(at(1), SOUTH));
+        if (!test.expect(device != null && target != null && device.validSetting(5), "fit a travelling dropper program")) return;
+        device.pass(world, at(1), SOUTH, 5, feed);
+        test.expect(Containers.stacks(target).contains(iron.withQuantity(1))
+            && iron.withQuantity(2).equals(feed.getItemStack((short) 0)), "a dropper inserts one item without using it");
+        device.pass(world, at(3), SOUTH, 5, feed);
+        test.expect(iron.withQuantity(2).equals(feed.getItemStack((short) 0)), "a sealed outlet holds the next drop");
+        device.pass(world, at(6), SOUTH, 5, feed);
+        test.expect(iron.withQuantity(1).equals(feed.getItemStack((short) 0)), "a dropper ejects one item into open air");
+        test.later(2, () -> {
+            int found = 0;
+            for (var ref : DroppedItems.within(world, new Vector3d(x + 5, y - 1, z), new Vector3d(x + 8, y + 2, z + 4))) {
+                var item = ref.getStore().getComponent(ref, ItemComponent.getComponentType());
+                if (item != null && iron.isStackableWith(item.getItemStack())) found += item.getItemStack().getQuantity();
+            }
+            test.expect(found == 1, "the ejected item has its exact metadata and count · " + found);
+        });
+    }
+
     private int drops() {
         int count = 0;
         for (var ref : DroppedItems.within(world, new Vector3d(x - 1, y - 1, z - 1), new Vector3d(x + 7, y + 2, z + 4))) {
@@ -113,6 +138,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
         // The item spatial index is rebuilt after all systems have finished the spawn tick.
         test.step(35, () -> test.expect(drops() == 1, "both steps put exactly one marked item into the world · " + drops()));
         test.step(39, this::replenish);
+        test.step(42, this::dropper);
         test.step(45, () -> test.expect(intact(3, 2, 1), "a stationary workshop never repeats a movement pulse"));
     }
 }

@@ -33,7 +33,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class Dispenser {
     enum Mode {
         TRANSFER("Transfer to inventory"), DROP("Drop into open air"), PLANT("Plant on tilled soil"),
-        FILL("Fill canisters from tank"), DRAIN("Empty canisters into tank");
+        FILL("Fill canisters from tank"), DRAIN("Empty canisters into tank"),
+        DROPPER("Dropper · Insert or drop");
 
         final String label;
         Mode(String label) { this.label = label; }
@@ -130,7 +131,7 @@ final class Dispenser {
             return false;
         }
         return switch (program) {
-            case TRANSFER, DROP -> true;
+            case TRANSFER, DROP, DROPPER -> true;
             case PLANT -> crop(stack.getItemId()) != null;
             case FILL -> FluidContainers.empty(stack) && plain(stack);
             case DRAIN -> !FluidContainers.fluid(stack).isEmpty() && plain(stack);
@@ -291,8 +292,10 @@ final class Dispenser {
                 return "Outlet unavailable";
             }
             Mode program = mode(device);
-            if (program == Mode.TRANSFER) {
-                var target = ItemLookup.find(world, x(dest), y(dest), z(dest), front.opposite());
+            var target = program == Mode.TRANSFER || program == Mode.DROPPER
+                ? ItemLookup.find(world, x(dest), y(dest), z(dest), front.opposite()) : null;
+            // A dropper ejects only into open space. A full or filtered destination keeps the item queued.
+            if (program == Mode.TRANSFER || target != null) {
                 if (target == null || !target.canInsert() || target.storageBase(base) == pos) {
                     return "Face an accepting inventory";
                 }

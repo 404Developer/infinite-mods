@@ -274,6 +274,7 @@ control.program1 = Drop one item into clear space ahead.
 control.program2 = Plant one seed above tilled soil ahead.
 control.program3 = Fill one empty canister from the tank ahead. Collect below.
 control.program4 = Empty one canister into the tank ahead. Collect below.
+control.program5 = Dropper. Insert one item into the inventory ahead, or drop it into clear space. A blocked inventory holds the item.
 control.pulse0 = Send a quarter-second pulse.
 control.pulse1 = Send a one-second pulse.
 control.pulse2 = Send a three-second pulse.
@@ -287,7 +288,7 @@ items.Signals_Automatic_Door.description = Opens on a signal. Place two side by 
 items.Signals_Automatic_Gate.name = Automatic Gate
 items.Signals_Automatic_Gate.description = A low sliding gate. Place a matching gate alongside it to open both on one signal. Press F to latch or release. Set the hold time with the Infinite Wrench.
 items.Signals_Utility_Dispenser.name = Utility Dispenser
-items.Signals_Utility_Dispenser.description = Press F to load, or use an empty hand to collect. Use the Infinite Wrench to choose a task. Each pulse moves or drops an item, plants a seed, or fills or empties a canister. A moving workshop runs the task once per block travelled.
+items.Signals_Utility_Dispenser.description = Press F to load, or use an empty hand to collect. Use the Infinite Wrench to choose a task. Each pulse moves or drops an item, plants a seed, or fills or empties a canister. Dropper inserts or drops items without using them. A moving workshop runs the task once per block travelled and draws one matching item from storage if needed.
 items.Signals_Target_Pad.name = Target Pad
 items.Signals_Target_Pad.description = Scores projectile and item hits on the front rings. The center gives 15 and the edge gives 1. Press F to test a spot or use the Infinite Wrench to set pulse length.
 
