@@ -612,8 +612,8 @@ final class BearingLoad {
             var networks = KineticNetworks.of(world);
             var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
             boolean through = bearing != null && bearing.throughTerrain();
-            var riders = platforms.isEmpty() ? null : BlockMotion.clearance(world, moves, frame.axis(), step, platforms);
-            if (!platforms.isEmpty() && riders == null) return blocked(world, pivot, "No safe path for riders");
+            var riders = BlockMotion.clearance(world, moves, frame.axis(), step, platforms, swept);
+            if (riders == null) return blocked(world, pivot, "No safe path for riders or bystanders");
             for (long cell : swept) {
                 // The intermediate arc is visual. Keep real landing cells, riders, other
                 // rotors and unloaded sections protected in either clearance mode.
@@ -621,8 +621,7 @@ final class BearingLoad {
                 if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))
                     || transit && Blocks.section(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) == null
                     || (moves.containsKey(cell) || transit
-                        ? riders == null ? BlockMotion.occupied(world, cell) : riders.occupied(cell)
-                        : riders == null ? !BlockMotion.path(world, cell) : !riders.path(cell))) {
+                        ? riders.occupied(cell) : !riders.path(cell))) {
                     return blocked(world, cell, "Turning arc obstructed");
                 }
             }
@@ -668,8 +667,8 @@ final class BearingLoad {
                 if (!bearing.attached()) return Result.EDITED;
             }
             if (commit) {
-                boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step, platforms)
-                    : BlockMotion.carry(world, moves, frame.axis(), step, platforms);
+                boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step, platforms, swept)
+                    : BlockMotion.carry(world, moves, frame.axis(), step, platforms, swept);
                 if (!moved) return blocked(world, pivot, "Cannot place the rotating load");
                 Bonds.relocate(world, from, to);
             }

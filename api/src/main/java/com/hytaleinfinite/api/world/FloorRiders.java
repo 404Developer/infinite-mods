@@ -48,7 +48,8 @@ final class FloorRiders {
     private FloorRiders() {}
 
     @Nullable
-    static FloorRiders plan(World world, Map<Long, Long> moves, Direction axis, int step, Map<Long, Long> platforms) {
+    static FloorRiders plan(World world, Map<Long, Long> moves, Direction axis, int step, Map<Long, Long> platforms,
+                            Set<Long> swept) {
         var result = new FloorRiders();
         var low = new Vector3d(Double.POSITIVE_INFINITY);
         var high = new Vector3d(Double.NEGATIVE_INFINITY);
@@ -58,6 +59,15 @@ final class FloorRiders {
             low.z = Math.min(low.z, z(p));
             high.x = Math.max(high.x, x(p) + 1);
             high.y = Math.max(high.y, y(p) + 1.5);
+            high.z = Math.max(high.z, z(p) + 1);
+        }
+        boolean turning = (step & 3) != 0 && !swept.isEmpty();
+        if (turning) for (long p : swept) {
+            low.x = Math.min(low.x, x(p));
+            low.y = Math.min(low.y, y(p));
+            low.z = Math.min(low.z, z(p));
+            high.x = Math.max(high.x, x(p) + 1);
+            high.y = Math.max(high.y, y(p) + 1);
             high.z = Math.max(high.z, z(p) + 1);
         }
         Direction sweep = step == 0 ? slide(moves) : null;
@@ -99,14 +109,14 @@ final class FloorRiders {
         for (var ref : entities) {
             if (!result.aboard.contains(ref) && !result.consider(world, ref, moves, axis, step, platforms, false)) return null;
         }
-        List<Ref<EntityStore>> loose = axis.dy != 0 || step == 0 || !platforms.isEmpty()
+        List<Ref<EntityStore>> loose = turning || axis.dy != 0 || step == 0 || !platforms.isEmpty()
             ? DroppedItems.within(world, low, high) : List.of();
         for (var ref : loose) result.consider(world, ref, moves, axis, step, platforms, true);
         var landings = new HashMap<Long, Long>();
         moves.forEach((from, to) -> landings.put(to, from));
-        if (sweep == Direction.DOWN) {
-            var danger = new LongOpenHashSet();
-            for (var entry : moves.entrySet()) {
+        if (turning || sweep == Direction.DOWN) {
+            Set<Long> danger = turning ? swept : new LongOpenHashSet();
+            if (!turning) for (var entry : moves.entrySet()) {
                 long from = entry.getKey(), to = entry.getValue();
                 if (moves.containsKey(to)) continue;
                 var block = Blocks.type(world, x(from), y(from), z(from));
@@ -339,7 +349,7 @@ final class FloorRiders {
         double distance = a.distance(b);
         if (!Double.isFinite(distance) || distance > 192) return false;
         int samples = Math.max(1, (int) Math.ceil(distance * 12));
-        int turn = step & 3;
+        int turn = ride.pushed ? 0 : step & 3;
         int sign = turn == 1 ? 1 : turn == 3 ? -1 : 0;
         // The pivot is halfway along the chord plus half a perpendicular chord on quarter turns.
         // A level cabin on a wall wheel follows that arc without tilting the rider.

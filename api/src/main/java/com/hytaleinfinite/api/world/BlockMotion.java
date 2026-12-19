@@ -464,8 +464,14 @@ public final class BlockMotion {
      * Keep the result only during the calling world tick. A move repeats all checks at commit. */
     @Nullable public static Clearance clearance(World world, Map<Long, Long> moves, Direction axis, int turns,
                                                 Map<Long, Long> platforms) {
+        return clearance(world, moves, axis, turns, platforms, Set.of());
+    }
+
+    /** Include the same swept cells that the drive will reserve on commit. */
+    @Nullable public static Clearance clearance(World world, Map<Long, Long> moves, Direction axis, int turns,
+                                                Map<Long, Long> platforms, Set<Long> swept) {
         if (!world.isInThread() || moves.isEmpty() || moves.size() > MAX_BLOCKS) return null;
-        var riders = FloorRiders.plan(world, moves, axis, turns, platforms);
+        var riders = FloorRiders.plan(world, moves, axis, turns, platforms, swept);
         return riders == null ? null : new Clearance(world, riders);
     }
 
@@ -720,11 +726,17 @@ public final class BlockMotion {
 
     private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
                                 boolean cargo, Map<Long, Long> platforms) {
-        return move(world, destinations, axis, quarterTurns, cargo, platforms, true);
+        return move(world, destinations, axis, quarterTurns, cargo, platforms, Set.of(), true);
+    }
+
+    /** Carry a turning load and step bystanders clear of the turning arc in the same transaction. */
+    public static boolean carry(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
+                                Map<Long, Long> platforms, Set<Long> swept) {
+        return move(world, destinations, axis, quarterTurns, true, platforms, swept, true);
     }
 
     private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
-                                boolean cargo, Map<Long, Long> platforms, boolean closeViewers) {
+                                boolean cargo, Map<Long, Long> platforms, Set<Long> swept, boolean closeViewers) {
         if (!canEdit(world) || destinations.isEmpty() || destinations.size() > MAX_BLOCKS) {
             return false;
         }
@@ -778,7 +790,7 @@ public final class BlockMotion {
             if (source.block.furniture() && !completeFurniture(world, source, before, after, destinations)) return false;
         }
         for (Fitting fitting : fittings) if (!fitting.settings.canMove(destinations)) return false;
-        FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns, platforms) : null;
+        FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns, platforms, swept) : null;
         if (cargo && riders == null) return false;
         for (long to : after.keySet()) {
             if (!before.containsKey(to)) {
@@ -821,7 +833,7 @@ public final class BlockMotion {
         if (!open.isEmpty()) {
             for (long pos : open) if (!StorageTransfer.closeViewers(world, pos)) return false;
             // Closing the lid may change the native pose and fire inventory events. Re-read the complete plan once.
-            return move(world, destinations, axis, quarterTurns, cargo, platforms, false);
+            return move(world, destinations, axis, quarterTurns, cargo, platforms, swept, false);
         }
         // Removal callbacks for a moving fitting must not pay out its internal stock,
         // including when a failed installation has to be rolled back.

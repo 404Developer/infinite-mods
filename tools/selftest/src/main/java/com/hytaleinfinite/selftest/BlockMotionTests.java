@@ -586,7 +586,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(BlockMotion.translate(world, new long[]{at(9, 13)}, WEST)
                     && BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
                     "the same movement succeeds after the player steps clear");
-                descend(player, pos, () -> ride(player, then));
+                descend(player, pos, () -> stepAside(player, pos, () -> ride(player, then)));
             });
         });
     }
@@ -623,6 +623,39 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             test.later(6, () -> {
                 for (int h = 1; h <= 3; h++) for (int i = -1; i <= 1; i++)
                     test.place(x + dx + i, y + h, z + dz, "air", UP);
+                then.run();
+            });
+        });
+    }
+
+    private void stepAside(PretendPlayer player, TransformComponent pose, Runnable then) {
+        // Only the middle of this arc touches the bystander.
+        int dx = 16, dz = 13;
+        long from = at(dx - 1, dz), to = at(dx + 1, dz), middle = at(dx, dz);
+        put(dx - 1, dz, STONE);
+        var sweep = java.util.Set.of(from, middle, to);
+        var moves = Map.of(from, to);
+        player.stand(x + dx + .5, y + 1, z + dz + .5);
+        test.later(4, () -> {
+            var ref = player.ref().getReference();
+            var state = com.hytaleinfinite.api.entity.Pushing.states(ref.getStore(), ref);
+            if (state != null) {
+                state.flying = state.falling = state.fallingFar = state.jumping = false;
+                state.onGround = true;
+            }
+            test.expect(BlockMotion.clearance(world, moves, UP, 1, Map.of(), sweep) == null
+                && !BlockMotion.carry(world, moves, UP, 1, Map.of(), sweep) && is(dx - 1, dz, STONE),
+                "a turning arm has no right to push a bystander over an edge");
+            test.place(x + dx, y, z + dz - 1, STONE, UP);
+            var ready = BlockMotion.clearance(world, moves, UP, 1, Map.of(), sweep);
+            test.expect(ready != null && !ready.occupied(middle) && BlockMotion.occupied(world, middle),
+                "checking a swept path leaves its bystander in place until commit");
+            test.expect(MobileWorkshop.rotate(world, new long[]{from}, moves, UP, 1, Map.of(), sweep)
+                && is(dx + 1, dz, STONE) && !BlockMotion.occupied(world, middle)
+                && BlockMotion.occupied(world, at(dx, dz - 1)) && Math.abs(pose.getPosition().x - x - dx - .5) < .01,
+                "the turning arm nudges the player clear of its intermediate arc · " + pose.getPosition());
+            test.later(5, () -> {
+                for (int i = -1; i <= 1; i++) test.place(x + dx + i, y + 1, z + dz, "air", UP);
                 then.run();
             });
         });

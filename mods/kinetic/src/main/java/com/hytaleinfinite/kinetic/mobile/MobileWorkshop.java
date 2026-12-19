@@ -76,9 +76,14 @@ public final class MobileWorkshop {
 
     public static boolean rotate(World world, long[] payload, Map<Long, Long> moves, Direction axis, int step,
                                  Map<Long, Long> platforms) {
+        return rotate(world, payload, moves, axis, step, platforms, Set.of());
+    }
+
+    public static boolean rotate(World world, long[] payload, Map<Long, Long> moves, Direction axis, int step,
+                                 Map<Long, Long> platforms, Set<Long> swept) {
         if (moves.size() != payload.length) return false;
         for (long pos : payload) if (moves.get(pos) == null) return false;
-        if (!HoldMove.transfer(world, payload, moves::get, axis, step, true, platforms)) return false;
+        if (!HoldMove.transfer(world, payload, moves::get, axis, step, true, platforms, swept)) return false;
         long[] arrived = new long[payload.length];
         for (int i = 0; i < arrived.length; i++) arrived[i] = moves.get(payload[i]);
         WorkshopStep.arrived(world, arrived, payload);

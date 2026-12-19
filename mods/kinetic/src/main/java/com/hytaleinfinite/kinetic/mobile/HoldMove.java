@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.LongUnaryOperator;
 
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
@@ -95,19 +96,26 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
     }
 
     /** All sources and destinations were reserved by the carrier, including overlapping rings. */
-    @SuppressWarnings("deprecation") // A hold-only move also needs a mutable section store.
     static boolean transfer(World world, long[] payload, LongUnaryOperator target, Direction axis, int turns, boolean collect) {
-        return transfer(world, payload, target, axis, turns, collect, Map.of());
+        return transfer(world, payload, target, axis, turns, collect, Map.of(), Set.of());
     }
 
+    @SuppressWarnings("deprecation") // A hold-only move also needs a mutable section store.
     static boolean transfer(World world, long[] payload, LongUnaryOperator target, Direction axis, int turns,
-                            boolean collect, Map<Long, Long> platforms) {
+                            boolean collect, Map<Long, Long> platforms, Set<Long> swept) {
         if (!world.isInThread() || world.getChunkStore().getStore().isProcessing()
             || payload.length == 0 || payload.length > BlockMotion.MAX_BLOCKS) return false;
         var cells = new LongOpenHashSet(payload);
         if (cells.size() != payload.length) return false;
         var landings = new LongOpenHashSet(payload.length);
         var passage = turns == 0 ? new BlockMotion.Passage(world, payload, target) : null;
+        BlockMotion.Clearance arc = null;
+        if (!swept.isEmpty()) {
+            Map<Long, Long> travel = HashMap.newHashMap(payload.length);
+            for (long pos : payload) travel.put(pos, target.applyAsLong(pos));
+            arc = BlockMotion.clearance(world, travel, axis, turns, platforms, swept);
+            if (arc == null) return false;
+        }
         Map<Long, Long> frame = HashMap.newHashMap(payload.length);
         List<HoldMove> holds = new ArrayList<>();
         List<Head> heads = new ArrayList<>();
@@ -115,7 +123,8 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
             long next = target.applyAsLong(pos);
             String name = id(world, pos);
             if (!landings.add(next) || !cells.contains(next) && !(cargo(name)
-                    ? BlockMotion.clear(world, next) : passage == null ? BlockMotion.landing(world, pos, next) : passage.landing(pos, next))) return false;
+                    ? BlockMotion.clear(world, next) : arc != null ? arc.path(next)
+                    : passage == null ? BlockMotion.landing(world, pos, next) : passage.landing(pos, next))) return false;
             if (!cargo(name)) {
                 frame.put(pos, next);
                 if (tool(name)) {
@@ -134,6 +143,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
             if (rotation == null) return false;
             holds.add(new HoldMove(pos, rotation.index(), AxialRotation.about(axis).turn(rotation, platforms.containsKey(pos) ? 0 : turns).index(), hold));
         }
+        if (frame.isEmpty()) for (long cell : swept) if (BlockMotion.occupied(world, cell)) return false;
         boolean moved = false;
         try {
             for (var transfer : holds) {
@@ -141,7 +151,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
                     return false;
                 }
             }
-            moved = frame.isEmpty() || BlockMotion.carry(world, frame, axis, turns, platforms);
+            moved = frame.isEmpty() || BlockMotion.carry(world, frame, axis, turns, platforms, swept);
             return moved;
         } finally {
             // A rejected step puts each box back at its own origin, including adjacent identical boxes.
