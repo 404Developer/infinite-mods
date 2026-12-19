@@ -116,17 +116,17 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         var id = player.ref().getUuid();
         var other = java.util.UUID.randomUUID();
         long pos = BlockPos.pack(x - 3, y, z);
-        for (String bad : List.of("GOTO 13", "WAIT 0", "SET 2147483648", "DO 0 0 1 MISSING", "READ 16 0 1 RPM",
+        for (String bad : List.of("GOTO 49", "WAIT 0", "DIV 0", "MOD 0", "SET $AA", "STORE 1", "SET 2147483648", "DO 0 0 1 MISSING", "READ 16 0 1 RPM",
                 "ORDER 0 Ingredient_Stick Home", "COUNT No_Such_Resource", "STOP\nGOTO 1", "X".repeat(113))) {
             String reason = StockProgram.check(List.of("# setup", bad));
             test.expect(reason != null && reason.startsWith("Line 2"), "reject invalid stock instruction at its physical line " + bad);
         }
-        test.expect(StockProgram.check(java.util.Collections.nCopies(13, "")) != null
+        test.expect(StockProgram.check(java.util.Collections.nCopies(49, "")) != null
             && StockProgram.check(List.of("READ 1 0 0 RPM", "DO 0 1 0 PULSE", "TRIGGER 1 0 -1", "SHOW -5 0 0 RPM $",
-                "LEVEL 0 0 -5 $", "RPM 0 -1 0 96", "ANGLE 0 -1 0 -30", "WAIT 3600", "GOTO 2")) == null,
+                "LEVEL 0 0 -5 $", "RPM 0 -1 0 96", "ANGLE 0 -1 0 -30", "WAIT 3600", "GOTO 48")) == null,
             "bounded workshop instructions accept relative targets, labels and loops");
-        var program = List.of("COUNT " + STICK, "IF >= 8 GOTO 4", "STOP", "ORDER 7 " + STICK + " Ore House",
-            "WAIT 2", "COUNT " + STICK, "STOP");
+        var program = List.of("COUNT " + STICK, "STORE S", "IF >= 8 GOTO 5", "STOP",
+            "SUB 4", "STORE O", "ORDER $O " + STICK + " Ore House", "WAIT 2", "COUNT " + STICK, "STOP");
         supply(new ItemStack(STICK, 11));
         var edit = StockProgram.edit(world, pos, link, id, 0, program, Command.RUN);
         if (!test.expect(edit.saved(), "builder starts a checked stock order · " + edit.message())) return;
@@ -136,9 +136,14 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             && !StockProgram.edit(world, pos, link, other, initial.revision(), List.of(), Command.STOP).saved()
             && !StockProgram.edit(world, pos, link, id, 0, List.of(), Command.SAVE).saved(),
             "public ledger access grants no program access and old drafts cannot clear a new program");
-        test.when(() -> StockProgram.read(link, id).row() == 6, 140, () -> {
-            var saved = StockProgram.read(reload(link), id);
-            test.expect(saved.running() && saved.row() == 6 && saved.value() == 7 && saved.lines().equals(program)
+        test.when(() -> StockProgram.read(link, id).row() == 9, 180, () -> {
+            var restored = reload(link);
+            var saved = StockProgram.read(restored, id);
+            test.expect(Integer.valueOf(11).equals(StockProgram.variable(restored, id, 's'))
+                    && Integer.valueOf(7).equals(StockProgram.variable(restored, id, 'O'))
+                    && StockProgram.variable(restored, other, 'O') == null,
+                "the physical link keeps its original count and computed order size private across a reload");
+            test.expect(saved.running() && saved.row() == 9 && saved.value() == 7 && saved.lines().equals(program)
                 && saved.revision() != initial.revision() && saved.status().contains("Waiting"),
                 "saved progress resumes after the shipment and remembers the two second wait");
             test.when(() -> !StockProgram.read(link, id).running(), 130, () -> {
@@ -152,12 +157,14 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(Blocks.place(world, x - 4, y - 1, z, "Rock_Stone", RotationTuple.NONE)
                     && Blocks.place(world, x - 4, y, z, "Kinetic_Analog_Lever", RotationTuple.NONE),
                     "place a local workshop target for the program");
-                var actions = List.of("SET 8", "ADD 1", "LEVEL -1 0 0 $", "READ -1 0 0 LEVEL", "GOTO 4");
+                var actions = List.of("SET 2147483647", "MUL 2", "MIN 13", "MOD 10", "STORE A", "MAX 8",
+                    "MUL $A", "DIV 3", "ADD 1", "STORE L", "SET 1", "LEVEL -1 0 0 $L", "READ -1 0 0 LEVEL",
+                    "IF = $L GOTO 13", "STOP");
                 test.expect(StockProgram.edit(world, pos, link, id, initial.revision(), actions, Command.RUN).saved(),
                     "start a bounded loop against a workshop device");
-                test.later(63, () -> {
+                test.later(152, () -> {
                     var state = StockProgram.read(link, id);
-                    test.expect(state.running() && state.value() == 9 && state.row() >= 4
+                    test.expect(state.running() && state.value() == 9 && state.row() >= 13
                         && StockProgram.edit(world, pos, link, id, state.revision(), List.of("bad"), Command.STOP).saved(),
                         "write and read an analog lever, then stop even with an invalid draft · " + state);
                     var paused = StockProgram.read(link, id);
@@ -229,17 +236,29 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 "two pages share a counter, skip hidden input and report results per language · " + saved
                     + " · " + player.text("ProgramStatus"));
             player.ref().setLanguage("en-US");
+            player.click("PageCode");
+        });
+        test.later(116, () -> {
+            test.expect("13".equals(player.text("ScriptNumber0")), "the next page shows the correct physical rows");
+            player.type("Script0", "STORE B");
+        });
+        test.later(121, () -> player.click("PreviousCode"));
+        test.later(126, () -> player.click("SaveCode"));
+        test.later(131, () -> {
+            var lines = StockProgram.read(link, id).lines();
+            test.expect(lines.size() == 13 && lines.get(12).equals("STORE B") && lines.getFirst().equals("COUNT " + STICK),
+                "a third page preserves the first page and shares only the visible controls");
             player.click("BlankCode");
         });
-        test.later(116, () -> player.click("SaveCode"));
-        test.later(121, () -> player.click("Code"));
-        test.later(126, () -> {
+        test.later(136, () -> player.click("SaveCode"));
+        test.later(141, () -> player.click("Code"));
+        test.later(146, () -> {
             test.expect(StockProgram.read(link, id).lines().isEmpty() && player.text("CodeText").equals("Code")
                 && player.text("LineTotal").equals("1 / 9") && supplier().contents().isEmpty(),
                 "removing the program leaves the original cart ready and unsent");
             player.click(BlockScreen.CLOSE);
         });
-        test.later(131, () -> {
+        test.later(151, () -> {
             drain();
             then.run();
         });

@@ -5,7 +5,6 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import com.hytaleinfinite.kinetic.freight.ProgramNotice.Problem;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAccess;
-import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
@@ -39,7 +38,7 @@ final class StockDevices {
         var access = WorkshopAccess.connect(world, x, y, z, user);
         if (access == null || !program.current(world, origin, link))
             throw new Problem("denied");
-        int setting = Objects.requireNonNullElse(instruction.value(), value);
+        int setting = program.resolve(instruction.value());
         String argument = instruction.argument();
         return switch (instruction.kind()) {
             case LEVEL -> result(access.level(setting));

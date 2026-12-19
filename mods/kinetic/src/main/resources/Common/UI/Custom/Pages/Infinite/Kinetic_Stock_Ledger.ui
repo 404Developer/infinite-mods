@@ -1788,7 +1788,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 208, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber0 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "1";
@@ -1806,7 +1806,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 268, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber1 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "2";
@@ -1824,7 +1824,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 328, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber2 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "3";
@@ -1842,7 +1842,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 388, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber3 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "4";
@@ -1860,7 +1860,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 448, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber4 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "5";
@@ -1878,7 +1878,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 508, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber5 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "6";
@@ -1902,7 +1902,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 208, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber6 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "7";
@@ -1920,7 +1920,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 268, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber7 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "8";
@@ -1938,7 +1938,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 328, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber8 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "9";
@@ -1956,7 +1956,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 388, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber9 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "10";
@@ -1974,7 +1974,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 448, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber10 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "11";
@@ -1992,7 +1992,7 @@ $C.@PageOverlay {
         LayoutMode: Full;
         Anchor: (Left: 52, Top: 508, Width: 520, Height: 44);
         Background: #20262d;
-        Label {
+        Label #ScriptNumber11 {
       Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "12";
@@ -2068,8 +2068,23 @@ $C.@PageOverlay {
     }
     }
 
+    Button #PreviousCode {
+      Anchor: (Left: 468, Top: 578, Width: 46, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PreviousCodeText {
+      Anchor: (Left: 0, Top: -2, Width: 46, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "‹";
+    }
+    }
+
     Button #PageCode {
-      Anchor: (Left: 468, Top: 578, Width: 98, Height: 38);
+      Anchor: (Left: 520, Top: 578, Width: 46, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -2077,9 +2092,9 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Label #PageCodeText {
-      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Anchor: (Left: 0, Top: -2, Width: 46, Height: 38);
       Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "";
+      Text: "›";
     }
     }
 

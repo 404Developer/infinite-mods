@@ -7,20 +7,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import javax.annotation.Nullable;
 
 /** Line numbers are physical editor rows. A jump to a blank line continues at the next instruction. */
 final class StockCode {
-    static final int LINES = 12;
+    static final int LINES = 48;
+    static final int REGISTERS = 26;
     static final int WIDTH = 112;
     private static final Set<String> OPERATORS = Set.of("=", "!=", "<", ">", "<=", ">=");
     private StockCode() {}
 
     sealed interface Instruction permits Simple, Branch, Count, Order, Machine {}
-    enum Kind { STOP, SET, ADD, WAIT, READ, DO, TRIGGER, LEVEL, RPM, ANGLE, SHOW }
-    record Simple(Kind kind, int number) implements Instruction {}
-    record Branch(String operator, int number, int line) implements Instruction {
-        boolean matches(int value) {
+    enum Kind { STOP, SET, ADD, SUB, MUL, DIV, MOD, MIN, MAX, STORE, WAIT, READ, DO, TRIGGER, LEVEL, RPM, ANGLE, SHOW }
+    /** $ is the current result. $A through $Z refer to local saved registers. */
+    record Operand(int literal, int register) {
+        static final Operand CURRENT = new Operand(0, REGISTERS);
+        static Operand constant(int value) { return new Operand(value, -1); }
+
+        int get(int value, int[] registers) {
+            return register < 0 ? literal : register == REGISTERS ? value : registers[register];
+        }
+    }
+
+    record Simple(Kind kind, Operand argument) implements Instruction {}
+    record Branch(String operator, Operand operand, int line) implements Instruction {
+        boolean matches(int value, int[] registers) {
+            int number = operand.get(value, registers);
             return switch (operator) {
                 case "always" -> true;
                 case "=" -> value == number;
@@ -34,8 +45,8 @@ final class StockCode {
         }
     }
     record Count(String id) implements Instruction {}
-    record Order(String id, @Nullable Integer amount, String address) implements Instruction {}
-    record Machine(Kind kind, int x, int y, int z, String argument, @Nullable Integer value) implements Instruction {}
+    record Order(String id, Operand amount, String address) implements Instruction {}
+    record Machine(Kind kind, int x, int y, int z, String argument, Operand value) implements Instruction {}
     record Line(int row, Instruction instruction) {}
 
     static List<Line> compile(List<String> lines) {
@@ -62,21 +73,26 @@ final class StockCode {
         return switch (op) {
             case "STOP" -> {
                 require(words.length == 1, "useStop");
-                yield new Simple(Kind.STOP, 0);
+                yield new Simple(Kind.STOP, Operand.CURRENT);
             }
-            case "SET", "ADD", "WAIT" -> {
+            case "STORE" -> {
+                require(words.length == 2, "register");
+                yield new Simple(Kind.STORE, Operand.constant(register(words[1])));
+            }
+            case "SET", "ADD", "SUB", "MUL", "DIV", "MOD", "MIN", "MAX", "WAIT" -> {
                 if (words.length != 2) throw new Problem("opNumber", op);
-                int number = op.equals("WAIT") ? bounded(words[1], 1, 3600) : number(words[1]);
-                yield new Simple(Kind.valueOf(op), number);
+                var amount = operand(words[1]);
+                if (amount.register() < 0) validate(Kind.valueOf(op), amount.literal());
+                yield new Simple(Kind.valueOf(op), amount);
             }
             case "GOTO" -> {
                 require(words.length == 2, "jump");
-                yield new Branch("always", 0, bounded(words[1], 1, LINES));
+                yield new Branch("always", Operand.CURRENT, bounded(words[1], 1, LINES));
             }
             case "IF" -> {
                 require(words.length == 5 && OPERATORS.contains(words[1]) && "GOTO".equals(upper(words[3])),
                     "branch");
-                yield new Branch(words[1], number(words[2]), bounded(words[4], 1, LINES));
+                yield new Branch(words[1], operand(words[2]), bounded(words[4], 1, LINES));
             }
             case "COUNT" -> {
                 require(words.length == 2, "count");
@@ -87,7 +103,8 @@ final class StockCode {
                 require(order.length == 4, "order");
                 String to = Parcel.clean(order[3]);
                 require(!to.isEmpty(), "address");
-                Integer quantity = order[1].equals("$") ? null : bounded(order[1], 1, ShoppingListUse.ORDER_LIMIT);
+                var quantity = operand(order[1]);
+                if (quantity.register() < 0) bounded(order[1], 1, ShoppingListUse.ORDER_LIMIT);
                 yield new Order(item(order[2]), quantity, to);
             }
             case "READ", "DO", "TRIGGER", "LEVEL", "RPM", "ANGLE", "SHOW" -> machine(Kind.valueOf(op), words);
@@ -102,7 +119,7 @@ final class StockCode {
         int x = bounded(words[1], -16, 16), y = bounded(words[2], -16, 16), z = bounded(words[3], -16, 16);
         require(x * x + y * y + z * z <= 256, "radius");
         String argument = words.length == 4 ? "" : words[4];
-        Integer value = null;
+        Operand value = Operand.CURRENT;
         switch (kind) {
             case READ -> {
                 argument = upper(argument);
@@ -113,9 +130,7 @@ final class StockCode {
                 argument = upper(argument);
                 require(known(WorkshopAccess.Action.class, argument), "action");
             }
-            case RPM, ANGLE, LEVEL -> {
-                if (!argument.equals("$")) value = number(argument);
-            }
+            case RPM, ANGLE, LEVEL -> value = operand(argument);
             default -> {}
         }
         return new Machine(kind, x, y, z, argument, value);
@@ -137,6 +152,25 @@ final class StockCode {
     }
 
     private static String upper(String word) { return word.toUpperCase(Locale.ROOT); }
+
+    static void validate(Kind kind, int value) {
+        if (kind == Kind.WAIT && (value < 1 || value > 3600)) throw new Problem("range", "1–3600");
+        if ((kind == Kind.DIV || kind == Kind.MOD) && value == 0) throw new Problem("zero");
+    }
+
+    static int register(String name) {
+        if (name.length() == 1) {
+            char c = Character.toUpperCase(name.charAt(0));
+            if (c >= 'A' && c <= 'Z') return c - 'A';
+        }
+        throw new Problem("register");
+    }
+
+    private static Operand operand(String token) {
+        if (token.equals("$")) return Operand.CURRENT;
+        if (token.startsWith("$")) return new Operand(0, register(token.substring(1)));
+        return Operand.constant(number(token));
+    }
 
     private static int number(String s) {
         try { return Integer.parseInt(s); }

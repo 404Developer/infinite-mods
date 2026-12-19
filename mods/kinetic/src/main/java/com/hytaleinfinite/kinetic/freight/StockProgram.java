@@ -33,6 +33,9 @@ public final class StockProgram {
         .documentation("Next row, counting from one.").add()
         .append(new KeyedCodec<>("Value", Codec.INTEGER), (p, v) -> p.value = v, p -> p.value)
         .documentation("Saved counter or machine reading.").add()
+        .append(new KeyedCodec<>("Registers", Codec.INT_ARRAY),
+            (p, v) -> p.registers = Arrays.copyOf(v, StockCode.REGISTERS), p -> p.registers.clone())
+        .documentation("Local integers A to Z retained alongside the counter across a reload.").add()
         .append(new KeyedCodec<>("Wait", Codec.INTEGER), (p, v) -> p.wait = Math.clamp(v, 0, 3600), p -> p.wait)
         .documentation("Remaining loaded seconds of a delay.").add()
         .append(new KeyedCodec<>("Running", Codec.BOOLEAN), (p, v) -> p.running = v, p -> p.running)
@@ -46,6 +49,7 @@ public final class StockProgram {
     @Nullable private List<StockCode.Line> code;
     private long revision = revision();
     private int row = 1, value, wait;
+    private int[] registers = new int[StockCode.REGISTERS];
     private boolean running;
     @Nullable private ProgramNotice status;
     private long due;
@@ -88,6 +92,7 @@ public final class StockProgram {
         copy.code = code;
         copy.row = row;
         copy.value = value;
+        copy.registers = registers.clone();
         copy.wait = wait;
         copy.running = running;
         copy.status = status;
@@ -142,28 +147,51 @@ public final class StockProgram {
         status = message;
     }
 
+    int resolve(StockCode.Operand operand) {
+        return operand.get(value, registers);
+    }
+
+    /** Integer operations saturate at the counter limits, including MIN_VALUE divided by -1. */
+    private void calculate(StockCode.Kind kind, int number) {
+        long left = value;
+        long result = switch (kind) {
+            case SET -> number;
+            case ADD -> left + number;
+            case SUB -> left - number;
+            case MUL -> left * number;
+            case DIV -> left / number;
+            case MOD -> left % number;
+            case MIN -> Math.min(left, number);
+            case MAX -> Math.max(left, number);
+            default -> throw new Problem("unknown");
+        };
+        value = Math.clamp(result, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        status = note("counter", value);
+    }
+
     private void execute(World world, long pos, Freight link, StockCode.Instruction command, int rate) {
         int next = row + 1;
         var user = link.programmer();
         due = world.getTick() + Math.max(1, (rate + 3) / 4);
         switch (command) {
             case StockCode.Simple step -> {
+                int number = resolve(step.argument());
+                StockCode.validate(step.kind(), number);
                 switch (step.kind()) {
                     case STOP -> { finish(status == null ? note("stoppedAt", row) : status.after("stopped")); return; }
                     case WAIT -> {
-                        wait = step.number();
+                        wait = number;
                         due = world.getTick() + rate;
                     }
-                    case SET, ADD -> {
-                        value = step.kind() == StockCode.Kind.SET ? step.number()
-                            : Math.clamp((long) value + step.number(), Integer.MIN_VALUE, Integer.MAX_VALUE);
-                        status = note("counter", value);
+                    case STORE -> {
+                        registers[number] = value;
+                        status = ProgramNotice.raw((char) ('A' + number) + " = " + value);
                     }
-                    default -> throw new Problem("unknown");
+                    default -> calculate(step.kind(), number);
                 }
             }
             case StockCode.Branch jump -> {
-                if (jump.matches(value)) next = jump.line();
+                if (jump.matches(value, registers)) next = jump.line();
             }
             case StockCode.Count count -> {
                 value = 0;
@@ -174,7 +202,7 @@ public final class StockProgram {
                 status = note("inStock", value);
             }
             case StockCode.Order order -> {
-                int amount = order.amount() == null ? value : order.amount();
+                int amount = resolve(order.amount());
                 if (amount < 1 || amount > ShoppingListUse.ORDER_LIMIT) throw new Problem("orderSize");
                 var access = FreightAccess.connect(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), user);
                 if (access == null) throw new Problem("link");
@@ -210,6 +238,13 @@ public final class StockProgram {
         } catch (IllegalArgumentException bad) {
             return ProgramNotice.reason(bad).show(labels);
         }
+    }
+
+    /** Read access uses the same builder check as the ledger. */
+    @Nullable public static Integer variable(Freight link, UUID author, char name) {
+        if (link.kind() != Freight.LINK || !link.configurable(author) || link.program == null) return null;
+        int slot = Character.toUpperCase(name) - 'A';
+        return slot < 0 || slot >= StockCode.REGISTERS ? null : link.program.registers[slot];
     }
 
     @Nullable public static State read(Freight link, UUID author) {

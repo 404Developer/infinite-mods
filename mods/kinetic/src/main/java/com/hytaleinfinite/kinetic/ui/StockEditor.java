@@ -15,8 +15,10 @@ import java.util.UUID;
 /** Each viewer owns a draft. Text fields have permanent line numbers even when a page is hidden. */
 final class StockEditor {
     static final List<String> BUTTONS = List.of("Code", "ReloadCode", "BlankCode", "SampleCode",
-        "SaveCode", "RunCode", "StopCode", "PageCode", "TipsCode");
-    private static final int TIPS = 10;
+        "SaveCode", "RunCode", "StopCode", "PreviousCode", "PageCode", "TipsCode");
+    private static final int TIPS = 14;
+    private static final int ROWS = 6;
+    private static final int PAGES = StockProgram.LINES / ROWS;
 
     private String tip() {
         return switch (tip) {
@@ -25,6 +27,10 @@ final class StockEditor {
             case 6 -> "READ 1 0 0 RPM  ·  READ 0 1 0 INPUT";
             case 7 -> "LEVEL 0 -1 0 $  ·  ANGLE 0 0 1 90  ·  RPM -1 0 0 48";
             case 8 -> "DO 1 0 0 PULSE  ·  TRIGGER 0 -1 0  ·  SHOW 0 0 2 $";
+            case 10 -> "STORE A  ·  SET 32  ·  SUB $A  ·  IF > 0 GOTO 9";
+            case 11 -> "SET $A  ·  MUL 3  ·  DIV 2  ·  MIN 64  ·  MAX 1";
+            case 12 -> "SET 7  ·  MOD 4  ·  STORE B  ·  ADD $B";
+            case 13 -> "STORE Z  ·  LEVEL 0 1 0 $Z  ·  WAIT $Z";
             default -> labels.ui("program.tip" + tip);
         };
     }
@@ -60,13 +66,13 @@ final class StockEditor {
     }
 
     void input(int index, String value) {
-        if (!opened || index / 6 != page || index < 0 || index >= draft.length) return;
+        if (!opened || index < 0 || index >= 2 * ROWS || index / ROWS != page % 2) return;
         if (value.length() > StockProgram.WIDTH || value.chars().anyMatch(Character::isISOControl)) {
             fill = true;
             message = labels.ui("program.characters", StockProgram.WIDTH);
             return;
         }
-        draft[index] = value;
+        draft[page * ROWS + index % ROWS] = value;
         message = "";
     }
 
@@ -77,10 +83,10 @@ final class StockEditor {
             return;
         }
         for (int i = 0; i < draft.length; i++) {
-            int row = (page * 6 + i) % draft.length;
+            int row = (page * ROWS + i) % draft.length;
             if (!draft[row].isBlank()) continue;
             draft[row] = command;
-            page = row / 6;
+            page = row / ROWS;
             fill = true;
             message = labels.ui("program.added", row + 1);
             return;
@@ -127,7 +133,10 @@ final class StockEditor {
                 message = labels.ui("program.blank");
             }
             case "SampleCode" -> example(cart, address);
-            case "PageCode" -> page ^= 1;
+            case "PageCode", "PreviousCode" -> {
+                page = Math.floorMod(page + (button.equals("PageCode") ? 1 : -1), PAGES);
+                fill = true;
+            }
             case "TipsCode" -> {
                 tip = (tip + 1) % TIPS;
                 message = "";
@@ -149,11 +158,16 @@ final class StockEditor {
         view.visible("#CartPanel", !opened);
         view.visible("#ProgramPanel", opened);
         if (!opened || live == null) return;
-        view.visible("#ProgramPage0", page == 0);
-        view.visible("#ProgramPage1", page == 1);
-        view.text("#PageCodeText", page == 0 ? "7–12 ›" : "‹ 1–6");
+        // Alternate the two field sets so delayed input from the last page cannot rewrite this one.
+        int panel = page % 2;
+        view.visible("#ProgramPage0", panel == 0);
+        view.visible("#ProgramPage1", panel == 1);
         if (fill) {
-            for (int i = 0; i < draft.length; i++) view.inputValue("#Script" + i, draft[i]);
+            for (int i = 0; i < ROWS; i++) {
+                int number = page * ROWS + i, field = panel * ROWS + i;
+                view.text("#ScriptNumber" + field, Integer.toString(number + 1));
+                view.inputValue("#Script" + field, draft[number]);
+            }
             fill = false;
         }
         String state = labels.ui(live.running() ? "program.running" : "program.stopped");
