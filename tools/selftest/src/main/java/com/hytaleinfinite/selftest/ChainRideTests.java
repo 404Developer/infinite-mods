@@ -4,6 +4,7 @@ import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -112,6 +113,7 @@ final class ChainRideTests {
     void use(PretendPlayer visitor, Runnable then) {
         actor = visitor.ref().getReference();
         var store = actor.getStore();
+        var player = store.getComponent(actor, Player.getComponentType());
         var head = store.getComponent(actor, HeadRotation.getComponentType());
         var motion = store.getComponent(actor, MovementStatesComponent.getComponentType());
         var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
@@ -178,11 +180,14 @@ final class ChainRideTests {
             aboard();
             test.expect(feet().x < x + 24.5 && Math.abs(feet().z - z - .1875) < .02,
                 "a terminal sprocket turns the passenger onto the other strand · " + feet());
+            player.setCurrentFallDistance(24);
             crouch(true);
             speed(0);
         });
         test.later(124, () -> {
             off("let go after riding around the end");
+            test.expect(player.getCurrentFallDistance() == 0 && !motion.getMovementStates().fallingFar,
+                "letting go at a terminal clears accumulated fall distance and the long fall state");
             fork();
         });
         test.later(130, () -> click(visitor, 21, 1, false, true));
