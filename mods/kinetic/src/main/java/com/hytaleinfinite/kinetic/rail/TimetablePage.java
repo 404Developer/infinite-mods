@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.instruments.Frequency;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Action;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
 import java.util.ArrayList;
@@ -283,14 +284,31 @@ public final class TimetablePage extends BlockScreen {
         }
 
         private RailWait rule(int amount, boolean or) {
+            if (kind == RailWait.Kind.WIRELESS && filter.contains("|")) {
+                int join = filter.indexOf('|');
+                var channel = new Frequency(0, radioSlot(filter.substring(0, join)), radioSlot(filter.substring(join + 1)));
+                if (!channel.available()) throw new IllegalArgumentException();
+                return new RailWait(kind, comparison, amount, channel.code(), or);
+            }
             if (!kind.freight() || !filter.startsWith("#"))
                 return new RailWait(kind, comparison, amount, matchField() ? filter : "", or);
-            if (!filter.matches("#[1-9][0-9]?")) throw new IllegalArgumentException();
+            return RailWait.sampled(kind, comparison, amount, sample(filter), or);
+        }
+
+        private String radioSlot(String id) {
+            if (!id.startsWith("#")) return id;
+            return sample(id).getItemId();
+        }
+
+        private ItemStack sample(String slot) {
+            if (!slot.matches("#[1-9][0-9]?")) throw new IllegalArgumentException();
             var viewer = playerRef.getReference();
             var bar = viewer.getStore().getComponent(viewer, InventoryComponent.Hotbar.getComponentType());
-            short index = (short) (Integer.parseInt(filter.substring(1)) - 1);
+            short index = (short) (Integer.parseInt(slot.substring(1)) - 1);
             if (index >= bar.getInventory().getCapacity() || bar.getActiveSlot() == index) throw new IllegalArgumentException();
-            return RailWait.sampled(kind, comparison, amount, bar.getInventory().getItemStack(index), or);
+            var item = bar.getInventory().getItemStack(index);
+            if (ItemStack.isEmpty(item)) throw new IllegalArgumentException();
+            return item;
         }
 
         private void click(String key) {
@@ -340,7 +358,7 @@ public final class TimetablePage extends BlockScreen {
                         notice = kind.freight() && filter.startsWith("#") ? kind == RailWait.Kind.FLUID
                             ? "Use a filled container or liquid filter in that slot"
                             : "Choose a hotbar item or a completed filter up to 12 KiB"
-                            : kind == RailWait.Kind.WIRELESS ? "Level 0–15 above · Channel 1–16 below"
+                            : kind == RailWait.Kind.WIRELESS ? labels.ui("timetable.wirelessHelp")
                             : kind == RailWait.Kind.TIME ? "Use HHMM and an optional 15–1440 min step of 15"
                             : "Enter 0 to " + kind.max + (kind.filtered() ? " and an optional ID or pattern" : "");
                     }
@@ -389,7 +407,7 @@ public final class TimetablePage extends BlockScreen {
             view.visible("#AddCheck", checks.size() < RailWait.LIMIT);
             view.visible("#RemoveCheck", !checks.isEmpty());
             String tip = switch (kind) {
-                case ITEMS, STACKS -> labels.ui("timetable.itemsHelp");
+                case ITEMS, STACKS, SLOTS -> labels.ui("timetable.itemsHelp");
                 case FLUID -> labels.ui("timetable.fluidHelp");
                 case UNWATCHED -> labels.ui("timetable.unwatchedHelp");
                 case RIDERS -> labels.ui("timetable.ridersHelp");

@@ -52,7 +52,7 @@ import com.hytaleinfinite.kinetic.rail.RailWait;
 import static com.hytaleinfinite.kinetic.rail.RailWait.Comparison.*;
 import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.IDLE;
 import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.RIDERS;
-import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.STACKS;
+import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.SLOTS;
 import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.TIME;
 import com.hytaleinfinite.kinetic.rail.RailWorkshopCargo;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -407,8 +407,8 @@ final class TrainDockTests {
             if (loading) {
                 var items = new HandlingFilter().matchData(true).sample(parcel);
                 var filter = RoutingTools.write(new ItemStack(Handling.FILTER), items);
-                var stackRule = RailWait.sampled(STACKS, EXACT, 1, filter, false);
-                test.expect(stackRule.sample().matches(parcel) && !stackRule.sample().matches(new ItemStack(parcel.getItemId())),
+                var slotRule = RailWait.sampled(SLOTS, EXACT, 1, filter, false);
+                test.expect(slotRule.sample().matches(parcel) && !slotRule.sample().matches(new ItemStack(parcel.getItemId())),
                     "a sampled timetable filter tests exact shipment metadata");
                 var liquid = new HandlingFilter().sample(new ItemStack(LiquidMeasure.MILK)).change(false);
                 var blacklist = RoutingTools.write(new ItemStack(Handling.FILTER), liquid);
@@ -418,7 +418,7 @@ final class TrainDockTests {
                 checks = List.of(
                     new RailWait(RailWait.Kind.ITEMS, AT_LEAST, 1, "*Gold", false),
                     new RailWait(RailWait.Kind.ITEMS, EXACT, parcel.getQuantity(), "*Bar_Copp*r", true),
-                    lane % 2 == 0 ? stackRule : new RailWait(STACKS, EXACT, 1, "", false),
+                    lane % 2 == 0 ? slotRule : new RailWait(SLOTS, EXACT, 1, "", false),
                     lane % 2 == 0 ? volume : new RailWait(RailWait.Kind.FLUID, EXACT, WATER, "Wa*er", false),
                     new RailWait(RailWait.Kind.ITEMS, RailWait.Comparison.GREATER, parcel.getQuantity() - 1, "*Bar_Copp*r", false),
                     new RailWait(RailWait.Kind.FLUID, RailWait.Comparison.LESS, WATER + 1, "Wa*er", false),
@@ -563,8 +563,12 @@ final class TrainDockTests {
             long end = rail(END);
             var r = at(end);
             if (!test.expect(r != null && r.occupied() && r.phase() == 0, "arrived at dock test terminus")) return;
-            if (loading) test.expect(r.parked() && radio && lastTransfer > 0 && paused - lastTransfer >= world.getTps(),
-                "idle delay starts over after the final water pulse and one-trip service parks automatically");
+            if (loading) {
+                test.expect(r.parked() && radio && lastTransfer > 0 && paused - lastTransfer >= world.getTps(),
+                    "idle delay starts over after the final water pulse and one-trip service parks automatically");
+                test.expect(paused - lastTransfer <= com.hytaleinfinite.kinetic.KineticSettings.current().interfaceIdleTicks()
+                    + world.getTps(), "a slow train finishes its active sockets on platform time");
+            }
             if (!r.parked()) use(end, null, false, PARKED);
             test.expect(WagonBody.attach(world, end, true) == 4 && RailWorkshopCargo.aboard(at(end)) == null,
                 "set all four blocks down with the original portable interfaces");

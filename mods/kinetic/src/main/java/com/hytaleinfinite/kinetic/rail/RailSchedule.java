@@ -66,7 +66,7 @@ public final class RailSchedule {
         }
 
         boolean hasTask() { return action != Action.VISIT && !postal(); }
-        boolean timed() { return checks.stream().anyMatch(c -> c.kind() == RailWait.Kind.DELAY); }
+        boolean timed() { return checks.stream().anyMatch(c -> c.kind().duration()); }
         boolean pulse() { return action == Action.SIGNAL || checks.stream().anyMatch(c -> c.kind() == RailWait.Kind.PULSE); }
         boolean postal() { return action == Action.DELIVER || action == Action.FETCH; }
 
@@ -111,9 +111,12 @@ public final class RailSchedule {
         .documentation("Next call in the timetable.").add()
         .append(new KeyedCodec<>("Pulsed", Codec.BOOLEAN), (s, b) -> s.pulsed = b, s -> s.pulsed)
         .documentation("A signal pulse arrived while another condition was still pending.").add()
-        .append(new KeyedCodec<>("WaitedTicks", Codec.INTEGER), (s, n) -> s.waited = Math.clamp(n, 0, MAX_WAIT * 120),
+        .append(new KeyedCodec<>("WaitedTicks", Codec.INTEGER), (s, n) -> s.waited = Math.max(0, n),
             s -> s.waited == 0 ? null : s.waited)
-        .documentation("Elapsed platform ticks for optional delay checks, before the final dwell timer.").add()
+        .documentation("Elapsed platform ticks for departure steps, before the final dwell timer.").add()
+        .append(new KeyedCodec<>("StepStarts", Codec.INT_ARRAY),
+            (s, v) -> s.starts = v.length <= RailWait.LIMIT ? v : null, s -> s.starts)
+        .documentation("Start tick for each active departure step. Pending and completed steps are marked separately.").add()
         .append(new KeyedCodec<>("JourneySeconds", Codec.INT_ARRAY), (s, v) -> s.learned(v), s -> s.journeys)
         .documentation("Recent running time to each call in seconds, excluding the wait at the platform.").add()
         .append(new KeyedCodec<>("PlannedGate", Codec.BSON_DOCUMENT), (s, v) -> s.gateway = GateTransit.address(v),
@@ -121,6 +124,7 @@ public final class RailSchedule {
         .documentation("Receiving gate for an indirect trip committed to the final joint of the approach.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, -1, MAX_WAIT * 120), s -> s.remaining)
         .documentation("Ticks until departure, or minus one while waiting for the condition.").add()
+        .afterDecode(RailSchedule::restoreSteps)
         .build();
 
     private List<Visit> visits = List.of();
@@ -136,9 +140,12 @@ public final class RailSchedule {
     private long departed = -1;
     int remaining = -1;
     int waited;
+    int[] starts;
+    int retryChecks;
+    boolean stepsChanged;
     boolean pulsed;
     RailWait.Freight freight;
-    long quietSince, sampled, dockWake;
+    long dockWake;
 
     // Keep the immutable address across a reload at the gate, until the train arrives or is moved.
     RailGates.End gateway;
@@ -148,6 +155,26 @@ public final class RailSchedule {
     long retry;
 
     private RailSchedule() {}
+
+    private void restoreSteps() {
+        if (starts != null && (next() == null || !RailWait.validProgress(next(), waited, starts))) starts = null;
+    }
+
+    boolean taskDone() {
+        return starts != null && starts.length > 0 && !next().checks().getFirst().alternative()
+            && starts[0] != RailWait.PENDING;
+    }
+
+    void elapse() {
+        // Even a train left indefinitely at the same platform can start a fresh timer.
+        if (waited == Integer.MAX_VALUE) {
+            waited = MAX_WAIT * 120;
+            if (starts != null) for (int i = 0; i < starts.length; i++) {
+                if (starts[i] >= 0) starts[i] = Math.max(0, starts[i] - (Integer.MAX_VALUE - waited));
+            }
+        }
+        waited++;
+    }
 
     public RailSchedule(List<Visit> visits, boolean repeat) {
         this(visits, repeat, "");
@@ -330,6 +357,7 @@ public final class RailSchedule {
         copy.departed = departed;
         copy.remaining = remaining;
         copy.waited = waited;
+        copy.starts = starts == null ? null : starts.clone();
         copy.pulsed = pulsed;
         copy.gateway = gateway;
         return copy;
@@ -339,6 +367,7 @@ public final class RailSchedule {
         departed = -1;
         remaining = -1;
         waited = 0;
+        starts = null;
         pulsed = false;
         dockWake = 0;
         freight = null;

@@ -240,6 +240,10 @@ public final class Instruments {
         return true;
     }
 
+    public static int dispatchLevel(World world, Frequency channel) {
+        return world.isInThread() ? Radio.dispatch(world, channel) : 0;
+    }
+
     public static int wireless(World world, long pos, int channel) {
         return world.isInThread() && channel >= 1 && channel <= Instrument.CHANNELS ? Radio.level(world, pos, channel) : 0;
     }

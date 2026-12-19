@@ -1016,7 +1016,7 @@ final class RailScheduleTests {
         test.later(132, () -> player.click("Logic"));
         test.later(136, () -> player.click("AddCheck"));
         test.later(140, () -> {
-            test.expect(player.seen().contains("#Check1") && player.text("Check1Text").contains("OR Stacks")
+            test.expect(player.seen().contains("#Check1") && player.text("Check1Text").contains("OR Full stacks")
                 && "1/2".equals(player.text("Page")), "the check editor adds an alternative to the selected stop");
             player.click("Check0");
         });
@@ -1030,17 +1030,35 @@ final class RailScheduleTests {
             player.type("Match", "8");
         });
         test.later(184, () -> player.click("AddCheck"));
-        test.later(188, () -> player.click("Tools"));
-        test.later(192, () -> player.click("Tools"));
+        var entity = player.ref().getReference();
+        var bar = entity.getStore().getComponent(entity, InventoryComponent.Hotbar.getComponentType());
+        short left = (short) (bar.getActiveSlot() == 1 ? 3 : 1);
+        short right = (short) (bar.getActiveSlot() == 2 ? 4 : 2);
+        var first = bar.getInventory().getItemStack(left);
+        var second = bar.getInventory().getItemStack(right);
+        test.later(186, () -> {
+            bar.getInventory().setItemStackForSlot(left, new ItemStack("Kinetic_Shaft"));
+            bar.getInventory().setItemStackForSlot(right, new ItemStack("Kinetic_Cogwheel"));
+            player.type("Match", "#" + (left + 1) + "|#" + (right + 1));
+        });
+        test.later(188, () -> player.click("AddCheck"));
+        test.later(190, () -> {
+            bar.getInventory().setItemStackForSlot(left, first);
+            bar.getInventory().setItemStackForSlot(right, second);
+            player.click("Tools");
+        });
+        test.later(193, () -> player.click("Tools"));
         test.later(196, () -> player.click("Save"));
         test.later(200, () -> {
             var order = RailDispatch.order(world, pos);
             var checks = order == null ? List.<com.hytaleinfinite.kinetic.rail.RailWait>of() : order.next().checks();
-            test.expect(checks.size() == 2 && checks.getFirst().amount() == 12 && checks.getFirst().filter().equals("*Copper")
+            test.expect(checks.size() == 3 && checks.getFirst().amount() == 12 && checks.getFirst().filter().equals("*Copper")
                 && checks.getFirst().comparison() == com.hytaleinfinite.kinetic.rail.RailWait.Comparison.EXACT,
                 "remove the selected check and install the other threshold without changing the held copy");
-            test.expect(checks.size() == 2 && checks.getLast().kind() == com.hytaleinfinite.kinetic.rail.RailWait.Kind.WIRELESS
-                && checks.getLast().amount() == 15 && checks.getLast().filter().equals("8"),
+            test.expect(checks.size() == 3 && checks.getLast().filter().equals("Kinetic_Shaft|Kinetic_Cogwheel"),
+                "sample both radio slots in order and retain them after the items leave the hotbar");
+            test.expect(checks.size() == 3 && checks.get(1).kind() == RailWait.Kind.WIRELESS
+                && checks.get(1).amount() == 15 && checks.get(1).filter().equals("8"),
                 "the wireless threshold and channel survive the editor and the installed timetable");
             player.click("Tools");
         });
@@ -1107,7 +1125,7 @@ final class RailScheduleTests {
             var order = RailDispatch.order(world, pos);
             var saved = order == null ? null : RailSchedule.readCard(order.write(blank));
             var checks = saved == null ? List.<com.hytaleinfinite.kinetic.rail.RailWait>of() : saved.next().checks();
-            test.expect(checks.size() == 3 && checks.getLast().amount() == 2000 && checks.getLast().sample() != null
+            test.expect(checks.size() == 4 && checks.getLast().amount() == 2000 && checks.getLast().sample() != null
                 && checks.getLast().sample().matches("Water") && !checks.getLast().sample().matches("Milk")
                 && order.visits().equals(saved.visits()), "two buckets and the copied liquid list survive changing slots and saving the route");
             player.dismiss();

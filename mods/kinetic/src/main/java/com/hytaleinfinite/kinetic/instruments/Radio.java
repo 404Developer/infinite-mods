@@ -132,7 +132,21 @@ final class Radio {
         state.latest = frame;
     }
 
-    /** A train has no receiver block, so it reads the level without consuming edges from any receiver. */
+    /** Timetables listen to the loaded dispatch network. Ordinary receivers still use distance. */
+    static int dispatch(World world, Frequency channel) {
+        var frame = spectrum(world).latest;
+        if (frame == null || world.getTick() - frame.tick > 1) return 0;
+        if (frame.commands.containsKey(channel)) return 15;
+        int best = 0;
+        var senders = frame.power.get(channel);
+        if (senders != null) for (var sender : senders) {
+            if (sender.level > best) best = sender.level;
+            if (best == 15) break;
+        }
+        return best;
+    }
+
+    /** Sample a local preset without consuming edges from any receiver. */
     static int level(World world, long to, int preset) {
         var channel = Frequency.numbered(preset);
         var frame = spectrum(world).latest;

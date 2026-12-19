@@ -33,7 +33,7 @@ final class TrainWorkshop {
     private final LongSet frame = new LongOpenHashSet();
     private final LongSet claimed = new LongOpenHashSet();
     private final List<Mount> mounts = new ArrayList<>();
-    private boolean platform;
+    private boolean platform, docking;
     private boolean retry;
     private String reason = WagonClearance.Result.BODY.message;
 
@@ -87,10 +87,10 @@ final class TrainWorkshop {
 
     /** A scheduled cargo check must be able to fill the carried stores before authorizing departure.
      * Only sockets may work while stationary. A new supply can arrive after an earlier link timed out. */
-    static void platform(Train train, RailSchedule order) {
+    static boolean platform(Train train, RailSchedule order) {
         var world = train.world();
         long tick = world.getTick();
-        if (tick < order.dockWake) return;
+        if (tick < order.dockWake || order.remaining >= 0 && order.dockWake != 0) return false;
         for (var car : train.cars()) {
             if (!equipped(car.wagon(), false)) continue;
             var visit = new TrainWorkshop(train);
@@ -98,9 +98,10 @@ final class TrainWorkshop {
             visit.retry = order.dockWake != 0;
             order.dockWake = 0;
             if (WagonClearance.inspect(train, null, visit) == WagonClearance.Result.CLEAR) order.dockWake = tick + world.getTps();
-            return;
+            return visit.docking;
         }
         order.dockWake = tick + world.getTps();
+        return false;
     }
 
     static boolean ready(Train train, @Nullable Direction exit) {
@@ -279,7 +280,8 @@ final class TrainWorkshop {
                     if (MobileWorkshop.socket(head.name()) && head.tool().done()) head.tool().reset();
                 }
             }
-            return !dock();
+            docking = dock();
+            return !docking;
         }
         protect(own, sweep);
 

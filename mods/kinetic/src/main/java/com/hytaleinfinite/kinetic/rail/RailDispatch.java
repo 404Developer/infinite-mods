@@ -169,6 +169,11 @@ public final class RailDispatch {
         var order = lead.schedule;
         if (order == null || order.remaining >= 0 || lead.dwell == Wagon.SERVED) return;
         var call = order.next();
+        if (call != null && lead.dwell != Wagon.ARRIVING && call.timed()) {
+            // Power can hold the train in place, but a competing timeout is already running.
+            order.elapse();
+            train.head().save(train.world());
+        }
         if (call != null && call.pulse() && call.matches(train.head().rail().name)) {
             if (lead.dwell == Wagon.ARRIVING && call.postal() && !RailMail.matches(train, train.head().pos(), train.head().rail(), call))
                 return;
@@ -194,7 +199,8 @@ public final class RailDispatch {
         // Keep an accepted stop during the timer even after its outbox has been emptied.
         if (rail.kind() == STOP && lead.dwell != Wagon.SERVED && (lead.dwell == Wagon.ARRIVING
                 ? RailMail.matches(train, train.head().pos(), rail, call) : call.matches(rail.name))) {
-            if (lead.dwell == Wagon.ARRIVING) {
+            boolean arriving = lead.dwell == Wagon.ARRIVING;
+            if (arriving) {
                 if (RailMail.awaitingOutbox(train, call)) return "Waiting for the outgoing Postbox to load";
                 order.arrive(train.world().getTick(), train.world().getTps());
                 RailMail.exchange(train, call.mail(), call.action() == RailSchedule.Action.FETCH);
@@ -205,17 +211,19 @@ public final class RailDispatch {
             } else if (RailMail.due(train, order.remaining == 0)) {
                 RailMail.exchange(train, call.mail(), call.action() == RailSchedule.Action.FETCH);
             }
+            // An active socket must finish on platform time. At low speed there can be
+            // several world ticks between attempts to take the first movement step.
+            boolean docking = RailWait.cargo(call.checks()) && TrainWorkshop.platform(train, order);
             if (order.remaining < 0) {
-                if (RailWait.cargo(call.checks())) TrainWorkshop.platform(train, order);
-                if (call.timed() && order.waited < RailSchedule.MAX_WAIT * 120) {
-                    order.waited++;
+                if (!arriving && call.timed()) {
+                    order.elapse();
                     train.head().save(train.world());
                 }
                 if (lead.retry > 0) {
                     lead.retry--;
                     return lead.status;
                 }
-                String waiting = order.pulsed && call.action() == RailSchedule.Action.SIGNAL
+                String waiting = order.taskDone() || order.pulsed && call.action() == RailSchedule.Action.SIGNAL
                     ? null : exchange(train, call.action());
                 if (RailWait.ready(train, order, call.checks(), waiting == null)) waiting = null;
                 else if (waiting == null) {
@@ -223,10 +231,11 @@ public final class RailDispatch {
                         : "Waiting for departure conditions · " + call.checks().size() + " checks";
                 }
                 if (waiting != null) {
-                    // Wake exactly at the next whole-second boundary for a delay alternative.
-                    lead.retry = call.timed() ? Math.min(7, train.world().getTps() - 1 - order.waited % train.world().getTps()) : 7;
+                    if (order.stepsChanged) train.head().save(train.world());
+                    lead.retry = order.retryChecks;
                     return waiting;
                 }
+                order.starts = null;
                 order.remaining = call.waitTicks(train.world().getTps());
                 train.save();
             }
@@ -235,6 +244,7 @@ public final class RailDispatch {
                 train.head().save(train.world());
                 return "";
             }
+            if (docking) return "";
             lead.dwell = Wagon.SERVED;
             lead.retry = 0;
             if (!order.advance()) {

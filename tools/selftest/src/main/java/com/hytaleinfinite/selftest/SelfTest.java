@@ -252,6 +252,7 @@ final class SelfTest {
                 last = Math.max(last, driver.schedule());
                 var timetable = new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2);
                 last = Math.max(last, timetable.schedule());
+                last = Math.max(last, new DepartureTests(this, world, FREIGHT_LOOP + 2, 270, OZ + 2, LAB + 5).schedule());
                 last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
                 last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
                 last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 194, OZ, true).schedule());
@@ -994,6 +995,7 @@ final class SelfTest {
         screens.visit(seatTargets::use);
         var railSchedule = new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2);
         last = Math.max(last, railSchedule.schedule());
+        last = Math.max(last, new DepartureTests(this, world, FREIGHT_LOOP + 2, 270, OZ + 2, LAB + 5).schedule());
         screens.visit(railSchedule::use);
         last = Math.max(last, new CartWorksTests(this, world, RAIL_YARD + 2, 274, OZ + 2).schedule());
         var rotation = new RotationTests(this, world, RAIL_YARD + 2, 290, OZ + 2);
