@@ -1,11 +1,15 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
@@ -18,6 +22,7 @@ import com.hytaleinfinite.kinetic.fluid.PumpPlacement;
 import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.EAST;
 import static com.hytaleinfinite.api.world.Direction.UP;
@@ -103,6 +108,11 @@ final class MechanicalPumpTests {
         test.step(when + 34, () -> {
             test.expect(mouth() == null && "Rock_Stone_Cobble".equals(Blocks.type(world, x + 5, y + 1, z + 2).getId())
                 && source().amount() == 250 && straight().amount() == 0, "opposed pumps pay 250 mB per tank to harden one ordinary pipe");
+            var recovered = new SimpleItemContainer((short) 4);
+            int count = DroppedItems.collect(world, new Vector3d(x + 3, y - 1, z),
+                new Vector3d(x + 8, y + 4, z + 5), ContainerPort.of(recovered));
+            test.expect(count == 1 && new ItemStack(FluidPipe.BLOCK).equals(recovered.getItemStack((short) 0)),
+                "the hardened joint returns exactly one reusable pipe");
             clear();
         });
         return when + 35;

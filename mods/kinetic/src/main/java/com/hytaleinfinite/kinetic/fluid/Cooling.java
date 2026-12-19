@@ -2,9 +2,11 @@ package com.hytaleinfinite.kinetic.fluid;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -60,6 +62,19 @@ final class Cooling {
                 || !Blocks.place(world, x, y, z, product, Direction.UP)) return false;
         left.extract(first, MEASURE, false);
         right.extract(second, MEASURE, false);
+        // Direct block replacement skips ordinary mining drops. Keep the recovered pipe
+        // out of the new stone when a neighbouring block has room.
+        Direction release = Direction.UP;
+        if (!Blocks.isClear(Blocks.type(world, x, y + 1, z))) {
+            for (var side : Direction.ALL) {
+                if (Blocks.isClear(Blocks.type(world, x + side.dx, y + side.dy, z + side.dz))) {
+                    release = side;
+                    break;
+                }
+            }
+        }
+        DroppedItems.drop(world, x + .5 + release.dx, y + .5 + release.dy, z + .5 + release.dz,
+            new ItemStack(FluidPipe.BLOCK));
         return true;
     }
 
