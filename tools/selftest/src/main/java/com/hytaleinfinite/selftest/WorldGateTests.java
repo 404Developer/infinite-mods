@@ -20,6 +20,7 @@ import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailGates;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
+import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonDisplays;
 import java.util.Arrays;
@@ -219,9 +220,53 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                         test.expect(!rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
                             "a receipt retires the saved transfer without bouncing back");
                         test.expect(WagonDisplays.shown(world, x - 2, y, z).isEmpty(), "clear the last departure view");
-                        finish.run();
+                        terminal(other, finish);
                     })));
         });
+    }
+
+    private void terminal(World other, Runnable finish) {
+        test.expect(RailGates.configure(world, pos(), owner, false)
+            && Blocks.place(world, x + 1, y, z, "air", Direction.UP), "end the departure line at the gate");
+        on(other, () -> RailGates.configure(other, pos(), owner, false)
+                && Blocks.place(other, x, y, z + 1, "air", Direction.UP)
+                && RailDispatch.name(other, BlockPos.pack(x, y, z - 6), "Glass Dock"),
+            "put the remote destination behind a terminal portal facing the opposite way",
+            () -> test.later(5, () -> {
+                test.expect(RailGates.configure(world, pos(), owner, true) && rail(world, 0).portal(),
+                    "linking the end of a line pins its outlet");
+                var copy = rail(world, 0).clone();
+                test.expect(copy.portal() && Rail.CODEC.decode(Rail.CODEC.encode(copy, new ExtraInfo()), new ExtraInfo()).portal(),
+                    "terminal geometry survives a rail save");
+                var wagon = new ItemStack(Railways.WAGON);
+                on(other, () -> RailGates.configure(other, pos(), owner, true) && rail(other, 0).portal()
+                        && use(other, -1, wagon, true) == RailOrders.Result.PARKED,
+                    "block only the first rail in front of the receiving portal", () -> {
+                        var order = new RailSchedule(java.util.List.of(new RailSchedule.Visit(
+                            "Glass Dock", RailSchedule.Action.VISIT, 0)), false);
+                        var goods = new ItemStack("Ingredient_Bar_Copper", 31);
+                        test.expect(use(world, -5, wagon, true) == RailOrders.Result.PARKED
+                                && use(world, -5, wagon, false) == RailOrders.Result.COUPLED
+                                && use(world, -5, goods, false) == RailOrders.Result.LOADED
+                                && RailDispatch.program(world, BlockPos.pack(x - 5, y, z), order)
+                                && use(world, -5, null, false) == RailOrders.Result.RELEASED,
+                            "dispatch two wagons directly to the far station without a gate row");
+                        test.when(() -> rail(world, 0).occupied(), 220, () -> test.later(27, () -> {
+                            test.expect(goods.equals(rail(world, 0).cargo()) && rail(world, -1).index() == 1,
+                                "the portal route reaches the correct end and waits for space for both cars");
+                            on(other, () -> !rail(other, 0).occupied() && use(other, -1, null, true) == RailOrders.Result.RECOVERED,
+                                "clear the portal approach without track on its far side", () -> {
+                                    test.when(() -> !rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
+                                        160, () -> test.later(125, () -> on(other, () ->
+                                                rail(other, -6).parked() && rail(other, -6).heading() == Direction.NORTH
+                                                    && rail(other, -5).index() == 1 && goods.equals(rail(other, -6).cargo())
+                                                    && !rail(other, 0).occupied() && rail(other, 4).occupied(),
+                                            "emerge tail-first on the terminal cell and finish the far call with the same load",
+                                            finish)));
+                                });
+                        }));
+                    });
+            }));
     }
 
     private void cold(World other, Runnable finish) {
