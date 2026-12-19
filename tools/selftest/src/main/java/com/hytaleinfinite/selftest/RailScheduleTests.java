@@ -545,6 +545,9 @@ final class RailScheduleTests {
         String current = Instrument.at(world, x + 4, y, z + 13).text();
         test.expect(current.startsWith("NORTHERN PASSENGER AND CARGO NO. 47|1/2 > FOUNDRY|"),
             "station reads the train name, current schedule row and live status · " + current);
+        var future = RailReports.arrivals(world, pos(4, 4), "NOR*47", "FOU*");
+        test.expect(future.number() == 1 && future.lines().startsWith("? Northern") && future.lines().contains("foundry P1"),
+            "an unlearned later stop lists the train and its onward call without inventing an ETA · " + future);
         var busy = RailReports.arrivals(world, pos(10, 4), "*", "*");
         var selected = RailReports.arrivals(world, pos(16, 9), "*", "Work*");
         test.expect(busy.number() == 0 && selected.number() == 1 && selected.lines().contains("Workshop P1")
@@ -578,6 +581,14 @@ final class RailScheduleTests {
 
     private void deliver() {
         collectPost(4, "Waterfront", Freight.MAIL_SLOTS);
+        var travelled = RailDispatch.order(world, pos(4, 4));
+        test.expect(travelled != null && travelled.journeySeconds(1) > 0
+            && travelled.journeySeconds(0) == 0 && travelled.journeySeconds(2) == 0,
+            "the first trip learns only its completed leg, excluding the initial stop");
+        var encoded = Rail.CODEC.encode(rail(4, 4), new ExtraInfo());
+        var saved = Rail.CODEC.decode(encoded, new ExtraInfo());
+        test.expect(encoded.equals(Rail.CODEC.encode(saved.clone(), new ExtraInfo())),
+            "learned journey times survive a save and a cloned carriage");
         var arrival = Instrument.at(world, x + 4, y, z + 3);
         test.expect(arrival.value() == 1 && arrival.text().equals("NOW NORTHERN PASSENGER AND CARGO NO. 47 > FOUNDRY P1"),
             "filter a stopping train by wildcard and show its following destination · " + arrival.text());

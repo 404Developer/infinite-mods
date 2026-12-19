@@ -190,6 +190,7 @@ public final class RailDispatch {
                 ? RailMail.matches(train, train.head().pos(), rail, call) : call.matches(rail.name))) {
             if (lead.dwell == Wagon.ARRIVING) {
                 if (RailMail.awaitingOutbox(train, call)) return "Waiting for the outgoing Postbox to load";
+                order.arrive(train.world().getTick(), train.world().getTps());
                 RailMail.exchange(train, call.mail());
                 lead.dwell = 0;
                 for (var car : train.cars()) car.wagon().boost = 0;
@@ -233,6 +234,7 @@ public final class RailDispatch {
                 train.brake(true);
                 return "Timetable complete · F to repeat";
             }
+            order.depart(train.world().getTick());
             // Consecutive tasks can unload and then take on another cargo at the same platform.
             if (order.visits().size() > 1 && RailMail.matches(train, train.head().pos(), rail, order.next())) {
                 lead.dwell = Wagon.ARRIVING;

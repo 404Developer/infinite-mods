@@ -20,7 +20,8 @@ public final class RailReports {
 
     private record Arrival(int seconds, String name, String destination, int platform) {
         String line() {
-            String eta = seconds < 10 ? "NOW" : Math.ceilDiv(seconds, 60) + " MIN";
+            String eta = seconds < 0 ? "?" : seconds < 10 ? "NOW"
+                : seconds <= 45 ? Math.ceilDiv(seconds, 15) * 15 + " SEC" : Math.ceilDiv(seconds, 60) + " MIN";
             return eta + " " + name + " > " + destination + " P" + platform;
         }
 
@@ -30,7 +31,43 @@ public final class RailReports {
         }
     }
 
-    private record Arrivals(long until, Map<Long, List<Arrival>> rows) {}
+    private record Forecast(int gauge, RailSchedule.Visit visit, int seconds, String name, String following) {
+        Arrival at(Rail stop) {
+            return new Arrival(seconds, name, following.isEmpty() ? stop.name : following, stop.line());
+        }
+    }
+
+    /** Index explicit routes separately. A selected platform must win over every other namesake. */
+    private static final class Arrivals {
+        private final long until;
+        private final Map<Long, List<Forecast>> routed = new HashMap<>();
+        private final Map<String, List<Forecast>> named = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        private final List<Forecast> wildcard = new ArrayList<>();
+        private final Map<Long, List<Arrival>> rows = new HashMap<>();
+
+        Arrivals(long until) { this.until = until; }
+
+        void add(@Nullable Long station, Forecast call) {
+            if (station != null) routed.computeIfAbsent(station, key -> new ArrayList<>()).add(call);
+            else if (call.visit.station().contains("*")) wildcard.add(call);
+            else named.computeIfAbsent(call.visit.station(), key -> new ArrayList<>()).add(call);
+        }
+
+        List<Arrival> at(long pos, Rail stop) {
+            return rows.computeIfAbsent(pos, key -> {
+                List<Arrival> result = new ArrayList<>();
+                for (var group : List.of(routed.getOrDefault(pos, List.<Forecast>of()),
+                        named.getOrDefault(stop.name, List.<Forecast>of()), wildcard)) {
+                    for (var call : group) if (call.gauge == stop.gauge() && call.visit.matches(stop.name)) result.add(call.at(stop));
+                }
+                result.sort(BY_TIME);
+                return result;
+            });
+        }
+    }
+
+    private static final Comparator<Arrival> BY_TIME = Comparator.comparingInt((Arrival a) ->
+        a.seconds < 0 ? Integer.MAX_VALUE : a.seconds).thenComparing(Arrival::name);
     private static final Map<World, Arrivals> boards = Collections.synchronizedMap(new WeakHashMap<>());
 
     static String name(Wagon head) {
@@ -85,38 +122,50 @@ public final class RailReports {
         return new Board(1, name(head) + "|" + trip + "|" + state);
     }
 
-    /** One pass over the active cars for all station displays, at most twice a second per world. */
+    /** Build one circuit for all displays. Never start a route search just to answer a board. */
     private static Arrivals index(World world) {
-        Map<Long, List<Arrival>> arrivals = new HashMap<>();
+        int rate = Math.max(1, world.getTps());
+        var arrivals = new Arrivals(world.getTick() + Math.max(1, rate / 2));
         for (long at : Railways.cars(world)) {
             Rail rail = Railways.at(world, at);
             if (rail == null || rail.index() != 0 || rail.spacer()) continue;
             Wagon head = rail.car;
             RailSchedule order = head.schedule;
             if (order == null || order.next() == null) continue;
-            long pos = at;
-            int seconds = 0;
-            if (rail.kind() != Rail.STOP || !order.next().matches(rail.name)
-                    || order.next().postal() && head.dwell < 0) {
-                if (head.parked || order.plan == null) continue;
-                pos = order.plan.destination();
-                long next = RailGrade.step(world, at, head.out);
-                int distance = order.plan.remaining(next, head.out.opposite());
-                if (distance < 1) continue;
-                seconds = (int) Math.ceil(distance / Math.max(1.0, rail.speed()));
+            var visit = order.next();
+            boolean here = rail.kind() == Rail.STOP && head.dwell != Wagon.SERVED && visit.matches(rail.name)
+                && (!visit.postal() || head.dwell >= 0);
+            if (head.parked && !here) continue;
+            Long selected = null;
+            int seconds = order.estimate(world.getTick(), rate);
+            if (here) {
+                selected = at;
+                seconds = 0;
+            } else if (order.plan != null) {
+                selected = order.plan.destination();
+                if (seconds < 0) {
+                    long next = RailGrade.step(world, at, head.out);
+                    int distance = order.plan.remaining(next, head.out.opposite());
+                    if (distance > 0) seconds = (int) Math.ceil(distance / Math.max(1.0, rail.speed()));
+                }
             }
-            Rail stop = Railways.at(world, pos);
-            if (stop == null || stop.kind() != Rail.STOP || stop.gauge() != rail.gauge()
-                || !order.next().matches(stop.name)) continue;
-            int following = order.index() + 1;
-            if (following >= order.visits().size() && order.repeat()) following = 0;
-            String destination = following < order.visits().size() ? order.visits().get(following).station() : stop.name;
-            arrivals.computeIfAbsent(pos, key -> new ArrayList<>())
-                .add(new Arrival(seconds, name(head), destination, stop.line()));
+            int count = order.visits().size();
+            int calls = order.repeat() ? count : count - order.index();
+            String name = name(head);
+            for (int offset = 0; offset < calls; offset++) {
+                int row = (order.index() + offset) % count;
+                var call = order.visits().get(row);
+                String following = row + 1 < count || order.repeat() ? order.visits().get((row + 1) % count).station() : "";
+                if (offset > 0) {
+                    int leg = order.journeySeconds(row);
+                    seconds = leg == 0 || seconds < 0 ? -1 : seconds + leg;
+                }
+                arrivals.add(offset == 0 ? selected : null, new Forecast(rail.gauge(), call, seconds, name, following));
+                int dwell = offset == 0 && here && order.remaining() >= 0 ? order.remaining() : call.waitTicks(rate);
+                if (seconds >= 0) seconds += Math.ceilDiv(dwell, rate);
+            }
         }
-        var byEta = Comparator.comparingInt(Arrival::seconds).thenComparing(Arrival::name);
-        for (var rows : arrivals.values()) rows.sort(byEta);
-        return new Arrivals(world.getTick() + Math.max(1, world.getTps() / 2), arrivals);
+        return arrivals;
     }
 
     @Nullable
@@ -130,7 +179,7 @@ public final class RailReports {
             cache = index(world);
             boards.put(world, cache);
         }
-        var rows = cache.rows.getOrDefault(pos, List.of()).stream().filter(a -> a.matches(filter, target)).toList();
+        var rows = cache.at(pos, stop).stream().filter(a -> a.matches(filter, target)).toList();
         return new Board(rows.size(), rows.isEmpty() ? "NO ARRIVALS"
             : rows.stream().limit(64).map(Arrival::line).collect(Collectors.joining("|")));
     }

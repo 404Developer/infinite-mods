@@ -24,6 +24,7 @@ public final class RailSchedule {
     private static final int ROW_OVERHEAD = 12;
     public static final int LIMIT = ROUTE_BYTES / (ROW_OVERHEAD + 8);
     public static final int MAX_WAIT = 120 * 60;
+    private static final int MAX_JOURNEY = 24 * 60 * 60;
     private static final String ITEM_KEY = "KineticTimetable";
     public static final int NAME_LIMIT = 18;
     private static final Pattern TRAIN = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._'-]{0,34}");
@@ -113,6 +114,8 @@ public final class RailSchedule {
         .append(new KeyedCodec<>("WaitedTicks", Codec.INTEGER), (s, n) -> s.waited = Math.clamp(n, 0, MAX_WAIT * 120),
             s -> s.waited == 0 ? null : s.waited)
         .documentation("Elapsed platform ticks for optional delay checks, before the final dwell timer.").add()
+        .append(new KeyedCodec<>("JourneySeconds", Codec.INT_ARRAY), (s, v) -> s.learned(v), s -> s.journeys)
+        .documentation("Recent running time to each call in seconds, excluding the wait at the platform.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, -1, MAX_WAIT * 120), s -> s.remaining)
         .documentation("Ticks until departure, or minus one while waiting for the condition.").add()
         .build();
@@ -126,6 +129,8 @@ public final class RailSchedule {
     private long since, nextNotice;
     private boolean reported;
     private int index;
+    private int[] journeys;
+    private long departed = -1;
     int remaining = -1;
     int waited;
     boolean pulsed;
@@ -171,6 +176,36 @@ public final class RailSchedule {
     public int index() { return index; }
     public int remaining() { return remaining; }
     public Visit next() { return index >= visits.size() ? null : visits.get(index); }
+
+    private void learned(int[] seconds) {
+        if (seconds.length == 0 || seconds.length > LIMIT) return;
+        for (int value : seconds) if (value < 0 || value > MAX_JOURNEY) return;
+        journeys = seconds;
+    }
+
+    /** Zero means this train has not yet completed the leg from the preceding stop. */
+    public int journeySeconds(int row) {
+        return journeys == null || journeys.length != visits.size() || row < 0 || row >= journeys.length ? 0 : journeys[row];
+    }
+
+    void depart(long tick) { departed = tick; }
+
+    int estimate(long tick, int rate) {
+        int seconds = journeySeconds(index);
+        if (seconds == 0 || departed < 0 || tick < departed) return -1;
+        return Math.max(1, seconds - (int) Math.min(MAX_JOURNEY, (tick - departed) / rate));
+    }
+
+    void arrive(long tick, int rate) {
+        if (departed < 0) return;
+        long duration = tick - departed;
+        departed = -1;
+        if (duration < 0 || duration > (long) MAX_JOURNEY * rate || next() == null) return;
+        int seconds = Math.max(1, (int) Math.ceilDiv(duration, rate));
+        if (journeys == null || journeys.length != visits.size()) journeys = new int[visits.size()];
+        int previous = journeys[index];
+        journeys[index] = previous == 0 ? seconds : (previous * 3 + seconds + 2) / 4;
+    }
 
     static String clean(String name) {
         return clean(name, NAME);
@@ -285,6 +320,8 @@ public final class RailSchedule {
         copy.title = title;
         copy.dispatcher = dispatcher;
         copy.index = index;
+        copy.journeys = journeys == null ? null : journeys.clone();
+        copy.departed = departed;
         copy.remaining = remaining;
         copy.waited = waited;
         copy.pulsed = pulsed;
@@ -292,6 +329,7 @@ public final class RailSchedule {
     }
 
     void restart() {
+        departed = -1;
         remaining = -1;
         waited = 0;
         pulsed = false;
