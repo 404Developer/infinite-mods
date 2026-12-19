@@ -44,6 +44,8 @@ public final class CartWorks {
             this.message = message;
         }
 
+        public String label() { return label; }
+
         static Program read(int index) {
             return index >= 0 && index < values().length ? values()[index] : CLAMP;
         }
@@ -165,12 +167,21 @@ public final class CartWorks {
     }
 
     static Result program(World world, long pos, Rail rail) {
-        if (rail.occupied() || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
-        rail.works = Program.read(rail.works.ordinal() + 1);
-        rail.mode = false;
-        changed(world, pos, rail);
+        if (!configure(world, pos, Program.read(rail.works.ordinal() + 1), false)) return Result.BUSY;
         sound(world, pos, "Switch");
         return rail.works.message;
+    }
+
+    /** Never retune an occupied or reserved section from a saved preset. */
+    public static boolean configure(World world, long pos, Program program, boolean through) {
+        if (!world.isInThread() || program == null) return false;
+        var rail = at(world, pos);
+        if (rail == null || rail.kind() != ASSEMBLER || rail.occupied()
+            || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return false;
+        rail.works = program;
+        rail.mode = through;
+        changed(world, pos, rail);
+        return true;
     }
 
     /** A detector's own occupancy signal must never relaunch a parked train. */

@@ -49,6 +49,8 @@ import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
 import com.hytaleinfinite.kinetic.motion.StopMode;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
@@ -431,6 +433,20 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         var from = BlockPos.pack(a.x, a.y, a.z);
         var to = BlockPos.pack(b.x, b.y, b.z);
         var blank = new ItemStack(WorkshopKit.CLIPBOARD);
+        test.place(a.x, a.y, a.z, CartWorks.ASSEMBLY_TRACK, Direction.EAST);
+        test.place(b.x, b.y, b.z, "Kinetic_Wide_Cart_Assembler", Direction.EAST);
+        test.expect(CartWorks.configure(world, from, CartWorks.Program.EXCHANGE, true), "configure an empty cart clamp");
+        var clamp = ControlNotes.copy(world, a, blank);
+        var receiver = Rail.at(world, b.x, b.y, b.z);
+        test.expect(clamp != null && receiver != null && ControlNotes.paste(world, b, saved(clamp))
+            && receiver.mode() && receiver.program() == CartWorks.Program.EXCHANGE && !receiver.occupied()
+            && receiver.gauge() == Rail.WIDE && !ControlNotes.accepts(CartWorks.ASSEMBLY_TRACK, "32,0"),
+            "copy only the program and through setting between track widths");
+        test.expect(CartWorks.configure(world, to, CartWorks.Program.CLAMP, false)
+            && ControlNotes.restore(world, b, "Kinetic_Wide_Cart_Assembler", ControlNotes.drawing(world, a))
+            && receiver.program() == CartWorks.Program.EXCHANGE && receiver.mode(), "the saved track restores an empty clamp program");
+        clear(a);
+        clear(b);
         for (boolean radial : new boolean[]{false, true}) {
             String id = radial ? "Kinetic_Radial_Chassis" : LinearMotion.CHASSIS;
             put(a, id);

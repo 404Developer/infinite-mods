@@ -28,6 +28,8 @@ import com.hytaleinfinite.kinetic.motion.StopMode;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.Rail;
 import java.util.StringJoiner;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -54,7 +56,8 @@ public enum ControlNotes implements ClipboardBook.Profile {
     RADIAL("Radial_Chassis"),
     PISTON("Mechanical_Piston"),
     STICKY("Sticky_Mechanical_Piston"),
-    PULLEY("Rope_Pulley");
+    PULLEY("Rope_Pulley"),
+    CLAMP("Cart_Assembler");
 
     private final String block;
     private final String key;
@@ -64,12 +67,17 @@ public enum ControlNotes implements ClipboardBook.Profile {
         key = "WorkshopNote_" + part;
     }
 
+    private boolean matches(String id) {
+        return block.equals(id) || this == CLAMP
+            && ("Kinetic_Standard_Cart_Assembler".equals(id) || "Kinetic_Wide_Cart_Assembler".equals(id));
+    }
+
     @Nullable
     private static ControlNotes at(World world, Vector3i pos) {
         var base = Blocks.withoutState(Blocks.type(world, pos.x, pos.y, pos.z));
         if (base != null) {
             for (var type : values()) {
-                if (type.block.equals(base.getId())) {
+                if (type.matches(base.getId())) {
                     return type;
                 }
             }
@@ -81,6 +89,10 @@ public enum ControlNotes implements ClipboardBook.Profile {
     private int[] capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         return switch (this) {
+            case CLAMP -> {
+                var rail = Rail.at(world, x, y, z);
+                yield rail == null || rail.kind() != Rail.ASSEMBLER ? null : new int[]{rail.program().ordinal(), rail.mode() ? 1 : 0};
+            }
             case PISTON, STICKY, PULLEY -> {
                 var drive = LinearDrive.at(world, x, y, z);
                 yield drive == null ? null : new int[]{drive.stopMode().ordinal()};
@@ -152,6 +164,10 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (settings == null) {
             return false;
         }
+        if (this == CLAMP) {
+            return settings.length == 2 && settings[0] >= 0 && settings[0] < CartWorks.Program.values().length
+                && (settings[1] == 0 || settings[1] == 1);
+        }
         if (this == LINEAR || this == RADIAL) {
             return settings.length == 2 && settings[0] >= 0 && settings[0] <= 64 && settings[1] >= 0
                 && settings[1] < (this == RADIAL ? 1 : Chassis.Faces.values().length);
@@ -216,6 +232,9 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (at(world, pos) != this || !valid(settings)) return false;
         int x = pos.x, y = pos.y, z = pos.z;
         switch (this) {
+            case CLAMP -> {
+                return CartWorks.configure(world, BlockPos.pack(x, y, z), CartWorks.Program.values()[settings[0]], settings[1] != 0);
+            }
             case LINEAR, RADIAL -> {
                 return Chassis.configure(world, BlockPos.pack(x, y, z),
                     new Chassis.Setting(settings[0], Chassis.Faces.values()[settings[1]], this == RADIAL));
@@ -309,7 +328,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
     }
 
     public static boolean accepts(String id, String data) {
-        for (var kind : values()) if (kind.block.equals(id)) return kind.valid(kind.parse(data));
+        for (var kind : values()) if (kind.matches(id)) return kind.valid(kind.parse(data));
         return RoutingNotes.accepts(id, data);
     }
 
@@ -321,7 +340,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
     public static boolean restore(World world, Vector3i pos, String id, String data) {
         var kind = at(world, pos);
         if (kind == null) return RoutingNotes.restore(world, pos, id, data);
-        if (!kind.block.equals(id)) return false;
+        if (!kind.matches(id)) return false;
         var values = kind.parse(data);
         return kind.valid(values) && (java.util.Arrays.equals(kind.capture(world, pos), values) || kind.apply(world, pos, values));
     }
@@ -335,6 +354,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 case 4 -> "Spin";
                 default -> "Original";
             } + " · " + data[2] + ", " + data[3] + ", " + data[4];
+            case CLAMP -> CartWorks.Program.values()[data[0]].label() + (data[1] == 1 ? " · Through" : "");
             case LINEAR, RADIAL -> (data[0] == 0 ? "Default reach" : "Reach " + data[0])
                 + (this == LINEAR ? " · " + Chassis.Faces.values()[data[1]] : "");
             case PISTON, STICKY, PULLEY -> StopMode.values()[data[0]].label();
