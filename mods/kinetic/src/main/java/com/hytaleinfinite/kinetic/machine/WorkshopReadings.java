@@ -31,8 +31,9 @@ final class WorkshopReadings {
         double scale;
         if (rpm < moderate) scale = .45 * rpm / moderate;
         else if (rpm < fast) scale = .45 + .30 * (rpm - moderate) / (fast - moderate);
-        else scale = .75 + .25 * (rpm - fast) / (settings.maxRotationSpeed() - fast);
-        return (int) Math.ceil(14 * scale);
+        // The upper arc travels past the dial's last mark. Clamp only the electrical output.
+        else scale = .75 + .375 * (rpm - fast) / (settings.maxRotationSpeed() - fast);
+        return Math.clamp((int) Math.ceil(14 * scale), 0, 15);
     }
 
     private static int stressSignal(KineticNetworks.Network network) {

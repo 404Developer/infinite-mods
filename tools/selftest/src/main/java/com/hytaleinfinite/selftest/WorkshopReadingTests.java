@@ -53,7 +53,44 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(355, () -> checkSpeed(12, 0));
         test.step(370, this::stopped);
         test.step(375, this::clear);
-        return Math.max(displays, 376);
+        // Eighteen isolated motor rows sweep both sides of every comparator transition.
+        test.step(380, this::gaugeBank);
+        for (int batch = 0; batch < 15; batch++) {
+            int first = batch * 18;
+            test.step(390 + 15 * batch, () -> sweep(first, false));
+            test.step(403 + 15 * batch, () -> sweep(first, true));
+        }
+        test.step(615, this::clear);
+        return Math.max(displays, 616);
+    }
+
+    private void gaugeBank() {
+        for (int lane = 0; lane < 18; lane++) {
+            int gx = x + 4 * (lane % 6), gz = z + 4 * (lane / 6);
+            for (int j = 0; j <= 2; j++) test.place(gx, y - 1, gz + j, "Rock_Stone", UP);
+            test.place(gx, y, gz, "Kinetic_Speed_Gauge", EAST);
+            test.expect(Blocks.place(world, gx, y, gz + 1, "Signals_Comparator", SignalPlacement.along(0, 1)),
+                "place speed comparator " + lane);
+            test.place(gx, y, gz + 2, "Signals_Display", UP);
+            test.place(gx - 1, y, gz, "Kinetic_Creative_Motor", EAST);
+        }
+    }
+
+    private void sweep(int first, boolean read) {
+        int[] starts = {0, 1, 5, 10, 15, 20, 24, 29, 42, 59, 76, 92, 115, 145, 175, 205};
+        for (int lane = 0; lane < 18 && first + lane <= 256; lane++) {
+            int dx = 4 * (lane % 6), dz = 4 * (lane / 6);
+            int rpm = first + lane;
+            if (!read) {
+                KineticSource.set(world, x + dx - 1, y, z + dz, (rpm & 1) == 0 ? rpm : -rpm);
+                continue;
+            }
+            int expected = 0;
+            while (expected < 15 && rpm >= starts[expected + 1]) expected++;
+            int actual = SignalInputs.level(world, x + dx, y, z + dz + 2);
+            test.expect(level(dx, dz) == expected && actual == expected,
+                "comparator at " + rpm + " RPM expected " + expected + ", measured " + actual);
+        }
     }
 
     private void checkSpeed(int expected, int next) {
