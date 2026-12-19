@@ -39,6 +39,17 @@ public final class FlexSpan {
     int sockets() { return sockets; }
     public boolean angled() { return sockets != 0; }
     public boolean crossing() { return (sockets & RailAngles.CROSS) != 0; }
+    /** Select the alternate bed or a steered junction route without changing the saved centreline. */
+    FlexSpan path(long pos, Direction entry, Direction exit) {
+        if (!crossing() || entry == in && exit == out || entry == out && exit == in) return this;
+        return RailAngles.span(pos, entry, exit, sockets);
+    }
+
+    FlexSpan other(long pos) {
+        Direction side = Direction.of(-in.dz, 0, in.dx);
+        return path(pos, side, side.opposite());
+    }
+
     public Direction in() { return in; }
     public Direction out() { return out; }
 

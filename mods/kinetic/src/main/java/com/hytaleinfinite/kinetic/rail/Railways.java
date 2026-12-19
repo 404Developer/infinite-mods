@@ -222,7 +222,7 @@ public final class Railways {
         String state = switch (rail.kind()) {
             case SWITCH -> rail.left() ? (diverted(world, pos, rail) ? "LeftTurn" : "Left")
                 : (diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE);
-            case CROSSING -> rail.junction() ? "Junction" : Blocks.DEFAULT_STATE;
+            case CROSSING -> rail.flex() != null ? "Flex" : rail.junction() ? "Junction" : Blocks.DEFAULT_STATE;
             case DETECTOR -> rail.detects(world, pos) ? "Active" : Blocks.DEFAULT_STATE;
             case CONTROLLER -> ControllerRail.state(world, pos, rail);
             case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;

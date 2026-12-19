@@ -118,12 +118,12 @@ public final class TrackBeds {
         }
 
         private Vector3d joint(Direction side) {
-            return span != null ? span.point(0, side) : new Vector3d(x(pos) + .5 + side.dx * .5,
+            return span != null ? span.path(pos, side, side.opposite()).point(0, side) : new Vector3d(x(pos) + .5 + side.dx * .5,
                 level(side) + .5, z(pos) + .5 + side.dz * .5);
         }
 
         private Vector3d tangent(Direction side) {
-            return span != null ? span.tangent(0, side) : new Vector3d(-side.dx, 0, -side.dz);
+            return span != null ? span.path(pos, side, side.opposite()).tangent(0, side) : new Vector3d(-side.dx, 0, -side.dz);
         }
     }
 

@@ -45,7 +45,7 @@ final class RailBends {
     static WagonPose pose(World world, long pos, Direction in, Direction out, double phase, int grade) {
         RailBends bends = world == null ? null : YARDS.get(world);
         FlexSpan span = bends == null ? null : bends.span(world, pos);
-        if (span != null) return span.travel(in, phase);
+        if (span != null) return span.path(pos, in, out).travel(in, phase);
         Segment piece = bends == null || grade != 0 ? null : bends.pieces.get(pos);
         if (piece == null) return WagonPose.at(pos, in, out, phase, grade);
         Direction approach = piece.index <= 0 ? piece.from : piece.to.opposite();
@@ -111,7 +111,7 @@ final class RailBends {
             if (rail == null || !rail.broad() || rail.shape() > Rail.CURVE) {
                 yard.pieces.remove(pos);
                 // A compact or ramp proxy can also lose its saved span or reload in a new position.
-                if (rail != null && (rail.shape() <= Rail.CURVE || rail.shape() == Rail.RAMP)
+                if (rail != null && (rail.shape() <= Rail.CURVE || rail.shape() == Rail.RAMP || rail.shape() == Rail.CROSSING)
                         && "Flex".equals(Blocks.state(world, x(pos), y(pos), z(pos)))) {
                     Blocks.setState(world, x(pos), y(pos), z(pos), Blocks.DEFAULT_STATE);
                 }

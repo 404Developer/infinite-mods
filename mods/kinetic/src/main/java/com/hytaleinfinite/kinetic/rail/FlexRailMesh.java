@@ -51,6 +51,19 @@ final class FlexRailMesh {
         var mesh = new FlexRailMesh(span, gauge);
         mesh.sleepers(gauge);
         mesh.join(mesh.sample(0), mesh.sample(1), 0);
+        if (span.crossing()) {
+            var mid = span.point(.5);
+            long pos = com.hytaleinfinite.api.world.BlockPos.pack((int) Math.floor(mid.x),
+                (int) Math.floor(mid.y), (int) Math.floor(mid.z));
+            var second = new FlexRailMesh(span.other(pos), gauge);
+            second.sleepers(gauge);
+            second.join(second.sample(0), second.sample(1), 0);
+            // Separate coplanar faces on the two overlapping sets of ties and running heads.
+            for (var part : second.pieces) {
+                mesh.pieces.add(new Shown(part.item(), new Vector3d(part.at()).add(0, .001, 0),
+                    part.yaw(), part.pitch(), part.scale()));
+            }
+        }
         return List.copyOf(mesh.pieces);
     }
 

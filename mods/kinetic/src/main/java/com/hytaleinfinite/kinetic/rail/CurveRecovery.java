@@ -58,7 +58,7 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
             brokenTrack(world, actor, pos, rail);
             return;
         }
-        if (rail.flex() == null) return;
+        if (rail.flex() == null || rail.post != 0 || rail.flex().crossing()) return;
         var flex = rail.flex();
         if (connected(world, pos, flex, flex.in()) && connected(world, pos, flex, flex.out())) return;
         var player = chunk.getComponent(index, PlayerRef.getComponentType());
@@ -149,7 +149,8 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
     private static boolean connected(World world, long pos, FlexSpan current, Direction exit) {
         long next = RailGrade.step(world, pos, exit);
         var other = Railways.at(world, next);
-        if (other == null || other.flex() == null || !RailGrade.joins(world, pos, exit, next)) return false;
+        if (other == null || other.flex() == null || other.post != 0 || current.crossing() || other.flex().crossing()
+                || !RailGrade.joins(world, pos, exit, next)) return false;
         var entry = exit.opposite();
         return (other.flex().in() == entry || other.flex().out() == entry)
             && current.point(0, exit).equals(other.flex().point(0, entry), 1e-6);
@@ -160,7 +161,7 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
 
         boolean safe(World world) {
             var rules = world.getGameplayConfig().getWorldConfig();
-            return source == Railways.at(world, pos) && !source.occupied() && span.equals(source.flex())
+            return source == Railways.at(world, pos) && !source.occupied() && source.post == 0 && span.equals(source.flex())
                 && type == Blocks.type(world, x(pos), y(pos), z(pos))
                 && rotation.equals(Blocks.rotation(world, x(pos), y(pos), z(pos)))
                 && rules.isBlockGatheringAllowed() && rules.isBlockBreakingAllowed(type)
