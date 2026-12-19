@@ -159,7 +159,7 @@ final class DisplayDesk extends BlockScreen {
             view.text("#LineText" + i, Integer.toString(firstLine + i));
             view.visible("#LineLit" + i, firstLine + i == link.line);
         }
-        String normal = labels.ui(link.mode == Instrument.Mode.TEXT ? "address.blank" : "desk.digits");
+        String normal = labels.ui(link.mode == Instrument.Mode.TEXT ? "desk.blank" : "desk.digits");
         boolean arrivals = link.mode == Instrument.Mode.ARRIVALS;
         if (arrivals) normal = labels.ui("desk.arrivals");
         view.text("#Normal", link.caption.isEmpty() ? normal : clip(link.caption));

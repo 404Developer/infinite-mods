@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -219,10 +220,11 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
 
     public String fuel(World world, int x, int y, int z, PlayerRef player) {
         int per = KineticSettings.current().printerPlacementsPerPowder();
-        if (BlueprintPlacement.crate(world, x, y, z)) return "Creative Crate · Free supplies";
-        if (player != null && com.hytaleinfinite.kinetic.logistics.SupplyCrate.creative(world, player)) return "Creative · Free supplies";
-        if (per == 0) return "No powder needed";
-        return shots == 0 ? "Boom Powder · " + per + " shots each" : "Boom Powder · " + shots + " shots left";
+        var labels = new KineticText(player);
+        if (BlueprintPlacement.crate(world, x, y, z)) return labels.ui("blueprint.freeCrate");
+        if (player != null && com.hytaleinfinite.kinetic.logistics.SupplyCrate.creative(world, player)) return labels.ui("blueprint.free");
+        if (per == 0) return labels.ui("blueprint.noPowder");
+        return shots == 0 ? labels.ui("blueprint.shots", per) : labels.ui("blueprint.left", shots);
     }
 
     public static boolean supply(@Nullable ItemStack stack) {
@@ -345,15 +347,17 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         return cursor == 0 ? "Preview before printing" : "Stopped · Preview to resume";
     }
 
-    public String transform() {
-        String mode = switch (axis()) {
-            case 1 -> symmetry ? "Pair X" : "Mirror X";
-            case 2 -> symmetry ? "Pair Z" : "Mirror Z";
-            case 3 -> symmetry ? "Cross XZ" : "Mirror XZ";
-            case 4 -> "Spin ×4";
-            default -> "Original";
+    public String transform() { return transform(null); }
+
+    public String transform(String language) {
+        String key = switch (axis()) {
+            case 1, 2 -> symmetry ? "pair" : "reflect";
+            case 3 -> symmetry ? "cross" : "reflect";
+            case 4 -> "spin";
+            default -> "original";
         };
-        return turns * 90 + "° · " + mode;
+        String mode = KineticText.get(language, "customUI.blueprint." + key);
+        return turns * 90 + "° · " + mode.replace("{value}", axis() == 1 ? "X" : axis() == 2 ? "Z" : "XZ");
     }
 
     public String offset() { return "X " + dx + "  Y " + dy + "  Z " + dz; }

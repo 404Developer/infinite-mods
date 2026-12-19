@@ -577,6 +577,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.expect(!BlueprintArchive.request(player.ref().getUuid(), 2, true, true, false, source).join().confirm()
                 && BlueprintArchive.request(player.ref().getUuid(), 0, false, false, false, null).join().data() == null,
             "shared drawings are read-only and file slots start at one");
+        player.ref().setLanguage("fr-FR");
         player.open(open(player.ref(), 4));
         test.later(4, () -> player.click("Jobs"));
         test.later(8, () -> player.type("Origin", "257 0 1"));
@@ -584,6 +585,9 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(16, () -> {
             test.expect(player.seen().contains("#Setup") && player.text("Status").contains("256"),
                 "the drawing panel explains an out-of-range offset");
+            test.expect("Fichiers".equals(player.text("FilesText")) && "Décalage".equals(player.text("UnitsText"))
+                && player.text("Status").contains("axe"), "the printer shows French controls and the axis limit");
+            player.ref().setLanguage("en-US");
             player.click("Units");
         });
         test.later(20, () -> player.type("Origin", (x + 26) + " " + y + " " + (z + 1)));
