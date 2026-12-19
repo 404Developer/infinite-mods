@@ -20,6 +20,7 @@ import com.hytaleinfinite.kinetic.instruments.VeilBell;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -185,7 +186,7 @@ final class WagonBodyView {
             }
             boolean door = TrainDoors.panel(blocks.get(i).id());
             if (!moved && !seats[i] && !interactive[i] && !door && !RailBench.processing(blocks.get(i).id())
-                && tools[i] == null && filled[i] == null && prop.live(world) != null) {
+                && !KineticTank.BLOCK.equals(blocks.get(i).id()) && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
             }
@@ -200,6 +201,14 @@ final class WagonBodyView {
             if (door) id = TrainDoors.model(wagon, block);
             else if (wagon.workshop != null && WagonFurniture.bench(id)) id = wagon.workshop.benchModel(block);
             else if (interactive[i] && CoachFittings.handles(id)) id = CoachFittings.model(wagon, block);
+            if (KineticTank.BLOCK.equals(id) && wagon.workshop != null) {
+                var hold = wagon.workshop.hold(block);
+                var base = BlockType.getAssetMap().getAsset(id);
+                if (hold != null && hold.section() != null && base != null) {
+                    var state = base.getBlockForState(hold.section().carriedState());
+                    if (state != null) id = state.getId();
+                }
+            }
             if (RailWorkshopCargo.BURNER.equals(id) && wagon.workshop != null) {
                 var burner = wagon.workshop.burner(block);
                 var base = BlockType.getAssetMap().getAsset(id);

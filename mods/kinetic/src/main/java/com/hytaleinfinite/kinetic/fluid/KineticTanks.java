@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.mobile.TankPlacement;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -163,6 +164,11 @@ public final class KineticTanks extends BlockTracker {
             return;
         }
         tank.position = BlockPos.pack(pos.x, pos.y, pos.z);
+        if (!tank.creative && tank.storedAmount() == 0) {
+            var world = buffer.getExternalData().getWorld();
+            var stored = KineticTank.stored(TankPlacement.claim(world, tank.position, KineticTank.BLOCK));
+            if (stored != null) tank.restoreShare(stored);
+        }
         tank.info = buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
         Changes edits = changes.computeIfAbsent(buffer.getExternalData().getWorld(), ignored -> new Changes());
         edits.rebuild = true;

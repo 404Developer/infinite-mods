@@ -78,6 +78,17 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         liquid = port;
     }
 
+    @Nullable private KineticTank section;
+
+    /** A carried tank uses the same live store for docking, work, saving and disassembly. */
+    public static MobileHold carriedTank(KineticTank section) {
+        var view = new MobileHold(section.carriedPort());
+        view.section = section;
+        return view;
+    }
+
+    @Nullable public KineticTank section() { return section; }
+
     @Nullable static MobileHold onBuild(World world, long pos, LongSet frame) {
         if (!KineticTank.BLOCK.equals(MobileWorkshop.id(world, pos))) return onBuild(world, pos);
         var shared = KineticTank.cargo(world, pos, frame);
@@ -202,6 +213,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
 
     /** The tank has an empty native drop table. Its single replacement carries even a partial fill. */
     public ItemStack sealed() {
+        if (section != null) return section.sealed();
         ItemStack stack = new ItemStack(MobileWorkshop.TANK, 1);
         if (amount() == 0) {
             return stack;
@@ -252,6 +264,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
 
     @Override
     public MobileHold clone() {
+        if (section != null) return carriedTank(section.clone());
         if (ordinary) return carriedBox(items);
         var copy = new MobileHold();
         copy.tank = tank;

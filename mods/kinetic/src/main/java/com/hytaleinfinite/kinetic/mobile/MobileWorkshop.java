@@ -141,7 +141,7 @@ public final class MobileWorkshop {
         var tools = new BlockTracker(MobileTool.type) {};
         plugin.getChunkStoreRegistry().registerSystem(holds);
         plugin.getChunkStoreRegistry().registerSystem(tools);
-        plugin.getEntityStoreRegistry().registerSystem(holds.new Placing());
+        plugin.getEntityStoreRegistry().registerSystem(new TankPlacement());
         plugin.getEntityStoreRegistry().registerSystem(new WorkshopDrops());
         WorldTicks.register(world -> {
             holds.tick(world);

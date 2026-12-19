@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.mixing.Burner;
@@ -56,8 +57,13 @@ public final class RailWorkshopCargo {
             .documentation("Detached controls and instrument settings for the duration of a trip.").add()
             .append(new KeyedCodec<>("Funnel", BeltGate.CODEC), (m, v) -> m.funnel = v, m -> m.funnel)
             .documentation("A carried funnel's direction, filter and batch settings.").add()
-            .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> m.hold = v,
-                m -> m.hold != null && m.hold.ordinary() ? null : m.hold)
+            .append(new KeyedCodec<>("TankSection", KineticTank.CODEC), (m, v) -> m.hold = MobileHold.carriedTank(v),
+                m -> m.hold == null ? null : m.hold.section())
+            .documentation("One detached fluid tank section with its own contents and shutter setting.").add()
+            .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> {
+                if (m.hold != null) throw new IllegalArgumentException("Wagon entry has two holds");
+                m.hold = v;
+            }, m -> m.hold != null && (m.hold.ordinary() || m.hold.section() != null) ? null : m.hold)
             .documentation("Chest or tank with its transfer direction and contents.").add()
             .append(new KeyedCodec<>("Box", SimpleItemContainer.CODEC), (m, v) -> {
                 if (m.hold != null) throw new IllegalArgumentException("Wagon entry has two inventories");
@@ -93,6 +99,9 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (KineticTank.BLOCK.equals(id) || hold != null && hold.section() != null)
+                return KineticTank.BLOCK.equals(id) && hold != null && hold.section() != null && bench == null
+                    && shaft == null && tool == null && control == null && funnel == null && burner == null && toolbox == null;
             if (bench != null || WagonFurniture.bench(id)) return bench != null && bench.valid(id) && shaft == null
                 && tool == null && hold == null && control == null && funnel == null && burner == null && toolbox == null;
             if (toolbox != null || Toolbox.TINTS.containsValue(id)) {
@@ -332,7 +341,8 @@ public final class RailWorkshopCargo {
 
     static boolean attachment(String id) {
         return MobileWorkshop.attachment(id) || MountedMachines.standard(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
-            || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
+            || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id)
+            || KineticTank.BLOCK.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -379,6 +389,13 @@ public final class RailWorkshopCargo {
                 mount.bench = RailBench.capture(world, pos, id);
                 if (mount.bench == null || !mount.bench.lift(world, pos)) return false;
                 pending.put(key, mount);
+                return true;
+            }
+            if (KineticTank.BLOCK.equals(id)) {
+                if (pending.containsKey(key)) return true;
+                var section = KineticTank.lift(world, pos);
+                if (section == null) return false;
+                pending.put(key, new Mount(key, id, null, MobileHold.carriedTank(section)));
                 return true;
             }
             if (BURNER.equals(id)) {
@@ -480,7 +497,9 @@ public final class RailWorkshopCargo {
             long key = part.local();
             var entry = pending.get(key);
             if (entry == null) return true;
-            if (entry.hold != null && entry.hold.ordinary()) {
+            if (entry.hold != null && entry.hold.section() != null) {
+                if (!entry.hold.section().land(world, pos)) return false;
+            } else if (entry.hold != null && entry.hold.ordinary()) {
                 var slots = BlockMotion.storage(world, pos);
                 if (slots == null || !slots.isEmpty() || slots.getCapacity() != entry.hold.slots()) return false;
                 if (!BlockMotion.restoreStorageSetting(world, pos, entry.setting)) return false;

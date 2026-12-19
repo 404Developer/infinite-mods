@@ -42,6 +42,11 @@ final class TankVolume implements FluidPort {
         return true;
     }
 
+    void reconnect(KineticTank cell) {
+        reset(cell, changes);
+        changes.rebuild = true;
+    }
+
     static void reset(KineticTank cell, KineticTanks.Changes changes) {
         new TankVolume(new java.util.ArrayList<>(List.of(cell)), 1, changes);
     }

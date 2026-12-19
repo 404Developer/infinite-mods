@@ -251,26 +251,27 @@ public final class Railways {
 
     /** Bound the readout even on a long work train. Only the selected carriage is counted. */
     private static void inspectWorkshop(RailWorkshopCargo workshop, List<String> lines) {
-        int chests = 0, tanks = 0, used = 0, liquid = 0;
+        int slots = 0, used = 0;
+        long volume = 0, liquid = 0;
         String sample = null, fluid = null;
         for (var hold : workshop.holds()) {
             if (hold.tank()) {
-                tanks++;
+                volume += hold.capacity();
                 if (hold.amount() == 0) continue;
                 liquid += hold.amount();
                 String name = FluidContainers.name(hold.fluid());
                 fluid = fluid == null || fluid.equals(name) ? name : "Fluids";
             } else {
-                chests++;
+                slots += hold.slots();
                 var items = hold.contents();
                 used += items.size();
                 if (sample == null && !items.isEmpty()) sample = Format.items(items.getFirst());
             }
         }
-        if (chests > 0) lines.add("Mobile storage · " + used + " / " + chests * MobileHold.SLOTS + " stacks"
+        if (slots > 0) lines.add("Mobile storage · " + used + " / " + slots + " stacks"
             + (sample == null ? "" : " · " + sample + (used > 1 ? " +" + (used - 1) + " stacks" : "")));
-        if (tanks > 0) lines.add((fluid == null ? "Mobile tank" : fluid) + " · " + Format.number(liquid)
-            + " / " + Format.number(tanks * MobileHold.CAPACITY) + " mB");
+        if (volume > 0) lines.add((fluid == null ? "Mobile tank" : fluid) + " · " + Format.number(liquid)
+            + " / " + Format.number(volume) + " mB");
     }
 
     static void inspect(World world, int x, int y, int z, List<String> lines) {

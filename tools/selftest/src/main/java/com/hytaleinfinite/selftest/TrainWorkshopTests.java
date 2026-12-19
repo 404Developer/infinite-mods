@@ -6,6 +6,8 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -13,6 +15,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -26,6 +29,8 @@ import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -38,6 +43,7 @@ import com.hytaleinfinite.kinetic.rail.WagonBody;
 import java.util.Arrays;
 import java.util.List;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -220,7 +226,7 @@ final class TrainWorkshopTests {
         for (int lane : List.of(MINE, FARM, FULL)) put(deck(START, lane), CHEST);
         place(deck(5, MINE), bit, EAST);
         place(deck(4, MINE - 1), hand, standard ? SOUTH : NORTH);
-        put(offset(home, 0, 2, 0), TANK);
+        put(offset(home, 0, 2, 0), standard ? KineticTank.BLOCK : TANK);
         place(deck(4, FARM + 1), standard ? MountedMachines.SAW : SAW, SOUTH);
         if (standard) {
             long reel = deck(4, FARM - 1);
@@ -255,9 +261,11 @@ final class TrainWorkshopTests {
             MobileWorkshop.configure(world, x(head), y(head), z(head), null, true);
         }
         MobileWorkshop.adjust(world, x(chest), y(chest), z(chest));
-        var tank = hold(offset(chest, UP));
+        long tank = offset(chest, UP);
         oldBox = box(chest);
-        oldTank = tank == null ? null : tank.fluidPort(null);
+        oldTank = FluidLookup.find(world, x(tank), y(tank), z(tank), UP);
+        if (standard) test.expect(KineticTanks.wrench(world, x(tank), y(tank), z(tank)),
+            "cover the regular fluid tank before boarding");
         test.expect(configured(MobileTool.at(world, head)) && oldBox != null && oldBox.insert(copper, false) == 4
             && oldBox.insert(new ItemStack(STONE), false) == 1 && oldTank != null && oldTank.insert("Water", WATER, false) == WATER,
             "supply a filtered long-reach builder, marked copper and a partially filled tank");
@@ -323,6 +331,15 @@ final class TrainWorkshopTests {
         assemble(home, EAST, NORTH, UP);
         assemble(farm, NORTH, SOUTH);
         assemble(full, EAST);
+        if (standard) {
+            var hold = aboard(rail(home), true);
+            var valve = hold == null ? null : hold.fluidPort(null);
+            test.expect(hold != null && hold.section() != null && "Covered".equals(hold.section().carriedState())
+                    && valve != null && valve.capacity() == KineticTank.capacityPerSection()
+                    && valve.insert("Lava", 500, false) == 0 && valve.extract("Water", 234, false) == 234
+                    && valve.insert("Water", 234, false) == 234,
+                "a regular wagon tank keeps its shutters and exact working capacity");
+        }
         test.expect(rail(home).detects(world, home) && !rail(full).detects(world, full),
             "a filled canister selects the matching onboard tank and ignores plain storage");
         test.expect(payload(rail(home)) && count(aboard(rail(home), false), STONE) == 1
@@ -497,7 +514,11 @@ final class TrainWorkshopTests {
         long chest = offset(mineStop, UP), deployer = offset(chest, NORTH), tank = offset(chest, UP);
         var car = rail(mineStop);
         test.expect(car != null && car.contents().equals(List.of(frame(MINE))) && RailWorkshopCargo.aboard(car) == null
-            && mined(hold(chest)) && water(hold(tank)), "the bare chassis retains no second inventory");
+            && mined(hold(chest)), "the bare chassis retains no second inventory");
+        var fluid = FluidLookup.find(world, x(tank), y(tank), z(tank), UP);
+        test.expect(fluid != null && fluid.amount() == WATER && "Water".equals(fluid.fluid())
+                && (standard ? "Covered".equals(Blocks.state(world, x(tank), y(tank), z(tank))) : water(hold(tank))),
+            "the original tank lands with its shutters and all 1,375 mB");
         test.expect(facing(offset(chest, EAST), bit, EAST) && facing(deployer, hand, NORTH)
             && configured(MobileTool.at(world, deployer)) && Bonds.group(world, chest).length == 4
             && Bonds.linked(world, chest, deployer) && Bonds.linked(world, chest, tank)
@@ -537,13 +558,52 @@ final class TrainWorkshopTests {
             total += stack.getQuantity();
             complete &= stack.equals(drops.extract(99, stack::equals, false));
         }
-        var water = MobileHold.stored(drops.extract(1, s -> TANK.equals(s.getItemId()), false));
+        var shell = drops.extract(1, s -> (standard ? KineticTank.BLOCK : TANK).equals(s.getItemId()), false);
+        var section = KineticTank.stored(shell);
+        var water = standard ? (section == null ? null : section.carriedPort()) : MobileHold.stored(shell);
+        if (standard) test.expect(section != null && "Covered".equals(section.carriedState()),
+            "a recovered regular tank still has its shutters");
         test.expect(complete && water != null && water.amount() == WATER && "Water".equals(water.fluid())
             && actual == total && drops.extract(99, s -> true, false) == null,
             "rail break returns the exact frame, tools, sealed water, marked load and all four drops once, got " + actual);
         long chest = offset(mineStop, UP);
         test.expect(air(chest) && air(offset(chest, UP)) && air(offset(chest, NORTH)) && air(offset(chest, EAST)),
             "breaking the frame cannot also rebuild its machine");
+    }
+
+    static void recoveredSection(SelfTest test, World world, PretendPlayer visitor, int x, int y, int z) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var items = bar.getInventory();
+        byte before = bar.getActiveSlot();
+        short slot = (short) Math.max(0, before);
+        var held = items.getItemStack(slot);
+        if (!test.expect(Blocks.type(world, x, y, z) == BlockType.EMPTY, "clear shelf for the recovered tank")) return;
+        try {
+            if (before < 0) bar.setActiveSlot((byte) slot, actor, store);
+            var section = new KineticTank();
+            section.carriedPort().insert("Water", WATER, false);
+            var shell = section.sealed();
+            for (boolean cancel : new boolean[]{true, false}) {
+                items.setItemStackForSlot(slot, shell, false);
+                var placement = new PlaceBlockEvent(world.getChunkStore(), shell, new Vector3i(x, y, z), RotationTuple.NONE);
+                store.invoke(actor, placement);
+                test.expect(!placement.isCancelled(), "accept a single sealed section from the selected hotbar slot");
+                if (cancel) placement.setCancelled(true);
+                // A cancelled placement can be followed by an unrelated bare shell in the same cell.
+                var placed = Blocks.place(world, x, y, z, KineticTank.BLOCK, UP);
+                var tank = FluidLookup.find(world, x, y, z, UP);
+                test.expect(placed && tank != null && (cancel ? tank.amount() == 0
+                        : tank.amount() == WATER && tank.extract("Water", WATER, false) == WATER),
+                    cancel ? "a cancelled tank placement cannot fill a later shell" : "restore every mB from the recovered rail section");
+                Blocks.place(world, x, y, z, "air", UP);
+            }
+        } finally {
+            if (ItemStack.isEmpty(held)) items.removeItemStackFromSlot(slot, false);
+            else items.setItemStackForSlot(slot, held, false);
+            if (before < 0) bar.setActiveSlot(before, actor, store);
+        }
     }
 
     private void cleanup() {

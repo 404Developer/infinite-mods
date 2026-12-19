@@ -556,6 +556,7 @@ final class RailDriverTests {
     }
 
     void use(PretendPlayer player, Runnable then) {
+        TrainWorkshopTests.recoveredSection(test, world, player, x + 2, y + 4, z + 20);
         var actor = player.ref().getReference();
         player.keepUp(true);
         crouch(actor, false);

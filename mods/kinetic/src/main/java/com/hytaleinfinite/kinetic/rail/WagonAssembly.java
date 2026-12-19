@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -420,6 +421,9 @@ final class WagonAssembly {
         if (FunnelTransit.funnel(id))
             return BlockMotion.carryable(world, pos) && FunnelTransit.matches(id, FunnelTransit.at(world, pos))
                 ? null : "Check the funnel and its mounting";
+        if (KineticTank.BLOCK.equals(id))
+            return BlockMotion.carryable(world, pos) && KineticTank.at(world, x(pos), y(pos), z(pos)) != null
+                ? null : "Check the fluid tank section";
         if (RailWorkshopCargo.ordinary(id))
             return BlockMotion.storage(world, pos) != null ? null : "Kinetic_Depot".equals(id)
                 ? "Wait for the machine to finish using the depot" : "Close the chest and collect any pending loot";

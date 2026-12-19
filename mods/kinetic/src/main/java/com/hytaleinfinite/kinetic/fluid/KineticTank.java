@@ -5,9 +5,13 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
@@ -21,6 +25,7 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.steam.BoilerPanel;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** One section saves only its share of the liquid, even if part of a tank is unloaded. */
@@ -73,6 +78,8 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         .documentation("This section's share of the liquid.").add()
         .build();
 
+    private static final KeyedCodec<KineticTank> SEALED = new KeyedCodec<>("KineticTankSection", CODEC);
+
     boolean creative;
     boolean covered;
     int selection;
@@ -103,6 +110,70 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         var section = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return section != null && !section.creative && section.volume != null && section.volume.aboard(section, frame)
             ? section.volume : null;
+    }
+
+    /** A detached section owns only its saved share. No world port survives a train assembly. */
+    @Nullable public static KineticTank lift(World world, long pos) {
+        var live = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return live == null || live.creative || live.volume == null ? null : live.clone();
+    }
+
+    public boolean land(World world, long pos) {
+        if (creative || volume != null) return false;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var live = at(world, x, y, z);
+        if (live == null || live.creative || live.volume == null) return false;
+        if (live.share.amount() != 0 && (live.share.amount() != share.amount()
+                || !live.share.fluid().equals(share.fluid()))) return false;
+        live.restoreShare(this);
+        live.volume.reconnect(live);
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    void restoreShare(KineticTank source) {
+        covered = source.covered;
+        share.set(source.share.fluid(), source.share.amount());
+    }
+
+    public FluidPort carriedPort() {
+        if (creative || volume != null) throw new IllegalArgumentException("Expected a detached fluid tank");
+        return new FluidPort() {
+            @Override public int capacity() { return Math.max(share.amount(), capacityPerSection()); }
+            @Override public int amount() { return share.amount(); }
+            @Override @Nonnull public String fluid() { return share.fluid(); }
+            @Override public int insert(@Nonnull String id, int amount, boolean simulate) {
+                return share.insert(id, Math.min(amount, capacity() - amount()), simulate);
+            }
+            @Override public int extract(@Nonnull String id, int amount, boolean simulate) {
+                return share.extract(id, amount, simulate);
+            }
+        };
+    }
+
+    public String carriedState() {
+        if (covered) return "Covered";
+        if (share.amount() == 0) return Blocks.DEFAULT_STATE;
+        int cap = Math.max(share.amount(), capacityPerSection());
+        int marks = share.amount() == cap ? 8 : Math.min(7, Math.ceilDiv(share.amount() * 8, cap));
+        return ("Water".equals(share.fluid()) ? "Fill" : FluidContainers.skin(share.fluid())) + marks;
+    }
+
+    /** A broken carriage pays one original shell with this section's saved amount and shutters. */
+    public ItemStack sealed() {
+        if (creative || volume != null) throw new IllegalArgumentException("Expected a detached fluid tank");
+        var shell = new ItemStack(BLOCK);
+        if (share.amount() == 0 && !covered) return shell;
+        String text = share.amount() == 0 ? "Empty" : FluidContainers.name(share.fluid()) + " · "
+            + Format.number(share.amount()) + " mB";
+        var label = new ItemDisplayMetadata(shell.getItem().getTranslationMessage(), Message.raw(text + (covered ? " · Covered" : "")));
+        return shell.withMetadata(SEALED, this).withMetadata(ItemDisplayMetadata.KEYED_CODEC, label);
+    }
+
+    @Nullable public static KineticTank stored(@Nullable ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || !BLOCK.equals(stack.getItemId())) return null;
+        var section = stack.getFromMetadataOrNull(SEALED);
+        return section == null || section.creative ? null : section;
     }
 
     /** Positions across an end cap where another whole layer can attach. */
