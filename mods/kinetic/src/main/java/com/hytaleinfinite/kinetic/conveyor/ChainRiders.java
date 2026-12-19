@@ -38,10 +38,27 @@ public final class ChainRiders implements Resource<EntityStore> {
     private final Map<Ref<EntityStore>, Ride> riders = new HashMap<>();
     private final Map<Ref<EntityStore>, Long> clicks = new HashMap<>();
 
+    /** A signed arc is reversible until the rider has left the hub on the new strand. */
+    private record Bend(ChainTarget exit, int sign, double angle, double length) {
+        Vector3d point(Site wheel, double progress, Ref<EntityStore> rider) {
+            double radius = ChainDisplays.RADIUS;
+            double turn = angle - sign * progress / radius;
+            return ChainTarget.suspend(new Vector3d(wheel.x() + .5 + radius * Math.cos(turn), wheel.y() + .25,
+                wheel.z() + .5 + radius * Math.sin(turn)), rider);
+        }
+
+        float yaw(double progress) {
+            double turn = angle - sign * progress / ChainDisplays.RADIUS;
+            return (float) Math.atan2(sign * Math.sin(turn), -sign * Math.cos(turn));
+        }
+    }
+
     private static final class Ride {
         final PassengerMount mount;
-        final ChainTarget on;
+        ChainTarget on;
         double along;
+        Bend bend;
+        double progress;
         boolean leave;
 
         Ride(PassengerMount mount, ChainTarget on) {
@@ -53,17 +70,88 @@ public final class ChainRiders implements Resource<EntityStore> {
         boolean follow(World world, Ref<EntityStore> rider) {
             if (leave || !mount.valid() || mount.crouched() || !holding(rider.getStore(), rider)) return false;
             var at = connected(world, on);
-            if (at == null) return false;
+            if (at == null || bend != null && connected(world, bend.exit()) == null) return false;
             var actor = rider.getStore().getComponent(rider, TransformComponent.getComponentType());
-            var span = at.node().spans[on.side()];
-            double delta = Math.copySign(ChainDisplays.step(world, at.node().rpm), at.node().rpm) * on.strand();
-            double next = Math.clamp(along + delta, ChainTarget.END, span.length() - ChainTarget.END);
-            var feet = on.feet(at, next, rider);
-            if (!ChainTarget.passage(world, actor.getPosition(), feet, rider)) return false;
-            mount.follow(feet, span.yaw());
-            along = next;
-            return next > ChainTarget.END && next < span.length() - ChainTarget.END;
+            if (actor == null) return false;
+            int sign = (int) Math.signum(at.node().rpm);
+            double remaining = ChainDisplays.step(world, at.node().rpm);
+            // Sweep short chords around the wheel, using the rest of the tick on the next span.
+            while (remaining > 1e-7) {
+                double move = Math.min(.18, remaining);
+                if (bend != null) {
+                    var wheel = connected(world, bend.exit());
+                    if (wheel == null) return false;
+                    boolean forward = sign == bend.sign();
+                    double next = Math.clamp(progress + (forward ? move : -move), 0, bend.length());
+                    if (!moveTo(world, rider, actor, bend.point(wheel, next, rider), bend.yaw(next))) return false;
+                    remaining -= Math.abs(next - progress);
+                    progress = next;
+                    if (forward && progress >= bend.length()) {
+                        on = bend.exit();
+                        along = 0;
+                        at = wheel;
+                        bend = null;
+                    } else if (!forward && progress <= 0) bend = null;
+                    continue;
+                }
+                var span = at.node().spans[on.side()];
+                int way = sign * on.strand();
+                double next = Math.clamp(along + way * move, 0, span.length());
+                if (!moveTo(world, rider, actor, on.feet(at, next, rider), span.yaw())) return false;
+                remaining -= Math.abs(next - along);
+                along = next;
+                if (way > 0 ? along >= span.length() : along <= 0) {
+                    bend = choose(world, rider, at, on, sign, way);
+                    if (bend == null) return false;
+                    progress = 0;
+                }
+            }
+            return true;
         }
+
+        private boolean moveTo(World world, Ref<EntityStore> rider, TransformComponent actor, Vector3d feet, float yaw) {
+            if (!ChainTarget.passage(world, actor.getPosition(), feet, rider)) return false;
+            mount.follow(feet, yaw);
+            return true;
+        }
+    }
+
+    /** Pick the outgoing tangent nearest the player's look. At a terminal the other strand returns. */
+    @Nullable
+    private static Bend choose(World world, Ref<EntityStore> rider, Site at, ChainTarget on, int sign, int way) {
+        var span = at.node().spans[on.side()];
+        Site wheel = way < 0 ? at : ChainConveyors.site(world, span.other(at.pos()));
+        if (wheel == null) return null;
+        int back = way < 0 ? on.side() : wheel.node().paired(on.token());
+        if (back < 0) return null;
+        var store = rider.getStore();
+        var head = store.getComponent(rider, HeadRotation.getComponentType());
+        var look = head == null ? new Vector3d() : new Vector3d(head.getDirection());
+        if (!look.isFinite() || Math.hypot(look.x, look.z) < .15)
+            look.set(span.dx(), span.dy(), span.dz()).mul(way).normalize();
+        double score = -Double.MAX_VALUE;
+        int selected = -1;
+        for (int i = 0; i < wheel.node().spans.length; i++) {
+            var candidate = wheel.node().spans[i];
+            if (candidate == null) continue;
+            double alignment = candidate.toward(look.x, look.y, look.z);
+            if (i == back) alignment -= .15;
+            if (alignment <= score) continue;
+            score = alignment;
+            selected = i;
+        }
+        if (selected < 0) return null;
+        var next = new ChainTarget(wheel.pos(), wheel.node().links[selected], selected, sign, 0, 0);
+        var exit = wheel.node().spans[selected];
+        if (connected(world, next) == null) return null;
+        if (selected != back && (!allowed(world, store, rider, wheel.pos())
+                || !allowed(world, store, rider, exit.other(wheel.pos())) || connected(world, next) == null)) return null;
+        // The right-hand normal of travel is the outward radius at positive RPM.
+        double start = Math.atan2(way * span.dz(), way * span.dx()) + sign * Math.PI / 2;
+        double end = Math.atan2(exit.dz(), exit.dx()) + sign * Math.PI / 2;
+        double angle = sign * (start - end);
+        if (angle < -1e-7) angle += 2 * Math.PI;
+        return new Bend(next, sign, start, Math.max(0, angle) * ChainDisplays.RADIUS);
     }
 
     static void setup(JavaPlugin plugin) {
@@ -136,7 +224,7 @@ public final class ChainRiders implements Resource<EntityStore> {
         return best;
     }
 
-    private static boolean allowed(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> actor, long pos) {
+    private static boolean allowed(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor, long pos) {
         var manager = entities.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         var block = Blocks.type(world, at.x, at.y, at.z);
@@ -178,10 +266,7 @@ public final class ChainRiders implements Resource<EntityStore> {
         if (current == null || current.owner() != expected.owner() || current.token() != expected.token()
                 || current.strand() != expected.strand() || Math.abs(current.along() - expected.along()) > .5) return;
         var at = connected(world, current);
-        if (at == null || at.node().rpm == 0) {
-            player.sendMessage(Message.raw("Start the chain before boarding"));
-            return;
-        }
+        if (at == null) return;
         var feet = current.feet(at, current.along(), actor);
         var transform = actor.getStore().getComponent(actor, TransformComponent.getComponentType());
         if (transform == null || !ChainTarget.passage(world, transform.getPosition(), feet, actor)) {
@@ -191,6 +276,6 @@ public final class ChainRiders implements Resource<EntityStore> {
         var mount = PassengerMount.attach(world, actor, feet, at.node().spans[current.side()].yaw());
         if (mount == null) return;
         of(world).riders.put(actor, new Ride(mount, current));
-        player.sendMessage(Message.raw("Riding the chain · Crouch or put away the wrench to let go"));
+        player.sendMessage(Message.raw("Look toward the next chain · Crouch or put away the wrench to let go"));
     }
 }

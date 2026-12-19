@@ -36,9 +36,23 @@ record ChainTarget(long owner, long token, int side, int strand, double along, d
     }
 
     Vector3d feet(Site wheel, double at, Ref<EntityStore> actor) {
+        var span = wheel.node().spans[side];
+        var point = span.point(wheel, at, strand * ChainDisplays.RADIUS);
+        // Let the hook hang lower near the hub, including on the high side of a sloping run.
+        double left = at * span.horizontal() / span.length();
+        double right = span.horizontal() - left;
+        point.y = Math.min(point.y, Math.min(clearance(wheel.y(), left), clearance(wheel.y() + span.dy(), right)));
+        return suspend(point, actor);
+    }
+
+    private static double clearance(int height, double distance) {
+        return height + .25 + 1.8 * Math.max(0, distance - .75);
+    }
+
+    static Vector3d suspend(Vector3d point, Ref<EntityStore> actor) {
         var box = actor.getStore().getComponent(actor, BoundingBox.getComponentType());
         double high = box == null ? 1.9 : Math.max(1.9, box.getBoundingBox().max.y);
-        return wheel.node().spans[side].point(wheel, at, strand * ChainDisplays.RADIUS).sub(0, high + .2, 0);
+        return point.sub(0, high + .2, 0);
     }
 
     static boolean passage(World world, Vector3d from, Vector3d to, Ref<EntityStore> actor) {

@@ -41,6 +41,8 @@ final class ChainRideTests {
     }
 
     private void clear() {
+        for (int i = 23; i <= 25; i++) for (int j = -10; j <= 10; j++) for (int h = 1; h <= 6; h++)
+            Blocks.place(world, x + i, y + h, z + j, "air", UP);
         for (int i = 2; i <= 26; i++) for (int j = -1; j <= 1; j++) for (int h = 0; h <= 6; h++)
             Blocks.place(world, x + i, y + h, z + j, "air", UP);
     }
@@ -54,6 +56,18 @@ final class ChainRideTests {
         stack.setItemStackForSlot((short) 0, new ItemStack(SPOOL, 8));
         link(world, BlockPos.pack(x + 4, y + 4, z), BlockPos.pack(x + 24, y + 4, z), stack, (short) 0);
         speed(90);
+    }
+
+    private void fork() {
+        var spools = new SimpleItemContainer((short) 1);
+        spools.setItemStackForSlot((short) 0, new ItemStack(SPOOL, 8));
+        long bend = BlockPos.pack(x + 24, y + 4, z);
+        for (int dz : new int[]{-9, 9}) {
+            test.place(x + 24, y + 5, z + dz, WHEEL, UP);
+            long end = BlockPos.pack(x + 24, y + 5, z + dz);
+            test.expect(link(world, end, bend, spools, (short) 0).startsWith("Linked"),
+                "link a sloped return strand from " + dz);
+        }
     }
 
     private void speed(int rpm) { KineticSource.set(world, x + 4, y + 5, z, -rpm); }
@@ -160,16 +174,38 @@ final class ChainRideTests {
             click(visitor, 21, 1, false, true);
         });
         test.later(89, this::aboard);
-        test.later(107, () -> {
-            off("the rider reaches the wheel");
-            test.expect(feet().x > x + 23 && feet().x < x + 24, "the end stop leaves the player clear of the sprocket");
-            click(visitor, 12, 1, false, true);
-        });
-        test.later(113, () -> {
+        test.later(120, () -> {
             aboard();
+            test.expect(feet().x < x + 24.5 && Math.abs(feet().z - z - .1875) < .02,
+                "a terminal sprocket turns the passenger onto the other strand · " + feet());
+            crouch(true);
+            speed(0);
+        });
+        test.later(124, () -> {
+            off("let go after riding around the end");
+            fork();
+        });
+        test.later(130, () -> click(visitor, 21, 1, false, true));
+        test.later(136, () -> {
+            aboard();
+            test.expect(Math.abs(feet().x - x - 21.5) < .05, "board a stopped line and hang in place");
+            head.setRotation(Rotation3f.lookAt(0, .1, 1));
+            speed(126);
+        });
+        test.later(169, () -> {
+            aboard();
+            test.expect(feet().z > z + 2 && Math.abs(feet().x - x - 24.1875) < .02,
+                "looking south chooses the rising south branch, including a link built from the far end · " + feet());
+            head.setRotation(Rotation3f.lookAt(-1, 0, 0));
+            speed(-126);
+        });
+        test.later(208, () -> {
+            aboard();
+            test.expect(feet().x < x + 23 && Math.abs(feet().z - z - .8125) < .02,
+                "a reversal and a westward look bring the passenger back onto the first line · " + feet());
             unlink(world, BlockPos.pack(x + 4, y + 4, z), EAST);
         });
-        test.later(118, () -> {
+        test.later(213, () -> {
             off("an unlinked strand cannot carry a stale rider");
             if (ItemStack.isEmpty(before)) items.removeItemStackFromSlot(slot, false);
             else items.setItemStackForSlot(slot, before, false);
@@ -179,7 +215,7 @@ final class ChainRideTests {
             visitor.stand(home.x, home.y, home.z);
             clear();
             test.later(5, () -> {
-                DroppedItems.collect(world, new Vector3d(x, y - 1, z - 2), new Vector3d(x + 27, y + 8, z + 3),
+                DroppedItems.collect(world, new Vector3d(x, y - 1, z - 11), new Vector3d(x + 27, y + 8, z + 12),
                     ContainerPort.of(new SimpleItemContainer((short) 32)));
                 then.run();
             });
