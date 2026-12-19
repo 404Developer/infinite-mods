@@ -108,6 +108,8 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         return BlockEntities.get(type, world, x, y, z);
     }
 
+    public static ComponentType<ChunkStore, MechanicalCrafter> getComponentType() { return type; }
+
     public boolean canPack() { return !busy && !finished && progress == 0 && order == 0; }
     public boolean idle() { return !busy && item == null && !finished && progress == 0; }
     @Nullable public ItemStack item() { return item; }
@@ -120,8 +122,9 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     public int joinedEdges() { return joins; }
     public double progress() { return progress; }
     public String status() { return status; }
+    public void trigger() { pulse = true; }
 
-    String state() {
+    public String state() {
         if (busy) {
             return "Active" + arrow.label;
         }
@@ -279,6 +282,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         MechanicalCrafter copy = new MechanicalCrafter();
         copy.item = item;
         copy.extra = extra;
+        copy.needed = needed;
         copy.finished = finished;
         copy.remaining = remaining;
         copy.covered = covered;

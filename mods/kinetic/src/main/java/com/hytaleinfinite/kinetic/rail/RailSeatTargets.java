@@ -106,6 +106,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
             : fitting ? "kinetic.interactionHints.onboardSwitch"
             : crank ? "kinetic.interactionHints.crank"
             : CarriedProduction.BASIN.equals(id) ? "kinetic.interactionHints.basin"
+            : CarriedProduction.CRAFTER.equals(id) ? "kinetic.interactionHints.crafter"
             : CarriedProduction.MILL.equals(id) ? "kinetic.interactionHints.millstone"
             : RailCargo.tank(id) ? "kinetic.interactionHints.tank"
             : RailCargo.accessible(id) ? "kinetic.interactionHints.onboardCargo" : "kinetic.interactionHints.board");

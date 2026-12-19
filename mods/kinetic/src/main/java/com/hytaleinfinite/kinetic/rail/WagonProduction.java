@@ -4,12 +4,16 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.CraftingWall;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
@@ -29,6 +33,9 @@ final class WagonProduction {
     private static final List<Direction> SIDES = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
     private record Outlet(Basin basin, @Nullable Direction way, @Nullable ItemPort items, List<FluidPort> liquid) {}
 
+    private record Face(long pos, CarriedProduction machine) {}
+    private final List<Face> faces = new ArrayList<>();
+    private final CraftingWall.Mounted wall = new CraftingWall.Mounted();
     private final List<Outlet> outlets = new ArrayList<>();
     private final List<Station> stations = new ArrayList<>();
     private final WagonBody body;
@@ -49,7 +56,8 @@ final class WagonProduction {
             if (machine != null && machine.basin() == null) {
                 input.add(new KineticNetworks.MountedPart(part.local(), part.id(), part.rotation(), machine.motor()));
             } else if (EnclosedDrives.transmission(BlockType.getAssetMap().getAsset(part.id()))) {
-                input.add(new KineticNetworks.MountedPart(part.local(), part.id(), part.rotation(), null));
+                String block = CoachFittings.shift(part.id()) ? CoachFittings.model(part, cargo.active(part)) : part.id();
+                input.add(new KineticNetworks.MountedPart(part.local(), block, part.rotation(), null));
             }
         }
         for (var part : body.parts()) {
@@ -62,9 +70,19 @@ final class WagonProduction {
         for (var piece : input) {
             long pos = piece.position();
             float rpm = speeds.get(pos);
-            if (rpm == 0 || piece.source() != null) continue;
+            if (piece.source() != null) continue;
             var head = cargo.production(pieces.get(pos));
             if (head == null || head.crank() != null) continue;
+            var face = head.crafter();
+            if (face != null) {
+                var front = MechanicalCrafters.front(RotationTuple.get(piece.rotation()));
+                var arrow = face.arrow().direction(front);
+                var target = pieces.get(BlockPos.offset(pos, arrow));
+                wall.add(pos, face, front, rpm, destination(target, arrow.opposite(), cargo));
+                faces.add(new Face(pos, head));
+                continue;
+            }
+            if (rpm == 0) continue;
             var drive = KineticBlock.of(BlockType.getAssetMap().getAsset(piece.block()));
             if (drive == null) continue;
             if (head.mill() != null) {
@@ -78,6 +96,31 @@ final class WagonProduction {
             var heater = pieces.get(BlockPos.offset(bowl.local(), Direction.DOWN));
             stations.add(new Station(pos, head, lower.basin(), heater == null ? null : cargo.burner(heater), drive, rpm));
         }
+        if (!faces.isEmpty()) {
+            int i = 0;
+            for (var part : body.parts()) {
+                int slot = i++;
+                var table = cargo.bench(part);
+                if (table == null) continue;
+                var type = BlockType.getAssetMap().getAsset(part.id());
+                var bench = table.installed();
+                if (type == null || type.getBench() == null || bench == null) continue;
+                for (long p : body.shape(slot, cargo)) {
+                    long cell = BlockPos.offset(part.local(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
+                    wall.install(cell, type.getBench().getId(), bench);
+                }
+            }
+        }
+    }
+
+    @Nullable private static ItemPort destination(@Nullable Part target, Direction side, RailWorkshopCargo cargo) {
+        if (target == null || BlockMotion.activeStorage(target.id()) != null) return null;
+        var inlet = side.toLocal(RotationTuple.get(target.rotation()));
+        var machine = cargo.production(target);
+        if (machine != null && machine.basin() != null) return machine.basin().port(inlet);
+        if (machine != null && machine.mill() != null) return machine.mill().port(inlet);
+        var hold = cargo.hold(target);
+        return hold == null ? null : hold.port(inlet);
     }
 
     private static Outlet outlet(Part part, CarriedProduction machine, Long2ObjectOpenHashMap<Part> pieces,
@@ -108,7 +151,7 @@ final class WagonProduction {
                 liquid = lower.basin().fluidPorts(inlet);
             } else if (lower != null && lower.mill() != null) {
                 items = lower.mill().port(null);
-            } else if (hold != null) {
+            } else if (hold != null && BlockMotion.activeStorage(target.id()) == null) {
                 items = hold.port(null);
                 var valve = hold.fluidPort(null);
                 if (valve != null) liquid = List.of(valve);
@@ -119,10 +162,16 @@ final class WagonProduction {
         return new Outlet(basin, basin.route().dy == 0 ? basin.route() : null, null, List.of());
     }
 
+    @Nullable ItemDisplays.Shown sample(long local) { return wall.sample(local); }
+
     boolean current(WagonBody wagon) { return body == wagon && rules == DriveRules.current(); }
 
-    boolean advance(World world, RailWorkshopCargo cargo) {
+    boolean advance(World world, long origin, RailWorkshopCargo cargo) {
         boolean changed = false;
+        if (!faces.isEmpty()) {
+            for (var face : faces) changed |= face.machine.signal(cargo.powered(face.pos));
+            changed |= wall.advance(world, origin);
+        }
         float seconds = 1f / Math.max(1, world.getTps());
         for (var outlet : outlets) changed |= outlet.basin.deliver(outlet.way, outlet.items, outlet.liquid);
         for (var station : stations) {

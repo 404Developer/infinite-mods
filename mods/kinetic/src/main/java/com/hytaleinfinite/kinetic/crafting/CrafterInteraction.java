@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.Hands;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -35,37 +36,40 @@ public final class CrafterInteraction extends BlockInteraction {
         @Nullable ItemStack held,
         @Nonnull Vector3i block
     ) {
+        var face = MechanicalCrafter.at(world, block.x, block.y, block.z);
+        if (face == null || !use(world, face, MechanicalCrafters.outlet(world, block.x, block.y, block.z, face),
+                commandBuffer, context, held, block)) return false;
+        BlockEntities.markChanged(world, block.x, block.y, block.z);
+        return true;
+    }
+
+    /** The caller checks reach and ownership, then saves the world block or its carrier. */
+    public static boolean use(World world, MechanicalCrafter face, boolean outlet, CommandBuffer<EntityStore> commandBuffer,
+                              InteractionContext context, @Nullable ItemStack held, Vector3i block) {
         var entity = context.getEntity();
-        MechanicalCrafter face = MechanicalCrafter.at(world, block.x, block.y, block.z);
-        if (entity == null || face == null) {
-            return false;
-        }
+        if (entity == null || !ItemStack.isEmpty(held) && !Hands.holding(context, held)) return false;
         var motion = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
         if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
             var teacher = commandBuffer.getComponent(entity, Player.getComponentType());
-            return (ItemStack.isEmpty(held) || Hands.holding(context, held))
-                && MechanicalCrafters.select(world, block.x, block.y, block.z, held,
-                    teacher == null ? java.util.Set.of() : teacher.getPlayerConfigData().getKnownRecipes());
+            if (!outlet || !MechanicalCrafters.select(face, held,
+                    teacher == null ? java.util.Set.of() : teacher.getPlayerConfigData().getKnownRecipes())) return false;
+            MechanicalCrafters.sound(world, BlockPos.pack(block.x, block.y, block.z), "SFX_Kinetic_Shift");
+            return true;
         }
         if (face.item() != null && (ItemStack.isEmpty(held) || face.insert(held, true) == 0)) {
-            ItemStack taken = MechanicalCrafters.take(world, block.x, block.y, block.z);
-            if (taken == null) {
-                return false;
-            }
+            ItemStack taken = face.take();
+            if (taken == null) return false;
             Hands.swap(commandBuffer, context, entity, held, 0, List.of(taken), block);
             return true;
         }
         if (ItemStack.isEmpty(held)) {
-            return MechanicalCrafters.cover(world, block.x, block.y, block.z);
+            if (!face.toggleCover()) return false;
+            MechanicalCrafters.sound(world, BlockPos.pack(block.x, block.y, block.z), "SFX_Kinetic_Engage");
+            return true;
         }
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
-        if (hand == null || slot < 0) {
-            return false;
-        }
-        ItemStack actual = hand.getItemStack(slot);
-        if (ItemStack.isEmpty(actual) || !actual.getItemId().equals(held.getItemId())) return false;
-        int supplied = face.insert(actual, false);
+        int supplied = face.insert(held, false);
         if (supplied <= 0) {
             return false;
         }
@@ -77,8 +81,7 @@ public final class CrafterInteraction extends BlockInteraction {
             }
             context.setHeldItem(hand.getItemStack(slot));
         }
-        BlockEntities.markChanged(world, block.x, block.y, block.z);
-        SoundUtil.playItemSoundEvent(entity, commandBuffer.getStore(), actual.getItem(), ItemSoundEvent.Drop);
+        SoundUtil.playItemSoundEvent(entity, commandBuffer.getStore(), held.getItem(), ItemSoundEvent.Drop);
         return true;
     }
 }

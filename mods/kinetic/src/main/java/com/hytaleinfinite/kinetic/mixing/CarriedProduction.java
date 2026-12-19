@@ -18,6 +18,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.Press;
 import com.hytaleinfinite.kinetic.machine.Presses;
@@ -27,6 +29,7 @@ import javax.annotation.Nullable;
 
 /** One detached production machine. Mixing and compacting inputs stay in the basin until completion. */
 public final class CarriedProduction {
+    public static final String CRAFTER = MechanicalCrafters.BLOCK;
     public static final String MOTOR = "Kinetic_Creative_Motor";
     public static final String BASIN = "Kinetic_Basin";
     public static final String PRESS = "Kinetic_Press";
@@ -57,6 +60,10 @@ public final class CarriedProduction {
     }
 
     public static final BuilderCodec<CarriedProduction> CODEC = BuilderCodec.builder(CarriedProduction.class, CarriedProduction::new)
+        .append(new KeyedCodec<>("Crafter", MechanicalCrafter.CODEC), CarriedProduction::load, CarriedProduction::crafter)
+        .documentation("Wall face, paid ingredients, recipe lessons and finished work.").add()
+        .append(new KeyedCodec<>("Signal", Codec.BOOLEAN), (s, v) -> s.powered = v, s -> s.powered ? true : null)
+        .documentation("Remember held power so a lever cannot start a second batch after loading.").add()
         .append(new KeyedCodec<>("Crank", HandCrank.CODEC), CarriedProduction::load, CarriedProduction::crank)
         .documentation("Hand crank gearing. A new hand must supply power after loading.").add()
         .append(new KeyedCodec<>("Millstone", Millstone.CODEC), CarriedProduction::load, s -> s.data instanceof Millstone m ? m : null)
@@ -75,6 +82,7 @@ public final class CarriedProduction {
         .documentation("Recipe selected when a press began its stroke.").add().build();
 
     private Component<ChunkStore> data;
+    private boolean powered;
     private float turns;
     private String recipe = "";
     private String model = BASIN;
@@ -88,6 +96,7 @@ public final class CarriedProduction {
 
     @Nullable private static ComponentType<ChunkStore, ?> type(String id) {
         return switch (id) {
+            case CRAFTER -> MechanicalCrafter.getComponentType();
             case CRANK -> cranks;
             case MILL -> mills;
             case MOTOR -> KineticSource.getComponentType();
@@ -102,6 +111,7 @@ public final class CarriedProduction {
 
     public boolean matches(String id) {
         return switch (id) {
+            case CRAFTER -> data instanceof MechanicalCrafter;
             case CRANK -> data instanceof HandCrank;
             case MILL -> data instanceof Millstone;
             case MOTOR -> data instanceof KineticSource;
@@ -130,6 +140,7 @@ public final class CarriedProduction {
     public CarriedProduction copy() {
         var copy = new CarriedProduction();
         copy.load(data.clone());
+        copy.powered = powered;
         copy.turns = turns;
         copy.recipe = recipe;
         return copy;
@@ -141,13 +152,28 @@ public final class CarriedProduction {
         model = variant == null ? BASIN : variant.getId();
     }
 
-    public String basinModel() { return model; }
+    public String model() {
+        if (!(data instanceof MechanicalCrafter face)) return model;
+        var base = BlockType.getAssetMap().getAsset(CRAFTER);
+        var variant = base == null ? null : base.getBlockForState(face.state());
+        return variant == null ? CRAFTER : variant.getId();
+    }
+
+    public boolean signal(boolean high) {
+        if (powered == high || !(data instanceof MechanicalCrafter face)) return false;
+        powered = high;
+        if (high) face.trigger();
+        return true;
+    }
+
+    @Nullable public MechanicalCrafter crafter() { return data instanceof MechanicalCrafter c ? c : null; }
 
     @Nullable public Millstone mill() { return data instanceof Millstone mill ? mill : null; }
     @Nullable public Basin basin() { return data instanceof Basin b ? b : null; }
     public List<ItemStack> contents() {
         return switch (data) {
             case Basin b -> b.contents();
+            case MechanicalCrafter c -> c.contents();
             case Millstone m -> m.contents();
             default -> List.of();
         };
@@ -218,6 +244,7 @@ public final class CarriedProduction {
 
     public boolean restore(World world, long pos) {
         return switch (data) {
+            case MechanicalCrafter c -> CarriedComponent.restore(world, pos, MechanicalCrafter.getComponentType(), c, RotationTuple.NONE, null);
             case KineticSource m -> CarriedComponent.restore(world, pos, KineticSource.getComponentType(), m, RotationTuple.NONE, null);
             case HandCrank c -> CarriedComponent.restore(world, pos, cranks, c, RotationTuple.NONE, null)
                 && KineticSource.set(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), 0);

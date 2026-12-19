@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -152,6 +153,7 @@ final class RailPlatformShape {
 
     private static boolean fixture(WagonBody.Part part) {
         return RailRiders.coachSeat(part.id()) || MobileWorkshop.attachment(part.id())
+            || CarriedProduction.handles(part.id()) && RailCargo.accessible(part.id())
             || RailWorkshopCargo.BURNER.equals(part.id()) || CoachFittings.handles(part.id()) || TrainDoors.panel(part.id());
     }
 

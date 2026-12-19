@@ -75,6 +75,10 @@ final class RailBench implements BlockMotion.Settings {
             && live.getOutputContainer() != null && Float.isFinite(live.getFuelTime()) && Float.isFinite(live.getInputProgress());
     }
 
+    @Nullable BenchBlock installed() {
+        return table == null ? null : BenchBlock.CODEC.decode(table, new ExtraInfo());
+    }
+
     RailBench copy() {
         var copy = new RailBench();
         copy.table = table.clone();

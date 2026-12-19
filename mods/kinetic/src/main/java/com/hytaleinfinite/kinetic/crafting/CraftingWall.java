@@ -1,9 +1,11 @@
 package com.hytaleinfinite.kinetic.crafting;
 
+import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -20,13 +22,49 @@ import org.joml.Vector3d;
  * A face has exactly one outgoing arrow. Starting at each outlet and walking upstream gives
  * disjoint recipes even when several walls touch. A face never reached belongs to a loop.
  */
-final class CraftingWall {
+public final class CraftingWall {
     private static final int MAX_SIDE = 9;
     private static final double FRONT = .51;
     private static final double FINISH = 2;
     private static final String LOOP = "Arrow loop · turn one arrow towards an output";
 
     private CraftingWall() {}
+
+    /** A rigid deck has its own complete set of neighbours and speed readings. */
+    public static final class Mounted {
+        record Table(String id, BenchBlock bench) {}
+
+        private final Long2ObjectOpenHashMap<Face> faces = new Long2ObjectOpenHashMap<>();
+        private final Long2ObjectOpenHashMap<Table> tables = new Long2ObjectOpenHashMap<>();
+        private long[] positions;
+
+        public void add(long pos, MechanicalCrafter block, Direction front, float rpm, @Nullable ItemPort output) {
+            if (positions != null) throw new IllegalStateException("Wall already assembled");
+            var face = new Face(pos, block, front);
+            face.speed = rpm;
+            face.output = output;
+            faces.put(pos, face);
+        }
+
+        public void install(long pos, String id, BenchBlock bench) { tables.put(pos, new Table(id, bench)); }
+        @Nullable Table table(long pos) { return tables.get(pos); }
+
+        /** Item position relative to the same grid as the faces, including a cover or part in transit. */
+        @Nullable public ItemDisplays.Shown sample(long pos) {
+            var face = faces.get(pos);
+            return face == null ? null : face.sample();
+        }
+
+        public boolean advance(World world, long origin) {
+            if (positions == null) {
+                positions = faces.keySet().toLongArray();
+                Arrays.sort(positions);
+                for (long pos : positions) faces.get(pos).link(null, faces);
+            }
+            for (var face : faces.values()) face.motion = 0;
+            return process(world, null, positions, faces, null, this, origin);
+        }
+    }
 
     private static final class Face {
         final long pos;
@@ -44,6 +82,8 @@ final class CraftingWall {
         boolean dirty;
         double motion;
         int span;
+        float speed;
+        @Nullable ItemPort output;
 
         Face(long pos, MechanicalCrafter block, Direction front) {
             this.pos = pos;
@@ -59,13 +99,14 @@ final class CraftingWall {
         int y() { return BlockPos.y(pos); }
         int z() { return BlockPos.z(pos); }
 
-        void link(World world, Long2ObjectOpenHashMap<Face> faces) {
+        void link(@Nullable World world, Long2ObjectOpenHashMap<Face> faces) {
             Face to = faces.get(destination);
             if (to != null && to.front == front) {
                 next = to;
                 sibling = to.first;
                 to.first = this;
             }
+            if (world == null) return;
             // Never start a smaller recipe just because one end of the wall has unloaded.
             int along = front.dx == 0 ? x() : z();
             if ((along & 31) == 0 || (along & 31) == 31) {
@@ -85,17 +126,19 @@ final class CraftingWall {
                 BlockEntities.markChanged(world, x(), y(), z());
             }
             MechanicalCrafters.paint(world, x(), y(), z(), block.state());
+            var picture = sample();
+            if (picture == null) displays.show(world, pos);
+            else displays.show(world, pos, picture);
+        }
+
+        @Nullable ItemDisplays.Shown sample() {
             ItemStack item = block.item();
-            if (item == null && !block.covered()) {
-                displays.show(world, pos);
-                return;
-            }
+            if (item == null && !block.covered()) return null;
             Vector3d at = new Vector3d(x() + .5 + front.dx * FRONT, y() + .34, z() + .5 + front.dz * FRONT);
             float yaw = (float) Math.atan2(-front.dx, -front.dz);
             if (item == null) {
-                displays.show(world, pos, new ItemDisplays.Shown(new ItemStack("Kinetic_Plate_Iron", 1),
-                    at.add(0, .15, 0), yaw, (float) (Math.PI / 2), .65f));
-                return;
+                return new ItemDisplays.Shown(new ItemStack("Kinetic_Plate_Iron", 1),
+                    at.add(0, .15, 0), yaw, (float) (Math.PI / 2), .65f);
             }
             float scale = .85f;
             if (motion > 0) {
@@ -114,7 +157,7 @@ final class CraftingWall {
                 at.add(front.dz * right * factor, up * factor + .08, -front.dx * right * factor);
                 scale = span <= 2 ? .65f : span <= 3 ? .5f : .35f;
             }
-            displays.show(world, pos, new ItemDisplays.Shown(item, at, yaw, scale));
+            return new ItemDisplays.Shown(item, at, yaw, scale);
         }
     }
 
@@ -135,6 +178,12 @@ final class CraftingWall {
                 face.link(world, faces);
             }
         }
+        process(world, networks, positions, faces, displays, null, 0);
+    }
+
+    private static boolean process(World world, @Nullable KineticNetworks networks, long[] positions,
+                                   Long2ObjectOpenHashMap<Face> faces, @Nullable ItemDisplays displays,
+                                   @Nullable Mounted deck, long origin) {
         List<Face> group = new ArrayList<>();
         for (long pos : positions) {
             Face end = faces.get(pos);
@@ -151,14 +200,18 @@ final class CraftingWall {
                     group.add(child);
                 }
             }
-            tick(world, networks, end, group);
+            tick(world, networks, end, group, deck, deck == null ? end.pos : origin);
         }
+        boolean changed = false;
         for (Face face : faces.values()) {
             if (face.depth < 0) {
                 face.idle(LOOP);
             }
-            face.show(world, displays);
+            if (displays != null) face.show(world, displays);
+            changed |= face.dirty;
+            face.dirty = false;
         }
+        return changed;
     }
 
     private static void stop(List<Face> group, String reason) {
@@ -167,7 +220,8 @@ final class CraftingWall {
         }
     }
 
-    private static void tick(World world, KineticNetworks networks, Face end, List<Face> group) {
+    private static void tick(World world, @Nullable KineticNetworks networks, Face end, List<Face> group,
+                             @Nullable Mounted deck, long soundAt) {
         if (group.size() > MAX_SIDE * MAX_SIDE) {
             stop(group, "Grid too large · up to 9 × 9");
             return;
@@ -209,7 +263,7 @@ final class CraftingWall {
         if (output) {
             boolean ready = end.block.finished();
             if (ready) {
-                export(world, end);
+                export(deck == null ? world : null, end);
             }
             stop(group, !ready ? "Collect the finished item before loading again"
                 : end.block.finished() ? "Output waiting · collect it or clear the destination" : "Delivered");
@@ -231,13 +285,14 @@ final class CraftingWall {
         for (Face face : group) {
             MechanicalCrafter block = face.block;
             if (block.item() != null) cells[(face.row - top) * width + face.column - left] = block.item();
-            key = 31 * key + face.pos;
+            // Relocating an intact wall keeps its order. Changing the pattern still restarts it.
+            key = 31 * key + (face.column - end.column) * 257L + face.row - end.row;
             if (block.item() != null) key = 31 * key + block.item().hashCode() + block.supplied() - 1;
             key = 31 * key + block.arrow().ordinal() + (block.covered() ? 4 : 0);
-            speed = Math.min(speed, Math.abs(networks.speed(face.x(), face.y(), face.z())));
+            speed = Math.min(speed, Math.abs(networks == null ? face.speed : networks.speed(face.x(), face.y(), face.z())));
         }
         String product = end.block.product.isEmpty() ? end.block.shipment : end.block.product;
-        var resolved = WallCrafts.resolve(new WallAccess(world, end.pos, end.block), Arrays.asList(cells), width, product, stacked);
+        var resolved = WallCrafts.resolve(new WallAccess(world, end.pos, end.block, deck), Arrays.asList(cells), width, product, stacked);
         if (!resolved.missing().isEmpty()) {
             // Leave a parcel and any pulse in place while the required bench is offline.
             for (Face member : group) {
@@ -296,9 +351,9 @@ final class CraftingWall {
             end.block.progress = progress;
             end.dirty = true;
             if (before <= depth && progress > depth) {
-                MechanicalCrafters.sound(world, end.pos, "SFX_Kinetic_Crafter");
+                MechanicalCrafters.sound(world, soundAt, "SFX_Kinetic_Crafter");
             } else if (progress < depth && (int) before < (int) progress) {
-                MechanicalCrafters.sound(world, end.pos, "SFX_Kinetic_Engage");
+                MechanicalCrafters.sound(world, soundAt, "SFX_Kinetic_Engage");
             }
         }
         if (progress >= depth + FINISH) {
@@ -329,9 +384,9 @@ final class CraftingWall {
     }
 
     /** The output face is a buffer. A full destination or a partial transfer never discards the rest. */
-    private static void export(World world, Face end) {
+    private static void export(@Nullable World world, Face end) {
         long pos = end.destination;
-        var port = ItemLookup.find(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), end.arrow.opposite());
+        var port = world == null ? end.output : ItemLookup.find(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), end.arrow.opposite());
         ItemStack stack = end.block.item();
         if (port != null && port.canInsert() && stack != null) {
             int count = port.insert(stack, false);

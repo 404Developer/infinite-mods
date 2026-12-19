@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
@@ -93,7 +94,8 @@ final class WagonBodyView {
             var full = type == null ? null : type.getBlockForState("Full");
             if (full != null) filled[i] = full.getId();
         }
-        boolean turn = seats[i] && RailSeat.FRONT != Direction.SOUTH || MobileWorkshop.attachment(id);
+        boolean turn = seats[i] && RailSeat.FRONT != Direction.SOUTH || MobileWorkshop.attachment(id)
+            || CarriedProduction.handles(id) || CoachFittings.shift(id);
         rotations[i] = turn ? visualRotation(block.rotation()) : block.rotation();
     }
 
@@ -176,6 +178,21 @@ final class WagonBodyView {
                     samples.show(world, i, new ItemDisplays.Shown(item, anchor, yaw, pitch, stand ? .75f : .72f));
                 }
             }
+            if (wagon.workshop != null && CarriedProduction.CRAFTER.equals(part.id())) {
+                var sample = wagon.workshop.crafting(part);
+                if (sample == null) {
+                    if (samples != null) samples.show(world, i);
+                } else {
+                    var p = sample.at();
+                    var anchor = at.center(p.x - .5, p.y - .5, p.z - .5, body.forward());
+                    var face = MechanicalCrafters.front(RotationTuple.get(part.rotation()));
+                    var normal = at.center(face.dx, 0, face.dz, body.forward()).sub(at.x(), at.y(), at.z());
+                    float yaw = (float) Math.atan2(-normal.x, -normal.z);
+                    float pitch = sample.pitch() + (float) Math.asin(Math.clamp(normal.y, -1, 1));
+                    if (samples == null) samples = new ItemDisplays();
+                    samples.show(world, i, new ItemDisplays.Shown(sample.item(), anchor, yaw, pitch, sample.scale()));
+                }
+            }
             if (Instruments.isBell(blocks.get(i).id()) && wagon.workshop != null) {
                 var mount = wagon.workshop.control(blocks.get(i));
                 if (mount != null && mount.instrument() != null && Instruments.VEIL.equals(blocks.get(i).id()))
@@ -202,9 +219,9 @@ final class WagonBodyView {
             if (door) id = TrainDoors.model(wagon, block);
             else if (wagon.workshop != null && WagonFurniture.bench(id)) id = wagon.workshop.benchModel(block);
             else if (interactive[i] && CoachFittings.handles(id)) id = CoachFittings.model(wagon, block);
-            if (CarriedProduction.BASIN.equals(id) && wagon.workshop != null) {
+            if ((CarriedProduction.BASIN.equals(id) || CarriedProduction.CRAFTER.equals(id)) && wagon.workshop != null) {
                 var machine = wagon.workshop.production(block);
-                if (machine != null) id = machine.basinModel();
+                if (machine != null) id = machine.model();
             }
             if (KineticTank.BLOCK.equals(id) && wagon.workshop != null) {
                 var hold = wagon.workshop.hold(block);

@@ -25,6 +25,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
@@ -124,7 +126,10 @@ final class TrainWorkshopTests {
         for (int lane : List.of(MINE, FARM, FULL)) production(lane);
         test.step(533, this::clear);
         test.step(541, this::sweep);
-        return 542;
+        for (int lane : List.of(MINE, FARM, FULL)) crafting(lane);
+        test.step(826, this::clear);
+        test.step(834, this::sweep);
+        return 835;
     }
 
     /** Reuse the three cleared tracks for two self-contained drives and one left on the platform. */
@@ -189,16 +194,7 @@ final class TrainWorkshopTests {
             }
         });
         test.step(301, () -> use(car, null, RELEASED));
-        test.step(321, () -> {
-            for (int i = START; i <= END; i++) {
-                long p = track(i, lane);
-                Rail moving = rail(p);
-                if (moving == null || moving.body() == null) continue;
-                reloadProduction(p, moving, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
-                return;
-            }
-            test.expect(false, "find the production rig after departure");
-        });
+        test.step(321, () -> reloadAt(lane));
         test.step(501, () -> {
             if (!test.expect(stopped(stop, lane), "the production wagon reaches the other end at " + lane)) return;
             park(stop);
@@ -231,6 +227,95 @@ final class TrainWorkshopTests {
                 }
             }
             Bonds.release(world, to);
+        });
+    }
+
+    private void reloadAt(int lane) {
+        for (int i = START; i <= END; i++) {
+            long p = track(i, lane);
+            Rail moving = rail(p);
+            if (moving == null || moving.body() == null) continue;
+            reloadProduction(p, moving, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+            return;
+        }
+        test.expect(false, "find the production rig after departure");
+    }
+
+    private MechanicalCrafter face(long p) { return MechanicalCrafter.at(world, x(p), y(p), z(p)); }
+
+    /** Two gears mesh vertically. One outlet is blocked, one is clear and one has no onboard motor. */
+    private void crafting(int lane) {
+        boolean blocked = lane == FARM, external = lane == FULL;
+        long car = track(START, lane), stop = track(END, lane);
+        long chest = offset(car, UP), lower = offset(chest, UP), upper = offset(lower, UP);
+        long source = offset(lower, NORTH), brace = offset(upper, NORTH);
+        long landed = offset(stop, UP), root = offset(landed, UP);
+        int size = external ? 3 : 5;
+        var bronze = new ItemStack("Ingredient_Bar_Bronze");
+        var shaft = new ItemStack("Kinetic_Shaft");
+        var product = new ItemStack("Kinetic_Cogwheel");
+        test.step(550, () -> line(lane, Rail.STANDARD));
+        test.step(558, () -> {
+            use(car, frame(lane), PARKED);
+            put(chest, CHEST);
+            for (long p : List.of(lower, upper)) {
+                test.expect(Blocks.place(world, x(p), y(p), z(p), MechanicalCrafters.BLOCK, RotationTuple.NONE),
+                    "install a crafting face on the wagon");
+            }
+            if (!external) put(brace, STONE);
+            place(source, CarriedProduction.MOTOR, SOUTH);
+        });
+        test.step(566, () -> test.expect(KineticSource.set(world, x(source), y(source), z(source), 96),
+            "drive the two crafting faces from the back"));
+        test.step(576, () -> {
+            if (blocked) {
+                var port = box(chest);
+                int inserted = 0;
+                for (int i = 0; port != null && i < MobileHold.SLOTS; i++) inserted += port.insert(new ItemStack(TANK), false);
+                test.expect(inserted == MobileHold.SLOTS && port.insert(product, true) == 0, "fill the onboard craft destination");
+            }
+            if (!test.expect(face(lower) != null && face(upper) != null
+                    && MechanicalCrafters.select(world, x(lower), y(lower), z(lower), product)
+                    && face(upper).insert(bronze, false) == 1 && face(lower).insert(shaft, false) == 1,
+                    "pay for one cogwheel before boarding")) return;
+            test.expect(Bonds.join(world, chest, external ? upper : brace) >= size - 1, "join the entire crafting wall");
+            exchange(car, false, size);
+        });
+        test.step(583, () -> use(car, null, RELEASED));
+        test.step(596, () -> reloadAt(lane));
+        test.step(782, () -> {
+            if (!test.expect(stopped(stop, lane), "the crafting wall reaches the far end at " + lane)) return;
+            var hold = aboard(rail(stop), false);
+            test.expect(hold != null && (blocked ? count(hold, TANK) == MobileHold.SLOTS
+                    : external ? hold.contents().isEmpty() : hold.contents().equals(List.of(product))),
+                "only a powered wall with room delivers a cogwheel in transit at " + lane);
+            if (blocked) reloadAt(lane);
+            park(stop);
+        });
+        test.step(792, () -> {
+            if (!exchange(stop, true, size)) return;
+            var outlet = face(root);
+            var top = face(offset(root, UP));
+            if (!test.expect(outlet != null && top != null && product.getItemId().equals(outlet.product()),
+                    "restore the selected product on the landed wall")) return;
+            if (external) {
+                test.expect(shaft.equals(outlet.item()) && bronze.equals(top.item()) && outlet.progress() == 0,
+                    "an external motor cannot power a detached wall");
+            } else if (blocked) {
+                test.expect(top.item() == null && outlet.finished() && product.equals(outlet.item()),
+                    "the blocked outlet retains exactly one completed cogwheel through another save");
+                var port = box(landed);
+                if (port != null) port.extract(1, item -> true, false);
+            } else {
+                test.expect(top.item() == null && outlet.item() == null && hold(landed).contents().equals(List.of(product)),
+                    "landing does not repeat a completed wall recipe");
+            }
+            Bonds.release(world, landed);
+        });
+        if (blocked) test.step(807, () -> {
+            var result = hold(landed);
+            test.expect(result != null && count(result, TANK) == MobileHold.SLOTS - 1 && count(result, product.getItemId()) == 1
+                    && face(root).item() == null, "freeing one slot lets the saved wall deliver exactly once");
         });
     }
 

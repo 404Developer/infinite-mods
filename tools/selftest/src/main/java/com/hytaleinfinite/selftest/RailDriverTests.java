@@ -47,6 +47,10 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
+import com.hytaleinfinite.kinetic.power.ShiftInteraction;
 import com.hytaleinfinite.kinetic.machine.Millstones;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
@@ -417,7 +421,8 @@ final class RailDriverTests {
         var model = store.getComponent(actor, ModelComponent.getComponentType());
         var eye = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
         eye.y += model == null || model.getModel() == null ? 1.6 : model.getModel().getEyeHeight(actor, store);
-        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || CarriedProduction.MILL.equals(id)
+        double height = y + ("Kinetic_Gearshift".equals(id) ? 3.5
+            : row == SHUTTLE || id.startsWith("Furniture_") || CarriedProduction.MILL.equals(id) || "Kinetic_Clutch".equals(id)
             || MobileWorkshop.CHEST.equals(id)
             || id.endsWith("_Fence_Gate") || id.equals("Signals_Lever") || id.equals("Signals_Button") || id.equals("Kinetic_Riveted_Floor_Hatch") ? 2.5 : 1.5);
         var fitting = BlockType.getAssetMap().getAsset(id);
@@ -1749,14 +1754,17 @@ final class RailDriverTests {
             test.place(x + 5, y + 1, z + LINE, CarriedProduction.CRANK, Direction.DOWN);
             put(5, 2, LINE, CarriedProduction.MILL);
             put(4, 1, LINE, CarriedProduction.BASIN);
+            test.expect(Blocks.place(world, x + 6, y + 1, z + LINE, CarriedProduction.CRAFTER, RotationTuple.NONE),
+                "fit one crafting face alongside the mill");
         });
         test.later(9, () -> {
             var mill = Millstones.at(world, x + 5, y + 2, z + LINE);
             test.expect(mill != null && mill.port(null).insert(wheat.withQuantity(5), false) == 5
                     && Bonds.join(world, drive, BlockPos.offset(drive, UP)) == 1
                     && Bonds.join(world, drive, BlockPos.offset(drive, Direction.WEST)) == 1
-                    && WagonBody.attach(world, car, false) == 3,
-                "mount a hand crank, millstone and basin · " + at(5, LINE).bodyStatus());
+                    && Bonds.join(world, drive, BlockPos.offset(drive, Direction.EAST)) == 1
+                    && WagonBody.attach(world, car, false) == 4,
+                "mount a hand crank, millstone, crafting face and basin · " + at(5, LINE).bodyStatus());
         });
         var feed = wheat.withQuantity(5);
         var bars = new ItemStack("Ingredient_Bar_Iron", 3);
@@ -1771,6 +1779,9 @@ final class RailDriverTests {
             test.expect(!blocked.used && blocked.events == 1 && stats.get(stamina).get() == start,
                 "a protected crank spends no stamina · " + blocked.props + " props, " + blocked.events + " events");
         });
+        var oneBar = bars.withQuantity(1);
+        test.later(17, () -> handle(actor, 6.5, CarriedProduction.CRAFTER, bars, bars, true));
+        test.later(18, () -> handle(actor, 6.5, CarriedProduction.CRAFTER, bars, creative ? bars : bars.withQuantity(2), false));
         // At 32 RPM one recipe takes 75 ticks. Releasing the handle must stop before the second.
         for (int t = 16; t <= 88; t += 8) test.later(t, () -> {
             float start = stats.get(stamina).get();
@@ -1780,7 +1791,10 @@ final class RailDriverTests {
                 "turn the mounted crank with the usual stamina cost · " + turned.props + " props, " + turned.events + " events");
         });
         test.later(190, () -> {
-            test.expect(WagonBody.attach(world, car, true) == 3, "land the grain wagon");
+            test.expect(WagonBody.attach(world, car, true) == 4, "land the grain wagon");
+            test.expect(oneBar.equals(MechanicalCrafters.take(world, x + 6, y + 1, z + LINE))
+                    && MechanicalCrafters.take(world, x + 6, y + 1, z + LINE) == null,
+                "the unpowered crafting face keeps just the one paid ingredient");
             var basin = Basins.at(world, x + 4, y + 1, z + LINE);
             test.expect(basin != null && basin.contents().equals(List.of(bars)), "the basin takes only the authorized stack");
             if (basin != null) Basins.use(world, x + 4, y + 1, z + LINE, null, new java.util.ArrayList<>());
@@ -1793,6 +1807,80 @@ final class RailDriverTests {
             Bonds.release(world, drive);
         });
         test.later(195, () -> {
+            prepare();
+            coachTransmission(player, then);
+        });
+    }
+
+    private void coachTransmission(PretendPlayer player, Runnable then) {
+        String clutch = "Kinetic_Clutch", gear = "Kinetic_Gearshift", lever = "Signals_Lever";
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        var grain = new ItemStack("Plant_Crop_Wheat_Item", 10);
+        long car = BlockPos.pack(x + 5, y, z + LINE);
+        long base = BlockPos.offset(car, UP), post = BlockPos.offset(base, WEST);
+        int dx = x + 5, dz = z + LINE;
+        for (int i = 4; i <= 6; i++) {
+            put(i, -1, LINE, "Rock_Stone");
+            rail(i, LINE, Rail.STRAIGHT, EAST);
+        }
+        test.later(4, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a wagon with a controllable drive");
+            put(4, 1, LINE, "Wood_Hardwood_Planks");
+            put(4, 2, LINE, lever);
+            put(5, 1, LINE, CarriedProduction.MOTOR);
+            put(5, 2, LINE, clutch);
+            put(5, 3, LINE, gear);
+            put(5, 4, LINE, CarriedProduction.MILL);
+        });
+        test.later(9, () -> {
+            var mill = Millstones.at(world, dx, y + 4, dz);
+            test.expect(mill != null && ShiftInteraction.use(world, dx, y + 2, dz)
+                    && KineticSource.set(world, dx, y + 1, dz, 128) && mill.port(null).insert(grain, false) == 10
+                    && Bonds.join(world, base, BlockPos.offset(base, 0, 3, 0)) == 3
+                    && Bonds.join(world, base, post) == 1 && Bonds.join(world, post, BlockPos.offset(post, UP)) == 1
+                    && WagonBody.attach(world, car, false) == 6 && switched(at(5, LINE), clutch),
+                "carry the whole drive with the clutch disconnected · " + at(5, LINE).bodyStatus());
+        });
+        test.later(14, () -> {
+            var result = hit(actor, LINE, clutch, new Vector3d(), true, 5.5);
+            test.expect(!result.used && result.events == 1 && switched(at(5, LINE), clutch),
+                "a blocked use leaves the clutch open · " + result.props + " props");
+        });
+        test.later(20, () -> {
+            var result = hit(actor, LINE, gear, new Vector3d(), false, 5.5);
+            test.expect(result.used && switched(at(5, LINE), gear), "reverse the mounted gearbox from the platform");
+        });
+        test.later(26, () -> {
+            var result = hit(actor, LINE, lever, new Vector3d(0, -10, 0), false, 4.5);
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(at(5, LINE), new ExtraInfo()), new ExtraInfo());
+            test.expect(result.used && switched(saved, lever) && switched(saved, clutch) && switched(saved, gear),
+                "the lever takes control of the clutch independently of a reversed gearshift across a save");
+        });
+        test.later(35, () -> {
+            var result = hit(actor, LINE, clutch, new Vector3d(), false, 5.5);
+            test.expect(!result.used && switched(at(5, LINE), clutch), "a live control blocks manual clutch changes");
+        });
+        test.later(70, () -> {
+            var result = hit(actor, LINE, lever, new Vector3d(0, -10, 0), false, 4.5);
+            test.expect(result.used && !switched(at(5, LINE), clutch), "a falling signal restores the drive");
+        });
+        test.later(98, () -> {
+            var result = hit(actor, LINE, clutch, new Vector3d(), false, 5.5);
+            test.expect(result.used && switched(at(5, LINE), clutch), "disconnect the mill by hand after one batch");
+        });
+        test.later(145, () -> {
+            test.expect(WagonBody.attach(world, car, true) == 6
+                    && KineticNetworks.isShifted(Blocks.type(world, dx, y + 2, dz))
+                    && KineticNetworks.isShifted(Blocks.type(world, dx, y + 3, dz)), "land both handle positions");
+            var mill = Millstones.at(world, dx, y + 4, dz);
+            var stock = mill == null ? List.of() : mill.contents();
+            test.expect(stock.size() == 2 && stock.contains(grain.withQuantity(5)) && stock.contains(new ItemStack("Ingredient_Flour")),
+                "only the powered interval grinds aboard through the gearshift · " + stock);
+            if (mill != null) Millstones.use(world, dx, y + 4, dz, null, new java.util.ArrayList<>());
+            Bonds.release(world, base);
+        });
+        test.later(150, () -> {
             prepare();
             then.run();
         });

@@ -12,11 +12,14 @@ import com.hytaleinfinite.api.world.Direction;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** A product sample can teach the outlet a known recipe. An upgrade still has to be installed. */
-record WallAccess(World world, long pos, MechanicalCrafter outlet) {
+record WallAccess(World world, long pos, MechanicalCrafter outlet, @Nullable CraftingWall.Mounted deck) {
+    WallAccess(World world, long pos, MechanicalCrafter outlet) { this(world, pos, outlet, null); }
+
     record Rule(String lesson, int memories, List<BenchRequirement> benches, String hint) {
         boolean open() { return hint.isEmpty(); }
     }
@@ -53,13 +56,23 @@ record WallAccess(World world, long pos, MechanicalCrafter outlet) {
         }
         if (rule.benches.isEmpty()) return true;
         for (var side : Direction.ALL) {
-            long base = Blocks.origin(world, x(pos) + side.dx, y(pos) + side.dy, z(pos) + side.dz);
-            var type = Blocks.withoutState(Blocks.type(world, x(base), y(base), z(base)));
-            if (type == null || type.getBench() == null) continue;
+            String id;
+            BenchBlock installed;
+            if (deck == null) {
+                long base = Blocks.origin(world, x(pos) + side.dx, y(pos) + side.dy, z(pos) + side.dz);
+                var type = Blocks.withoutState(Blocks.type(world, x(base), y(base), z(base)));
+                if (type == null || type.getBench() == null) continue;
+                id = type.getBench().getId();
+                installed = BlockEntities.get(BenchBlock.getComponentType(), world, x(base), y(base), z(base));
+            } else {
+                var table = deck.table(offset(pos, side));
+                if (table == null) continue;
+                id = table.id();
+                installed = table.bench();
+            }
+            if (installed == null) continue;
             for (var need : rule.benches) {
-                if (!type.getBench().getId().equals(need.id)) continue;
-                var installed = BlockEntities.get(BenchBlock.getComponentType(), world, x(base), y(base), z(base));
-                if (installed == null || installed.getTierLevel() < need.requiredTierLevel) continue;
+                if (!id.equals(need.id) || installed.getTierLevel() < need.requiredTierLevel) continue;
                 var grants = installed.getGrantedAugmentTags();
                 if (!augmented(need) || grants != null && grants.containsAll(Arrays.asList(need.requiredAugmentTags))) return true;
             }

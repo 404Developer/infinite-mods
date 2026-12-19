@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.crafting;
 
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
@@ -80,7 +81,11 @@ public final class MechanicalCrafters {
     }
 
     static Direction front(World world, int x, int y, int z) {
-        Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+        return front(Blocks.rotation(world, x, y, z));
+    }
+
+    public static Direction front(RotationTuple rotation) {
+        Direction front = Direction.of(Blocks.rotate(rotation, 0, 0, 1));
         return front != null && front.dy == 0 ? front : Direction.SOUTH;
     }
 
@@ -96,16 +101,24 @@ public final class MechanicalCrafters {
 
     static boolean select(World world, int x, int y, int z, @Nullable ItemStack sample, java.util.Set<String> learned) {
         MechanicalCrafter face = MechanicalCrafter.at(world, x, y, z);
-        if (face == null || face.finished() || !ItemStack.isEmpty(sample) && !sample.isValid()) return false;
+        if (face == null || !outlet(world, x, y, z, face) || !select(face, sample, learned)) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        sound(world, BlockPos.pack(x, y, z), "SFX_Kinetic_Shift");
+        return true;
+    }
+
+    static boolean outlet(World world, int x, int y, int z, MechanicalCrafter face) {
         Direction front = front(world, x, y, z);
         Direction arrow = face.arrow().direction(front);
         int nx = x + arrow.dx, ny = y + arrow.dy, nz = z + arrow.dz;
-        if (MechanicalCrafter.at(world, nx, ny, nz) != null && front(world, nx, ny, nz) == front) return false;
+        return MechanicalCrafter.at(world, nx, ny, nz) == null || front(world, nx, ny, nz) != front;
+    }
+
+    static boolean select(MechanicalCrafter face, @Nullable ItemStack sample, java.util.Set<String> learned) {
+        if (face.finished() || !ItemStack.isEmpty(sample) && !sample.isValid()) return false;
         face.product = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
         face.lessons = WallCrafts.lessons(face.product, learned);
         face.cancel();
-        BlockEntities.markChanged(world, x, y, z);
-        sound(world, BlockPos.pack(x, y, z), "SFX_Kinetic_Shift");
         return true;
     }
 

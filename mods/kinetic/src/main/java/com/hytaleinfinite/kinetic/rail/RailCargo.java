@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -9,6 +10,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.crafting.CrafterInteraction;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.machine.MillstoneInteraction;
 import com.hytaleinfinite.kinetic.mixing.BasinInteraction;
@@ -27,8 +31,20 @@ record RailCargo(World world, Wagon wagon, RailSeat target, WagonBody body,
     static boolean tank(String id) { return MobileWorkshop.TANK.equals(id) || KineticTank.BLOCK.equals(id); }
 
     static boolean accessible(String id) {
-        return CarriedProduction.CRANK.equals(id) || CarriedProduction.BASIN.equals(id) || CarriedProduction.MILL.equals(id)
+        return CarriedProduction.CRANK.equals(id) || CarriedProduction.BASIN.equals(id)
+            || CarriedProduction.CRAFTER.equals(id) || CarriedProduction.MILL.equals(id)
             || tank(id) || MobileWorkshop.CHEST.equals(id) || RailWorkshopCargo.ordinary(id) && BlockMotion.activeStorage(id) == null;
+    }
+
+    private boolean outlet(MechanicalCrafter face) {
+        var source = target.part();
+        var front = MechanicalCrafters.front(RotationTuple.get(source.rotation()));
+        long next = BlockPos.offset(source.local(), face.arrow().direction(front));
+        for (var part : body.parts()) {
+            if (part.local() == next && CarriedProduction.CRAFTER.equals(part.id())
+                    && MechanicalCrafters.front(RotationTuple.get(part.rotation())) == front) return false;
+        }
+        return true;
     }
 
     static boolean use(World world, Ref<EntityStore> actor, Wagon car, RailSeat target,
@@ -43,13 +59,16 @@ record RailCargo(World world, Wagon wagon, RailSeat target, WagonBody body,
             if (before == null || before.speed() != machine.motor().speed()) car.workshop.driveChanged();
             return true;
         }
-        if (CarriedProduction.BASIN.equals(target.id()) || CarriedProduction.MILL.equals(target.id())) {
+        if (CarriedProduction.BASIN.equals(target.id()) || CarriedProduction.MILL.equals(target.id())
+                || CarriedProduction.CRAFTER.equals(target.id())) {
             var machine = car.workshop.production(target.part());
             var center = manifest.center();
             if (machine == null || center == null) return false;
             var cell = new Vector3i((int) Math.floor(center.x), (int) Math.floor(center.y), (int) Math.floor(center.z));
             var held = context.getHeldItem();
             boolean used = machine.basin() != null ? BasinInteraction.use(machine.basin(), entities, context, held, cell)
+                : machine.crafter() != null ? CrafterInteraction.use(world, machine.crafter(), manifest.outlet(machine.crafter()),
+                    entities, context, held, cell)
                 : machine.mill() != null && MillstoneInteraction.use(machine.mill(), entities, context, held, cell);
             if (used) manifest.changed();
             return used;

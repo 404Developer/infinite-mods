@@ -2,7 +2,9 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalFittings;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import javax.annotation.Nullable;
@@ -21,12 +23,18 @@ final class CoachFittings {
         return door(id) || id.startsWith("Wood_") && id.endsWith("_Fence_Gate");
     }
 
+    static boolean shift(String id) { return "Kinetic_Clutch".equals(id) || "Kinetic_Gearshift".equals(id); }
+
     static boolean handles(String id) {
         return SignalFittings.control(id) != null || SignalFittings.fitting(id) || SignalFittings.voice(id) != null
-            || BlockMotion.hinge(id) || door(id);
+            || BlockMotion.hinge(id) || door(id) || shift(id);
     }
 
     static int capture(World world, long pos, String id) {
+        if (shift(id)) {
+            if (SignalInputs.level(world, x(pos), y(pos), z(pos)) > 0) return 2;
+            return KineticNetworks.isShifted(Blocks.type(world, x(pos), y(pos), z(pos))) ? 1 : 0;
+        }
         var control = SignalFittings.control(id);
         if (control != null) return control.read(world, pos);
         var voice = SignalFittings.voice(id);
@@ -36,6 +44,7 @@ final class CoachFittings {
     }
 
     static boolean valid(String id, int setting) {
+        if (shift(id)) return setting >= 0 && setting <= 2;
         var control = SignalFittings.control(id);
         var voice = SignalFittings.voice(id);
         int max = voice != null ? voice.highest() : control == null ? 1 : Math.max(1, control.pulse());
@@ -52,6 +61,7 @@ final class CoachFittings {
     }
 
     static String state(String id) {
+        if (shift(id)) return "Shifted";
         if (BlockMotion.hinge(id) || door(id)) return "OpenDoorOut";
         return SignalFittings.control(id) == null ? "Manual" : "On";
     }
@@ -67,7 +77,11 @@ final class CoachFittings {
             var tuned = type == null ? null : type.getBlockForState(voice.state(wagon.workshop.pitch(part)));
             return tuned == null ? part.id() : tuned.getId();
         }
-        if (!active(wagon, part)) return part.id();
+        return model(part, active(wagon, part));
+    }
+
+    static String model(WagonBody.Part part, boolean active) {
+        if (!active) return part.id();
         var base = BlockType.getAssetMap().getAsset(part.id());
         var type = base == null ? null : base.getBlockForState(state(part.id()));
         return type == null ? part.id() : type.getId();
@@ -87,7 +101,8 @@ final class CoachFittings {
         }
         if (projects(part.id())) {
             if (!WagonClearance.swing(world, pos, car, part)) return false;
-        } else if (SignalFittings.control(part.id()) == null && !part.id().endsWith("_Strip_Light") && active(car, part)) {
+        } else if (!shift(part.id()) && SignalFittings.control(part.id()) == null
+                && !part.id().endsWith("_Strip_Light") && active(car, part)) {
             var pose = WagonPose.loadedBody(world, pos, car);
             if (pose == null) return false;
             var point = pose.center(part.dx(), part.dy(), part.dz(), car.body.forward());

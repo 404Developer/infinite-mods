@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
@@ -163,6 +164,7 @@ public final class RailWorkshopCargo {
     private List<MobileHold> holds = List.of();
     private final List<Burner> burners = new ArrayList<>();
     private final List<Mount> buttons = new ArrayList<>();
+    private final List<Mount> switches = new ArrayList<>();
     private final List<Mount> processors = new ArrayList<>();
     private final List<HandCrank> cranks = new ArrayList<>();
     private boolean hasMachines;
@@ -186,7 +188,9 @@ public final class RailWorkshopCargo {
             if (m.bench != null && RailBench.processing(m.id)) processors.add(m);
             var control = SignalFittings.control(m.id);
             if (control != null && control.pulse() > 0) buttons.add(m);
+            if (CoachFittings.shift(m.id)) switches.add(m);
         }
+        signalsChanged();
         holds = List.copyOf(cargo);
     }
 
@@ -211,6 +215,15 @@ public final class RailWorkshopCargo {
     @Nullable public MobileHold hold(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.hold : null;
+    }
+
+    @Nullable ItemDisplays.Shown crafting(Part part) {
+        return workshop == null ? null : workshop.sample(part.local());
+    }
+
+    @Nullable RailBench bench(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) ? m.bench : null;
     }
 
     @Nullable CarriedProduction production(Part part) {
@@ -248,9 +261,20 @@ public final class RailWorkshopCargo {
         return m == null || !m.id.equals(part.id()) ? -1 : m.setting;
     }
 
+    /** A held signal overrides the lever. Its falling edge restores normal drive. */
+    private void signalsChanged() {
+        for (var fitting : switches) {
+            boolean high = powered(fitting.offset);
+            if (high == (fitting.setting == 2)) continue;
+            fitting.setting = high ? 2 : 0;
+            driveChanged();
+        }
+    }
+
     boolean operate(Part part) {
         var m = mounts.get(part.local());
         if (m == null || !m.id.equals(part.id()) || !CoachFittings.handles(m.id) || supplied(m)) return false;
+        if (CoachFittings.shift(m.id) && m.setting == 2) return false;
         var voice = SignalFittings.voice(m.id);
         if (voice != null) {
             m.setting = (m.setting + 1) % (voice.highest() + 1);
@@ -261,7 +285,8 @@ public final class RailWorkshopCargo {
             if (m.setting > 0) return false;
             m.setting = control.pulse();
         } else m.setting = 1 - m.setting;
-        if (CoachFittings.projects(m.id)) driveChanged();
+        if (control != null) signalsChanged();
+        if (CoachFittings.projects(m.id) || CoachFittings.shift(m.id)) driveChanged();
         return true;
     }
 
@@ -280,12 +305,13 @@ public final class RailWorkshopCargo {
         return changed;
     }
 
-    boolean advance(World world, @Nullable WagonBody body) {
+    boolean advance(World world, long pos, @Nullable WagonBody body) {
         boolean changed = pulse(world);
+        if (changed) signalsChanged();
         for (var crank : cranks) if (HandCranks.releaseMounted(world, crank)) driveChanged();
         if (hasMachines && body != null && body.standing == 0) {
             if (workshop == null || !workshop.current(body)) workshop = new WagonProduction(world, body, this);
-            changed |= workshop.advance(world, this);
+            changed |= workshop.advance(world, pos, this);
         }
         for (var m : processors) changed |= m.bench.advance(world, m.id);
         for (var burner : burners) {
@@ -384,6 +410,8 @@ public final class RailWorkshopCargo {
         for (var part : body.parts()) {
             if (!attachment(part.id())) continue;
             var mount = cargo == null ? null : cargo.mounts.get(part.local());
+            // Early workshop saves used the block state alone for these two handles.
+            if (mount == null && CoachFittings.shift(part.id())) continue;
             // Older bodies carried plain tier-one crafting tables without a mount.
             if (mount == null && WagonFurniture.bench(part.id()) && !RailBench.processing(part.id())) continue;
             if (mount == null || !mount.id.equals(part.id())) return false;
