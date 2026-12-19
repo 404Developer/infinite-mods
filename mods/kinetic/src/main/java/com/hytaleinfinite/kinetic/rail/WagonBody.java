@@ -125,7 +125,8 @@ public final class WagonBody {
 
     /** Glued parts are first. Single fittings follow their support in parent-before-child order. */
     int glued() {
-        int n = 0;
+        // With no glue, only the pivot is structural. The remaining cells must be supported fittings.
+        int n = 1;
         for (int index : edges) n = Math.max(n, index + 1);
         return n;
     }
@@ -168,7 +169,7 @@ public final class WagonBody {
     boolean complete() {
         int count = layout.size();
         int bonded = glued();
-        if (bonded < 2 || bonded > count || count > LIMIT || forward.dy != 0 || inWorld.length() > count
+        if (bonded > count || count > LIMIT || forward.dy != 0 || inWorld.length() > count
                 || edges.length < (bonded - 1) * 2 || edges.length > bonded * 6 || edges.length % 2 != 0) return false;
         var cells = new LongOpenHashSet(count);
         var bounds = new Bounds();

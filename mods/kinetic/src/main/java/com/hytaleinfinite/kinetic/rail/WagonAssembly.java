@@ -126,7 +126,8 @@ final class WagonAssembly {
         if (body == null) {
             long[] glued = sources(world, pivot);
             if (glued.length == 0) return refuse(car, -4, pivot, "Waiting for the whole build to load");
-            if (glued.length < 2) return refuse(car, -2, offset(pivot, Direction.UP), "Glue at least two blocks");
+            if (glued.length == 1 && !CartWorks.cart(car))
+                return refuse(car, -2, offset(pivot, Direction.UP), "Glue at least two blocks");
             long[] sources = glued.length > WagonBody.LIMIT ? glued : fittings(world, glued);
             if (sources == null) return refuse(car, -4, pivot, "A fitting belongs to another build");
             if (sources.length > WagonBody.LIMIT) return refuse(car, -3, pivot, "Limit the body to " + WagonBody.LIMIT + " blocks");
@@ -439,7 +440,7 @@ final class WagonAssembly {
         var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions, omitted);
         try {
             // Remove exactly this graph while all its vertices can still be identified.
-            if (!release && Bonds.release(world, bonded(positions, body), edges) < 0) return false;
+            if (!release && edges.length > 0 && Bonds.release(world, bonded(positions, body), edges) < 0) return false;
             boolean complete = true;
             for (int i = 0; i < cells.length; i++) {
                 boolean built = before.get(i);
@@ -476,7 +477,7 @@ final class WagonAssembly {
                 }
             }
             if (complete) for (var surface : cover) surface.replaced(world);
-            if (complete && (!release || (recovery == null ? Bonds.restore(world, bonded(positions, body), edges)
+            if (complete && (!release || edges.length == 0 || (recovery == null ? Bonds.restore(world, bonded(positions, body), edges)
                     : recovery.glue(world, positions, edges)) >= 0)) {
                 if (recovery != null) cargo.recovered();
                 cargo.commit(car, body);
@@ -519,7 +520,7 @@ final class WagonAssembly {
             cargo.commit(car, body);
             car.status = "Restoration interrupted · Use Assembly Glue while crouching to retry";
             LOGGER.atWarning().log("Retained unplaced wagon blocks during restoration in %s", world.getName());
-        } else if (!release && Bonds.restore(world, bonded(positions, body), body.bonds()) < 0) {
+        } else if (!release && body.glued() > 1 && Bonds.restore(world, bonded(positions, body), body.bonds()) < 0) {
             LOGGER.atWarning().log("Restored wagon blocks without glue in %s", world.getName());
         }
     }

@@ -282,9 +282,13 @@ final class CartWorksTests {
         install(start, CartWorks.CART, 1);
         put(top(start), WOOD);
         put(offset(top(start), SOUTH), BRICK);
-        use(start, null, false, BLOCKED_WORKS);
-        test.expect(rail(start).parked() && rail(start).body() == null && !air(top(start)),
-            "unglued construction and cart stay put");
+        int single = WagonBody.attach(world, start, false);
+        var solo = Rail.CODEC.decode(Rail.CODEC.encode(rail(start), new ExtraInfo()), new ExtraInfo());
+        test.expect(single == 1 && solo.body() != null && solo.body().parts().size() == 1
+            && air(top(start)) && !air(offset(top(start), SOUTH)), "a lone cart block rides without taking its neighbour");
+        test.expect(WagonBody.attach(world, start, true) == 1 && rail(start).parked()
+            && rail(start).body() == null && !air(top(start)) && !Bonds.linked(world, top(start), offset(top(start), SOUTH)),
+            "a single cart block sets down without adding glue");
         test.expect(Bonds.join(world, top(start), offset(top(start), SOUTH)) == 1, "glue offset workshop cart load");
 
         install(lead, CartWorks.BOGIE, 2);
