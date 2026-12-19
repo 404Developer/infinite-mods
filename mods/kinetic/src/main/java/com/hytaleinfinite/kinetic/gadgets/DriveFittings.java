@@ -95,12 +95,13 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     }
 
     private static boolean extendsLine(String id) {
-        return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id)
+        return RUNS.contains(id) || girder(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id)
             || FLOORS.contains(id) || RailRiders.passengerSeat(id) || ladder(id) || LinearMotion.CONTACT.equals(id);
     }
 
     private static boolean joins(String held, String id) {
         if (SHAFT.equals(held)) return SHAFTS.contains(id);
+        if (girder(held)) return girder(id);
         return SAILS.contains(held) ? SAILS.contains(id) : held.equals(id);
     }
 
@@ -120,7 +121,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         if (at == null || !GadgetHand.visible(world, hand.ref(), at)) return;
         var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
         if (anchor == null || anchor.empty()) return;
-        if (extendsLine(stack.getItemId())) {
+        if (extendsLine(stack.getItemId()) && !(girder(stack.getItemId()) && SHAFT.equals(anchor.id()))) {
             if (KineticSettings.current().placementRange() == 0) return;
             if (!joins(stack.getItemId(), anchor.id())) return;
             var end = extension(hand, at, anchor);
@@ -150,12 +151,13 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var hit = BlockHit.of(world, ref.getStore(), ref, at);
         String held = hand.tool().getItemId();
         var placed = BlockType.getAssetMap().getAsset(held);
-        boolean axial = RUNS.contains(held);
+        boolean beam = girder(held);
+        boolean axial = RUNS.contains(held) || beam;
         boolean ladder = ladder(held);
         boolean floor = FLOORS.contains(held) || RailRiders.passengerSeat(held);
         boolean panel = PANELS.contains(held);
         boolean contact = LinearMotion.CONTACT.equals(held);
-        var front = Direction.of(panel ? Blocks.rotate(anchor.rotation(), 0, 0, 1) : Blocks.rotate(anchor.rotation(), 0, 1, 0));
+        var front = Direction.of(panel || beam ? Blocks.rotate(anchor.rotation(), 0, 0, 1) : Blocks.rotate(anchor.rotation(), 0, 1, 0));
         if (hit == null || placed == null) return null;
         // Aiming through the open center of a scaffold can miss every box. A centered
         // fallback has no preferred vertical end and must not extend down by tie order.
@@ -181,7 +183,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             }
             if (contact || !joins(held, next.id())) return null;
             if ((floor || ladder) && !next.rotation().equals(turn)) return null;
-            var nextFront = Direction.of(panel ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
+            var nextFront = Direction.of(panel || beam ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
             if (front.axis() != nextFront.axis() || (panel || ROWS.contains(held)) && front != nextFront) return null;
         }
         return null;

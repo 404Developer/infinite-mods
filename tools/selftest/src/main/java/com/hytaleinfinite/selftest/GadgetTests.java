@@ -735,6 +735,25 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(at.x, at.y, at.z, "air", Direction.UP);
                 test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
             }
+            var beam = turn(1);
+            Blocks.place(world, at.x, at.y, at.z, "Kinetic_Riveted_Girder", beam);
+            Blocks.place(world, at.x + 1, at.y, at.z, "Kinetic_Steel_Girder", turn(3));
+            var girder = new ItemStack("Kinetic_Lacquer_Girder", 3);
+            slot(bar, hand, girder);
+            var beamEvent = place.apply(at, .86);
+            var beamPreview = DriveFittings.preview(world, visitor.ref(), false);
+            test.expect(!beamEvent.isCancelled() && new Vector3i(at).add(2, 0, 0).equals(beamEvent.getTargetBlock())
+                && beam.equals(beamEvent.getRotation()) && beamPreview != null && beamPreview.x() == at.x + 2
+                && girder.equals(bar.getItemStack(hand)), "preview and extend the local beam axis through a reversed finish");
+            Blocks.place(world, at.x + 1, at.y, at.z, "Kinetic_Verdigris_Girder", RotationTuple.NONE);
+            test.expect(place.apply(at, .86).isCancelled(), "a crossbeam stops the girder helper");
+            stance(motion, true);
+            var independent = place.apply(at, .86);
+            test.expect(!independent.isCancelled() && new Vector3i(at).add(south).equals(independent.getTargetBlock()),
+                "crouching places an independent beam");
+            stance(motion, false);
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
             test.place(at.x, at.y, at.z, "Kinetic_Cogwheel", Direction.SOUTH);
             slot(bar, hand, new ItemStack("Kinetic_Large_Cogwheel", 3));
             var gear = place.apply(at, .86);
