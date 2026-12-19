@@ -89,8 +89,16 @@ record BacktankTests(SelfTest test, World world, int x, int y, int z) {
                 "a stationary tank holds its fill and drives a comparator · " + air() + " " + meter);
             Blocks.place(world, x, y + 1, z, "Kinetic_Creative_Motor", Direction.DOWN);
             KineticSource.set(world, x, y + 1, z, -256);
+            test.expect(Fluids.set(world, x, y, z, "Water_Source", 1), "submerge the mounted compressor");
         });
-        int full = delay + 10 + world.getTps() + 6;
+        int dry = delay + 10 + world.getTps();
+        test.later(dry, () -> {
+            var rpm = Headgear.read(world, new Vector3i(x, y, z));
+            test.expect(rpm != null && Math.abs(rpm.rpm()) == 256 && air() == 877,
+                "a submerged compressor retains its air without charging on a live shaft " + air());
+            Fluids.set(world, x, y, z, null, 0);
+        });
+        int full = dry + world.getTps() + 6;
         test.later(full, () -> {
             var rpm = Headgear.read(world, new Vector3i(x, y, z));
             var meter = SignalReadings.read(world, x, y, z, SignalReadings.Kind.AUTO);

@@ -30,6 +30,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -174,6 +175,7 @@ public final class Backtank implements Component<ChunkStore> {
                 int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
                 var stand = at(world, x, y, z);
                 if (stand == null || stand.tank == null || Headgear.air(stand.tank) >= Headgear.capacity(stand.tank)) continue;
+                if (Fluids.isWater(Fluids.fluid(world, x, y, z))) continue;
                 var node = KineticNetworks.of(world).node(x, y, z);
                 if (node == null || node.network().status() != KineticNetworks.Status.RUNNING) continue;
                 stand.pump(world, x, y, z, node.speed(), (double) period / rate);

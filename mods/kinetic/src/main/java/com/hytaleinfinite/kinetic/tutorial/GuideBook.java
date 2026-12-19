@@ -912,7 +912,7 @@ public final class GuideBook {
             "Base tank · " + SETTINGS.backtankMinutes() + " min. Fit up to three Capacity Runes to a placed tank for "
                 + SETTINGS.capacityRuneMinutes() + " min each.",
             step("Copper_Backtank", "Tank",
-                "Right-click to set down a Backtank. Drive it from above to store air. Break it to take the charge with you. Left-click to wear it."),
+                "Right-click to place a Backtank. Drive it from above in dry air. Filling pauses underwater. Break it to keep the charge. Left-click to wear it."),
             step("Diving_Helmet", "Helmet",
                 "Right-click a turning drive with the helmet for a " + SETTINGS.helmetMinutes()
                     + "-minute reserve. Wear the helmet and a filled Backtank to use the tank first."),
