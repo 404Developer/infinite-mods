@@ -225,8 +225,21 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 && BlueprintStation.survey(world, new Vector3i(x, -1, z), new Vector3i(x, -1, z)) == null,
             "bounds are checked before scanning, including oversized, overflowing and off-world corners");
         Fluids.set(world, air.x, air.y, air.z, "Water_Source", 8);
-        test.expect(BlueprintStation.survey(world, start, air) == null, "a survey rejects fluids even in otherwise empty cells");
+        var wet = BlueprintStation.survey(world, start, air);
+        test.expect(wet != null && BlueprintStation.survey(world, air, air) == null
+            && Fluids.level(world, air.x, air.y, air.z) == 8, "skip a fluid in a mixed drawing without draining it");
         Fluids.set(world, air.x, air.y, air.z, null, 0);
+        Blocks.place(world, air.x, air.y, air.z, "Rock_Bedrock", UP);
+        var mixed = BlueprintStation.survey(world, start, air);
+        test.expect(mixed != null && BlueprintStation.survey(world, air, air) == null,
+            "a protected block alone cannot be copied but leaves a neighbouring drawing intact");
+        if (mixed != null) {
+            printer.inventory().setItemStackForSlot((short) 0, mixed);
+            test.expect(printer.total() == 2 && printer.dimensions().equals("3 × 1 × 1"),
+                "skipped cells preserve the outer dimensions without charging a material");
+            printer.inventory().setItemStackForSlot((short) 0, save(complete));
+        }
+        Blocks.place(world, air.x, air.y, air.z, "air", UP);
         test.expect(!printer.accepts(0, new ItemStack(SCROLL)) && !printer.accepts(1, complete)
                 && !printer.accepts(0, complete.withMetadata("KineticDrawing", Codec.STRING, "invalid"))
                 && !printer.accepts(0, complete.withQuantity(2)),

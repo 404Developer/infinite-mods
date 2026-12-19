@@ -15,11 +15,17 @@ final class PlanCarriages {
     private record Joint(long a, long b) {}
     private final HashSet<Joint> joints = new HashSet<>();
 
+    private final java.util.function.LongPredicate inside;
+
+    PlanCarriages(java.util.function.LongPredicate inside) { this.inside = inside; }
+
     boolean add(RailDrawing.Drawing drawing) {
         var parts = drawing.parts();
         for (var part : parts) {
-            if (pending.putIfAbsent(part.pos(), part) != null) return false;
+            if (!inside.test(part.pos()) || pending.containsKey(part.pos())
+                    || !BlueprintPlan.printable(part.item())) return false;
         }
+        for (var part : parts) pending.put(part.pos(), part);
         var edges = drawing.bonds();
         for (int i = 0; i < edges.length; i += 2) {
             joints.add(new Joint(parts.get(edges[i]).pos(), parts.get(edges[i + 1]).pos()));

@@ -128,8 +128,10 @@ public final class SurveyInteraction extends BlockInteraction {
             if (result.error().equals("unsupported")) error = error.param("pos", BlockPos.toString(result.position()));
             return new Selection(held, error);
         }
-        return new Selection(finish(held, plan),
-            message("saved").param("size", plan.dimensions()).param("count", plan.cells().size()));
+        var saved = message("saved").param("size", plan.dimensions()).param("count", plan.cells().size());
+        if (result.omitted() > 0) saved = Message.join(saved, Message.raw(" "),
+            message("omitted").param("count", result.omitted()).param("pos", BlockPos.toString(result.position())));
+        return new Selection(finish(held, plan), saved);
     }
 
     static ItemStack finish(ItemStack held, BlueprintPlan plan) {

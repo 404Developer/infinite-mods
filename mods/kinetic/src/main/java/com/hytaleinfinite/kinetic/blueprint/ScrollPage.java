@@ -131,7 +131,8 @@ public final class ScrollPage extends HeldItemPage {
         }
         var sheet = SurveyInteraction.finish(held, drawing);
         if (update(SurveyInteraction.title(sheet, drawing, name))) {
-            notice = "Drawing saved";
+            notice = result.omitted() == 0 ? "Drawing saved" : "Saved · Skipped " + result.omitted()
+                + " · First at " + BlockPos.toString(result.position());
             plan = drawing;
             box = null;
         }

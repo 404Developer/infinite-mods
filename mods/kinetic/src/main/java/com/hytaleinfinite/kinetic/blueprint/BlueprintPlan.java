@@ -125,7 +125,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
 
     static boolean printable(String id) { return BlueprintMaterials.printable(id); }
 
-    record Survey(@Nullable BlueprintPlan plan, String error, long position) {
+    record Survey(@Nullable BlueprintPlan plan, String error, long position, long omitted) {
+        Survey(@Nullable BlueprintPlan plan, String error, long position) { this(plan, error, position, 0); }
         Survey(String error) { this(null, error, 0); }
     }
 

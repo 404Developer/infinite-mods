@@ -45,6 +45,8 @@ final class PlanBelts {
     static final class Capture {
         private final Map<BeltPath, int[]> lines = new HashMap<>();
         private int positions;
+        int discarded;
+        long firstDiscard;
 
         boolean add(World world, List<Cell> cells, Belt belt, int x, int y, int z, int dx, int dy, int dz) {
             var path = belt.path(world, x, y, z);
@@ -70,6 +72,31 @@ final class PlanBelts {
 
         /** Missing parts include both clipped endpoints and a gap in the middle. */
         int finish(List<Cell> cells, Set<String> palette) {
+            if (positions > BlueprintPlan.MAX_BLOCKS) return -1;
+            // Drop a damaged strand as a unit. Compact shaft indexes before writing the remaining notes.
+            var removed = new BitSet();
+            for (var it = lines.entrySet().iterator(); it.hasNext();) {
+                var entry = it.next();
+                if (Arrays.stream(entry.getValue()).noneMatch(p -> p == -1)) continue;
+                for (int p : entry.getValue()) {
+                    if (p >= 0) removed.set(p);
+                    if (p != -1 && discarded++ == 0) firstDiscard = entry.getKey().block(0);
+                }
+                it.remove();
+            }
+            if (!removed.isEmpty()) {
+                int[] newIndex = new int[cells.size()];
+                int end = 0;
+                for (int i = 0; i < cells.size(); i++) {
+                    if (removed.get(i)) continue;
+                    newIndex[i] = end;
+                    cells.set(end++, cells.get(i));
+                }
+                cells.subList(end, cells.size()).clear();
+                for (var line : lines.values()) {
+                    for (int i = 0; i < line.length; i++) if (line[i] >= 0) line[i] = newIndex[line[i]];
+                }
+            }
             if (lines.isEmpty()) return 0;
             palette.add(SHAFT);
             palette.add(ITEM);

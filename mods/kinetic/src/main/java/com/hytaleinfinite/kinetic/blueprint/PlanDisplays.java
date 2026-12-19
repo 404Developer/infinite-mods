@@ -58,10 +58,10 @@ final class PlanDisplays {
         if (slab(id)) return Masonry.pair(Blocks.type(world, x, y, z)) ? PREFIX + id : "";
         if (RailDrawing.track(id)) {
             var drawing = RailDrawing.capture(world, x, y, z);
-            if (drawing == null || !carriages.add(drawing)) return null;
-            if (drawing.frame().isEmpty()) return "";
-            String note = PREFIX + drawing.frame() + (drawing.parts().isEmpty() ? "" : "#" + drawing.parts().size());
-            return accepts(id, note) ? note : null;
+            if (drawing == null) return null;
+            String note = drawing.frame().isEmpty() ? "" : PREFIX + drawing.frame()
+                + (drawing.parts().isEmpty() ? "" : "#" + drawing.parts().size());
+            return (note.isEmpty() || accepts(id, note)) && carriages.add(drawing) ? note : null;
         }
         if (Cladding.frame(id)) {
             var frame = Cladding.at(world, BlockPos.pack(x, y, z));

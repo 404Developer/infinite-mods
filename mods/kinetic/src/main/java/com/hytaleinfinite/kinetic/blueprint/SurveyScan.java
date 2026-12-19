@@ -23,10 +23,20 @@ final class SurveyScan {
     private final List<Cell> cells = new ArrayList<>();
     private final HashSet<String> palette = new HashSet<>();
     private final PlanBelts.Capture belts = new PlanBelts.Capture();
-    private final PlanCarriages carriages = new PlanCarriages();
+    private final PlanCarriages carriages = new PlanCarriages(this::inside);
     private final long volume;
     private long next;
     private int settingsBytes;
+    private long omitted, firstOmission;
+
+    private void omit(long pos) {
+        if (omitted++ == 0) firstOmission = pos;
+    }
+
+    private boolean inside(long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        return x >= x0 && x - x0 < w && y >= y0 && y - y0 < h && z >= z0 && z - z0 < d;
+    }
 
     SurveyScan(Vector3i a, Vector3i b) {
         x0 = Math.min(a.x, b.x);
@@ -60,7 +70,10 @@ final class SurveyScan {
             BlockType type = Blocks.type(world, x, y, z);
             if (type == null) return new Survey("unloaded");
             long pos = BlockPos.pack(x, y, z);
-            if (Fluids.fluid(world, x, y, z) != null) return new Survey(null, "unsupported", pos);
+            if (Fluids.fluid(world, x, y, z) != null) {
+                omit(pos);
+                continue;
+            }
             var raised = carriages.pending.isEmpty() ? null : carriages.pending.remove(pos);
             if (raised != null) {
                 String id = raised.item();
@@ -72,24 +85,31 @@ final class SurveyScan {
             }
             long master = Blocks.origin(world, x, y, z);
             if (master != pos) {
-                int ox = BlockPos.x(master), oy = BlockPos.y(master), oz = BlockPos.z(master);
-                if (ox < x0 || oy < y0 || oz < z0 || ox - x0 >= w || oy - y0 >= h || oz - z0 >= d
-                    || Blocks.type(world, ox, oy, oz) == BlockType.EMPTY) return new Survey(null, "unsupported", pos);
+                if (!inside(master) || Blocks.type(world, BlockPos.x(master), BlockPos.y(master), BlockPos.z(master)) == BlockType.EMPTY)
+                    omit(pos);
                 continue;
             }
             if (type == BlockType.EMPTY) continue;
             var belt = com.hytaleinfinite.kinetic.belt.Belts.at(world, x, y, z);
             if (belt != null) {
-                if (cells.size() >= BlueprintPlan.MAX_BLOCKS || !belts.add(world, cells, belt, x, y, z, dx, dy, dz))
-                    return new Survey(null, "unsupported", pos);
+                var path = belt.path(world, x, y, z);
+                if (path == null || !inside(path.block(0)) || !inside(path.block(path.length() - 1))) {
+                    omit(pos);
+                    continue;
+                }
+                if (cells.size() >= BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
+                if (!belts.add(world, cells, belt, x, y, z, dx, dy, dz)) omit(pos);
                 continue;
             }
             var base = Masonry.stock(type);
             String id = base == null ? "" : base.getId();
-            if ((palette.add(id) && !BlueprintPlan.printable(id)) || !BlueprintMaterials.readable(world, pos, id)) {
-                return new Survey(null, "unsupported", pos);
+            var rotation = Blocks.rotation(world, x, y, z);
+            var footprint = Footprint.of(base, rotation);
+            if (footprint == null || !footprint.inside(pos, this::inside)
+                    || !palette.contains(id) && !BlueprintPlan.printable(id) || !BlueprintMaterials.readable(world, pos, id)) {
+                omit(pos);
+                continue;
             }
-            if (palette.size() > BlueprintPlan.MATERIALS || cells.size() == BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
             String settings;
             if (PlanDisplays.backing(id)) {
                 settings = PlanDisplays.capture(world, x, y, z, id, carriages);
@@ -97,17 +117,26 @@ final class SurveyScan {
                 var sheet = CraftingPlan.at(world, x, y, z);
                 settings = sheet == null ? null : sheet.drawing();
             } else settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";
-            if (settings == null) return new Survey(null, "unsupported", pos);
+            if (settings == null) {
+                omit(pos);
+                continue;
+            }
+            palette.add(id);
+            if (palette.size() > BlueprintPlan.MATERIALS || cells.size() == BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
             settingsBytes += settings.length();
             if (settingsBytes > BlueprintPlan.NOTES) return new Survey("bounds");
-            cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));
+            cells.add(new Cell(dx, dy, dz, id, rotation, settings));
         }
         if (next < volume) return null;
         if (!carriages.pending.isEmpty()) return new Survey(null, "unsupported", carriages.pending.keySet().iterator().nextLong());
         int bytes = belts.finish(cells, palette);
-        if (bytes < 0) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
+        if (bytes < 0) return new Survey("bounds");
+        if (belts.discarded > 0) {
+            if (omitted == 0) firstOmission = belts.firstDiscard;
+            omitted += belts.discarded;
+        }
         if (settingsBytes + bytes > BlueprintPlan.NOTES || palette.size() > BlueprintPlan.MATERIALS) return new Survey("bounds");
-        if (cells.isEmpty()) return new Survey("empty");
+        if (cells.isEmpty()) return omitted > 0 ? new Survey(null, "unsupported", firstOmission) : new Survey("empty");
         if (!Footprint.valid(w, h, d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
         var plan = new BlueprintPlan(w, h, d, List.copyOf(cells), PlanBonds.survey(world, cells, x0, y0, z0, carriages));
         try {
@@ -115,6 +144,6 @@ final class SurveyScan {
         } catch (java.io.IOException invalid) {
             return new Survey("bounds");
         }
-        return new Survey(plan, "", 0);
+        return new Survey(plan, "", firstOmission, omitted);
     }
 }
