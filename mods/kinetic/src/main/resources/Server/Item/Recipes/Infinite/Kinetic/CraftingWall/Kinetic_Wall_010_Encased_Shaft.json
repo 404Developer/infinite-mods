@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Bronze",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Encased_Shaft",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Encased_Shaft",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_0A0_BCB",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

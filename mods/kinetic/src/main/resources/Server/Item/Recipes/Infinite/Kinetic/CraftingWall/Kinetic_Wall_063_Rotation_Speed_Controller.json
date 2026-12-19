@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Precision_Drive",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Control_Circuit",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Rotation_Speed_Controller",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Rotation_Speed_Controller",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_AB",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

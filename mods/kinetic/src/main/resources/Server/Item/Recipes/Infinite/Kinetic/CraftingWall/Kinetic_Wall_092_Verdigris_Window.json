@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Verdigris_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Verdigris_Window",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Verdigris_Window",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_AB",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

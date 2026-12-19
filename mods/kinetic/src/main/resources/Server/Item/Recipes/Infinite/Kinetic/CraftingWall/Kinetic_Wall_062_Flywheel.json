@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Bronze",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Flywheel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Flywheel",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_00A00_0A0A0_A0B0A_0A0A0_00A00",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

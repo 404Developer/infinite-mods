@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Wood_Planks",
+      "Quantity": 6
+    },
+    {
+      "ItemId": "Kinetic_Plate_Copper",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Fluid_Tank",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Fluid_Tank",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_ABA_A0A_ABA",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Brass",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Fluid_Pipe",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Filtered_Fluid_Pipe",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Filtered_Fluid_Pipe",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_ABC",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

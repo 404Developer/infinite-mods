@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Brass",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Threshold_Switch",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Threshold_Switch",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_ABC",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

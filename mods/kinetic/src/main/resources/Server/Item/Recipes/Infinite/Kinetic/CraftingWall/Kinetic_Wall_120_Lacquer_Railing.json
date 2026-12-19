@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Lacquer_Casing",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Lacquer_Railing",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Lacquer_Railing",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_ABA",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

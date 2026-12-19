@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Gilt_Girder",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Gilt_Brace",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Gilt_Brace",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_A",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

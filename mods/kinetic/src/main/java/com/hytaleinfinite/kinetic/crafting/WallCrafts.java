@@ -36,6 +36,11 @@ public final class WallCrafts {
         var bySize = new HashMap<Integer, List<Job>>();
         var recipes = new ArrayList<CraftingRecipe>();
         var installed = new ArrayList<>(MachineRecipes.of(MechanicalCrafters.BLOCK));
+        // A pack layout can override a stock shape. Unordered bench jobs are fallback choices.
+        installed.sort(java.util.Comparator.comparingInt(recipe -> {
+            var rows = WallLayout.rows(recipe);
+            return rows == null || rows.isEmpty() ? 2 : WallLayout.standard(recipe) ? 1 : 0;
+        }));
         if (automatic) {
             CraftingRecipe.getAssetMap().getAssetMap().values().stream()
                 .filter(r -> r.getBenchRequirement() != null
@@ -197,6 +202,26 @@ public final class WallCrafts {
         return null;
     }
 
+    /** A label follows recipe priority even if another matching shape is shorter or narrower. */
+    static List<String> stamp(List<ItemStack> goods, String product) {
+        for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
+            if (job.rows.isEmpty() || !product.equals(job.made.getItemId())) continue;
+            int width = job.rows.getFirst().length(), height = job.rows.size();
+            if (width > 3 || height > 3) continue;
+            boolean[] open = new boolean[width * height];
+            Arrays.fill(open, true);
+            var cells = arrange(goods, product, width, open, null, job);
+            if (cells == null) continue;
+            String[] grid = new String[9];
+            Arrays.fill(grid, "");
+            for (int i = 0; i < cells.length; i++) {
+                if (cells[i] != null) grid[3 * (i / width) + i % width] = cells[i].getItemId();
+            }
+            return List.of(grid);
+        }
+        return List.of();
+    }
+
     /** Plan every occupied cell of a parcel before touching the real wall. Preserve the supplied stacks. */
     @Nullable
     static ItemStack[] arrange(List<ItemStack> goods, String product, int width, boolean[] open) {
@@ -205,13 +230,19 @@ public final class WallCrafts {
 
     @Nullable
     static ItemStack[] arrange(List<ItemStack> goods, String product, int width, boolean[] open, @Nullable WallAccess access) {
+        return arrange(goods, product, width, open, access, null);
+    }
+
+    @Nullable
+    private static ItemStack[] arrange(List<ItemStack> goods, String product, int width, boolean[] open,
+                                       @Nullable WallAccess access, @Nullable Job requested) {
         int height = open.length / width;
         int free = 0;
         for (boolean space : open) if (space) free++;
         if (free < goods.size()) return null;
         for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
             if (!product.isEmpty() && !job.made().getItemId().equals(product)) continue;
-            if (job.bulk) continue;
+            if (job.bulk || requested != null && requested != job) continue;
             var rows = job.rows();
             if (rows.isEmpty() ? product.isEmpty() && free != goods.size()
                     : rows.size() != height || rows.getFirst().length() != width) continue;

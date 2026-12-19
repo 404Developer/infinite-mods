@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Bar_Bronze",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Mechanical_Saw",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Mechanical_Saw",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_0A0_BCB_0B0",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

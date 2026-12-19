@@ -5,7 +5,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockEntities;
-import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayDeque;
@@ -27,20 +26,6 @@ public final class CraftingParcels {
     /** Resource groups such as wood require a shopping list choosing the actual material. */
     @Nullable
     public static Recipe recipe(String product) {
-        for (var pattern : MechanicalRecipes.patterns()) {
-            if (!pattern.output().equals(product)) continue;
-            Map<String, Integer> counts = new LinkedHashMap<>();
-            for (String row : pattern.rows()) {
-                for (char symbol : row.toCharArray()) {
-                    if (symbol != '.') counts.merge(MechanicalRecipes.ingredient(symbol), 1, Integer::sum);
-                }
-            }
-            if (counts.size() > 9 || counts.keySet().stream().anyMatch(id -> Item.getAssetMap().getAsset(id) == null)) continue;
-            var ingredients = counts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
-            if (ingredients.stream().allMatch(s -> s.getQuantity() <= s.getItem().getMaxStack())) {
-                return new Recipe(ingredients, pattern.count());
-            }
-        }
         recipes: for (var job : WallCrafts.recipes()) {
             var output = job.getOutputs()[0];
             if (!product.equals(output.getItemId()) || MachineRecipes.chance(output) < 1) continue;
@@ -129,49 +114,8 @@ public final class CraftingParcels {
             supplied += stack.getQuantity();
         }
         if (supplied > 81) return bulk(world, outlet, end, wall, goods, product, simulate);
-        Map<Character, ArrayDeque<ItemStack>> stock = new HashMap<>();
-        int total = 0;
-        for (ItemStack item : goods) {
-            if (ItemStack.isEmpty(item) || item.getQuantity() > wall.size() - total) return false;
-            var pile = stock.computeIfAbsent(MechanicalRecipes.symbol(item), ignored -> new ArrayDeque<>());
-            for (int i = 0; i < item.getQuantity(); i++) pile.add(item.withQuantity(1));
-            total += item.getQuantity();
-        }
-        for (var pattern : MechanicalRecipes.patterns()) {
-            if (!product.isEmpty() && !product.equals(pattern.output())
-                || pattern.width() != edge - left + 1 || pattern.height() != bottom - top + 1) continue;
-            for (boolean mirror : new boolean[]{false, true}) {
-                Map<Long, Character> plan = new LinkedHashMap<>();
-                Map<Character, Integer> counts = new HashMap<>();
-                boolean fits = true;
-                for (int r = 0; r < pattern.height() && fits; r++) {
-                    for (int c = 0; c < pattern.width(); c++) {
-                        char key = pattern.rows().get(r).charAt(mirror ? pattern.width() - 1 - c : c);
-                        long pos = BlockPos.offset(origin, right.dx * (left + c), -top - r, right.dz * (left + c));
-                        var face = wall.get(pos);
-                        if (key == '.') continue;
-                        if (face == null || face.covered() || !stock.containsKey(key)
-                            || counts.merge(key, 1, Integer::sum) > stock.get(key).size()) {
-                            fits = false;
-                            break;
-                        }
-                        plan.put(pos, key);
-                    }
-                }
-                if (!fits || plan.size() != total) continue;
-                if (simulate) return true;
-                // No callbacks between validation and commit. Every real stack keeps its wear and metadata.
-                for (var entry : plan.entrySet()) {
-                    long pos = entry.getKey();
-                    var face = wall.get(pos);
-                    face.insert(stock.get(entry.getValue()).remove(), false);
-                    face.pulse = true;
-                    BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
-                }
-                request(world, outlet, end, product);
-                return true;
-            }
-        }
+        if (supplied > wall.size()) return false;
+        int total = (int) supplied;
         int width = edge - left + 1;
         var positions = new long[width * (bottom - top + 1)];
         var open = new boolean[positions.length];

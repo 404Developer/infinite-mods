@@ -255,8 +255,11 @@ final class MechanicalCrafterTests {
             if (Item.getAssetMap().getAsset(recipe.output()) == null || MechanicalRecipes.find(String.join("/", recipe.rows())) != recipe) {
                 wrong.add(recipe.output());
             }
+            var layout = new ArrayList<ItemStack>();
             for (String line : recipe.rows()) {
                 for (char symbol : line.toCharArray()) {
+                    layout.add(symbol == '.' ? ItemStack.EMPTY :
+                        new ItemStack(symbol == 'W' ? "Wood_Hardwood_Planks" : MechanicalRecipes.ingredient(symbol)));
                     if (symbol == '.' || symbol == 'W') {
                         continue;
                     }
@@ -266,8 +269,11 @@ final class MechanicalCrafterTests {
                     }
                 }
             }
+            test.expect(one(WallCrafts.layout(layout, recipe.width(), recipe.output()), recipe.output(), recipe.count()),
+                "loaded wall shape and yield · " + recipe.output() + " " + recipe.rows());
         }
-        test.expect(wrong.isEmpty() && MechanicalRecipes.patterns().size() >= 65, "all crafting wall recipes use loaded items " + wrong);
+        test.expect(wrong.isEmpty() && MechanicalRecipes.patterns().size() >= 162,
+            "all original wall shapes are available as loaded recipes " + wrong);
         var cage = MechanicalRecipes.find("IKI/K.K/IKI");
         var burner = MechanicalRecipes.find("ZX");
         test.expect(cage != null && "Kinetic_Ember_Cage".equals(cage.output()) && cage.count() == 1

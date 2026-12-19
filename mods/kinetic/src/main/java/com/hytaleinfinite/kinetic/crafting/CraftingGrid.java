@@ -22,23 +22,12 @@ public final class CraftingGrid {
             total += item.getQuantity();
         }
         String[] grid = new String[9];
-        for (var recipe : MechanicalRecipes.patterns()) {
-            if (!product.equals(recipe.output()) || recipe.width() > 3 || recipe.height() > 3) continue;
-            Arrays.fill(grid, "");
-            var cost = new TreeMap<String, Integer>();
-            for (int r = 0; r < recipe.height(); r++) for (int c = 0; c < recipe.width(); c++) {
-                char key = recipe.rows().get(r).charAt(c);
-                if (key == '.') continue;
-                String id = MechanicalRecipes.ingredient(key);
-                grid[3 * r + c] = id;
-                cost.merge(id, 1, Integer::sum);
-            }
-            if (cost.equals(counts)) return List.of(grid);
-        }
         var units = new ArrayList<ItemStack>(total);
         counts.forEach((id, n) -> {
             for (int i = 0; i < n; i++) units.add(new ItemStack(id));
         });
+        var layout = WallCrafts.stamp(units, product);
+        if (!layout.isEmpty()) return layout;
         for (int h = 1; h <= 3; h++) for (int w = 1; w <= 3; w++) {
             if (h * w < total) continue;
             boolean[] open = new boolean[w * h];

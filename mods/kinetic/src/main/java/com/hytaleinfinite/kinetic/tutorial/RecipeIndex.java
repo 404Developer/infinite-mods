@@ -14,7 +14,6 @@ import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
-import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
 import com.hytaleinfinite.kinetic.crafting.WallCrafts;
 import com.hytaleinfinite.kinetic.crafting.WallLayout;
 import com.hytaleinfinite.kinetic.fan.Airing;
@@ -93,7 +92,6 @@ public final class RecipeIndex {
             };
             for (var recipe : air.recipes()) add(list, Group.valueOf(air.name()), recipe, hint);
         }
-        for (var pattern : MechanicalRecipes.patterns()) addPattern(list, pattern);
         for (var recipe : WallCrafts.recipes()) {
             var rows = WallLayout.rows(recipe);
             if (rows == null) continue;
@@ -144,6 +142,7 @@ public final class RecipeIndex {
         }
         list.sort(Comparator.comparing(BookRecipe::group)
             .thenComparing(r -> r.outputs().getFirst().name(), String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(r -> r.layout().isEmpty())
             .thenComparing(BookRecipe::id));
         entries = List.copyOf(list);
         var choices = new ArrayList<>(List.of(Group.ALL));
@@ -306,34 +305,6 @@ public final class RecipeIndex {
         }
         if (!out.isEmpty()) list.add(BookRecipe.create(group, id, group.machine, setup + " · " + heat,
             in, out, List.of()));
-    }
-
-    private void addPattern(List<BookRecipe> list, MechanicalRecipes.Pattern pattern) {
-        var grid = new ArrayList<List<Part>>();
-        var counts = new LinkedHashMap<String, Integer>();
-        for (String row : pattern.rows()) {
-            var cells = new ArrayList<Part>();
-            for (int i = 0; i < row.length(); i++) {
-                String id = MechanicalRecipes.ingredient(row.charAt(i));
-                if (id == null) cells.add(Part.EMPTY);
-                else {
-                    counts.merge(id, 1, Integer::sum);
-                    cells.add(stock(id, 1));
-                }
-            }
-            grid.add(List.copyOf(cells));
-        }
-        var in = new ArrayList<Part>();
-        counts.forEach((id, count) -> in.add(stock(id, count)));
-        list.add(BookRecipe.create(Group.WALL, pattern.output() + " " + String.join("/", pattern.rows()),
-            Group.WALL.machine, "Front view · one part per cell. Cover empty cells and route to one outlet.",
-            in, List.of(item(pattern.output(), pattern.count(), 1)), grid));
-    }
-
-    private Part stock(String id, int count) {
-        return "Wood_Planks".equals(id)
-            ? new Part("#Wood_Planks", "Wood_Hardwood_Planks", "Any wood planks", count, 1, false, null)
-            : item(id, count, 1);
     }
 
     private Part part(MaterialQuantity amount, boolean output) {

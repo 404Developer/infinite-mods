@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Harvester",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Harvester",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_ABA_C0C",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

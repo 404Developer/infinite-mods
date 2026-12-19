@@ -15,12 +15,20 @@ public final class WallLayout {
 
     private WallLayout() {}
 
+    static boolean standard(CraftingRecipe recipe) {
+        return tagged(recipe, "Kinetic_Default");
+    }
+
     public static boolean mirrors(CraftingRecipe recipe) {
+        return !tagged(recipe, "NoMirror");
+    }
+
+    private static boolean tagged(CraftingRecipe recipe, String tag) {
         if (recipe.getBenchRequirement() != null) for (var bench : recipe.getBenchRequirement()) {
             if (bench.type != BenchType.Processing || !MechanicalCrafters.BLOCK.equals(bench.id) || bench.categories == null) continue;
-            for (String category : bench.categories) if ("NoMirror".equals(category)) return false;
+            for (String category : bench.categories) if (tag.equals(category)) return true;
         }
-        return true;
+        return false;
     }
 
     /** Empty means any arrangement. Invalid layouts are rejected instead of quietly becoming unordered. */

@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Verdigris_Casing",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Verdigris_Service_Shutter",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Verdigris_Service_Shutter",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_AB_AC",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

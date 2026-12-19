@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Wood_Planks",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Kinetic_Plate_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Kinetic_Cogwheel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Brass_Billet",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Mechanical_Crafter",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Mechanical_Crafter",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_ABA_0CD_ABA",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

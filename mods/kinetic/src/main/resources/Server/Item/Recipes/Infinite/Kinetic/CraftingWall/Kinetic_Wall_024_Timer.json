@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Gold",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Cogwheel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Bronze",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Timer",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Timer",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_AB_CD",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

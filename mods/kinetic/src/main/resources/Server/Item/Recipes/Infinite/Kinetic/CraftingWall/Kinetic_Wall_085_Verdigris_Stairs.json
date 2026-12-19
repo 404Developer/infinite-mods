@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Verdigris_Casing",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Verdigris_Stairs",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Verdigris_Stairs",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_A0_AA",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Stone_Cobble",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Bar_Bronze",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Crushing_Wheel",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Crushing_Wheel",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Crafter",
+      "Categories": [
+        "Wall_0AAA0_0BCB0_A000A_0BCB0_0AAA0",
+        "Kinetic_Default"
+      ]
+    }
+  ]
+}
