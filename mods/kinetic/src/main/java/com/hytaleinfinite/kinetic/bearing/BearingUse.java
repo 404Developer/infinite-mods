@@ -82,7 +82,10 @@ public final class BearingUse extends BlockInteraction {
                 return true;
             }
             boolean changed = Bearings.toggle(world, at.x, at.y, at.z);
-            if (!changed) {
+            if (!changed && part.issue() != null) {
+                var issue = part.issue();
+                player.sendMessage(Message.raw(issue.summary(player.getLanguage()) + " · " + issue.location()));
+            } else if (!changed) {
                 var limits = KineticSettings.current();
                 player.sendMessage(Message.raw(part.kind() == Bearing.Kind.CLOCKWORK
                     ? "Place a flat hand on the spindle within " + limits.bearingRadius() + " blocks of the hub."

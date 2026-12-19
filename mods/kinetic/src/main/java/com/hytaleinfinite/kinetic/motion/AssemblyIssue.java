@@ -22,7 +22,10 @@ public record AssemblyIssue(String reason, String block, long pos) {
     }
 
     static void report(LinearDrive drive, World world, long pos, String reason) {
-        if (drive.issue != null) return;
+        if (drive.issue == null) drive.issue = at(world, pos, reason);
+    }
+
+    public static AssemblyIssue at(World world, long pos, String reason) {
         String name = LinearMotion.id(world, pos);
         if (name.isEmpty()) {
             reason = LinearMotion.inBounds(world, pos) ? "Section unloaded" : "Outside the world";
@@ -30,7 +33,7 @@ public record AssemblyIssue(String reason, String block, long pos) {
             var fluid = Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             name = fluid == null ? "" : fluid.getId();
         }
-        drive.issue = new AssemblyIssue(reason, name, pos);
+        return new AssemblyIssue(reason, name, pos);
     }
 
     /** Only a physical obstruction ends a stroke. Unloaded sections and temporary claims just wait. */
@@ -52,7 +55,11 @@ public record AssemblyIssue(String reason, String block, long pos) {
         return item == null ? block.replace('_', ' ') : Format.name(item, language);
     }
 
-    String summary() {
-        return block.isEmpty() ? reason : reason + " · " + name(I18nModule.DEFAULT_LANGUAGE);
+    public String summary() {
+        return summary(I18nModule.DEFAULT_LANGUAGE);
+    }
+
+    public String summary(String language) {
+        return block.isEmpty() ? reason : reason + " · " + name(language);
     }
 }

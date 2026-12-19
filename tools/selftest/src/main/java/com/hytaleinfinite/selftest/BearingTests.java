@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
@@ -143,6 +144,10 @@ record BearingTests(SelfTest test, World world, int x, int y, int z) {
         put(CENTER + 1, 2, INDEX + 1, STONE);
         test.expect(!Bearings.toggle(world, x + RIGHT, y + 1, z + OTHER) && !part(RIGHT, OTHER).attached(),
             "reject the entire load if any connected block owns data");
+        var issue = part(RIGHT, OTHER).issue();
+        test.expect(issue != null && Bearings.TABLE.equals(issue.block()) && issue.pos() == BlockPos.pack(x + RIGHT + 1, y + 2, z + OTHER)
+            && Inspector.inspect(world, x + RIGHT, y + 1, z + OTHER).contains(issue.location()),
+            "attachment identifies the exact unmovable turntable on the probe");
         test.expect(Bearings.toggle(world, x + CENTER, y + 1, z + GLUED) && part(CENTER, GLUED).size() == 10
             && Bearings.toggle(world, x + CENTER, y + 1, z + GLUED) && !part(CENTER, GLUED).attached(),
             "a nine-block arm now fits and releases without severing its last block");
@@ -183,6 +188,10 @@ record BearingTests(SelfTest test, World world, int x, int y, int z) {
             && has(CENTER + 1, 2, INDEX + 1, STONE), "an obstruction in the swept corner keeps the original assembly intact");
         test.expect(Inspector.inspect(world, x + CENTER, y + 1, z + INDEX).stream().anyMatch(line -> line.contains("clear the entire arc")),
             "the probe explains why the bearing stalled");
+        var jam = part(CENTER, INDEX).issue();
+        test.expect(jam != null && STONE.equals(jam.block()) && jam.pos() == BlockPos.pack(x + CENTER + 1, y + 2, z + INDEX + 1)
+            && Inspector.inspect(world, x + CENTER, y + 1, z + INDEX).contains(jam.location()),
+            "the probe names the obstruction at its actual sweep coordinate");
         saved(part(CENTER, INDEX));
         test.expect(atSouth(RIGHT) && part(RIGHT, INDEX).state() == Bearing.State.PAUSED, "an incoming signal holds the deck");
         var visible = Bearings.shown(world, x + CENTER, y + 1, z + OTHER);
@@ -206,6 +215,7 @@ record BearingTests(SelfTest test, World world, int x, int y, int z) {
         double phase = display.phase();
         test.later(7, () -> test.expect(display.phase() == phase && display == part(CENTER, OTHER), "the paused sample holds its angle"));
         test.expect(atEast(CENTER) && !part(CENTER, INDEX).attached(), "the jammed quarter turn resumes exactly once");
+        test.expect(part(CENTER, INDEX).issue() == null, "a successful retry clears the previous obstruction");
         var clock = part(LEFT, OTHER);
         saved(clock);
         test.expect(handAt(clock.index(), 2, 1, STONE) && handAt(clock.upperIndex(), 3, 2, DIRT),

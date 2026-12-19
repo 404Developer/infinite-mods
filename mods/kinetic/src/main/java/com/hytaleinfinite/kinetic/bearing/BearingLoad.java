@@ -155,7 +155,7 @@ final class BearingLoad {
     }
 
     /** Find the next flat hand on a clock spindle. Only a marked hub can bridge an air gap. */
-    static int nextHand(World world, long pivot, int start) {
+    static int nextHand(Bearing owner, World world, long pivot, int start) {
         var frame = AxialRotation.about(face(world, pivot));
         int extent = Math.min(16, KineticSettings.current().bearingHeight());
         for (int height = start; height <= extent; height++) {
@@ -165,7 +165,10 @@ final class BearingLoad {
             if (center == null) continue;
             if (height == 1 || Bearings.CHASSIS.equals(center) || GLUE.equals(center)) return height;
             long[] hand = Bonds.group(world, root);
-            if (hand.length == 0) return -1;
+            if (hand.length == 0) {
+                owner.problem(world, root, "Check the clock hand's glue joints");
+                return -1;
+            }
             if (hand.length > 1) return height;
         }
         return 0;
@@ -173,14 +176,12 @@ final class BearingLoad {
 
     /** The attached coordinates are always spindle-local. Chassis can also pick up bonded branches. */
     @Nullable
-    static BearingLoad attach(World world, long pivot, int height, boolean clock) {
+    static BearingLoad attach(Bearing owner, World world, long pivot, int height, boolean clock) {
         Direction axis = face(world, pivot);
         var frame = AxialRotation.about(axis);
         long root = frame.offset(pivot, 0, height, 0);
         String center = block(world, root);
-        if (center == null) {
-            return null;
-        }
+        if (center == null) return reject(owner, world, root, "Attach a block to the spindle");
         ArrayDeque<Long> queue = new ArrayDeque<>();
         LongOpenHashSet seen = new LongOpenHashSet();
         Long2IntOpenHashMap groups = new Long2IntOpenHashMap();
@@ -207,16 +208,21 @@ final class BearingLoad {
             int dy = distance(pivot, pos, axis);
             int dz = distance(pivot, pos, frame.forward());
             String name = block(world, pos);
-            if (name == null || !inside(dx, dy, dz) || clock && dy != height
-                || dy > extent || dx * dx + dz * dz > radius * radius || selected.size() >= settings.movingBlocks()
-                || Bearings.swinging(world, pos) || !available(world, pos)) {
-                return null;
-            }
+            if (name == null) return reject(owner, world, pos, "Missing attached block");
+            if (clock && dy != height) return reject(owner, world, pos, "Keep each clock hand flat");
+            if (dy < 1 || dy > extent) return reject(owner, world, pos, "Build within " + extent + " blocks in front of the spindle");
+            if (!inside(dx, dy, dz) || dx * dx + dz * dz > radius * radius)
+                return reject(owner, world, pos, "Outside turning radius of " + radius);
+            if (selected.size() >= settings.movingBlocks())
+                return reject(owner, world, pos, "Assembly exceeds " + settings.movingBlocks() + " blocks");
+            if (Bearings.swinging(world, pos) || GantryDisplays.sceneryMoving(world, pos) || GantryDisplays.hidden(world, pos))
+                return reject(owner, world, pos, "Already moving");
+            if (!available(world, pos)) return reject(owner, world, pos,
+                MobileWorkshop.cargo(name) ? "Storage attached or in use" : "Cannot move");
             if (!groups.containsKey(pos)) {
                 long[] members = pos == root ? hubGroup : Bonds.group(world, pos);
-                if (members.length == 0 || members.length > MAX) {
-                    return null;
-                }
+                if (members.length == 0 || members.length > MAX)
+                    return reject(owner, world, pos, "Check the glue joint and connected blocks");
                 if (members.length > 1) {
                     int group = ++groupCount;
                     for (long member : members) {
@@ -228,8 +234,10 @@ final class BearingLoad {
                 }
             }
             selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
-            if (!BlockMotion.collectFurniture(world, pos, name, queue::add)) return null;
-            if (!CarriedBelt.collect(world, pos, name, queue::add)) return null;
+            if (!BlockMotion.collectFurniture(world, pos, name, queue::add))
+                return reject(owner, world, pos, "Check every part of the furniture");
+            if (!CarriedBelt.collect(world, pos, name, queue::add))
+                return reject(owner, world, pos, "Include the complete belt and its shafts");
             if (LinearMotion.STICKER.equals(name)) continue; // Its cargo is picked at each departure.
             boolean exact = glued;
             Direction end = !exact && LINEAR.equals(name) ? face(world, pos) : null;
@@ -249,9 +257,7 @@ final class BearingLoad {
                     continue;
                 }
                 var type = Blocks.type(world, BlockPos.x(next), BlockPos.y(next), BlockPos.z(next));
-                if (type == null) {
-                    return null;
-                }
+                if (type == null) return reject(owner, world, next, "Cannot check the adjoining block");
                 if (BlockMotion.attachedTo(world, next, pos)) {
                     queue.addLast(next);
                     continue;
@@ -273,6 +279,15 @@ final class BearingLoad {
             }
         }
         return new BearingLoad(selected);
+    }
+
+    long cell(long pivot, Direction axis, int index) {
+        return pieces.get(index).at(AxialRotation.about(axis), pivot, 0);
+    }
+
+    @Nullable private static BearingLoad reject(Bearing owner, World world, long pos, String reason) {
+        owner.problem(world, pos, reason);
+        return null;
     }
 
     private static void row(World world, long pivot, long pos, Direction axis, Direction toward, int reach, ArrayDeque<Long> queue) {
@@ -536,7 +551,7 @@ final class BearingLoad {
                 }
                 long[] members = Bonds.group(world, from[i]);
                 if (members.length == 0) {
-                    return Result.BLOCKED;
+                    return blocked(world, from[i], "Check the glue joint");
                 }
                 if (members.length != (group == 0 ? 1 : count[group]) || group != 0 && members.length == 1) {
                     return Result.EDITED;
@@ -551,6 +566,12 @@ final class BearingLoad {
             return Result.CLEAR;
         }
 
+        private Result blocked(World world, long at, String reason) {
+            var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
+            if (bearing != null) bearing.problem(world, at, reason);
+            return Result.BLOCKED;
+        }
+
         /** A full sweep before starting and before landing. Never remove a rider's floor. */
         private Result check(World world, LongOpenHashSet touched, boolean service) {
             for (int i = 0; i < size(); i++) {
@@ -559,9 +580,9 @@ final class BearingLoad {
                 long behind = BlockPos.offset(cell, frame.axis().opposite());
                 if (LinearMotion.STICKER.equals(ids[i])) {
                     var pad = LinearDrive.at(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
-                    if (pad == null || pad.gripping() != gripping.contains(cell)) return Result.BLOCKED;
+                    if (pad == null || pad.gripping() != gripping.contains(cell)) return blocked(world, cell, "Sticker changed");
                     long cargo = BlockPos.offset(cell, face(world, cell));
-                    if (pad.gripping() && !moves.containsKey(cargo) && !BlockMotion.path(world, cargo)) return Result.BLOCKED;
+                    if (pad.gripping() && !moves.containsKey(cargo) && !BlockMotion.path(world, cargo)) return blocked(world, cargo, "Sticker cannot take this load");
                 }
                 if (platforms.containsKey(cell)) {
                     long axle = platforms.get(cell);
@@ -572,7 +593,7 @@ final class BearingLoad {
                     || frame.axis().dy == 0 && !platforms.containsKey(cell)
                         && !moves.containsKey(above) && BlockMotion.occupied(world, above)
                     || cell != to[i] && !moves.containsKey(behind) && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
-                    return Result.BLOCKED;
+                    return blocked(world, cell, "Load occupied, in use or attached to another drive");
                 }
             }
             Result bonds = bindings(world);
@@ -585,14 +606,14 @@ final class BearingLoad {
                 var visit = WorkshopStep.rotary(world, from, touched, pivot, frame.axis(), step);
                 if (!visit.ready()) {
                     touched.addAll(swept);
-                    return visit.blocked() ? Result.BLOCKED : Result.WORKING;
+                    return visit.blocked() ? blocked(world, pivot, visit.status()) : Result.WORKING;
                 }
             }
             var networks = KineticNetworks.of(world);
             var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
             boolean through = bearing != null && bearing.throughTerrain();
             var riders = platforms.isEmpty() ? null : BlockMotion.clearance(world, moves, frame.axis(), step, platforms);
-            if (!platforms.isEmpty() && riders == null) return Result.BLOCKED;
+            if (!platforms.isEmpty() && riders == null) return blocked(world, pivot, "No safe path for riders");
             for (long cell : swept) {
                 // The intermediate arc is visual. Keep real landing cells, riders, other
                 // rotors and unloaded sections protected in either clearance mode.
@@ -602,7 +623,7 @@ final class BearingLoad {
                     || (moves.containsKey(cell) || transit
                         ? riders == null ? BlockMotion.occupied(world, cell) : riders.occupied(cell)
                         : riders == null ? !BlockMotion.path(world, cell) : !riders.path(cell))) {
-                    return Result.BLOCKED;
+                    return blocked(world, cell, "Turning arc obstructed");
                 }
             }
             return Result.CLEAR;
@@ -614,15 +635,11 @@ final class BearingLoad {
 
         Result advance(World world, LongOpenHashSet touched, boolean commit, @Nullable Turn landed, boolean service,
                        double start, double end) {
-            if (!valid) {
-                return Result.BLOCKED;
-            }
+            if (!valid) return blocked(world, pivot, "Check connected spindles, stickers and reach");
             for (int i = 0; i < size(); i++) {
                 long cell = from[i];
                 var section = Blocks.section(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
-                if (section == null) {
-                    return Result.BLOCKED;
-                }
+                if (section == null) return blocked(world, cell, "Section unloaded");
                 if (!ids[i].equals(block(world, cell))
                     || rotations[i] != section.getRotationIndex(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))) {
                     return Result.EDITED;
@@ -630,7 +647,7 @@ final class BearingLoad {
             }
             for (long cell : swept) {
                 if (touched.contains(cell) && (landed == null || !landed.swept.contains(cell))) {
-                    return Result.BLOCKED;
+                    return blocked(world, cell, "Turning arcs overlap");
                 }
             }
             // A large leaf can cross hundreds of cells. Bound the spatial queries during preview.
@@ -653,9 +670,7 @@ final class BearingLoad {
             if (commit) {
                 boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step, platforms)
                     : BlockMotion.carry(world, moves, frame.axis(), step, platforms);
-                if (!moved) {
-                    return Result.BLOCKED;
-                }
+                if (!moved) return blocked(world, pivot, "Cannot place the rotating load");
                 Bonds.relocate(world, from, to);
             }
             touched.addAll(swept);

@@ -225,6 +225,10 @@ public final class Bearings {
         if (part == null) {
             return;
         }
+        if (part.issue() != null) {
+            lines.add(part.issue().summary());
+            lines.add(part.issue().location());
+        }
         lines.add(part.mode() + " · wrench to change");
         if (part.kind() != Bearing.Kind.TABLE) lines.add((part.throughTerrain() ? "Through terrain" : "Clear arc")
             + " · crouch + wrench to switch");

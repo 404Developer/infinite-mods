@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.motion.AssemblyIssue;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.motion.StopMode;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -71,6 +72,13 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
 
     private Kind kind = Kind.MECHANICAL;
     private State state = State.RELEASED;
+    @Nullable private AssemblyIssue issue;
+
+    @Nullable public AssemblyIssue issue() { return issue; }
+
+    void problem(World world, long at, String reason) {
+        if (issue == null) issue = AssemblyIssue.at(world, at, reason);
+    }
     private int mode;
     private int steps;
     private boolean held;
@@ -222,6 +230,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
 
     /** Freeze the selected cells on F. Later neighbours cannot join a running assembly. */
     boolean toggle(World world, long pos) {
+        issue = null;
         if (kind == Kind.TABLE) {
             return false;
         }
@@ -230,13 +239,19 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             return true;
         }
         boolean clock = kind == Kind.CLOCKWORK;
-        int first = clock ? BearingLoad.nextHand(world, pos, 1) : 1;
-        if (first <= 0) return false;
-        int second = clock ? BearingLoad.nextHand(world, pos, first + 1) : 0;
+        int first = clock ? BearingLoad.nextHand(this, world, pos, 1) : 1;
+        if (first <= 0) {
+            problem(world, BlockPos.offset(pos, BearingLoad.face(world, pos)), "Mount a clock hand in front of the spindle");
+            return false;
+        }
+        int second = clock ? BearingLoad.nextHand(this, world, pos, first + 1) : 0;
         if (second < 0) return false;
-        BearingLoad a = BearingLoad.attach(world, pos, first, clock);
-        BearingLoad b = second > 0 ? BearingLoad.attach(world, pos, second, true) : BearingLoad.EMPTY;
-        if (a == null || b == null || a.size() + b.size() > com.hytaleinfinite.kinetic.KineticSettings.current().movingBlocks()) {
+        BearingLoad a = BearingLoad.attach(this, world, pos, first, clock);
+        BearingLoad b = second > 0 ? BearingLoad.attach(this, world, pos, second, true) : BearingLoad.EMPTY;
+        if (a == null || b == null) return false;
+        int limit = com.hytaleinfinite.kinetic.KineticSettings.current().movingBlocks();
+        if (a.size() + b.size() > limit) {
+            problem(world, b.cell(pos, BearingLoad.face(world, pos), limit - a.size()), "Both hands together exceed " + limit + " blocks");
             return false;
         }
         lower.set(a);
@@ -249,6 +264,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     private void release(State reason) {
+        issue = null;
         driven = false;
         held = false;
         activeTurn = null;
@@ -276,6 +292,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         if (kind != Kind.TABLE && !attached()) {
             return false;
         }
+        if (world.getTick() >= retryAt) issue = null;
         if (door()) {
             return swingDoor(world, pos, rpm, signal, touched);
         }
