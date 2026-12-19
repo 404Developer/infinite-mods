@@ -283,10 +283,14 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             && c.x() == x + 2 && c.y() == y - 3 && c.z() == z - 3 ? Decision.DENY : Decision.PASS);
         for (int dz : new int[]{-3, 1})
             water(dz).inventory().setItemStackForSlot((short) 1, new ItemStack(LiquidMeasure.WATER));
+        int[] deniedTransfers = {0};
+        var changes = water(-3).inventory().registerChangeEvent(event -> deniedTransfers[0]++);
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         join(GUEST, stranger -> test.when(() -> !second.running() && !belt(1).running()
                 && belt(5).status().contains("operator"), 240, () -> {
             denyWater.close();
+            changes.unregister();
+            test.expect(deniedTransfers[0] == 0, "an offline refusal never withdraws payment even temporarily · " + deniedTransfers[0]);
             var poured = Fluids.fluid(world, x + 2, y - 3, z + 1);
             test.expect(water(1).progress() == 2 && !water(1).running() && water(1).shots() == 398
                     && count(LiquidMeasure.BUCKET, water(1).inventory()) == 1 && poured != null

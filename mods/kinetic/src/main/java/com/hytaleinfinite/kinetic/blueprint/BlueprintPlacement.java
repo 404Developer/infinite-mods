@@ -125,6 +125,10 @@ final class BlueprintPlacement {
                 && (cell.water() || BlueprintMaterials.supported(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation()));
         }
 
+        boolean pourAllowed(World world, BlueprintPreview job) {
+            return !cell.water() || job.authorization != null && PlanWater.allowed(world, job.authorization.builder(), at);
+        }
+
         boolean permit(World world, Ref<EntityStore> player, ItemStack sheet, ItemStack unit) {
             if (cell.mount()) return BlueprintPlacement.permit(world, player, unit, at, cell);
             if (cell.connector()) return PlanBelts.permit(world, player, unit, belt);
@@ -190,6 +194,9 @@ final class BlueprintPlacement {
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                 || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
                 || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)) return Step.CHANGED;
+        // An output-only supply cannot take a refund. Check live claims before withdrawing,
+        // even when the operator is offline, then recheck after any inventory callbacks.
+        if (!edit.pourAllowed(world, job)) return Step.DENIED;
         ItemPort source = free ? null : supply(station, world, x, y, z, cell::pays);
         if (source == null && !free) return Step.WAITING;
         ItemStack paid = source == null ? null : source.extract(1, cell::pays, false);
@@ -209,8 +216,7 @@ final class BlueprintPlacement {
                     || free != free(world, job, x, y, z) || !edit.allowed(world)
                     || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
                 return Step.CHANGED;
-            if (cell.water() && (job.authorization == null || !PlanWater.allowed(world, job.authorization.builder(), target)))
-                return Step.DENIED;
+            if (!edit.pourAllowed(world, job)) return Step.DENIED;
             attempted = true;
             placed = edit.write(world, x, y, z, free);
             if (!placed) return Step.BLOCKED;
