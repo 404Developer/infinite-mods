@@ -179,10 +179,16 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
         test.later(36, () -> {
             test.expect(!visitor.hasPage() && SymmetryCompass.mode(bar.getItemStack(slot)) == 5,
                 "canceling a held compass choice leaves the previous mode in place");
+            visitor.ref().setLanguage("zh-CN");
             visitor.input(key, InputActionTrigger.Started);
         });
-        test.later(42, () -> visitor.click("Plane13"));
+        test.later(40, () -> visitor.hover("Plane13", true));
+        test.later(43, () -> {
+            test.expect("XZ 八重对称".equals(visitor.text("Selected")), "the compass wheel resolves the selected plane in Chinese");
+            visitor.click("Plane13");
+        });
         test.later(48, () -> {
+            visitor.ref().setLanguage("en-US");
             var selected = reload(bar.getItemStack(slot));
             test.expect(!visitor.hasPage() && SymmetryCompass.mode(selected) == 13
                 && SymmetryCompass.location(world, selected).equals(SymmetryCompass.location(world, compass)),

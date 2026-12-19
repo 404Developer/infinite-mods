@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.SymmetryCompass;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.joml.Vector3i;
 
 /** Pick a symmetry directly without moving its centre or changing whether breaks are mirrored. */
 final class CompassWheel extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     private static final List<String> BUTTONS = IntStream.rangeClosed(1, SymmetryCompass.MODES.size())
         .mapToObj(i -> "Plane" + i).toList();
     private final WorkshopUse.Hand hand;
@@ -67,7 +69,7 @@ final class CompassWheel extends BlockScreen {
     @Override protected void click(@Nonnull String button) {
         int mode = BUTTONS.indexOf(button) + 1;
         if (mode == 0 || !isThere()) return;
-        var change = SymmetryCompass.choose(world, hand.item(), mode);
+        var change = SymmetryCompass.choose(world, hand.item(), mode, labels);
         done = true;
         if (!hand.replace(change.item())) return;
         LiveMirror.handheld(world, hand.player());
@@ -75,7 +77,7 @@ final class CompassWheel extends BlockScreen {
     }
 
     @Override protected void show(@Nonnull View view) {
-        view.text("#Location", SymmetryCompass.location(world, hand.item()));
+        view.text("#Location", SymmetryCompass.location(world, hand.item(), labels));
     }
 
     @Override protected void showLive(@Nonnull View view) {
@@ -86,8 +88,8 @@ final class CompassWheel extends BlockScreen {
         }
         if (released) clickOnly = true;
         int selected = hovered == 0 ? SymmetryCompass.mode(hand.item()) : hovered;
-        view.text("#Status", hovered == 0 ? "CURRENT MODE" : "SELECT MODE");
-        view.text("#Selected", SymmetryCompass.MODES.get(selected - 1));
-        view.text("#Hint", released ? "Click a mode to choose it." : "Point at a mode and release the key, or click to choose.");
+        view.text("#Status", labels.ui(hovered == 0 ? "compass.current" : "compass.select"));
+        view.text("#Selected", labels.ui("compass.mode" + selected));
+        view.text("#Hint", labels.ui(released ? "compass.click" : "compass.point"));
     }
 }

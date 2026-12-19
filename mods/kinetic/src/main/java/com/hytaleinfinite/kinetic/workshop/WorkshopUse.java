@@ -7,6 +7,7 @@ import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.Message;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.ScrollPage;
 import com.hytaleinfinite.kinetic.gadgets.LandscapePage;
@@ -180,7 +181,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
         if (SymmetryCompass.ID.equals(id)) {
             var aim = freehand || hand.crouch() ? null : WorkshopAim.survey(world, ref, LiveMirror.range());
-            var change = SymmetryCompass.adjust(world, held, aim, freehand, hand.crouch());
+            var change = SymmetryCompass.adjust(world, held, aim, freehand, hand.crouch(), new KineticText(player));
             if (change.item() != held) {
                 if (!hand.replace(change.item())) return false;
                 LiveMirror.handheld(world, player);

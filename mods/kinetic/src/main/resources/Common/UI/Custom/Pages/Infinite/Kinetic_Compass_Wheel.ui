@@ -11,7 +11,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 52, Top: 20, Width: 650, Height: 38);
       Style: (FontSize: 25, RenderBold: true, TextColor: #ffe9b3, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "SYMMETRY COMPASS";
+      Text: %kinetic.items.Kinetic_Symmetry_Compass.name;
     }
     Button #Plane1 {
       Anchor: (Left: 98, Top: 99, Width: 178, Height: 48);
@@ -24,7 +24,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "X";
+      Text: %kinetic.customUI.compass.mode1;
     }
     }
     Button #Plane6 {
@@ -38,7 +38,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Y";
+      Text: %kinetic.customUI.compass.mode6;
     }
     }
     Button #Plane2 {
@@ -52,7 +52,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Z";
+      Text: %kinetic.customUI.compass.mode2;
     }
     }
     Button #Plane4 {
@@ -66,7 +66,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Spin 90°";
+      Text: %kinetic.customUI.compass.mode4;
     }
     }
     Button #Plane13 {
@@ -80,7 +80,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Eightfold XZ";
+      Text: %kinetic.customUI.compass.mode13;
     }
     }
     Button #Plane5 {
@@ -94,7 +94,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "X + Y + Z";
+      Text: %kinetic.customUI.compass.mode5;
     }
     }
     Button #Plane12 {
@@ -108,7 +108,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 164, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Diagonal cross + Y";
+      Text: %kinetic.customUI.compass.mode12;
     }
     }
     Button #Plane3 {
@@ -122,7 +122,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #b5f2e7, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Cross XZ";
+      Text: %kinetic.customUI.compass.mode3;
     }
     }
     Button #Plane7 {
@@ -136,7 +136,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #b5f2e7, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "X + Y";
+      Text: %kinetic.customUI.compass.mode7;
     }
     }
     Button #Plane8 {
@@ -150,7 +150,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #b5f2e7, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Z + Y";
+      Text: %kinetic.customUI.compass.mode8;
     }
     }
     Button #Plane9 {
@@ -164,7 +164,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #d1e3ff, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Diagonal /";
+      Text: %kinetic.customUI.compass.mode9;
     }
     }
     Button #Plane10 {
@@ -178,7 +178,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #d1e3ff, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Diagonal \\";
+      Text: %kinetic.customUI.compass.mode10;
     }
     }
     Button #Plane11 {
@@ -192,7 +192,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #d1e3ff, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Diagonal cross";
+      Text: %kinetic.customUI.compass.mode11;
     }
     }
     Group { Anchor: (Left: 228, Top: 165, Width: 298, Height: 166); Background: #0d1e29; }
