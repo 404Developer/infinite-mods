@@ -37,6 +37,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         final LongOpenHashSet cars = new LongOpenHashSet();
         final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
         final LongOpenHashSet controllers = new LongOpenHashSet();
+        final LongOpenHashSet clamps = new LongOpenHashSet();
         final LongOpenHashSet dirty = new LongOpenHashSet();
         final Map<WagonBody, Integer> reach = new WeakHashMap<>();
         boolean showing;
@@ -102,6 +103,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         var yard = yard(world);
         yard.gaps.remove(key);
         yard.tracks.add(key);
+        if (rail.kind() == Rail.ASSEMBLER && rail.gauge() == Rail.COMPACT) yard.clamps.add(key);
         yard.map.add(key, rail);
         if (rail.kind() == Rail.STOP) yard.platforms.update(key, rail);
         long link = rail.post;
@@ -120,6 +122,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             Yard yard = yards.get(world.getChunkStore());
             if (yard == null) return;
             yard.tracks.remove(key);
+            yard.clamps.remove(key);
             yard.map.remove(key);
             yard.platforms.remove(key);
             if (reason == RemoveReason.REMOVE) RailGates.remove(world, key);
@@ -218,6 +221,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         }
         yard.tracks.showSections(world, yard.map);
         RailSections.rebuild(world, yard.cars);
+        if (!yard.clamps.isEmpty()) NativeRail.arrivals(world, yard.clamps);
         if (!yard.cars.isEmpty()) {
             long[] cars = yard.cars.toLongArray();
             Arrays.sort(cars);

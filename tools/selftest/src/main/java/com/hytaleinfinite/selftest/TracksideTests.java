@@ -101,16 +101,46 @@ record TracksideTests(SelfTest test, World world, long corner) {
         return source == null ? -1 : source.sample(world, x(p), y(p), z(p)).level();
     }
 
-    private void nativeKart(PretendPlayer visitor, long p) {
+    private com.hypixel.hytale.component.Ref<EntityStore> spawnKart(long p, double speed) {
         var store = world.getEntityStore().getStore();
         var entity = EntityStore.REGISTRY.newHolder();
         var start = new Vector3d(x(p) + .5, y(p) + .1, z(p) + .5);
         entity.addComponent(TransformComponent.getComponentType(), new TransformComponent(start, Rotation3f.ZERO));
         entity.addComponent(MinecartComponent.getComponentType(), new MinecartComponent("Rail_Kart"));
-        entity.addComponent(Velocity.getComponentType(), new Velocity(new Vector3d(2, 0, 0)));
+        entity.addComponent(Velocity.getComponentType(), new Velocity(new Vector3d(speed, 0, 0)));
         entity.addComponent(UUIDComponent.getComponentType(), UUIDComponent.randomUUID());
         entity.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        var cart = store.addEntity(entity, AddReason.SPAWN);
+        return store.addEntity(entity, AddReason.SPAWN);
+    }
+
+    private void rollingKart(long p, Runnable then) {
+        var store = world.getEntityStore().getStore();
+        test.expect(CartWorks.configure(world, p, CartWorks.Program.CLAMP, true), "open the native through route");
+        var through = spawnKart(p, 2);
+        test.later(4, () -> {
+            test.expect(through != null && through.isValid() && !rail(p).occupied(),
+                "through traffic never captures a rolling kart");
+            if (through != null && through.isValid()) store.removeEntity(through, RemoveReason.REMOVE);
+            test.expect(CartWorks.configure(world, p, CartWorks.Program.CLAMP, false), "close the receiving clamp");
+            var incoming = spawnKart(p, -2);
+            test.later(6, () -> {
+                var receiver = rail(p);
+                test.expect(incoming != null && !incoming.isValid() && receiver.parked() && receiver.heading() == WEST
+                    && new ItemStack("Rail_Kart").equals(receiver.frame()),
+                    "a clear clamp automatically takes the inbound kart in its own direction");
+                if (incoming != null && incoming.isValid()) store.removeEntity(incoming, RemoveReason.REMOVE);
+                var hand = new SimpleItemContainer((short) 1);
+                test.expect(RailOrders.use(world, x(p), y(p), z(p), hand, (short) 0, true) == RECOVERED
+                    && new ItemStack("Rail_Kart").equals(hand.getItemStack((short) 0)) && !receiver.occupied(),
+                    "recover only one original frame after automatic kart intake");
+                then.run();
+            });
+        });
+    }
+
+    private void nativeKart(PretendPlayer visitor, long p) {
+        var store = world.getEntityStore().getStore();
+        var cart = spawnKart(p, 2);
         if (!test.expect(cart != null && cart.isValid(), "a native minecart at the clamp")) return;
         try {
             test.expect(!CartWorks.receive(world, p, visitor.ref()) && cart.isValid() && !rail(p).occupied(),
@@ -174,8 +204,55 @@ record TracksideTests(SelfTest test, World world, long corner) {
                 bar.getInventory().setItemStackForSlot(bar.getActiveSlot(), null, false);
                 nativeKart(visitor, p);
             }
-            states.crouching = crouch;
-            if (mode != GameMode.Adventure) Player.setGameMode(actor, mode, store);
+            rollingKart(p, () -> fitPrograms(visitor, p, () -> {
+                states.crouching = crouch;
+                if (mode != GameMode.Adventure) Player.setGameMode(actor, mode, store);
+                then.run();
+            }));
+        });
+    }
+
+    private void fitPrograms(PretendPlayer visitor, long p, Runnable then) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var states = store.getComponent(actor, MovementStatesComponent.getComponentType()).getMovementStates();
+        var types = new int[]{STRAIGHT, POWERED, DETECTOR, SIGNAL, CONTROLLER};
+        int elapsed = 0;
+        for (int gauge = COMPACT; gauge <= WIDE; gauge++) {
+            var ids = Railways.track(gauge);
+            for (int i = 0; i < types.length; i++) {
+                var input = ids.get(types[i]);
+                var program = CartWorks.Program.values()[i];
+                var clamp = new ItemStack(ids.get(ASSEMBLER));
+                test.later(elapsed + 1, () -> put(p, input, EAST));
+                test.later(elapsed + 4, () -> {
+                    bar.getInventory().setItemStackForSlot(bar.getActiveSlot(), clamp, false);
+                    states.crouching = true;
+                    place(visitor, offset(p, UP), true, false);
+                });
+                test.later(elapsed + 8, () -> {
+                    var track = rail(p);
+                    test.expect(track != null && track.kind() == ASSEMBLER && track.program() == program
+                        && ids.get(ASSEMBLER).equals(Railways.track(track.gauge()).get(ASSEMBLER))
+                        && Blocks.rotation(world, x(p), y(p), z(p)).equals(facing(EAST))
+                        && new ItemStack(input).equals(InventoryComponent.getItemInHand(store, actor)),
+                        "fit " + input + " and return it with program " + program + " · "
+                            + (track == null ? "missing" : track.kind() + "/" + track.program()));
+                });
+                elapsed += 8;
+            }
+        }
+        var wide = new ItemStack(Railways.WIDE_TRACK.get(ASSEMBLER));
+        test.later(elapsed + 1, () -> put(p, Railways.TRACK.get(POWERED), EAST));
+        test.later(elapsed + 4, () -> {
+            bar.getInventory().setItemStackForSlot(bar.getActiveSlot(), wide, false);
+            states.crouching = true;
+            place(visitor, offset(p, UP), true, false);
+        });
+        test.later(elapsed + 8, () -> {
+            test.expect(rail(p).kind() == POWERED && wide.equals(InventoryComponent.getItemInHand(store, actor)),
+                "a mismatched clamp never replaces the narrow powered line");
             then.run();
         });
     }

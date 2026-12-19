@@ -206,7 +206,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var item = event.getItemInHand();
             // Generated permission events describe the routing blocks. Their real, curved beds
             // are checked together by TrackLaying before dispatch and again before writing.
-            if (dest == null || ItemStack.isEmpty(item) || selected != null && selected.approving == event) return;
+            if (dest == null || ItemStack.isEmpty(item) || NativeRail.fitting(event)
+                    || selected != null && selected.approving == event) return;
             var world = store.getExternalData().getWorld();
             long pos = pack(dest.x, dest.y, dest.z);
             if (!TrackBeds.isTrack(item.getItemId())) return;
@@ -221,7 +222,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             // Select the actual rail instead. Keep building deferred to the same tick path as F.
             var motion = chunk.getComponent(index, MovementStatesComponent.getComponentType());
             boolean crouch = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
-            if (valid && crouch && !LiveMirror.generating(store) && CartWorks.ASSEMBLY_TRACK.equals(item.getItemId())
+            if (valid && crouch && !LiveMirror.generating(store) && NativeRail.assembler(item.getItemId()) >= 0
                 && NativeRail.request(world, ref, player, pos, item)) {
                 event.setCancelled(true);
                 Blocks.resend(world, dest.x, dest.y, dest.z);
