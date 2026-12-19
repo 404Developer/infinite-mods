@@ -617,12 +617,26 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 48, Top: 636, Width: 528, Height: 36);
       TextField #Search {
-      Anchor: (Left: 0, Top: 0, Width: 424, Height: 36);
+      Anchor: (Left: 0, Top: 0, Width: 260, Height: 36);
       Padding: (Left: 10, Right: 10);
       Style: (FontSize: 16, TextColor: #fff3da);
       PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
       PlaceholderText: %kinetic.customUI.ledger.search;
       MaxLength: 48;
+    }
+      Button #SearchSync {
+      Anchor: (Left: 266, Top: -2, Width: 158, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #SearchSyncText {
+      Anchor: (Left: 0, Top: -2, Width: 158, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
     }
       Button #Categories {
       Anchor: (Left: 430, Top: -2, Width: 98, Height: 38);

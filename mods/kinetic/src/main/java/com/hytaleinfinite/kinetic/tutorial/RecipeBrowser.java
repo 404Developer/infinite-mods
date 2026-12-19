@@ -3,24 +3,28 @@ package com.hytaleinfinite.kinetic.tutorial;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen.View;
 import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
+import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
+import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Group;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Match;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Part;
-import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
-import com.hytaleinfinite.kinetic.journal.Milestones.Action;
+import com.hytaleinfinite.kinetic.ui.LinkedSearch;
+import com.hytaleinfinite.kinetic.ui.StockSearch;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Per-reader navigation over an immutable catalogue. Buttons are indices into the last acknowledged view. */
 final class RecipeBrowser {
     static final List<String> BUTTONS = List.of("Recipes", "Lessons", "ProcessPrev", "ProcessNext",
-        "RecipesPrev", "RecipesNext", "MatchMode", "AllProcesses", "History", "RecipePrev", "RecipeNext",
+        "RecipesPrev", "RecipesNext", "SearchSync", "MatchMode", "AllProcesses", "History", "RecipePrev", "RecipeNext",
         "RecipeList", "ThisMachine", "Unfocus", "TakeNext", "GiveNext", "Take0Trace", "Take1Trace", "Take2Trace",
         "Give0Trace", "Give1Trace", "Give2Trace", "ResultPick0", "ResultPick1", "ResultPick2",
         "ResultPick3", "ResultPick4", "ResultPick5");
@@ -29,18 +33,23 @@ final class RecipeBrowser {
     private record Place(Group group, Match mode, String target, String name, int index, int inputs, int outputs) {}
 
     private final String language;
+    private final LinkedSearch query;
     private RecipeIndex book;
     private final List<BookRecipe> results = new ArrayList<>();
     private final ArrayDeque<Place> trail = new ArrayDeque<>();
     private String[] words = NO_WORDS;
+    private StockSearch search;
+    private final Map<String, Boolean> selectorCache = new HashMap<>();
     private Group group = Group.ALL;
     private Match mode = Match.ANY;
     private String target = "", name = "";
     private int index, inputs, outputs;
     private String hint = "";
 
-    RecipeBrowser(String language, String initial) {
-        this.language = language;
+    RecipeBrowser(PlayerRef reader, String initial) {
+        language = reader.getLanguage();
+        query = new LinkedSearch(reader, LinkedSearch.Page.RECIPES);
+        readWords();
         book = RecipeIndex.read(language);
         if (!initial.isEmpty()) {
             if (book.entries().stream().anyMatch(row -> row.station().equals(initial))) {
@@ -65,10 +74,33 @@ final class RecipeBrowser {
 
     void search(String value) {
         if (!target.isEmpty()) return;
-        String query = BookRecipe.normalize(value.substring(0, Math.min(48, value.length())));
-        words = query.isBlank() ? NO_WORDS : query.split(" ");
+        query.input(value);
+        readWords();
         trail.clear();
         filter();
+    }
+
+    private void readWords() {
+        selectorCache.clear();
+        search = new StockSearch(query.text());
+        String normalized = BookRecipe.normalize(search.terms());
+        words = normalized.isEmpty() ? NO_WORDS : normalized.split(" ");
+    }
+
+    private boolean selected(String id) {
+        return !id.isEmpty() && selectorCache.computeIfAbsent(id, search::accepts);
+    }
+
+    private boolean matchesSelectors(BookRecipe entry) {
+        if (!search.hasSelectors() || !target.isEmpty()) return true;
+        if (mode == Match.ANY && selected(entry.station())) return true;
+        if (mode != Match.PRODUCT) {
+            for (Part input : entry.inputs()) if (selected(input.icon())) return true;
+        }
+        if (mode != Match.USE) {
+            for (Part output : entry.outputs()) if (selected(output.icon())) return true;
+        }
+        return false;
     }
 
     private void filter() {
@@ -76,7 +108,8 @@ final class RecipeBrowser {
         results.clear();
         for (var entry : book.entries()) {
             if ((group == Group.ALL || group == entry.group())
-                    && book.matches(entry, mode, target, target.isEmpty() ? words : NO_WORDS)) results.add(entry);
+                    && book.matches(entry, mode, target, target.isEmpty() ? words : NO_WORDS)
+                    && matchesSelectors(entry)) results.add(entry);
         }
         select(0);
     }
@@ -131,6 +164,7 @@ final class RecipeBrowser {
     boolean refresh() {
         if (book.current()) return false;
         book = RecipeIndex.read(language);
+        selectorCache.clear();
         clear();
         return true;
     }
@@ -179,6 +213,9 @@ final class RecipeBrowser {
             }
             case "RecipePrev" -> select(index - 1);
             case "RecipeNext" -> select(index + 1);
+            case "SearchSync" -> {
+                if (target.isEmpty()) query.cycle();
+            }
             case "MatchMode" -> {
                 mode = switch (mode) {
                     case ANY -> Match.PRODUCT;
@@ -222,6 +259,7 @@ final class RecipeBrowser {
         view.text("#Process", group.title);
         view.text("#MatchLabel", mode.label);
         view.visible("#RecipeQuery", target.isEmpty());
+        if (target.isEmpty()) query.show(view);
         view.visible("#RecipeFocus", !target.isEmpty());
         view.text("#FocusName", fit((mode == Match.ANY ? "Station" : mode.label) + " · " + name, 40));
         view.text("#RecipePage", (index / ROWS + 1) + " / " + pages() + "    ·    " + results.size() + " recipes");

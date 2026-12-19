@@ -103,8 +103,36 @@ record VisitorTests(SelfTest test, World world, int x, int y, int z) {
                     "the remaining reader retains a working independent lesson");
                 b.dismiss();
             });
-            test.later(24, then);
+            test.later(24, () -> searches(a, b, then));
         });
+    }
+
+    private void searches(PretendPlayer a, PretendPlayer b, Runnable then) {
+        test.expect(FieldGuide.recipes(world, a.ref()), "first reader opens the recipe index");
+        test.later(5, () -> a.click("SearchSync"));
+        test.later(10, () -> a.type("RecipeSearch", "Shaft"));
+        test.later(15, () -> {
+            a.dismiss();
+            test.expect(FieldGuide.recipes(world, b.ref()), "second reader opens the recipe index");
+        });
+        test.later(20, () -> {
+            test.expect(b.text("SearchSyncText").equals("Sync off") && b.text("RecipeSearch").isEmpty(),
+                "search sharing does not expose another reader's terms or settings");
+            b.click("SearchSync");
+        });
+        test.later(25, () -> b.type("RecipeSearch", "Cogwheel"));
+        test.later(30, () -> {
+            b.dismiss();
+            test.expect(FieldGuide.recipes(world, a.ref()), "first reader reopens a shared search");
+        });
+        test.later(35, () -> test.expect(FieldGuide.recipes(world, b.ref()), "second reader reopens a shared search"));
+        test.later(40, () -> {
+            test.expect(a.text("RecipeSearch").equals("Shaft") && b.text("RecipeSearch").equals("Cogwheel"),
+                "nearby readers with search sharing enabled keep separate queries");
+            a.dismiss();
+            b.dismiss();
+        });
+        test.later(45, then);
     }
 
     private void aim(PretendPlayer reader, int lane, int length) {

@@ -263,11 +263,12 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
             var press = ItemLookup.find(world, x + 24, y, z + 6, null);
             test.expect(press != null && press.extract(1, Parcel::box, false) != null, "recover the single paid ledger order");
             test.expect(!player.hasPage(), "the stock ledger closes by its own button");
-            new StockCategoryTests(test, world, x + 21, y, z + 6).use(player, () ->
-                new StockOrderTests(test, world, x + 24, y, z + 6).use(player, () -> {
-                    clear();
-                    then.run();
-                }));
+            new SearchSyncTests(test, world, player, () -> open(player.ref())).run(() ->
+                new StockCategoryTests(test, world, x + 21, y, z + 6).use(player, () ->
+                    new StockOrderTests(test, world, x + 24, y, z + 6).use(player, () -> {
+                        clear();
+                        then.run();
+                    })));
         });
     }
 }

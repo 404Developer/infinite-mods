@@ -806,13 +806,27 @@ Group {
       Anchor: (Left: 64, Top: 148, Width: 400, Height: 32);
       Visible: false;
       TextField #RecipeSearch {
-        Anchor: (Left: 0, Top: 0, Width: 400, Height: 32);
+        Anchor: (Left: 0, Top: 0, Width: 234, Height: 32);
         Padding: (Left: 12, Right: 8);
         Style: (FontSize: 16, TextColor: #fff5d9);
         PlaceholderStyle: (FontSize: 15, TextColor: #b7c5c9);
         PlaceholderText: %kinetic.customUI.guide.recipeSearch;
         MaxLength: 48;
       }
+      Button #SearchSync {
+      Anchor: (Left: 240, Top: 0, Width: 160, Height: 32);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #SearchSyncText {
+      Anchor: (Left: 2, Top: 0, Width: 156, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
     }
 
     Group #RecipeFocus {

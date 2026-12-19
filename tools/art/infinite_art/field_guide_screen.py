@@ -398,8 +398,8 @@ def picture(name, path, x, y, w, h):
     }}"""
 
 
-def button(name, art, x, y, *, caption="", dynamic="", size=16):
-    w, h = CAPS[art]
+def button(name, art, x, y, *, caption="", dynamic="", size=16, bounds=None):
+    w, h = bounds or CAPS[art]
     child = ""
     if caption or dynamic:
         start = 20 if art == "Resume" else 1
@@ -616,13 +616,14 @@ def recipes():
       {anchor(32,74,200,16)}
       Visible: false;
       TextField #RecipeSearch {{
-        {anchor(0,0,200,16)}
+        {anchor(0,0,117,16)}
         Padding: (Left: 12, Right: 8);
         Style: (FontSize: 16, TextColor: {CHALK});
         PlaceholderStyle: (FontSize: 15, TextColor: #b7c5c9);
         PlaceholderText: {WORDS}recipeSearch;
         MaxLength: 48;
       }}
+      {button("SearchSync", "Action", 120, 0, dynamic="SearchSyncText", size=15, bounds=(80, 16))}
     }}"""
     yield f"""Group #RecipeFocus {{
       LayoutMode: Full;

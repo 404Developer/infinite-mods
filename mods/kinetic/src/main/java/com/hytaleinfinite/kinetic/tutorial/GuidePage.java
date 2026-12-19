@@ -73,7 +73,7 @@ final class GuidePage extends BlockScreen {
         }
         index = results.indexOf(lesson) / ROWS;
         this.recipes = recipes;
-        if (recipes) browser = new RecipeBrowser(player.getLanguage(), target);
+        if (recipes) browser = new RecipeBrowser(player, target);
     }
 
     private void loadMark() {
@@ -192,7 +192,7 @@ final class GuidePage extends BlockScreen {
             } else if ("GoalRecipe".equals(button) || button.startsWith("GoalTrace")) {
                 var need = journal.trace(button);
                 if (need == null) return;
-                if (browser == null) browser = new RecipeBrowser(playerRef.getLanguage(), "");
+                if (browser == null) browser = new RecipeBrowser(playerRef, "");
                 browser.product(need.item());
                 recipes = fromGoals = true;
                 goals = false;
@@ -252,7 +252,7 @@ final class GuidePage extends BlockScreen {
                 else browser.click(button);
             } else if ("Recipes".equals(button)) {
                 recipes = true;
-                if (browser == null) browser = new RecipeBrowser(playerRef.getLanguage(), lesson.steps().get(step).item());
+                if (browser == null) browser = new RecipeBrowser(playerRef, lesson.steps().get(step).item());
             } else return;
             playing = false;
             changing = true;

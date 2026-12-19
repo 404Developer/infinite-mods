@@ -50,7 +50,8 @@ public final class FreightScreen extends BlockScreen {
     private final StockEditor editor;
     private final ArrayList<ItemStack> cart = new ArrayList<>();
     private List<Row> shown = List.of();
-    private StockSearch search = new StockSearch("");
+    private final LinkedSearch query;
+    private StockSearch search;
     private String address = "";
     private final AddressChoices addresses;
     private boolean fillAddress;
@@ -81,7 +82,7 @@ public final class FreightScreen extends BlockScreen {
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
             "Access", "Catalogue", "Categories", "Take", "Outlet", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send",
-            "Back", "Forward", "Suggest"));
+            "Back", "Forward", "Suggest", "SearchSync"));
         keys.addAll(StockEditor.BUTTONS);
         for (int i = 0; i < ROWS; i++) {
             keys.add("Fold" + i);
@@ -97,6 +98,8 @@ public final class FreightScreen extends BlockScreen {
     private FreightScreen(PlayerRef player, World world, Vector3i pos, Freight link) {
         super(player, world, pos, "Pages/Infinite/" + ID + ".ui");
         this.link = link;
+        query = new LinkedSearch(player, LinkedSearch.Page.STOCK);
+        search = new StockSearch(query.text());
         editor = new StockEditor(link, labels);
         addresses = new AddressChoices(player, (short) -1);
         network = link.network();
@@ -166,7 +169,8 @@ public final class FreightScreen extends BlockScreen {
         if (editor.open() && !field.equals("Search")) return;
         notice = "";
         if ("Search".equals(field)) {
-            search = new StockSearch(value);
+            query.input(value);
+            search = new StockSearch(query.text());
             page = 0;
         } else if ("Destination".equals(field)) {
             addresses.filter(value);
@@ -213,6 +217,9 @@ public final class FreightScreen extends BlockScreen {
                     }
                 } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);
                 BlockEntities.markChanged(world, x, y, z);
+            }
+            case "SearchSync" -> {
+                if (!paused || grouping) query.cycle();
             }
             case "Categories" -> {
                 grouping = !grouping;
@@ -536,6 +543,7 @@ public final class FreightScreen extends BlockScreen {
         view.visible("#ByCount", byCount);
         view.visible("#Paused", paused && !grouping);
         view.visible("#Order", !paused || grouping);
+        if (!paused || grouping) query.show(view);
         view.text("#CatalogueText", labels.ui(grid ? "ledger.list" : "ledger.grid"));
         view.visible("#ListCaption", !grouping && !grid);
         view.visible("#GridCaption", !grouping && grid);

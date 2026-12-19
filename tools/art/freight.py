@@ -994,7 +994,8 @@ def ledger_controls():
     yield f"""Group #Order {{
       LayoutMode: Full;
       {anchor(24, 318, 264, 18)}
-      {ledger_input("Search", "search", 0, 0, 212, 48)}
+      {ledger_input("Search", "search", 0, 0, 130, 48)}
+      {button("SearchSync", "Action", "", 133, -1, dynamic=True, width=79)}
       {button("Categories", "Action", "", 215, -1, dynamic=True)}
     }}"""
     groups = []
@@ -1089,7 +1090,7 @@ def ledger_program():
         LayoutMode: Full;
         {anchor(26, 104 + i*30, 260, 22)}
         Background: #20262d;
-        {label(str(n+1), 0, 2, 18, 18, 15, "#7cfbe3")}
+        {label(str(n+1), 0, 2, 18, 18, 15, "#7cfbe3", f" #ScriptNumber{n}")}
         {ledger_input("Script"+str(n), "instruction", 19, 2, 240, 112)}
       }}""")
         group = "\n      ".join(rows)
@@ -1101,7 +1102,8 @@ def ledger_program():
     }}"""
     for i, (action, caption) in enumerate((("Save", "save"), ("Run", "run"), ("Stop", "stop"), ("Tips", "tips"))):
         yield button(action+"Code", "Action", key+caption, 26 + 52*i, 289)
-    yield button("PageCode", "Action", "", 234, 289, dynamic=True)
+    yield button("PreviousCode", "Action", "‹", 234, 289, dynamic=True, width=23)
+    yield button("PageCode", "Action", "›", 260, 289, dynamic=True, width=23)
     yield label("", 24, 318, 264, 18, 15, "#fff1d5", " #ProgramHint")
 
 
