@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemDisplays.Shown;
@@ -22,7 +23,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** A drawbar follows the reserved rail cells between two real frames. It owns no inventory. */
 public final class RailCouplers {
     private static final ItemDisplays PARTS = new ItemDisplays();
-    private static final Map<World, Yard> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ChunkStore, Yard> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final long[] NONE = {};
 
     private RailCouplers() {}
@@ -42,7 +43,7 @@ public final class RailCouplers {
     /** Live solid sections of every drawbar touching a frame or crossing a spacer.
      * A released link still has contacts while its visible sections are withdrawing. */
     public static List<Ref<EntityStore>> entities(World world, int x, int y, int z) {
-        Yard yard = YARDS.get(world);
+        Yard yard = YARDS.get(world.getChunkStore());
         if (yard == null || !world.isInThread() || yard.links.isEmpty()) return List.of();
         long pos = pack(x, y, z);
         var result = new ArrayList<Ref<EntityStore>>();
@@ -61,7 +62,7 @@ public final class RailCouplers {
     /** Hit-test only the rendered joint from this frame toward the travel tail. A cut or hidden
      * drawbar immediately stops accepting clicks, even while its hardware is still retracting. */
     static List<Shown> parts(World world, long pos) {
-        Yard yard = YARDS.get(world);
+        Yard yard = YARDS.get(world.getChunkStore());
         if (yard == null || !world.isInThread() || yard.links.isEmpty()) return List.of();
         var route = new ArrayList<Car>();
         if (!trace(world, pos, route)) return List.of();
@@ -119,14 +120,14 @@ public final class RailCouplers {
     /** Called once after the chassis pass, including the last tick with no visible frames. */
     static void show(World world, long[] cars) {
         if (cars.length == 0) {
-            Yard yard = YARDS.remove(world);
+            Yard yard = YARDS.remove(world.getChunkStore());
             if (yard != null) {
                 for (Link link : yard.links.values()) link.clear(world);
                 PARTS.keep(world, NONE);
             }
             return;
         }
-        Yard yard = YARDS.computeIfAbsent(world, ignored -> new Yard());
+        Yard yard = YARDS.computeIfAbsent(world.getChunkStore(), ignored -> new Yard());
         for (Link link : yard.links.values()) link.seen = false;
         long[] pulls = CouplerTakeup.pairs(world);
         var route = new ArrayList<Car>();

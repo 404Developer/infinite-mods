@@ -3275,6 +3275,7 @@ customUI.railWorks.cars = {value} carriages
 customUI.railWorks.dropped = Dropped {value} at your feet
 customUI.gate.many = More than two gates share this name
 customUI.gate.waiting = Waiting for a matching gate in another world
+customUI.gate.asleep = Gate asleep · A train can reopen the receiving world
 customUI.gate.same = Both gates are in the same world
 customUI.gate.gauge = Gate track widths differ
 customUI.gate.terminal = Gate linked · Terminal portal

@@ -3261,6 +3261,7 @@ customUI.railWorks.cars = {value} coches
 customUI.railWorks.dropped = A tus pies · {value}
 customUI.gate.many = Más de dos portales con este nombre
 customUI.gate.waiting = Esperando otro portal compatible en otro mundo
+customUI.gate.asleep = Portal en reposo · Un tren puede reabrir el mundo de destino
 customUI.gate.same = Ambos portales están en el mismo mundo
 customUI.gate.gauge = Los anchos de vía de los portales difieren
 customUI.gate.terminal = Vinculado · Portal terminal

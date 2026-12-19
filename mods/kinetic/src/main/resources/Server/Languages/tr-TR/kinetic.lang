@@ -3261,6 +3261,7 @@ customUI.railWorks.cars = {value} vagon
 customUI.railWorks.dropped = Ayaklarına bırakıldı · {value}
 customUI.gate.many = Bu adı kullanan ikiden fazla geçit var
 customUI.gate.waiting = Başka dünyada eşleşen geçit bekleniyor
+customUI.gate.asleep = Geçit uyuyor · Tren hedef dünyayı yeniden açabilir
 customUI.gate.same = İki geçit de aynı dünyada
 customUI.gate.gauge = Geçit hat genişlikleri farklı
 customUI.gate.terminal = Geçit bağlı · Son durak

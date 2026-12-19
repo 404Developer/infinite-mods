@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
@@ -21,7 +22,7 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 
 /** The train itself reserves the section. A saved crossing cannot lose a separate lock on reload. */
 final class RailSections {
-    private static final Map<World, RailSections> NETWORKS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ChunkStore, RailSections> NETWORKS = Collections.synchronizedMap(new WeakHashMap<>());
     static final int LIMIT = TrackPath.PLAN_LIMIT;
     private static final int NO_SIGNAL = -1;
     // One refresh budget across all gauges, but a post only enables section checks on its own gauge.
@@ -59,7 +60,7 @@ final class RailSections {
 
     static void index(World world, long pos, Rail rail) {
         if (rail.kind() != SIGNAL && rail.kind() != STOP) return;
-        var network = NETWORKS.computeIfAbsent(world, ignored -> new RailSections());
+        var network = NETWORKS.computeIfAbsent(world.getChunkStore(), ignored -> new RailSections());
         if (rail.kind() == SIGNAL) {
             network.stations.remove(pos);
             network.setSignalGauge(pos, rail.gauge());
@@ -70,7 +71,7 @@ final class RailSections {
     }
 
     static void remove(World world, long pos) {
-        var network = NETWORKS.get(world);
+        var network = NETWORKS.get(world.getChunkStore());
         if (network == null) return;
         network.setSignalGauge(pos, NO_SIGNAL);
         network.stations.remove(pos);
@@ -78,7 +79,7 @@ final class RailSections {
 
     /** Lamp updates have a budget. Admission always reads the live track on the world's thread. */
     static void refresh(World world, LongSet dirty) {
-        var network = NETWORKS.get(world);
+        var network = NETWORKS.get(world.getChunkStore());
         if (network == null || world.getTick() % 4 != 0) return;
         int count = Math.min(16, network.signals.size());
         for (int i = 0; i < count; i++) {
@@ -91,7 +92,7 @@ final class RailSections {
     /** A route can start at either end and climb one block per track cell. */
     static List<String> nearby(Train train) {
         World world = train.world();
-        var network = NETWORKS.get(world);
+        var network = NETWORKS.get(world.getChunkStore());
         if (network == null) return List.of();
         var names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         int gauge = train.head().rail().gauge();
@@ -117,13 +118,13 @@ final class RailSections {
     }
 
     private static boolean anySignals(World world, int gauge) {
-        RailSections network = NETWORKS.get(world);
+        RailSections network = NETWORKS.get(world.getChunkStore());
         return network != null && network.signalCounts[gauge] != 0;
     }
 
     /** Rebuild from the live lead frames. An unloaded or removed train cannot leave a permanent lock. */
     static void rebuild(World world, LongSet cars) {
-        var network = NETWORKS.get(world);
+        var network = NETWORKS.get(world.getChunkStore());
         if (network == null) return;
         network.claims.clear();
         for (long pos : cars) {
@@ -137,7 +138,7 @@ final class RailSections {
     }
 
     static boolean claimed(World world, long pos, @Nullable Train own) {
-        var network = NETWORKS.get(world);
+        var network = NETWORKS.get(world.getChunkStore());
         if (network == null) return false;
         Wagon holder = network.claims.get(pos);
         return holder != null && (own == null || !Train.same(own.head().wagon(), holder));
@@ -147,7 +148,7 @@ final class RailSections {
     static void commit(Train train) {
         Wagon head = train.head().wagon();
         if (head.pendingRoute == null) return;
-        var network = NETWORKS.computeIfAbsent(train.world(), ignored -> new RailSections());
+        var network = NETWORKS.computeIfAbsent(train.world().getChunkStore(), ignored -> new RailSections());
         head.reservation = head.pendingRoute;
         head.pendingRoute = null;
         for (long p : head.reservation) network.claims.put(p, head);

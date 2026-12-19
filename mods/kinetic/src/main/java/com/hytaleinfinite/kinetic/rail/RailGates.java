@@ -2,8 +2,11 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.kinetic.KineticText;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +25,32 @@ public final class RailGates {
     record Match(@Nullable End destination, String key) {
         String status() { return KineticText.DEFAULT.ui(key); }
     }
-    private static final Map<World, Map<Long, End>> GATES = new WeakHashMap<>();
+    // World.equals compares directory names. A reopened world has its own store and its own index.
+    private static final Map<ChunkStore, Map<Long, End>> GATES = new WeakHashMap<>();
+
+    private static final java.util.Set<ChunkStore> PUBLISHED = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+    private static volatile long revision;
+
+    static long revision() { return revision; }
+
+    static boolean published(UUID id) {
+        var world = Universe.get().getWorld(id);
+        synchronized (GATES) { return world != null && PUBLISHED.contains(world.getChunkStore()); }
+    }
+
+    static Map<Channel, List<End>> directory() {
+        var result = new HashMap<Channel, List<End>>();
+        synchronized (GATES) {
+            for (var entry : GATES.entrySet()) {
+                var key = entry.getKey();
+                var world = key == null ? null : key.getWorld();
+                if (world == null || Universe.get().getWorld(world.getWorldConfig().getUuid()) != world) continue;
+                for (var end : entry.getValue().values())
+                    result.computeIfAbsent(end.channel(), ignored -> new ArrayList<>()).add(end);
+            }
+        }
+        return result;
+    }
 
     @Nullable static End end(World world, long pos, Rail rail) {
         if (rail.kind() != Rail.STOP || rail.gateOwner == null || rail.name().isBlank() || rail.wreck()) return null;
@@ -34,8 +62,10 @@ public final class RailGates {
     static void publish(World world, Map<Long, End> saved) {
         synchronized (GATES) {
             saved.values().removeIf(end -> !end.world.equals(world.getWorldConfig().getUuid()));
-            var early = GATES.put(world, saved);
+            var early = GATES.put(world.getChunkStore(), saved);
             if (early != null) saved.putAll(early);
+            PUBLISHED.add(world.getChunkStore());
+            revision++;
         }
     }
 
@@ -46,14 +76,14 @@ public final class RailGates {
             return;
         }
         synchronized (GATES) {
-            GATES.computeIfAbsent(world, ignored -> new HashMap<>()).put(pos, end);
+            if (!end.equals(GATES.computeIfAbsent(world.getChunkStore(), ignored -> new HashMap<>()).put(pos, end))) revision++;
         }
     }
 
     static void remove(World world, long pos) {
         synchronized (GATES) {
-            var map = GATES.get(world);
-            if (map != null) map.remove(pos);
+            var map = GATES.get(world.getChunkStore());
+            if (map != null && map.remove(pos) != null) revision++;
         }
     }
 
@@ -62,7 +92,8 @@ public final class RailGates {
         boolean found = false;
         synchronized (GATES) {
             for (var pair : GATES.entrySet()) {
-                var world = pair.getKey();
+                var key = pair.getKey();
+                var world = key == null ? null : key.getWorld();
                 if (world == null || Universe.get().getWorld(world.getWorldConfig().getUuid()) != world) continue;
                 for (var candidate : pair.getValue().values()) {
                     if (!candidate.channel.equals(source.channel)) continue;
@@ -88,7 +119,9 @@ public final class RailGates {
         if (GateTransit.busy(world, pos)) return labels.ui("gate.transit");
         var rail = Railways.at(world, pos);
         var end = rail == null ? null : end(world, pos, rail);
-        return end == null ? labels.ui("gate.off") : labels.ui(match(end).key());
+        if (end == null) return labels.ui("gate.off");
+        var link = match(end);
+        return labels.ui("gate.waiting".equals(link.key()) && GateTransit.asleep(world, end) ? "gate.asleep" : link.key());
     }
 
     /** Called after the station page checks the player's actual timetable, range and live station. */

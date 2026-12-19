@@ -61,6 +61,9 @@ public final class GateTransit implements Resource<ChunkStore> {
             }
         }, q -> q.inbound.entrySet().stream().map(entry -> entry.getKey().write(entry.getValue())).toArray(String[]::new))
         .documentation("Most recent receipt per departure gate, including gates whose world is offline.").add()
+        .append(new KeyedCodec<>("LinkedWorlds", Codec.STRING_ARRAY),
+            (q, rows) -> q.worlds.read(rows), q -> q.worlds.save())
+        .documentation("Saved gate partners used to reopen an unloaded world before checking the live route.").add()
         .append(new KeyedCodec<>("Gates", Codec.STRING_ARRAY), (q, rows) -> {
             for (String row : rows) {
                 End gate = address(BsonDocument.parse(row));
@@ -70,6 +73,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         .documentation("Named gate addresses. Every visit rechecks the station and its owner.").add().build();
 
     private final Map<Long, End> gates = new HashMap<>();
+    private final GateWorlds worlds = new GateWorlds();
     private boolean published;
 
     private final Map<Long, Delivery> pending = new LinkedHashMap<>();
@@ -91,8 +95,12 @@ public final class GateTransit implements Resource<ChunkStore> {
         World world = train.world();
         var source = RailGates.end(world, pos, rail);
         if (source == null) return null;
-        var end = RailGates.match(source).destination();
-        if (end == null) return null;
+        var link = RailGates.match(source);
+        var end = link.destination();
+        if (end == null) {
+            var sleeping = wake(world, source, link);
+            return sleeping == null ? null : new Route(sleeping, GateRoutes.LOADING);
+        }
         var remote = Universe.get().getWorld(end.world());
         if (remote == null || remote == world) return null;
         var paths = of(world).paths;
@@ -117,6 +125,12 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     private static GateTransit of(World world) { return world.getChunkStore().getStore().getResource(type); }
     static GateViews views(World world) { return of(world).views; }
+    @Nullable static End wake(World world, End here, RailGates.Match link) {
+        return "gate.waiting".equals(link.key()) ? of(world).worlds.sleeping(here, true) : null;
+    }
+
+    static boolean asleep(World world, End here) { return of(world).worlds.sleeping(here, false) != null; }
+
     static boolean busy(World world, long pos) { return of(world).pending.containsKey(pos); }
 
     static BsonDocument address(End target) {
@@ -185,6 +199,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         copy.received.addAll(received);
         copy.inbound.putAll(inbound);
         copy.gates.putAll(gates);
+        copy.worlds.copyFrom(worlds);
         return copy;
     }
 
@@ -249,7 +264,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         if (queue.pending.containsKey(source.pos()) || queue.pending.size() >= MAX_PENDING) return "Gate in use";
         var link = RailGates.match(source);
         var target = link.destination();
-        if (target == null) return link.status();
+        if (target == null) return wake(world, source, link) != null ? OFFLINE : link.status();
         var remote = Universe.get().getWorld(target.world());
         if (remote == null || remote == world) return OFFLINE;
         var order = head.wagon().schedule;
@@ -355,6 +370,7 @@ public final class GateTransit implements Resource<ChunkStore> {
             RailGates.publish(world, queue.gates);
             queue.published = true;
         }
+        queue.worlds.refresh(queue.gates);
         long tick = world.getTick();
         if (!queue.paths.isEmpty()) queue.paths.values().removeIf(p -> tick >= p.expires && p.distance.isDone());
         if (!queue.checks.isEmpty()) queue.checks.values().removeIf(check -> tick >= check.expires);
@@ -379,7 +395,11 @@ public final class GateTransit implements Resource<ChunkStore> {
             delivery.next = tick + Math.max(1, world.getTps());
             var trip = delivery.trip;
             var remote = Universe.get().getWorld(trip.target.world());
-            if (remote != null && remote != world) {
+            if (remote == null) {
+                var here = queue.gates.get(trip.origin);
+                if (here != null && trip.target.equals(queue.worlds.sleeping(here, false)))
+                    queue.worlds.sleeping(here, true);
+            } else if (remote != world) {
                 List<GatePassengers.Rider> guests = delivery.guests == null ? List.of() : delivery.guests.waiting();
                 delivery.receipt = ask(remote, () -> receive(remote, trip, guests), null);
             }

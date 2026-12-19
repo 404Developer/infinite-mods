@@ -3261,6 +3261,7 @@ customUI.railWorks.cars = {value} 节车厢
 customUI.railWorks.dropped = 已在脚下丢下 {value} 件
 customUI.gate.many = 超过两个传送门使用此名称
 customUI.gate.waiting = 等待其他世界中匹配的传送门
+customUI.gate.asleep = 车站门休眠中 · 列车可重新打开目标世界
 customUI.gate.same = 两个传送门位于同一世界
 customUI.gate.gauge = 传送门轨距不同
 customUI.gate.terminal = 已连接 · 终点传送门

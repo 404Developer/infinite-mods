@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -17,7 +18,7 @@ public final class CouplerTakeup {
     /** Longest approach, across four empty rails. */
     public static final int TICKS = 32;
     private static final long[] NONE = {};
-    private static final Map<World, Yard> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ChunkStore, Yard> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private CouplerTakeup() {}
 
@@ -88,7 +89,7 @@ public final class CouplerTakeup {
         var path = TakeupPath.plan(fixed, anchor, moving, toward, distance);
         if (path == null) return null;
         World world = moving.world();
-        var yard = YARDS.computeIfAbsent(world, ignored -> new Yard());
+        var yard = YARDS.computeIfAbsent(world.getChunkStore(), ignored -> new Yard());
         var draw = new Draw(path, world.getTick());
         yard.add(draw);
         Runnable undo = () -> {
@@ -96,7 +97,7 @@ public final class CouplerTakeup {
                     || Train.same(path.anchor(), path.mate())) return;
             for (var car : path.arrived()) if (car.rail().car != car.wagon()) return;
             yard.remove(draw);
-            if (yard.draws.isEmpty()) YARDS.remove(world);
+            if (yard.draws.isEmpty()) YARDS.remove(world.getChunkStore());
             TakeupPath.move(world, path.arrived(), moving.cars());
         };
         try {
@@ -109,18 +110,18 @@ public final class CouplerTakeup {
     }
 
     static void tick(World world) {
-        var yard = YARDS.get(world);
+        var yard = YARDS.get(world.getChunkStore());
         if (yard == null) return;
         for (int i = yard.draws.size() - 1; i >= 0; i--) {
             var draw = yard.draws.get(i);
             if (!draw.advance(world)) yard.remove(draw);
         }
-        if (yard.draws.isEmpty()) YARDS.remove(world);
+        if (yard.draws.isEmpty()) YARDS.remove(world.getChunkStore());
     }
 
     /** Chassis, contact surfaces and wheels all use the same eased displacement. */
     static WagonPose pose(World world, long pos, Wagon wagon, WagonPose base) {
-        var yard = YARDS.get(world);
+        var yard = YARDS.get(world.getChunkStore());
         if (yard == null || !world.isInThread()) return base;
         var draw = yard.moving.get(wagon);
         if (draw == null || !draw.engaged(world.getTick())) return base;
@@ -128,7 +129,7 @@ public final class CouplerTakeup {
     }
 
     static boolean active(Train train) {
-        var yard = YARDS.get(train.world());
+        var yard = YARDS.get(train.world().getChunkStore());
         if (yard == null) return false;
         for (var car : train.cars()) {
             var draw = yard.moving.get(car.wagon());
@@ -139,7 +140,7 @@ public final class CouplerTakeup {
 
     /** Keep newly vacated track and every skipped cell reserved until the hook closes. */
     static boolean reserved(World world, long pos) {
-        var yard = YARDS.get(world);
+        var yard = YARDS.get(world.getChunkStore());
         if (yard == null) return false;
         for (var draw : yard.draws) {
             if (draw.path.vacated().contains(pos) && draw.engaged(world.getTick())) return true;
@@ -148,7 +149,7 @@ public final class CouplerTakeup {
     }
 
     static boolean intersects(World world, LongSet own, LongSet cells) {
-        var yard = YARDS.get(world);
+        var yard = YARDS.get(world.getChunkStore());
         if (yard == null || cells.isEmpty()) return false;
         for (var draw : yard.draws) {
             if (own.contains(draw.path.mate().pos()) || !draw.engaged(world.getTick())) continue;
@@ -159,7 +160,7 @@ public final class CouplerTakeup {
 
     /** Pairs of stationary socket and moving socket. Both use their final packed rail positions. */
     public static long[] pairs(World world) {
-        var yard = YARDS.get(world);
+        var yard = YARDS.get(world.getChunkStore());
         if (yard == null || !world.isInThread()) return NONE;
         var result = new long[yard.draws.size() * 2];
         int n = 0;
@@ -173,7 +174,7 @@ public final class CouplerTakeup {
 
     /** Closure at either socket from zero to one. A resting link is fully closed. */
     public static double progress(World world, long pos) {
-        var yard = YARDS.get(world);
+        var yard = YARDS.get(world.getChunkStore());
         if (yard == null || !world.isInThread()) return 1;
         for (var draw : yard.draws) {
             if ((draw.path.anchor().pos() == pos || draw.path.mate().pos() == pos) && draw.engaged(world.getTick())) {

@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -17,7 +18,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class RailBends {
     private static final double RADIUS = 2.5;
     private static final Direction[] AXES = {Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH};
-    private static final Map<World, RailBends> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ChunkStore, RailBends> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Segment> pieces = new Long2ObjectOpenHashMap<>();
@@ -43,7 +44,7 @@ final class RailBends {
     }
 
     static WagonPose pose(World world, long pos, Direction in, Direction out, double phase, int grade) {
-        RailBends bends = world == null ? null : YARDS.get(world);
+        RailBends bends = world == null ? null : YARDS.get(world.getChunkStore());
         FlexSpan span = bends == null ? null : bends.span(world, pos);
         if (span != null) return span.path(pos, in, out).travel(in, phase);
         Segment piece = bends == null || grade != 0 ? null : bends.pieces.get(pos);
@@ -53,13 +54,13 @@ final class RailBends {
     }
 
     static boolean curved(World world, long pos) {
-        RailBends yard = YARDS.get(world);
+        RailBends yard = YARDS.get(world.getChunkStore());
         return yard != null && (yard.span(world, pos) != null || yard.pieces.containsKey(pos));
     }
 
     @Nullable
     static FlexSpan flex(World world, long pos) {
-        RailBends yard = YARDS.get(world);
+        RailBends yard = YARDS.get(world.getChunkStore());
         return yard == null ? null : yard.span(world, pos);
     }
 
@@ -75,11 +76,11 @@ final class RailBends {
     }
 
     static void changed(World world, long pos) {
-        YARDS.computeIfAbsent(world, w -> new RailBends()).edits.add(pos);
+        YARDS.computeIfAbsent(world.getChunkStore(), w -> new RailBends()).edits.add(pos);
     }
 
     static void refresh(World world) {
-        RailBends yard = YARDS.get(world);
+        RailBends yard = YARDS.get(world.getChunkStore());
         if (yard == null || yard.edits.isEmpty()) return;
         // Moving a rail or loading a chunk may complete a corner or break one.
         // Refresh old footprints too, even when the original corner no longer exists.

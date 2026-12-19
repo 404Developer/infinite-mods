@@ -183,7 +183,9 @@ record TrackPath(Direction front, Direction right) {
                 : rail.kind() == STOP && call.matches(rail.name()) && (mail == null || mail.matches(world, pos)));
             if (!local && onward != null && rail.gate()) {
                 var here = RailGates.end(world, pos, rail);
-                var there = here == null ? null : RailGates.match(here).destination();
+                var link = here == null ? null : RailGates.match(here);
+                var there = link == null ? null : link.destination();
+                if (here != null && there == null && GateTransit.wake(world, here, link) != null) loading = true;
                 if (there != null) {
                     int cost = step.cost() + (rail.occupied() || reserved(world, pos, source) ? PLAN_LIMIT : 0);
                     onward.merge(there, cost, Math::min);

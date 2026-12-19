@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.kinetic.NamePattern;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,7 +95,7 @@ public final class RailReports {
     private static final Comparator<Arrival> BY_TIME = Comparator.comparingInt((Arrival a) ->
         a.call.seconds < 0 ? Integer.MAX_VALUE : a.call.seconds).thenComparing(a -> a.call.name)
         .thenComparing(Arrival::station).thenComparingInt(Arrival::platform).thenComparing(Arrival::destination);
-    private static final Map<World, Arrivals> boards = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ChunkStore, Arrivals> boards = Collections.synchronizedMap(new WeakHashMap<>());
 
     static String name(Wagon head) {
         if (!head.trainName.isEmpty()) return head.trainName;
@@ -200,10 +201,10 @@ public final class RailReports {
         Rail stop = Railways.at(world, pos);
         if (stop == null || stop.kind() != Rail.STOP) return null;
         if (stop.name.isEmpty()) return new Board(0, "NAME STATION");
-        var cache = boards.get(world);
+        var cache = boards.get(world.getChunkStore());
         if (cache == null || cache.until <= world.getTick()) {
             cache = index(world);
-            boards.put(world, cache);
+            boards.put(world.getChunkStore(), cache);
         }
         int split = filter.indexOf('/');
         String trains = split < 0 ? filter : filter.substring(0, split).strip();

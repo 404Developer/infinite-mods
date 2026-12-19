@@ -3261,6 +3261,7 @@ customUI.railWorks.cars = Вагонів · {value}
 customUI.railWorks.dropped = Біля ваших ніг · {value}
 customUI.gate.many = Понад дві брами з такою назвою
 customUI.gate.waiting = Очікування парної брами в іншому світі
+customUI.gate.asleep = Брама спить · Поїзд може знову відкрити світ призначення
 customUI.gate.same = Обидві брами в одному світі
 customUI.gate.gauge = Різна ширина колії біля брам
 customUI.gate.terminal = Браму з’єднано · Кінцева

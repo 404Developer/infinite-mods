@@ -50,6 +50,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BoostedRailSpeed", Codec.INTEGER),
             (s, v) -> s.boostedRailSpeed = Math.clamp(v, 1, 64), s -> s.boostedRailSpeed)
         .documentation("Maximum boosted train speed in blocks per second. Never below RailSpeed.").add()
+        .append(new KeyedCodec<>("WakeGateWorlds", Codec.BOOLEAN),
+            (s, v) -> s.wakeGateWorlds = v, s -> s.wakeGateWorlds)
+        .documentation("Let trains reopen a previously linked, saved gate world when TrainSections is positive.").add()
         .append(new KeyedCodec<>("TrainSections", Codec.INTEGER),
             (s, v) -> s.trainSections = Math.clamp(v, 0, 512), s -> s.trainSections)
         .documentation("Active track sections kept awake per world. Zero disables train loading.").add()
@@ -456,6 +459,7 @@ public final class KineticSettings {
     private int railSpeed = 28;
     private int boostedRailSpeed = 40;
     private int trainSections = 96;
+    private boolean wakeGateWorlds = true;
 
     private int pumpRange = 16;
     private boolean pumpFollowsRotation;
@@ -793,6 +797,7 @@ public final class KineticSettings {
     public int deliveryRange() { return deliveryRange; }
     public int publicStockRange() { return publicStockRange; }
     public int trainSections() { return trainSections; }
+    public boolean wakeGateWorlds() { return wakeGateWorlds && trainSections > 0; }
     public int railSpeed() { return railSpeed; }
     public int boostedRailSpeed() { return Math.max(railSpeed, boostedRailSpeed); }
     public int gaugeExpirySeconds() { return gaugeExpirySeconds; }

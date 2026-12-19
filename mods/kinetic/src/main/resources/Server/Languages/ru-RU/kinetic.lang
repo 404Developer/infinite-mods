@@ -3261,6 +3261,7 @@ customUI.railWorks.cars = Вагонов · {value}
 customUI.railWorks.dropped = У ваших ног · {value}
 customUI.gate.many = Более двух врат с этим именем
 customUI.gate.waiting = Ожидание парных врат в другом мире
+customUI.gate.asleep = Врата спят · Поезд может снова открыть мир назначения
 customUI.gate.same = Оба портала находятся в одном мире
 customUI.gate.gauge = Разная ширина колеи у врат
 customUI.gate.terminal = Врата связаны · Конечная

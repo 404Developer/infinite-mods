@@ -26,7 +26,7 @@ import javax.annotation.Nonnull;
 /** Track is indexed on load. Only the cars and active controls need individual ticks. */
 final class RailTraffic extends RefSystem<ChunkStore> {
     private final Query<ChunkStore> query = Query.and(BlockModule.BlockStateInfo.getComponentType(), Rail.type);
-    private final Map<World, Yard> yards = Collections.synchronizedMap(new WeakHashMap<>());
+    private final Map<ChunkStore, Yard> yards = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final class Yard {
         // Gaps are real reservations and participate in broken-link recovery, but have no display.
@@ -67,22 +67,22 @@ final class RailTraffic extends RefSystem<ChunkStore> {
 
     /** Snapshot for wrench clicks. The active index is confined to this world's tick thread. */
     long[] cars(World world) {
-        Yard yard = yards.get(world);
+        Yard yard = yards.get(world.getChunkStore());
         return yard == null ? new long[0] : yard.cars.toLongArray();
     }
 
     long mailStop(World world, long box) {
-        var yard = yards.get(world);
+        var yard = yards.get(world.getChunkStore());
         return yard == null ? box : yard.platforms.nearest(world, box);
     }
 
     long[] stations(World world) {
-        Yard yard = yards.get(world);
+        Yard yard = yards.get(world.getChunkStore());
         return yard == null ? new long[0] : yard.map.stations();
     }
 
     private Yard yard(World world) {
-        return yards.computeIfAbsent(world, ignored -> new Yard());
+        return yards.computeIfAbsent(world.getChunkStore(), ignored -> new Yard());
     }
 
     @Override
@@ -117,7 +117,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             World world = buffer.getExternalData().getWorld();
             long key = BlockPos.pack(pos.x, pos.y, pos.z);
             RailBends.changed(world, key);
-            Yard yard = yards.get(world);
+            Yard yard = yards.get(world.getChunkStore());
             if (yard == null) return;
             yard.tracks.remove(key);
             yard.map.remove(key);
@@ -174,7 +174,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
 
     /** Bound the entire sweep before looking up other trains in the world. */
     boolean intersects(World world, LongSet own, LongSet cells) {
-        var yard = yards.get(world);
+        var yard = yards.get(world.getChunkStore());
         if (yard == null || cells.isEmpty()) return false;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
@@ -205,7 +205,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     }
 
     boolean broken(World world, long pos) {
-        var yard = yards.get(world);
+        var yard = yards.get(world.getChunkStore());
         return yard != null && yard.gaps.getOrDefault(pos, Long.MIN_VALUE) > world.getTick();
     }
 

@@ -272,11 +272,28 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
     private void cold(World other, Runnable finish) {
         on(other, () -> Blocks.sectionRef(other, x, y, z) == null, "no player or test code loads the receiving section", () -> {
             test.expect(RailGates.status(world, pos()).startsWith("Gate linked"), "discover a saved gate on sleeping track");
-            test.expect(use(world, 0, null, false) == RailOrders.Result.RELEASED, "start the parked train after a cold restart");
-            test.when(() -> !rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"), 360, () -> {
-                test.expect(!rail(world, 0).occupied(), "release the train once the destination gate wakes");
-                test.later(85, () -> on(other, () -> rail(other, 0) != null && arrived(other),
-                    "reach the brake at an unattended station with every item", finish));
+            if (!test.expect(!other.getWorldConfig().isDeleteOnRemove() && other.getPlayerCount() == 0,
+                    "the temporary receiving world can be unloaded without deleting its rails")) {
+                finish.run();
+                return;
+            }
+            var id = other.getWorldConfig().getUuid();
+            var unloaded = Universe.get().removeWorldAsync(PEER);
+            test.when(unloaded::isDone, 600, () -> {
+                test.expect(Boolean.TRUE.equals(unloaded.getNow(false)) && Universe.get().getWorld(id) == null
+                    && RailGates.status(world, pos()).startsWith("Gate asleep"), "a saved pair survives a full world unload");
+                test.expect(use(world, 0, null, false) == RailOrders.Result.RELEASED, "start the parked train after a cold restart");
+                test.when(() -> Universe.get().getWorld(id) != null && !rail(world, 0).occupied()
+                        && !RailGates.status(world, pos()).equals("Train in transit"), 900, () -> {
+                    var reopened = Universe.get().getWorld(id);
+                    if (!test.expect(reopened != null && reopened != other && !rail(world, 0).occupied(),
+                            "reopen the saved world and release the train · " + RailGates.status(world, pos()))) {
+                        finish.run();
+                        return;
+                    }
+                    test.later(85, () -> on(reopened, () -> rail(reopened, 0) != null && arrived(reopened),
+                        "reach the brake at an unattended station with every item", finish));
+                });
             });
         });
     }

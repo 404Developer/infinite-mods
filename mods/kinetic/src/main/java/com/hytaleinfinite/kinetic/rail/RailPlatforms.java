@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.MovingContact;
@@ -17,7 +18,7 @@ import javax.annotation.Nullable;
 
 /** Native hard contacts shared by everyone walking on a train. Only the wagon owns the blocks. */
 public final class RailPlatforms {
-    private static final Map<World, Long2ObjectOpenHashMap<Deck>> WORLDS =
+    private static final Map<ChunkStore, Long2ObjectOpenHashMap<Deck>> WORLDS =
         Collections.synchronizedMap(new WeakHashMap<>());
 
     private RailPlatforms() {}
@@ -52,7 +53,7 @@ public final class RailPlatforms {
     /** An explicit dismount needs a live floor, never a chair, a control stand or an
      * unloaded part. Keep the chassis slot so the same support test can be reused. */
     static List<Box> liveFloor(World world, Wagon wagon, int gauge) {
-        var decks = WORLDS.get(world);
+        var decks = WORLDS.get(world.getChunkStore());
         var deck = decks == null ? null : decks.get(wagon.display);
         if (deck == null || deck.shape == null || deck.shape != RailPlatformShape.of(wagon)
             || deck.chassis.live(world) == null) return List.of();
@@ -66,7 +67,7 @@ public final class RailPlatforms {
 
     /** The live chassis and carried surfaces, in that order, on the world thread. */
     public static List<Ref<EntityStore>> entities(World world, int x, int y, int z) {
-        var decks = WORLDS.get(world);
+        var decks = WORLDS.get(world.getChunkStore());
         if (decks == null) return List.of();
         Rail rail = Rail.at(world, x, y, z);
         if (rail == null || rail.car == null || rail.car.spacer) return List.of();
@@ -79,7 +80,7 @@ public final class RailPlatforms {
     }
 
     static void begin(World world) {
-        var decks = WORLDS.get(world);
+        var decks = WORLDS.get(world.getChunkStore());
         if (decks != null) for (var deck : decks.values()) deck.seen = false;
     }
 
@@ -89,7 +90,7 @@ public final class RailPlatforms {
 
     static void show(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, int gauge) {
         if (wagon.spacer || wagon.display == 0) return;
-        var decks = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+        var decks = WORLDS.computeIfAbsent(world.getChunkStore(), ignored -> new Long2ObjectOpenHashMap<>());
         var deck = decks.get(wagon.display);
         if (deck == null) {
             deck = new Deck();
@@ -100,7 +101,7 @@ public final class RailPlatforms {
 
     /** Remove the chair immediately on a successful mount, before the next movement update. */
     static void boarded(World world, Wagon wagon, @Nullable WagonBody.Part part) {
-        var decks = WORLDS.get(world);
+        var decks = WORLDS.get(world.getChunkStore());
         var deck = decks == null ? null : decks.get(wagon.display);
         if (deck == null || deck.shape == null) return;
         for (var fixture : deck.shape.fixtures) {
@@ -114,7 +115,7 @@ public final class RailPlatforms {
 
     /** Let the replacement blocks reach clients while the previous floor still supports their feet. */
     static void clear(World world, Wagon wagon) {
-        var decks = WORLDS.get(world);
+        var decks = WORLDS.get(world.getChunkStore());
         if (decks == null) return;
         var deck = decks.get(wagon.display);
         if (deck != null) deck.restoredUntil = world.getTick() + Math.max(3, Math.ceilDiv(world.getTps(), 10));
@@ -122,7 +123,7 @@ public final class RailPlatforms {
 
     /** RailTraffic also runs this after the last wagon leaves a chunk or is picked up. */
     static void finish(World world) {
-        var decks = WORLDS.get(world);
+        var decks = WORLDS.get(world.getChunkStore());
         if (decks == null) return;
         var iterator = decks.values().iterator();
         while (iterator.hasNext()) {
@@ -132,7 +133,7 @@ public final class RailPlatforms {
             deck.removeParts(world);
             iterator.remove();
         }
-        if (decks.isEmpty()) WORLDS.remove(world);
+        if (decks.isEmpty()) WORLDS.remove(world.getChunkStore());
     }
 
     private static final class Deck {
