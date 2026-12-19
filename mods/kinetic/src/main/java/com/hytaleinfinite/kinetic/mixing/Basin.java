@@ -196,8 +196,15 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         return spout;
     }
 
-    void spout(@Nullable Direction way) {
+    /** A blocked manual spout still holds its queue, even without a receiver right now. */
+    public boolean deliver(@Nullable Direction way, @Nullable ItemPort into, List<FluidPort> liquids) {
         spout = way;
+        boolean changed = !isPoured() && pour(into);
+        if (way != null) {
+            if (route.dy == 0 && into != null && into.canInsert()) changed |= flush(into);
+            if (!liquids.isEmpty()) changed |= fluids.pour(liquids);
+        }
+        return changed;
     }
 
     /**

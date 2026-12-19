@@ -9,9 +9,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
-import com.hytaleinfinite.api.kinetic.DriveRules;
-import com.hytaleinfinite.api.kinetic.KineticBlock;
-import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -32,12 +29,10 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
-import com.hytaleinfinite.kinetic.power.EnclosedDrives;
 import com.hytaleinfinite.kinetic.power.HandCrank;
 import com.hytaleinfinite.kinetic.power.HandCranks;
 import com.hytaleinfinite.kinetic.rail.WagonBody.Part;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.ArrayList;
 import java.util.List;
@@ -171,9 +166,7 @@ public final class RailWorkshopCargo {
     private final List<Mount> processors = new ArrayList<>();
     private final List<HandCrank> cranks = new ArrayList<>();
     private boolean hasMachines;
-    private final List<Station> stations = new ArrayList<>();
-    private WagonBody solvedBody;
-    private DriveRules solvedRules;
+    private WagonProduction workshop;
     private int signalTime;
 
     private RailWorkshopCargo() {}
@@ -188,8 +181,8 @@ public final class RailWorkshopCargo {
             if (m.hold != null && BlockMotion.activeStorage(m.id) == null) cargo.add(m.hold);
             if (m.burner != null) burners.add(m.burner);
             if (m.production != null && m.production.crank() != null) cranks.add(m.production.crank());
-            if (m.production != null && (CarriedProduction.MILL.equals(m.id) || CarriedProduction.MIXER.equals(m.id)
-                    || CarriedProduction.PRESS.equals(m.id))) hasMachines = true;
+            if (m.production != null && !CarriedProduction.MOTOR.equals(m.id) && !CarriedProduction.CRANK.equals(m.id))
+                hasMachines = true;
             if (m.bench != null && RailBench.processing(m.id)) processors.add(m);
             var control = SignalFittings.control(m.id);
             if (control != null && control.pulse() > 0) buttons.add(m);
@@ -225,7 +218,7 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) ? m.production : null;
     }
 
-    void driveChanged() { solvedBody = null; }
+    void driveChanged() { workshop = null; }
 
     @Nullable public Burner burner(Part part) {
         var m = mounts.get(part.local());
@@ -234,12 +227,12 @@ public final class RailWorkshopCargo {
 
     /** Onboard lamps use the six face neighbours of their glued body, independent of train heading. */
     private boolean supplied(Mount target) {
-        return target.id.endsWith("_Strip_Light") && powered(target);
+        return target.id.endsWith("_Strip_Light") && powered(target.offset);
     }
 
-    private boolean powered(Mount target) {
+    boolean powered(long target) {
         for (var face : Direction.ALL) {
-            var m = mounts.get(BlockPos.offset(target.offset, face));
+            var m = mounts.get(BlockPos.offset(target, face));
             if (m != null && m.setting > 0 && SignalFittings.control(m.id) != null) return true;
         }
         return false;
@@ -268,6 +261,7 @@ public final class RailWorkshopCargo {
             if (m.setting > 0) return false;
             m.setting = control.pulse();
         } else m.setting = 1 - m.setting;
+        if (CoachFittings.projects(m.id)) driveChanged();
         return true;
     }
 
@@ -286,58 +280,12 @@ public final class RailWorkshopCargo {
         return changed;
     }
 
-    private record Station(Mount head, @Nullable Mount basin, @Nullable Burner burner, KineticBlock drive, float rpm) {}
-
-    /** A body has a fixed layout until disassembly. Solve in its own coordinates, never at the hidden cells. */
-    private void solve(World world, WagonBody body) {
-        solvedBody = body;
-        solvedRules = DriveRules.current();
-        stations.clear();
-        var input = new ArrayList<KineticNetworks.MountedPart>();
-        var solid = new LongOpenHashSet();
-        for (var part : body.parts()) {
-            for (long p : WagonFurniture.shape(part.id(), part.rotation()))
-                solid.add(BlockPos.offset(part.local(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
-            if (EnclosedDrives.transmission(BlockType.getAssetMap().getAsset(part.id()))) {
-                input.add(new KineticNetworks.MountedPart(part.local(), part.id(), part.rotation(), null));
-                continue;
-            }
-            var m = mounts.get(part.local());
-            if (m == null || m.production == null || m.production.basin() != null) continue;
-            input.add(new KineticNetworks.MountedPart(m.offset, m.id, part.rotation(), m.production.motor()));
-        }
-        var speeds = KineticNetworks.of(world).mountedDrive(input);
-        for (var piece : input) {
-            long pos = piece.position();
-            float rpm = speeds.get(pos);
-            var head = mounts.get(pos);
-            if (rpm == 0 || head == null || head.production == null || piece.source() != null
-                    || head.production.crank() != null) continue;
-            var drive = KineticBlock.of(BlockType.getAssetMap().getAsset(piece.block()));
-            if (drive == null) continue;
-            if (CarriedProduction.MILL.equals(head.id)) {
-                stations.add(new Station(head, null, null, drive, rpm));
-                continue;
-            }
-            if (solid.contains(BlockPos.offset(pos, Direction.DOWN))) continue;
-            var bowl = mounts.get(BlockPos.offset(pos, 0, -2, 0));
-            if (bowl == null || bowl.production == null || bowl.production.basin() == null) continue;
-            var heater = mounts.get(BlockPos.offset(bowl.offset, Direction.DOWN));
-            stations.add(new Station(head, bowl, heater == null ? null : heater.burner, drive, rpm));
-        }
-    }
-
     boolean advance(World world, @Nullable WagonBody body) {
         boolean changed = pulse(world);
         for (var crank : cranks) if (HandCranks.releaseMounted(world, crank)) driveChanged();
         if (hasMachines && body != null && body.standing == 0) {
-            if (solvedBody != body || solvedRules != DriveRules.current()) solve(world, body);
-            for (var station : stations) {
-                if (powered(station.head) || station.basin != null && powered(station.basin)) continue;
-                var basin = station.basin == null ? null : station.basin.production.basin();
-                changed |= station.head.production.advance(basin, station.burner,
-                    station.drive, station.rpm, 1f / Math.max(1, world.getTps()), (world.getTick() + station.head.offset) % 5 == 0);
-            }
+            if (workshop == null || !workshop.current(body)) workshop = new WagonProduction(world, body, this);
+            changed |= workshop.advance(world, this);
         }
         for (var m : processors) changed |= m.bench.advance(world, m.id);
         for (var burner : burners) {

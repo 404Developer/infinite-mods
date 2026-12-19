@@ -23,6 +23,7 @@ import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import java.util.Arrays;
@@ -201,6 +202,10 @@ final class WagonBodyView {
             if (door) id = TrainDoors.model(wagon, block);
             else if (wagon.workshop != null && WagonFurniture.bench(id)) id = wagon.workshop.benchModel(block);
             else if (interactive[i] && CoachFittings.handles(id)) id = CoachFittings.model(wagon, block);
+            if (CarriedProduction.BASIN.equals(id) && wagon.workshop != null) {
+                var machine = wagon.workshop.production(block);
+                if (machine != null) id = machine.basinModel();
+            }
             if (KineticTank.BLOCK.equals(id) && wagon.workshop != null) {
                 var hold = wagon.workshop.hold(block);
                 var base = BlockType.getAssetMap().getAsset(id);

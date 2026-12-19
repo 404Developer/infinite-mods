@@ -33,6 +33,7 @@ import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
@@ -129,14 +130,20 @@ final class TrainWorkshopTests {
     /** Reuse the three cleared tracks for two self-contained drives and one left on the platform. */
     private void production(int lane) {
         long car = track(START, lane), stop = track(END, lane);
-        long bowl = offset(car, UP), head = offset(bowl, 0, 2, 0);
+        boolean heated = lane == MINE;
+        long anchor = offset(car, UP), bowl = heated ? offset(anchor, UP) : anchor, head = offset(bowl, 0, 2, 0);
         boolean mixer = lane == FARM, platform = lane == FULL;
         long motor = platform ? offset(head, WEST) : offset(head, mixer ? 1 : 2, mixer ? 1 : 0, 0);
-        int count = platform ? 5 : 7;
+        int count = platform ? 5 : heated ? 10 : 7;
         String machine = mixer ? CarriedProduction.MIXER : CarriedProduction.PRESS;
         test.step(270, () -> line(lane, Rail.STANDARD));
         test.step(278, () -> {
             use(car, frame(lane), PARKED);
+            if (heated) {
+                put(anchor, "Kinetic_Burner");
+                put(offset(anchor, NORTH), STONE);
+                put(offset(anchor, EAST), CHEST);
+            }
             put(bowl, CarriedProduction.BASIN);
             for (int h = 0; h <= 2; h++) put(offset(bowl, 0, h, -1), STONE);
             put(head, machine);
@@ -149,7 +156,7 @@ final class TrainWorkshopTests {
             var basin = Basins.at(world, x(bowl), y(bowl), z(bowl));
             test.expectSpeed(x(head), y(head), z(head), platform || mixer ? 128 : -128,
                 "solve the drive before lifting " + machine);
-            if (!test.expect(basin != null && Basins.configure(world, x(bowl), y(bowl), z(bowl), platform ? EAST : DOWN, null),
+            if (!test.expect(basin != null && Basins.configure(world, x(bowl), y(bowl), z(bowl), mixer ? DOWN : EAST, null),
                     "set the " + lane + " basin outlet")) return;
             if (mixer) {
                 test.expect(basin.insert(new ItemStack("Ingredient_Flour"), false) == 1
@@ -157,10 +164,13 @@ final class TrainWorkshopTests {
                     && basin.insert(new ItemStack("*Deco_Tankard_State_Filled_Water"), false) == 1,
                     "load one dough recipe before boarding");
             } else {
-                test.expect(basin.insert(new ItemStack("Soil_Clay", 4), false) == 4, "give the press four clay");
+                if (heated) test.expect(Burners.use(world, x(anchor), y(anchor), z(anchor), new ItemStack("Ingredient_Charcoal")) == 1,
+                    "light the wagon's furnace before boarding");
+                test.expect(basin.insert(new ItemStack(heated ? "Soil_Clay_Raw_Brick" : "Soil_Clay", 4), false) == 4,
+                    "give the press four pieces of clay");
                 if (platform) test.expect(basin.fluidPort(null).insert("Water", 375, false) == 375, "fill an idle basin");
             }
-            test.expect(Bonds.join(world, offset(bowl, NORTH), platform ? head : motor) >= count - 1,
+            test.expect(Bonds.join(world, offset(anchor, NORTH), platform ? head : motor) >= count - 1,
                 "glue the overhead drive, supports and basin at " + lane);
             var feed = FluidLookup.find(world, x(bowl), y(bowl), z(bowl), null);
             var lines = FluidLookup.findAll(world, x(bowl), y(bowl), z(bowl), null);
@@ -195,10 +205,10 @@ final class TrainWorkshopTests {
         });
         test.step(510, () -> {
             if (!exchange(stop, true, count)) return;
-            long to = offset(stop, UP), machineCell = offset(to, 0, 2, 0);
+            long to = offset(stop, 0, heated ? 2 : 1, 0), machineCell = offset(to, 0, 2, 0);
             var basin = Basins.at(world, x(to), y(to), z(to));
             if (!test.expect(basin != null && is(machineCell, machine)
-                    && basin.route() == (platform ? EAST : DOWN), "land the " + machine + " and its selected outlet")) return;
+                    && basin.route() == (mixer ? DOWN : EAST), "land the " + machine + " and its selected outlet")) return;
             if (platform) {
                 test.expect(basin.contents().equals(List.of(new ItemStack("Soil_Clay", 4))) && basin.fluidPort(null).amount() == 375
                         && is(motor, CarriedProduction.MOTOR), "the platform motor stays home with the idle basin's materials intact");
@@ -213,8 +223,11 @@ final class TrainWorkshopTests {
                     test.expect(made.size() == 2 && made.contains(new ItemStack("Ingredient_Dough"))
                             && made.contains(new ItemStack("Deco_Tankard")), "mix once and return the empty cup aboard · " + made);
                 } else {
-                    test.expect(made.equals(List.of(new ItemStack("Soil_Clay_Raw_Brick", 4))),
-                        "the press compacts four clay aboard before landing · " + made);
+                    var chest = hold(offset(to, 1, -1, 0));
+                    var stored = chest == null ? List.of() : chest.contents();
+                    test.expect(made.isEmpty() && stored.equals(List.of(new ItemStack("Soil_Clay_Brick", 4))),
+                        "heated press delivers four bricks into the wagon's chest before landing · " + made + " / " + stored);
+                    if (chest != null) chest.port(null).extract(4, item -> true, false);
                 }
             }
             Bonds.release(world, to);

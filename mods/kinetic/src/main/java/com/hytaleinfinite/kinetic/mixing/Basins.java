@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -84,17 +85,12 @@ public final class Basins {
             boolean manual = basin.route.dy == 0;
             Direction spout = manual ? basin.route : basin.route == Direction.DOWN ? null : spoutWay(world, x, y, z);
             // A temporarily obstructed manual outlet still owns its queue, but retracts visually.
-            basin.spout(spout);
+            var selected = spout;
             if (manual && !Blocks.isClear(Blocks.type(world, x + spout.dx, y, z + spout.dz))) spout = null;
             ItemPort into = spout == null ? null : ItemLookup.find(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
-            boolean changed = !basin.isPoured() && basin.pour(into);
-            if (spout != null) {
-                if (manual && into != null && into.canInsert()) changed |= basin.flush(into);
-                if (basin.fluids.amount() > 0 && (manual || at(world, x + spout.dx, y - 1, z + spout.dz) != null)) {
-                    var targets = FluidLookup.findAll(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
-                    changed |= basin.fluids.pour(targets);
-                }
-            }
+            List<FluidPort> targets = spout != null && basin.fluids.amount() > 0 && (manual || at(world, x + spout.dx, y - 1, z + spout.dz) != null)
+                ? FluidLookup.findAll(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite()) : List.of();
+            boolean changed = basin.deliver(selected, into, targets);
             if (Math.floorMod(tick + (pos ^ (pos >>> 32)), LOOK_EVERY) == 0) {
                 Vector3d min = new Vector3d(x + 0.1, y + Basin.FLOOR, z + 0.1);
                 changed |= DroppedItems.collect(world, min, new Vector3d(x + 0.9, y + 1.3, z + 0.9), basin.port(null)) > 0;

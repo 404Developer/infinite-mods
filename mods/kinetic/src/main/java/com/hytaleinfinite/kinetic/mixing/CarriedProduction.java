@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -16,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.Press;
 import com.hytaleinfinite.kinetic.machine.Presses;
@@ -75,6 +77,7 @@ public final class CarriedProduction {
     private Component<ChunkStore> data;
     private float turns;
     private String recipe = "";
+    private String model = BASIN;
 
     private CarriedProduction() {}
 
@@ -132,6 +135,14 @@ public final class CarriedProduction {
         return copy;
     }
 
+    public void display(boolean posts, @Nullable Direction spout) {
+        var base = BlockType.getAssetMap().getAsset(BASIN);
+        var variant = base == null ? null : base.getBlockForState(Basins.state(posts, spout));
+        model = variant == null ? BASIN : variant.getId();
+    }
+
+    public String basinModel() { return model; }
+
     @Nullable public Millstone mill() { return data instanceof Millstone mill ? mill : null; }
     @Nullable public Basin basin() { return data instanceof Basin b ? b : null; }
     public List<ItemStack> contents() {
@@ -161,7 +172,7 @@ public final class CarriedProduction {
             return true;
         }
         var heat = fire == null ? MachineRecipes.Heat.NONE : fire.heat().forRecipes();
-        if (!basin.isPoured()) return basin.pour(null);
+        if (!basin.isPoured()) return false;
         if (data instanceof Mixer mixer) {
             if (rpm < mixer.leastSpeed()) return false;
             if (mixer.mixing == null) {
