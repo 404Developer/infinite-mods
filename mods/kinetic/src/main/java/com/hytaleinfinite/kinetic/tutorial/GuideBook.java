@@ -540,7 +540,7 @@ public final class GuideBook {
             step("Honey_Bottle", "Bottle",
                 "Use an empty bottle on the Apiary. Drink the honey, empty the bottle at an Item Drain or pump from the Apiary directly."),
             step("Honeyed_Apple", "Glaze",
-                "Pump honey to a Spout above a Depot. Set down an apple and wait for a 100 mB glaze. Hold right-click to eat it.")),
+                "Pump honey to a Spout above a Depot. Set down an apple and wait for a 250 mB glaze. Hold right-click to eat it.")),
 
         lesson("bakery", "Orchard bakery", Section.PRODUCTION, Scene.HEAT,
             "fruit berries apple dough roll bake pie tart grain stove smoking food oven",
@@ -1373,7 +1373,7 @@ public final class GuideBook {
             step("Sweet_Roll", "Glaze",
                 "Place a Grain Roll on the Depot. Use 250 mB of milk for a Sweet Roll."),
             step("Glazed_Berries", "Coat",
-                "Switch the supply to liquid chocolate. Each portion of red berries takes 100 mB."),
+                "Switch the supply to liquid chocolate. Each portion of red berries takes 250 mB."),
             step("Builders_Tea", "Brew",
                 "Heat two Apple Leaves with 500 mB each of milk and water in a Mixer. Bottle 250 mB from the 1,000 mB batch for three minutes of stronger mining hits.")),
         lesson("hotcakes", "Fuel a hot batch", Section.PRODUCTION, Scene.HEAT,

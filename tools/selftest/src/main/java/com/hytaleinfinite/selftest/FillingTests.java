@@ -106,8 +106,8 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         new Measure("Potion_Empty", "Kinetic_Honey_Bottle", "Honey", 250),
         new Measure("Potion_Empty", "Kinetic_Hot_Chocolate", "Chocolate", 250),
         new Measure("Potion_Empty", "Kinetic_Builders_Tea", "BuildersTea", 250),
-        new Measure("Plant_Fruit_Apple", "Kinetic_Honeyed_Apple", "Honey", 100),
-        new Measure("Plant_Fruit_Berries_Red", "Kinetic_Glazed_Berries", "Chocolate", 100),
+        new Measure("Plant_Fruit_Apple", "Kinetic_Honeyed_Apple", "Honey", 250),
+        new Measure("Plant_Fruit_Berries_Red", "Kinetic_Glazed_Berries", "Chocolate", 250),
         new Measure("Kinetic_Grain_Roll", "Kinetic_Sweet_Roll", "Milk", 250),
         new Measure("Kinetic_Ember_Base", "Kinetic_Ember_Cake", "Lava", 250));
 

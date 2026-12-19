@@ -56,7 +56,7 @@ final class LiquidScenes {
 
     static void hive(GuideScene s) {
         s.cue("A nearby flower starts a 30-second batch. Time is sped up here.",
-            "Collect a quarter bucket in an empty bottle.", "Glaze one apple with 100 mB of honey.");
+            "Collect a quarter bucket in an empty bottle.", "Glaze one apple with 250 mB of honey.");
         double t = s.cycle(5);
         if (s.step == 2) {
             s.still("base", "Kinetic_Depot", 0, -1, 0);
