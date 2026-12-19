@@ -55,6 +55,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, () -> clear(27));
         test.step(4, this::build);
+        test.step(5, this::drives);
         // Keep the fire outside the area cleared on step 33 so both recipes can finish.
         new HearthTests(test, world, x + 21, y + 8, z + 24).schedule();
         test.step(9, this::push);
@@ -75,6 +76,43 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(33, this::finish);
         new MountedControlTests(test, world, x + 2, y + 1, z + 3).schedule();
         return Math.max(91, 40 + 6 * world.getTps());
+    }
+
+    private void drives() {
+        String[] parts = {"Shaft", "Cogwheel", "Large_Cogwheel", "Gearbox", "Encased_Shaft", "Encased_Cogwheel",
+            "Encased_Large_Cogwheel", "Flywheel", "Clutch", "Gearshift", "Speed_Gauge", "Stress_Gauge"};
+        long[] row = new long[parts.length];
+        test.place(x + 2, y + 3, z + 25, "Kinetic_Creative_Motor", UP);
+        for (int i = 0; i < parts.length; i++) {
+            test.place(x + 2 + i, y + 4, z + 25, "Kinetic_" + parts[i], UP);
+            row[i] = BlockPos.pack(x + 2 + i, y + 4, z + 25);
+        }
+        test.later(2, () -> {
+            KineticSource.set(world, x + 2, y + 3, z + 25, 48);
+            test.expect(com.hytaleinfinite.kinetic.power.EnclosedDrives.toggle(world, x + 7, y + 4, z + 25, UP),
+                "adjust a gear end on the moving load");
+        });
+        test.later(7, () -> {
+            test.expectSpeed(x + 2, y + 4, z + 25, 48, "the original shaft is connected");
+            for (int i = 0; i < row.length; i++) test.expect(BlockMotion.carryable(world, row[i]), "carry " + parts[i]);
+            String cap = Blocks.state(world, x + 7, y + 4, z + 25);
+            test.expect(BlockMotion.carry(world, row, SOUTH) && cap.equals(Blocks.state(world, x + 7, y + 4, z + 26)),
+                "move an entire drive and keep the selected gear end");
+            for (int i = 0; i < parts.length; i++) {
+                test.expect(BlockMotion.clear(world, row[i]) && ("Kinetic_" + parts[i]).equals(
+                    Blocks.withoutState(Blocks.type(world, x + 2 + i, y + 4, z + 26)).getId()), "land " + parts[i]);
+                row[i] = BlockPos.offset(row[i], SOUTH);
+            }
+        });
+        test.later(12, () -> {
+            test.expectSpeed(x + 2, y + 4, z + 26, 0, "a detached shaft loses its former drive");
+            test.expect(BlockMotion.carry(world, row, NORTH), "return the drive to its source");
+        });
+        test.later(17, () -> {
+            test.expectSpeed(x + 2, y + 4, z + 25, 48, "the returned shaft reconnects");
+            for (int i = 0; i < parts.length; i++) test.place(x + 2 + i, y + 4, z + 25, "air", UP);
+            test.place(x + 2, y + 3, z + 25, "air", UP);
+        });
     }
 
     private void clear(int depth) {
@@ -126,7 +164,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + dx, y, z + 3, STONE, UP);
         }
         put(16, 3, WIDE);
-        put(20, 3, "Kinetic_Shaft");
+        put(20, 3, "Kinetic_Elevator_Pulley");
         put(23, 3, STONE);
         put(4, 7, STAIRS);
         put(5, 6, DIRT);

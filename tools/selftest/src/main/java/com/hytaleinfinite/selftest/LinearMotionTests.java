@@ -43,7 +43,7 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     private static final String MOTOR = "Kinetic_Creative_Motor";
     private static final String SIGNAL = "Signals_Constant";
-    private static final String FIXED = "Kinetic_Shaft";
+    private static final String FIXED = "Kinetic_Elevator_Pulley";
     private static final String STONE = "Rock_Stone";
     private static final String DIRT = "Soil_Dirt";
     private static final String GRASS = "Soil_Grass";
@@ -558,11 +558,11 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         var issue = drive(15, 4, 5).issue();
         var report = Inspector.inspect(world, x + 15, y + 4, z + 5);
         test.expect(issue != null && issue.pos() == pos(15, 5, 7) && issue.block().equals(FIXED)
-            && report.contains(issue.location()) && report.stream().anyMatch(s -> s.contains("Shaft")),
+            && report.contains(issue.location()) && report.stream().anyMatch(s -> s.contains("Elevator Pulley")),
             "a jammed wing reports the obstructing block and its actual coordinates · " + report);
         test.expect(drive(22, 4, 5).issue() != null && drive(22, 4, 5).issue().pos() == pos(22, 4, 6),
             "an immovable root has its own attachment error");
-        test.expect(drive(22, 4, 5).length() == 0 && is(22, 4, 6, FIXED), "a shaft cannot be pushed by a new pole");
+        test.expect(drive(22, 4, 5).length() == 0 && is(22, 4, 6, FIXED), "a fixed pulley cannot be pushed by a new pole");
         test.expect(is(2, 4, 15, CARRIAGE), "the braked screw holds the carriage when the pad releases");
         test.expect(!drive(2, 6, 15).gripping(), "a held signal does not retrigger a sticker");
         air(15, 5, 7);

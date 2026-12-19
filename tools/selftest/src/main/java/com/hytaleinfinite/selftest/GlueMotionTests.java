@@ -41,7 +41,7 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 /** Real drives move the same bent arm along X, Z and Y. Only its inner block touches the drive. */
 final class GlueMotionTests {
     private static final int TRAVEL = 4;
-    private static final String MOTOR = "Kinetic_Creative_Motor", STOP = "Kinetic_Shaft";
+    private static final String MOTOR = "Kinetic_Creative_Motor", STOP = "Kinetic_Elevator_Pulley";
     private static final String PLANKS = "Wood_Hardwood_Planks", BEAM = "Wood_Hardwood_Beam";
     private static final String ELBOW = "Rock_Basalt", TIP = "Rock_Stone_Brick", STONE = "Rock_Stone";
     private static final String COBBLE = "Rock_Stone_Cobble", BAR = "Ingredient_Bar_Iron";

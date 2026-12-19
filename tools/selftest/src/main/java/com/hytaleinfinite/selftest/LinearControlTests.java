@@ -44,7 +44,7 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 /** Real motors, inventory transfers and motion pictures, including a break between two committed cells. */
 final class LinearControlTests {
     private static final String MOTOR = "Kinetic_Creative_Motor";
-    private static final String WALL = "Kinetic_Shaft";
+    private static final String WALL = "Kinetic_Elevator_Pulley";
     private static final String STONE = "Rock_Stone";
     private static final String COBBLE = "Rock_Stone_Cobble";
     private static final String COPPER = "Ingredient_Bar_Copper";

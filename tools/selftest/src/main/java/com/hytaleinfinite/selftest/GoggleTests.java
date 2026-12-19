@@ -168,13 +168,13 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(14 * wait, () -> {
             test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "removing the helmet clears the air meter");
             equip(armor, new ItemStack(WorkshopKit.GOGGLES));
-            test.place(x, y - 1, z, "Kinetic_Shaft", Direction.NORTH);
-            test.expect(Blocks.place(world, x, y, z, "Kinetic_Rope_Pulley", RotationTuple.NONE), "fit a pulley over a fixed shaft");
+            test.place(x, y - 1, z, "Kinetic_Elevator_Pulley", Direction.NORTH);
+            test.expect(Blocks.place(world, x, y, z, "Kinetic_Rope_Pulley", RotationTuple.NONE), "fit a rope pulley over a fixed elevator pulley");
             KineticSource.set(world, x - 1, y, z, 64);
         });
         test.later(15 * wait, () -> {
             test.expect("ASSEMBLY STOP".equals(text.get("Mode")) && "Cannot move".equals(text.get("Line0"))
-                && "Shaft".equals(text.get("Line1")) && ("X " + x + "  Y " + (y - 1) + "  Z " + z).equals(text.get("Line2")),
+                && "Elevator Pulley".equals(text.get("Line1")) && ("X " + x + "  Y " + (y - 1) + "  Z " + z).equals(text.get("Line2")),
                 "a stopped pulley sends reason, block and exact coordinates to the goggles · " + text);
             equip(armor, null);
         });
