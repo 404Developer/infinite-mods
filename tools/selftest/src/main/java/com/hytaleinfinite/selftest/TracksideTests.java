@@ -39,6 +39,8 @@ import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.TimetablePage;
 import com.hytaleinfinite.kinetic.rail.Trackside;
+import com.hytaleinfinite.kinetic.rail.TrackLaying;
+import com.hytaleinfinite.kinetic.rail.CurveRecovery;
 import java.util.List;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -178,6 +180,70 @@ record TracksideTests(SelfTest test, World world, long corner) {
         });
     }
 
+    private void diagonal(PretendPlayer visitor, Runnable then) {
+        long start = offset(corner, -6, 0, 1), end = offset(corner, 2, 0, 8);
+        long light = offset(corner, -2, 0, 4), stop = offset(corner, 1, 0, 7);
+        long mast = offset(light, -3, 0, 1), station = offset(stop, 3, 0, 0);
+        put(start, Railways.TRACK.get(STRAIGHT), EAST);
+        put(offset(mast, DOWN), STONE, NORTH);
+        put(offset(station, DOWN), STONE, NORTH);
+        var stock = new SimpleItemContainer((short) 1);
+        stock.setItemStackForSlot((short) 0, new ItemStack(Railways.TRACK.getFirst(), 8));
+        var route = TrackLaying.lay(world, start, end, true, stock, TrackLaying.Shape.DIAGONAL, null, event -> {});
+        if (!test.expect("built".equals(route.status()) && stock.isEmpty(), "build a diagonal platform approach · " + route)) {
+            clean();
+            then.run();
+            return;
+        }
+        test.later(4, () -> {
+            choose(visitor, stop, RailPost.STATION);
+            place(visitor, station, false, false);
+        });
+        test.later(11, () -> {
+            test.expect(RailDispatch.name(world, stop, "Orchard") && RailPost.linked(world, station) == rail(stop),
+                "a Station Post names the diagonal rail under the train");
+            int removed = CurveRecovery.remove(world, end, new ItemStack("Infinite_Wrench"), stock, event -> {});
+            test.expect(removed == 1 && rail(stop) != null && rail(stop).kind() == STOP && rail(stop).flex().angled(),
+                "lifting an approach leaves the diagonal station and link in place · " + removed);
+            choose(visitor, light, RailPost.LIGHT);
+            place(visitor, mast, false, false);
+        });
+        test.later(18, () -> {
+            visitor.stand(x(corner) + 4.5, y(corner), z(corner) + 11.5);
+            test.expect(rail(light).kind() == SIGNAL && RailGrade.step(world, light, EAST) == offset(light, 1, 0, 1),
+                "a posted diagonal signal keeps its physical corner joint");
+            use(light, "", false, HOLD);
+            use(start, Railways.WAGON, true, PARKED);
+            var order = new RailSchedule(List.of(new RailSchedule.Visit("Orchard", RailSchedule.Action.VISIT, 0)), false);
+            test.expect(RailDispatch.program(world, start, order), "dispatch to the diagonal platform by its own name");
+            use(start, "", false, RELEASED);
+        });
+        for (int i = 106; i <= 122; i++) {
+            int tick = i;
+            test.later(i, () -> {
+                var held = rail(light);
+                var train = new StringBuilder();
+                for (int cell = -3; cell <= 3; cell++) {
+                    Rail here = rail(offset(light, cell, 0, cell));
+                    if (here != null && here.occupied()) train.append(cell).append(" phase ").append(here.phase())
+                        .append(" speed ").append(here.speed());
+                }
+                test.expect(held.occupied() && held.phase() == 0 && held.speed() == 0 && held.mode()
+                    && !rail(offset(light, 1, 0, 1)).occupied() && !rail(stop).occupied(),
+                    "hold still at the red diagonal signal · tick " + tick + " · held " + held.mode() + " · " + train);
+            });
+        }
+        test.later(123, () -> use(light, "", false, CLEAR));
+        test.later(230, () -> {
+            test.expect(rail(stop).parked() && signal(station) == 15 && rail(stop).flex().angled()
+                    && "Flex".equals(Blocks.state(world, x(stop), y(stop), z(stop))),
+                "arrive after the signal clears and keep the diagonal steel under the station");
+            if (rail(stop).parked()) use(stop, "", true, RECOVERED);
+            clean();
+            test.later(5, then);
+        });
+    }
+
     void run(PretendPlayer visitor, Runnable then) {
         clean();
         var ref = visitor.ref().getReference();
@@ -272,13 +338,13 @@ record TracksideTests(SelfTest test, World world, long corner) {
                 && signal(mast) == 0 && SignalInputs.level(world, x(indicator), y(indicator), z(indicator)) == 0,
                 "breaking either side releases the remote connection and turns off both outputs");
             clean();
-            nativeRail(visitor, () -> {
+            test.later(4, () -> diagonal(visitor, () -> nativeRail(visitor, () -> {
                 bar.getInventory().setItemStackForSlot(slot, before, false);
                 if (original < 0) bar.setActiveSlot(original, ref, store);
                 visitor.stand(home.x, home.y, home.z);
                 clean();
                 test.later(4, then);
-            });
+            })));
         });
     }
 }
