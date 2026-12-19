@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.GroundMaterials;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /** Immutable per-click proposal. Equality includes the original blocks, orientation, payment and exact coordinates. */
-record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
+record ToolPlan(long anchor, Block target, List<Edit> edits) {
     private static final Block AIR = new Block(BlockType.EMPTY, RotationTuple.NONE);
 
     record Block(BlockType type, RotationTuple rotation) {
@@ -69,7 +70,6 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         Block target = block(world, pos);
         if (target == null || target.empty()) return null;
         var edits = new ArrayList<Edit>();
-        String label = settings.label();
         if (WrenchInteraction.ID.equals(settings.id())) {
             if (!Gadgets.wrenchable(target.id())) return null;
             if (hand.crouch() && com.hytaleinfinite.kinetic.freight.MarketCloth.ID.equals(target.id())) {
@@ -89,7 +89,6 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
                 target = block(world, pos);
                 if (target == null || !Gadgets.DOOR.equals(target.id())) return null;
             }
-            label = (hand.crouch() ? "Dismantle " : "Rotate ") + GadgetSettings.name(target.id());
             if (aim.chosen() != null && hand.crouch()) return null;
             var rotation = hand.crouch() ? null : aim.chosen() != null
                 ? WrenchParts.orient(target, aim.chosen()) : WrenchParts.turn(target, aim.face());
@@ -132,7 +131,8 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
             } else return null;
         }
         if (edits.isEmpty()) {
-            hand.tell(label + " · Nothing to change here.");
+            var labels = new KineticText(hand.player());
+            hand.tell(settings.label(labels) + " · " + labels.ui("tools.nothing"));
             return null;
         }
         for (var edit : edits) {
@@ -151,7 +151,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
                 return null;
             }
         }
-        return new ToolPlan(pos, target, label, List.copyOf(edits));
+        return new ToolPlan(pos, target, List.copyOf(edits));
     }
 
     /** The centre of the first row touches the chosen face. A floor and steps extend away from the builder. */
@@ -216,11 +216,19 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         return "";
     }
 
-    String description(boolean creative) {
+    String label(GadgetHand hand, GadgetSettings settings, KineticText labels) {
+        if (!WrenchInteraction.ID.equals(settings.id())) return settings.label(labels);
+        return labels.ui(hand.crouch() ? "tools.dismantle" : "tools.rotate",
+            GadgetSettings.name(target.id(), hand.player().getLanguage()));
+    }
+
+    String description(GadgetHand hand, GadgetSettings settings, KineticText labels) {
         int cost = count();
         int removed = (int) edits.stream().filter(Edit::yields).count();
-        return label + (cost == 0 ? "" : " · " + (creative ? "place " : "pay ") + cost + " " + GadgetSettings.name(material()))
-            + (removed == 0 ? "" : " · remove " + removed);
+        return label(hand, settings, labels)
+            + (cost == 0 ? "" : " · " + labels.ui(hand.creative() ? "tools.place" : "tools.pay",
+                cost + " " + GadgetSettings.name(material(), hand.player().getLanguage())))
+            + (removed == 0 ? "" : " · " + labels.ui("tools.remove", removed));
     }
 
     void draw(Ref<EntityStore> player) {

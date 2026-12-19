@@ -12,7 +12,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 46, Top: 12, Width: 310, Height: 42);
       Style: (FontSize: 24, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
-      Text: "Drafting Table";
+      Text: %kinetic.customUI.draft.title;
     }
     Group #ShelfNavigation {
       Anchor: (Left: 458, Top: 15, Width: 366, Height: 36);
@@ -24,7 +24,7 @@ $C.@PageOverlay {
         Label {
           Anchor: (Left: 0, Top: 0, Width: 119, Height: 36);
           Style: (FontSize: 15, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
-          Text: "Prev page";
+          Text: %kinetic.customUI.draft.prev;
         }
       }
       Label #ShelfPage {
@@ -38,7 +38,7 @@ $C.@PageOverlay {
         Label {
           Anchor: (Left: 0, Top: 0, Width: 119, Height: 36);
           Style: (FontSize: 15, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
-          Text: "Next page";
+          Text: %kinetic.customUI.draft.next;
         }
       }
     }
@@ -67,7 +67,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 102, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #93b8bd, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Refresh";
+      Text: %kinetic.customUI.draft.refresh;
     }
     }
     Button #Shelf {
@@ -288,7 +288,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 548, Top: 80, Width: 342, Height: 36);
       Style: (FontSize: 18, RenderBold: true, TextColor: #ebc369, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Carried drawings";
+      Text: %kinetic.customUI.draft.carried;
     }
     Group { Anchor: (Left: 548, Top: 126, Width: 344, Height: 252); Background: #172e3c; }
     Label #Chosen {
@@ -359,7 +359,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 196, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Copy to blank";
+      Text: %kinetic.customUI.draft.copy;
     }
     }
     Button #Codes {
@@ -373,7 +373,7 @@ $C.@PageOverlay {
     Label #CodesText {
       Anchor: (Left: 0, Top: 0, Width: 136, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Codes";
+      Text: %kinetic.customUI.draft.codes;
     }
     }
     Group #Transfer {
@@ -385,7 +385,7 @@ $C.@PageOverlay {
         Padding: (Left: 12, Right: 12);
         Style: (FontSize: 15, TextColor: #baebdf);
         PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
-        PlaceholderText: "Paste drawing code";
+        PlaceholderText: %kinetic.customUI.draft.paste;
         MaxLength: 349528;
       }
       Button #ReadCode {
@@ -399,7 +399,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 0, Top: 0, Width: 166, Height: 54);
         Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "Read code";
+        Text: %kinetic.customUI.draft.read;
       }
       }
       Button #MakeCode {
@@ -413,7 +413,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 0, Top: 0, Width: 166, Height: 54);
         Style: (FontSize: 16, RenderBold: true, TextColor: #0e202b, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "Make code";
+        Text: %kinetic.customUI.draft.make;
       }
       }
     }
@@ -435,7 +435,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 166, Height: 56);
       Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Import";
+      Text: %kinetic.customUI.blueprint.loadFile;
     }
     }
     Button #Export {
@@ -457,7 +457,7 @@ $C.@PageOverlay {
       Visible: false;
       Anchor: (Left: 726, Top: 526, Width: 166, Height: 56);
       Style: (FontSize: 15, RenderBold: true, TextColor: #93b8bd, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Read-only";
+      Text: %kinetic.customUI.draft.readOnly;
     }
     Group { Anchor: (Left: 26, Top: 604, Width: 870, Height: 1); Background: #30505b; }
     Label #Notice {

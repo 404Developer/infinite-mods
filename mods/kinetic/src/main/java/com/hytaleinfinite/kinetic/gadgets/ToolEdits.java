@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.freight.Freight;
@@ -91,8 +92,9 @@ final class ToolEdits {
             for (var edit : plan.edits()) if (edit.yields()) recover(hand, bag, edit);
         }
         Gadgets.sound(world, aim.pos(), plan.edits().getFirst().rotate() ? "Shift" : "Blueprint");
-        hand.tell(plan.label() + " · " + plan.edits().size() + " changed"
-            + (paid > 0 ? " · spent " + paid + " " + GadgetSettings.name(material) : ""));
+        var labels = new KineticText(hand.player());
+        hand.tell(plan.label(hand, settings, labels) + " · " + labels.ui("landscape.changed", plan.edits().size())
+            + (paid > 0 ? " · " + labels.ui("tools.spent", paid + " " + GadgetSettings.name(material, hand.player().getLanguage())) : ""));
     }
 
     private static boolean current(GadgetHand hand, GadgetHand.Aim aim, GadgetSettings settings, ToolPlan plan) {

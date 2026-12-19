@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintGhosts;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
@@ -88,13 +89,13 @@ public final class WrenchPage extends BlockScreen implements BlueprintGhosts.Too
             shortcut = false;
             if (hovered != null) click(hovered);
         }
-        view.text("#Choice", hovered == null ? "" : hovered);
-        view.text("#Hint", shortcut ? "Point at a direction and release the key or click to turn."
-            : "Hover to preview a direction. Click to turn.");
+        var labels = new KineticText(playerRef);
+        view.text("#Choice", hovered == null ? "" : labels.ui("face." + hovered));
+        view.text("#Hint", labels.ui(shortcut ? "tools.shortcut" : "tools.hover"));
     }
 
     @Override protected void show(@Nonnull View view) {
-        view.text("#Part", GadgetSettings.name(anchor.id()));
+        view.text("#Part", GadgetSettings.name(anchor.id(), playerRef.getLanguage()));
         boolean axial = WrenchParts.orient(anchor, Direction.UP) != null;
         view.visible("#UP", axial);
         view.visible("#DOWN", axial);

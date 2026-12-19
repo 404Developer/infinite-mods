@@ -105,9 +105,13 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(staff.isValid() && ink.isValid() && !WorkshopUse.primary(world, visitor.ref())
                 && !WorkshopUse.activate(world, visitor.ref()), "the staff cannot be used in Adventure");
             Player.setGameMode(ref, GameMode.Creative, store);
+            visitor.ref().setLanguage("fr-FR");
         });
         test.later(10, () -> test.expect(WorkshopUse.primary(world, visitor.ref()), "open the Creative brush controls"));
         test.later(16, () -> {
+            test.expect(visitor.text("Summary").contains("Pavé") && visitor.text("Hint").contains("l’air"),
+                "the staff shows the chosen shape and action help in French");
+            visitor.ref().setLanguage("en-US");
             visitor.click("XMax");
             visitor.click("YMin");
             visitor.click("ZMax");

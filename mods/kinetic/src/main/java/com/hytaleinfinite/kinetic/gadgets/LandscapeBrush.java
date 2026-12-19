@@ -6,14 +6,17 @@ import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDispla
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.List;
 
 /** Compact, bounded brush settings travel with each staff. */
 record LandscapeBrush(int shape, int action, int pattern, int x, int y, int z, int radius, int position) {
-    static final List<String> SHAPES = List.of("Box", "Sphere", "Cylinder", "Surface", "Cluster");
-    static final List<String> ACTIONS = List.of("Fill", "Place", "Replace", "Clear", "Overlay", "Flatten");
-    static final List<String> PATTERNS = List.of("Solid", "Checks A", "Checks B", "25%", "50%", "75%");
-    static final List<String> POSITIONS = List.of("Auto", "Merged", "Attached", "Inserted");
+    static final List<String> SHAPES = List.of("landscape.box", "landscape.sphere", "landscape.cylinder",
+        "landscape.surface", "landscape.cluster");
+    static final List<String> ACTIONS = List.of("landscape.fill", "landscape.place", "blueprint.replace", "desk.clear",
+        "landscape.overlay", "landscape.flatten");
+    static final List<String> PATTERNS = List.of("landscape.solid", "landscape.checksA", "landscape.checksB", "25%", "50%", "75%");
+    static final List<String> POSITIONS = List.of("threshold.auto", "landscape.merged", "landscape.attached", "landscape.inserted");
     static final int AUTO = 0, MERGED = 1, ATTACHED = 2, INSERTED = 3;
     static final int BOX = 0, SPHERE = 1, CYLINDER = 2, SURFACE = 3, CLUSTER = 4;
     static final int FILL = 0, PLACE = 1, REPLACE = 2, CLEAR = 3, OVERLAY = 4, FLATTEN = 5;
@@ -37,14 +40,23 @@ record LandscapeBrush(int shape, int action, int pattern, int x, int y, int z, i
     ItemStack write(ItemStack tool) {
         int data = shape | action << 3 | pattern << 6 | (x - 1) << 9 | (y - 1) << 14 | (z - 1) << 19 | radius << 24 | position << 28;
         var display = new ItemDisplayMetadata(tool.getItem().getTranslationMessage(),
-            Message.join(Message.raw(label() + "\n"), tool.getItem().getDescriptionTranslationMessage()));
+            Message.join(key(SHAPES.get(shape)), Message.raw("  " + size() + "  ·  "), key(ACTIONS.get(action)),
+                Message.raw("  ·  "), pattern < 3 ? key(PATTERNS.get(pattern)) : Message.raw(PATTERNS.get(pattern)),
+                connected() || position == AUTO ? Message.raw("") : Message.join(Message.raw("  ·  "), key(POSITIONS.get(position))),
+                Message.raw("\n"), tool.getItem().getDescriptionTranslationMessage()));
         return tool.withMetadata("LandscapeBrush", Codec.INTEGER, data).withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
     }
 
-    String label() {
-        String size = shape == BOX ? x + " × " + y + " × " + z : "r " + radius + (shape == CYLINDER ? " × " + y : "");
-        return SHAPES.get(shape) + "  " + size + "  ·  " + ACTIONS.get(action) + "  ·  " + PATTERNS.get(pattern)
-            + (connected() || position == AUTO ? "" : "  ·  " + POSITIONS.get(position));
+    private static Message key(String id) { return Message.translation("kinetic.customUI." + id); }
+
+    private String size() {
+        return shape == BOX ? x + " × " + y + " × " + z : "r " + radius + (shape == CYLINDER ? " × " + y : "");
+    }
+
+    String label(KineticText text) {
+        return text.ui(SHAPES.get(shape)) + "  " + size() + "  ·  " + text.ui(ACTIONS.get(action))
+            + "  ·  " + (pattern < 3 ? text.ui(PATTERNS.get(pattern)) : PATTERNS.get(pattern))
+            + (connected() || position == AUTO ? "" : "  ·  " + text.ui(POSITIONS.get(position)));
     }
 
     boolean connected() { return shape == SURFACE || shape == CLUSTER; }

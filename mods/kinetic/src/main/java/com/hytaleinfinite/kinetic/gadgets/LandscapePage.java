@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.ui.HeldItemPage;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,10 +16,7 @@ public final class LandscapePage extends HeldItemPage {
     public static final String ITEM = "Kinetic_Landscape_Staff";
     private static final List<String> DIMENSIONS = List.of("X", "Y", "Z", "R");
     private static final List<String> BUTTONS = controls();
-    private static final List<String> HELP = List.of("Fill only the air inside the brush.",
-        "Fill empty cells. Auto starts outside the clicked face.", "Swap existing materials for your sample.",
-        "Remove blocks and decorations. No sample needed.", "Add a layer above exposed blocks.",
-        "Trim hills and fill low spots to the height you click.");
+    private final KineticText labels = new KineticText(playerRef);
     private LandscapeBrush brush;
 
     private static List<String> controls() {
@@ -42,7 +40,7 @@ public final class LandscapePage extends HeldItemPage {
         var hand = GadgetHand.read(world, reader);
         if (hand == null || !ITEM.equals(hand.tool().getItemId())) return false;
         if (!hand.creative()) {
-            hand.tell("The Landscape Staff requires Creative mode.");
+            hand.tell(new KineticText(reader).ui("landscape.creative"));
             return false;
         }
         return primary ? openItem(reader, world, context, ITEM, LandscapePage::new) : Gadgets.landscape(hand);
@@ -85,12 +83,12 @@ public final class LandscapePage extends HeldItemPage {
     }
 
     @Override protected void show(@Nonnull View view) {
-        view.text("#Summary", brush.label());
+        view.text("#Summary", brush.label(labels));
         view.visible("#Positions", !brush.connected());
         view.visible("#Connected", brush.connected());
         for (int i = 0; i < LandscapeBrush.POSITIONS.size(); i++) view.visible("#PickPosition" + i, i == brush.position());
         view.text("#Hint", brush.connected() && brush.action() <= LandscapeBrush.PLACE
-            ? "Extend connected matching blocks along the clicked face." : HELP.get(brush.action()));
+            ? labels.ui("landscape.extend") : labels.ui("landscape.help" + brush.action()));
         for (int i = 0; i < LandscapeBrush.SHAPES.size(); i++) view.visible("#PickShape" + i, i == brush.shape());
         for (int i = 0; i < LandscapeBrush.ACTIONS.size(); i++) view.visible("#PickAction" + i, i == brush.action());
         for (int i = 0; i < LandscapeBrush.PATTERNS.size(); i++) view.visible("#PickPattern" + i, i == brush.pattern());
@@ -106,7 +104,8 @@ public final class LandscapePage extends HeldItemPage {
     @Override protected void showLive(@Nonnull View view) {
         var hand = GadgetHand.read(world, playerRef);
         var ink = hand == null ? null : LandscapeStroke.sample(hand);
-        view.text("#Material", brush.action() == LandscapeBrush.CLEAR ? "No material required"
-            : ink == null ? "Put a building block, plant or decoration in the next slot" : "Next slot   ·   " + GadgetSettings.name(ink.id()));
+        view.text("#Material", brush.action() == LandscapeBrush.CLEAR ? labels.ui("landscape.none")
+            : ink == null ? labels.ui("landscape.sample")
+            : labels.ui("landscape.next", GadgetSettings.name(ink.id(), playerRef.getLanguage())));
     }
 }

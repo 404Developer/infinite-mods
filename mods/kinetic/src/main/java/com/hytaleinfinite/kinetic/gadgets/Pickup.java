@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticText;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -60,8 +61,9 @@ final class Pickup {
             total += n;
         }
         if (total > 0) Gadgets.sound(world, pos, "Grip");
-        hand.tell(settings.label() + " · " + (total > 0 ? "collected " + total : "no matching loose items")
-            + (full ? " · inventory full" : ""));
+        var labels = new KineticText(hand.player());
+        hand.tell(settings.label(labels) + " · " + (total > 0 ? labels.ui("tools.collected", total) : labels.ui("tools.empty"))
+            + (full ? " · " + labels.ui("tools.full") : ""));
     }
 
     @Nullable

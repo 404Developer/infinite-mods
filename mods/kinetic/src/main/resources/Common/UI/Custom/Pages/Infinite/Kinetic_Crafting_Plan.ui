@@ -12,7 +12,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 18, Top: 12, Width: 276, Height: 44);
       Style: (FontSize: 26, RenderBold: true, TextColor: #ffe2a1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Crafting Plan";
+      Text: %kinetic.customUI.plan.title;
     }
     Label #Board {
       Anchor: (Left: 319, Top: 18, Width: 435, Height: 34);
@@ -95,7 +95,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 108, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Previous";
+      Text: %kinetic.customUI.plan.previous;
     }
     }
     Button #Next {
@@ -109,7 +109,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 108, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Next";
+      Text: %kinetic.customUI.guide.next;
     }
     }
     Label #Page {
@@ -140,12 +140,12 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 450, Top: 167, Width: 190, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #9bbacc, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "INGREDIENTS";
+      Text: %kinetic.customUI.plan.ingredients;
     }
     Label {
       Anchor: (Left: 634, Top: 167, Width: 117, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #9bbacc, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "HAVE / NEED";
+      Text: %kinetic.customUI.blueprint.counts;
     }
     Group { Anchor: (Left: 447, Top: 197, Width: 398, Height: 34); Background: #203748; }
     Group #Short0 { Anchor: (Left: 447, Top: 197, Width: 4, Height: 34); Background: #e78664; Visible: false; }
@@ -415,7 +415,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 136, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #f9c4ae, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Clear";
+      Text: %kinetic.customUI.desk.clear;
     }
     }
     Button #Pin {
@@ -429,7 +429,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 242, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffeabc, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Save to plan";
+      Text: %kinetic.customUI.plan.write;
     }
     }
     Button #Craft {
@@ -443,7 +443,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 211, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ddffff, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Craft";
+      Text: %kinetic.customUI.blueprint.craft;
     }
     }
     Button #Stack {
@@ -457,7 +457,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 211, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ddffff, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Stack";
+      Text: %kinetic.customUI.blueprint.batch;
     }
     }
   }

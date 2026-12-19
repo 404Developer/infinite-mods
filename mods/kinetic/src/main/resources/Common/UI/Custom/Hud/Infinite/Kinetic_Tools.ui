@@ -8,12 +8,12 @@ Group {
     LayoutMode: Full;
     Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 43); Background: #80d2ef; }
     Label {
-      Anchor: (Left: 14, Top: 2, Width: 48, Height: 26);
+      Anchor: (Left: 14, Top: 2, Width: 78, Height: 26);
       Style: (FontSize: 13, RenderBold: true, TextColor: #80d2ef, VerticalAlignment: Center);
-      Text: "AIR";
+      Text: %kinetic.customUI.tools.air;
     }
     Label #AirValue {
-      Anchor: (Left: 62, Top: 2, Width: 226, Height: 26);
+      Anchor: (Left: 92, Top: 2, Width: 196, Height: 26);
       Style: (FontSize: 15, RenderBold: true, TextColor: #e1f1f4, VerticalAlignment: Center, HorizontalAlignment: End);
       Text: "";
     }
@@ -39,7 +39,7 @@ Group {
     Label {
       Anchor: (Left: 14, Top: 1, Width: 75, Height: 32);
       Style: (FontSize: 13, RenderBold: true, TextColor: #e3bb7a, VerticalAlignment: Center);
-      Text: "TOOLBOX";
+      Text: %kinetic.customUI.tools.box;
     }
     Group {
       Anchor: (Left: 89, Top: 5, Width: 21, Height: 24);

@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -23,6 +24,7 @@ import org.joml.Vector3i;
 
 /** One visitor's file browser. The physical table owns no inventory or private drawings. */
 public final class DraftingTable extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     public static final String ITEM = "Kinetic_Drafting_Table";
     private static final int ROWS = 10;
     private static final List<String> ACTIONS = List.of("BackPage", "MorePage", "Shelf", "Refresh", "Import", "Export", "Copy", "Previous", "Next",
@@ -80,7 +82,7 @@ public final class DraftingTable extends BlockScreen {
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
         if (!sharing || !"Code".equals(field)) return;
         code = value.length() <= BlueprintArchive.CODE_LENGTH + 2 ? value.strip() : "";
-        status = code.isEmpty() ? "Paste a drawing code up to 256 KiB" : "Read code writes the drawing to one blank Blueprint";
+        status = code.isEmpty() ? labels.ui("draft.maxSize") : labels.ui("draft.usesOne");
     }
 
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
@@ -123,12 +125,12 @@ public final class DraftingTable extends BlockScreen {
         if (scroll == null) return;
         var plan = BlueprintPlan.read(scroll.item);
         if (plan == null) {
-            title = "Unreadable drawing";
+            title = labels.ui("draft.unreadable");
             return;
         }
         String name = BlueprintArchive.title(scroll.item, plan);
-        title = name.isEmpty() ? "Untitled drawing" : name;
-        dimensions = plan.dimensions() + "   ·   " + plan.cells().size() + " blocks";
+        title = name.isEmpty() ? labels.ui("draft.untitled") : name;
+        dimensions = plan.dimensions() + "   ·   " + labels.ui("railWorks.blocks", plan.cells().size());
         examples = plan.costs().entrySet().stream().limit(5).map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
     }
 
@@ -155,7 +157,7 @@ public final class DraftingTable extends BlockScreen {
         inventory(bag);
         status = "";
         if (!Objects.equals(before, selected) && (button.equals("Copy") || button.equals("Export") || button.equals("MakeCode"))) {
-            status = "Drawing changed · Select it again";
+            status = labels.ui("draft.changed");
             return;
         }
         if (button.startsWith("File")) {
@@ -189,41 +191,41 @@ public final class DraftingTable extends BlockScreen {
                 sharing = !sharing;
                 code = "";
                 replaceField = sharing;
-                if (sharing) status = "Make a code from the chosen drawing, or paste one to import";
+                if (sharing) status = labels.ui("draft.share");
             }
             case "MakeCode" -> {
                 if (world.getTick() < nextCode) return;
                 nextCode = world.getTick() + 4;
                 var text = selected == null ? null : BlueprintArchive.share(selected.item);
-                if (text == null) status = "Choose a saved drawing up to 256 KiB";
+                if (text == null) status = labels.ui("draft.choose");
                 else {
                     code = text;
                     replaceField = true;
-                    status = "Select the field and copy all · Base64 drawing without the pin";
+                    status = labels.ui("draft.all");
                 }
             }
             case "ReadCode" -> {
                 if (world.getTick() < nextCode) return;
                 nextCode = world.getTick() + 4;
-                if (blank == 0) status = "Carry a blank Blueprint to import";
+                if (blank == 0) status = labels.ui("blueprint.blank");
                 else status = BlueprintArchive.importCode(code, bag);
             }
             case "Copy" -> {
-                if (selected == null) status = "Carry a saved drawing to copy";
-                else if (blank == 0) status = "Carry a blank Blueprint for the copy";
+                if (selected == null) status = labels.ui("draft.source");
+                else if (blank == 0) status = labels.ui("draft.blank");
                 else status = BlueprintArchive.duplicate(selected.item, bag);
             }
             case "Import", "Export" -> {
                 boolean write = button.equals("Export");
-                if (listing != null) status = "Wait for the shelf";
-                else if (write && shared) status = "Shared files are read-only";
-                else if (write && selected == null) status = "Carry a saved drawing to export";
-                else if (!write && blank == 0) status = "Carry a blank Blueprint to import";
+                if (listing != null) status = labels.ui("draft.wait");
+                else if (write && shared) status = labels.ui("draft.locked");
+                else if (write && selected == null) status = labels.ui("draft.exportTip");
+                else if (!write && blank == 0) status = labels.ui("blueprint.blank");
                 else {
                     writing = write ? selected : null;
                     request = BlueprintArchive.request(playerRef.getUuid(), file, shared, write, replace,
                         writing == null ? null : writing.item);
-                    status = "Opening file " + file;
+                    status = labels.ui("blueprint.opening", file);
                 }
             }
         }
@@ -231,13 +233,13 @@ public final class DraftingTable extends BlockScreen {
 
     @Override protected void showLive(@Nonnull View view) {
         if (listing != null && listing.isDone()) {
-            if (listing.isCompletedExceptionally()) status = "Shelf unavailable";
+            if (listing.isCompletedExceptionally()) status = labels.ui("draft.unavailable");
             else shelf = listing.join();
             listing = null;
             show(view);
         }
         if (request != null && request.isDone()) {
-            if (request.isCompletedExceptionally()) status = "File unavailable";
+            if (request.isCompletedExceptionally()) status = labels.ui("blueprint.unavailableFile");
             else {
                 var result = request.join();
                 status = result.copyTo(bag());
@@ -252,11 +254,11 @@ public final class DraftingTable extends BlockScreen {
 
     @Override protected void show(@Nonnull View view) {
         inventory(bag());
-        view.text("#Heading", shared ? "Shared drawings" : "My drawings");
-        view.text("#ShelfText", shared ? "My files" : "Shared");
+        view.text("#Heading", shared ? labels.ui("draft.shared") : labels.ui("draft.mine"));
+        view.text("#ShelfText", shared ? labels.ui("draft.myFiles") : labels.ui("blueprint.shared"));
         view.visible("#Shelf", BlueprintArchive.slots(!shared) > 0);
         view.visible("#ShelfNavigation", pages() > 1);
-        view.text("#ShelfPage", "Page " + (offset() / ROWS + 1) + " / " + pages());
+        view.text("#ShelfPage", labels.ui("ledger.page") + " " + (offset() / ROWS + 1) + " / " + pages());
         for (int i = 1; i <= ROWS; i++) {
             int index = offset() + i;
             boolean present = index <= BlueprintArchive.slots(shared);
@@ -272,21 +274,21 @@ public final class DraftingTable extends BlockScreen {
         view.visible("#Export", !sharing && !shared);
         view.visible("#ReadOnly", !sharing && shared);
         view.visible("#Transfer", sharing);
-        view.text("#CodesText", sharing ? "Files" : "Codes");
+        view.text("#CodesText", sharing ? labels.ui("blueprint.files") : labels.ui("draft.codes"));
         if (sharing && replaceField) {
             view.inputValue("#Code", code);
             replaceField = false;
         }
-        view.text("#ExportText", replacing == null ? "Export" : "Replace");
-        view.text("#FileNumber", "File " + file);
-        view.text("#Chosen", selected == null ? "No saved drawings" : title);
+        view.text("#ExportText", replacing == null ? labels.ui("blueprint.toFile") : labels.ui("blueprint.replace"));
+        view.text("#FileNumber", labels.ui("draft.file", file));
+        view.text("#Chosen", selected == null ? labels.ui("draft.none") : title);
         view.text("#Size", dimensions);
         view.text("#Position", selected == null ? "0 / 0" : (drawings.indexOf(selected) + 1) + " / " + drawings.size());
-        view.text("#Blanks", blank + (blank == 1 ? " blank Blueprint" : " blank Blueprints"));
+        view.text("#Blanks", labels.ui(blank == 1 ? "draft.one" : "draft.many", blank));
         var slots = new ArrayList<>(examples);
         while (slots.size() < 5) slots.add(ItemStack.EMPTY);
         view.slots("#Materials", slots);
-        view.text("#Notice", !status.isEmpty() ? status : listing != null ? "Reading files…"
-            : sharing ? "Paste a Base64 drawing or make a code to share" : "Import and Copy each use one blank Blueprint");
+        view.text("#Notice", !status.isEmpty() ? status : listing != null ? labels.ui("draft.reading")
+            : sharing ? labels.ui("draft.tip") : labels.ui("draft.cost"));
     }
 }

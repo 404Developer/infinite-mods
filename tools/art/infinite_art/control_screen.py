@@ -163,7 +163,7 @@ def controller():
         yield label("", x - 4, 102, 70, 17, 14, "#fff1d5", f" #{side}Speed")
     yield label("%kinetic.customUI.drive.target", 102, 46, 72, 13, 14)
     yield label("", 98, 57, 80, 26, 40, "#83f1dc", " #Target")
-    yield label("RPM", 102, 81, 72, 13, 14)
+    yield label("%kinetic.customUI.desk.mode4", 102, 81, 72, 13, 14)
     yield label("", 28, 126, 220, 19, 15, "#ffdf9e", " #Status")
     for i, by in enumerate((-32, -8, -1, 1, 8, 32)):
         name = ("Minus" if by < 0 else "Plus") + str(abs(by))

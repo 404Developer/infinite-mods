@@ -12,7 +12,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 20, Top: 14, Width: 168, Height: 38);
       Style: (FontSize: 24, RenderBold: true, TextColor: #ffdf99, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.items.Kinetic_Blueprint.name;
+      Text: %kinetic.customUI.drawing.title;
     }
     Label #Size {
       Anchor: (Left: 188, Top: 18, Width: 366, Height: 30);

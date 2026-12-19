@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.api.world.PlacementSupport;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintMaterials;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
@@ -67,7 +68,7 @@ final class LandscapeStroke {
         if (!hand.creative() || !hand.valid() || !LandscapePage.ITEM.equals(hand.tool().getItemId())) return null;
         var at = WorkshopAim.survey(hand.world(), hand.ref(), 128);
         if (at == null) {
-            hand.tell("Aim at a loaded block within 128 blocks.");
+            hand.tell(new KineticText(hand.player()).ui("landscape.aim"));
             return null;
         }
         var hit = BlockHit.of(hand.world(), hand.ref().getStore(), hand.ref(), at);
@@ -77,7 +78,7 @@ final class LandscapeStroke {
         var brush = LandscapeBrush.read(hand.tool());
         var ink = brush.action() == LandscapeBrush.CLEAR ? AIR : sample(hand);
         if (ink == null) {
-            hand.tell("Put a building block, plant or decoration in the next hotbar slot.");
+            hand.tell(new KineticText(hand.player()).ui("landscape.sample"));
             return null;
         }
         return new LandscapeStroke(hand, brush, pos, base, hit.face(), ink);
@@ -128,7 +129,9 @@ final class LandscapeStroke {
             if (System.nanoTime() - start >= 2_000_000) break;
         }
         if (index < edits.size()) return true;
-        hand.tell(brush.label() + "  ·  " + changed + " changed" + (skipped == 0 ? "" : "  ·  " + skipped + " skipped"));
+        var labels = new KineticText(hand.player());
+        hand.tell(brush.label(labels) + "  ·  " + labels.ui("landscape.changed", changed)
+            + (skipped == 0 ? "" : "  ·  " + labels.ui("landscape.skipped", skipped)));
         if (changed > 0) Gadgets.sound(hand.world(), anchor, "Shift");
         return false;
     }

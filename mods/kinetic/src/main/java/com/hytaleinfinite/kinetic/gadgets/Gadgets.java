@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nonnull;
@@ -332,7 +333,8 @@ public final class Gadgets {
         session.preview = preview;
         session.expires = world.getTick() + 8L * world.getTps();
         session.refresh = 0;
-        hand.tell(plan.description(hand.creative()) + " · Repeat within 8s to confirm.");
+        var labels = new KineticText(hand.player());
+        hand.tell(plan.description(hand, settings, labels) + " · " + labels.ui("tools.confirm"));
         sound(world, aim.pos(), "Shift");
     }
 

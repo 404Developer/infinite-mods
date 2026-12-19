@@ -182,7 +182,7 @@ def controls(smart):
         for name, x, text in (("Less", 83, "-8"), ("Minus", 108, "-"), ("Plus", 189, "+"), ("More", 214, "+8")):
             yield button(name, "Small", text, x, 129)
         yield label("", 134, 127, 50, 22, 18, "#7cfbe3", " #Amount")
-        yield label("items", 237, 129, 34, 19)
+        yield label("%kinetic.customUI.tools.items", 237, 129, 34, 19)
     else:
         yield routing.grid("Sample0", 136, 66)
         yield button("Intake", "Stop", "", 53, 69, True)

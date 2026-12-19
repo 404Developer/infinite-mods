@@ -157,7 +157,7 @@ $C.@PageOverlay {
       Label {
       Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Auto";
+      Text: %kinetic.customUI.threshold.auto;
     }
     }
 
@@ -245,7 +245,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 474, Top: 258, Width: 68, Height: 38);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "items";
+      Text: %kinetic.customUI.tools.items;
     }
 
     Label #Hint {

@@ -11,7 +11,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 52, Top: 20, Width: 650, Height: 38);
       Style: (FontSize: 25, RenderBold: true, TextColor: #ffe9b3, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.items.Kinetic_Symmetry_Compass.name;
+      Text: %kinetic.customUI.compass.title;
     }
     Button #Plane1 {
       Anchor: (Left: 98, Top: 99, Width: 178, Height: 48);

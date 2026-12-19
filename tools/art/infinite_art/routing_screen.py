@@ -104,12 +104,12 @@ def controls(funnel):
     if funnel:
         yield grid("Sample0", 34, 67)
         yield wide("Flow", 69, 71)
-        yield button("Auto", "Swap", "Auto", 218, 71)
+        yield button("Auto", "Swap", "%kinetic.customUI.threshold.auto", 218, 71)
         yield button("Limit", "Action", "", 29, 129, True)
         for name, x, text in (("Less", 83, "-8"), ("Minus", 108, "-"), ("Plus", 189, "+"), ("More", 214, "+8")):
             yield button(name, "Small", text, x, 129)
         yield label("", 134, 127, 50, 22, 18, "#7cfbe3", " #Amount")
-        yield label("items", 237, 129, 34, 19)
+        yield label("%kinetic.customUI.tools.items", 237, 129, 34, 19)
     else:
         for i in range(4):
             x = 30 + i * 62

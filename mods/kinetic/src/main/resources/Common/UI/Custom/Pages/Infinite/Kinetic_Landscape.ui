@@ -12,7 +12,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 37, Top: 15, Width: 225, Height: 40);
       Style: (FontSize: 24, RenderBold: true, TextColor: #ffdd9d, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Landscape Staff";
+      Text: %kinetic.customUI.landscape.title;
     }
     Label #Summary {
       Anchor: (Left: 272, Top: 17, Width: 450, Height: 36);
@@ -31,7 +31,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 18, Top: 90, Width: 102, Height: 40);
       Style: (FontSize: 15, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "SHAPE";
+      Text: %kinetic.customUI.landscape.shape;
     }
     Button #Shape0 {
       Anchor: (Left: 124, Top: 90, Width: 126, Height: 40);
@@ -44,7 +44,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 126, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Box";
+      Text: %kinetic.customUI.landscape.box;
     }
     }
     Group #PickShape0 { Anchor: (Left: 124, Top: 130, Width: 126, Height: 4); Background: #e6b86e; Visible: false; }
@@ -59,7 +59,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 126, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Sphere";
+      Text: %kinetic.customUI.landscape.sphere;
     }
     }
     Group #PickShape1 { Anchor: (Left: 256, Top: 130, Width: 126, Height: 4); Background: #e6b86e; Visible: false; }
@@ -74,7 +74,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 126, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Cylinder";
+      Text: %kinetic.customUI.landscape.cylinder;
     }
     }
     Group #PickShape2 { Anchor: (Left: 388, Top: 130, Width: 126, Height: 4); Background: #e6b86e; Visible: false; }
@@ -89,7 +89,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 126, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Surface";
+      Text: %kinetic.customUI.landscape.surface;
     }
     }
     Group #PickShape3 { Anchor: (Left: 520, Top: 130, Width: 126, Height: 4); Background: #e6b86e; Visible: false; }
@@ -104,7 +104,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 126, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Cluster";
+      Text: %kinetic.customUI.landscape.cluster;
     }
     }
     Group #PickShape4 { Anchor: (Left: 652, Top: 130, Width: 126, Height: 4); Background: #e6b86e; Visible: false; }
@@ -112,7 +112,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 124, Top: 156, Width: 159, Height: 25);
       Style: (FontSize: 15, RenderBold: true, TextColor: #e0ebea, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Width  X";
+      Text: %kinetic.customUI.landscape.x;
     }
     Button #XMin {
       Anchor: (Left: 129, Top: 188, Width: 29, Height: 36);
@@ -180,7 +180,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 289, Top: 156, Width: 159, Height: 25);
       Style: (FontSize: 15, RenderBold: true, TextColor: #e0ebea, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Height  Y";
+      Text: %kinetic.customUI.landscape.y;
     }
     Button #YMin {
       Anchor: (Left: 294, Top: 188, Width: 29, Height: 36);
@@ -248,7 +248,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 454, Top: 156, Width: 159, Height: 25);
       Style: (FontSize: 15, RenderBold: true, TextColor: #e0ebea, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Depth  Z";
+      Text: %kinetic.customUI.landscape.z;
     }
     Button #ZMin {
       Anchor: (Left: 459, Top: 188, Width: 29, Height: 36);
@@ -316,7 +316,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 619, Top: 156, Width: 159, Height: 25);
       Style: (FontSize: 15, RenderBold: true, TextColor: #e0ebea, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Radius";
+      Text: %kinetic.customUI.landscape.radius;
     }
     Button #RMin {
       Anchor: (Left: 624, Top: 188, Width: 29, Height: 36);
@@ -383,12 +383,12 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 18, Top: 178, Width: 102, Height: 40);
       Style: (FontSize: 15, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "DIMENSIONS";
+      Text: %kinetic.customUI.landscape.dimensions;
     }
     Label {
       Anchor: (Left: 18, Top: 272, Width: 102, Height: 40);
       Style: (FontSize: 15, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "ACTION";
+      Text: %kinetic.customUI.landscape.action;
     }
     Button #Action0 {
       Anchor: (Left: 124, Top: 272, Width: 104, Height: 40);
@@ -401,7 +401,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Fill";
+      Text: %kinetic.customUI.landscape.fill;
     }
     }
     Group #PickAction0 { Anchor: (Left: 124, Top: 312, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -416,7 +416,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Place";
+      Text: %kinetic.customUI.landscape.place;
     }
     }
     Group #PickAction1 { Anchor: (Left: 234, Top: 312, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -431,7 +431,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Replace";
+      Text: %kinetic.customUI.blueprint.replace;
     }
     }
     Group #PickAction2 { Anchor: (Left: 344, Top: 312, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -446,7 +446,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Clear";
+      Text: %kinetic.customUI.desk.clear;
     }
     }
     Group #PickAction3 { Anchor: (Left: 454, Top: 312, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -461,7 +461,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Overlay";
+      Text: %kinetic.customUI.landscape.overlay;
     }
     }
     Group #PickAction4 { Anchor: (Left: 564, Top: 312, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -476,7 +476,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Flatten";
+      Text: %kinetic.customUI.landscape.flatten;
     }
     }
     Group #PickAction5 { Anchor: (Left: 674, Top: 312, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -488,7 +488,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 18, Top: 372, Width: 102, Height: 40);
       Style: (FontSize: 15, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "PATTERN";
+      Text: %kinetic.customUI.landscape.pattern;
     }
     Button #Pattern0 {
       Anchor: (Left: 124, Top: 372, Width: 104, Height: 40);
@@ -501,7 +501,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Solid";
+      Text: %kinetic.customUI.landscape.solid;
     }
     }
     Group #PickPattern0 { Anchor: (Left: 124, Top: 412, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -516,7 +516,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Checks A";
+      Text: %kinetic.customUI.landscape.checksA;
     }
     }
     Group #PickPattern1 { Anchor: (Left: 234, Top: 412, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -531,7 +531,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 104, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Checks B";
+      Text: %kinetic.customUI.landscape.checksB;
     }
     }
     Group #PickPattern2 { Anchor: (Left: 344, Top: 412, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
@@ -585,7 +585,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 18, Top: 428, Width: 102, Height: 40);
         Style: (FontSize: 15, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "POSITION";
+        Text: %kinetic.customUI.landscape.position;
       }
       Button #Position0 {
         Anchor: (Left: 124, Top: 428, Width: 159, Height: 40);
@@ -598,7 +598,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
         Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "Auto";
+        Text: %kinetic.customUI.threshold.auto;
       }
       }
       Group #PickPosition0 { Anchor: (Left: 124, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
@@ -613,7 +613,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
         Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "Merged";
+        Text: %kinetic.customUI.landscape.merged;
       }
       }
       Group #PickPosition1 { Anchor: (Left: 289, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
@@ -628,7 +628,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
         Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "Attached";
+        Text: %kinetic.customUI.landscape.attached;
       }
       }
       Group #PickPosition2 { Anchor: (Left: 454, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
@@ -643,7 +643,7 @@ $C.@PageOverlay {
       Label {
         Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
         Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "Inserted";
+        Text: %kinetic.customUI.landscape.inserted;
       }
       }
       Group #PickPosition3 { Anchor: (Left: 619, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
@@ -651,7 +651,7 @@ $C.@PageOverlay {
     Label #Connected {
       Anchor: (Left: 27, Top: 428, Width: 754, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Surface and Cluster follow matching blocks from the point you click.";
+      Text: %kinetic.customUI.landscape.follow;
     }
     Group { Anchor: (Left: 27, Top: 496, Width: 754, Height: 52); Background: #0c1c28; }
     Label #Material {
@@ -662,12 +662,12 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 26, Top: 560, Width: 600, Height: 28);
       Style: (FontSize: 16, RenderBold: true, TextColor: #cde6ef, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Close and right-click to apply within 128 blocks. Switch slots to stop.";
+      Text: %kinetic.customUI.landscape.use;
     }
     Label {
       Anchor: (Left: 26, Top: 589, Width: 600, Height: 28);
       Style: (FontSize: 15, RenderBold: true, TextColor: #88acb9, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Creative mode only   ·   Green bars mark the dimensions in use.";
+      Text: %kinetic.customUI.landscape.active;
     }
     Button #Reset {
       Anchor: (Left: 648, Top: 569, Width: 130, Height: 40);
@@ -680,7 +680,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 130, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Reset";
+      Text: %kinetic.customUI.pulse.reset;
     }
     }
   }
