@@ -174,7 +174,7 @@ final class PumpPressure implements PumpPath.Flow {
             FluidPort right = reservoir(b, line);
             if (right == null || !line.clear(this, left.fluid(), false) || !line.clear(this, right.fluid(), true)) continue;
             String product = Cooling.product(left.fluid(), right.fluid(), false);
-            if (product == null) continue;
+            if (left.fluid().equals(right.fluid())) continue;
             int rate = Math.min(a.rate, b.rate);
             long where = line.midpoint();
             String first = left.fluid(), second = right.fluid();
@@ -183,7 +183,7 @@ final class PumpPressure implements PumpPath.Flow {
                 a.pump.fluid = first;
                 b.pump.fluid = second;
                 a.pump.moved = b.pump.moved = rate;
-                a.pump.status = b.pump.status = "Liquids hardened in the pipe";
+                a.pump.status = b.pump.status = product == null ? "Incompatible liquids burst the pipe" : "Liquids hardened in the pipe";
             } else {
                 a.pump.status = b.pump.status = "Opposing liquids";
             }

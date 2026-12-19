@@ -103,7 +103,7 @@ public final class KineticSettings {
         .documentation("Allow open pipe ends and bare pump sockets to fill or drain world liquid sources.").add()
         .append(new KeyedCodec<>("PipeReactions", Codec.BOOLEAN),
             (s, v) -> s.pipeReactions = v, s -> s.pipeReactions)
-        .documentation("Allow opposing tank-fed pumps to turn an ordinary pipe into stone.").add()
+        .documentation("Allow different pressurized liquids to burst their shared pipe, sometimes leaving stone.").add()
         .append(new KeyedCodec<>("BoilerNeedsFlow", Codec.BOOLEAN),
             (s, v) -> s.boilerNeedsFlow = v, s -> s.boilerNeedsFlow)
         .documentation("Require water delivered each firing step to every boiler. Off lets the wrench select this per engine.").add()

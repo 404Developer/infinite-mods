@@ -199,7 +199,38 @@ final class MechanicalPumpTests {
             test.place(tx, ty - 2, tz, "air", UP);
             restorePit();
         });
-        return start + 129;
+        return incompatible(start + 139);
+    }
+
+    private int incompatible(int start) {
+        test.step(start, () -> {
+            // The shaft normally runs high above the ground. Catch loose pipes falling through a burst.
+            for (int i = 3; i <= 7; i++) for (int j = 0; j <= 4; j++) test.place(x + i, y, z + j, "Rock_Stone", UP);
+            opposed();
+            test.place(x + 5, y + 1, z + 2, FluidPipe.FILTERED, UP);
+        });
+        test.step(start + 7, () -> {
+            test.expect(source().insert("Water", 250, false) == 250 && straight().insert("Water", 250, false) == 250,
+                "face two supplies of the same liquid through an unrestricted filtered pipe");
+        });
+        test.step(start + 30, () -> {
+            test.expect(mouth() != null && source().amount() == 250 && straight().extract("Water", 250, false) == 250,
+                "matching supplies leave the shared pipe and both charges intact");
+            straight().insert("Honey", 250, false);
+        });
+        test.step(start + 53, () -> {
+            var recovered = new SimpleItemContainer((short) 4);
+            int count = DroppedItems.collect(world, new Vector3d(x + 3, y - 1, z),
+                new Vector3d(x + 8, y + 4, z + 5), ContainerPort.of(recovered));
+            test.expect(mouth() == null && Blocks.isClear(Blocks.type(world, x + 5, y + 1, z + 2))
+                && source().amount() == 0 && straight().amount() == 0,
+                "opposed water and honey burst their joint without leaving stone");
+            test.expect(count == 1 && new ItemStack(FluidPipe.FILTERED).equals(recovered.getItemStack((short) 0)),
+                "a burst filter drops its own pipe exactly once · " + count + " / " + recovered.getItemStack((short) 0));
+            for (int i = 3; i <= 7; i++) for (int j = 0; j <= 4; j++) test.place(x + i, y, z + j, "air", UP);
+            clear();
+        });
+        return start + 54;
     }
 
     private MechanicalPump barePump() {

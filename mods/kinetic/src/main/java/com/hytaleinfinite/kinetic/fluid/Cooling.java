@@ -45,21 +45,21 @@ final class Cooling {
         }
     }
 
-    static boolean inside(World world, long at, String product, FluidPort left, FluidPort right,
+    static boolean inside(World world, long at, @Nullable String product, FluidPort left, FluidPort right,
                           String first, String second) {
         int x = BlockPos.x(at), y = BlockPos.y(at), z = BlockPos.z(at);
         var rules = world.getGameplayConfig().getWorldConfig();
         var block = Blocks.type(world, x, y, z);
         var base = Blocks.withoutState(block);
-        if (base == null || !FluidPipe.BLOCK.equals(base.getId()) || !rules.isBlockGatheringAllowed()
+        if (base == null || first.equals(second) || !FluidPipe.isPipe(base.getId()) || !rules.isBlockGatheringAllowed()
                 || !rules.isBlockPlacementAllowed() || !rules.isBlockBreakingAllowed(block)) return false;
         FluidPipe pipe = FluidPipe.at(world, x, y, z);
         if (pipe == null || !MachineOwners.permitUse(world, pipe.owner(), x, y, z, block)
                 || block != Blocks.type(world, x, y, z) || pipe != FluidPipe.at(world, x, y, z)
-                || pipe.cover() != FluidPipe.Cover.NONE || pipe.buffered() != 0
+                || !pipe.allowed().allows(first) || !pipe.allowed().allows(second) || pipe.buffered() != 0
                 || BlockMotion.occupied(world, at) || Bonds.group(world, at).length > 1
                 || left.extract(first, MEASURE, true) != MEASURE || right.extract(second, MEASURE, true) != MEASURE
-                || !Blocks.place(world, x, y, z, product, Direction.UP)) return false;
+                || !Blocks.place(world, x, y, z, product == null ? "air" : product, Direction.UP)) return false;
         left.extract(first, MEASURE, false);
         right.extract(second, MEASURE, false);
         // Direct block replacement skips ordinary mining drops. Keep the recovered pipe
@@ -74,7 +74,7 @@ final class Cooling {
             }
         }
         DroppedItems.drop(world, x + .5 + release.dx, y + .5 + release.dy, z + .5 + release.dz,
-            new ItemStack(FluidPipe.BLOCK));
+            new ItemStack(base.getId()));
         return true;
     }
 
