@@ -17,7 +17,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import java.util.List;
 import org.joml.Vector3d;
 
-/** A measured spray over the receiving cell. Never run item interactions or consume a player's inventory. */
+/** A measured spray over the receiving cell and the one below it. Never run item interactions or consume a player's inventory. */
 final class PipeSpray {
     private static final List<String> POISON = List.of("Poison_T1", "Poison_T2", "Poison_T3",
         "Ability_Poison_Stack_A", "Ability_Poison_Stack_B", "Ability_Poison_Stack_C");
@@ -73,8 +73,15 @@ final class PipeSpray {
             default -> "Kinetic_Fan_Wash";
         };
         ParticleUtil.spawnParticleEffect(particle, center, store);
+    }
+
+    static void wet(World world, long cell, String id, PipeOutlet outlet) {
         if (!id.equals("Water") && !id.equals("Lava") && measure(id) != LiquidMeasure.CUP) return;
-        for (var ref : Creatures.touching(world, new Vector3d(x, y, z), new Vector3d(x + 1, y + 1, z + 1))) {
+        if (!outlet.ready(world.getTick(), id)) return;
+        outlet.sprayed(world.getTick(), world.getTps(), id);
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        int x = BlockPos.x(cell), y = BlockPos.y(cell), z = BlockPos.z(cell);
+        for (var ref : Creatures.touching(world, new Vector3d(x, y - 1, z), new Vector3d(x + 1, y + 1, z + 1))) {
             if (!ref.isValid()) continue;
             var player = store.getComponent(ref, Player.getComponentType());
             if (player != null && player.getGameMode() == GameMode.Creative) continue;

@@ -7,6 +7,17 @@ import com.hytaleinfinite.api.fluid.FluidStore;
 final class PipeOutlet {
     final FluidStore buffer = new FluidStore(FluidContainers.VOLUME);
     long dripAt;
+    private long nextSpray;
+    private String lastSpray = "";
+
+    boolean ready(long tick, String id) {
+        return tick >= nextSpray || !id.equals(lastSpray);
+    }
+
+    void sprayed(long tick, int tps, String id) {
+        lastSpray = id;
+        nextSpray = tick + Math.max(1, Math.round(tps * .25f));
+    }
 
     void restore(FluidStore saved) {
         buffer.set(saved.fluid(), saved.amount());

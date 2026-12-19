@@ -100,6 +100,8 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     @Override
     public int insert(@Nonnull String id, int max, boolean simulate) {
         if (max <= 0 || !canPour(id)) return 0;
+        // Keep another consumable dose in storage until this outlet can apply it.
+        if (PipeSpray.measure(id) < VOLUME && !pipe.ready(world.getTick(), id)) return 0;
         int n = pipe.buffer.insert(id, Math.min(max, PipeSpray.measure(id) - pipe.buffer.amount()), true);
         if (n <= 0 || simulate) return n;
         if (!permit() || !canPour(id)) return 0;
@@ -120,17 +122,20 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
         int measure = PipeSpray.measure(id);
         boolean poured = false;
         String rock = null;
-        if (pipe.buffer.amount() == measure && canPour(id)) {
+        if (n > 0 && canPour(id)) {
             var other = Fluids.fluid(world, x(cell), y(cell), z(cell));
             rock = Cooling.into(world, cell, id, other);
-            poured = rock != null ? Cooling.place(world, cell, rock, other)
-                : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
+            if (pipe.buffer.amount() == measure) {
+                poured = rock != null ? Cooling.place(world, cell, rock, other)
+                    : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
+            }
         }
         if (n > 0) PipeSpray.drip(world, pipe, at, cell, id);
         if (poured) {
             pipe.buffer.set("", 0);
             PipeSpray.splash(world, cell, rock == null ? id : "Steam");
         }
+        if (n > 0 && rock == null && (poured || measure == VOLUME)) PipeSpray.wet(world, cell, id, pipe);
         changed(poured);
         return n;
     }
