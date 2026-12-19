@@ -52,6 +52,13 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
     private static Vector3i forbidden;
     private static boolean blocked;
 
+    static void forbid(Vector3i pos) {
+        forbidden = pos;
+        blocked = false;
+    }
+
+    static boolean refused() { return blocked; }
+
     static final class Protection extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         Protection() { super(PlaceBlockEvent.class); }
         @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }

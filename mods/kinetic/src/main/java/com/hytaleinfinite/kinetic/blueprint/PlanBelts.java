@@ -231,6 +231,24 @@ final class PlanBelts {
             return true;
         }
 
+        /** Each pulley has its own paid shaft cell before this connector. Even for a future
+         * shaft, the hook must explicitly allow converting that shaft at that coordinate. */
+        boolean review(World world, Ref<EntityStore> actor, Vector3i at, int i) {
+            var run = worldPath(at);
+            var p = point(run, i);
+            if (!connector() || !BlueprintPlan.loaded(world, p.x, p.y, p.z)
+                    || Fluids.fluid(world, p.x, p.y, p.z) != null) return false;
+            var type = Blocks.type(world, p.x, p.y, p.z);
+            if (type != BlockType.EMPTY && (!pulleys.get(i) || BeltBuilder.shaft(world, p) != path.shaft()
+                    || !BlockMotion.intact(world, run.block(i)))) return false;
+            BlockType shaft = null;
+            if (pulleys.get(i)) {
+                shaft = type == BlockType.EMPTY ? BlockType.getAssetMap().getAsset(SHAFT) : type;
+                if (shaft == null || shaft.isUnknown()) return false;
+            }
+            return permitCell(world, actor, new ItemStack(ITEM), p, shaft, BeltBuilder.rotation(run), true);
+        }
+
         @Nullable BeltChange prepare(World world, Vector3i at) {
             if (!clear(world, at, false)) return null;
             var change = BeltChange.connect(world, worldPath(at), pulleys);
@@ -241,23 +259,38 @@ final class PlanBelts {
     /** Every shaft is being converted in place. Ask for both old and new block permissions. */
     static boolean permit(World world, Ref<EntityStore> player, ItemStack unit, BeltChange change) {
         for (var entry : change.after().entrySet()) {
-            if (!player.isValid()) return false;
             long pos = entry.getKey();
             var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            BlockType before = null;
             if (!change.before().get(pos).empty()) {
-                var type = Blocks.type(world, at.x, at.y, at.z);
-                if (type == null) return false;
-                var broken = new BreakBlockEvent(world.getChunkStore(), unit, new Vector3i(at), type);
-                player.getStore().invoke(player, broken);
-                if (!player.isValid() || broken.isCancelled() || !at.equals(broken.getTargetBlock())
-                        || broken.getBlockType() != type || !unit.equals(broken.getItemInHand())) return false;
+                before = Blocks.type(world, at.x, at.y, at.z);
+                if (before == null) return false;
             }
-            var rotation = entry.getValue().rotation();
-            var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(at), rotation);
-            LiveMirror.generated(player, event);
-            if (!player.isValid() || event.isCancelled() || !at.equals(event.getTargetBlock())
-                    || !rotation.equals(event.getRotation()) || !unit.equals(event.getItemInHand())) return false;
+            if (!permitCell(world, player, unit, at, before, entry.getValue().rotation(), false)) return false;
         }
         return true;
+    }
+
+    private static boolean permitCell(World world, Ref<EntityStore> player, ItemStack unit, Vector3i at,
+                                      @Nullable BlockType shaft, RotationTuple rotation, boolean preview) {
+        if (!player.isValid() || rotation == null) return false;
+        if (shaft != null) {
+            var broken = new BreakBlockEvent(world.getChunkStore(), unit, new Vector3i(at), shaft);
+            try {
+                player.getStore().invoke(player, broken);
+                if (!player.isValid() || broken.isCancelled() || !at.equals(broken.getTargetBlock())
+                        || broken.getBlockType() != shaft || !unit.equals(broken.getItemInHand())) return false;
+            } finally {
+                if (preview) broken.setCancelled(true);
+            }
+        }
+        var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(at), rotation);
+        try {
+            LiveMirror.generated(player, event);
+            return player.isValid() && !event.isCancelled() && at.equals(event.getTargetBlock())
+                && rotation.equals(event.getRotation()) && unit.equals(event.getItemInHand());
+        } finally {
+            if (preview) event.setCancelled(true);
+        }
     }
 }

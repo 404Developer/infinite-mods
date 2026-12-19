@@ -10,6 +10,9 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.belt.Belt;
+import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -53,6 +56,9 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         KineticSource.set(world, x + 13, y, z + 2, -16);
         test.place(x + 7, y + 1, z + 2, MobileWorkshop.DEPLOYER, Direction.DOWN);
         test.place(x + 8, y + 1, z + 2, MobileWorkshop.CHEST, Direction.UP);
+        for (int dz : new int[]{1, 5}) test.place(x - 6, y, z + dz, PRINTER, Direction.UP);
+        for (int i : new int[]{0, 2, 4}) test.place(x - 5 + i, y, z + 12, "Kinetic_Shaft", Direction.SOUTH);
+        BeltBuilder.build(world, BeltBuilder.plan(world, new Vector3i(x - 5, y, z + 12), new Vector3i(x - 1, y, z + 12)));
         test.place(x, y, z, PRINTER, Direction.UP);
         test.place(x, y, z + SPAN, PRINTER, Direction.UP);
         test.place(x, y, z - SPAN, PRINTER, Direction.UP);
@@ -61,6 +67,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x - 1, y - 1, z + 3, STONE, Direction.UP);
         join(OWNER, player -> start(player, done), done);
     }
+
+    private BlueprintStation belt(int dz) { return BlueprintStation.at(world, x - 6, y, z + dz); }
 
     private MobileHold cargo() { return MobileHold.at(world, x + 8, y + 1, z + 2); }
 
@@ -125,6 +133,16 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             "load a pinned drawing and material before saving the moving printer");
         BlockEntities.markChanged(world, x + 8, y + 1, z + 2);
         test.expect(!print().finished(), "the pinned drawing can start its stroke before saving · " + headState());
+        var line = BlueprintStation.survey(world, new Vector3i(x - 5, y, z + 12), new Vector3i(x - 1, y, z + 12));
+        BeltDrawingTests.forbid(new Vector3i(x - 2, y, z + 5));
+        for (int dz : new int[]{1, 5}) {
+            var printer = belt(dz);
+            printer.inventory().setItemStackForSlot((short) 0, line);
+            printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BeltBuilder.ITEM));
+            printer.inventory().setItemStackForSlot((short) 3, new ItemStack(BlueprintStation.POWDER));
+            for (var button : new String[]{"Preview", "Print"}) printer.click(world, x - 6, y, z + dz, owner.ref(), button);
+            test.expect(printer.running() && printer.total() == 4, "queue three shafts and one belt at " + dz + " · " + printer.status());
+        }
         for (int dz : new int[]{0, SPAN, -SPAN}) {
             var printer = station(dz);
             var sheet = BlueprintStation.survey(world, new Vector3i(x + 1, y, z + 12), new Vector3i(x + 4, y, z + 12));
@@ -146,6 +164,9 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                     "the workshop gets power across the boundary before saving");
                 test.expect(KineticNetworks.of(world).speed(x + 12, y, z + 2) == 16,
                     "both motors agree through the builder's gearshift before saving");
+                test.expect(BeltDrawingTests.refused() && belt(1).progress() == 0 && belt(5).progress() == 0,
+                    "the operator checks even the empty spans while waiting for shafts");
+                BeltDrawingTests.forbid(null);
                 test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
                 test.expect(saved(second, SPAN, false, 0) && second.status().startsWith("Need "),
                     "the second order waits for materials after paying once · " + second.status());
@@ -189,12 +210,22 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         arm(9).insert(new ItemStack(STONE), false);
         for (int dx : new int[]{6, 9}) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
         test.expect(!print().finished(), "begin a paid drawing stroke with the original builder away · " + headState());
+        for (int dz : new int[]{1, 5})
+            belt(dz).inventory().setItemStackForSlot((short) 1, new ItemStack("Kinetic_Shaft", 3));
         var guarded = station(-SPAN);
         test.expect(saved(guarded, -SPAN, false, 0), "the guarded order retained its original terrain");
         Blocks.place(world, x + 2, y, z - SPAN, "Rock_Marble", Direction.UP);
         guarded.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
-        join(GUEST, stranger -> test.when(() -> !second.running(), 200, () -> {
+        join(GUEST, stranger -> test.when(() -> !second.running() && !belt(1).running()
+                && belt(5).status().contains("operator"), 240, () -> {
+            var pulley = Belts.at(world, x - 3, y, z + 1);
+            test.expect(pulley != null && pulley.kind() == Belt.Kind.PULLEY && pulley.length() == 5 && belt(1).shots() == 396
+                    && belt(1).contents().size() == 1 && !belt(1).running(),
+                "the absent operator's whole belt connects from fresh supplies exactly once · " + belt(1).status());
+            test.expect(belt(5).status().contains("operator") && belt(5).shots() == 397 && belt(5).progress() == 3
+                    && count(BeltBuilder.ITEM, belt(5).inventory()) == 1 && Belts.at(world, x - 3, y, z + 5) == null,
+                "a denied span keeps its connector and waits for the original operator · " + belt(5).status());
             test.expect(drives.speed(x - 7, y, z + 9) == 0,
                 "cutting the live shaft disconnects the remembered source");
             test.expect(Blocks.isClear(Blocks.type(world, x + 12, y, z + 2))
@@ -216,6 +247,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                     "the operator rejoining cannot replay completed work or override a manual pause");
                 first.click(world, x, y, z, owner.ref(), "Pause");
                 test.when(() -> !first.running(), 200, () -> {
+                    test.expect(!belt(5).running() && belt(5).shots() == 396 && Belts.at(world, x - 3, y, z + 5) != null,
+                        "a fresh live review can allow the waiting connector · " + belt(5).status());
                     test.expect(placed(9) && arm(9).hand() == null, "the new site gets its own approval when the builder returns");
                     test.expect(complete(first, 0) && complete(second, SPAN),
                         "after explicit resume both orders pay four blocks and four shots each, once");

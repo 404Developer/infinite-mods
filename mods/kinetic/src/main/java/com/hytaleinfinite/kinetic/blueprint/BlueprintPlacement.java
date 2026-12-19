@@ -143,7 +143,7 @@ final class BlueprintPlacement {
         if (!BlueprintPlan.loaded(world, at.x, at.y, at.z) || job.matches(world, index, at)
                 || job.ignore(world, index, at) || !job.unchanged(world, index, at)) return false;
         var cell = job.layout.cells().get(index);
-        // The belt hook needs the final shafts in the world and cannot approve a guessed conversion.
+        // PrintOrder reviews each segment of a connector against the same per-tick budget.
         if (cell.connector()) return false;
         if (cell.mount()) {
             if (!PlanDisplays.clear(world, cell, at, true)) return false;

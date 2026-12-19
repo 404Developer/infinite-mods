@@ -43,6 +43,7 @@ final class PrintOrder {
     private BitSet approved = new BitSet(), removals = new BitSet();
     private int reviewIndex;
     private int reviewAir;
+    private int reviewingBelt = -1, nextSegment;
     String key = "";
     private boolean fill;
     boolean paused;
@@ -129,7 +130,24 @@ final class PrintOrder {
         while (reviewIndex < job.layout.cells().size() && budget-- > 0) {
             int i = reviewIndex++;
             if (approved.get(i) || job.present.get(i)) continue;
-            boolean allow = BlueprintPlacement.review(world, job, i, actor, sheet);
+            var cell = job.layout.cells().get(i);
+            boolean allow;
+            if (cell.connector()) {
+                if (reviewingBelt != i) {
+                    reviewingBelt = i;
+                    nextSegment = 0;
+                }
+                var belt = cell.belt();
+                allow = belt.review(world, actor, job.target(i), nextSegment);
+                if (allow && ++nextSegment < belt.path().length()) {
+                    if (!station.stillPrinting(job) || !actor.equals(BlueprintPreview.owner(world, job.viewer))) return changed;
+                    reviewIndex = i;
+                    continue;
+                }
+                reviewingBelt = -1;
+            } else {
+                allow = BlueprintPlacement.review(world, job, i, actor, sheet);
+            }
             if (!station.stillPrinting(job) || !actor.equals(BlueprintPreview.owner(world, job.viewer))) return changed;
             if (allow) {
                 approved.set(i);
