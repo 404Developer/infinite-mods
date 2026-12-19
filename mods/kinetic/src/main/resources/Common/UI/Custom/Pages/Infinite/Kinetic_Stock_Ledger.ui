@@ -114,6 +114,22 @@ $C.@PageOverlay {
       Visible: false;
     }
 
+    Button #Code {
+      Anchor: (Left: 52, Top: 60, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #CodeText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
     Label {
       Anchor: (Left: 156, Top: 62, Width: 312, Height: 32);
       Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -1111,7 +1127,11 @@ $C.@PageOverlay {
       Background: "Kinetic_Stock_Ledger/TopIdle.png";
     }
 
-    Button #Write {
+    Group #CartPanel {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 624, Height: 712);
+      Visible: false;
+      Button #Write {
       Anchor: (Left: 52, Top: 60, Width: 98, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
@@ -1684,6 +1704,390 @@ $C.@PageOverlay {
       Anchor: (Left: 48, Top: 636, Width: 528, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
+    }
+    }
+
+    Group #ProgramPanel {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 624, Height: 712);
+      Visible: false;
+      Button #ReloadCode {
+      Anchor: (Left: 52, Top: 60, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.reload;
+    }
+    }
+
+    Button #BlankCode {
+      Anchor: (Left: 154, Top: 60, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.blank;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 254, Top: 62, Width: 208, Height: 32);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.code;
+    }
+
+    Button #SampleCode {
+      Anchor: (Left: 466, Top: 60, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.sample;
+    }
+    }
+
+    Label #ProgramLine {
+      Anchor: (Left: 50, Top: 122, Width: 298, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #ProgramValue {
+      Anchor: (Left: 370, Top: 122, Width: 208, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #ProgramStatus {
+      Anchor: (Left: 54, Top: 174, Width: 516, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #ProgramPage0 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 624, Height: 568);
+      Visible: false;
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 208, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "1";
+    }
+        TextField #Script0 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 268, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "2";
+    }
+        TextField #Script1 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 328, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "3";
+    }
+        TextField #Script2 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 388, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "4";
+    }
+        TextField #Script3 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 448, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "5";
+    }
+        TextField #Script4 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 508, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "6";
+    }
+        TextField #Script5 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+    }
+
+    Group #ProgramPage1 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 624, Height: 568);
+      Visible: false;
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 208, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "7";
+    }
+        TextField #Script6 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 268, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "8";
+    }
+        TextField #Script7 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 328, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "9";
+    }
+        TextField #Script8 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 388, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "10";
+    }
+        TextField #Script9 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 448, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "11";
+    }
+        TextField #Script10 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+      Group {
+        LayoutMode: Full;
+        Anchor: (Left: 52, Top: 508, Width: 520, Height: 44);
+        Background: #20262d;
+        Label {
+      Anchor: (Left: 0, Top: 4, Width: 36, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "12";
+    }
+        TextField #Script11 {
+      Anchor: (Left: 38, Top: 4, Width: 480, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.instruction;
+      MaxLength: 112;
+    }
+      }
+    }
+
+    Button #SaveCode {
+      Anchor: (Left: 52, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.save;
+    }
+    }
+
+    Button #RunCode {
+      Anchor: (Left: 156, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.run;
+    }
+    }
+
+    Button #StopCode {
+      Anchor: (Left: 260, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.stop;
+    }
+    }
+
+    Button #TipsCode {
+      Anchor: (Left: 364, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.tips;
+    }
+    }
+
+    Button #PageCode {
+      Anchor: (Left: 468, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PageCodeText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Label #ProgramHint {
+      Anchor: (Left: 48, Top: 636, Width: 528, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
     }
 
     Button #Close {

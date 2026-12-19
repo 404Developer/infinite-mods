@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -44,6 +45,7 @@ public final class FreightScreen extends BlockScreen {
     private static final Comparator<Row> BY_COUNT = Comparator.comparingInt(Row::count).reversed().thenComparing(BY_NAME);
 
     private final Freight link;
+    private final StockEditor editor;
     private final ArrayList<ItemStack> cart = new ArrayList<>();
     private List<Row> shown = List.of();
     private StockSearch search = new StockSearch("");
@@ -78,6 +80,7 @@ public final class FreightScreen extends BlockScreen {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
             "Access", "Catalogue", "Categories", "Take", "Outlet", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send",
             "Back", "Forward", "Suggest"));
+        keys.addAll(StockEditor.BUTTONS);
         for (int i = 0; i < ROWS; i++) {
             keys.add("Fold" + i);
             keys.add("Hide" + i);
@@ -92,6 +95,7 @@ public final class FreightScreen extends BlockScreen {
     private FreightScreen(PlayerRef player, World world, Vector3i pos, Freight link) {
         super(player, world, pos, "Pages/Infinite/" + ID + ".ui");
         this.link = link;
+        editor = new StockEditor(link, player.getUuid());
         addresses = new AddressChoices(player, (short) -1);
         network = link.network();
         group = link.stockGroup();
@@ -136,11 +140,15 @@ public final class FreightScreen extends BlockScreen {
     private void select(Row row, boolean stack) {
         if (row.folded != null) {
             if (link.displayCategory(playerRef.getUuid(), row.folded, Mode.OPEN)) BlockEntities.markChanged(world, x, y, z);
-        } else add(row.sample, stack ? Math.max(1, row.sample.getItem().getMaxStack()) : STEPS[step]);
+        } else if (editor.open()) editor.count(row.id());
+        else add(row.sample, stack ? Math.max(1, row.sample.getItem().getMaxStack()) : STEPS[step]);
     }
 
-    @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
+    @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination",
+        "Script0", "Script1", "Script2", "Script3", "Script4", "Script5",
+        "Script6", "Script7", "Script8", "Script9", "Script10", "Script11"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
+        if (StockEditor.BUTTONS.contains(button)) return true;
         return switch (button) {
             case "Send", "Write", "Load", "Access", "Take", "Outlet", "Suggest" -> true;
             default -> button.startsWith("Pick") || button.startsWith("Fold") || button.startsWith("Hide") || button.startsWith("DropGroup");
@@ -148,6 +156,12 @@ public final class FreightScreen extends BlockScreen {
     }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
+        if (field.startsWith("Script")) {
+            if (!differentNetwork() && link.configurable(playerRef.getUuid()))
+                editor.input(Integer.parseInt(field.substring(6)), value);
+            return;
+        }
+        if (editor.open() && !field.equals("Search")) return;
         notice = "";
         if ("Search".equals(field)) {
             search = new StockSearch(value);
@@ -165,6 +179,14 @@ public final class FreightScreen extends BlockScreen {
         // A second event in the same tick may sort the new list. Never act on a stale cart or row.
         if (differentNetwork()
             && !button.equals("SortName") && !button.equals("SortCount")) return;
+        if (StockEditor.BUTTONS.contains(button)) {
+            editor.click(world, BlockPos.pack(x, y, z), button, cart, address);
+            return;
+        }
+        if (editor.open() && (switch (button) {
+            case "Back", "Forward", "Suggest", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send", "Access" -> true;
+            default -> button.startsWith("Add") || button.startsWith("Less");
+        })) return;
         if (button.equals("Suggest") || button.equals("Back") || button.equals("Forward")) {
             if (!notice.isEmpty() || grouping || addresses.selected().isEmpty()) return;
             if (button.equals("Suggest")) {
@@ -485,6 +507,7 @@ public final class FreightScreen extends BlockScreen {
 
     @Override protected void show(@Nonnull View view) {
         if (differentNetwork()) {
+            editor.reset();
             resetCart();
             page = 0;
             network = link.network();
@@ -531,7 +554,8 @@ public final class FreightScreen extends BlockScreen {
                 view.slots("#Icon" + i, List.of(new ItemStack(row.id(), 1)));
             }
         }
-        showCart(view);
+        editor.show(view);
+        if (!editor.open()) showCart(view);
     }
 
     private void showCart(View view) {

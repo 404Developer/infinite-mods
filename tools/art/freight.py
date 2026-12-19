@@ -909,6 +909,7 @@ def ledger_controls():
       Background: "{LEDGER}/{name}.png";
       Visible: false;
     }}"""
+    yield button("Code", "Action", "", 26, 30, dynamic=True, hidden=True)
     yield label(key + "title", 78, 31, 156, 16, 18, "#3a2205")
     yield label(key + "network", 26, 61, 59, 18, 16)
     yield button("Minus", "Small", "-", 86, 61)
@@ -1034,10 +1035,6 @@ def ledger_input(name, hint, x, y, w, limit):
 def ledger_cart():
     from infinite_art.timetable_screen import WHITE, key as pick, panel
     key = "%kinetic.customUI.ledger."
-    yield f"""Group {{
-      {anchor(28, 0, 256, 30)}
-      Background: "{LEDGER}/TopIdle.png";
-    }}"""
     yield button("Write", "Action", key+"write", 26, 30)
     yield button("Load", "Action", key+"load", 77, 30)
     yield label(key+"cart", 127, 31, 104, 16, 16, "#3a2205")
@@ -1070,6 +1067,54 @@ def ledger_cart():
         pick("Forward", "Step", 262, 316, extra=label("›", 0, 0, 22, 21, 22, WHITE))
     ])
     yield label("", 24, 318, 264, 18, 15, "#fff1d5", " #Notice")
+
+
+def ledger_program():
+    key = "%kinetic.customUI.ledger."
+    yield button("ReloadCode", "Action", key+"reload", 26, 30)
+    yield button("BlankCode", "Action", key+"blank", 77, 30)
+    yield label(key+"code", 127, 31, 104, 16, 16, "#3a2205")
+    yield button("SampleCode", "Action", key+"sample", 233, 30)
+    yield label("", 25, 61, 149, 18, 16, "#7cfbe3", " #ProgramLine")
+    yield label("", 185, 61, 104, 18, 16, "#fff1d5", " #ProgramValue")
+    yield label("", 27, 87, 258, 13, 15, "#eecb6a", " #ProgramStatus")
+    for page in range(2):
+        rows = []
+        for i in range(6):
+            n = page * 6 + i
+            rows.append(f"""Group {{
+        LayoutMode: Full;
+        {anchor(26, 104 + i*30, 260, 22)}
+        Background: #20262d;
+        {label(str(n+1), 0, 2, 18, 18, 15, "#7cfbe3")}
+        {ledger_input("Script"+str(n), "instruction", 19, 2, 240, 112)}
+      }}""")
+        group = "\n      ".join(rows)
+        yield f"""Group #ProgramPage{page} {{
+      LayoutMode: Full;
+      {anchor(0, 0, 312, 284)}
+      Visible: false;
+      {group}
+    }}"""
+    for i, (action, caption) in enumerate((("Save", "save"), ("Run", "run"), ("Stop", "stop"), ("Tips", "tips"))):
+        yield button(action+"Code", "Action", key+caption, 26 + 52*i, 289)
+    yield button("PageCode", "Action", "", 234, 289, dynamic=True)
+    yield label("", 24, 318, 264, 18, 15, "#fff1d5", " #ProgramHint")
+
+
+def ledger_right():
+    yield f"""Group {{
+      {anchor(28, 0, 256, 30)}
+      Background: "{LEDGER}/TopIdle.png";
+    }}"""
+    for name, controls in (("CartPanel", ledger_cart()), ("ProgramPanel", ledger_program())):
+        rows = "\n\n    ".join(controls)
+        yield f"""Group #{name} {{
+      LayoutMode: Full;
+      {anchor(0, 0, 312, 356)}
+      Visible: false;
+      {rows}
+    }}"""
     yield f"""Button #Close {{
       {anchor(287, 32, 15, 15)}
       Style: (
@@ -1089,7 +1134,7 @@ def ledger():
     for frame in range(17):
         save(ledger_header(frame), folder / LEDGER / f"Top{frame or 'Idle'}@2x.png")
     rows = "\n\n    ".join(ledger_controls())
-    cart = "\n\n    ".join(ledger_cart())
+    cart = "\n\n    ".join(ledger_right())
     layout = f"""// tools/art/freight.py
 $C = "../../Common.ui";
 
