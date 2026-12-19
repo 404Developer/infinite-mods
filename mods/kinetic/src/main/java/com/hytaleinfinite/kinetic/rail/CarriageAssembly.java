@@ -50,7 +50,7 @@ final class CarriageAssembly {
                 continue;
             }
             if (!support.occupied() || support.spacer()) continue;
-            if (mate != null) return refuse(car, -4, "Use at most two bogies under one glued build");
+            if (mate != null) return refuse(car, -4, "Use at most two frames under one glued build");
             mate = new Car(below, support, support.car);
         }
         if (mate == null) return WagonAssembly.apply(world, pos, false);
@@ -65,15 +65,20 @@ final class CarriageAssembly {
         var world = train.world();
         var owner = pivot.wagon();
         var second = mate.wagon();
-        if (!bogie(pivot) || !bogie(mate)) return refuse(owner, -4, "Use two train bogies for one shared deck");
+        boolean carts = cart(owner) && cart(second);
+        if (carts) {
+            if (!train.contains(mate.pos())) return refuse(owner, -4, "Couple the two carts before lifting their shared deck");
+        } else if (!bogie(pivot) || !bogie(mate)) {
+            return refuse(owner, -4, "Use two coupled carts or two train bogies for one shared deck");
+        }
         if (second.buddy != 0 || second.fitting != null || second.body != null) {
-            return refuse(owner, -4, "Clear the second bogie first");
+            return refuse(owner, -4, "Clear the second frame first");
         }
         if (pivot.rail().gauge() != mate.rail().gauge()) {
-            return refuse(owner, -4, "Use the same track gauge under both bogies");
+            return refuse(owner, -4, "Use the same track gauge under both frames");
         }
         if (!straight(world, mate) || spacing(pivot, mate) == 0) {
-            return refuse(owner, -4, "Align both bogies on one level straight track");
+            return refuse(owner, -4, "Align both frames on one level straight track");
         }
 
         Train other = train.contains(mate.pos()) ? train : Train.find(world, mate.pos(), mate.rail());
@@ -95,12 +100,12 @@ final class CarriageAssembly {
                 train = Train.find(world, pivot.pos(), pivot.rail());
             }
             if (train == null || !aligned(train, pivot, mate)) {
-                return refuse(owner, -4, "Leave only clear straight track between the bogies");
+                return refuse(owner, -4, "Leave only clear straight track between the frames");
             }
             owner.buddy = second.index - owner.index;
             second.buddy = -owner.buddy;
             // Keep a drawbar fitted before the lift. A new joint only supports the shared deck.
-            owner.bodyCoupled = second.bodyCoupled = prelinked && Math.abs(owner.buddy) == pitch(owner, second);
+            owner.bodyCoupled = second.bodyCoupled = prelinked && (carts || Math.abs(owner.buddy) == pitch(owner, second));
             return WagonAssembly.apply(world, pivot.pos(), false);
         } finally {
             if (owner.body == null) {

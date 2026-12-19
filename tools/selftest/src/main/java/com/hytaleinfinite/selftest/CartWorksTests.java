@@ -98,6 +98,7 @@ final class CartWorksTests {
         test.step(446, this::sweep);
         sharedDeck(19, 6, 10);
         sharedDeck(11, 5, 12);
+        coupledCartDeck();
         test.step(516, this::clear);
         test.step(522, this::sweep);
         test.step(528, this::build);
@@ -152,6 +153,35 @@ final class CartWorksTests {
     }
 
     /** The beam alone holds the pivots together, leaving the rail gap clear of hardware. */
+    private void coupledCartDeck() {
+        long a = pos(6, 15), b = pos(11, 15), gap = pos(8, 15);
+        test.step(446, () -> {
+            for (int i = 4; i <= 14; i++) track(pos(i, 15), EAST);
+        });
+        test.step(454, () -> {
+            install(a, CartWorks.CART, 21);
+            install(b, CartWorks.CART, 22);
+            for (int i = 6; i <= 11; i++) put(top(pos(i, 15)), WOOD);
+            test.expect(Bonds.join(world, top(a), top(b)) == 5 && WagonBody.attach(world, b, false) < 0
+                && !rail(a).coupled() && !air(top(a)), "join the two carts before lifting a shared beam");
+            wrench(b, true, COUPLED);
+            int n = WagonBody.attach(world, b, false);
+            var copy = Rail.CODEC.decode(Rail.CODEC.encode(rail(b), new ExtraInfo()), new ExtraInfo());
+            test.expect(n == 6 && rail(a).body() == null && copy.body() != null && copy.body().parts().size() == 6
+                && RailOrders.bodyCoupled(copy) && rail(a).buddy() == -copy.buddy() && rail(gap).spacer()
+                && air(top(a)) && air(top(b)), "two coupled carts carry a single saved beam · " + n + " " + rail(b).bodyStatus());
+        });
+        test.step(473, () -> {
+            wrench(a, true, BODY);
+            test.expect(WagonBody.attach(world, a, true) == 6 && rail(gap).spacer() && rail(a).coupled()
+                && rail(b).body() == null && rail(b).buddy() == 0 && Bonds.release(world, top(a)) == 5,
+                "either cart can set down the shared deck without losing the original long drawbar");
+            wrench(gap, true, UNLINKED);
+            test.expect(!rail(gap).occupied() && stock(CartWorks.CART, 21).equals(use(a, null, true, RECOVERED))
+                && stock(CartWorks.CART, 22).equals(use(b, null, true, RECOVERED)), "both cart frames return once");
+        });
+    }
+
     private void sharedDeck(int row, int span, int tag) {
         int last = 6 + span;
         long west = pos(6, row), middle = pos(9, row), east = pos(last, row);

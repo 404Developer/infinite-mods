@@ -346,7 +346,7 @@ public final class CartWorks {
                     case SPEED -> "Signal sets speed · " + ControllerRail.level(world, pos) + "/15 · Off to receive";
                     case CLAMP -> high(world, pos) ? "Powered · Trains pass through" : "Unload and roll on · F to bypass";
                 });
-                lines.add("Build above one parked frame or span two bogies with a glued deck");
+                lines.add("Build on one frame or span two bogies or two coupled carts");
                 lines.add("Up to " + Train.MAX_CARS + " frames across " + Train.MAX_LENGTH + " rails");
             } else if (rail.parked()) {
                 if (!RailSeat.in(rail.car).isEmpty()) {
@@ -395,7 +395,9 @@ public final class CartWorks {
             lines.add("Span two bogies with one glued deck on level straight track to pair them");
         }
         Train.Car mate = car.buddy == 0 ? null : Train.buddy(world, pack(x, y, z), car);
-        if (mate != null && Math.abs(car.buddy) > pitch(car, mate.wagon())) {
+        if (cart(car) && mate != null) {
+            lines.add("Shared deck · Set it down with Assembly Glue before separating the carts");
+        } else if (mate != null && Math.abs(car.buddy) > pitch(car, mate.wagon())) {
             lines.add("Shared deck · Set the deck down with Assembly Glue to separate the bogies");
         } else if (car.buddy != 0) {
             lines.add(car.bodyCoupled ? "Drawbar fitted · Crouch-wrench to remove it before setting down the deck"

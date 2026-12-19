@@ -327,7 +327,7 @@ public final class Railways {
         lines.add(role + " · Line " + w.line + " · " + w.out + load);
         if (w.workshop != null) inspectWorkshop(w.workshop, lines);
         if (w.link != 0) lines.add("Train · " + w.length + " track cells"
-            + (w.buddy == 0 ? "" : " · Paired bogie " + Math.abs(w.buddy) + (w.buddy > 0 ? " behind" : " ahead")));
+            + (w.buddy == 0 ? "" : (CartWorks.cart(w) ? " · Paired cart " : " · Paired bogie ") + Math.abs(w.buddy) + (w.buddy > 0 ? " behind" : " ahead")));
         if (w.body != null) {
             lines.add("Wagon body · " + w.body.parts().size()
                 + " blocks · Park on straight track, then crouch and use Assembly Glue to restore");

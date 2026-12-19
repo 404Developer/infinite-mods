@@ -45,8 +45,8 @@ final class RollingCouplers {
         if (mate == null || (pivot.body == null) == (mate.wagon().body == null) || !complete(train)) {
             return Result.BODY;
         }
-        // A longer span is held together exclusively by the glued deck.
-        if (Math.abs(pivot.index - mate.wagon().index) != pitch(pivot, mate.wagon())) return Result.BODY;
+        // A cart deck needs its original drawbar. A long bogie span is held by the deck alone.
+        if (cart(pivot) || Math.abs(pivot.index - mate.wagon().index) != pitch(pivot, mate.wagon())) return Result.BODY;
         boolean attach = !TrainLinks.visible(pivot, mate.wagon());
         pivot.bodyCoupled = mate.wagon().bodyCoupled = attach;
         var selected = train.cars().get(pivot.index);
