@@ -204,6 +204,7 @@ public final class TrackBeds {
                     if (key != null && added.level(key) == old.level(key.opposite())
                             && (dx == 0 || dz == 0 || side != null && back != null)) return blocked(old.pos);
                     if (!footprint.intersects(shape(old))) continue;
+                    if (sharedCrossing(added, old)) continue;
                     // At a sharp turn the inside ends of the approaches share the crossing plate.
                     if (Math.abs(dx) == 1 && Math.abs(dz) == 1
                             && (around(added, old, Direction.of(dx, 0, 0), Direction.of(0, 0, dz))
@@ -211,6 +212,36 @@ public final class TrackBeds {
                     return blocked(old.pos);
                 }
             }
+        }
+        return null;
+    }
+
+    /** The two approaches overlap for a few sleepers inside a shallow crossing. Only accept
+     * that overlap if each bed really connects to a different axis of the same crossing. */
+    private boolean sharedCrossing(Bed a, Bed b) {
+        if (a.gauge != b.gauge || y(a.pos) != y(b.pos)) return false;
+        for (var side : TrackRoute.SIDES) {
+            if (!a.touches(side)) continue;
+            var crossing = crossing(a, side);
+            if (crossing == null) continue;
+            for (var other : TrackRoute.SIDES) {
+                if (other.axis() != side.axis() && b.touches(other) && crossing(b, other) == crossing) return true;
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    private Bed crossing(Bed here, Direction side) {
+        for (int i = 0; i < 4; i++) {
+            if (here.kind != STRAIGHT || !here.touches(side)) break;
+            int sockets = RailAngles.sockets(here.span);
+            if (here.span != null && (!here.span.angled()
+                    || RailAngles.turn(sockets, side) != RailAngles.turn(sockets, side.opposite()))) break;
+            var next = at(offset(here.pos, RailAngles.dx(sockets, side), 0, RailAngles.dz(sockets, side)));
+            if (next == null || !here.joins(next, side)) break;
+            if (next.kind == CROSSING && next.span != null && next.span.crossing()) return next;
+            here = next;
         }
         return null;
     }
