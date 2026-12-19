@@ -46,10 +46,12 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         KineticSource.set(world, x - 9, y, z + 9, 33);
         test.place(x - 8, y, z + 9, "Kinetic_Shaft", Direction.EAST);
         test.place(x - 7, y, z + 9, "Kinetic_Dynamo", Direction.WEST);
-        for (int dx : new int[]{6, 9}) {
+        for (int dx : new int[]{6, 9, -5, -2}) {
             test.place(x + dx, y + 1, z + SPAN, Deployer.BLOCK, Direction.UP);
             test.place(x + dx, y + 2, z + SPAN, "Kinetic_Creative_Motor", Direction.DOWN);
             test.place(x + dx, y - 2, z + SPAN, STONE, Direction.UP);
+            if (dx < 0) KineticSource.set(world, x + dx, y + 2, z + SPAN, 0);
+            if (dx == -5) test.place(x + dx, y - 1, z + SPAN, STONE, Direction.UP);
         }
         test.place(x + 11, y, z + 2, "Kinetic_Creative_Motor", Direction.EAST);
         test.place(x + 13, y, z + 2, "Kinetic_Creative_Motor", Direction.WEST);
@@ -117,11 +119,16 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             done.run();
             return;
         }
-        for (int dx : new int[]{6, 9}) {
+        for (int dx : new int[]{6, 9, -5, -2}) {
             arm(dx).bind(owner.ref().getUuid());
             if (dx == 6) arm(dx).insert(new ItemStack(STONE, 2), false);
+            if (dx == -2) arm(dx).insert(new ItemStack(STONE), false);
+            if (dx == -5) {
+                com.hytaleinfinite.kinetic.assembly.Deployers.toggleMode(world, x + dx, y + 1, z + SPAN);
+                arm(dx).insert(new ItemStack("Tool_Pickaxe_Iron").withMaxDurability(20).withDurability(20), false);
+            }
             BlockEntities.markChanged(world, x + dx, y + 1, z + SPAN);
-            KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
+            if (dx > 0) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
         }
         var source = new Vector3i(x + 1, y, z + 12);
         var scroll = BlueprintStation.survey(world, source, source)
@@ -158,6 +165,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.when(() -> first.progress() == 1, 100, () -> {
             first.click(world, x, y, z, owner.ref(), "Pause");
             test.when(() -> second.status().startsWith("Need ") && placed(6), 100, () -> {
+                test.expect(placed(-5) && arm(-5).hand().getDurability() == 20 && !placed(-2) && arm(-2).hand() != null,
+                    "loading two stopped hands checks the sites without changing terrain or paying");
                 test.expect(placed(6) && arm(6).hand().getQuantity() == 1 && !placed(9),
                     "one hand records the builder's approved stroke before the restart");
                 test.expect(KineticNetworks.of(world).speed(x - 7, y, z + 9) == -33,
@@ -208,7 +217,7 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         KineticNetworks.of(world).setShifted(x + 12, y, z + 2, true);
         Blocks.place(world, x + 6, y - 1, z + SPAN, "air", Direction.UP);
         arm(9).insert(new ItemStack(STONE), false);
-        for (int dx : new int[]{6, 9}) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
+        for (int dx : new int[]{6, 9, -5, -2}) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
         test.expect(!print().finished(), "begin a paid drawing stroke with the original builder away · " + headState());
         for (int dz : new int[]{1, 5})
             belt(dz).inventory().setItemStackForSlot((short) 1, new ItemStack("Kinetic_Shaft", 3));
@@ -240,6 +249,10 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                 && count(STONE, guarded.inventory()) == 3 && guarded.shots() == 399
                 && "Rock_Marble".equals(Blocks.type(world, x + 2, y, z - SPAN).getId()),
                 "an offline order cannot replace changed terrain or spend payment · " + guarded.status());
+            test.expect(placed(-2) && arm(-2).hand() == null && !placed(-5) && arm(-5).hand().getDurability() == 19
+                    && arm(-5).products().equals(java.util.List.of(new ItemStack("Rock_Stone_Cobble"))),
+                "both unpowered hands can perform their first approved stroke after an offline restart · "
+                    + placed(-2) + " · " + arm(-5).products());
             test.expect(placed(6) && arm(6).hand() == null && !placed(9) && arm(9).hand() != null,
                 "an absent owner's exact stroke repeats without granting authority to a different hand");
             join(OWNER, owner -> {

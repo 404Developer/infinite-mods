@@ -131,6 +131,19 @@ public final class Deployers {
             && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz));
         if (!ready) {
             arm.cancel();
+            if (arm.owner != null && (arm.hand() != null || arm.punching()) && world.getTick() >= arm.reviewAfter) {
+                arm.reviewAfter = world.getTick() + 20;
+                if (!arm.excluded() && !arm.returnsFull() && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz))
+                        && MachineOwners.player(world, arm.owner) != null) {
+                    int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
+                    if (arm.punching()) {
+                        if (!Blocks.isClear(Blocks.type(world, tx, ty, tz)))
+                            MachineOwners.review(world, arm, DeployerStrike.plan(world, tx, ty, tz, d, arm));
+                    } else if (ItemLookup.worktop(world, tx, ty, tz) == null) {
+                        MachineOwners.review(world, arm, DeployerUse.plan(world, tx, ty, tz, d, arm.hand()), tx, ty, tz);
+                    }
+                }
+            }
         } else if (arm.returnsFull() || arm.excluded()) {
             arm.cancel();
             arm.blocked = arm.excluded() ? "Remove the supply excluded by the filter" : "Empty an output slot to resume";
@@ -185,7 +198,10 @@ public final class Deployers {
                 return;
             }
             if (hit == null) arm.blocked = null;
-            if (hit != null && drive.strike(x, y, z)) arm.blow = hit;
+            if (hit != null && drive.strike(x, y, z)) {
+                arm.blow = hit;
+                MachineOwners.review(world, arm, hit);
+            }
         }
     }
 
@@ -219,7 +235,10 @@ public final class Deployers {
         }
         if (next == null) arm.blocked = null;
         if (arm.action != null && !arm.action.equals(next)) arm.action = null;
-        if (stroke < 0 && next != null && drive.strike(x, y, z)) arm.action = next;
+        if (stroke < 0 && next != null && drive.strike(x, y, z)) {
+            arm.action = next;
+            MachineOwners.review(world, arm, next, tx, ty, tz);
+        }
     }
 
     public static boolean filter(World world, int x, int y, int z, ItemStack sample) {

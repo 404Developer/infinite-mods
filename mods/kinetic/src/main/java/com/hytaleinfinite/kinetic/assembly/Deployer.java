@@ -62,6 +62,8 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable DeployerUse action;
     @Nullable Direction aiming;
     @Nullable DeployerStrike blow;
+    @Nullable String checkedStroke;
+    long reviewAfter;
     private boolean retired;
     private MobileTool head = new MobileTool();
     private boolean punch;
@@ -102,6 +104,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     void switchMode() {
         cancel();
         punch = !punch;
+        reviewAfter = 0;
     }
 
     void wear() {
@@ -250,6 +253,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         int add = Math.clamp(capacity - held, 0, stack.getQuantity());
         if (!simulate && add > 0) {
             hand = stack.withQuantity(held + add);
+            if (held == 0) reviewAfter = 0;
         }
         return add;
     }
