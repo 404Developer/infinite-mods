@@ -22,7 +22,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** One controller owns all resources. Only the last quench step exchanges ingredients for a product. */
-public final class AtomicForge implements Component<ChunkStore>, EnergyStorage, ItemPorts, FluidPorts {
+public final class AtomicForge implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station, FluidPorts {
     public static final String ID = "CircuitryAtomicForge";
 
     public enum Status { IDLE, NEED_ITEMS, NEED_WATER, NO_ENERGY, FULL, PAUSED, HEATING, COOLING, READY }

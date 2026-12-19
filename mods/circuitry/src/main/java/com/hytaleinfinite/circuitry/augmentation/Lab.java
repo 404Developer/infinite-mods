@@ -21,7 +21,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** Research makes a chip. Calibration binds one chip to the player who requested the operation. */
-public final class Lab implements BlockConfigSync.Configurable<Lab>, EnergyStorage, ItemPorts {
+public final class Lab implements BlockConfigSync.Configurable<Lab>, EnergyStorage, ItemPorts.Station {
     public static final String ID = "CircuitryLab";
     public enum Status { IDLE, WORKING, PAUSED, NO_ENERGY, FULL, MISSING }
 

@@ -23,7 +23,7 @@ import javax.annotation.Nullable;
  * One square on a crafting wall. The item belongs to this block until the whole recipe commits.
  * Moving displays do not transfer inventory ownership between blocks or across chunk boundaries.
  */
-public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts, ItemPort {
+public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts.Station, ItemPort {
     static final int MAX_UNITS = 256;
     static final String ID = "KineticMechanicalCrafter";
     static ComponentType<ChunkStore, MechanicalCrafter> type;

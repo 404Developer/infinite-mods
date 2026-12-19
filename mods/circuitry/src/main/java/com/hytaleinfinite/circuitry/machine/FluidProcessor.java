@@ -24,7 +24,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** The controller retains all fractions when a deck is removed or a neighbouring chunk sleeps. */
-public final class FluidProcessor implements BlockConfigSync.Configurable<FluidProcessor>, EnergyStorage, FluidPorts, ItemPorts {
+public final class FluidProcessor implements BlockConfigSync.Configurable<FluidProcessor>, EnergyStorage, FluidPorts, ItemPorts.Station {
     public static final String ID = "CircuitryFluidProcessor";
     public enum Status { IDLE, NEED_CHAMBER, NEED_FLUID, NEED_ITEM, NO_ENERGY, FULL, PAUSED, WORKING }
 

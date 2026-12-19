@@ -24,7 +24,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** One reserve and one burner per tower. Only the controller owns the fuel in the burner. */
-public final class CompactGenerator implements BlockConfigSync.Configurable<CompactGenerator>, EnergyStorage, ItemPorts, FluidPorts {
+public final class CompactGenerator implements BlockConfigSync.Configurable<CompactGenerator>, EnergyStorage, ItemPorts.Station, FluidPorts {
     public static final String ID = "CircuitryCompactGenerator";
     public static final int LAVA_BATCH = 100;
     public static final int TANK_CAPACITY = 4_000;

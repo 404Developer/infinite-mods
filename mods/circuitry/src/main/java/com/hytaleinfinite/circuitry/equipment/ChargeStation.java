@@ -31,7 +31,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** One shared power budget for the socket and everyone standing on the plate. */
-public final class ChargeStation implements Component<ChunkStore>, EnergyStorage, ItemPorts, FluidPorts {
+public final class ChargeStation implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station, FluidPorts {
     public static final String ID = "CircuitryChargeStation";
     public enum Status { IDLE, PAUSED, NO_ENERGY, NEED_FLUID, BLOCKED, CHARGING, FILLING }
 

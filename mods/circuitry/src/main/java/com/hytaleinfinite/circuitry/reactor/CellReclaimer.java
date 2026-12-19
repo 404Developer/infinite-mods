@@ -20,7 +20,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** A player selects the fate of a faded cell. Ingredients stay visible until the final paid tick. */
-public final class CellReclaimer implements Component<ChunkStore>, EnergyStorage, ItemPorts {
+public final class CellReclaimer implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station {
     public static final String ID = "CircuitryCellReclaimer";
     public enum Status { IDLE, WORKING, PAUSED, NO_CELL, NO_ADDITIVE, FULL, NO_POWER }
 

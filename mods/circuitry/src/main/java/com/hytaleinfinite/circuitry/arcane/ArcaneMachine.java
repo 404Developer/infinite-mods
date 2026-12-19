@@ -24,7 +24,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** The trays, controller settings and paid work live on the machine, independently of any open page. */
-public final class ArcaneMachine implements BlockConfigSync.Configurable<ArcaneMachine>, EnergyStorage, ItemPorts {
+public final class ArcaneMachine implements BlockConfigSync.Configurable<ArcaneMachine>, EnergyStorage, ItemPorts.Station {
     public enum Kind { RUNE, HATCH, VAULT }
     public enum State {
         IDLE, RUNNING, PAUSED, NEED_POWER, NEED_ITEM, NEED_CRYSTAL, COLLECT, INCOMPATIBLE,
@@ -357,6 +357,11 @@ public final class ArcaneMachine implements BlockConfigSync.Configurable<ArcaneM
             return State.COLLECT;
         }
         return State.DONE;
+    }
+
+    @Override @Nullable
+    public ItemPort handPort(Direction side, @Nullable ItemStack held) {
+        return kind == Kind.VAULT ? null : port(side);
     }
 
     /** Previously issued handles also see a revoked permission, pause signal or changed pattern. */

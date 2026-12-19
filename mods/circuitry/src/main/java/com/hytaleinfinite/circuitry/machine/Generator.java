@@ -31,7 +31,7 @@ import javax.annotation.Nullable;
  * The small generator burns furnace fuel. The large generator also has a liquid inlet and
  * two module sockets. The current charge stays in the burner until it is spent.
  */
-public final class Generator implements Component<ChunkStore>, EnergyStorage, ItemPorts, FluidPorts, BlockConfigSync.Configurable<Generator> {
+public final class Generator implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station, FluidPorts, BlockConfigSync.Configurable<Generator> {
     public static final String ID = "CircuitryGenerator";
     public static final int LIQUID_CAPACITY = 4_000;
     public static final int LIQUID_BATCH = 100;

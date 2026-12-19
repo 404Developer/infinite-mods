@@ -30,6 +30,8 @@ import org.joml.Vector3d;
 public final class ItemLookup {
     private static final List<ComponentType<ChunkStore, ? extends Component<ChunkStore>>> COMPONENTS =
         new CopyOnWriteArrayList<>();
+    private static final List<ComponentType<ChunkStore, ? extends Component<ChunkStore>>> STATIONS =
+        new CopyOnWriteArrayList<>();
     private static final List<ItemProvider> PROVIDERS = new CopyOnWriteArrayList<>();
     private static final List<WorktopProvider> TOPS = new CopyOnWriteArrayList<>();
     private static final List<OpenProvider> OPEN = new CopyOnWriteArrayList<>();
@@ -49,6 +51,7 @@ public final class ItemLookup {
      */
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         COMPONENTS.add(type);
+        if (ItemPorts.Station.class.isAssignableFrom(type.getTypeClass())) STATIONS.add(type);
     }
 
     public static void registerProvider(@Nonnull ItemProvider provider) {
@@ -138,6 +141,21 @@ public final class ItemLookup {
             }
             return saved;
         }
+    }
+
+    /** Contact is local. Never redirect a hand to a linked store, adjacent inventory or neighbouring crafter. */
+    @Nullable
+    public static ItemPort hand(World world, int x, int y, int z, Direction side, @Nullable ItemStack held) {
+        if (!world.isInThread() || Blocks.base(world, x, y, z) != BlockPos.pack(x, y, z)
+                || !Assemblies.isReady(world, x, y, z)) return null;
+        for (var type : STATIONS) {
+            var part = BlockModule.getComponent(type, world, x, y, z);
+            if (part instanceof ItemPorts.Station station) {
+                var port = station.handPort(side, held);
+                return port == null ? null : new Saved(port, world, x, y, z, type, part);
+            }
+        }
+        return null;
     }
 
     /**

@@ -35,7 +35,7 @@ import org.joml.Vector3d;
  * Holds ingredients and products for the mixer or press overhead. The two pairs of liquid tanks
  * are independent of the item slots and the spout to a belt or depot a block lower beside it.
  */
-public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts, Workplace {
+public final class Basin implements Component<ChunkStore>, ItemPorts.Station, FluidPorts, Workplace {
     public static final String ID = "KineticBasin";
     /** How many kinds of thing it holds to mix, and how many stacks of what's made. */
     public static final short SLOTS = 9;
@@ -350,6 +350,12 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         all.addAll(Containers.stacks(output));
         all.addAll(Containers.stacks(pouring));
         return all;
+    }
+
+    @Override @Nullable
+    public ItemPort handPort(Direction side, @Nullable ItemStack held) {
+        if (!ItemStack.isEmpty(held) && (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null)) return null;
+        return port(side);
     }
 
     /** Any side takes things to mix, and gives what's been made. */

@@ -26,7 +26,7 @@ import javax.annotation.Nullable;
  * "KineticMillstone": grinds what's put in it while it turns, the faster the faster it turns. It
  * takes one kind of thing at a time, and waits when it has no room for what it makes.
  */
-public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockConfigSync.Configurable<Millstone> {
+public final class Millstone implements Component<ChunkStore>, ItemPorts.Station, BlockConfigSync.Configurable<Millstone> {
     public static final String ID = "KineticMillstone";
     /** How many stacks of what it has ground it holds. */
     public static final short OUTPUT_SLOTS = 9;

@@ -37,7 +37,7 @@ import javax.annotation.Nullable;
  * "CircuitryMachine": a machine that waits for the ingredients of a recipe, energy to run it
  * and room for all its products together.
  */
-public final class PoweredMachine implements Component<ChunkStore>, EnergyStorage, ItemPorts, FluidPorts, BlockConfigSync.Configurable<PoweredMachine> {
+public final class PoweredMachine implements Component<ChunkStore>, EnergyStorage, ItemPorts.Station, FluidPorts, BlockConfigSync.Configurable<PoweredMachine> {
     public static final String ID = "CircuitryMachine";
     public static final String CENTRIFUGE = "Circuitry_Centrifuge";
     public static final String WASHING = "Circuitry_Washing";

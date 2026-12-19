@@ -17,7 +17,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** "KineticChute" hands each load to the selected outlet. See {@link Chutes}. */
-public final class Chute implements Component<ChunkStore>, ItemPorts {
+public final class Chute implements Component<ChunkStore>, ItemPorts.Station {
     public static final String ID = "KineticChute";
     /** Maximum pull from an inventory. An incoming load can fill a whole stack. */
     public static final int CARRIES = 16;

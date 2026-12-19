@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** A filled vessel waits for room in the tank. Other horizontal cargo passes straight through. */
-public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemPorts {
+public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemPorts.Station {
     static final String ID = "KineticItemDrain";
     static final double TOP = 30 / 32.0;
     private static final double SPEED = 2.5;

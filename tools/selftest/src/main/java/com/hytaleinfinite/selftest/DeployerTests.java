@@ -30,6 +30,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.fluid.Spout;
@@ -401,12 +403,16 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldStations() {
-        for (int i : new int[]{3, 8, 15}) {
-            place(i, 0, 6, STONE);
+        for (int i : new int[]{1, 3, 8, 11, 15, 18}) {
+            if (i == 11) place(i, 0, 6, CHEST);
+            else place(i, 0, 6, STONE);
             place(i, 3, 6, Deployer.BLOCK);
             test.place(x + i, y + 4, z + 6, MOTOR, DOWN);
         }
+        place(1, 1, 6, "Kinetic_Item_Drain");
         place(3, 1, 6, "Kinetic_Basin");
+        place(11, 1, 6, CHUTE);
+        place(18, 1, 6, "Circuitry_Pulverizer");
         place(8, 1, 6, "Kinetic_Millstone");
         test.expect(Blocks.place(world, x + 15, y + 1, z + 6, MechanicalCrafters.BLOCK, RotationTuple.NONE),
             "put a mechanical crafting face in front of a hand");
@@ -465,12 +471,25 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldFeed() {
+        put(1, 3, 6, LiquidMeasure.WATER, 1);
         put(3, 3, 6, "Ingredient_Flour", 2);
+        put(11, 3, 6, STICK, 2);
+        put(18, 3, 6, "Ore_Copper", 2);
+        var crusher = PoweredMachines.at(world, x + 18, y + 1, z + 6);
+        var station = ItemLookup.hand(world, x + 18, y + 1, z + 6, UP, new ItemStack(STICK));
+        test.expect(crusher != null && station != null && station.insert(new ItemStack(STICK), true) == 0,
+            "a hand respects the Pulverizer input filter");
+        if (crusher != null) crusher.output().setItemStackForSlot((short) 0, new ItemStack("Circuitry_Dust_Copper"));
+        var input = ItemLookup.hand(world, x + 11, y + 1, z + 6, UP, new ItemStack(STICK));
+        var outlet = ItemLookup.hand(world, x + 11, y + 1, z + 6, DOWN, new ItemStack(STICK));
+        test.expect(input != null && input.canInsert() && !input.canExtract() && outlet != null && !outlet.canInsert()
+                && ItemLookup.hand(world, x + 11, y, z + 6, UP, null) == null,
+            "only the face at the fingertip accepts cargo and a wooden chest stays private");
         put(8, 3, 6, "Plant_Crop_Wheat_Item", 2);
         put(15, 3, 6, IRON, 1);
         test.expect(MechanicalCrafters.select(world, x + 15, y + 1, z + 6, new ItemStack(SHAFT)),
             "select four shafts and drive the wall independently of its loader");
-        for (int i : new int[]{3, 8, 15}) KineticSource.set(world, x + i, y + 4, z + 6, 256);
+        for (int i : new int[]{1, 3, 8, 11, 15, 18}) KineticSource.set(world, x + i, y + 4, z + 6, 256);
         KineticSource.set(world, x + 15, y + 1, z + 5, 256);
         test.expect(Blocks.setState(world, x + 4, y + 1, z + 13, "Off"), "start with an unlit brazier");
         put(4, 3, 13, "Furniture_Crude_Torch", 1);
@@ -517,6 +536,19 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldCheck() {
+        var drain = ItemDrain.at(world, x + 1, y + 1, z + 6);
+        test.expect(drain != null && drain.fluidPort(EAST).amount() == 1000 && new ItemStack(LiquidMeasure.BUCKET).equals(drain.item())
+                && arm(1, 6).hand() == null && arm(1, 6).products().isEmpty(),
+            "a filled bucket goes onto the drain and its empty shell stays out of reach from above");
+        var chest = ItemLookup.find(world, x + 11, y, z + 6, UP);
+        test.expect(chest != null && new ItemStack(STICK, 2).equals(chest.extract(64, s -> true, true))
+                && arm(11, 6).hand() == null && arm(11, 6).products().isEmpty(),
+            "the hand feeds exactly two sticks through the chute to the box");
+        var crusher = PoweredMachines.at(world, x + 18, y + 1, z + 6);
+        test.expect(crusher != null && new ItemStack("Ore_Copper", 2).equals(crusher.input().getItemStack((short) 0))
+                && crusher.output().isEmpty() && arm(18, 6).hand() == null
+                && arm(18, 6).products().equals(List.of(new ItemStack("Circuitry_Dust_Copper"))),
+            "a hand loads ore into an unpowered Pulverizer and collects only finished dust");
         var bowl = Basins.at(world, x + 3, y + 1, z + 6);
         var mill = Millstones.at(world, x + 8, y + 1, z + 6);
         var wall = MechanicalCrafter.at(world, x + 15, y + 1, z + 6);
