@@ -21,7 +21,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** Follow timber from the foot of one living tree. Leaves are evidence, never a route into another tree. */
+/** Follow a severed trunk and its connected roots. Leaves never link separate stands of timber. */
 public final class TreeFelling {
     private static final int LEAF_REACH = 6;
     private static final long[] NONE = {};
@@ -39,60 +39,58 @@ public final class TreeFelling {
         return Blocks.withoutState(Blocks.type(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
     }
 
-    private static boolean grounded(@Nullable BlockType ground) {
-        if (ground == null) return false;
-        String id = ground.getId();
-        return id.startsWith("Soil_") || id.equals("Rock_Stone") || id.equals("Rock_Basalt")
-            || id.equals("Rock_Calcite") || id.equals("Rock_Lime");
+    public static boolean roots(@Nullable BlockType type) {
+        var block = Blocks.withoutState(type);
+        return block != null && block.getId().startsWith("Wood_") && block.getId().endsWith("_Roots");
     }
 
     private static boolean leaves(String id) {
         return id.startsWith("Plant_Leaves_") && !id.endsWith("_Floor");
     }
 
-    /** Follow connected upright wood only. Contact with a wall is fine, relying on it is checked at impact. */
+    /** A neighbouring stem joined only higher up
+     * must keep supporting its own crown. Ordinary wood below the cut stays as a stump. */
     public static long[] logs(World world, long base) {
         if (!world.isInThread()) return NONE;
         BlockType root = block(world, base);
-        if (!trunk(root) || !grounded(block(world, BlockPos.offset(base, Direction.DOWN)))) return NONE;
-        String kind = root.getId().substring(0, root.getId().lastIndexOf("_Trunk"));
-        String log = kind + "_Trunk", full = log + "_Full", branch = kind + "_Branch_";
-        int x = BlockPos.x(base), y = BlockPos.y(base), z = BlockPos.z(base);
-        int limit = KineticSettings.current().treeLimit();
+        if (!trunk(root) && !roots(root)) return NONE;
+        String kind = root.getId().substring(0, root.getId().lastIndexOf(roots(root) ? "_Roots" : "_Trunk"));
+        String log = kind + "_Trunk", full = log + "_Full", branch = kind + "_Branch_", roots = kind + "_Roots";
+        int y = BlockPos.y(base), limit = KineticSettings.current().treeLimit();
         var queue = new ArrayList<Long>();
         var seen = new HashSet<Long>();
         queue.add(base);
         seen.add(base);
-        boolean crown = false;
+        boolean crown = false, hasRoots = roots(root), hasBranch = false;
         for (int i = 0; i < queue.size(); i++) {
             long current = queue.get(i);
             int cx = BlockPos.x(current), cy = BlockPos.y(current), cz = BlockPos.z(current);
-            var wood = block(world, current);
-            if (wood == null || Blocks.origin(world, cx, cy, cz) != current
-                    || trunk(wood) && Blocks.rotate(Blocks.rotation(world, cx, cy, cz), 0, 1, 0).y == 0) return NONE;
+            if (Blocks.origin(world, cx, cy, cz) != current) return NONE;
             for (Direction side : Direction.ALL) {
                 long next = BlockPos.offset(current, side);
+                if (!seen.add(next)) continue;
                 int bx = BlockPos.x(next), by = BlockPos.y(next), bz = BlockPos.z(next);
-                if (by < y || !seen.add(next)) continue;
                 if (bx - cx != side.dx || by - cy != side.dy || bz - cz != side.dz) return NONE;
                 BlockType adjacent = block(world, next);
                 if (adjacent == null || adjacent.isUnknown()) return NONE;
                 if (adjacent == BlockType.EMPTY) continue;
                 String id = adjacent.getId();
-                if (id.equals(log) || id.equals(full) || id.startsWith(branch) && !id.endsWith("_Deco")) {
+                boolean rootPart = roots.equals(id);
+                if (by < y && !rootPart) continue;
+                boolean limb = id.startsWith(branch) && !id.endsWith("_Deco");
+                if (id.equals(log) || id.equals(full) || limb || rootPart) {
                     if (queue.size() >= limit) return NONE;
-                    // A crown joined to another rooted column outside a wide trunk is ambiguous.
-                    if (by == y || trunk(adjacent) && grounded(block(world, BlockPos.offset(next, Direction.DOWN)))) {
-                        if (Math.abs(bx - x) > 2 || Math.abs(bz - z) > 2 || !trunk(adjacent)
-                            || !grounded(block(world, BlockPos.offset(next, Direction.DOWN)))) return NONE;
+                    if (by == y && cy > y && !rootPart && !limb) {
+                        var below = block(world, BlockPos.offset(next, Direction.DOWN));
+                        if (below == null || below != BlockType.EMPTY) return NONE;
                     }
                     queue.add(next);
-                } else if (leaves(id) && by > y) {
-                    crown = true;
-                }
+                    hasBranch |= limb;
+                    hasRoots |= rootPart;
+                } else if (leaves(id)) crown = true;
             }
         }
-        if (!crown || queue.size() < 2) return NONE;
+        if (queue.size() < 2 || !(crown || hasBranch || hasRoots)) return NONE;
         queue.sort(Comparator.<Long>comparingInt(BlockPos::y).reversed().thenComparingLong(Long::longValue));
         queue.remove(Long.valueOf(base));
         queue.add(base);
@@ -118,7 +116,7 @@ public final class TreeFelling {
             int level = distance.get(p);
             for (Direction face : Direction.ALL) {
                 long next = BlockPos.offset(p, face);
-                if (BlockPos.y(next) <= BlockPos.y(base) || distance.containsKey(next)) continue;
+                if (BlockPos.y(next) < BlockPos.y(base) || distance.containsKey(next)) continue;
                 var other = block(world, next);
                 if (other == null || other.isUnknown() || trunk(other) || other.getId().contains("_Branch_")) {
                     if (level > 0 && contested.add(p)) rivals.add(p);
@@ -167,6 +165,7 @@ public final class TreeFelling {
             if (wood == null || BlockBreaking.hardness(wood) < 0 || !rules.isBlockBreakingAllowed(wood)
                     || Blocks.base(world, x, y, z) != p || KineticNetworks.of(world).isSwept(x, y, z)
                     || Fluids.fluid(world, x, y, z) != null && !SawPlants.underwater(world, p)
+                        && !Fluids.isWater(Fluids.fluid(world, x, y, z))
                     || attached(world, p, wood, cutting)
                     || Bonds.group(world, p).length > 1 || BlockMotion.occupied(world, p)
                     || BlockMotion.occupied(world, BlockPos.offset(p, Direction.UP))) return false;

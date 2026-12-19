@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.machine.SawPlants;
 import com.hytaleinfinite.kinetic.machine.TreeFelling;
 
+import static com.hytaleinfinite.api.world.Direction.EAST;
 import static com.hytaleinfinite.api.world.Direction.SOUTH;
 import static com.hytaleinfinite.api.world.Direction.UP;
 
@@ -19,6 +20,7 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
     private static final String WEED = "Plant_Seaweed_Grass_Stack";
     private static final String PUMPKIN = "Plant_Crop_Pumpkin_Block";
     private static final String REED = "Plant_Reeds_Arid";
+    private static final String OAK = "Wood_Oak_Trunk";
     private static final String[] ROW = {BAMBOO, CACTUS, CAP + "_Trunk", WEED, PUMPKIN, PUMPKIN, REED};
 
     int schedule() {
@@ -27,7 +29,11 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
         test.step(14, this::start);
         test.step(114, this::check);
         test.step(118, this::clear);
-        return 120;
+        test.step(122, this::woods);
+        test.step(126, this::sawWoods);
+        test.step(213, this::checkWoods);
+        test.step(218, this::clear);
+        return 220;
     }
 
     private int lane(int i) { return x + 4 * i; }
@@ -73,6 +79,37 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(plan.length == expected && is(i, 0, ROW[i]), "cut plan for " + ROW[i] + " · " + plan.length);
             KineticSource.set(world, lane(i), y, z, 256);
         }
+    }
+
+    private void woods() {
+        for (int i : new int[]{0, 2}) {
+            int u = lane(i);
+            test.place(u, y, z, "Kinetic_Creative_Motor", SOUTH);
+            test.place(u, y, z + 1, "Kinetic_Mechanical_Saw", SOUTH);
+            test.place(u, y - 2, z + 2, "Rock_Slate", UP);
+            test.place(u, y - 1, z + 2, i == 0 ? OAK : "Wood_Oak_Roots", UP);
+            test.place(u, y, z + 2, OAK, UP);
+            test.place(u, y + 1, z + 2, OAK, UP);
+            test.place(u + 1, y + 1, z + 2, OAK, EAST);
+            test.place(u + 1, y + 2, z + 2, "Plant_Leaves_Oak", UP);
+        }
+    }
+
+    private void sawWoods() {
+        for (int i : new int[]{0, 2}) {
+            var plan = TreeFelling.plan(world, BlockPos.pack(lane(i), y, z + 2));
+            test.expect(plan.length == (i == 0 ? 4 : 5), "follow a sideways trunk and include only attached roots · " + plan.length);
+            KineticSource.set(world, lane(i), y, z, 256);
+        }
+    }
+
+    private void checkWoods() {
+        test.expect(is(0, -1, OAK) && is(2, -1, BlockType.EMPTY_KEY),
+            "a high cut leaves the stump and a low cut gathers connected root blocks");
+        for (int i : new int[]{0, 2}) test.expect(is(i, 0, BlockType.EMPTY_KEY) && is(i, 1, BlockType.EMPTY_KEY)
+                && Blocks.type(world, lane(i) + 1, y + 1, z + 2) == BlockType.EMPTY
+                && Blocks.type(world, lane(i) + 1, y + 2, z + 2) == BlockType.EMPTY,
+            "cut the overhanging trunk and leaf crown at lane " + i);
     }
 
     private void check() {

@@ -66,7 +66,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
 
     private boolean available(long pos, boolean saw) {
         return reachable(pos) && (Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null
-            || saw && SawPlants.underwater(world, pos)) && !BlockMotion.occupied(world, pos);
+            || saw && (SawPlants.underwater(world, pos) || Fluids.isWater(Fluids.fluid(world,
+                BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))))) && !BlockMotion.occupied(world, pos);
     }
 
     /** A hand may deliberately touch a creature or liquid, but never its own structure. */
@@ -126,7 +127,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             case DRILL -> tool.accepts(block(next)) && drillable(next);
             case HARVESTER -> ripe(next, block(next)) || wild(next);
             case SAW -> tool.settings.mode(name) == ToolSettings.Mode.PRUNE
-                ? leaves(next) : TreeFelling.trunk(block(next)) || SawPlants.accepts(block(next));
+                ? leaves(next) : TreeFelling.trunk(block(next)) || TreeFelling.roots(block(next)) || SawPlants.accepts(block(next));
             default -> false;
         };
     }
