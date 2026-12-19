@@ -87,6 +87,7 @@ public final class WorkshopKit {
         entities.registerSystem(new FilterWheel());
         entities.registerSystem(new ParcelDamage());
         entities.registerSystem(new ParcelDamage.Strike());
+        entities.registerSystem(new GripUse.MainHand());
         entities.registerSystem(new GripUse.BeforeBlock());
         entities.registerSystem(new GripUse.AfterBlock());
         entities.registerSystem(new GripUse.BeforeCreature());

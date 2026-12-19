@@ -126,7 +126,11 @@ public final class WorkshopUse extends SimpleInstantInteraction {
     }
 
     public static boolean utility(World world, PlayerRef player) {
-        return activate(world, player, null, false, true);
+        return utility(world, player, false);
+    }
+
+    static boolean utility(World world, PlayerRef player, boolean primary) {
+        return activate(world, player, null, primary, true);
     }
 
     private static boolean activate(World world, PlayerRef player, @Nullable InteractionContext context,

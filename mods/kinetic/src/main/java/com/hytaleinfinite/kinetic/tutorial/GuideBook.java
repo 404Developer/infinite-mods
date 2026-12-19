@@ -937,7 +937,7 @@ public final class GuideBook {
             step("Work_Clipboard", "Notes",
                 "Right-click away from controls to write notes. At a Blueprint Printer, copy missing materials. Share to a blank clipboard in the next slot."),
             step("Extension_Grip", "Reach",
-                "Right-click a distant Depot to collect. Crouch and right-click to send. For building, put blocks in the next hotbar slot.")),
+                "Right-click a distant Depot to collect. Crouch and right-click to send. With a utility grip, select a block to build or a pick to mine. A main-hand grip uses the next slot.")),
 
         lesson("access", "Climb to the rafters", Section.TOOLS, Scene.BUILD,
             "ladder scaffold deck tower bars climbing riveted steel lacquer verdigris",

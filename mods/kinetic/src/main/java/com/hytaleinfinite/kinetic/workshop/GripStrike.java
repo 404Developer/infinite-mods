@@ -53,7 +53,7 @@ final class GripStrike {
         return true;
     }
 
-    private static boolean melee(ItemStack tool) {
+    static boolean melee(ItemStack tool) {
         return !ItemStack.isEmpty(tool) && !tool.isBroken() && tool.getItem().getWeapon() != null
             && tool.getItemId().matches("Weapon_(Sword|Longsword|Daggers|Mace|Battleaxe|Axe|Club|Spear)_.*");
     }

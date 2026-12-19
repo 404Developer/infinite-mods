@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.modules.interaction.event.InteractionChainStartEvent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
@@ -44,6 +46,20 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void put(int d, String id) { Blocks.place(world, x, y, z + d, id, Direction.UP); }
+
+    private boolean click(PretendPlayer visitor, InteractionType type) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var manager = store.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
+        var context = InteractionContext.forInteraction(manager, ref, type, store);
+        var id = context.getRootInteractionId(type);
+        var root = id == null ? null : RootInteraction.getAssetMap().getAsset(id);
+        if (root == null) return false;
+        var chain = manager.initChain(type, context, root, false);
+        var start = new InteractionChainStartEvent(chain);
+        store.invoke(ref, start);
+        return start.isCancelled();
+    }
 
     void use(PretendPlayer visitor, Runnable then) {
         var ref = visitor.ref().getReference();
@@ -338,8 +354,36 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
                 && grip.equals(utility.getItemStack(other)) && OAK.equals(Blocks.type(world, x, y, z + 1).getId())
                 && full.equals(armor.getItemStack(Backtank.CHEST)), "creative utility grip reuses the selected main-hand block");
             put(1, "air");
-            put(0, "air");
             Player.setGameMode(ref, GameMode.Adventure, store);
+            armor.removeItemStackFromSlot(Backtank.CHEST, false);
+            bar.setItemStackForSlot(slot, new ItemStack(OAK, 2), false);
+        });
+        test.later(delay * 25, () -> {
+            put(3, "Rock_Stone");
+            test.expect(!click(visitor, InteractionType.Secondary), "near building stays on the ordinary main-hand chain");
+            put(3, "air");
+            test.expect(click(visitor, InteractionType.Secondary), "distant building starts from the main-hand block");
+        });
+        test.later(delay * 26, () -> {
+            test.expect(new ItemStack(OAK).equals(bar.getItemStack(slot)) && utility.getItemStack(other).getDurability() == 199
+                && OAK.equals(Blocks.type(world, x, y, z + 1).getId()), "the utility grip extends one main-hand placement");
+            put(1, "air");
+            bar.setItemStackForSlot(slot, new ItemStack("Tool_Pickaxe_Iron").withDurability(20), false);
+            test.expect(click(visitor, InteractionType.Primary), "a remote pick swing starts from the main-hand tool");
+        });
+        test.later(delay * 27, () -> {
+            double pick = bar.getItemStack(slot).getDurability(), spring = utility.getItemStack(other).getDurability();
+            test.expect(pick == 19.75 && spring == 198,
+                "a main-hand iron pick pays the native quarter-point on stone and one grip stroke · " + pick + " / " + spring);
+            put(0, "Rock_Stone");
+            bar.setItemStackForSlot(slot, new ItemStack(OAK, 2), false);
+            test.expect(click(visitor, InteractionType.Secondary), "a second remote build starts");
+            bar.setItemStackForSlot(slot, new ItemStack("Rock_Stone", 2), false);
+        });
+        test.later(delay * 28, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, x, y, z + 1)) && bar.getItemStack(slot).getQuantity() == 2
+                && utility.getItemStack(other).getDurability() == 198, "a changed sample cancels the pending grip action for free");
+            put(0, "air");
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);
