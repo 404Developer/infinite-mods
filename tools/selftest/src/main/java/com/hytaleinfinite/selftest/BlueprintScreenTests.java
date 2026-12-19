@@ -195,6 +195,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             test.expect(projection != null && projection.position.x() == x + 5 && projection.position.y() == y + 2
                 && projection.position.z() == z + 7 && projection.blocksChange[0].z == 5
                 && player.text("Position").startsWith("Pinned"), "rotate and flip a pinned layout then shift it east and up");
+            test.expect(player.text("Notice").contains("Options") && player.text("Notice").contains("Apply"),
+                "the pinned drawing refers to the two visible printer controls");
             player.type("Coords", "2147483647 0 0");
         });
         test.later(30, () -> player.click("Move"));
@@ -258,6 +260,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(71, () -> {
             var inventory = hotbar.getInventory();
             inventory.setItemStackForSlot((short) 0, new ItemStack(PLAN));
+            player.ref().setLanguage("es-ES");
             test.expect(WorkshopUse.primary(world, player.ref()), "primary can start an air selection on a blank scroll");
         });
         test.later(75, () -> player.type("Point", "76"));
@@ -265,6 +268,9 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(83, () -> {
             test.expect(player.text("Notice").contains("75") && player.seen().contains("#Survey"),
                 "the survey rejects an air corner beyond its reach");
+            test.expect(player.text("ReachTip").contains("75 bloques") && player.text("SaveText").equals("Guardar plano"),
+                "the default survey reach and save button follow the viewer language");
+            player.ref().setLanguage("en-US");
             player.type("Point", "1");
         });
         test.later(87, () -> player.click("First"));

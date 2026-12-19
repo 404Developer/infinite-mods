@@ -12,7 +12,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 20, Top: 14, Width: 168, Height: 38);
       Style: (FontSize: 24, RenderBold: true, TextColor: #ffdf99, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Blueprint";
+      Text: %kinetic.items.Kinetic_Blueprint.name;
     }
     Label #Size {
       Anchor: (Left: 188, Top: 18, Width: 366, Height: 30);
@@ -46,7 +46,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 141, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe3a5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Pin here";
+      Text: %kinetic.customUI.drawing.pin;
     }
     }
     Button #Follow {
@@ -60,7 +60,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 141, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe3a5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Follow aim";
+      Text: %kinetic.customUI.drawing.follow;
     }
     }
     Button #Rotate {
@@ -181,7 +181,7 @@ $C.@PageOverlay {
       Padding: (Left: 12, Right: 12);
       Style: (FontSize: 16, TextColor: #baebdf);
       PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
-      PlaceholderText: "World coordinates    X  Y  Z";
+      PlaceholderText: %kinetic.customUI.drawing.coords;
       MaxLength: 42;
     }
     Button #Move {
@@ -195,7 +195,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 144, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #162f36, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Move to corner";
+      Text: %kinetic.customUI.drawing.move;
     }
     }
     Group #Paste { Anchor: (Left: 454, Top: 252, Width: 158, Height: 36); Visible: false;
@@ -210,7 +210,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 158, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe8ab, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Print + replace";
+      Text: %kinetic.customUI.drawing.print;
     }
     }
     }
@@ -228,7 +228,7 @@ $C.@PageOverlay {
       Padding: (Left: 12, Right: 12);
       Style: (FontSize: 16, TextColor: #baebdf);
       PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
-      PlaceholderText: "Distance (8) or X Y Z";
+      PlaceholderText: %kinetic.customUI.drawing.distance;
       MaxLength: 42;
     }
     Button #First {
@@ -242,7 +242,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 141, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Corner A";
+      Text: %kinetic.customUI.drawing.first;
     }
     }
     Button #Last {
@@ -256,7 +256,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 141, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Corner B";
+      Text: %kinetic.customUI.drawing.last;
     }
     }
     Button #Face {
@@ -284,7 +284,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Shrink by one";
+      Text: %kinetic.customUI.drawing.shrink;
     }
     }
     Button #Grow {
@@ -298,18 +298,18 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Grow by one";
+      Text: %kinetic.customUI.drawing.grow;
     }
     }
-    Label {
+    Label #ReachTip {
       Anchor: (Left: 24, Top: 238, Width: 588, Height: 32);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f4d49d, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Set A and B within 75 blocks, even in the air.";
+      Text: "";
     }
     Label {
       Anchor: (Left: 24, Top: 265, Width: 588, Height: 32);
       Style: (FontSize: 15, RenderBold: true, TextColor: #99c9c4, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Choose a face here, then close and crouch-scroll to adjust it.";
+      Text: %kinetic.customUI.drawing.resize;
     }
     }
     TextField #Title {
@@ -318,7 +318,7 @@ $C.@PageOverlay {
       Padding: (Left: 12, Right: 12);
       Style: (FontSize: 16, TextColor: #baebdf);
       PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
-      PlaceholderText: "Drawing name";
+      PlaceholderText: %kinetic.customUI.drawing.name;
       MaxLength: 32;
     }
     Button #Save {

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.ui.HeldItemPage;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hytaleinfinite.kinetic.KineticSettings;
@@ -19,6 +20,7 @@ import org.joml.Vector3i;
 
 /** Move the preview independently of the printer without changing the recorded geometry. */
 public final class ScrollPage extends HeldItemPage {
+    private final KineticText labels = new KineticText(playerRef);
     public static final String ITEM = BlueprintPlan.ITEM;
     private static final List<String> BUTTONS = List.of("Pin", "Follow", "Rotate", "Mirror", "Move",
         "XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus", "First", "Last", "Face", "Shrink", "Grow", "Save", "Direct");
@@ -59,18 +61,18 @@ public final class ScrollPage extends HeldItemPage {
 
     private void select(String button, Ref<EntityStore> ref) {
         if (SurveyInteraction.hasDrawing(held) || box == null && !SurveyInteraction.blank(held)) {
-            notice = "Crouch and right-click to clear this scroll first";
+            notice = labels.ui("drawing.clear");
             return;
         }
         if (box == null && !button.equals("First")) {
-            notice = "Choose corner A first";
+            notice = labels.ui("drawing.firstRequired");
             return;
         }
         SurveyBox next;
         if (button.equals("First") || button.equals("Last")) {
             var at = SurveyBox.point(world, ref, point);
             if (at == null) {
-                notice = "Use a distance of 1–" + SurveyBox.reach() + " or a nearby loaded X Y Z";
+                notice = labels.ui("drawing.range", SurveyBox.reach());
                 return;
             }
             next = button.equals("First") ? new SurveyBox(at, box == null ? null : box.last(), box == null ? 0 : box.face())
@@ -80,7 +82,7 @@ public final class ScrollPage extends HeldItemPage {
         } else if (button.equals("Shrink") || button.equals("Grow")) {
             next = box.shift(world, ref, button.equals("Grow") ? 1 : -1);
             if (next == null) {
-                notice = "Keep both corners loaded and at least one block apart";
+                notice = labels.ui("drawing.apart");
                 return;
             }
         } else return;
@@ -94,7 +96,7 @@ public final class ScrollPage extends HeldItemPage {
         var drawing = plan;
         if (drawing == null) {
             if (box == null || box.last() == null) {
-                notice = "Choose both corners before saving";
+                notice = labels.ui("drawing.corners");
                 return;
             }
             var pending = new SurveyScan(box.first(), box.last());
@@ -109,30 +111,30 @@ public final class ScrollPage extends HeldItemPage {
                     redraw = true;
                     complete(result, name);
                 })) scan = pending;
-                else notice = "A survey is already in progress";
+                else notice = KineticText.get(playerRef.getLanguage(), "blueprint.surveyBusy");
                 return;
             }
             complete(pending.advance(world), title);
             return;
         }
-        if (update(SurveyInteraction.title(held, drawing, title))) notice = "Name updated";
+        if (update(SurveyInteraction.title(held, drawing, title))) notice = labels.ui("drawing.renamed");
     }
 
     private void complete(BlueprintPlan.Survey result, String name) {
         var drawing = result.plan();
         if (drawing == null) {
             notice = switch (result.error()) {
-                case "empty" -> "Include a building block";
-                case "bounds" -> "Use at most 256 KB and 256 different building materials";
-                case "unsupported" -> "Cannot copy at " + BlockPos.toString(result.position());
-                default -> "Keep the whole drawing in loaded terrain";
+                case "empty" -> KineticText.get(playerRef.getLanguage(), "blueprint.empty");
+                case "bounds" -> KineticText.get(playerRef.getLanguage(), "blueprint.bounds");
+                case "unsupported" -> labels.ui("drawing.unsupported", BlockPos.toString(result.position()));
+                default -> KineticText.get(playerRef.getLanguage(), "blueprint.unloaded");
             };
             return;
         }
         var sheet = SurveyInteraction.finish(held, drawing);
         if (update(SurveyInteraction.title(sheet, drawing, name))) {
-            notice = result.omitted() == 0 ? "Drawing saved" : "Saved · Skipped " + result.omitted()
-                + " · First at " + BlockPos.toString(result.position());
+            notice = result.omitted() == 0 ? labels.ui("drawing.saved") : labels.ui("drawing.omitted")
+                .replace("{count}", String.valueOf(result.omitted())).replace("{pos}", BlockPos.toString(result.position()));
             plan = drawing;
             box = null;
         }
@@ -167,14 +169,14 @@ public final class ScrollPage extends HeldItemPage {
                     if (xyz.length != 3) throw new NumberFormatException();
                     pos = new Vector3i(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
                 } catch (NumberFormatException invalid) {
-                    notice = "Enter three whole numbers for X Y Z";
+                    notice = labels.ui("blueprint.numbers");
                     return;
                 }
             }
             default -> {
                 var at = pose.target(world, ref, pose.layout(plan));
                 if (at == null) {
-                    notice = "Aim at a surface or enter world coordinates";
+                    notice = labels.ui("drawing.aim");
                     return;
                 }
                 pos = new Vector3i(at);
@@ -185,7 +187,7 @@ public final class ScrollPage extends HeldItemPage {
             }
         }
         if (pos != null && !BlueprintPose.inRange(world, ref, pos)) {
-            notice = "Choose a loaded corner within " + BlueprintStation.OFFSET + " on each axis";
+            notice = labels.ui("drawing.offset", BlueprintStation.OFFSET);
             return;
         }
         var next = new BlueprintPose(turns, mirror, pos);
@@ -204,14 +206,14 @@ public final class ScrollPage extends HeldItemPage {
     private void startPaste(Ref<EntityStore> ref) {
         if (world.getTick() < nextPaste) return;
         if (!creative()) {
-            notice = "Only Creative players can place a drawing by hand";
+            notice = labels.ui("drawing.creative");
             return;
         }
         nextPaste = world.getTick() + 8;
         var layout = pose.layout(plan);
         var at = pose.target(world, ref, layout);
         if (at == null || !BlueprintPose.inRange(world, ref, at)) {
-            notice = "Aim at a surface or pin a loaded corner nearby";
+            notice = labels.ui("drawing.near");
             return;
         }
         var job = new BlueprintPreview(playerRef, layout, at.x, at.y, at.z, BlueprintStation.Mode.REPLACE);
@@ -222,12 +224,12 @@ public final class ScrollPage extends HeldItemPage {
                 redraw = true;
                 return paste != null;
             })) {
-                notice = "Already placing · Switch slots to stop";
+                notice = labels.ui("drawing.busy");
                 return;
             }
             cursor = 0;
             paste = job;
-            if (notice.isEmpty()) notice = "Placing · Keep the drawing in hand";
+            if (notice.isEmpty()) notice = labels.ui("drawing.placing");
         }
     }
 
@@ -235,7 +237,7 @@ public final class ScrollPage extends HeldItemPage {
     private String advance(BlueprintPreview job) {
         paste = null;
         var ref = WorkshopKit.live(world, playerRef);
-        if (ref == null || !creative() || !isThere() || !BlueprintPose.inRange(world, ref, job.targetOrigin())) return "Placement stopped";
+        if (ref == null || !creative() || !isThere() || !BlueprintPose.inRange(world, ref, job.targetOrigin())) return labels.ui("drawing.stopped");
         if (job.checking()) {
             String problem = job.advanceCheck(world);
             if (job.checking()) paste = job;
@@ -245,7 +247,7 @@ public final class ScrollPage extends HeldItemPage {
         int limit = Math.min(cursor + KineticSettings.current().creativePrintBudget(), cells.size());
         for (; cursor < limit; cursor++) {
             var target = job.target(cursor);
-            if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) return "Keep the full site loaded";
+            if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) return labels.ui("drawing.loaded");
             if (job.matches(world, cursor, target)) continue;
             var result = BlueprintPlacement.direct(world, job, cursor, target, held, this::isThere);
             if (result != BlueprintPlacement.Step.PLACED) return result.reason(cells.get(cursor), target);
@@ -253,14 +255,14 @@ public final class ScrollPage extends HeldItemPage {
         }
         if (cursor < cells.size()) {
             paste = job;
-            return "Placing   " + cursor + " / " + cells.size() + "   ·   Switch slots to stop";
+            return labels.ui("drawing.progress", cursor + " / " + cells.size());
         }
         int placed = job.built.cardinality();
-        if (placed == 0) return "All blocks already match";
+        if (placed == 0) return labels.ui("drawing.match");
         PlanBonds.restore(world, job);
         var origin = job.targetOrigin();
         BlueprintPlacement.sound(world, origin.x, origin.y, origin.z);
-        return "Placed " + placed + " of " + cells.size() + " blocks";
+        return labels.ui("drawing.placed").replace("{count}", String.valueOf(placed)).replace("{total}", String.valueOf(cells.size()));
     }
 
     @Override protected void showLive(@Nonnull View view) {
@@ -268,27 +270,29 @@ public final class ScrollPage extends HeldItemPage {
             redraw = false;
             show(view);
         }
-        if (scan != null) view.text("#Notice", "Surveying   " + scan.percent() + "%   ·   Close to stop");
+        if (scan != null) view.text("#Notice", labels.ui("drawing.surveying", scan.percent()));
         view.visible("#Paste", plan != null && creative());
     }
 
     @Override protected void show(@Nonnull View view) {
         view.visible("#Survey", plan == null);
         view.visible("#Place", plan != null);
-        view.text("#SaveText", plan == null ? "Save drawing" : "Rename");
+        view.text("#SaveText", plan == null ? labels.ui("drawing.save") : labels.ui("desk.rename"));
         if (plan == null) {
-            view.text("#Size", "Choose two opposite corners");
-            view.text("#Selection", box == null ? "Start with corner A" : box.describe());
-            view.text("#FaceText", "Face   " + SurveyBox.FACES.get(box == null ? 0 : box.face()));
-            view.text("#Notice", notice.isEmpty() ? "A single number measures distance along your line of sight" : notice);
+            view.text("#ReachTip", labels.ui("drawing.reach", SurveyBox.reach()));
+            view.text("#Size", labels.ui("drawing.opposite"));
+            view.text("#Selection", box == null ? labels.ui("drawing.start") : box.describe(labels));
+            view.text("#FaceText", labels.ui("drawing.face") + "   " + SurveyBox.FACES.get(box == null ? 0 : box.face()));
+            view.text("#Notice", notice.isEmpty() ? labels.ui("drawing.sight") : notice);
             return;
         }
         var at = pose.anchor();
-        view.text("#Size", pose.layout(plan).dimensions() + "   ·   " + plan.cells().size() + " blocks");
-        view.text("#Position", at == null ? "Following aim" : "Pinned at " + BlockPos.toString(BlockPos.pack(at.x, at.y, at.z)));
-        view.text("#RotateText", "Turn  ·  " + 90 * pose.turns() + "°");
-        view.text("#MirrorText", "Flip  ·  " + List.of("Off", "X", "Z", "X + Z").get(pose.mirror()));
-        view.text("#Notice", !notice.isEmpty() ? notice : at == null ? "Pin the preview to keep it still as you move"
-            : "At the printer choose Jobs, leave X Y Z empty and click Apply");
+        view.text("#Size", pose.layout(plan).dimensions() + "   ·   " + labels.ui("railWorks.blocks", plan.cells().size()));
+        view.text("#Position", at == null ? labels.ui("drawing.following") : labels.ui("drawing.pinned", BlockPos.toString(BlockPos.pack(at.x, at.y, at.z))));
+        view.text("#RotateText", labels.ui("drawing.turn") + "  ·  " + 90 * pose.turns() + "°");
+        view.text("#MirrorText", labels.ui("drawing.flip") + "  ·  " + List.of(labels.ui("market.off"), "X", "Z", "X + Z").get(pose.mirror()));
+        view.text("#Notice", !notice.isEmpty() ? notice : at == null ? labels.ui("drawing.pinHelp")
+            : labels.ui("drawing.jobs").replace("{options}", labels.ui("blueprint.options"))
+                .replace("{apply}", labels.ui("blueprint.set")));
     }
 }

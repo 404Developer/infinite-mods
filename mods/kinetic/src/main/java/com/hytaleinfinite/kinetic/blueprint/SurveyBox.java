@@ -24,6 +24,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -72,10 +73,14 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
 
     private static long pack(Vector3i at) { return BlockPos.pack(at.x, at.y, at.z); }
 
-    String describe() {
-        return BlockPos.toString(pack(first)) + (last == null ? "    ·    Choose the other corner"
-            : "    to    " + BlockPos.toString(pack(last)) + "    ·    " + (1 + Math.abs(first.x - last.x))
-                + " × " + (1 + Math.abs(first.y - last.y)) + " × " + (1 + Math.abs(first.z - last.z)));
+    private String coordinates() {
+        return BlockPos.toString(pack(first)) + (last == null ? "" : "    →    " + BlockPos.toString(pack(last))
+            + "    ·    " + (1 + Math.abs(first.x - last.x))
+            + " × " + (1 + Math.abs(first.y - last.y)) + " × " + (1 + Math.abs(first.z - last.z)));
+    }
+
+    String describe(KineticText labels) {
+        return coordinates() + (last == null ? "    ·    " + labels.ui("drawing.other") : "");
     }
 
     ItemStack write(World world, ItemStack held) {
@@ -85,7 +90,9 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
         if (last != null) marked = marked.withMetadata(END, Codec.LONG, pack(last));
         return marked.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(
             Message.join(held.getItem().getTranslationMessage(), Message.raw(" · " + FACES.get(face))),
-            Message.raw(describe() + "\nLeft-click to edit or save. Aim at a face and crouch-scroll to resize.")));
+            Message.join(Message.raw(coordinates()), last == null
+                ? Message.join(Message.raw("    ·    "), Message.translation("kinetic.customUI.drawing.other"))
+                : Message.raw(""), Message.raw("\n"), Message.translation("kinetic.customUI.drawing.edit"))));
     }
 
     @Nullable
@@ -234,14 +241,15 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
                 int distance = distance(held);
                 int next = Math.clamp(distance + (delta == 1 ? -1 : 1), 0, reach());
                 if (bar.getInventory().replaceItemStackInSlot((short) before, held, held.withMetadata(DISTANCE, Codec.INTEGER, next)).succeeded())
-                    viewer.sendMessage(Message.raw(next == 0 ? "Aim at blocks" : "Air corner · " + next + " blocks"));
+                    viewer.sendMessage(next == 0 ? Message.translation("kinetic.customUI.drawing.target")
+                        : Message.translation("kinetic.customUI.drawing.air").param("value", next));
                 return;
             }
             var actor = chunk.getReferenceTo(index);
             var aimed = new SurveyBox(box.first, box.last, box.looking(actor));
             var next = aimed.shift(world, actor, delta == 1 ? -1 : 1);
             if (next != null && bar.getInventory().replaceItemStackInSlot((short) before, held, next.write(world, held)).succeeded()) {
-                viewer.sendMessage(Message.raw(FACES.get(next.face) + "    " + next.describe()));
+                viewer.sendMessage(Message.raw(FACES.get(next.face) + "    " + next.describe(new KineticText(viewer))));
             }
         }
     }

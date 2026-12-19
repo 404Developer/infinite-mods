@@ -40,6 +40,8 @@ record SurveySettingsTests(SelfTest test, World world, int x, int y, int z) {
         test.later(9, () -> player.type("Point", "13"));
         test.later(13, () -> player.click("First"));
         test.later(17, () -> {
+            test.expect(player.text("ReachTip").contains("within 12 blocks"),
+                "the drawing panel gives the actual survey reach · " + player.text("ReachTip"));
             test.expect(player.text("Notice").contains("1–12"), "air selections use the configured reach · " + player.text("Notice"));
             player.type("Point", first.x + " " + first.y + " " + first.z);
         });
