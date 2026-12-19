@@ -170,7 +170,8 @@ final class ElevatorShift {
         var columns = deck.floor().columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long floor = ElevatorDeck.panel(deck.center(), bit);
-            for (int h = upper ? -1 : 0; h <= (upper ? 3 : 0); h++) {
+            int top = upper ? CabinCells.top(load) : 0;
+            for (int h = upper ? CabinCells.bottom(load) : 0; h <= top; h++) {
                 if (h != 0 && !carries(load, bit, h)) {
                     continue;
                 }
@@ -334,7 +335,7 @@ final class ElevatorShift {
             int dx = BlockPos.x(pos) - BlockPos.x(center);
             int dz = BlockPos.z(pos) - BlockPos.z(center);
             int column = CabinCells.column(dx, dz);
-            if (column >= 0 && stop.layer >= 0 && stop.layer <= 3) {
+            if (column >= 0 && CabinCells.within(stop.layer)) {
                 controls.custom.clear(CabinCells.slot(column, stop.layer));
                 dirty(world, center);
             }

@@ -31,9 +31,10 @@ final class CabinWorkshop {
         var columns = deck.floor().columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long floor = CabinCells.floor(deck.center(), bit);
-            if (deck.joined() != null && deck.joined().get(CabinCells.slot(bit, -1))) return true;
-            for (int h = 1; h <= 3; h++)
+            for (int h = -CabinCells.RADIUS; h <= CabinCells.RADIUS; h++) {
+                if (h == 0 || (h < 0 || h > 3) && (deck.joined() == null || !ElevatorCabin.carries(deck.joined(), bit, h))) continue;
                 if (MobileWorkshop.head(Elevators.id(deck.world(), BlockPos.offset(floor, 0, h, 0)))) return true;
+            }
         }
         return false;
     }

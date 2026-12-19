@@ -16,14 +16,14 @@ import java.util.ArrayDeque;
 import java.util.BitSet;
 import javax.annotation.Nullable;
 
-/** Three layers above the deck. Only explicitly bonded downward tools can hang below it. */
+/** Quick glue covers three layers above the deck. Face bonds can extend above or below them. */
 final class ElevatorCabin {
     private static final int LAYER = (1 << 9) - 1;
 
     private ElevatorCabin() {}
 
     static boolean carries(BitSet load, int panel, int h) {
-        return (h == -1 || h >= 1 && h <= 3) && load.get(CabinCells.slot(panel, h));
+        return h != 0 && CabinCells.within(h) && load.get(CabinCells.slot(panel, h));
     }
 
     /** Only the lowest layer can bond directly to a panel. Elsewhere one sticky face suffices. */
@@ -60,10 +60,7 @@ final class ElevatorCabin {
             int dz = BlockPos.z(member) - BlockPos.z(center);
             int dy = BlockPos.y(member) - BlockPos.y(center);
             int column = CabinCells.column(dx, dz);
-            if (column < 0 || dy < -1 || dy > 3) return false;
-            if (dy == -1 && (!MobileWorkshop.head(Elevators.id(world, member))
-                    || MobileWorkshop.face(world, member) != Direction.DOWN
-                    || !Bonds.linked(world, member, BlockPos.offset(member, Direction.UP)))) return false;
+            if (column < 0 || !CabinCells.within(dy) || column == 4 && dy > 3) return false;
             joined.set(CabinCells.slot(column, dy));
         }
         return true;
@@ -114,7 +111,7 @@ final class ElevatorCabin {
         return new ElevatorDeck(world, pulley, center, new CabinFloor(columns), joined);
     }
 
-    private static final String OUTSIDE = "Keep glued blocks over connected flooring within 15 blocks of the controls";
+    private static final String OUTSIDE = "Keep glue within 15 blocks of the controls, aligned with the deck and clear of the cable";
     private static final String DISCONNECTED = "Glue the walls and roof to the deck and centre the anchor above the controls";
 
     /** Inspect the complete standing and roof space. The cable stays over the central column. */
@@ -133,8 +130,6 @@ final class ElevatorCabin {
             int bottom = CabinCells.slot(bit, 0);
             occupied.set(bottom);
             load.set(bottom);
-            int below = CabinCells.slot(bit, -1);
-            if (load.get(below)) occupied.set(below);
             for (int h = 1; h <= 3; h++) {
                 long pos = BlockPos.offset(floor, 0, h, 0);
                 BlockType type = Elevators.type(world, pos);
@@ -160,6 +155,7 @@ final class ElevatorCabin {
                 if (h == 1 && (adhesive.get(slot) || quick.get(slot))) load.set(slot);
             }
         }
+        if (!extensions(deck, load, occupied)) return OUTSIDE;
         var visited = (BitSet) deck.joined().clone();
         var pending = new ArrayDeque<Integer>();
         for (int slot = load.nextSetBit(0); slot >= 0; slot = load.nextSetBit(slot + 1)) {
@@ -175,6 +171,7 @@ final class ElevatorCabin {
                 if (!group(world, deck.center(), pos, extra)) return OUTSIDE;
                 visited.or(extra);
                 extra.andNot(load);
+                if (!extensions(deck, extra, occupied)) return OUTSIDE;
                 for (int other = extra.nextSetBit(0); other >= 0; other = extra.nextSetBit(other + 1)) {
                     if (!occupied.get(other)) return OUTSIDE;
                     load.set(other);
@@ -199,6 +196,23 @@ final class ElevatorCabin {
         if (!quick.isEmpty() || !anchors.isEmpty()) return DISCONNECTED;
         if (load.cardinality() > KineticSettings.current().movingBlocks()) return "Cabin exceeds the moving block limit";
         return null;
+    }
+
+    /** Do not annex the roof of the shaft or a landing below the car. Only explicitly
+     * bonded cells travel outside the normal three-layer passenger compartment. */
+    private static boolean extensions(ElevatorDeck deck, BitSet selected, BitSet occupied) {
+        for (int slot = selected.nextSetBit(0); slot >= 0; slot = selected.nextSetBit(slot + 1)) {
+            int h = CabinCells.layer(slot);
+            if (h >= 0 && h <= 3) continue;
+            int column = CabinCells.column(slot);
+            if (!deck.floor().columns().get(column)) return false;
+            long pos = BlockPos.offset(CabinCells.floor(deck.center(), column), 0, h, 0);
+            String name = Elevators.id(deck.world(), pos);
+            if (name.isEmpty() || BlockType.EMPTY_KEY.equals(name) || Elevators.GATE.equals(name)
+                || ElevatorDeck.ANCHOR.equals(name) || Elevators.CONTROLS.equals(name)) return false;
+            occupied.set(slot);
+        }
+        return true;
     }
 
     /** A moving floor must have the same solid footprint as its substitute panel. */

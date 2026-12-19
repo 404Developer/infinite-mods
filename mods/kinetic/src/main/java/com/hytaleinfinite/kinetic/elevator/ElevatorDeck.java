@@ -143,7 +143,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 && BlockMotion.occupied(world, BlockPos.offset(pos, 0, 1, 0))) {
                 return "Stand clear of the cabin walls";
             }
-            for (int h = -1; h <= 3; h++) {
+            for (int h = CabinCells.bottom(load), top = CabinCells.top(load); h <= top; h++) {
                 if (!carries(load, bit, h)) {
                     continue;
                 }

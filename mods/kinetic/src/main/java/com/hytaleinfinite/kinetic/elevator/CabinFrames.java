@@ -72,7 +72,7 @@ public final class CabinFrames {
     /** Look up a moving tile by its offset from the floor controls. */
     @Nullable public static Ref<EntityStore> custom(World world, long pulley, int x, int h, int z) {
         int column = CabinCells.column(x, z);
-        return column < 0 || h < 0 || h > 3 ? null : custom(world, pulley, CabinCells.slot(column, h));
+        return column < 0 || !CabinCells.within(h) ? null : custom(world, pulley, CabinCells.slot(column, h));
     }
 
     public static List<Ref<EntityStore>> contacts(World world, long pulley) {
@@ -123,7 +123,7 @@ public final class CabinFrames {
         CabinCells.readCore(cells, (long) lift.bonded << 9);
         for (int slot = cells.nextSetBit(9); slot >= 0; slot = cells.nextSetBit(slot + 1)) {
             int layer = CabinCells.layer(slot) - 1;
-            if (layer < 0) continue;
+            if (layer == -1) continue;
             long panel = ElevatorDeck.panel(deck.center(), CabinCells.column(slot));
             long pos = BlockPos.offset(panel, 0, layer + 1, 0);
             String name = Elevators.id(world, pos);

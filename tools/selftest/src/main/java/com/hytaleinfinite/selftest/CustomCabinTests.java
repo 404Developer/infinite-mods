@@ -62,7 +62,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         new Part(-1, 0, 0, STONE, NORTH), new Part(0, 0, 0, CONTROLS, UP), new Part(1, 0, 0, PLATFORM, UP),
         new Part(-1, 0, 1, BASALT, UP), new Part(0, 0, 1, STONE, UP), new Part(1, 0, 1, BASALT, WEST),
         new Part(0, 1, -1, BASALT, SOUTH), new Part(0, 2, -1, STONE, EAST),
-        new Part(0, 3, -1, BASALT, WEST), new Part(0, 3, 0, ANCHOR, UP));
+        new Part(0, 3, -1, BASALT, WEST), new Part(0, 3, 0, ANCHOR, UP),
+        new Part(0, 4, -1, STONE, NORTH), new Part(1, -1, 1, STONE, WEST), new Part(1, -2, 1, BASALT, SOUTH));
 
     private static final List<Part> WIDE = wide();
 
@@ -135,7 +136,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         test.step(at(300), () -> {
             car.arrived(LOW);
             long roof = car.pos(0, LOW + 3, 0);
-            test.expect(Bonds.release(world, roof) == (car.outer() ? 31 : 16) && car.parts.stream().allMatch(part -> {
+            test.expect(Bonds.release(world, roof) == (car.outer() ? 34 : 19) && car.parts.stream().allMatch(part -> {
                 long cell = car.pos(LOW, part);
                 return Bonds.group(world, cell).length == 1 && part.id.equals(id(cell));
             }), "the returned assembly releases from its roof without losing blocks");
@@ -206,7 +207,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(cx - 4, y + DRUM, cz - 1, "Kinetic_Creative_Motor", EAST);
             }
             if (parts == CORNER) place(1, LOW, 0, STONE); // Unselected pavement touches the controls.
-            else place(outer() ? -3 : 0, LOW + 4, -1, STONE);
+            else place(outer() ? -3 : 0, LOW + (outer() ? 4 : 5), -1, STONE);
         }
 
         void join() {
@@ -227,6 +228,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(post == 4 && CabinGlue.glued(world, pos(0, LOW, 0)) == 0,
                     "join the post and cable anchor around two air cells using only Assembly Glue, result " + post);
             }
+            if (parts != CORNER) test.expect(Bonds.join(world, pos(0, LOW + 3, -1), pos(0, LOW + 4, -1)) == 1
+                && Bonds.join(world, pos(1, LOW - 2, 1), pos(1, LOW, 1)) == 2, "extend a glued post above the roof and hang two blocks below the deck");
             test.expect(bonded(LOW), "exact selected faces are connected to the control at " + cx);
             if (outer()) test.expect(KineticSource.set(world, cx - 4, y + DRUM, cz - 1, 64), "drive the outer pulley");
             test.expect(KineticSource.set(world, cx - 1, y + DRUM, cz, 64), "power the custom cabin at " + cx);
@@ -273,7 +276,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             boolean up = h == LOW;
             var drive = lift();
             int dx = outer() ? -3 : up ? 0 : -1;
-            int height = up ? LOW + 4 : HIGH - 1, dz = up ? -1 : outer() ? 2 : 1;
+            int height = up ? LOW + (outer() ? 4 : 5) : HIGH - 1, dz = up ? -1 : outer() ? 2 : 1;
             test.expect(drive != null && drive.floor() == (up ? 1 : 2) && drive.destination() == (up ? 2 : 1)
                 && STONE.equals(id(pos(dx, height, dz))), reason + " and keeps the call queued");
             parked(h, up ? "roof obstruction" : "blocked descent", pos(dx, height, dz));
@@ -344,7 +347,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 var model = store.getComponent(ref, BlockEntity.getComponentType());
                 var pose = store.getComponent(ref, TransformComponent.getComponentType());
                 var center = new Vector3d(cx + p.dx + .5, drive.height() + p.layer - .5, cz + p.dz + .5);
-                if (p.layer > 0 && (!MovingSurfaceChecks.solid(walls, new Vector3d(center).add(.49, .49, 0))
+                if (p.layer != 0 && (!MovingSurfaceChecks.solid(walls, new Vector3d(center).add(.49, .49, 0))
                         || !MovingSurfaceChecks.solid(walls, new Vector3d(center).add(-.49, -.49, 0))
                         || MovingSurfaceChecks.solid(walls, new Vector3d(center).add(-.51, 0, 0))))
                     return "cabin collision slipped away from " + p + " at " + center;
@@ -485,7 +488,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 for (int i = 0; i < chunk.size(); i++) {
                     var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
                     if (Math.abs(at.x - cx - .5) < 3.6 && Math.abs(at.z - cz - .5) < 2.6
-                        && at.y >= y && at.y < y + DRUM) count[0]++;
+                        && at.y >= y - 2 && at.y < y + DRUM) count[0]++;
                 }
             });
             return count[0];

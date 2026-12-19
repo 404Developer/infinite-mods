@@ -13,7 +13,8 @@ final class CabinCells {
     // Keep all existing floor and wall slots stable. A separately bonded working head
     // can hang directly beneath a floor panel, outside the passenger compartment.
     private static final int UNDERSIDE = COLUMNS * 4;
-    static final int SIZE = UNDERSIDE + COLUMNS;
+    private static final int EXTENDED = UNDERSIDE + COLUMNS;
+    static final int SIZE = COLUMNS * WIDTH;
     static final int CORE = 36;
     private static final int[] INDEX = new int[COLUMNS];
     private static final int[] X = new int[COLUMNS], Z = new int[COLUMNS];
@@ -43,11 +44,28 @@ final class CabinCells {
     static int z(int column) { return Z[column]; }
     static long floor(long center, int column) { return BlockPos.offset(center, X[column], 0, Z[column]); }
 
+    static boolean within(int h) { return h >= -RADIUS && h <= RADIUS; }
+
+    /** Original slots cover layers 0..3 and the first underside. Append all other
+     * layers together per column so a tall central post still has small indices. */
     static int slot(int column, int h) {
+        if (h < -1 || h > 3) return EXTENDED + column * (WIDTH - 5) + (h > 3 ? h - 4 : RADIUS - 5 - h);
         return h == -1 ? UNDERSIDE + column : column < 9 ? h * 9 + column : 4 * column + h;
     }
-    static int column(int slot) { return slot >= UNDERSIDE ? slot - UNDERSIDE : slot < CORE ? slot % 9 : slot / 4; }
-    static int layer(int slot) { return slot >= UNDERSIDE ? -1 : slot < CORE ? slot / 9 : slot % 4; }
+
+    static int column(int slot) {
+        if (slot >= EXTENDED) return (slot - EXTENDED) / (WIDTH - 5);
+        return slot >= UNDERSIDE ? slot - UNDERSIDE : slot < CORE ? slot % 9 : slot / 4;
+    }
+
+    static int layer(int slot) {
+        if (slot < EXTENDED) return slot >= UNDERSIDE ? -1 : slot < CORE ? slot / 9 : slot % 4;
+        int index = (slot - EXTENDED) % (WIDTH - 5);
+        return index < RADIUS - 3 ? index + 4 : RADIUS - 5 - index;
+    }
+
+    static int bottom(BitSet load) { return load.length() > EXTENDED ? -RADIUS : -1; }
+    static int top(BitSet load) { return load.length() > EXTENDED ? RADIUS : 3; }
 
     static long core(BitSet cells) {
         long value = 0;
