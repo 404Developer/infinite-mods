@@ -50,7 +50,7 @@ final class JunctionScenes {
 
     static void grades(GuideScene s) {
         s.cue("Point uphill from the low end. The ramp carries trains both ways.",
-            "The brake releases when power arrives.", "The same input drives adjoining Controller Rails.");
+            "The brake releases when power arrives.", "The input reaches adjoining rails with matching arrows.");
         double t = s.cycle(6);
         boolean slope = s.step == 0, powered = t >= .5;
         for (int i = -2; i <= 2; i++) {

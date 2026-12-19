@@ -23,12 +23,12 @@ public final class ControllerRail {
     private record Feed(int distance, int level) {}
     private static final Feed NONE = new Feed(0, 0);
 
-    private static Feed feed(World world, long pos, Direction way, int gauge) {
-        for (int i = 1, limit = range(); i <= limit; i++) {
+    private static Feed feed(World world, long pos, Direction way, Direction arrows, int gauge, int limit) {
+        for (int i = 1; i <= limit; i++) {
             pos = BlockPos.offset(pos, way);
             var next = Railways.at(world, pos);
             if (next == null || !next.controller() || next.gauge() != gauge
-                || TrackPath.at(world, pos).front().axis() != way.axis()) break;
+                || arrow(world, pos, next) != arrows) break;
             int value = SignalInputs.level(world, x(pos), y(pos), z(pos));
             if (value > 0) return new Feed(i, value);
         }
@@ -40,11 +40,18 @@ public final class ControllerRail {
         if (rail == null || !rail.controller()) return 0;
         int local = SignalInputs.level(world, x(pos), y(pos), z(pos));
         if (local > 0) return local;
-        var front = TrackPath.at(world, pos).front();
-        var a = feed(world, pos, front, rail.gauge());
-        var b = feed(world, pos, front.opposite(), rail.gauge());
-        if (a.level == 0 || b.level == 0) return a.level + b.level;
-        return Math.round((float) (a.level * b.distance + b.level * a.distance) / (a.distance + b.distance));
+        var arrows = arrow(world, pos, rail);
+        // Two feeds can blend across the whole run if their individual ranges meet.
+        int reach = range(), span = 2 * reach;
+        var a = feed(world, pos, arrows, arrows, rail.gauge(), span - 1);
+        int back = a == NONE ? reach : Math.max(reach, span - a.distance);
+        var b = feed(world, pos, arrows.opposite(), arrows, rail.gauge(), back);
+        int gap = a.distance + b.distance;
+        if (a != NONE && b != NONE && gap <= span) {
+            return Math.ceilDiv(a.level * b.distance + b.level * a.distance, gap);
+        }
+        if (a != NONE && a.distance <= reach) return a.level;
+        return b.distance <= reach ? b.level : 0;
     }
 
     static String state(World world, long pos, Rail rail) {
@@ -56,7 +63,7 @@ public final class ControllerRail {
     /** An edited or removed rail can affect either side of the gap. */
     static void refresh(World world, LongSet changed, LongSet dirty) {
         if (changed.isEmpty()) return;
-        int limit = range();
+        int limit = 2 * range() - 1;
         for (long source : changed) for (var way : Direction.ALL) {
             if (way.dy != 0) continue;
             long pos = source;

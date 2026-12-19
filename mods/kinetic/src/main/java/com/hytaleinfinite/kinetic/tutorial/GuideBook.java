@@ -1103,13 +1103,13 @@ public final class GuideBook {
                 "Run two tracks through the crossing at one level. Trains run straight. Crouch and press F empty-handed to allow turns. Only one train can enter.")),
         lesson("grades", "Climb and brake", Section.RAIL, Scene.TRAIN,
             "standard wide compact freight rail ramp arrow direction uphill power speed controller strength",
-            "With inputs at both ends, the Controller Rails between them blend the two strengths.",
+            "Align the arrows. When two signals reach each other, the rails between them blend the strengths and round up.",
             step("Ramp_Rail", "Grade",
                 "Place the ramp at the lower level with its brass arrows pointing uphill. Continue the track one block higher. Trains can return downhill."),
             step("Powered_Rail", "Brake",
                 "An unpowered rail of this kind holds a wagon. Send power to boost it. On an empty Powered Rail, press F to switch manual power."),
             step("Controller_Rail", "Speed",
-                "A signal from 0 to 15 sets speed. Wrench a rail to reverse its arrows. Controller Rail range each way · "
+                "A signal from 0 to 15 sets speed. Wrench to reverse arrows and separate runs. Range each way · "
                     + blocks(SETTINGS.controllerRailRange()) + ".")),
         lesson("lineside", "Trackside posts", Section.RAIL, Scene.TRAIN,
             "rail trackside detector signal station post turn curve crossing ramp occupancy freight item filter canister",
