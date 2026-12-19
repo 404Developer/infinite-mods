@@ -258,6 +258,12 @@ public final class ItemLookup {
                 && Assemblies.isReady(world, x, y, z));
         }
 
+        @Override @Nonnull
+        public ItemPort outputsOnly() {
+            var products = port.outputsOnly();
+            return products == port ? this : new Saved(products, world, x, y, z, type, owner);
+        }
+
         @Override
         public long storageBase(long adjacentBase) {
             return port.storageBase(BlockPos.pack(x, y, z));

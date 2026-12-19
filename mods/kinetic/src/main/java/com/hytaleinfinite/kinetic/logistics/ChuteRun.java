@@ -216,6 +216,7 @@ final class ChuteRun {
     /** Simulate across fragmented slots, counting only identical variants toward any one exact batch. */
     private boolean draw(@Nullable ItemPort source) {
         if (source == null || !source.canExtract()) return false;
+        if (ItemStack.isEmpty(chute.sample())) source = source.outputsOnly();
         var counted = new HashMap<ItemStack, Integer>();
         var offer = source.extract(chute.room(), stack -> {
             int need = required(stack);

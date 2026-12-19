@@ -41,7 +41,15 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
         test.step(167, this::abandoned);
         test.step(228, this::released);
         test.step(234, this::clear);
-        return 239;
+        test.step(241, this::idleLine);
+        test.step(248, this::recover);
+        test.step(292, this::selectIngredient);
+        test.step(355, this::staged);
+        test.step(367, () -> KineticSource.set(world, x + 6, y, z + 4, 128));
+        test.step(432, () -> test.expect(stock(7, 0, 12, 4) && Belts.things(world, x + 7, y, z + 4).isEmpty(),
+            "the motor starts a preloaded stack and delivers it exactly once"));
+        test.step(438, this::clear);
+        return 440;
     }
 
     private void clear() {
@@ -209,6 +217,56 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
             "two competing arms move the marked stack exactly once");
         test.expect(arm(22).delivered() == 11 && stock(22, -1, 5, 0) && stock(22, -1, 9, 11),
             "a free arm sorts into the matching filter without jamming on the other funnel");
+    }
+
+    private void idleLine() {
+        for (int j : new int[]{4, 11}) test.place(x + 7, y, z + j, "Kinetic_Shaft", EAST);
+        var plan = BeltBuilder.plan(world, new Vector3i(x + 7, y, z + 4), new Vector3i(x + 7, y, z + 11));
+        if (test.expect(plan.path() != null, "fit a horizontal belt without a motor")) BeltBuilder.build(world, plan);
+        put(7, 0, 12, CHEST);
+        put(5, -1, 7, MOTOR);
+        put(5, 0, 7, Handling.ARM);
+        put(4, -1, 9, "Rock_Stone");
+        put(4, 0, 9, "Kinetic_Basin");
+    }
+
+    private Belts.Grasp gripper() {
+        return Belts.grasp(world, x + 7, y, z + 7, BlockPos.pack(x + 5, y, z + 7));
+    }
+
+    private void recover() {
+        var belt = gripper();
+        test.expect(belt != null && belt.canInsert() && belt.insert(sample(4), true) == 4
+            && Belts.things(world, x + 7, y, z + 4).isEmpty()
+            && !port(7, 0, 7).canInsert(), "only the arm can stage this load without a moving feed");
+        KineticSource.set(world, x + 5, y - 1, z + 7, 128);
+        mark(5, 0, 0, false);
+        mark(5, 4, 9, false);
+        mark(5, 7, 7, true);
+        test.expect(arm(5).wholeStack() && arm(5).pickupCount() == 1 && arm(5).deliveryCount() == 1,
+            "map the basin and belt to an unfiltered arm");
+        var basin = port(4, 0, 9);
+        test.expect(basin.insert(new ItemStack(STICK, 2), false) == 2 && basin.insert(sample(4), false) == 4,
+            "load two ingredients behind the arm");
+    }
+
+    private void selectIngredient() {
+        test.expect(arm(5).delivered() == 0 && arm(5).cargo() == null && gripper().canInsert()
+            && ItemStack.isEmpty(port(4, 0, 9).outputsOnly().extract(4, s -> true, true)),
+            "a general pickup leaves the ingredients alone");
+        HandlingUse.adjust(world, x + 5, y, z + 7, sample(1), false, false);
+    }
+
+    private void staged() {
+        var belt = gripper();
+        var source = port(4, 0, 9);
+        test.expect(arm(5).delivered() == 4 && stock(7, 0, 7, 4)
+            && !belt.canInsert() && belt.insert(sample(1), true) == 0 && belt.insert(sample(1), false) == 0,
+            "a filtered arm preloads the stopped belt and the occupied segment rejects a second offer");
+        test.expect(ItemStack.isEmpty(source.extract(4, s -> IRON.equals(s.getItemId()), true))
+            && new ItemStack(STICK, 2).equals(source.extract(4, s -> STICK.equals(s.getItemId()), false)),
+            "only the selected ingredient was removed");
+        test.place(x + 6, y, z + 4, MOTOR, EAST);
     }
 
     private void abandoned() {

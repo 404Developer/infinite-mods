@@ -124,6 +124,7 @@ final class MechanicalArm {
             return null;
         }
         var h = at.unit();
+        if (h.filter() == null) source = source.outputsOnly();
         // A blocked first slot must not hide a later stack that can actually be delivered.
         // Large vaults can hold many identical stacks. Probe each distinct offer at most once.
         if (source instanceof Belts.Grasp) h.watchingBelt = true;

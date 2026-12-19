@@ -59,6 +59,7 @@ final class BasinWorkTests {
 
     int schedule() {
         test.step(0, this::clear);
+        test.step(219, this::recoverInputs);
         test.step(230, this::build);
         test.step(236, this::start);
         test.step(244, this::load);
@@ -76,6 +77,23 @@ final class BasinWorkTests {
                     Blocks.place(world, x + i, y + h, z + j, "air", UP);
                 }
             }
+        }
+    }
+
+    private void recoverInputs() {
+        for (var side : Direction.ALL) {
+            var basin = new Basin();
+            var port = basin.port(side);
+            var stack = new ItemStack(IRON, 4);
+            test.expect(port.insert(stack, false) == 4 && port.extract(1, s -> MUD.equals(s.getItemId()), false) == null
+                && port.outputsOnly().extract(1, s -> true, false) == null
+                && basin.handPort(side, null).extract(1, s -> true, false) == null
+                && stack.withQuantity(1).equals(port.extract(1, s -> IRON.equals(s.getItemId()), true))
+                && basin.contents().equals(List.of(stack)), "preview a filtered basin recovery on " + side);
+            var taken = port.extract(1, s -> IRON.equals(s.getItemId()), false);
+            var copy = Basin.CODEC.decode(Basin.CODEC.encode(basin, new ExtraInfo()), new ExtraInfo());
+            test.expect(stack.withQuantity(1).equals(taken) && copy.contents().equals(List.of(stack.withQuantity(3))),
+                "recover one unused bar and save the other three on " + side);
         }
     }
 
@@ -254,7 +272,11 @@ final class BasinWorkTests {
             test.expect(!Mixes.make(funnel.get(), basin, MachineRecipes.Heat.NONE)
                 && input.amount() == 250 && basin.fluidPort(EAST).amount() == 0 && basin.contents().size() == Basin.SLOTS + 2,
                 "no steam, plates or fibre are spent when the finished funnels cannot fit");
-            basin.port(DOWN).extract(100, stack -> true, false);
+            var expected = basin.port(DOWN).outputsOnly().extract(100, stack -> true, true);
+            var before = basin.inputs();
+            var product = basin.port(DOWN).extract(100, stack -> true, false);
+            test.expect(!ItemStack.isEmpty(product) && product.equals(expected) && before.equals(basin.inputs()),
+                "a broad basin request always takes a finished stack before an ingredient");
             test.expect(Mixes.make(funnel.get(), basin, MachineRecipes.Heat.NONE) && input.amount() == 0
                 && basin.fluidPort(EAST).amount() == 250 && WATER.equals(basin.fluidPort(EAST).fluid()),
                 "freeing one slot releases the complete batch and the condensate");
@@ -455,8 +477,11 @@ final class BasinWorkTests {
         var copy = saved(DRAIN);
         test.expect(copy.fluidPort(EAST).extract(WATER, 500, false) == 500 && water.amount() == 1000
             && ((Basin) copy.clone()).fluidPort(EAST).amount() == 500, "saved and cloned liquid tanks are independent");
-        test.expect(items(DRAIN).extract(8, s -> MUD.equals(s.getItemId()), true) == null,
-            "item automation cannot steal ingredients");
+        var port = items(DRAIN);
+        test.expect(port.outputsOnly().extract(8, s -> MUD.equals(s.getItemId()), true) == null
+            && new ItemStack(MUD, 4).equals(port.extract(8, s -> MUD.equals(s.getItemId()), true))
+            && count(DRAIN, MUD) == 4 && count(DRAIN, DIRT) == 4,
+            "only a targeted recovery can see the four unused inputs beside the finished product");
         KineticSource.set(world, x + 9, y, z - 1, -128);
     }
 

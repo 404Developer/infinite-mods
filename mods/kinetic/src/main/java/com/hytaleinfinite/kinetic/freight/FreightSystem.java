@@ -321,6 +321,7 @@ public final class FreightSystem {
     /** Send one intact shipment before packing loose goods. Keep its receipts and any external marks. */
     private static void pack(World world, long pos, Freight station, ItemPort source) {
         String address = AddressBook.press(world, pos, station);
+        source = source.outputsOnly();
         ItemStack sealed = source.extract(1, item -> Parcel.box(item) && !Parcel.contents(item).isEmpty(), false);
         ItemStack box;
         if (!ItemStack.isEmpty(sealed)) {

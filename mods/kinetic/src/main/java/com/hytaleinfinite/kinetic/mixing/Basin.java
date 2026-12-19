@@ -355,14 +355,21 @@ public final class Basin implements Component<ChunkStore>, ItemPorts.Station, Fl
     @Override @Nullable
     public ItemPort handPort(Direction side, @Nullable ItemStack held) {
         if (!ItemStack.isEmpty(held) && (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null)) return null;
-        return port(side);
+        return access(false);
     }
 
-    /** Any side takes things to mix, and gives what's been made. */
+    /** A filtered pickup on any face can recover unused ingredients after matching products. */
     @Override
     @Nonnull
     public ItemPort port(@Nullable Direction side) {
+        return access(true);
+    }
+
+    private ItemPort access(boolean ingredients) {
         return new ItemPort() {
+            @Override @Nonnull
+            public ItemPort outputsOnly() { return ingredients ? access(false) : this; }
+
             @Override
             public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
                 Basin trial = new Basin(Basin.this);
@@ -380,7 +387,9 @@ public final class Basin implements Component<ChunkStore>, ItemPorts.Station, Fl
             @Override
             @Nullable
             public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-                return new ContainerPort(List.of(), List.of(output)).extract(max, filter, simulate);
+                // Products already committed to a spout keep their route.
+                return new ContainerPort(List.of(), ingredients ? List.of(output, input) : List.of(output))
+                    .extract(max, filter, simulate);
             }
         };
     }

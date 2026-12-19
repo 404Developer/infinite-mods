@@ -172,6 +172,7 @@ public final class DepotTools {
             return null;
         }
         var port = ItemLookup.find(world, at.x, at.y, at.z, null);
+        if (port != null) port = port.outputsOnly();
         var sample = port == null ? null : port.extract(Integer.MAX_VALUE, s -> true, true);
         if (ItemStack.isEmpty(sample)) {
             return null;

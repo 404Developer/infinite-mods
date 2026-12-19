@@ -98,7 +98,7 @@ record ChainPort(Site tray) implements ItemPort {
         if (!c.room() || !c.sending() || tray.paused()) return;
         var from = below(tray);
         if (from == null || !from.canExtract()) return;
-        var cargo = from.extract(c.loose ? 64 : 1, s -> c.canForward(s) && route.test(s), false);
+        var cargo = from.outputsOnly().extract(c.loose ? 64 : 1, s -> c.canForward(s) && route.test(s), false);
         if (!ItemStack.isEmpty(cargo)) {
             c.outbox.add(cargo);
             tray.save();

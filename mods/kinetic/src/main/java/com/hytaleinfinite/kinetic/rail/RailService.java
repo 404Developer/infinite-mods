@@ -69,7 +69,7 @@ final class RailService {
                     if (w.cargo == null) return;
                 }
             } else if (!unload && port.canExtract()) {
-                ItemStack removed = port.extract(Wagon.LIMIT, RailService::freight, false);
+                ItemStack removed = port.outputsOnly().extract(Wagon.LIMIT, RailService::freight, false);
                 if (!ItemStack.isEmpty(removed)) {
                     w.cargo = removed;
                     car.save(world);

@@ -49,6 +49,14 @@ public interface ItemPort {
     @Nullable
     ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate);
 
+    /**
+     * A general pickup should leave ingredients in a processing machine. Call this before
+     * preview and withdrawal when no item filter was specified. A targeted request may
+     * also recover matching inputs after the matching products have been taken.
+     */
+    @Nonnull
+    default ItemPort outputsOnly() { return this; }
+
     /** Whether items can ever be put in, so pushers can skip it. */
     default boolean canInsert() {
         return true;

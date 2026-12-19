@@ -49,7 +49,7 @@ final class TubeDevices {
         }
         long origin = TubeRoutes.base(world, input);
         // Scan past an unroutable first slot. The port calls the predicate on its full stacks.
-        ItemStack item = source.extract(1, stack -> {
+        ItemStack item = source.outputsOnly().extract(1, stack -> {
             String route = TubeRoutes.find(world, pos, tube, rear, origin, stack.withQuantity(1));
             if (route.isEmpty()) {
                 tube.blocked = true;
@@ -117,7 +117,7 @@ final class TubeDevices {
         ContainerPort storage = ContainerPort.of(device.inventory());
         ItemPort source = TubeRoutes.port(world, input, rear.opposite());
         if (source != null && source.canExtract()) {
-            ItemStack item = source.extract(1, s -> storage.insert(s.withQuantity(1), true) == 1, false);
+            ItemStack item = source.outputsOnly().extract(1, s -> storage.insert(s.withQuantity(1), true) == 1, false);
             if (!ItemStack.isEmpty(item)) {
                 if (storage.insert(item, false) == 0) {
                     DroppedItems.scatter(world, x(pos), y(pos), z(pos), java.util.List.of(item));

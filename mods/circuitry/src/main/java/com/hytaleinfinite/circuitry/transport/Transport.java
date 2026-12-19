@@ -455,9 +455,10 @@ public final class Transport {
         private boolean move(World world, ItemPipe pipe, ItemFilter.End from, List<ItemFilter.End> targets, int limit) {
             int remaining = limit;
             long source = from.storage();
+            var products = from.port().outputsOnly();
             while (remaining > 0) {
                 // A rejected stack in slot zero must not hide a later stack that has a destination.
-                ItemStack offer = from.port().extract(remaining, item -> room(targets, source, item.withQuantity(1)) > 0, true);
+                ItemStack offer = products.extract(remaining, item -> room(targets, source, item.withQuantity(1)) > 0, true);
                 if (ItemStack.isEmpty(offer)) {
                     break;
                 }
@@ -465,7 +466,7 @@ public final class Transport {
                 if (count <= 0) {
                     break;
                 }
-                ItemStack taken = from.port().extract(count, item -> item.isStackableWith(offer), false);
+                ItemStack taken = products.extract(count, item -> item.isStackableWith(offer), false);
                 if (ItemStack.isEmpty(taken)) {
                     break;
                 }

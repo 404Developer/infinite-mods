@@ -174,6 +174,7 @@ public final class TrainDock {
     private static int load(World world, long rear, ItemPort bin, MobileHold hold) {
         var box = hold.port(null);
         if (box == null || !bin.canExtract()) return 0;
+        bin = bin.outputsOnly();
         ItemStack offer = bin.extract(ITEMS_PER_PULSE,
             stack -> box.insert(stack.withQuantity(Math.min(stack.getQuantity(), ITEMS_PER_PULSE)), true) > 0, true);
         if (ItemStack.isEmpty(offer)) return 0;

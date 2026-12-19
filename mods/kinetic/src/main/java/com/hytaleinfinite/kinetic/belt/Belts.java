@@ -591,10 +591,18 @@ public final class Belts {
         }
 
         @Override public int insert(@Nonnull ItemStack items, boolean simulate) {
-            return new Port(ride, Direction.UP).insert(items, simulate);
+            if (ItemStack.isEmpty(items) || !canInsert()) return 0;
+            if (!simulate) ride.put(items, Direction.UP);
+            return items.getQuantity();
         }
 
-        @Override public boolean canInsert() { return ride.way() != 0; }
+        /** A gripper lowers its load in place. Check all nearby stacks, including side feeds. */
+        @Override public boolean canInsert() {
+            if (!ride.current() || ride.path.slopes() && ride.way() == 0) return false;
+            double landing = ride.start(Direction.UP);
+            for (var thing : ride.belt.things) if (Math.abs(thing.at - landing) < APART) return false;
+            return true;
+        }
         @Override public boolean canExtract() { return true; }
 
         private boolean here(BeltThing thing) {

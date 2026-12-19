@@ -254,6 +254,7 @@ public final class BeltRouting {
     /** Probe both ends before removal. Never take an exact batch unless the entire load fits. */
     static boolean transfer(BeltGate gate, ItemPort source, ItemPort destination, World world, int x, int y, int z) {
         int limit = gate.amount();
+        if (gate.samples().isEmpty()) source = source.outputsOnly();
         ItemStack offered = source.extract(limit, s -> gate.accepts(null, s) && (!gate.exact() || s.getQuantity() >= limit), true);
         if (ItemStack.isEmpty(offered) || gate.exact() && offered.getQuantity() < limit) {
             return false;

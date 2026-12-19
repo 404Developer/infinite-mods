@@ -187,6 +187,7 @@ final class DuctRoute {
 
     private static Offer items(World w, DuctDrive d, End from, End to, @Nullable Offer wanted) {
         var src = from.items(w);
+        if (src != null) src = src.outputsOnly();
         var dst = to.items(w);
         if (dst == null || !dst.canInsert()
                 || src != null && src.storageBase(from.base) == dst.storageBase(to.base)) return null;
