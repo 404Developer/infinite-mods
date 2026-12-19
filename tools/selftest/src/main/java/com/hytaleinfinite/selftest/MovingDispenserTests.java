@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -64,6 +66,24 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             "a blocked outlet holds exactly one refill, leaving the other two in the chest");
     }
 
+    private void useItems() {
+        var program = BlockMotion.activeStorage(Controls.DISPENSER);
+        var tank = FluidLookup.find(world, x, y, z + 3, NORTH);
+        if (!test.expect(program != null && program.validSetting(6) && tank != null, "fit automatic item use opposite a tank")) return;
+        var slots = new SimpleItemContainer((short) 9);
+        var water = new ItemStack(FluidContainers.WATER);
+        var empty = new ItemStack(FluidContainers.EMPTY);
+        slots.setItemStackForSlot((short) 0, water);
+        slots.setItemStackForSlot((short) 1, empty);
+        long cell = BlockPos.pack(x, y, z + 2);
+        program.pass(world, cell, SOUTH, 6, slots);
+        test.expect(tank.amount() == 1000 && empty.equals(slots.getItemStack((short) 6))
+            && empty.equals(slots.getItemStack((short) 1)), "automatic use empties only the first canister");
+        program.pass(world, cell, SOUTH, 6, slots);
+        test.expect(tank.amount() == 0 && Containers.stacks(slots).equals(List.of(empty, water)),
+            "the next movement fills the other canister from that same measure");
+    }
+
     private void dropper() {
         var device = BlockMotion.activeStorage(Controls.DISPENSER);
         var feed = new SimpleItemContainer((short) 9);
@@ -102,6 +122,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i <= 6; i++) for (int j = 0; j <= 3; j++)
                 test.place(x + i, y - 1, z + j, "Rock_Stone", UP);
             test.place(x + 1, y, z + 1, ItemVault.BLOCK, UP);
+            test.place(x, y, z + 3, "Circuitry_Fluid_Tank", SOUTH);
             test.place(x + 2, y, z + 3, "Furniture_Crude_Chest_Small", UP);
             test.place(x + 4, y, z + 2, ItemVault.BLOCK, UP);
             test.place(x + 5, y, z + 2, "Rock_Stone", UP);
@@ -139,6 +160,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
         test.step(35, () -> test.expect(drops() == 1, "both steps put exactly one marked item into the world · " + drops()));
         test.step(39, this::replenish);
         test.step(42, this::dropper);
+        test.step(41, this::useItems);
         test.step(45, () -> test.expect(intact(3, 2, 1), "a stationary workshop never repeats a movement pulse"));
     }
 }

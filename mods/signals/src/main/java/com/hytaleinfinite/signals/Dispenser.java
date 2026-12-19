@@ -34,7 +34,7 @@ final class Dispenser {
     enum Mode {
         TRANSFER("Transfer to inventory"), DROP("Drop into open air"), PLANT("Plant on tilled soil"),
         FILL("Fill canisters from tank"), DRAIN("Empty canisters into tank"),
-        DROPPER("Dropper · Insert or drop");
+        DROPPER("Dropper · Insert or drop"), USE("Use supplied item");
 
         final String label;
         Mode(String label) { this.label = label; }
@@ -131,7 +131,7 @@ final class Dispenser {
             return false;
         }
         return switch (program) {
-            case TRANSFER, DROP, DROPPER -> true;
+            case TRANSFER, DROP, DROPPER, USE -> true;
             case PLANT -> crop(stack.getItemId()) != null;
             case FILL -> FluidContainers.empty(stack) && plain(stack);
             case DRAIN -> !FluidContainers.fluid(stack).isEmpty() && plain(stack);
@@ -292,6 +292,15 @@ final class Dispenser {
                 return "Outlet unavailable";
             }
             Mode program = mode(device);
+            if (program == Mode.USE) {
+                // Choose one slot and one action. A blocked canister must never spend the next seed instead.
+                int first = Integer.lowestOneBit(slots);
+                var item = device.supply().getItemStack((short) Integer.numberOfTrailingZeros(first));
+                if (ItemStack.isEmpty(item)) return "Check supplies";
+                if (accepts(Mode.FILL, item)) return canister(world, dest, front, device, first, true);
+                if (accepts(Mode.DRAIN, item)) return canister(world, dest, front, device, first, false);
+                program = accepts(Mode.PLANT, item) ? Mode.PLANT : Mode.DROP;
+            }
             var target = program == Mode.TRANSFER || program == Mode.DROPPER
                 ? ItemLookup.find(world, x(dest), y(dest), z(dest), front.opposite()) : null;
             // A dropper ejects only into open space. A full or filtered destination keeps the item queued.
