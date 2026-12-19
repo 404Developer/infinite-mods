@@ -159,6 +159,24 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         return restored;
     }
 
+    private void surveyMachines(BlueprintStation printer) {
+        var at = new Vector3i(x + 4, y + 1, z + 13);
+        for (String id : List.of("Kinetic_Large_Cogwheel", "Kinetic_Encased_Large_Cogwheel", "Kinetic_Flywheel",
+                "Kinetic_Water_Wheel", "Kinetic_Large_Water_Wheel", "Kinetic_Crushing_Wheel", "Kinetic_Mechanical_Piston",
+                "Kinetic_Extension_Pole", "Kinetic_Rope_Pulley", "Kinetic_Elevator_Pulley", "Kinetic_Gantry_Carriage",
+                "Kinetic_Clockwork_Bearing", "Kinetic_Chain_Conveyor", "Kinetic_Chain_Station", "Kinetic_Display_Board",
+                "Kinetic_Display_Link", "Kinetic_Stock_Link", "Kinetic_Stock_Requester", "Kinetic_Factory_Gauge",
+                "Kinetic_Curved_Rail", "Kinetic_Standard_Switch_Rail", "Kinetic_Wide_Powered_Rail", "Kinetic_Toolbox_Red",
+                "Signals_Lever", "Signals_Hopper", "Signals_AND", "Signals_Wire")) {
+            boolean supply = BlueprintStation.supply(new ItemStack(id));
+            boolean placed = Blocks.place(world, at.x, at.y, at.z, id, RotationTuple.NONE);
+            var sheet = placed ? BlueprintStation.survey(world, at, at) : null;
+            test.expect(supply && placed && sheet != null && printer.accepts(0, save(sheet)), "draw a fresh " + id
+                + " · material " + supply + " · placed " + placed + " · drawn " + (sheet != null));
+            Blocks.place(world, at.x, at.y, at.z, "air", UP);
+        }
+    }
+
     private void survey() {
         var scroll = Item.getAssetMap().getAsset(SCROLL);
         var root = RootInteraction.getAssetMap().getAsset(scroll.getInteractions().get(InteractionType.Secondary));
@@ -191,6 +209,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(BlueprintStation.survey(world, machine, machine) != null
                 && BlueprintStation.survey(world, air, air) == null && stock(printer, SCROLL) == 1,
             "draw the printer shell with no inserted stock and refuse an empty area");
+        surveyMachines(printer);
         var extra = new Vector3i(x + 3, y + 2, z + 7);
         Blocks.place(world, extra.x, extra.y - 1, extra.z, STONE, UP);
         for (String material : List.of("Metal_Iron_Fence", "Build_White_Cube", "Furniture_Feran_Candle")) {

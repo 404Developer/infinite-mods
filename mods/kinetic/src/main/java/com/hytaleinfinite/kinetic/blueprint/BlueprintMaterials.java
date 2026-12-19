@@ -11,15 +11,22 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
+import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Set;
 
 /** Every approved anchor has a matching item and a known footprint. */
 final class BlueprintMaterials {
     private BlueprintMaterials() {}
 
-    // Explicit opt-in. In particular, never capture piston extensions, hidden parts, moving trains or
-    // a machine whose item requires a separate placement interaction to build its entire assembly.
+    // Item-backed machines only. Moving heads, transient rope, raised train parts and internal states stay out.
     private static final Set<String> MACHINES = Set.of(
+        "Chain_Conveyor", "Chain_Junction", "Chain_Station", "Clockwork_Bearing", "Crushing_Wheel",
+        "Delivery_Port", "Detector_Post", "Display_Board", "Display_Link", "Elevator_Contact", "Elevator_Controls",
+        "Elevator_Gate", "Elevator_Indicator", "Elevator_Platform", "Elevator_Pulley", "Encased_Large_Cogwheel",
+        "Extension_Pole", "Factory_Gauge", "Flywheel", "Gantry_Carriage", "Hose_Pulley", "Industrial_Filter",
+        "Large_Cogwheel", "Large_Water_Wheel", "Market_Cloth", "Mechanical_Piston", "Music_Box", "Parcel_Filter",
+        "Postbox", "Rope_Pulley", "Sale_Table", "Signal_Post", "Station_Post", "Sticky_Mechanical_Piston",
+        "Stock_Link", "Stock_Requester", "Surprise_Clock", "Water_Wheel", "Work_Carriage", "Workshop_Sign",
         "Adjustable_Chain_Drive", "Analog_Lever", "Apiary", "Cauldron", "Basin", "Belt_Side_Table",
         "Belt_Tunnel", "Blueprint_Printer", "Boiler_Gauge", "Burner",
         "Chain_Drive", "Chute", "Clock", "Clutch",
@@ -47,7 +54,13 @@ final class BlueprintMaterials {
         "Workshop_Bell", "Crafting_Plan", "Item_Placard", "Outfit_Stand", "Cladding_Block", "Cladding_Bars", "Cladding_Panel", "Cladding_Step");
 
     static boolean machine(String id) {
-        return RailRiders.passengerSeat(id) || id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));
+        if (id.startsWith("Signals_")) {
+            // Surface wire stores multiple individually paid faces. Piston heads are not independently placeable.
+            return !id.endsWith("_Piston_Head") && !id.equals("Signals_Surface_Wire");
+        }
+        return id.startsWith("Kinetic_") && (MACHINES.contains(id.substring(8)) || RailRiders.passengerSeat(id)
+            || id.startsWith("Kinetic_Toolbox_") || Railways.TRACK.contains(id)
+            || Railways.STANDARD_TRACK.contains(id) || Railways.WIDE_TRACK.contains(id));
     }
 
     private static boolean storage(BlockType block) {
