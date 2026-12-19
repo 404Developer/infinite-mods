@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.journal;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ public final class Milestones {
         SIGNALS("Signals and displays"),
         BUILD("Building and tools");
 
+        public String title(String language) { return KineticText.get(language, "journal.chapter." + name()); }
         public final String title;
         Chapter(String title) { this.title = title; }
     }
@@ -50,23 +52,25 @@ public final class Milestones {
         public String key() { return action == null ? kind.name() + "/" + item : "ACTION/" + action.name(); }
 
         public String description(String language) {
-            if (action != null) return action.description;
+            if (action != null) return KineticText.get(language, "journal.action." + action.name());
             var asset = Item.getAssetMap().getAsset(item);
             String name = switch (item) {
-                case "Kinetic_Toolbox_Brass" -> "any Toolbox";
-                case "Kinetic_Seat" -> "any Seat";
+                case "Kinetic_Toolbox_Brass" -> KineticText.get(language, "journal.toolbox");
+                case "Kinetic_Seat" -> KineticText.get(language, "journal.seat");
                 default -> asset == null ? item : Format.name(asset, language);
             };
             return switch (kind) {
-                case CARRY -> "Carry " + (amount == 1 ? "" : amount + " × ") + name;
-                case PLACE -> "Place " + name;
-                case INSPECT -> "Inspect " + name + (amount == 1 ? " while turning" : " at " + amount + "+ RPM");
+                case CARRY -> KineticText.get(language, "journal.carry").replace("{item}", (amount == 1 ? "" : amount + " × ") + name);
+                case PLACE -> KineticText.get(language, "journal.place").replace("{item}", name);
+                case INSPECT -> KineticText.get(language, amount == 1 ? "journal.inspect" : "journal.speed")
+                    .replace("{rpm}", Integer.toString(amount)).replace("{item}", name);
                 case ACTION -> throw new IllegalStateException(key());
             };
         }
     }
 
     public record Goal(Chapter chapter, String key, String title, String lesson, List<Need> needs) {
+        public String title(String language) { return KineticText.get(language, "journal.goal." + key); }
         public String icon() { return needs.getLast().item(); }
     }
 

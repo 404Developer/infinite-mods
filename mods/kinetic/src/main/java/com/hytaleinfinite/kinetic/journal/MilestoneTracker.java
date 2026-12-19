@@ -29,6 +29,7 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import com.hytaleinfinite.kinetic.journal.Milestones.Goal;
 import com.hytaleinfinite.kinetic.journal.Milestones.Kind;
@@ -167,8 +168,8 @@ public final class MilestoneTracker implements Resource<EntityStore> {
             var journal = store.getComponent(ref, WorkshopJournal.type);
             if (reader != null && journal != null && !journal.quiet() && KineticSettings.current().milestoneNotifications()) {
                 String more = notice.count == 1 ? "" : "  +" + (notice.count - 1);
-                NotificationUtil.sendNotification(reader.getPacketHandler(), Message.raw("Workshop milestone"),
-                    Message.raw(notice.first.title() + more), new ItemStack(notice.first.icon()).toPacket());
+                NotificationUtil.sendNotification(reader.getPacketHandler(), Message.raw(KineticText.get(reader.getLanguage(), "journal.toast")),
+                    Message.raw(notice.first.title(reader.getLanguage()) + more), new ItemStack(notice.first.icon()).toPacket());
             }
             return true;
         });

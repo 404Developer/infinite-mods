@@ -94,17 +94,17 @@ final class KineticCommand extends AbstractCommandCollection {
                 tell(context, "Use this command on your own character in the current world.");
                 return;
             }
-            tell(context, "Workshop goals · " + journal.total() + " / " + Milestones.ALL.size());
+            tell(context, KineticText.get(player.getLanguage(), "journal.command") + " · " + journal.total() + " / " + Milestones.ALL.size());
             for (var goal : Milestones.ALL) {
                 if (journal.earned(goal)) continue;
-                tell(context, goal.chapter().title + " · " + goal.title());
+                tell(context, goal.chapter().title(player.getLanguage()) + " · " + goal.title(player.getLanguage()));
                 for (var need : goal.needs()) {
                     if (!journal.met(need)) tell(context, need.description(player.getLanguage())
                         + (need.amount() > 1 ? " · " + journal.count(need) + " / " + need.amount() : ""));
                 }
                 return;
             }
-            tell(context, "All chapters complete.");
+            tell(context, KineticText.get(player.getLanguage(), "journal.finished"));
         }
     }
 

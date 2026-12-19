@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.api.ui.BlockScreen.View;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.journal.MilestoneObjectives;
 import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
 import com.hytaleinfinite.kinetic.journal.Milestones;
@@ -26,9 +27,7 @@ final class JournalPage {
     private static final int ROWS = 6;
     private static final Chapter[] CHAPTERS = Chapter.values();
     private enum Mode {
-        ALL("All goals"), OPEN("Unfinished"), DONE("Earned");
-        final String name;
-        Mode(String name) { this.name = name; }
+        ALL, OPEN, DONE;
         boolean include(boolean earned) { return this == ALL || (this == DONE) == earned; }
     }
 
@@ -46,12 +45,15 @@ final class JournalPage {
         language = player.getLanguage();
         this.journal = journal;
         for (Goal goal : Milestones.ALL) {
-            var text = new StringBuilder(goal.title()).append(' ').append(goal.chapter().title);
+            var text = new StringBuilder(goal.title(language)).append(' ').append(goal.chapter().title(language))
+                .append(' ').append(goal.title()).append(' ').append(goal.chapter().title);
             for (var need : goal.needs()) text.append(' ').append(need.description(language)).append(' ').append(need.item());
             terms.add(GuideBook.normalize(text.toString()));
         }
         filter(null);
     }
+
+    private String text(String key) { return KineticText.get(language, "journal." + key); }
 
     void search(String query) {
         words = GuideBook.search(query);
@@ -142,19 +144,20 @@ final class JournalPage {
 
     private String progress(Goal goal) {
         long met = goal.needs().stream().filter(journal::met).count();
-        return met == goal.needs().size() ? "Earned" : met + " of " + goal.needs().size();
+        return met == goal.needs().size() ? text("earned") : text("progress")
+            .replace("{done}", Long.toString(met)).replace("{total}", Integer.toString(goal.needs().size()));
     }
 
     void show(View view) {
         refresh();
-        view.text("#GoalCount", "Goals   " + journal.total() + " / " + Milestones.ALL.size());
-        view.text("#GoalChapter", chapter == 0 ? "All chapters" : CHAPTERS[chapter - 1].title
+        view.text("#GoalCount", text("total") + "   " + journal.total() + " / " + Milestones.ALL.size());
+        view.text("#GoalChapter", chapter == 0 ? text("chapterAll") : CHAPTERS[chapter - 1].title(language)
             + "    " + chapterCount + " / " + chapterTotal);
-        view.text("#GoalsPage", (index / ROWS + 1) + " / " + pages() + "    ·    " + found.size() +
-            (found.size() == 1 ? " goal" : " goals"));
-        view.text("#GoalsMode", mode.name);
-        view.text("#GoalsSound", !KineticSettings.current().milestoneNotifications() ? "Server muted"
-            : journal.quiet() ? "Unmute" : "Mute alerts");
+        view.text("#GoalsPage", (index / ROWS + 1) + " / " + pages() + "    ·    "
+            + text(found.size() == 1 ? "one" : "many").replace("{count}", Integer.toString(found.size())));
+        view.text("#GoalsMode", text("mode." + mode.name()));
+        view.text("#GoalsSound", !KineticSettings.current().milestoneNotifications() ? text("muted")
+            : text(journal.quiet() ? "unmute" : "mute"));
         int open = nextOpen();
         view.visible("#GoalNext", open >= 0 && open != index);
         view.visible("#NoGoals", found.isEmpty());
@@ -165,19 +168,19 @@ final class JournalPage {
             var goal = found.get(row);
             view.visible("#GoalActive" + i, index == row);
             view.slots("#GoalIcon" + i, List.of(new ItemStack(goal.icon())));
-            view.text("#GoalName" + i, goal.title());
-            view.text("#GoalInfo" + i, goal.chapter().title + "    ·    " + progress(goal));
+            view.text("#GoalName" + i, goal.title(language));
+            view.text("#GoalInfo" + i, goal.chapter().title(language) + "    ·    " + progress(goal));
         }
         var goal = selected();
         view.visible("#GoalDetail", goal != null);
-        view.text("#GoalGroup", goal == null ? "" : goal.chapter().title.toUpperCase(Locale.ROOT));
-        view.text("#GoalTitle", goal == null ? "" : goal.title());
+        view.text("#GoalGroup", goal == null ? "" : goal.chapter().title(language).toUpperCase(Locale.forLanguageTag(language)));
+        view.text("#GoalTitle", goal == null ? "" : goal.title(language));
         view.text("#GoalStatus", goal == null ? "" : progress(goal));
-        view.text("#GoalHint", "Select an item for its recipes");
+        view.text("#GoalHint", text("hint"));
         boolean track = goal != null && !journal.earned(goal) && MilestoneObjectives.available();
         view.visible("#GoalPin", track);
-        if (track) view.text("#GoalTracking", MilestoneObjectives.selected(player) == goal ? "Untrack" : "Track");
-        view.text("#GoalProgress", goal == null ? "" : journal.earned(goal) ? "Milestone earned" : "Requirements");
+        if (track) view.text("#GoalTracking", text(MilestoneObjectives.selected(player) == goal ? "untrack" : "track"));
+        view.text("#GoalProgress", goal == null ? "" : text(journal.earned(goal) ? "complete" : "requirements"));
         for (int i = 0; i < 4; i++) {
             boolean has = goal != null && i < goal.needs().size();
             view.visible("#GoalPart" + i, has);
@@ -185,20 +188,20 @@ final class JournalPage {
             if (!has) continue;
             var need = goal.needs().get(i);
             view.slots("#GoalPartIcon" + i, List.of(new ItemStack(need.item())));
-            view.text("#GoalPartLabel" + i, journal.met(need) ? "Done" : journal.count(need) + " / " + need.amount());
+            view.text("#GoalPartLabel" + i, journal.met(need) ? text("done") : journal.count(need) + " / " + need.amount());
             view.text("#GoalNeed" + i, (journal.met(need) ? "[+]  " : "[  ]  ") + need.description(language));
         }
         var advice = goal == null ? List.<String>of() : GuideBook.lines(advice(goal));
         for (int i = 0; i < 3; i++) view.text("#GoalAdvice" + i, i < advice.size() ? advice.get(i) : "");
     }
 
-    private static String advice(Goal goal) {
+    private String advice(Goal goal) {
         if (goal.needs().stream().anyMatch(n -> n.kind() == Kind.INSPECT))
-            return "Aim at the running machine and open the Field Guide within six blocks. Speed counts in either direction.";
+            return text("advice.inspect");
         if (goal.needs().stream().anyMatch(n -> n.kind() == Kind.CARRY && n.amount() > 1))
-            return "Carry the full quantity of each item at once. You can finish separate steps at different times.";
+            return text("advice.carry");
         if (goal.needs().stream().anyMatch(n -> n.kind() == Kind.PLACE))
-            return "Place the block yourself in the world. Once recorded, you can move or take it apart.";
-        return "Your progress stays with your character. Switch books or share this guide without losing your goals.";
+            return text("advice.place");
+        return text("advice.action");
     }
 }
