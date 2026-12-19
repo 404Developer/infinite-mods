@@ -41,7 +41,15 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
         return start + 133;
     }
 
+    private static final int BARE = 5, STICK = 9, FILTERED = 13;
+
     private void build() {
+        for (int i : new int[]{BARE, STICK, FILTERED}) {
+            test.place(x + i, y, z + 6, STONE, UP);
+            test.place(x + i, y + 1, z + 6, "Soil_Dirt", UP);
+            test.place(x + i, y + 3, z + 6, Deployer.BLOCK, UP);
+            test.place(x + i, y + 4, z + 6, "Kinetic_Creative_Motor", DOWN);
+        }
         for (int i : new int[]{3, 7, 11, 15, 19}) {
             test.place(x + i, y, z + 6, STONE, UP);
             if (i != 19) test.place(x + i, y + 1, z + 6, STONE, UP);
@@ -57,6 +65,17 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
     private Deployer arm(int i) { return Deployer.at(world, x + i, y + 3, z + 6); }
 
     private void load() {
+        for (int i : new int[]{BARE, STICK, FILTERED}) {
+            test.expect(Deployers.toggleMode(world, x + i, y + 3, z + 6), "set the hand over soil to strike at " + i);
+            KineticSource.set(world, x + i, y + 4, z + 6, 256);
+        }
+        var plain = new ItemStack("Ingredient_Stick");
+        var dirt = Blocks.type(world, x + BARE, y + 1, z + 6);
+        test.expect(BlockBreaking.canPunch(dirt, null) && BlockBreaking.canPunch(dirt, plain)
+            && !BlockBreaking.canPunch(dirt, new ItemStack(SWORD)), "the native unarmed profile accepts dirt and ordinary supplies");
+        test.expect(arm(STICK).insert(plain, false) == 1
+            && Deployers.filter(world, x + FILTERED, y + 3, z + 6, new ItemStack(PICK)),
+            "load an improvised hand and leave another waiting for the requested pick");
         for (int i : new int[]{3, 7, 11, 15, 19}) {
             var tool = new ItemStack(i == 7 ? AXE : i == 19 ? SWORD : PICK, 1).withMaxDurability(20)
                 .withDurability(i == 11 ? 1 : 20);
@@ -129,6 +148,17 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void check() {
+        for (int i : new int[]{BARE, STICK}) {
+            var type = Blocks.type(world, x + i, y + 1, z + 6);
+            boolean cleared = Blocks.isClear(type);
+            test.expect(cleared ? !arm(i).products().isEmpty()
+                    : !BlockMotion.intact(world, BlockPos.pack(x + i, y + 1, z + 6)),
+                "unarmed gathering changes the real soil at " + i + " · " + type.getId() + " · " + arm(i).products());
+        }
+        test.expect(new ItemStack("Ingredient_Stick").equals(arm(STICK).hand()) && arm(BARE).hand() == null
+                && "Soil_Dirt".equals(Blocks.type(world, x + FILTERED, y + 1, z + 6).getId())
+                && BlockMotion.intact(world, BlockPos.pack(x + FILTERED, y + 1, z + 6)),
+            "striking leaves the stick intact and a missing filtered tool holds the other hand");
         test.expect(Blocks.isClear(Blocks.type(world, x + 3, y + 1, z + 6)) && arm(3).hand().getDurability() < 20
                 && arm(3).products().equals(List.of(new ItemStack("Rock_Stone_Cobble", 1))),
             "the pick returns the actual drop and leaves unrelated iron alone, found " + arm(3).products()

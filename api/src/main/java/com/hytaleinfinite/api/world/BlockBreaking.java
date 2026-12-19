@@ -173,6 +173,24 @@ public final class BlockBreaking {
         return false;
     }
 
+    /** A hand without a mining tool can still hit materials covered by the world's unarmed
+     * gathering profile. Never substitute that profile for an unsuitable or broken tool. */
+    public static boolean canPunch(@Nullable BlockType material, @Nullable ItemStack held) {
+        if (hardness(material) < 0) return false;
+        if (!ItemStack.isEmpty(held)) {
+            var item = held.getItem();
+            if (item == null || held.isBroken() || item.getWeapon() != null || item.getBuilderTool() != null) return false;
+            if (item.getTool() != null) return effective(material, held);
+        }
+        var gathering = material.getGathering();
+        if (gathering.isSoft()) return true;
+        var breaking = gathering.getBreaking();
+        if (breaking == null || breaking.getGatherType() == null) return false;
+        var spec = ItemToolSpec.getAssetMap().getAsset(breaking.getGatherType());
+        return spec != null && !spec.isIncorrect() && spec.getQuality() >= breaking.getQuality()
+            && spec.getPower() > 0 && Float.isFinite(spec.getPower());
+    }
+
     /** A single hit with the supplied tool. Only charge wear if the block changed or lost health. */
     public static boolean strike(World world, int x, int y, int z, ItemStack held) {
         return strike(world, x, y, z, held, null);
@@ -182,14 +200,15 @@ public final class BlockBreaking {
     public static boolean strike(World world, int x, int y, int z, ItemStack held, @Nullable Ref<EntityStore> player) {
         if (!world.isInThread()) return false;
         var before = Blocks.type(world, x, y, z);
-        if (!effective(before, held)) return false;
+        if (player == null ? !canPunch(before, held) : !effective(before, held)) return false;
         var section = Blocks.sectionRef(world, x, y, z);
         if (section == null) return false;
         var health = health(world, x, y, z);
         int lx = x & ChunkUtil.SIZE_MASK, ly = y & ChunkUtil.SIZE_MASK, lz = z & ChunkUtil.SIZE_MASK;
         float start = health == null ? 1 : health.getHealth(lx, ly, lz);
         if (player == null) {
-            BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), held, held.getItem().getTool(), 1f, 0, false, section,
+            ItemStack item = ItemStack.isEmpty(held) ? null : held;
+            BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), item, item == null ? null : item.getItem().getTool(), 1f, 0, false, section,
                 world.getEntityStore().getStore(), world.getChunkStore().getStore());
         } else {
             var rules = world.getGameplayConfig().getWorldConfig();

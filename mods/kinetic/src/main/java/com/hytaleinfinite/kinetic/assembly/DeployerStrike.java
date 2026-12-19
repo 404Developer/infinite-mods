@@ -60,12 +60,13 @@ record DeployerStrike(long pos, Direction face, @Nullable ItemStack tool, BlockT
     @Nullable
     static DeployerStrike plan(World world, int x, int y, int z, Direction face, Deployer arm) {
         var held = arm.hand();
-        if (held != null && !accepts(held) || arm.returnsFull() || arm.excluded()) return null;
+        if (held == null ? !arm.supply().isEmpty() : !accepts(held)) return null;
+        if (arm.returnsFull() || arm.excluded()) return null;
         var target = Blocks.type(world, x, y, z);
         if (target == null || target.isUnknown()) return null;
         long pos = BlockPos.pack(x, y, z);
         if (!Blocks.isClear(target)) {
-            return held != null && WorkshopDrops.strike(world, pos, face, held, arm.output, true)
+            return WorkshopDrops.strike(world, pos, face, held, arm.output, true)
                 ? new DeployerStrike(pos, face, held, target, null) : null;
         }
         if (KineticNetworks.of(world).isSwept(x, y, z)) return null;

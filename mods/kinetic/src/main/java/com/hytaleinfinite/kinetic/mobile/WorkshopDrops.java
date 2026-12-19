@@ -138,14 +138,15 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
 
     /** A fixed hand uses the same support, inventory and occupancy rules as a travelling cutter.
      * A partial blow uses the real tool's power and records its progress on the target block. */
-    public static boolean strike(World world, long pos, Direction direction, ItemStack held,
+    public static boolean strike(World world, long pos, Direction direction, @Nullable ItemStack held,
                                  ContainerPort freight, boolean simulate) {
         var block = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        if (!BlockBreaking.effective(block, held)) return false;
+        if (!BlockBreaking.canPunch(block, held)) return false;
         var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of(), true, 0);
         if (!BlockMotion.cuttable(world, pos) || !job.safeCut(pos, null, true)
                 || !fits(freight, block, false, 1)) return false;
-        return simulate || gather(world, pos, block, freight, false, held);
+        // Null in gather means a powered cutter. An empty hand still uses normal block damage.
+        return simulate || gather(world, pos, block, freight, false, held == null ? ItemStack.EMPTY : held);
     }
 
     /** Catch only stacks created by this drill stroke. */

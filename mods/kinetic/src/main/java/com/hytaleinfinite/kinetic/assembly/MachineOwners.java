@@ -139,7 +139,8 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     private static String key(World world, Deployer arm, DeployerStrike strike) {
-        return key(world, arm, strike.pos(), strike.face(), "MINE", strike.tool().getItemId(), "", strike.block());
+        return key(world, arm, strike.pos(), strike.face(), "MINE",
+            strike.tool() == null ? "" : strike.tool().getItemId(), "", strike.block());
     }
 
     private static String key(World world, Deployer arm, DeployerUse action, int x, int y, int z) {
@@ -179,10 +180,11 @@ public final class MachineOwners implements Resource<EntityStore> {
         if (ref == null) return arm.work().approved(key);
         long pos = strike.pos();
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        var event = new BreakBlockEvent(world.getChunkStore(), strike.tool(), new Vector3i(at), strike.block());
+        var held = strike.tool() == null ? ItemStack.EMPTY : strike.tool();
+        var event = new BreakBlockEvent(world.getChunkStore(), held, new Vector3i(at), strike.block());
         ref.getStore().invoke(ref, event);
         return record(world, arm, key, pos, strike.face(), !event.isCancelled() && at.equals(event.getTargetBlock())
-            && event.getBlockType() == strike.block() && strike.tool().equals(event.getItemInHand())
+            && event.getBlockType() == strike.block() && held.equals(event.getItemInHand())
             && ref.equals(player(world, arm.owner)));
     }
 
