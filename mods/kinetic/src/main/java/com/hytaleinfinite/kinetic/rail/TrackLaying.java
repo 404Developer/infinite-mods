@@ -91,7 +91,16 @@ public final class TrackLaying {
                 || last != null && last.shape() == RAMP && at(world, offset(end, UP)) != null) {
             return new TrackRoute(List.of(), "blocked");
         }
-        if (first.flex() != null || last != null && last.flex() != null) return new TrackRoute(List.of(), "align");
+        if (first.flex() != null && !AngledTrack.angled(first)
+                || last != null && last.flex() != null && !AngledTrack.angled(last)) return new TrackRoute(List.of(), "align");
+        if (AngledTrack.angled(first) || AngledTrack.angled(last)
+                || shape == Shape.DIAGONAL && Math.abs(x(start) - x(end)) != Math.abs(z(start) - z(end))) {
+            if (!AngledTrack.angled(first) && !AngledTrack.angled(last)
+                    && (x(start) == x(end) || z(start) == z(end)
+                        || extend && Math.abs(Math.abs(x(start) - x(end)) - Math.abs(z(start) - z(end))) != 1))
+                return new TrackRoute(List.of(), "diagonal");
+            return AngledTrack.plan(world, start, end, first, last);
+        }
         var from = endpoint(world, start, first);
         var to = extend ? new TrackRoute.End(end, TrackRoute.SIDES, null) : endpoint(world, end, last);
         if (shape == Shape.DIAGONAL) return FlexPlan.diagonal(from, to, extend);
@@ -131,6 +140,7 @@ public final class TrackLaying {
     private static boolean sameSpan(@Nullable FlexSpan existing, @Nullable FlexSpan expected) {
         if (existing == null || expected == null) return existing == expected;
         if (existing.equals(expected)) return true;
+        if (existing.sockets() != expected.sockets()) return false;
         if (existing.in() != expected.out() || existing.out() != expected.in()) return false;
         for (int i = 0; i <= 3; i++) {
             if (existing.point(i / 3.0).distanceSquared(expected.point(1 - i / 3.0)) > 1e-12) return false;
@@ -190,7 +200,9 @@ public final class TrackLaying {
             onTrack = existing != null;
         }
         if (onTrack && previous != end) {
-            Direction exit = Direction.of(x(end) - x(previous), 0, z(end) - z(previous));
+            var rail = at(world, previous);
+            Direction exit = rail == null ? null : AngledTrack.socket(world, previous, rail,
+                x(end) - x(previous), z(end) - z(previous));
             if (exit == null || !RailGrade.joins(world, previous, exit, end)) {
                 return new Report("blocked", 0, end);
             }
