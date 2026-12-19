@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -18,7 +19,9 @@ public final class RailGates {
 
     record Channel(UUID owner, String name) {}
     record End(UUID world, long pos, int gauge, Channel channel, int exit) {}
-    record Match(@Nullable End destination, String status) {}
+    record Match(@Nullable End destination, String key) {
+        String status() { return KineticText.DEFAULT.ui(key); }
+    }
     private static final Map<World, Map<Long, End>> GATES = new WeakHashMap<>();
 
     @Nullable static End end(World world, long pos, Rail rail) {
@@ -67,23 +70,25 @@ public final class RailGates {
                         found = true;
                         continue;
                     }
-                    if (other != null) return new Match(null, "More than two gates share this name");
+                    if (other != null) return new Match(null, "gate.many");
                     other = candidate;
                 }
             }
         }
-        if (!found || other == null) return new Match(null, "Waiting for a matching gate in another world");
-        if (source.world.equals(other.world)) return new Match(null, "Both gates are in the same world");
-        if (source.gauge != other.gauge) return new Match(null, "Gate track widths differ");
-        return new Match(other, source.exit != 0 ? "Gate linked · Terminal portal" : "Gate linked to another world");
+        if (!found || other == null) return new Match(null, "gate.waiting");
+        if (source.world.equals(other.world)) return new Match(null, "gate.same");
+        if (source.gauge != other.gauge) return new Match(null, "gate.gauge");
+        return new Match(other, source.exit != 0 ? "gate.terminal" : "gate.linked");
     }
 
-    public static String status(World world, long pos) {
-        if (!world.isInThread()) return "Gate unavailable";
-        if (GateTransit.busy(world, pos)) return "Train in transit";
+    public static String status(World world, long pos) { return status(world, pos, KineticText.DEFAULT); }
+
+    static String status(World world, long pos, KineticText labels) {
+        if (!world.isInThread()) return labels.ui("gate.unavailable");
+        if (GateTransit.busy(world, pos)) return labels.ui("gate.transit");
         var rail = Railways.at(world, pos);
         var end = rail == null ? null : end(world, pos, rail);
-        return end == null ? "Gate off" : match(end).status;
+        return end == null ? labels.ui("gate.off") : labels.ui(match(end).key());
     }
 
     /** Called after the station page checks the player's actual timetable, range and live station. */

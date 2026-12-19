@@ -408,12 +408,12 @@ public final class TimetablePage extends BlockScreen {
     }
 
     private String assemblyHint() {
-        if (rail.car == null) return "Fit Train Casings on the marked rails and stop";
-        if (whole != null && whole.project()) return "Build all joins your marked bogies and mounts the decks";
-        if (rail.spacer()) return "Move a bogie onto the stop";
-        if (rail.car.fitting != null) return "Remove the fitted seat or controls first";
-        if (rail.car.body != null || rail.car.buddy != 0) return "Lower to return the carriage to the track";
-        return "Glue at least two blocks above the parked bogie";
+        if (rail.car == null) return labels.ui("railWorks.fit");
+        if (whole != null && whole.project()) return labels.ui("railWorks.join");
+        if (rail.spacer()) return labels.ui("railWorks.move");
+        if (rail.car.fitting != null) return labels.ui("railWorks.remove");
+        if (rail.car.body != null || rail.car.buddy != 0) return labels.ui("railWorks.lower");
+        return labels.ui("railWorks.glue");
     }
 
     private void inspectTrain() {
@@ -432,13 +432,14 @@ public final class TimetablePage extends BlockScreen {
                 notice = problems.getFirst();
             } else {
                 for (String problem : problems) playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(problem));
-                notice = problems.size() + (problems.size() == 1 ? " issue" : " issues") + " · See chat for locations";
+                notice = labels.ui(problems.size() == 1 ? "railWorks.issue" : "railWorks.issues", problems.size());
             }
             return;
         }
         Railways.sound(world, pos, "Couple");
-        notice = (lower ? "Returned " : "Assembled ") + change.bodies()
-            + (change.bodies() == 1 ? " carriage" : " carriages") + " · " + change.blocks() + " blocks";
+        notice = labels.ui(lower ? "railWorks.returned" : "railWorks.assembled",
+            labels.ui(change.bodies() == 1 ? "railWorks.car" : "railWorks.cars", change.bodies()))
+            + " · " + labels.ui("railWorks.blocks", change.blocks());
         inspectTrain();
     }
 
@@ -456,9 +457,9 @@ public final class TimetablePage extends BlockScreen {
             if (key.equals("Gate")) {
                 if (!RailGates.configure(world, pos, playerRef.getUuid(), !rail.gate())) {
                     notice = rail.gateOwner != null && !rail.gateOwner.equals(playerRef.getUuid())
-                        ? "Only the player who linked this gate can unlink it" : current.isBlank() ? "Save a station name first"
-                        : rail.occupied() ? "Park the train and dismount first" : "Use a straight station track";
-                } else notice = RailGates.status(world, pos);
+                        ? labels.ui("railWorks.onlyOwner") : current.isBlank() ? labels.ui("railWorks.saveName")
+                        : rail.occupied() ? labels.ui("railWorks.park") : labels.ui("railWorks.straight");
+                } else notice = RailGates.status(world, pos, labels);
                 return;
             }
             if (!key.equals("Install") && !key.equals("Uninstall")) return;
@@ -468,28 +469,28 @@ public final class TimetablePage extends BlockScreen {
                 var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
                 sheet = RailSchedule.readCard(bar.getInventory().getItemStack(bar.getActiveSlot()));
                 if (sheet == null) {
-                    notice = "Copy a route onto this timetable first";
+                    notice = labels.ui("railWorks.copy");
                     return;
                 }
             }
             if (sheet != null) sheet.dispatchBy(playerRef.getUuid());
             if (RailDispatch.automatic(world, pos, sheet)) {
                 automatic = rail.automatic;
-                notice = automatic == null ? "Automatic route cleared" : "Saved for trains without a route";
+                notice = automatic == null ? labels.ui("railWorks.cleared") : labels.ui("railWorks.automatic");
             }
         } else if (!works) {
             if (!key.equals("Save")) return;
             if (rail.gate()) {
-                notice = "Turn off the gate in Dispatch before renaming";
+                notice = labels.ui("railWorks.beforeRename");
                 return;
             }
             if (RailDispatch.name(world, pos, draft)) {
                 current = draft;
-                notice = "Station saved · Use this name on the train";
-            } else notice = "Enter a valid station name first";
+                notice = labels.ui("railWorks.nameSaved");
+            } else notice = labels.ui("railWorks.nameInvalid");
         } else if (key.equals("Mark")) {
             notice = TrackBuilder.markStation(world, playerRef, pos, rail)
-                ? "Straight rails marked for 90 seconds" : "Track marks off";
+                ? labels.ui("railWorks.markTime") : labels.ui("railWorks.off");
             inspectTrain();
         } else if (key.equals("Whole")) {
             allCars();
@@ -498,17 +499,18 @@ public final class TimetablePage extends BlockScreen {
             recovery = null;
             int returned = offer.recover(world, pos, rail, playerRef);
             if (returned <= 0) {
-                notice = "Check the carriage and press Lower again";
+                notice = labels.ui("railWorks.retry");
                 return;
             }
             Railways.sound(world, pos, "Couple");
             int count = offer.blocked().cardinality();
-            notice = "Returned " + (returned - count) + " blocks · Dropped " + count + " at your feet";
+            notice = labels.ui("railWorks.returned", labels.ui("railWorks.blocks", returned - count))
+                + " · " + labels.ui("railWorks.dropped", count);
             inspectTrain();
         } else if (key.equals("Mount") || key.equals("One") || key.equals("Lower")) {
             recovery = null;
             if (inspected != rail.car || mounted != rail.body()) {
-                notice = "Carriage changed · Reopen Assembly";
+                notice = labels.ui("railWorks.reopen");
                 return;
             }
             boolean lower = key.equals("Lower");
@@ -517,17 +519,17 @@ public final class TimetablePage extends BlockScreen {
             inspectTrain();
             if (changed > 0) {
                 Railways.sound(world, pos, "Couple");
-                notice = (lower ? "Returned " : "Assembled ") + changed + " blocks";
+                notice = labels.ui(lower ? "railWorks.returned" : "railWorks.assembled", labels.ui("railWorks.blocks", changed));
             } else {
                 notice = rail.bodyStatus().isEmpty() ? assemblyHint() : rail.bodyStatus();
                 if (lower && (notice.startsWith("Clear the return space") || notice.startsWith("Clear the full height"))) {
                     recovery = WagonRecovery.preview(world, pos, rail);
-                    if (recovery != null) notice = "Clear the space or drop the blocked parts";
+                    if (recovery != null) notice = labels.ui("railWorks.blocked");
                 }
                 // Keep coordinates readable even when the sign has room only for a short hint.
                 if (notice.length() > 54) {
                     playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(notice));
-                    notice = "See chat for the block that needs attention";
+                    notice = labels.ui("railWorks.chat");
                 }
             }
         }
@@ -623,32 +625,32 @@ public final class TimetablePage extends BlockScreen {
             view.visible("#Save", !works && !routing);
             view.visible("#Routing", routing);
             view.visible("#Workshop", works);
-            view.text("#AssemblyText", works ? "Dispatch" : routing ? "Station name" : "Assembly");
+            view.text("#AssemblyText", works ? labels.ui("railWorks.dispatch") : routing ? labels.ui("railWorks.name") : labels.ui("railWorks.assembly"));
             if (routing) {
-                view.text("#GateText", rail.gate() ? "Unlink" : "Link gate");
-                view.text("#Current", automatic == null ? "No automatic route" : automatic.visits().size() + " stops");
-                view.text("#Notice", !notice.isEmpty() ? notice : rail.gate() ? RailGates.status(world, pos) : automatic == null
-                    ? "Assign a copy to trains without a timetable" : "First stop · " + automatic.next().station());
+                view.text("#GateText", rail.gate() ? labels.ui("common.unlink") : labels.ui("railWorks.link"));
+                view.text("#Current", automatic == null ? labels.ui("railWorks.noRoute") : labels.ui("railWorks.stops", automatic.visits().size()));
+                view.text("#Notice", !notice.isEmpty() ? notice : rail.gate() ? RailGates.status(world, pos, labels) : automatic == null
+                    ? labels.ui("railWorks.assign") : labels.ui("railWorks.first", automatic.next().station()));
                 return;
             }
             if (works) {
-                view.text("#Current", whole != null ? whole.count() + (whole.project() ? " marked bogies" : " linked frames") : rail.car == null ? "Empty track" : rail.body() == null
-                    ? rail.buddy() != 0 ? "Shared deck" : "Parked" : rail.body().parts().size() + " blocks");
+                view.text("#Current", whole != null ? labels.ui(whole.project() ? "railWorks.marked" : "railWorks.frames", whole.count()) : rail.car == null ? labels.ui("railWorks.empty") : rail.body() == null
+                    ? rail.buddy() != 0 ? labels.ui("railWorks.shared") : labels.ui("railWorks.parked") : labels.ui("railWorks.blocks", rail.body().parts().size()));
                 view.visible("#Mount", recovery == null && whole == null);
                 view.visible("#One", recovery == null && whole != null);
                 view.visible("#Whole", recovery == null && whole != null);
-                if (whole != null) view.text("#WholeText", whole.lower() ? "Lower all" : "Build all");
+                if (whole != null) view.text("#WholeText", whole.lower() ? labels.ui("railWorks.lowerAll") : labels.ui("railWorks.buildAll"));
                 view.visible("#Recover", recovery != null);
                 if (recovery != null) {
                     int count = recovery.blocked().cardinality();
-                    view.text("#RecoverText", "Drop " + count + (count == 1 ? " blocked part" : " blocked parts"));
+                    view.text("#RecoverText", labels.ui(count == 1 ? "railWorks.drop" : "railWorks.dropMany", count));
                 }
-                view.text("#MarkText", TrackBuilder.marked(world, playerRef, pos) ? "Clear marks" : "Mark rails");
+                view.text("#MarkText", TrackBuilder.marked(world, playerRef, pos) ? labels.ui("railWorks.clearMarks") : labels.ui("railWorks.mark"));
                 view.text("#Notice", notice.isEmpty() ? assemblyHint() : notice);
                 return;
             }
-            view.text("#Current", current.isEmpty() ? "Unnamed" : current);
-            view.text("#Notice", notice.isEmpty() ? "Up to 18 characters · Nearby trains can select this stop" : notice);
+            view.text("#Current", current.isEmpty() ? labels.ui("railWorks.unnamed") : current);
+            view.text("#Notice", notice.isEmpty() ? labels.ui("railWorks.guidance") : notice);
             return;
         }
         boolean editing = !calls.isEmpty();
