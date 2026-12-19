@@ -23,6 +23,7 @@ import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -178,6 +179,16 @@ final class WagonBodyView {
                     samples.show(world, i, new ItemDisplays.Shown(item, anchor, yaw, pitch, stand ? .75f : .72f));
                 }
             }
+            boolean chutePart = CarriedProduction.isChute(part.id());
+            if (wagon.workshop != null && chutePart) {
+                var machine = wagon.workshop.production(part);
+                var chute = machine == null ? null : machine.chute();
+                if (chute != null && chute.cover() == Chute.Cover.WINDOW && !chute.isEmpty()) {
+                    var anchor = at.center(part.dx(), part.dy() - .5 + chute.windowHeight(), part.dz(), body.forward());
+                    if (samples == null) samples = new ItemDisplays();
+                    samples.show(world, i, new ItemDisplays.Shown(chute.items(), anchor, .6f + (float) at.turn(body.forward()), .48f));
+                } else if (samples != null) samples.show(world, i);
+            }
             if (wagon.workshop != null && CarriedProduction.CRAFTER.equals(part.id())) {
                 var sample = wagon.workshop.crafting(part);
                 if (sample == null) {
@@ -203,7 +214,7 @@ final class WagonBodyView {
                 }
             }
             boolean door = TrainDoors.panel(blocks.get(i).id());
-            if (!moved && !seats[i] && !interactive[i] && !door && !RailBench.processing(blocks.get(i).id())
+            if (!moved && !seats[i] && !interactive[i] && !door && !chutePart && !RailBench.processing(blocks.get(i).id())
                 && !KineticTank.BLOCK.equals(blocks.get(i).id()) && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
@@ -219,7 +230,7 @@ final class WagonBodyView {
             if (door) id = TrainDoors.model(wagon, block);
             else if (wagon.workshop != null && WagonFurniture.bench(id)) id = wagon.workshop.benchModel(block);
             else if (interactive[i] && CoachFittings.handles(id)) id = CoachFittings.model(wagon, block);
-            if ((CarriedProduction.BASIN.equals(id) || CarriedProduction.CRAFTER.equals(id)) && wagon.workshop != null) {
+            if ((chutePart || CarriedProduction.BASIN.equals(id) || CarriedProduction.CRAFTER.equals(id)) && wagon.workshop != null) {
                 var machine = wagon.workshop.production(block);
                 if (machine != null) id = machine.model();
             }

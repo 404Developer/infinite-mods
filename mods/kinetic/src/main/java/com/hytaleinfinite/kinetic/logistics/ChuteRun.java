@@ -29,7 +29,8 @@ import static com.hytaleinfinite.api.world.Direction.UP;
  * travel either way, so two passes over height propagate fan pressure without a recursive search.
  */
 final class ChuteRun {
-    private final World world;
+    @Nullable private final World world;
+    @Nullable private final MountedChutes deck;
     private final int x, y, z;
     private final Chute chute;
     private final List<ChuteRun> upper = new ArrayList<>(1);
@@ -40,12 +41,17 @@ final class ChuteRun {
     private float push;
 
     ChuteRun(World world, long pos, Chute chute, Long2ObjectOpenHashMap<ChuteRun> below) {
+        this(world, null, pos, chute, chute.outlet(), below);
+    }
+
+    ChuteRun(@Nullable World world, @Nullable MountedChutes deck, long pos, Chute chute, Direction outlet,
+             Long2ObjectOpenHashMap<ChuteRun> below) {
         this.world = world;
+        this.deck = deck;
         this.chute = chute;
         x = BlockPos.x(pos);
         y = BlockPos.y(pos);
         z = BlockPos.z(pos);
-        var outlet = chute.outlet();
         lower = chute.blocked ? null : below.get(BlockPos.pack(x + outlet.dx, y - chute.drop(), z + outlet.dz));
         if (lower != null) lower.upper.add(this);
         topFan = -fan(UP);
@@ -55,6 +61,7 @@ final class ChuteRun {
 
     private float fan(Direction side) {
         int h = y + side.dy;
+        if (deck != null) return deck.ports.fan(BlockPos.pack(x, h, z), side.opposite());
         if (Blocks.sectionRef(world, x, h, z) == null || Fans.at(world, x, h, z) == null) return 0;
         var fan = KineticBlock.of(Blocks.type(world, x, h, z));
         if (fan == null || fan.front(Blocks.rotation(world, x, h, z)) != side.opposite()) return 0;
@@ -69,12 +76,15 @@ final class ChuteRun {
         push = lower == null ? bottomFan : lower.push / lower.upper.size();
         chute.air = Math.clamp(pull + push, -256f, 256f);
         chute.sideOutput = chute.rising() ? topFan != 0 : bottomFan != 0;
-        Chutes.trace(world, chute, x, y, z);
+        if (world != null) Chutes.trace(world, chute, x, y, z);
     }
 
     private boolean closed() { return chute.powered() || chute.blocked; }
 
-    private void save() { BlockEntities.markChanged(world, x, y, z); }
+    private void save() {
+        if (deck != null) deck.changed = true;
+        else BlockEntities.markChanged(world, x, y, z);
+    }
 
     void tick(boolean rising) {
         if (chute.rising() != rising || closed()) return;
@@ -163,7 +173,7 @@ final class ChuteRun {
         var end = chute.rising() ? UP : DOWN;
         var receiver = port(end);
         if (receiver != null) return admit(receiver, stack, minimum, required);
-        return stack.getItem().getMaxStack() >= minimum && Blocks.isClear(Blocks.type(world, x, y + end.dy, z)) ? required : -1;
+        return world != null && stack.getItem().getMaxStack() >= minimum && Blocks.isClear(Blocks.type(world, x, y + end.dy, z)) ? required : -1;
     }
 
     private int admit(ItemPort receiver, ItemStack stack, int minimum, int required) {
@@ -188,6 +198,7 @@ final class ChuteRun {
             return false;
         }
         Direction inlet = rising ? DOWN : UP;
+        if (deck != null) return draw(port(inlet));
         int h = y + inlet.dy;
         if (Blocks.sectionRef(world, x, h, z) == null || Chutes.at(world, x, h, z) != null) return false;
         var source = port(inlet);
@@ -236,6 +247,7 @@ final class ChuteRun {
     @Nullable
     private ItemPort port(Direction side) {
         int nx = x + side.dx, ny = y + side.dy, nz = z + side.dz;
+        if (deck != null) return deck.ports.port(BlockPos.pack(nx, ny, nz), side.opposite());
         if (Blocks.sectionRef(world, nx, ny, nz) == null || Chutes.at(world, nx, ny, nz) != null) return null;
         return ItemLookup.find(world, nx, ny, nz, side.opposite());
     }
@@ -255,7 +267,7 @@ final class ChuteRun {
         Direction end = chute.rising() ? UP : DOWN;
         ItemPort port = port(end);
         if (port != null) return port.canInsert() ? port.insert(stack, false) : 0;
-        if (!Blocks.isClear(Blocks.type(world, x, y + end.dy, z))) return 0;
+        if (world == null || !Blocks.isClear(Blocks.type(world, x, y + end.dy, z))) return 0;
         var from = new Vector3d(x + .5, y + (chute.rising() ? 1.2 : -.4), z + .5);
         var speed = new Vector3d(0, chute.rising() ? 3 + chute.air / 32 : 0, 0);
         return DroppedItems.spawn(world, from, speed, stack) == null ? 0 : stack.getQuantity();

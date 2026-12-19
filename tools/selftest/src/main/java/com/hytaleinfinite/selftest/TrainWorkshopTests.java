@@ -34,6 +34,8 @@ import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
+import com.hytaleinfinite.kinetic.logistics.Chute;
+import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
@@ -129,7 +131,10 @@ final class TrainWorkshopTests {
         for (int lane : List.of(MINE, FARM, FULL)) crafting(lane);
         test.step(826, this::clear);
         test.step(834, this::sweep);
-        return 835;
+        for (int lane : List.of(MINE, FARM, FULL)) chutes(lane);
+        test.step(1115, this::clear);
+        test.step(1124, this::sweep);
+        return 1125;
     }
 
     /** Reuse the three cleared tracks for two self-contained drives and one left on the platform. */
@@ -316,6 +321,77 @@ final class TrainWorkshopTests {
             var result = hold(landed);
             test.expect(result != null && count(result, TANK) == MobileHold.SLOTS - 1 && count(result, product.getItemId()) == 1
                     && face(root).item() == null, "freeing one slot lets the saved wall deliver exactly once");
+        });
+    }
+
+    private Chute chute(long pos) { return Chutes.at(world, x(pos), y(pos), z(pos)); }
+
+    /** Falling through a window, rising through a bend, or waiting for a receiver. */
+    private void chutes(int lane) {
+        boolean up = lane == FARM, blocked = lane == FULL;
+        long car = track(START, lane), stop = track(END, lane);
+        long base = offset(car, UP), lower = offset(base, UP);
+        long upper = offset(lower, up ? 1 : 0, 1, 0), motor = offset(upper, 0, 2, 0);
+        long feed = up ? base : offset(upper, UP), end = up ? offset(upper, EAST) : base;
+        int size = up ? 7 : 4;
+        var bars = new ItemStack("Ingredient_Bar_Iron", 10);
+        var other = new ItemStack("Ingredient_Stick", 2);
+        test.step(840, () -> line(lane, Rail.STANDARD));
+        test.step(848, () -> {
+            use(car, frame(lane), PARKED);
+            put(base, blocked ? STONE : CHEST);
+            put(lower, CarriedProduction.SMART_CHUTE);
+            put(upper, CarriedProduction.CHUTE);
+            if (up) {
+                put(offset(lower, EAST), STONE);
+                put(end, CHEST);
+                place(offset(upper, UP), CarriedProduction.FAN, DOWN);
+                place(motor, CarriedProduction.MOTOR, DOWN);
+            } else put(feed, CHEST);
+        });
+        test.step(856, () -> {
+            if (up) {
+                test.expect(Chutes.aim(world, x(upper), y(upper), z(upper), WEST)
+                        && KineticSource.set(world, x(motor), y(motor), z(motor), -128),
+                    "aim an onboard fan up a sloping chute");
+            } else test.expect(Chutes.cover(world, x(upper), y(upper), z(upper), Chute.Cover.WINDOW),
+                "fit a window to the carried intake");
+        });
+        test.step(866, () -> {
+            var smart = chute(lower);
+            if (!test.expect(smart != null && smart.smart(), "load the smart chute on lane " + lane)) return;
+            smart.amount(4);
+            if (!smart.exact()) smart.toggleExact();
+            smart.sample(bars);
+            var stock = box(feed);
+            test.expect(stock != null && stock.insert(other, false) == 2 && stock.insert(bars, false) == 10,
+                "load two full batches, a short remainder and a rejected item");
+            test.expect(Bonds.join(world, base, up ? motor : feed) >= (up ? 5 : 3)
+                    && (!up || Bonds.join(world, upper, end) == 1), "bond the chute workshop on lane " + lane);
+            exchange(car, false, size);
+        });
+        test.step(873, () -> use(car, null, RELEASED));
+        test.step(881, () -> reloadAt(lane));
+        test.step(1072, () -> {
+            if (test.expect(stopped(stop, lane), "carry the chute column to the terminal at " + lane)) park(stop);
+        });
+        test.step(1081, () -> {
+            if (!exchange(stop, true, size)) return;
+            int distance = END - START;
+            var source = hold(offset(feed, distance, 0, 0));
+            var target = hold(offset(end, distance, 0, 0));
+            var smart = chute(offset(lower, distance, 0, 0));
+            var plain = chute(offset(upper, distance, 0, 0));
+            test.expect(smart != null && smart.exact() && smart.amount() == 4 && smart.isEmpty()
+                    && bars.withQuantity(1).equals(smart.sample()) && plain != null && plain.isEmpty()
+                    && (up ? plain.outlet() == WEST : plain.cover() == Chute.Cover.WINDOW),
+                "restore the chute settings, bend and window at " + lane);
+            test.expect(source != null && count(source, bars.getItemId()) == (blocked ? 10 : 2)
+                    && count(source, other.getItemId()) == 2
+                    && (blocked ? target == null : target != null && target.contents().equals(List.of(bars.withQuantity(8)))),
+                "route only complete matching batches to an actual receiver at " + lane + " · "
+                    + (source == null ? "-" : source.contents()) + " / " + (target == null ? "-" : target.contents()));
+            Bonds.release(world, offset(stop, UP));
         });
     }
 

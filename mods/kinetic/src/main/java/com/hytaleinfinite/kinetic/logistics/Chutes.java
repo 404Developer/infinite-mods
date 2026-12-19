@@ -210,9 +210,7 @@ public final class Chutes {
                 WINDOWS.show(world, pos);
                 continue;
             }
-            double duration = chute.travelTicks();
-            double progress = chute.falling() ? Math.clamp(1 - chute.wait / duration, 0, 1) : .5;
-            double height = .25 + (chute.rising() ? 1 : -1) * (progress - .5) * .24;
+            double height = chute.windowHeight();
             var center = new Vector3d(x + .5, y + height, z + .5);
             WINDOWS.show(world, pos, new ItemDisplays.Shown(chute.items(), center, .6f, .48f));
         }

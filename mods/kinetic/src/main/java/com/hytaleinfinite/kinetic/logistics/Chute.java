@@ -112,6 +112,14 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
             if (next.dy == 0) outlet = next;
         }
     }
+    /** The moving version stores its outlet in block-local coordinates. */
+    public String mountedState() { return ChuteSlope.state(outlet, drop(), powered(), blocked, cover()); }
+
+    public double windowHeight() {
+        double progress = falling() ? Math.clamp(1 - wait / (double) travelTicks(), 0, 1) : .5;
+        return .25 + (rising() ? 1 : -1) * (progress - .5) * .24;
+    }
+
     public int drop() { return outlet == Direction.DOWN ? 1 : drop; }
     public boolean powered() { return smart && powered; }
     public boolean rising() { return air > 0; }

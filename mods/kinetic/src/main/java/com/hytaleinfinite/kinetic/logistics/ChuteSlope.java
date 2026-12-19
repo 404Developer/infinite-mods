@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.logistics;
 
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
@@ -107,22 +106,24 @@ record ChuteSlope(int x, int y, int z, Chute upper, Direction outlet, int drop) 
 
     /** Saved directions are world-relative. The selected model turns with the placed block. */
     static boolean show(World world, int x, int y, int z, Direction outlet, int drop, boolean paused, boolean blocked) {
-        if (outlet == DOWN) {
-            var here = Chutes.at(world, x, y, z);
-            String state = switch (here == null ? Chute.Cover.OPEN : here.cover) {
+        var here = Chutes.at(world, x, y, z);
+        var rotation = Blocks.rotation(world, x, y, z);
+        var local = outlet == DOWN ? DOWN : outlet.toLocal(rotation);
+        var state = state(local, drop, paused, blocked, here == null ? Chute.Cover.OPEN : here.cover);
+        return state != null && Blocks.setState(world, x, y, z, state);
+    }
+
+    static String state(Direction local, int drop, boolean paused, boolean blocked, Chute.Cover cover) {
+        if (local == DOWN) {
+            String state = switch (cover) {
                 case OPEN -> "";
                 case STEEL -> "Steel";
                 case WINDOW -> "Window";
             };
             if (paused) state = "Paused" + state;
-            return Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state);
+            return state.isEmpty() ? Blocks.DEFAULT_STATE : state;
         }
-        if (blocked) {
-            return Blocks.setState(world, x, y, z, paused ? "PausedBlocked" : "Blocked");
-        }
-        var rotation = Blocks.rotation(world, x, y, z);
-        Direction local = rotation == RotationTuple.NONE ? outlet
-            : Direction.of(Blocks.rotate(rotation.inverse(), outlet.dx, 0, outlet.dz));
+        if (blocked) return paused ? "PausedBlocked" : "Blocked";
         String side = switch (local) {
             case EAST -> "East";
             case WEST -> "West";
@@ -130,7 +131,6 @@ record ChuteSlope(int x, int y, int z, Chute upper, Direction outlet, int drop) 
             case SOUTH -> "South";
             default -> null;
         };
-        return side != null && Blocks.setState(world, x, y, z,
-            (paused ? "Paused" : "") + (drop == 2 ? "Steep" : "Slope") + side);
+        return side == null ? null : (paused ? "Paused" : "") + (drop == 2 ? "Steep" : "Slope") + side;
     }
 }

@@ -20,6 +20,8 @@ import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
+import com.hytaleinfinite.kinetic.fan.Fan;
+import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.Press;
 import com.hytaleinfinite.kinetic.machine.Presses;
@@ -29,6 +31,9 @@ import javax.annotation.Nullable;
 
 /** One detached production machine. Mixing and compacting inputs stay in the basin until completion. */
 public final class CarriedProduction {
+    public static final String FAN = "Kinetic_Fan";
+    public static final String CHUTE = "Kinetic_Chute";
+    public static final String SMART_CHUTE = "Kinetic_Smart_Chute";
     public static final String CRAFTER = MechanicalCrafters.BLOCK;
     public static final String MOTOR = "Kinetic_Creative_Motor";
     public static final String BASIN = "Kinetic_Basin";
@@ -37,6 +42,8 @@ public final class CarriedProduction {
     public static final String MILL = "Kinetic_Millstone";
     public static final String MIXER = "Kinetic_Mixer";
 
+    private static ComponentType<ChunkStore, Fan> fans;
+    private static ComponentType<ChunkStore, Chute> chutes;
     private static ComponentType<ChunkStore, HandCrank> cranks;
     private static ComponentType<ChunkStore, Millstone> mills;
     private static ComponentType<ChunkStore, Mixer> mixers;
@@ -59,7 +66,19 @@ public final class CarriedProduction {
         CarriedComponent.register(BASIN, basins, Basin::turnOutlet);
     }
 
+    public static void transport(ComponentType<ChunkStore, Fan> fan, ComponentType<ChunkStore, Chute> chute) {
+        fans = fan;
+        chutes = chute;
+        CarriedComponent.register(FAN, fans);
+        CarriedComponent.register(CHUTE, chutes, Chute::turnOutlet);
+        CarriedComponent.register(SMART_CHUTE, chutes, Chute::turnOutlet);
+    }
+
     public static final BuilderCodec<CarriedProduction> CODEC = BuilderCodec.builder(CarriedProduction.class, CarriedProduction::new)
+        .append(new KeyedCodec<>("Fan", Fan.CODEC), CarriedProduction::load, s -> s.data instanceof Fan f ? f : null)
+        .documentation("An enclosed fan on the local drive.").add()
+        .append(new KeyedCodec<>("Chute", Chute.CODEC), CarriedProduction::load, CarriedProduction::chute)
+        .documentation("The carried batch, transit time, inlet rule, cover and outlet.").add()
         .append(new KeyedCodec<>("Crafter", MechanicalCrafter.CODEC), CarriedProduction::load, CarriedProduction::crafter)
         .documentation("Wall face, paid ingredients, recipe lessons and finished work.").add()
         .append(new KeyedCodec<>("Signal", Codec.BOOLEAN), (s, v) -> s.powered = v, s -> s.powered ? true : null)
@@ -96,6 +115,8 @@ public final class CarriedProduction {
 
     @Nullable private static ComponentType<ChunkStore, ?> type(String id) {
         return switch (id) {
+            case FAN -> fans;
+            case CHUTE, SMART_CHUTE -> chutes;
             case CRAFTER -> MechanicalCrafter.getComponentType();
             case CRANK -> cranks;
             case MILL -> mills;
@@ -107,10 +128,14 @@ public final class CarriedProduction {
         };
     }
 
+    public static boolean isChute(String id) { return CHUTE.equals(id) || SMART_CHUTE.equals(id); }
+
     public static boolean handles(String id) { return type(id) != null; }
 
     public boolean matches(String id) {
         return switch (id) {
+            case FAN -> data instanceof Fan;
+            case CHUTE, SMART_CHUTE -> data instanceof Chute c && c.smart() == SMART_CHUTE.equals(id);
             case CRAFTER -> data instanceof MechanicalCrafter;
             case CRANK -> data instanceof HandCrank;
             case MILL -> data instanceof Millstone;
@@ -130,6 +155,10 @@ public final class CarriedProduction {
         if (current == null) return null;
         var saved = new CarriedProduction();
         saved.load(current.clone());
+        if (saved.data instanceof Chute chute) {
+            var rotation = Blocks.rotation(world, x, y, z);
+            chute.turnOutlet(face -> face.toLocal(rotation));
+        }
         if (saved.data instanceof Basin basin) {
             var rotation = Blocks.rotation(world, x, y, z);
             basin.turnOutlet(face -> face.toLocal(rotation));
@@ -152,7 +181,16 @@ public final class CarriedProduction {
         model = variant == null ? BASIN : variant.getId();
     }
 
+    @Nullable public Chute chute() { return data instanceof Chute c ? c : null; }
+
     public String model() {
+        if (data instanceof Chute chute) {
+            String id = chute.smart() ? SMART_CHUTE : CHUTE;
+            var base = BlockType.getAssetMap().getAsset(id);
+            var state = chute.mountedState();
+            var variant = base == null || state == null ? null : base.getBlockForState(state);
+            return variant == null ? id : variant.getId();
+        }
         if (!(data instanceof MechanicalCrafter face)) return model;
         var base = BlockType.getAssetMap().getAsset(CRAFTER);
         var variant = base == null ? null : base.getBlockForState(face.state());
@@ -173,6 +211,7 @@ public final class CarriedProduction {
     public List<ItemStack> contents() {
         return switch (data) {
             case Basin b -> b.contents();
+            case Chute c -> c.contents();
             case MechanicalCrafter c -> c.contents();
             case Millstone m -> m.contents();
             default -> List.of();
@@ -244,6 +283,8 @@ public final class CarriedProduction {
 
     public boolean restore(World world, long pos) {
         return switch (data) {
+            case Chute c -> CarriedComponent.restore(world, pos, chutes, c, RotationTuple.NONE, Chute::turnOutlet);
+            case Fan f -> CarriedComponent.restore(world, pos, fans, f, RotationTuple.NONE, null);
             case MechanicalCrafter c -> CarriedComponent.restore(world, pos, MechanicalCrafter.getComponentType(), c, RotationTuple.NONE, null);
             case KineticSource m -> CarriedComponent.restore(world, pos, KineticSource.getComponentType(), m, RotationTuple.NONE, null);
             case HandCrank c -> CarriedComponent.restore(world, pos, cranks, c, RotationTuple.NONE, null)

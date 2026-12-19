@@ -258,11 +258,9 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(burnerType);
         CarriedProduction.setup(mixerType, pressType, basinType, millstoneType, crankType);
         CarriedComponent.register("Kinetic_Sequenced_Gearshift", sequencerType);
-        CarriedComponent.register("Kinetic_Fan", fanType);
+        CarriedProduction.transport(fanType, chuteType);
         CarriedComponent.register("Kinetic_Burner", burnerType);
         CarriedComponent.register("Kinetic_Crushing_Wheel", crushingWheelType);
-        CarriedComponent.register("Kinetic_Chute", chuteType, Chute::turnOutlet);
-        CarriedComponent.register("Kinetic_Smart_Chute", chuteType, Chute::turnOutlet);
         FarmSupplies.setup(this);
         ProductionControls.setup();
         FieldGuide.setup(this);

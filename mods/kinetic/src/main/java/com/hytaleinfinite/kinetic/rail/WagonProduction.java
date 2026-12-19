@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.crafting.CraftingWall;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
+import com.hytaleinfinite.kinetic.logistics.MountedChutes;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.CarriedProduction;
@@ -38,6 +39,7 @@ final class WagonProduction {
     private final CraftingWall.Mounted wall = new CraftingWall.Mounted();
     private final List<Outlet> outlets = new ArrayList<>();
     private final List<Station> stations = new ArrayList<>();
+    @Nullable private final MountedChutes chutes;
     private final WagonBody body;
     private final DriveRules rules;
 
@@ -46,6 +48,7 @@ final class WagonProduction {
         this.rules = DriveRules.current();
         var input = new ArrayList<KineticNetworks.MountedPart>();
         var pieces = new Long2ObjectOpenHashMap<Part>();
+        var column = new ArrayList<MountedChutes.Segment>();
         var solid = new LongOpenHashSet();
         int index = 0;
         for (var part : body.parts()) {
@@ -53,7 +56,10 @@ final class WagonProduction {
             for (long p : body.shape(index++, cargo))
                 solid.add(BlockPos.offset(part.local(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
             var machine = cargo.production(part);
-            if (machine != null && machine.basin() == null) {
+            if (machine != null && machine.chute() != null) {
+                var chute = machine.chute();
+                column.add(new MountedChutes.Segment(part.local(), chute, chute.outlet().toWorld(RotationTuple.get(part.rotation()))));
+            } else if (machine != null && machine.basin() == null) {
                 input.add(new KineticNetworks.MountedPart(part.local(), part.id(), part.rotation(), machine.motor()));
             } else if (EnclosedDrives.transmission(BlockType.getAssetMap().getAsset(part.id()))) {
                 String block = CoachFittings.shift(part.id()) ? CoachFittings.model(part, cargo.active(part)) : part.id();
@@ -67,10 +73,27 @@ final class WagonProduction {
             }
         }
         var speeds = KineticNetworks.of(world).mountedDrive(input);
+        chutes = column.isEmpty() ? null : new MountedChutes(column, new MountedChutes.Connections() {
+            @Override public boolean clear(long pos) { return !solid.contains(pos); }
+            @Override public boolean powered(long pos) { return cargo.powered(pos); }
+
+            @Override public float fan(long pos, Direction front) {
+                var target = pieces.get(pos);
+                if (target == null || !CarriedProduction.FAN.equals(target.id())) return 0;
+                var fan = KineticBlock.of(BlockType.getAssetMap().getAsset(target.id()));
+                return fan != null && fan.front(RotationTuple.get(target.rotation())) == front ? speeds.get(pos) : 0;
+            }
+
+            @Override @Nullable public ItemPort port(long pos, Direction inlet) {
+                var target = pieces.get(pos);
+                // Links to other chutes go through the timed path, not a second inventory transfer.
+                return target == null || CarriedProduction.isChute(target.id()) ? null : destination(target, inlet, cargo);
+            }
+        });
         for (var piece : input) {
             long pos = piece.position();
             float rpm = speeds.get(pos);
-            if (piece.source() != null) continue;
+            if (piece.source() != null || CarriedProduction.FAN.equals(piece.block())) continue;
             var head = cargo.production(pieces.get(pos));
             if (head == null || head.crank() != null) continue;
             var face = head.crafter();
@@ -117,6 +140,8 @@ final class WagonProduction {
         if (target == null || BlockMotion.activeStorage(target.id()) != null) return null;
         var inlet = side.toLocal(RotationTuple.get(target.rotation()));
         var machine = cargo.production(target);
+        if (machine != null && machine.crafter() != null) return machine.crafter().port(inlet);
+        if (machine != null && machine.chute() != null) return machine.chute().port(inlet);
         if (machine != null && machine.basin() != null) return machine.basin().port(inlet);
         if (machine != null && machine.mill() != null) return machine.mill().port(inlet);
         var hold = cargo.hold(target);
@@ -141,18 +166,14 @@ final class WagonProduction {
                     && !"Kinetic_Depot".equals(target.id()))) continue;
             var local = face.toLocal(turn);
             machine.display(posts, local);
-            ItemPort items = null;
+            ItemPort items = destination(target, face.opposite(), cargo);
             List<FluidPort> liquid = List.of();
             var lower = target == null ? null : cargo.production(target);
             var hold = target == null ? null : cargo.hold(target);
             if (lower != null && lower.basin() != null) {
                 var inlet = face.opposite().toLocal(RotationTuple.get(target.rotation()));
-                items = lower.basin().port(inlet);
                 liquid = lower.basin().fluidPorts(inlet);
-            } else if (lower != null && lower.mill() != null) {
-                items = lower.mill().port(null);
             } else if (hold != null && BlockMotion.activeStorage(target.id()) == null) {
-                items = hold.port(null);
                 var valve = hold.fluidPort(null);
                 if (valve != null) liquid = List.of(valve);
             }
@@ -167,7 +188,7 @@ final class WagonProduction {
     boolean current(WagonBody wagon) { return body == wagon && rules == DriveRules.current(); }
 
     boolean advance(World world, long origin, RailWorkshopCargo cargo) {
-        boolean changed = false;
+        boolean changed = chutes != null && chutes.advance();
         if (!faces.isEmpty()) {
             for (var face : faces) changed |= face.machine.signal(cargo.powered(face.pos));
             changed |= wall.advance(world, origin);
