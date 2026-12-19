@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -88,7 +89,7 @@ public final class CarriedPower {
         if (definition == null || !world.isInThread()) return null;
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var block = Blocks.withoutState(Blocks.type(world, x, y, z));
-        if (block == null || !id.equals(block.getId())) return null;
+        if (block == null || !id.equals(block.getId()) || !Assemblies.isReady(world, x, y, z)) return null;
         var machine = BlockEntities.get(definition.type, world, x, y, z);
         if (machine == null) return null;
         var ports = BlockSides.getComponentType();

@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
@@ -413,6 +414,16 @@ final class TrainWorkshopTests {
             put(wire, "Circuitry_Cable");
             put(load, "Circuitry_Pulverizer");
             put(source, generator ? "Circuitry_Fuel_Generator" : "Circuitry_Battery");
+            if (closed) put(offset(wire, EAST), "Circuitry_Powered_Furnace");
+        });
+        if (closed) test.step(1144, () -> {
+            long shell = offset(wire, EAST);
+            test.expect(Bonds.join(world, wire, shell) == 1 && WagonBody.attach(world, car, false) < 0
+                    && rail(car).body() == null && is(shell, "Circuitry_Powered_Furnace") && is(wire, "Circuitry_Cable")
+                    && Bonds.linked(world, wire, shell),
+                "an incomplete electrical machine cannot skip its required parts by boarding");
+            Bonds.release(world, wire);
+            Blocks.place(world, x(shell), y(shell), z(shell), "air", RotationTuple.NONE);
         });
         test.step(1149, () -> {
             var machine = PoweredMachines.at(world, x(load), y(load), z(load));
@@ -426,7 +437,16 @@ final class TrainWorkshopTests {
                 BlockSides.setEnergy(world, x(source), y(source), z(source), SOUTH, SideMode.EXPORT);
             }
             if (closed) BlockSides.setEnergy(world, x(load), y(load), z(load), NORTH, SideMode.OFF);
+            var oldSource = EnergyLookup.find(world, x(source), y(source), z(source), null);
+            var oldLoad = EnergyLookup.find(world, x(load), y(load), z(load), null);
+            test.expect(oldSource != null && oldSource.canExtract() && oldLoad != null && oldLoad.canInsert(),
+                "open the supply and load before moving " + lane);
             assemble(car, NORTH, SOUTH);
+            test.expect(oldSource != null && oldLoad != null && !oldSource.canExtract() && !oldLoad.canInsert()
+                    && oldSource.getAmount() == 0 && oldLoad.getCapacity() == 0
+                    && oldSource.extract(64, true) == 0 && oldSource.extract(64, false) == 0
+                    && oldLoad.insert(64, true) == 0 && oldLoad.insert(64, false) == 0,
+                "the old electrical connections release their stores when boarding " + lane);
         });
         test.step(1156, () -> use(car, null, RELEASED));
         test.step(1176, () -> reloadAt(lane));

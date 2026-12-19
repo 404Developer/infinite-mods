@@ -152,7 +152,7 @@ public final class EnergyLookup {
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof EnergyStorage storage) {
-                return accessible(component, world, x, y, z, base, side) ? new Saved(storage, world, bx, by, bz) : null;
+                return accessible(component, world, x, y, z, base, side) ? new Saved(storage, world, bx, by, bz, type) : null;
             }
         }
         // A linked layer may filter its own sided view using its host's current setting.
@@ -337,9 +337,17 @@ public final class EnergyLookup {
     }
 
     /** A block component's storage that flags the block's chunk for saving whenever it changes. */
-    private record Saved(EnergyStorage storage, World world, int x, int y, int z) implements EnergyStorage {
+    private record Saved(EnergyStorage storage, World world, int x, int y, int z,
+                         ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) implements EnergyStorage {
+        // A moving or rebuilt machine leaves its former store detached, even if the next
+        // machine to occupy this cell has the same block id.
+        private boolean available() {
+            return BlockEntities.get(type, world, x, y, z) == storage && Assemblies.isReady(world, x, y, z);
+        }
+
         @Override
         public long insert(long amount, boolean simulate) {
+            if (!available()) return 0;
             long done = storage.insert(amount, simulate);
             if (!simulate && done > 0) {
                 BlockEntities.markChanged(world, x, y, z);
@@ -349,6 +357,7 @@ public final class EnergyLookup {
 
         @Override
         public long extract(long amount, boolean simulate) {
+            if (!available()) return 0;
             long done = storage.extract(amount, simulate);
             if (!simulate && done > 0) {
                 BlockEntities.markChanged(world, x, y, z);
@@ -358,22 +367,22 @@ public final class EnergyLookup {
 
         @Override
         public long getAmount() {
-            return storage.getAmount();
+            return available() ? storage.getAmount() : 0;
         }
 
         @Override
         public long getCapacity() {
-            return storage.getCapacity();
+            return available() ? storage.getCapacity() : 0;
         }
 
         @Override
         public boolean canInsert() {
-            return storage.canInsert();
+            return available() && storage.canInsert();
         }
 
         @Override
         public boolean canExtract() {
-            return storage.canExtract();
+            return available() && storage.canExtract();
         }
     }
 }
