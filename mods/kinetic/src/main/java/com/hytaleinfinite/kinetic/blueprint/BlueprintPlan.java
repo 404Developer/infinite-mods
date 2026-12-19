@@ -24,8 +24,9 @@ import org.joml.Vector3i;
 /** A sparse, bottom-up drawing. No references to a source world or to the contents of its blocks. */
 record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<PlanBonds.Face> faces) {
     static final String ITEM = "Kinetic_Blueprint";
-    // An extended drawing needs eight bytes per block even before the header, palette and CRC.
-    static final int MAX_BLOCKS = BlueprintArchive.LIMIT / Long.BYTES - 1;
+    // The archive stores the count and glued endpoints as unsigned 16-bit values.
+    // File size and the amount of work admitted on import are independent limits.
+    static final int MAX_BLOCKS = 0xffff;
     static final int MATERIALS = 256;
     static final int SIDE = 65535;
     static final int NOTES = 32768;
@@ -212,7 +213,9 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         var data = drawing();
         if (data.format == 3) {
             try {
-                return scroll.withMetadata(KEY, Codec.STRING, PACKED + Base64.getEncoder().encodeToString(BlueprintArchive.pack(data)));
+                var file = BlueprintArchive.pack(data);
+                if (file.length > BlueprintArchive.LIMIT) throw new IllegalArgumentException("Drawing too large");
+                return scroll.withMetadata(KEY, Codec.STRING, PACKED + Base64.getEncoder().encodeToString(file));
             } catch (java.io.IOException invalid) {
                 throw new IllegalArgumentException("Drawing cannot be stored", invalid);
             }

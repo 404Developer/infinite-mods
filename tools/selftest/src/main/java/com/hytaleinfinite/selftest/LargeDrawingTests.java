@@ -71,6 +71,53 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
         return bag.getItemStack((short) 0);
     }
 
+    private static byte[] corruptCount(byte[] file, int n) {
+        var changed = ByteBuffer.wrap(file.clone());
+        // One palette entry. Keep the outer checksum valid to exercise the compressed table's own bounds.
+        changed.putShort(14 + Short.toUnsignedInt(changed.getShort(12)), (short) n);
+        var crc = new CRC32();
+        crc.update(changed.array(), 0, file.length - 4);
+        changed.putInt(file.length - 4, (int) crc.getValue());
+        return changed.array();
+    }
+
+    /** Reuse the uppermost section once the sparse survey has completed. */
+    private void cube(Runnable done) {
+        var low = new Vector3i(x & ~31, (y + 103) & ~31, z & ~31);
+        for (int dy = 0; dy < 32; dy++) for (int dz = 0; dz < 32; dz++) for (int dx = 0; dx < 32; dx++)
+            Blocks.place(world, low.x + dx, low.y + dy, low.z + dz, "Rock_Stone", UP);
+        var sheet = BlueprintStation.survey(world, low, new Vector3i(low).add(31, 31, 31));
+        if (!test.expect(sheet != null, "survey all 32,768 stone blocks in a single drawing")) {
+            done.run();
+            return;
+        }
+        var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(sheet, new ExtraInfo()), new ExtraInfo());
+        com.hypixel.hytale.server.core.inventory.ItemMetadataValidation.requireValid(saved.getMetadata());
+        var reader = new BlueprintStation();
+        reader.inventory().setItemStackForSlot((short) 0, saved);
+        test.expect(reader.total() == 32768 && "32 × 32 × 32".equals(reader.dimensions())
+            && reader.materials().equals(java.util.List.of(new BlueprintStation.Material("Rock_Stone", 32768, 0))),
+            "a saved cube includes the last layer and charges every block");
+        var owner = java.util.UUID.randomUUID();
+        var read = BlueprintArchive.request(owner, 8, false, true, true, saved)
+            .thenCompose(write -> BlueprintArchive.request(owner, 8, false, false, false, null));
+        var header = read.thenCompose(file -> BlueprintArchive.inspect(owner, 8, false));
+        test.when(header::isDone, 120, () -> {
+            var info = header.getNow(null);
+            var result = read.getNow(null);
+            var file = result == null ? null : result.data();
+            if (test.expect(info != null && info.detail().contains("32768 blocks") && file != null
+                    && file.length < 256 * 1024 && ByteBuffer.wrap(file).getInt() == 0x4b425005,
+                    "the shelf lists a compressed section under the file limit · " + (file == null ? "missing" : file.length))) {
+                var blank = new ItemStack(SCROLL);
+                test.expect(saved.equals(importSheet(file)), "a full section round-trips through the shelf");
+                test.expect(blank.equals(importSheet(corruptCount(file, 1))) && blank.equals(importSheet(corruptCount(file, 65535))),
+                    "rejected short and oversized expansions leave the blank untouched");
+            }
+            done.run();
+        });
+    }
+
     private void dense(PretendPlayer visitor, Runnable finish) {
         var blank = new ItemStack(SCROLL);
         var limit = file(32, 32, 32, 32763, false);
@@ -210,7 +257,8 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                     bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
                     test.expect(result != null && result.copyTo(bag).startsWith("Copied 3")
                         && savedSheet.equals(bag.getItemStack((short) 0)), "large drawings keep both glued faces and distant coordinates in file 9");
-                    dense(visitor, () -> new BeltDrawingTests(test, world, x + 3, y + 55, z + 6).run(visitor, finish));
+                    cube(() -> dense(visitor,
+                        () -> new BeltDrawingTests(test, world, x + 3, y + 55, z + 6).run(visitor, finish)));
                 });
             });
         });

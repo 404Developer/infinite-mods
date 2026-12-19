@@ -26,7 +26,7 @@ final class PrintOrder {
         .append(new KeyedCodec<>("Dismantle", Codec.BOOLEAN), (o, v) -> o.dismantle = v, o -> o.dismantle)
         .documentation("Allows removing eligible empty equipment in this confirmed order only.").add()
         .append(new KeyedCodec<>("Changes", new ArrayCodec<>(PrintChange.CODEC, n -> {
-            if (n > BlueprintStation.MAX_LAYOUT + BlueprintPlan.MAX_BLOCKS) throw new IllegalArgumentException("Too many changes");
+            if (n > BlueprintStation.MAX_LAYOUT + AirPlan.MAX_REMOVALS) throw new IllegalArgumentException("Too many changes");
             return new PrintChange[n];
         })), (o, v) -> o.changes = v, o -> o.changes)
         .documentation("Original block and fluid states for replacements and unfilled spaces.").add()

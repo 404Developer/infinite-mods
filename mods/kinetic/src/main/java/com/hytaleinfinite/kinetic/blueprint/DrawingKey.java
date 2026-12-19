@@ -22,7 +22,7 @@ final class DrawingKey {
             digest.update(ByteBuffer.allocate(32).putLong(dimension.getMostSignificantBits())
                 .putLong(dimension.getLeastSignificantBits()).putLong(BlockPos.pack(at.x, at.y, at.z))
                 .putInt(turns).putInt(mirror).array());
-            return HexFormat.of().formatHex(digest.digest(BlueprintArchive.pack(source.drawing())));
+            return HexFormat.of().formatHex(digest.digest(BlueprintArchive.identity(source.drawing())));
         } catch (IOException | NoSuchAlgorithmException invalid) {
             return null;
         }

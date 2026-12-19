@@ -13,6 +13,8 @@ import org.joml.Vector3i;
 
 /** Scan the negative space of a single drawing, top down. Each removal is tied to its exact previewed state. */
 final class AirPlan {
+    // A denser drawing does not grant permission to clear a larger empty volume.
+    static final int MAX_REMOVALS = 32_767;
     private final int width, depth;
     private final LongSet occupied;
     private final Vector3i origin;
@@ -39,7 +41,7 @@ final class AirPlan {
     boolean resume(PrintChange change) {
         long cell = ~change.index;
         if (cell < 0 || cell > next || occupied == null || occupied.contains(cell)
-                || edits.size() >= BlueprintPlan.MAX_BLOCKS) return false;
+                || edits.size() >= MAX_REMOVALS) return false;
         edits.add(change);
         next = cell - 1;
         return true;
@@ -80,8 +82,8 @@ final class AirPlan {
                 problem = "Cannot clear " + x + ", " + y + ", " + z;
                 return;
             }
-            if (edits.size() == BlueprintPlan.MAX_BLOCKS) {
-                problem = "Clear at most " + BlueprintPlan.MAX_BLOCKS + " blocks at once";
+            if (edits.size() == MAX_REMOVALS) {
+                problem = "Clear at most " + MAX_REMOVALS + " blocks at once";
                 return;
             }
             edits.add(PrintChange.capture(~next, world, edit.position()));

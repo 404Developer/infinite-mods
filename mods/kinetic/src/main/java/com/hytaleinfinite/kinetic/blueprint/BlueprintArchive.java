@@ -20,6 +20,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.CRC32;
+import java.util.zip.DataFormatException;
+import java.util.zip.Deflater;
+import java.util.zip.Inflater;
 import javax.annotation.Nullable;
 
 /** Ten numbered files per builder. The operator's Shared shelf is read-only in game.
@@ -29,6 +32,8 @@ public final class BlueprintArchive {
     private static final int GLUED = 0x4b425002;
     private static final int EXTENDED = 0x4b425003;
     private static final int NAMED = 0x4b425004;
+    // Same header and settings as EXTENDED, with a length-prefixed zlib stream of cell words.
+    private static final int COMPRESSED = 0x4b425005;
     static final int LIMIT = 256 * 1024;
     /** Default number of files on each shelf. Read slots(shared) to get the live limit. */
     public static final int SLOTS = 10;
@@ -87,7 +92,12 @@ public final class BlueprintArchive {
         for (short slot = 0; slot < bag.getCapacity(); slot++) {
             var sheet = bag.getItemStack(slot);
             if (!SurveyInteraction.blank(sheet)) continue;
-            var printed = SurveyInteraction.finish(sheet, plan);
+            ItemStack printed;
+            try {
+                printed = SurveyInteraction.finish(sheet, plan);
+            } catch (IllegalArgumentException invalid) {
+                return "Invalid or incompatible drawing";
+            }
             if (!title.isEmpty()) printed = SurveyInteraction.title(printed, plan, title);
             return bag.replaceItemStackInSlot(slot, sheet, printed).succeeded()
                 ? "Copied " + plan.cells().size() + (plan.cells().size() == 1 ? " block" : " blocks") + " to your scroll"
@@ -135,7 +145,7 @@ public final class BlueprintArchive {
         if (!checksum(file)) return null;
         try (var in = new DataInputStream(new ByteArrayInputStream(file, 0, file.length - 4))) {
             int magic = in.readInt();
-            boolean extended = magic == EXTENDED;
+            boolean extended = magic == EXTENDED || magic == COMPRESSED;
             if (magic != MAGIC && magic != GLUED && !extended) return null;
             var drawing = new BlueprintPlan.Drawing();
             drawing.format = extended ? 3 : magic == GLUED ? 2 : 1;
@@ -148,11 +158,12 @@ public final class BlueprintArchive {
             for (int i = 0; i < colours; i++) drawing.palette[i] = in.readUTF();
             int cells = in.readUnsignedShort();
             if (cells == 0 || cells > BlueprintPlan.MAX_BLOCKS) return null;
+            var words = magic == COMPRESSED ? inflate(in, cells) : null;
             drawing.blocks = new Integer[cells];
             if (extended) drawing.positions = new long[cells];
             for (int i = 0; i < cells; i++) {
                 if (extended) {
-                    long record = in.readLong();
+                    long record = words == null ? in.readLong() : words.getLong();
                     drawing.positions[i] = record >>> 16;
                     drawing.blocks[i] = (int) record & 65535;
                 } else drawing.blocks[i] = in.readInt();
@@ -173,20 +184,69 @@ public final class BlueprintArchive {
         }
     }
 
+    /** Bound expansion by the checked count. Never inflate settings, a second stream or another archive. */
+    private static ByteBuffer inflate(DataInputStream in, int cells) throws IOException {
+        int size = in.readInt();
+        if (size < 1 || size > in.available() - 4) throw new IOException("Invalid cell table size");
+        int expected = cells * Long.BYTES;
+        var words = new byte[expected + 1];
+        try (var zip = new Inflater()) {
+            zip.setInput(in.readNBytes(size));
+            if (zip.inflate(words) != expected || !zip.finished() || zip.getRemaining() != 0)
+                throw new IOException("Invalid cell table");
+            return ByteBuffer.wrap(words, 0, expected);
+        } catch (DataFormatException e) {
+            throw new IOException("Damaged cell table", e);
+        }
+    }
+
+    @Nullable private static byte[] compress(BlueprintPlan.Drawing drawing) {
+        if (drawing.format != 3 || drawing.blocks.length <= 4096) return null;
+        var words = ByteBuffer.allocate(drawing.blocks.length * Long.BYTES);
+        for (int i = 0; i < drawing.blocks.length; i++)
+            words.putLong(drawing.positions[i] << 16 | drawing.blocks[i]);
+        // A short buffer also bounds time and space spent trying to compress incompressible input.
+        var output = new byte[Math.min(LIMIT, words.capacity() - Integer.BYTES)];
+        try (var zip = new Deflater(Deflater.BEST_SPEED)) {
+            zip.setInput(words.array());
+            zip.finish();
+            int size = zip.deflate(output);
+            return zip.finished() ? java.util.Arrays.copyOf(output, size) : null;
+        }
+    }
+
     static byte[] pack(BlueprintPlan.Drawing drawing) throws IOException {
+        return encode(drawing, true);
+    }
+
+    /** Keep job keys stable for old drawings and across library versions with different compression. */
+    static byte[] identity(BlueprintPlan.Drawing drawing) throws IOException {
+        return encode(drawing, false);
+    }
+
+    private static byte[] encode(BlueprintPlan.Drawing drawing, boolean compact) throws IOException {
+        if (drawing.blocks.length < 1 || drawing.blocks.length > BlueprintPlan.MAX_BLOCKS
+                || drawing.settings.length > drawing.blocks.length)
+            throw new IOException("Invalid drawing size");
+        var compressed = compact ? compress(drawing) : null;
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
             boolean extended = drawing.format == 3;
-            out.writeInt(extended ? EXTENDED : drawing.format == 2 ? GLUED : MAGIC);
+            out.writeInt(compressed != null ? COMPRESSED : extended ? EXTENDED : drawing.format == 2 ? GLUED : MAGIC);
             for (int n : new int[]{drawing.width, drawing.height, drawing.depth, drawing.palette.length}) {
                 if (extended) out.writeShort(n);
                 else out.writeByte(n);
             }
             for (String id : drawing.palette) out.writeUTF(id);
             out.writeShort(drawing.blocks.length);
-            for (int i = 0; i < drawing.blocks.length; i++) {
-                if (extended) out.writeLong(drawing.positions[i] << 16 | drawing.blocks[i]);
-                else out.writeInt(drawing.blocks[i]);
+            if (compressed != null) {
+                out.writeInt(compressed.length);
+                out.write(compressed);
+            } else {
+                for (int i = 0; i < drawing.blocks.length; i++) {
+                    if (extended) out.writeLong(drawing.positions[i] << 16 | drawing.blocks[i]);
+                    else out.writeInt(drawing.blocks[i]);
+                }
             }
             out.writeShort(drawing.settings.length);
             for (String setting : drawing.settings) out.writeUTF(setting);
@@ -275,8 +335,8 @@ public final class BlueprintArchive {
                 if (file == null) return new Info("Damaged file", "");
                 try (var in = new DataInputStream(new ByteArrayInputStream(file.drawing))) {
                     int version = in.readInt();
-                    if (version != MAGIC && version != GLUED && version != EXTENDED) return new Info("Unknown format", "");
-                    boolean wide = version == EXTENDED;
+                    boolean wide = version == EXTENDED || version == COMPRESSED;
+                    if (version != MAGIC && version != GLUED && !wide) return new Info("Unknown format", "");
                     int w = wide ? in.readUnsignedShort() : in.readUnsignedByte();
                     int h = wide ? in.readUnsignedShort() : in.readUnsignedByte();
                     int d = wide ? in.readUnsignedShort() : in.readUnsignedByte();
