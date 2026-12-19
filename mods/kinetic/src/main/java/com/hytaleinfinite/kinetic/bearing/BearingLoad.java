@@ -576,7 +576,6 @@ final class BearingLoad {
         private Result check(World world, LongOpenHashSet touched, boolean service) {
             for (int i = 0; i < size(); i++) {
                 long cell = from[i];
-                long above = BlockPos.offset(cell, Direction.UP);
                 long behind = BlockPos.offset(cell, frame.axis().opposite());
                 if (LinearMotion.STICKER.equals(ids[i])) {
                     var pad = LinearDrive.at(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
@@ -590,8 +589,6 @@ final class BearingLoad {
                     if (child == null || !child.attached()) return Result.EDITED;
                 }
                 if (docked(world, cell, moves) || !available(world, cell)
-                    || frame.axis().dy == 0 && !platforms.containsKey(cell)
-                        && !moves.containsKey(above) && BlockMotion.occupied(world, above)
                     || cell != to[i] && !moves.containsKey(behind) && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
                     return blocked(world, cell, "Load occupied, in use or attached to another drive");
                 }
@@ -614,6 +611,12 @@ final class BearingLoad {
             boolean through = bearing != null && bearing.throughTerrain();
             var riders = BlockMotion.clearance(world, moves, frame.axis(), step, platforms, swept);
             if (riders == null) return blocked(world, pivot, "No safe path for riders or bystanders");
+            if (frame.axis().dy == 0) for (long cell : from) {
+                if (platforms.containsKey(cell)) continue;
+                long above = BlockPos.offset(cell, Direction.UP);
+                if (!moves.containsKey(above) && riders.occupied(above))
+                    return blocked(world, above, "No safe floor for this passenger");
+            }
             for (long cell : swept) {
                 // The intermediate arc is visual. Keep real landing cells, riders, other
                 // rotors and unloaded sections protected in either clearance mode.

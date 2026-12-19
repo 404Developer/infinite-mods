@@ -586,7 +586,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(BlockMotion.translate(world, new long[]{at(9, 13)}, WEST)
                     && BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
                     "the same movement succeeds after the player steps clear");
-                descend(player, pos, () -> stepAside(player, pos, () -> ride(player, then)));
+                descend(player, pos, () -> stepAside(player, pos, () -> upright(player, pos, () -> ride(player, then))));
             });
         });
     }
@@ -656,6 +656,33 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 "the turning arm nudges the player clear of its intermediate arc · " + pose.getPosition());
             test.later(5, () -> {
                 for (int i = -1; i <= 1; i++) test.place(x + dx + i, y + 1, z + dz, "air", UP);
+                then.run();
+            });
+        });
+    }
+
+    private void upright(PretendPlayer player, TransformComponent pose, Runnable then) {
+        long start = at(16, 12), end = BlockPos.offset(at(16, 13), UP);
+        var arc = Map.of(start, end);
+        put(16, 12, STONE);
+        player.stand(x + 16.5, y + 2, z + 12.5);
+        test.later(4, () -> {
+            var ref = player.ref().getReference();
+            var state = com.hytaleinfinite.api.entity.Pushing.states(ref.getStore(), ref);
+            if (state != null) {
+                state.flying = state.falling = state.fallingFar = state.jumping = false;
+                state.onGround = true;
+            }
+            test.place(x + 16, y + 4, z + 13, STONE, UP);
+            test.expect(!BlockMotion.carry(world, arc, EAST, 1) && is(16, 12, STONE),
+                "a low roof holds a full-cube wall turn with a passenger");
+            test.place(x + 16, y + 4, z + 13, "air", UP);
+            test.expect(BlockMotion.carry(world, arc, EAST, 1)
+                && pose.getPosition().distance(x + 16.5, y + 3, z + 13.5) < .01,
+                "a quarter turn about the horizontal axis keeps the rider upright on the cube · " + pose.getPosition());
+            test.later(6, () -> {
+                test.place(x + 16, y + 2, z + 13, "air", UP);
+                test.place(x + 16, y + 1, z + 12, "air", UP);
                 then.run();
             });
         });

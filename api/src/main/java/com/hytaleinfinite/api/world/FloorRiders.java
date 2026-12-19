@@ -292,6 +292,15 @@ final class FloorRiders {
         return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
     }
 
+    /** A full cube presents the same level top at either end of a wall-mounted turn. */
+    private static boolean cube(World world, long p) {
+        var boxes = Blocks.boxes(world, x(p), y(p), z(p));
+        if (boxes.length != 1) return false;
+        var box = boxes[0];
+        return Math.abs(box.min.x) <= EPS && Math.abs(box.min.y) <= EPS && Math.abs(box.min.z) <= EPS
+            && Math.abs(box.max.x - 1) <= EPS && Math.abs(box.max.y - 1) <= EPS && Math.abs(box.max.z - 1) <= EPS;
+    }
+
     /** A flat lower deck must cover the cell. Never treat the high side of a stair or a post as a floor. */
     private static double lowerTop(World world, long p) {
         int x = x(p), y = y(p), z = z(p);
@@ -327,7 +336,7 @@ final class FloorRiders {
             if (Math.abs(feet - level) > tolerance) return true;
         }
         boolean levelDeck = platforms.containsKey(p);
-        if (axis.dy == 0 && (step & 3) != 0 && !levelDeck) return item;
+        if (axis.dy == 0 && (step & 3) != 0 && !levelDeck && !cube(world, p)) return item;
         if (!item && (box == null || !standing(ref))) return false;
         int turn = levelDeck ? 0 : axis.dy * step & 3;
         var velocity = store.getComponent(ref, Velocity.getComponentType());
