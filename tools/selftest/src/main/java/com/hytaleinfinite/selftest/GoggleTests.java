@@ -144,8 +144,9 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(10 * wait, () -> {
             test.expect("BOILER LEVEL 1".equals(text.get("Mode")) && text.getOrDefault("Line0", "").contains("engine")
                 && text.getOrDefault("Line1", "").contains("4 sections") && text.getOrDefault("Line2", "").contains("mB")
-                && text.getOrDefault("Line3", "").contains("Passive") && text.getOrDefault("Line4", "").contains("mB/s"),
-                "goggles update in place with boiler power, size, water, heat and steam · " + text);
+                && text.getOrDefault("Line3", "").contains("Passive") && text.getOrDefault("Line4", "").contains("Needs continuous water flow")
+                && text.getOrDefault("Line0", "").contains("0 SU"),
+                "goggles update in place with boiler power, size, water, heat and the missing feed · " + text);
             test.place(x, y + 1, z - 1, "air", Direction.UP);
         });
         test.later(11 * wait, () -> {

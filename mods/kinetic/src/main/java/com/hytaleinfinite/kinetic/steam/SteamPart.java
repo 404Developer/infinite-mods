@@ -39,7 +39,7 @@ public abstract class SteamPart implements Component<ChunkStore> {
             .build();
 
         boolean reversed;
-        boolean freshFeed;
+        boolean freshFeed = true;
         float exhaust;
 
         @Override

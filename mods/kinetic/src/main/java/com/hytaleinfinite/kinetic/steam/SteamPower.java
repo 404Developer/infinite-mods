@@ -187,7 +187,13 @@ public final class SteamPower {
         }
         boolean fresh = boiler.freshFeed();
         if (part instanceof Engine engine) {
-            lines.add(engine.freshFeed ? "This engine requires a continuous feed." : "Crouch and wrench to change water feed.");
+            if (com.hytaleinfinite.kinetic.KineticSettings.current().boilerNeedsFlow()) {
+                lines.add("Server setting · Continuous feed required");
+            } else if (engine.freshFeed) {
+                lines.add("Continuous feed · Crouch and wrench to allow stored water");
+            } else {
+                lines.add(fresh ? "Another engine requires a continuous feed." : "Stored water · Crouch and wrench to require fresh water");
+            }
         }
         if (size == 0) {
             lines.add("Join at least four tank sections to make a boiler.");

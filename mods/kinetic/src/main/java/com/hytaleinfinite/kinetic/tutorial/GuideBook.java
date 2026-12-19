@@ -1593,7 +1593,7 @@ public final class GuideBook {
             step("Steam_Engine", "Set flow",
                 SETTINGS.boilerNeedsFlow()
                     ? "Every boiler on this server needs fresh water. Stored water alone cannot keep the engine running."
-                    : "Crouch and right-click the engine with a wrench to require fresh water. A single engine set this way makes the whole boiler use fresh water."),
+                    : "New engines need fresh water. To use stored water, crouch and right-click every engine on the boiler with a wrench."),
             step("Boiler_Gauge", "Diagnose",
                 "Check pressure, heat and water. Stop the pump. On a fresh feed, the engines coast briefly and stop even if water remains. Restart the pump.")),
         lesson("tandem", "Share a crankshaft", Section.POWER, Scene.DRIVE,

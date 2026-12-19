@@ -49,6 +49,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, this::clear);
         test.step(225, this::build);
+        test.step(228, this::storedFixtures);
         test.step(232, this::prime);
         test.step(370, this::running);
         test.step(388, this::throttled);
@@ -114,6 +115,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         column(14, 3, 4, TANK);
         column(20, 3, 3, TANK);
         column(2, 10, 4, TANK);
+        put(5, 0, 10, BURNER);
+        for (int h = 1; h <= 4; h++) put(5, h, 10, TANK);
         column(8, 10, 4, "Kinetic_Creative_Fluid_Tank");
         column(14, 10, 4, TANK);
         put(14, 3, 11, GAUGE);
@@ -160,7 +163,26 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Burners.use(world, x + i, y, z + j, fuel) == 1, "a real Burner accepts fuel under a tank");
     }
 
+    private void stored(int i, int h, int j) {
+        var changed = SteamPower.adjust(world, x + i, y + h, z + j, true);
+        test.expect(changed != null && changed.contains("Allow stored water"), "opt in to stored water at " + i + ", " + h + ", " + j);
+    }
+
+    private void storedFixtures() {
+        // These existing pressure and gearing checks use banked water. Leave the new isolated boiler on fresh feed.
+        for (int i : new int[]{2, 8, 9, 14, 20}) stored(i, 2, 4);
+        for (int i : new int[]{2, 8, 14, 20}) stored(i, 2, 11);
+        for (int i : new int[]{2, 8, 14, 15}) stored(i, 2, 18);
+        stored(8, 1, 18);
+        stored(8, 3, 18);
+        stored(14, 1, 18);
+    }
+
     private void prime() {
+        // Pre-fill before installing the engine. A fresh boiler accepts only its current water bill.
+        fill(5, 10, "Water", 4_000);
+        put(5, 2, 11, ENGINE);
+        fuel(5, 10, false);
         test.expect(Instruments.configure(world, x + 10, y + 1, z + 2, 15, Instrument.Port.LEFT,
             Instrument.Mode.BOILER, 0, "", ""), "a boiler report faces the far window");
         test.expect(MechanicalPumps.reverse(world, x + 3, y + 2, z + 19), "point the feed pump north into the boiler");
@@ -257,6 +279,9 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             "an incompatible fill keeps the live lava gauge");
         speed(14, 4, 0, "lava cannot boil");
         speed(20, 4, 0, "three sections are too small");
+        speed(5, 11, 0, "a new heated boiler cannot run on a pre-filled tank alone");
+        test.expect(KineticTank.at(world, x + 5, y + 1, z + 10).boiler().freshFeed() && port(5, 10).amount() > 3_800,
+            "the default fresh setting preserves stored water without a pump");
         speed(2, 11, 16, "an unlit burner supplies passive heat");
         test.expect(output(2, 2, 11) == 2_048 && Inspector.inspect(world, x + 2, y + 2, z + 11)
             .stream().anyMatch(s -> s.contains("Passive heat")), "a passive boiler delivers exactly 2,048 SU");
@@ -286,6 +311,10 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         put(7, 2, 4, CONSTANT);
         vertical(8, 5, 17, ENGINE, Direction.UP);
         vertical(14, 0, 16, ENGINE, Direction.DOWN);
+        test.later(1, () -> {
+            stored(8, 5, 17);
+            stored(14, 0, 16);
+        });
         vertical(20, 2, 17, WHISTLE, Direction.UP);
         put(20, 2, 16, CONSTANT);
         test.expect(SteamPlacement.align(world, new Vector3i(x + 15, y, z + 16), WHISTLE) == null,
