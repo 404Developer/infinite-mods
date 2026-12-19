@@ -252,13 +252,13 @@ public final class RailRiders implements Resource<EntityStore> {
             if (wagon.body.standing != 0) return wagon.body;
             parts.addAll(wagon.body.parts());
             forward = wagon.body.forward();
-        } else if (wagon.fitting != null) {
-            parts.add(RailSeat.fitting(wagon.fitting));
+        } else if (wagon.fitting != null || RailSeat.bare(wagon)) {
+            parts.add(RailSeat.ridingPosition(wagon));
         }
         for (var ride : of(world).riders(wagon)) {
             var part = ride.seat.part();
             if (part != null) parts.add(RailSpace.above(part));
-            else if (wagon.fitting != null) parts.add(RailSpace.above(RailSeat.fitting(wagon.fitting)));
+            else if (!parts.isEmpty()) parts.add(RailSpace.above(parts.getFirst()));
         }
         return new WagonBody(forward, parts, new int[0], 0);
     }
@@ -488,8 +488,8 @@ public final class RailRiders implements Resource<EntityStore> {
         SeatVisitors.check(world, pos, wagon);
         var riders = registry.riders(wagon);
         boolean fitted = wagon.fitting != null && isSeat(wagon.fitting.getItemId());
-        if (!fitted && (riders.isEmpty() || wagon.body == null)) return;
-        var pose = fitted ? WagonPose.physical(world, pos, wagon) : WagonPose.loadedBody(world, pos, wagon);
+        if (!fitted && riders.isEmpty()) return;
+        var pose = wagon.body == null ? WagonPose.physical(world, pos, wagon) : WagonPose.loadedBody(world, pos, wagon);
         if (pose == null) return;
         for (var ride : riders) {
             if (ride.valid() && installed(wagon, ride.seat)) {
@@ -603,7 +603,9 @@ public final class RailRiders implements Resource<EntityStore> {
         }
         // A click on the rail under a console can resume automatic service. Chairs next to the
         // console are still directly usable, without releasing the brake on a manually driven car.
-        var options = RailSeat.in(wagon);
+        // The assembler keeps its empty-hand launch action. Elsewhere an empty, parked cart can be ridden.
+        if (RailSeat.bare(wagon) && rail.kind() == Rail.ASSEMBLER) return false;
+        var options = RailSeat.places(wagon);
         if (options.isEmpty()) return false;
         for (var seat : options) if (seat.cab()) return false;
         var train = Train.find(world, pos, rail);
@@ -810,13 +812,14 @@ public final class RailRiders implements Resource<EntityStore> {
         if (selected != null && !installed(car, selected)) return false;
         var frame = car.body == null ? WagonPose.physical(world, pos, car) : WagonPose.loadedBody(world, pos, car);
         if (frame == null) return false;
-        var options = selected == null ? RailSeat.in(car) : List.of(selected);
+        if (player == null && RailSeat.bare(car)) return false;
+        var options = selected == null ? RailSeat.places(car) : List.of(selected);
         for (var seat : options) {
             if (!isChair(seat.id()) || seats.taken(car, seat.part())) continue;
             var pose = seat.on(car, frame);
             if (player == null ? !guided && !SeatVisitors.touches(actor, pose, seat.part() == null)
                     : !reachable(actor, pose.center(), selected != null)) continue;
-            var part = seat.part() == null ? RailSeat.fitting(car.fitting) : seat.part();
+            var part = seat.part() == null ? RailSeat.ridingPosition(car) : seat.part();
             if (!RailSpace.fits(train, pos, car, part, true, actor)) continue;
             var ride = RailRide.attach(world, actor, pos, car, seat, pose);
             if (ride == null) return false;
@@ -837,6 +840,12 @@ public final class RailRiders implements Resource<EntityStore> {
             if (seat == null) return false;
             if (seat.cab()) lines.add("Fit to a parked wagon or glue to a carriage");
             else lines.add(seats.stationary.containsKey(pos) ? "Occupied" : "F to sit · Crouch to leave");
+            return true;
+        }
+        if (RailSeat.bare(car)) {
+            if (occupied(world, car)) lines.add("Cart occupied · Crouch to leave");
+            else if (car.parked && at(world, pos).kind() != Rail.ASSEMBLER) lines.add("F empty-handed to ride the cart");
+            else return false;
             return true;
         }
         var options = RailSeat.in(car);

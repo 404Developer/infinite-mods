@@ -1350,7 +1350,39 @@ final class RailDriverTests {
                 && player.particles().stream().filter(p -> p.startsWith("Kinetic_Fan_Smoke ")).count() > 6,
                 "one collision flash and lingering smoke with both trains accounted for · " + count);
             prepare();
-            visitors(player, then);
+            bareCart(player, () -> visitors(player, then));
+        });
+    }
+
+    private void bareCart(PretendPlayer player, Runnable then) {
+        var actor = player.ref().getReference();
+        pivot = null;
+        platform(player, LINE, 5.5);
+        for (int i = 3; i <= 10; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 8 ? Rail.POWERED : Rail.STRAIGHT, EAST);
+        }
+        test.later(5, () -> {
+            test.expect(use(5, LINE, CartWorks.CART, true) == PARKED, "set down a workshop cart with no chair");
+            put(5, 2, LINE, "Rock_Stone");
+            test.expect(!RailRiders.board(world, actor, x + 5, y, z + LINE), "a bare cart still checks passenger headroom");
+            put(5, 2, LINE, "air");
+            test.expect(RailRiders.board(world, actor, x + 5, y, z + LINE) && mounted(actor),
+                "board an empty workshop cart without spending a chair");
+        });
+        test.later(29, () -> test.expect(mounted(actor) && position(actor) > 6.5,
+            "the cart carries its seated passenger across joints"));
+        test.later(59, () -> {
+            test.expect(mounted(actor) && at(8, LINE).occupied() && at(8, LINE).phase() == 0
+                && at(8, LINE).contents().equals(List.of(new ItemStack(CartWorks.CART))),
+                "the brake stops one occupied cart with no extra paid items");
+            RailRiders.leave(world, actor);
+        });
+        test.later(67, () -> {
+            test.expect(clear(actor) && use(8, LINE, "", false) == POWER && use(8, LINE, "", false) == PARKED
+                && use(8, LINE, "", true) == RECOVERED, "dismount and recover just the original workshop cart");
+            prepare();
+            then.run();
         });
     }
 

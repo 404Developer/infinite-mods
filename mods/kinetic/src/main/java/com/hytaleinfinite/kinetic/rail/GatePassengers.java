@@ -33,7 +33,7 @@ final class GatePassengers {
             for (var ride : registry.riders(car.wagon())) {
                 if (!ride.valid() || ride.leaving) return null;
                 var player = ride.rider.getStore().getComponent(ride.rider, PlayerRef.getComponentType());
-                int place = RailSeat.in(car.wagon()).indexOf(ride.seat);
+                int place = RailSeat.places(car.wagon()).indexOf(ride.seat);
                 if (place < 0 || player != null && !player.isValid()) return null;
                 var identity = ride.rider.getStore().getComponent(ride.rider, UUIDComponent.getComponentType());
                 if (player == null && (identity == null || !SeatVisitors.creature(ride.rider))) return null;
@@ -45,7 +45,7 @@ final class GatePassengers {
     }
 
     @Nullable private static RailSeat seat(Train.Car car, Rider rider) {
-        var seats = RailSeat.in(car.wagon());
+        var seats = RailSeat.places(car.wagon());
         if (rider.place >= seats.size()) return null;
         var seat = seats.get(rider.place);
         return seat.id().equals(rider.seat) && RailRiders.isChair(seat.id()) ? seat : null;
@@ -61,7 +61,7 @@ final class GatePassengers {
             var car = train.cars().get(rider.car);
             var seat = seat(car, rider);
             if (seat == null) return null;
-            var part = seat.part() == null ? RailSeat.fitting(car.wagon().fitting) : seat.part();
+            var part = seat.part() == null ? RailSeat.ridingPosition(car.wagon()) : seat.part();
             if (!RailSpace.fits(train, car.pos(), car.wagon(), part, true, null)) return null;
             var at = seat.at(train.world(), car.pos(), car.wagon());
             var feet = at.feet();

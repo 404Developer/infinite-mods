@@ -256,7 +256,7 @@ final class RailSpace {
         boolean fitted = chair == null;
         if (fitted) {
             if (!rail.broad()) return null;
-            chair = RailSeat.fitting(wagon.fitting);
+            chair = RailSeat.ridingPosition(wagon);
         } else if (wagon.body == null || wagon.body.standing != 0) return null;
         var forward = fitted ? Direction.SOUTH : wagon.body.forward();
         var body = WagonPose.loadedBody(world, ride.pos, wagon);

@@ -30,6 +30,23 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         return block != null && RailRiders.isSeat(block.getId()) ? new RailSeat(block.getId(), null) : null;
     }
 
+    // The built-in riding position must never become an item, a display or an automatic animal seat.
+    static boolean bare(Wagon wagon) {
+        if (wagon.spacer || wagon.buddy != 0 || wagon.fitting != null || wagon.body != null
+            || wagon.cargo != null || !wagon.mail.isEmpty() || ItemStack.isEmpty(wagon.frame)) return false;
+        var id = wagon.frame.getItemId();
+        return CartWorks.CART.equals(id) || "Rail_Kart".equals(id);
+    }
+
+    static List<RailSeat> places(Wagon wagon) {
+        return bare(wagon) ? List.of(new RailSeat(SEAT, null)) : in(wagon);
+    }
+
+    /** Temporary riding clearance, never added to the paid manifest. */
+    static WagonBody.Part ridingPosition(Wagon wagon) {
+        return fitting(wagon.fitting == null ? new ItemStack(SEAT) : wagon.fitting);
+    }
+
     static List<RailSeat> in(Wagon wagon) {
         if (wagon.spacer) return List.of();
         if (wagon.fitting != null && RailRiders.isSeat(wagon.fitting.getItemId())) {
@@ -58,7 +75,7 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
 
     /** A replacement in the same cell must never inherit the old prop's interaction. */
     boolean installed(Wagon wagon) {
-        if (part == null) return wagon.fitting != null && id.equals(wagon.fitting.getItemId());
+        if (part == null) return wagon.fitting == null ? SEAT.equals(id) && bare(wagon) : id.equals(wagon.fitting.getItemId());
         if (wagon.body == null || wagon.fitting != null) return false;
         for (var current : wagon.body.parts()) if (part == current) return true;
         return false;
