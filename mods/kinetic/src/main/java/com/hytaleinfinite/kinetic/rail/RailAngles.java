@@ -50,6 +50,41 @@ final class RailAngles {
             && p[i + 1] == BlockPos.y(pos) + .5 && p[i + 2] == BlockPos.z(pos) + .5 + .5 * dz(sockets, side);
     }
 
+    static boolean curves(Rail rail, Direction in, Direction out) {
+        if (!AngledTrack.angled(rail)) return rail.flex() != null || in != out.opposite();
+        int sockets = rail.flex().sockets();
+        return dx(sockets, in) != -dx(sockets, out) || dz(sockets, in) != -dz(sockets, out);
+    }
+
+    // Every angled shape is a rotation or reflection of one of these four paths.
+    private static final double DIAGONAL = Math.sqrt(2);
+    private static final double SHALLOW = arc(-1, 0, 1, 1);
+    private static final double TIGHT = arc(-1, 0, -1, 1);
+    private static final double QUARTER = arc(-1, 0, 0, 1);
+
+    static double length(Rail rail, Direction in, Direction out) {
+        if (!AngledTrack.angled(rail)) return 1;
+        int sockets = rail.flex().sockets();
+        int dot = dx(sockets, in) * dx(sockets, out) + dz(sockets, in) * dz(sockets, out);
+        if (turn(sockets, in) == 0 ^ turn(sockets, out) == 0) return dot < 0 ? SHALLOW : TIGHT;
+        return (turn(sockets, in) == 0 ? 1 : DIAGONAL) * (dot == 0 ? QUARTER : 1);
+    }
+
+    private static double arc(int x0, int z0, int x1, int z1) {
+        double handle = x0 * x1 + z0 * z1 >= 0 ? .55 : 1.0 / 3;
+        double distance = 0, x = x0 * .5, z = z0 * .5;
+        for (int i = 1; i <= 64; i++) {
+            double t = i / 64.0, u = 1 - t;
+            double a = u * u * (u + 3 * handle * t) * .5;
+            double b = t * t * (t + 3 * handle * u) * .5;
+            double nx = a * x0 + b * x1, nz = a * z0 + b * z1;
+            distance += Math.hypot(nx - x, nz - z);
+            x = nx;
+            z = nz;
+        }
+        return distance;
+    }
+
     static FlexSpan span(long pos, Direction in, Direction out, int sockets) {
         var center = new Vector3d(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5);
         var first = new Vector3d(dx(sockets, in), 0, dz(sockets, in)).mul(.5);

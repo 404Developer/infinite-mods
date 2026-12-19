@@ -372,6 +372,7 @@ record Train(World world, List<Car> cars) {
                 previous.rail.car = follower;
             }
             w.enter(from, to, grade);
+            w.drive.enter(next, from, to);
             w.arrive(target);
             next.car = w;
             if (next.kind() == Rail.DETECTOR) RailReports.enter(world, target, next, w);
