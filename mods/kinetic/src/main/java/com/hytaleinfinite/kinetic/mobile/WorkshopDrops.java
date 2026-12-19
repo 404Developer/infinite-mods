@@ -18,6 +18,7 @@ import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.kinetic.workshop.MeleeImpact;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.Containers;
@@ -30,6 +31,7 @@ import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -128,8 +130,17 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
 
     public static boolean attack(World world, Ref<EntityStore> target, ItemPort freight, float amount,
                                  @Nullable Ref<EntityStore> builder) {
+        return collect(world, freight, () -> Creatures.hurt(world, target, "Physical", amount, builder));
+    }
+
+    public static boolean attack(World world, Ref<EntityStore> target, ItemPort freight, MeleeImpact impact,
+                                 @Nullable Ref<EntityStore> builder) {
+        return collect(world, freight, () -> impact.hit(world, target, builder));
+    }
+
+    private static boolean collect(World world, ItemPort freight, BooleanSupplier strike) {
         List<Ref<EntityStore>> drops = new ArrayList<>();
-        boolean hit = ScopedValue.where(SPAWNED, drops).call(() -> Creatures.hurt(world, target, "Physical", amount, builder));
+        boolean hit = ScopedValue.where(SPAWNED, drops).call(strike::getAsBoolean);
         for (var ref : drops) DroppedItems.collect(world, ref, freight);
         return hit;
     }

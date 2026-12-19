@@ -4,9 +4,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
-import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
-import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -54,8 +51,7 @@ final class GripStrike {
     }
 
     static boolean melee(ItemStack tool) {
-        return !ItemStack.isEmpty(tool) && !tool.isBroken() && tool.getItem().getWeapon() != null
-            && tool.getItemId().matches("Weapon_(Sword|Longsword|Daggers|Mace|Battleaxe|Axe|Club|Spear)_.*");
+        return MeleeImpact.weapon(tool);
     }
 
     private static void wear(WorkshopUse.Hand hand, ExtensionGrip.Material source, ItemStack tool) {
@@ -93,12 +89,7 @@ final class GripStrike {
             WorkshopKit.sound(world, "Grip", p.x, p.y + .5, p.z);
             return true;
         }
-        var cause = DamageCause.getAssetMap().getAsset("Physical");
-        if (cause == null) return false;
-        float power = weapon == null ? 4 : Math.clamp(6f + weapon.getItem().getItemLevel() * .5f, 6f, 32f);
-        var blow = new Damage(new Damage.EntitySource(ref), cause, power);
-        DamageSystems.executeDamage(target, store, blow);
-        if (blow.isCancelled() || blow.getAmount() <= 0) return false;
+        if (!MeleeImpact.of(weapon, 4).hit(world, target, ref)) return false;
         if (target.isValid()) {
             var from = store.getComponent(ref, TransformComponent.getComponentType());
             var to = store.getComponent(target, TransformComponent.getComponentType());

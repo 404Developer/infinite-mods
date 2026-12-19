@@ -55,6 +55,8 @@ final class DeployerPermissionTests {
     private Ref<EntityStore> victim;
     private int attacks;
     private float strength;
+    private String cause;
+    private int impact;
 
     DeployerPermissionTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -110,6 +112,9 @@ final class DeployerPermissionTests {
             if (hit.getSource() instanceof Damage.EntitySource source && source.getRef().equals(trial.builder.getReference())) {
                 trial.attacks++;
                 trial.strength = hit.getInitialAmount();
+                trial.cause = hit.getCause().getId();
+                var sound = hit.getIfPresentMetaObject(Damage.IMPACT_SOUND_EFFECT);
+                trial.impact = sound == null ? -1 : sound.getSoundEventIndex();
                 if (trial.allow) return;
             }
             hit.setCancelled(true);
@@ -187,7 +192,8 @@ final class DeployerPermissionTests {
                     for (int slot = 0; slot < 3; slot++) hand.extract(99, s -> true, false);
                     for (int h = 4; h >= 0; h--) Blocks.place(world, x + dx, y + h, z, "air", UP);
                 }
-                test.later(4, () -> throwing(() -> melee(next)));
+                test.later(4, () -> throwing(() -> melee("Weapon_Sword_Iron", "Physical", 10,
+                        () -> melee("Weapon_Longsword_Flame", "Fire", 31, () -> serve(next)))));
             });
         });
     }
@@ -281,7 +287,10 @@ final class DeployerPermissionTests {
         });
     }
 
-    private void melee(Runnable next) {
+    private void melee(String weapon, String kind, int power, Runnable next) {
+        attacks = 0;
+        cause = null;
+        impact = -1;
         test.place(x, y, z, STONE, UP);
         for (var side : Direction.ALL) if (side.dy == 0) {
             for (int h = 1; h < 3; h++) test.place(x + side.dx, y + h, z + side.dz, STONE, UP);
@@ -291,7 +300,7 @@ final class DeployerPermissionTests {
         test.later(5, () -> {
             var arm = Deployer.at(world, x, y + 3, z);
             arm.bind(builder.getUuid());
-            var tool = new ItemStack("Weapon_Sword_Iron").withMaxDurability(12).withDurability(12);
+            var tool = new ItemStack(weapon).withMaxDurability(12).withDurability(12);
             var store = world.getEntityStore().getStore();
             var spawn = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + 1.01, z + .5), new Rotation3f());
             if (!test.expect(spawn != null && spawn.first().isValid() && Deployers.toggleMode(world, x, y + 3, z)
@@ -311,6 +320,9 @@ final class DeployerPermissionTests {
                 test.expect(profile != null && !profile.entries().isEmpty() && strength > 0
                     && strength >= profile.entries().getFirst().min() && strength <= profile.entries().getFirst().max(),
                     "the mechanical sword uses its primary attack data · " + strength + " · " + profile);
+                test.expect(strength == power && kind.equals(cause) && impact >= 0,
+                        "a single contact uses the opening damage and impact sound of " + weapon + " · "
+                                + strength + " " + cause + " · " + impact);
                 test.expect(attacks > 0 && tool.equals(arm.hand()) && victim.isValid() && arm.products().isEmpty(),
                     "the damage filter sees the actual builder and cancellation costs no wear");
                 allow = true;
@@ -323,7 +335,7 @@ final class DeployerPermissionTests {
                     for (var side : Direction.ALL) if (side.dy == 0) {
                         for (int h = 1; h < 3; h++) Blocks.place(world, x + side.dx, y + h, z + side.dz, "air", UP);
                     }
-                    test.later(4, () -> serve(next));
+                    test.later(4, next);
                 });
             });
         });

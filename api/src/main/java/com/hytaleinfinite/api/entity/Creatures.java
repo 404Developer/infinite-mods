@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -104,6 +105,11 @@ public final class Creatures {
     /** Attribute a mechanical blow to its builder and honour the normal damage filter before charging a use. */
     public static boolean hurt(@Nonnull World world, @Nonnull Ref<EntityStore> ref, @Nonnull String cause, float amount,
                                @Nullable Ref<EntityStore> source) {
+        return hurt(world, ref, cause, amount, source, null);
+    }
+
+    public static boolean hurt(World world, Ref<EntityStore> ref, String cause, float amount,
+                               @Nullable Ref<EntityStore> source, @Nullable Consumer<Damage> prepare) {
         Store<EntityStore> store = world.getEntityStore().getStore();
         if (!ref.isValid() || amount <= 0 || isCreative(store, ref)) {
             return false;
@@ -117,6 +123,7 @@ public final class Creatures {
         }
         if (source != null && (!source.isValid() || source.getStore() != store)) return false;
         var hit = new Damage(source == null ? Damage.NULL_SOURCE : new Damage.EntitySource(source), kind, amount);
+        if (prepare != null) prepare.accept(hit);
         DamageSystems.executeDamage(ref, store, hit);
         return !hit.isCancelled() && hit.getAmount() > 0;
     }
