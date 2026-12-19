@@ -121,6 +121,7 @@ public final class Headgear {
         CardboardSuit.refresh(world, ref, armor, id, session);
         if (DivingSuit.weighted(armor)) DivingSuit.step(world, ref, armor, session);
         else session.jumping = false;
+        DivingVision.refresh(player, world.getWorldConfig().getUuid(), id);
         boolean diving = DivingSuit.helmet(id);
         ItemStack tank = !diving || armor.getInventory().getCapacity() <= Backtank.CHEST
             ? null : armor.getInventory().getItemStack(Backtank.CHEST);

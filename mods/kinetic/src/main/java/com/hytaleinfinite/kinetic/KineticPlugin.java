@@ -462,6 +462,7 @@ public final class KineticPlugin extends JavaPlugin {
         com.hytaleinfinite.kinetic.rail.CartWorks.shutdown();
         RailSeatTargets.shutdown();
         com.hytaleinfinite.kinetic.power.DriveRatings.shutdown();
+        com.hytaleinfinite.kinetic.workshop.DivingVision.shutdown();
         com.hytaleinfinite.kinetic.workshop.SoundCaptions.shutdown();
     }
 }

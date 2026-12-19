@@ -101,6 +101,7 @@ final class PretendPlayer {
     final Map<String, String> captions = new ConcurrentHashMap<>();
     final Map<String, String> cab = new ConcurrentHashMap<>();
     final Map<String, String> instruments = new ConcurrentHashMap<>();
+    final Map<Integer, com.hypixel.hytale.protocol.FluidFX> fluids = new ConcurrentHashMap<>();
     final AtomicInteger instrumentUpdates = new AtomicInteger();
     /** Effects they've seen, each as its name and where it was, and what they've been told. */
     private final List<String> particles = new CopyOnWriteArrayList<>();
@@ -348,7 +349,10 @@ final class PretendPlayer {
     }
 
     private void receive(Packet packet) {
-        if (packet instanceof JoinWorld) {
+        if (packet instanceof com.hypixel.hytale.protocol.packets.assets.UpdateFluidFX update
+                && update.type == com.hypixel.hytale.protocol.UpdateType.AddOrUpdate && update.fluidFX != null) {
+            fluids.putAll(update.fluidFX);
+        } else if (packet instanceof JoinWorld) {
             invited = true;
         } else if (packet instanceof ClientTeleport arrival) {
             // Confirm the server's destination so the visitor finishes joining the world.

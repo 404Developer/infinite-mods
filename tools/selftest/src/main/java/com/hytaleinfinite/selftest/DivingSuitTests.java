@@ -58,6 +58,10 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
             && new ItemStack(DivingSuit.COPPER_BOOTS).getMaxDurability() == 105
             && new ItemStack("Kinetic_Diving_Gloves").getMaxDurability() == 91
             && gloves.getMaxDurability() == 481 && boots.getMaxDurability() == 555, "two durability grades use the intended armour slots");
+        var fx = com.hypixel.hytale.server.core.asset.type.fluidfx.config.FluidFX.getAssetMap();
+        int waterId = fx.getIndex("Water"), lavaId = fx.getIndex("Lava");
+        var water = fx.getAsset("Water").toPacket().clone();
+        var lava = fx.getAsset("Lava").toPacket().clone();
         armor.setItemStackForSlot(Headgear.HEAD, new ItemStack(DivingSuit.HELMET), false);
         armor.setItemStackForSlot(Backtank.CHEST, Headgear.charged(new ItemStack(Backtank.ADAMANTITE), 35), false);
         armor.setItemStackForSlot(DivingSuit.LEGS, boots, false);
@@ -75,6 +79,14 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
         stats.setStatValue(oxygen, stats.get(oxygen).getMax() / 3);
         int wait = world.getTps() + 4;
         test.later(wait, () -> {
+            var clear = visitor.fluids.get(waterId);
+            var hot = visitor.fluids.get(lavaId);
+            test.expect(clear != null && hot != null && hot.fogDistance.far >= 20
+                && clear.fogDistance.far == water.fogDistance.far * 6.25f && clear.fogDistance.near >= 0
+                && java.util.Objects.equals(clear.movementSettings, water.movementSettings)
+                && fx.getAsset("Water").toPacket().equals(water) && fx.getAsset("Lava").toPacket().equals(lava),
+                "a reinforced helmet pushes out fog for its wearer without changing global water, lava or movement");
+            armor.setItemStackForSlot(Headgear.HEAD, new ItemStack(WorkshopKit.HELMET), false);
             int left = Headgear.air(armor.getItemStack(Backtank.CHEST));
             test.expect(left < 35 && left >= 33 && stats.get(oxygen).get() > stats.get(oxygen).getMax() / 2,
                 "the reinforced breathing pair pays for air in lava · " + left);
@@ -85,6 +97,8 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
             visitor.forgetPushes();
         });
         test.later(wait + 11, () -> {
+            test.expect(lava.equals(visitor.fluids.get(lavaId)) && !water.equals(visitor.fluids.get(waterId)),
+                "switching to a copper helmet restores ordinary lava fog only");
             test.expect(visitor.pushes().stream().anyMatch(p -> p.y < 0), "copper boots sink in water");
             submerged.onGround = true;
             submerged.swimJumping = true;
@@ -103,6 +117,7 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
             visitor.forgetPushes();
         });
         test.later(wait + 36, () -> {
+            armor.removeItemStackFromSlot(Headgear.HEAD, false);
             test.expect(visitor.pushes().stream().anyMatch(p -> p.y < 0), "sinking resumes off the floor");
             submerged.swimJumping = true;
             motion.setMovementStates(submerged);
@@ -110,6 +125,8 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
         test.later(wait + 48, () -> {
             test.expect(visitor.pushes().stream().noneMatch(p -> p.y > 0),
                 "releasing and pressing jump in midwater cannot add a second boost");
+            test.expect(water.equals(visitor.fluids.get(waterId)) && lava.equals(visitor.fluids.get(lavaId)),
+                "removing the helmet restores both native fluid definitions");
             pool(null);
             for (short i = 0; i < old.length; i++) {
                 if (ItemStack.isEmpty(old[i])) armor.removeItemStackFromSlot(i, false);
