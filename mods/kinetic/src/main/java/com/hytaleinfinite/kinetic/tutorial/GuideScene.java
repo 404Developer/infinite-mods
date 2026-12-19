@@ -162,6 +162,7 @@ public final class GuideScene {
         Map.entry("cab", CabScenes::cab),
         Map.entry("crew", CabScenes::crew),
         Map.entry("mailtrain", CabScenes::mailtrain),
+        Map.entry("angles", RollingScenes::angles),
         Map.entry("platform", RollingScenes::platform),
         Map.entry("gates", CabScenes::gates),
         Map.entry("pairing", OrderScenes::pairing),

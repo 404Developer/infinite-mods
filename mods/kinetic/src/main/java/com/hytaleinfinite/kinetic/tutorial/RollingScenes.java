@@ -25,6 +25,39 @@ final class RollingScenes {
             0, -.15 + (s.step == 0 ? 0 : 1.6 * (1 - ease(t * 2))), 0, QUARTER, 0);
     }
 
+    static void angles(GuideScene s) {
+        s.cue("Aim one block farther along the starting rail than across.",
+            "Continue at 45 degrees. A Station Post works here too.",
+            "Angle the crossing with Paper before joining the approaches.");
+        double t = s.cycle(6);
+        double turn = -QUARTER * 1.5;
+        double unit = Math.sqrt(.5);
+        if (s.step == 0) {
+            s.face("start", s.part(1), -2.5, -.5, -1, -QUARTER, 0);
+            s.loose("sheet", s.part(0), -2.5, .8 - .65 * ease(t * 3), -1);
+            if (t < .25) return;
+            s.face("bend", s.part(1), -1.57, -.5, -.82, -QUARTER * 1.25, 0);
+        }
+        for (int i = -3; i <= 3; i++) {
+            if (s.step == 0 && i < -1 || s.step < 2 && t * 8 < i + 3) continue;
+            s.face("angle" + i, s.part(1), i * unit, -.5, i * unit, turn, 0);
+        }
+        if (s.step == 1) {
+            s.face("station", "Kinetic_Station_Post", 1.65, -.5, -1, -QUARTER, 0);
+            s.face("wagon", "Kinetic_Cargo_Wagon", 2 * unit * (ease(t * 1.25) - 1), -.14,
+                2 * unit * (ease(t * 1.25) - 1), turn, 0);
+        } else if (s.step == 2) {
+            s.loose("kit", s.part(2), -1.7, .9 - .4 * ease(t * 3), 1.5);
+            for (int i = -3; i <= 3; i++) s.face("north" + i, s.part(1), 0, -.49, i, 0, 0);
+            double distance = 4 * ease(t * 2) - 2;
+            if (t < .5) s.face("wagon", "Kinetic_Cargo_Wagon", 0, -.14, distance, 0, 0);
+            else {
+                distance = 4 * ease(t * 2 - 1) - 2;
+                s.face("wagon", "Kinetic_Cargo_Wagon", distance * unit, -.14, distance * unit, turn, 0);
+            }
+        }
+    }
+
     static void platform(GuideScene s) {
         s.cue("Fit three casings on the marked line, including one at the stop.",
             "Glue the taller load on its own. Join the two planks as a second deck.",
