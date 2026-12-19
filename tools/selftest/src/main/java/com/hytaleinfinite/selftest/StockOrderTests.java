@@ -14,7 +14,11 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.OrderLabel;
+import com.hytaleinfinite.kinetic.tutorial.BookRecipe;
+import com.hytaleinfinite.kinetic.tutorial.RecipeIndex;
 import com.hytaleinfinite.kinetic.freight.FreightAccess;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -150,6 +154,74 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 && machine.contents().isEmpty() && vault().contents().isEmpty(),
                 "new orders join the tail and all 51 shipments leave once, in order");
             then.run();
+        });
+    }
+
+    private void crafts(PretendPlayer player, InventoryComponent.Hotbar bar, short slot, java.util.UUID playerId, Freight link) {
+        drain();
+        var recipe = RecipeIndex.read("en-US").entries().stream().filter(r -> r.group() == BookRecipe.Group.WALL
+            && r.outputs().getFirst().key().equals("Kinetic_Wooden_Bracket")).findFirst().orElseThrow();
+        var empty = new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 9);
+        var craft = CraftOrder.draft(recipe, empty);
+        var sheet = new ItemStack(ShoppingListUse.ITEM);
+        var plank = new ItemStack("Wood_Blackwood_Planks");
+        if (!test.expect(craft != null && craft.fitsParcel(), "prepare a family-based bracket order")) return;
+        supply(plank.withQuantity(3));
+        supply(new ItemStack(STICK, 4));
+        bar.getInventory().setItemStackForSlot(slot, craft.write(sheet, false));
+        player.open(FreightScreen.open(player.ref(), BlockModule.getBlockEntity(world, x - 3, y, z)));
+        test.later(5, () -> player.click("Load"));
+        test.later(10, () -> {
+            test.expect("1 craft".equals(player.text("LineTotal")) && player.slots("Product0").equals(List.of("1 Wood_Blackwood_Planks")),
+                "the ledger selects available planks for a blank family choice");
+            player.click("Add1");
+        });
+        test.later(15, () -> player.click("Add0"));
+        test.later(20, () -> {
+            test.expect("2 crafts".equals(player.text("LineTotal")) && "2".equals(player.text("Amount0"))
+                && "4".equals(player.text("Amount1")), "either plus key adjusts both ingredients and caps whole crafts at stock");
+            player.click("Write");
+        });
+        test.later(25, () -> {
+            var saved = CraftOrder.read(bar.getInventory().getItemStack(slot));
+            if (!test.expect(saved != null && saved.count() == 2 && saved.unit().contains(plank), "save the scaled recipe with its chosen material")) return;
+            var over = saved.times(3);
+            var attempt = link.dispatchAsync(world, x - 3, y, z, playerId, "Short", over.lines(), false, over).getNow(null);
+            test.expect(attempt != null && attempt.count() == 0 && "Stock short or busy".equals(attempt.problem())
+                && supplier().contents().isEmpty(), "all-or-nothing reserves no partial bracket shipment");
+            player.type("Destination", "Brackets");
+        });
+        test.later(31, () -> player.click("Send"));
+        test.later(36, () -> {
+            test.expect("0 / 9".equals(player.text("LineTotal")) && vault().contents().equals(List.of(plank)),
+                "two whole crafts spend two planks and four sticks");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(66, () -> {
+            var port = ItemLookup.find(world, x, y, z, null);
+            var ids = new java.util.HashSet<java.util.UUID>();
+            for (int i = 0; i < 2; i++) {
+                var box = port.extract(1, Parcel::box, false);
+                var label = OrderLabel.read(box);
+                test.expect(label != null && ids.add(label.id()) && label.pattern().size() == 9
+                    && label.pattern().get(0).equals(plank.getItemId()) && label.pattern().get(1).equals(STICK)
+                    && label.pattern().get(3).equals(STICK) && "Brackets".equals(Parcel.destination(box))
+                    && Parcel.contents(box).containsAll(List.of(plank, new ItemStack(STICK, 2))),
+                    "each craft has one complete parcel, a distinct label and the bracket layout");
+            }
+            supply(new ItemStack(STICK, 3));
+            var saved = CraftOrder.read(bar.getInventory().getItemStack(slot));
+            test.expect(saved != null && requester().order(saved.times(3).write(sheet, true))
+                && CraftOrder.read(reload(requester()).sample()) != null && trigger(),
+                "a requester keeps the written recipe and asks for up to three complete crafts");
+        });
+        test.later(102, () -> {
+            var port = ItemLookup.find(world, x, y, z, null);
+            var box = port.extract(1, Parcel::box, false);
+            var label = OrderLabel.read(box);
+            test.expect(label != null && label.pattern().size() == 9 && supplier().contents().isEmpty()
+                && vault().contents().equals(List.of(new ItemStack(STICK))) && requester().lastSuccess(),
+                "some sends only one whole craft and keeps the unmatched stick");
         });
     }
 
@@ -293,6 +365,9 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 "the printer shipment carries the exact material and address");
             Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
             Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
+            crafts(player, bar, slot, playerId, link);
+        });
+        test.later(245, () -> {
             if (ItemStack.isEmpty(prior)) bar.getInventory().removeItemStackFromSlot(other, false);
             else bar.getInventory().setItemStackForSlot(other, prior, false);
             if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);

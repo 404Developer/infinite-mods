@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
@@ -65,6 +66,7 @@ public final class FreightScreen extends BlockScreen {
     }
     private boolean locked;
     private boolean materials;
+    @Nullable private CraftOrder craft;
     private boolean partial;
     private boolean byCount;
     private boolean empty;
@@ -239,7 +241,8 @@ public final class FreightScreen extends BlockScreen {
             case "Step" -> step = (step + 1) % STEPS.length;
             case "Partial" -> {
                 partial = !partial;
-                notice = partial ? "Send any available items" : "Require the entire order";
+                notice = !partial ? "Require the entire order"
+                    : craft == null ? "Send any available items" : "Send as many whole crafts as possible";
             }
             case "Write" -> write();
             case "Send" -> send();
@@ -266,6 +269,10 @@ public final class FreightScreen extends BlockScreen {
     }
 
     private void add(ItemStack unit, int amount) {
+        if (craft != null) {
+            notice = "Use + or − to adjust whole crafts, or clear the order";
+            return;
+        }
         if (ShoppingListUse.ITEM.equals(unit.getItemId())) {
             notice = "Order loose products only";
             return;
@@ -289,6 +296,19 @@ public final class FreightScreen extends BlockScreen {
     }
 
     private void adjust(int index, int amount) {
+        if (craft != null) {
+            int requested = craft.count() + amount;
+            if (requested < 1) resetCart();
+            else {
+                int available = craft.available(link.offers(world, x, y, z, playerRef.getUuid()));
+                int count = amount < 0 ? requested : Math.max(craft.count(), Math.min(requested, available));
+                craft = craft.times(count);
+                cart.clear();
+                cart.addAll(craft.lines());
+                notice = available < requested ? "Available for " + available + " whole crafts" : "One order group per craft";
+            }
+            return;
+        }
         ItemStack line = cart.get(index);
         int limit = materials ? Math.max(ShoppingListUse.ORDER_LIMIT, line.getQuantity()) : ShoppingListUse.ORDER_LIMIT;
         int count = Math.min(limit, line.getQuantity() + amount);
@@ -298,6 +318,7 @@ public final class FreightScreen extends BlockScreen {
     }
 
     private void resetCart() {
+        craft = null;
         cart.clear();
         cartPage = 0;
         materials = false;
@@ -327,6 +348,18 @@ public final class FreightScreen extends BlockScreen {
             return;
         }
         partial = ShoppingListUse.partial(held);
+        var recipe = CraftOrder.read(held);
+        if (recipe != null) {
+            var stock = link.offers(world, x, y, z, playerRef.getUuid());
+            var resolved = recipe.stocked(stock);
+            int available = resolved.available(stock);
+            craft = resolved.times(Math.min(resolved.count(), available));
+            cart.addAll(craft.lines());
+            cartPage = 0;
+            notice = available == 0 ? "Waiting for a complete set of ingredients"
+                : "Use + or − on any row to change the number of crafts";
+            return;
+        }
         cart.addAll(lines);
         cartPage = 0;
         notice = materials ? "Loaded unchecked printer supplies" : "Loaded your shopping list";
@@ -350,8 +383,8 @@ public final class FreightScreen extends BlockScreen {
             notice = "Enter a delivery address";
             return;
         }
-        var written = requester ? StockTuning.preset(held, link, address, cart, partial)
-            : ShoppingListUse.write(held, cart, partial);
+        var written = requester ? StockTuning.preset(held, link, address, cart, partial, craft)
+            : craft != null ? craft.write(held, partial) : ShoppingListUse.write(held, cart, partial);
         if (written == null) notice = "Hold a shopping list or stock requester";
         else if (held.equals(written) || bar.getInventory().replaceItemStackInSlot(slot, held, written).succeeded())
             notice = requester ? "Saved to your held requesters" : "Saved to your shopping list";
@@ -367,12 +400,17 @@ public final class FreightScreen extends BlockScreen {
         String destination = address;
         var order = List.copyOf(cart);
         notice = "Checking supply";
-        link.dispatchAsync(world, x, y, z, playerRef.getUuid(), destination, order, partial).thenAccept(sent -> {
+        var recipe = craft;
+        link.dispatchAsync(world, x, y, z, playerRef.getUuid(), destination, order, partial, recipe).thenAccept(sent -> {
             sending = false;
             if (differentNetwork()) return;
             notice = sent.problem();
             if (sent.count() > 0) {
-                notice = "Sent " + sent.count() + " to " + destination;
+                if (recipe == null) notice = "Sent " + sent.count() + " to " + destination;
+                else {
+                    int crafts = sent.count() / recipe.unit().stream().mapToInt(ItemStack::getQuantity).sum();
+                    notice = "Sent " + crafts + (crafts == 1 ? " craft to " : " crafts to ") + destination;
+                }
                 if (cart.equals(order)) resetCart();
             }
             lastScan = world.getTick() - 15;
@@ -503,8 +541,10 @@ public final class FreightScreen extends BlockScreen {
         view.text("#CartPage", (cartPage + 1) + " / " + last);
         view.text("#PartialText", partial ? "Some" : "All");
         view.text("#StepText", "×" + STEPS[step]);
-        view.text("#LineTotal", cart.size() + " / " + (materials ? ClipboardBook.limit(true) : Parcel.SLOTS));
+        view.text("#LineTotal", craft == null ? cart.size() + " / " + (materials ? ClipboardBook.limit(true) : Parcel.SLOTS)
+            : craft.count() + (craft.count() == 1 ? " craft" : " crafts"));
         String hint = grouping ? "Hold a filter to add · Fold and hide are personal" : "Load a list or choose stock · All requires every item";
+        if (craft != null && !grouping) hint = "Adjust any row by whole crafts · One shipment per craft";
         if (fillAddress) {
             view.inputValue("#Destination", address);
             fillAddress = false;

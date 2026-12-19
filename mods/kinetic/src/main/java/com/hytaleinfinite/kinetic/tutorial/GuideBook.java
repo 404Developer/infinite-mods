@@ -1465,7 +1465,7 @@ public final class GuideBook {
             step("Press", "Recipes",
                 "Left-click with the guide for Recipes. Search for an Iron Plate. Check the input bar, the Press and the output before building."),
             step("Shopping_List", "List",
-                "Put a blank Shopping List in the hotbar slot after the guide. Choose Write list on a recipe to copy its ingredients. Load the list at a Stock Link.")),
+                "Put a blank Shopping List after the guide. Write list copies one craft. Load at a Stock Link and use + or − on any row for whole crafts.")),
         lesson("reflections", "Build in pairs", Section.TOOLS, Scene.BUILD,
             "symmetry compass mirror planes tool wheel centre rotation mirrored placements range break breaking",
             "Carry enough blocks for the copies. Crouch and right-click with the compass to turn it off.",
