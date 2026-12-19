@@ -9,7 +9,6 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalOutputs.Output;
 import com.hytaleinfinite.api.tick.BlockTracker;
-import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -69,17 +68,17 @@ public final class Sensors {
         }
     }
 
-    static void start(JavaPlugin plugin) {
+    static java.util.function.Consumer<World> systems(JavaPlugin plugin) {
         tracker = new BlockTracker(SignalSensor.type) {};
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Place());
         plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Break());
-        WorldTicks.register(world -> {
+        return world -> {
             Sensors sensors = WORLDS.get(world);
             if (sensors != null) {
                 sensors.draw(world, SignalNetwork.of(world).stepCount());
             }
-        });
+        };
     }
 
     static Sensors of(World world) {

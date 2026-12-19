@@ -9,7 +9,6 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
-import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -54,9 +53,9 @@ public final class Pistons {
         WrenchInteraction.register(PistonPlacement::wrench);
     }
 
-    static void start(JavaPlugin plugin) {
+    static java.util.function.Consumer<World> systems(JavaPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new PistonPlacement());
-        WorldTicks.register(Pistons::step);
+        return Pistons::step;
     }
 
     static boolean base(String id) { return NORMAL.equals(id) || STICKY.equals(id); }

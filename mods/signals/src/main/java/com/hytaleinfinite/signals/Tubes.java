@@ -13,7 +13,6 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
-import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
@@ -66,13 +65,13 @@ public final class Tubes {
         Inspector.register(Tubes::inspect);
     }
 
-    static void start(JavaPlugin plugin) {
+    static java.util.function.Consumer<World> systems(JavaPlugin plugin) {
         BlockTracker tracker = new BlockTracker(Tube.type) {};
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Tube.type, Tube::contents) {});
         plugin.getEntityStoreRegistry().registerSystem(new TubePlacement());
         plugin.getEntityStoreRegistry().registerSystem(new HopperDrops());
-        WorldTicks.register(world -> WORLDS.computeIfAbsent(world, ignored -> new Tubes()).tick(world, tracker));
+        return world -> WORLDS.computeIfAbsent(world, ignored -> new Tubes()).tick(world, tracker);
     }
 
     static void changed(World world, long pos) {

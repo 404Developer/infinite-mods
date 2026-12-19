@@ -11,14 +11,19 @@ import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 
 public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driver {
     static final String DISPLAY = "Signals_Display";
     private static final SignalOutputs.Output CONSTANT = new SignalOutputs.Output(SignalInputs.MAX, null);
+
+    private List<Consumer<World>> ticks;
 
     public SignalsPlugin(@Nonnull JavaPluginInit init) {
         super(init);
@@ -60,19 +65,22 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
             Blocks.setState(world, x, y, z, level == 0 ? Blocks.DEFAULT_STATE : "Level" + level));
         getCodecRegistry(Interaction.CODEC).register(LeverInteraction.ID, LeverInteraction.class, LeverInteraction.CODEC);
+
+        // Register systems before saved chunk stores start loading their archetypes.
+        getChunkStoreRegistry().registerSystem(new SignalSystem());
+        getChunkStoreRegistry().registerSystem(new WirePulse.ChunkSync());
+        getEntityStoreRegistry().registerSystem(new SignalPlacement());
+        var tubes = Tubes.systems(this);
+        var sensors = Sensors.systems(this);
+        var pistons = Pistons.systems(this);
+        SurfaceWires.start(this);
+        ticks = List.of(tubes, sensors, pistons, Controls.systems(this));
     }
 
     @Override
     protected void start() {
-        getChunkStoreRegistry().registerSystem(new SignalSystem());
-        getChunkStoreRegistry().registerSystem(new WirePulse.ChunkSync());
-        getEntityStoreRegistry().registerSystem(new SignalPlacement());
         SignalInputs.install(this);
-        Tubes.start(this);
-        Sensors.start(this);
-        Pistons.start(this);
-        SurfaceWires.start(this);
-        Controls.start(this);
+        ticks.forEach(WorldTicks::register);
         Inspector.register(SignalNetwork::inspect);
     }
 

@@ -16,7 +16,6 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
-import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -62,7 +61,7 @@ public final class Controls {
         }
     }
 
-    static void start(JavaPlugin plugin) {
+    static java.util.function.Consumer<World> systems(JavaPlugin plugin) {
         TargetContacts.start(plugin);
         var tracker = new BlockTracker(ControlDevice.type) {
             @Override
@@ -78,7 +77,7 @@ public final class Controls {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(tracker);
         registry.registerSystem(new ScatterOnBreak<>(ControlDevice.type, ControlDevice::contents) {});
-        WorldTicks.register(world -> tick(world, tracker.positions(world)));
+        return world -> tick(world, tracker.positions(world));
     }
 
     static boolean awake(World world, long pos) {
