@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
@@ -50,6 +51,23 @@ record MovingSeatTests(SelfTest test, World world, int x, int y, int z) {
         test.later(78, () -> {
             test.expect(!RailRiders.riding(world, ref) && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 4, y + 2, z)),
                 "the passenger can leave a powered carriage");
+            player.stand(x + 4.5, y + 2, z + 2.25);
+            test.expect(KineticSource.set(world, x - 1, y, z, -128), "send the empty seat back");
+            long next = BlockPos.pack(x + 3, y + 2, z);
+            test.when(() -> MovingUse.chair(world, next) != null, 30, () -> {
+                var chair = MovingUse.chair(world, next);
+                test.expect(chair != null && CargoPageTests.aim(ref, chair.ref(), new Vector3d(chair.center()).add(0, -.125, 0)),
+                        "sit by selecting the cyan chair on the moving carriage · " + chair);
+            });
+        });
+        test.later(132, () -> {
+            test.expect(RailRiders.riding(world, ref) && pose.getPosition().distance(x + .5, y + 2, z + .5) < .01
+                    && "Occupied".equals(Blocks.state(world, x, y + 2, z)),
+                    "a passenger who boarded the moving chair reaches its home · " + pose.getPosition());
+            RailRiders.leave(world, ref);
+        });
+        test.later(145, () -> {
+            test.expect(!RailRiders.riding(world, ref), "release a mid-trip passenger at the home stop");
             KineticSource.set(world, x - 1, y, z, 0);
             for (int i = -1; i <= 4; i++) for (int h = 2; h >= 0; h--)
                 if (!Blocks.isClear(Blocks.type(world, x + i, y + h, z))) test.place(x + i, y + h, z, "air", UP);

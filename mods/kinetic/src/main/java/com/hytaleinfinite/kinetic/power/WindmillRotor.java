@@ -443,7 +443,7 @@ final class WindmillRotor {
                 }
             }
             if (!hull.show(world, pivot, cells, ids, turns, new Vector3d(x, y, z),
-                    new Quaterniond().setFromNormalized(rotation), Map.of())) return false;
+                    new Quaterniond().setFromNormalized(rotation), Map.of(), i -> props[i].live(world))) return false;
             mask.hide(world);
             if (workshop != null) workshop.turn(world, pivot, axis.axis(), angle,
                 () -> FRAMES.get(world) != null && FRAMES.get(world).get(pivot) == this);

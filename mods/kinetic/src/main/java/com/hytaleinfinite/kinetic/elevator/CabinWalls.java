@@ -39,7 +39,10 @@ final class CabinWalls {
     private final List<String> ids = new ArrayList<>();
     private final IntArrayList turns = new IntArrayList();
 
-    void add(long pos, String id, int rotation) {
+    private final IntArrayList slots = new IntArrayList();
+
+    void add(long pos, String id, int rotation, int slot) {
+        slots.add(slot);
         cells.add(pos);
         ids.add(id);
         turns.add(rotation);
@@ -54,7 +57,7 @@ final class CabinWalls {
         var origin = new Vector3d(BlockPos.x(center) + .5, feet - .5, BlockPos.z(center) + .5);
         var sources = cells.toLongArray();
         if (!frame.hull.show(world, center, sources, ids.toArray(String[]::new), turns.toIntArray(), origin,
-                new Quaterniond(), Map.of())) return;
+                new Quaterniond(), Map.of(), i -> CabinFrames.custom(world, deck.pulley(), slots.getInt(i)))) return;
         if (!Arrays.equals(sources, frame.cells)) {
             if (frame.mask != null) frame.mask.restore(world);
             frame.cells = sources;

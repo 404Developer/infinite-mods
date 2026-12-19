@@ -1543,6 +1543,7 @@ interactionHints.chassis = Ajustar el chasis
 interactionHints.motionControl = [{key}] Pausar o reanudar el movimiento
 interactionHints.board = Subir a bordo
 interactionHints.onboardCargo = Abrir la carga del vagón
+interactionHints.carriedBox = Abrir cofre en movimiento
 interactionHints.onboardSwitch = Usar a bordo
 interactionHints.controls = Apunta a un cambio y pulsa F. Agáchate para viajar rápido.
 
@@ -2347,7 +2348,7 @@ items.Kinetic_Porcelain_Floor_Hatch.description = Cubierta corredera a ras del s
 items.Kinetic_Elevator_Pulley.description = Deja tres bloques libres sobre la parada superior. Acciona cualquier extremo del eje. En reposo pulsa F para liberar o volver a montar la cabina. Agáchate y pulsa F para frenar o pulsa F durante el viaje. Con la llave fija un límite de 1,25 a 39,8 bloques por segundo. Carga media · 4 SU por RPM.
 items.Kinetic_Elevator_Platform.description = Une los bordes a la altura de los mandos de ascensor. El suelo puede extenderse hasta 15 bloques desde los mandos por eje, sin superar el límite de bloques móviles.
 items.Kinetic_Elevator_Controls.description = Colócalos justo debajo de la polea. Amplía el suelo con plataformas de ascensor o selecciona un suelo sólido con pegamento de montaje. Agáchate y pulsa F para elegir planta. Pulsa F para viajar.
-items.Kinetic_Cabin_Glue.description = Sostén para ver las uniones verdes a 24 bloques o menos. Haz clic derecho en esquinas opuestas para unir una construcción. El dorado indica la selección. Vuelve a hacer clic en la primera esquina para cancelar. Agáchate y haz clic derecho para separar. Usa en los mandos del ascensor detenido para unir paredes o en el raíl de un vagón parado para montar una carrocería pegada.
+items.Kinetic_Cabin_Glue.description = Sostén para ver las uniones verdes a 24 bloques o menos. Haz clic derecho en esquinas opuestas para unir una construcción. El dorado indica la selección. Vuelve a hacer clic en la primera esquina para cancelar. Agáchate y haz clic derecho para separar. Usa en los mandos del ascensor detenido para unir paredes o en el raíl de un vagón parado para montar una carrocería pegada. Apunta a la pieza en movimiento y pulsa F para abrir un cofre de madera o una puerta, sentarte o accionar una palanca.
 items.Kinetic_Elevator_Contact.description = Coloca a la altura de los pies justo fuera de la cabina, alineado con el centro. Pulsa F o envía una señal para llamar al ascensor.
 items.Kinetic_Elevator_Indicator.description = Coloca sobre un contacto de ascensor para ver la dirección del viaje. Emite una señal máxima por delante cuando está la cabina.
 items.Kinetic_Elevator_Gate.description = Coloca una o dos puertas en un panel del borde alineado con los mandos para que viajen con la cabina. Monta las puertas de planta justo fuera de ese borde. Con un horario, elige los lados de apertura en el contacto.

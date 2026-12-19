@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.MovingSight;
 import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Quaterniond;
@@ -16,7 +17,7 @@ import org.joml.Vector3d;
 
 /** A short server-side sight line. Every distance is measured along the same unit ray. */
 record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
-    static final int REACH = 6;
+    static final int REACH = MovingSight.REACH;
     private static final double KEY_MARGIN = .9 / 32;
     private static final double SEAT_MARGIN = 1.5 / 32;
     private static final double MAX_TRAVEL = .4;
@@ -25,11 +26,6 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
     record Aim(RailSeatSight sight, Hit hit) {}
 
     RailSeatSight(Vector3d eye, Vector3d look) { this(eye, look, 0); }
-
-    @FunctionalInterface
-    interface ClearCell {
-        boolean test(int x, int y, int z);
-    }
 
     static Box bounds(Rotation3fc turn, String id) {
         if (RailRiders.isSeat(id)) return bounds(turn, RailSeat.CAB.equals(id));
@@ -77,7 +73,7 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
         if (!eye.isFinite() || !look.isFinite()) return null;
         Hit nearest = null;
         for (var piece : pieces) {
-            double distance = entry(eye, look, piece);
+            double distance = MovingSight.entry(eye, look, piece);
             if (distance <= REACH && (nearest == null || distance < nearest.distance)) {
                 nearest = new Hit(piece, distance);
             }
@@ -138,7 +134,7 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
             var padded = new Box(part);
             padded.min.sub(margin, margin, margin);
             padded.max.add(margin, margin, margin);
-            double d = entry(local.eye, local.look, padded);
+            double d = MovingSight.entry(local.eye, local.look, padded);
             if (d >= best) continue;
             var corrected = through(pose, local.point(d + margin), part, pieces, d + margin, 2 * margin);
             if (corrected != null) {
@@ -180,25 +176,9 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
         return hit != null && hit.part == part ? new Aim(corrected, hit) : null;
     }
 
-    /** Distance to the first solid point, also valid for axis-aligned and grazing rays. */
-    static double entry(Vector3d from, Vector3d ray, Box box) {
-        double near = 0, far = REACH;
-        for (int i = 0; i < 3; i++) {
-            double d = ray.get(i), a = box.min.get(i) - from.get(i), b = box.max.get(i) - from.get(i);
-            if (Math.abs(d) < 1e-9) {
-                if (a > 0 || b < 0) return Double.POSITIVE_INFINITY;
-                continue;
-            }
-            near = Math.max(near, (d > 0 ? a : b) / d);
-            far = Math.min(far, (d > 0 ? b : a) / d);
-            if (far < near) return Double.POSITIVE_INFINITY;
-        }
-        return near;
-    }
-
     /** Trace only to the selected surface. A wall behind the target cannot obscure it. */
     boolean visible(World world, double distance) {
-        return distance >= 0 && distance <= REACH && clear(eye, new Vector3d(eye).fma(distance, look),
+        return distance >= 0 && distance <= REACH && MovingSight.clear(eye, new Vector3d(eye).fma(distance, look),
             (x, y, z) -> open(world, x, y, z, distance));
     }
 
@@ -228,7 +208,7 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
         var ray = inverse.transform(new Vector3d(look));
         // The target is one of these boxes. Allow for the two float rotations of that same face.
         for (int i = first; i < end; i++) {
-            if (entry(from, ray, boxes.get(i)) < distance - .0001) return true;
+            if (MovingSight.entry(from, ray, boxes.get(i)) < distance - .0001) return true;
         }
         return false;
     }
@@ -239,28 +219,7 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
         if (block == BlockType.EMPTY) return true;
         if (block == null || block.isUnknown()) return false;
         var from = new Vector3d(eye).sub(x, y, z);
-        for (var piece : Blocks.boxes(world, x, y, z)) if (entry(from, look, piece) < distance) return false;
+        for (var piece : Blocks.boxes(world, x, y, z)) if (MovingSight.entry(from, look, piece) < distance) return false;
         return true;
     }
-
-    static boolean clear(Vector3d eye, Vector3d seat, ClearCell cell) {
-        if (!eye.isFinite() || !seat.isFinite() || eye.distanceSquared(seat) > 64) return false;
-        double dx = seat.x - eye.x, dy = seat.y - eye.y, dz = seat.z - eye.z;
-        int x = floor(eye.x), y = floor(eye.y), z = floor(eye.z);
-        int endX = floor(seat.x), endY = floor(seat.y), endZ = floor(seat.z);
-        int sx = Integer.compare(endX, x), sy = Integer.compare(endY, y), sz = Integer.compare(endZ, z);
-        // Cross one cell boundary at a time. A missing section counts as a wall.
-        while (cell.test(x, y, z)) {
-            if (x == endX && y == endY && z == endZ) return true;
-            double tx = x == endX ? Double.POSITIVE_INFINITY : (x + (sx > 0 ? 1d : 0d) - eye.x) / dx;
-            double ty = y == endY ? Double.POSITIVE_INFINITY : (y + (sy > 0 ? 1d : 0d) - eye.y) / dy;
-            double tz = z == endZ ? Double.POSITIVE_INFINITY : (z + (sz > 0 ? 1d : 0d) - eye.z) / dz;
-            if (tx <= ty && tx <= tz) x += sx;
-            else if (ty <= tz) y += sy;
-            else z += sz;
-        }
-        return false;
-    }
-
-    private static int floor(double value) { return (int) Math.floor(value); }
 }

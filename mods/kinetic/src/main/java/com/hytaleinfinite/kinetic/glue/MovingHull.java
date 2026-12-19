@@ -9,7 +9,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.IntFunction;
 import javax.annotation.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -55,6 +58,10 @@ public final class MovingHull {
 
     private final List<Surface> surfaces = new ArrayList<>();
     private final List<MovingContact> contacts = new ArrayList<>();
+    final List<MovingUse.Fitting> fittings = new ArrayList<>();
+    private final LongOpenHashSet hidden = new LongOpenHashSet();
+    private final Vector3d center = new Vector3d();
+    private final Quaterniond angle = new Quaterniond();
     private long pivot;
     private long[] cells;
     private String[] names;
@@ -68,7 +75,30 @@ public final class MovingHull {
         return List.copyOf(refs);
     }
 
+    boolean carries(long pos) { return hidden.contains(pos); }
+
+    /** Inverse of the contact placement below. A level floor follows its axle without turning. */
+    boolean obstructs(Vector3d eye, Vector3d ray, double distance) {
+        var inverse = new Quaterniond(angle).conjugate();
+        var relative = new Vector3d(eye).sub(center);
+        var from = new Vector3d(relative).rotate(inverse).add(0, .5, 0);
+        var look = new Vector3d(ray).rotate(inverse);
+        for (var surface : surfaces) {
+            var axle = surface.axle;
+            if (axle == null) {
+                if (MovingSight.entry(from, look, surface.bounds) < distance - .0001) return true;
+            } else {
+                var local = new Vector3d(relative).add(axle).sub(new Vector3d(axle).rotate(angle)).add(0, .5, 0);
+                if (MovingSight.entry(local, ray, surface.bounds) < distance - .0001) return true;
+            }
+        }
+        return false;
+    }
+
     public void remove(World world) {
+        MovingUse.of(world).release(this);
+        hidden.clear();
+        fittings.clear();
         for (var contact : contacts) contact.remove(world);
         contacts.clear();
         surfaces.clear();
@@ -97,6 +127,8 @@ public final class MovingHull {
             if (block == null || block.isUnknown()) return false;
             if (block.getMaterial() != BlockMaterial.Solid) continue;
             long source = cells[i];
+            // A two-cell door has a single moving model and one full set of hitboxes.
+            if (Blocks.origin(world, BlockPos.x(source), BlockPos.y(source), BlockPos.z(source)) != source) continue;
             if (names[i].startsWith("Kinetic_Seat")) {
                 chairs = true;
                 if (RailRiders.seated(world, source)) continue;
@@ -107,7 +139,8 @@ public final class MovingHull {
             var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
             var variant = hit == null ? null : hit.get(rotations[i]);
             var details = variant != null && variant.hasDetailBoxes() ? variant.getDetailBoxes() : null;
-            if (details != null && details.length > 1 && details.length <= 8) {
+            // A passenger chair has nine pieces. Its overall box would seal the open front.
+            if (details != null && details.length > 1 && details.length <= 10) {
                 for (var detail : details) add(detail, delta, hinge);
                 continue;
             }
@@ -127,7 +160,7 @@ public final class MovingHull {
 
     /** Origin and turn match the part models. A self-leveling platform translates around its own axle. */
     public boolean show(World world, long base, long[] sources, String[] ids, int[] turns, Vector3d origin,
-                        Quaterniond turn, Map<Long, Long> platforms) {
+                        Quaterniond turn, Map<Long, Long> platforms, IntFunction<Ref<EntityStore>> model) {
         if (cells == null || pivot != base || !Arrays.equals(cells, sources) || !Arrays.equals(names, ids)
                 || !Arrays.equals(rotations, turns) || !levels.equals(platforms)) {
             pivot = base;
@@ -135,6 +168,15 @@ public final class MovingHull {
             names = ids.clone();
             rotations = turns.clone();
             levels = Map.copyOf(platforms);
+            hidden.clear();
+            fittings.clear();
+            for (int i = 0; i < cells.length; i++) {
+                hidden.add(cells[i]);
+                var block = BlockType.getAssetMap().getAsset(names[i]);
+                if (block == null) continue;
+                var part = MovingUse.fit(i, cells[i], block, rotations[i], levels.containsKey(cells[i]));
+                if (part != null) fittings.add(part);
+            }
             if (!fit(world)) {
                 remove(world);
                 return false;
@@ -156,6 +198,10 @@ public final class MovingHull {
                 return false;
             }
         }
+        center.set(origin);
+        angle.set(turn);
+        for (var part : fittings) part.show(world, model.apply(part.index), turn);
+        MovingUse.of(world).show(this);
         return true;
     }
 }

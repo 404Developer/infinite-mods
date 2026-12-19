@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
 import com.hytaleinfinite.kinetic.conveyor.ChainUse;
@@ -73,7 +74,8 @@ public final class RailUse extends BlockInteraction {
         boolean post = rail == null;
         if (post) {
             rail = RailPost.linked(world, pos);
-            if (rail == null) return RailRiders.useSeat(world, entity, pos);
+            if (rail == null) return MovingUse.allowBlock(entities, context, at)
+                    && RailRiders.useSeat(world, entity, pos);
             pos = RailPost.target(world, pos);
         }
         var hand = context.getHeldItemContainer();

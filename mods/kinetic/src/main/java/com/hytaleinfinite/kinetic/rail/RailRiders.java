@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -629,7 +630,7 @@ public final class RailRiders implements Resource<EntityStore> {
         return true;
     }
 
-    static boolean useSeat(World world, Ref<EntityStore> actor, long pos) {
+    public static boolean useSeat(World world, Ref<EntityStore> actor, long pos) {
         var seat = RailSeat.stationary(world, pos);
         if (seat == null) return false;
         if (seat.cab()) {
@@ -658,6 +659,7 @@ public final class RailRiders implements Resource<EntityStore> {
     private static void request(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon expected,
                                 @Nullable RailSeat seat) {
         boolean rope = SeatVisitors.rope(actor);
+        var chair = expected == null ? MovingUse.chair(world, pos) : null;
         var fitting = expected == null ? null : expected.fitting;
         long coupling = expected == null ? 0 : Math.abs(expected.link);
         // Mount after the interaction buffer flushes. A rail joint can pass underneath the
@@ -671,6 +673,13 @@ public final class RailRiders implements Resource<EntityStore> {
             if (expected != null && (rail == null || rail.car != expected)) {
                 current = expected.displayPos;
                 rail = at(world, current);
+            }
+            if (chair != null) {
+                var currentChair = MovingUse.chair(world, current);
+                if (currentChair == null || !chair.ref().equals(currentChair.ref())) {
+                    message(player, "seatBusy");
+                    return;
+                }
             }
             boolean same = expected == null ? rail == null : rail != null && rail.car == expected
                 && expected.fitting == fitting && Math.abs(expected.link) == coupling;
@@ -807,7 +816,15 @@ public final class RailRiders implements Resource<EntityStore> {
             if (seat == null || !isChair(seat.id()) || seats.stationary.containsKey(pos)
                 || !RailSpace.clear(world, offset(pos, Direction.UP), null, actor)) return false;
             var pose = seat.at(world, pos, null);
-            if (player == null ? !guided && !SeatVisitors.touches(actor, pose, false) : !reachable(actor, pose.center(), false)) return false;
+            var chair = MovingUse.chair(world, pos);
+            if (chair != null) {
+                var center = chair.center();
+                long head = pack((int) Math.floor(center.x), (int) Math.floor(center.y) + 1, (int) Math.floor(center.z));
+                if (!RailSpace.clear(world, head, null, actor)) return false;
+                pose = new RailSeat.Pose(center, (float) (pose.yaw() + chair.yaw()), 0);
+            }
+            if (player == null ? !guided && !SeatVisitors.touches(actor, pose, false)
+                    : !reachable(actor, pose.center(), chair != null)) return false;
             var ride = RailRide.attach(world, actor, pos, null, seat, pose);
             if (ride == null) return false;
             seats.people.put(actor, ride);

@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
@@ -35,6 +36,8 @@ public final class Controls {
         for (Kind kind : Kind.values()) {
             KINDS.put(kind.block, kind);
             MountedControl.register(kind.block, MountedControl.Kind.SWITCH);
+            if (kind == Kind.POWERED_LATCH || kind == Kind.TOGGLE_LATCH)
+                MachineControls.register(kind.block, Controls::flip);
             if (kind != Kind.LEVER) {
                 SignalInputs.registerDirectional(kind.block, kind == Kind.POWERED_LATCH);
             }

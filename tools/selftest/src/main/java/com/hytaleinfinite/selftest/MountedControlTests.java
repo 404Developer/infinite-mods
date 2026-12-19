@@ -8,6 +8,7 @@ import org.joml.Vector3i;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -33,6 +34,11 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
         WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL, PLACARD, STAND
     };
 
+    private boolean press(int x, int y, int z) {
+        var action = MachineControls.at(Blocks.type(world, x, y, z));
+        return action != null && action.press(world, x, y, z);
+    }
+
     private void fittings() {
         int row = z + 5;
         String[] parts = {"Signals_Button", "Signals_Lever", "Wood_Softwood_Fence_Gate",
@@ -55,7 +61,7 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 2; i <= 3; i++)
                 test.expect(Blocks.setState(world, x + i * 2, y + 1, row, "OpenDoorOut"), "open " + parts[i]);
             for (int i = 5; i < parts.length; i++)
-                test.expect(SignalFittings.toggle(world, x + i * 2, y + 1, row), "operate " + parts[i]);
+                test.expect(press(x + i * 2, y + 1, row), "a machine hand can operate " + parts[i]);
             test.expect(LeverInteraction.use(world, x + 17, y + 2, row) && KineticSource.set(world, x + 16, y, row, 128),
                 "drive a gantry with an unglued lever on the carriage");
         });
@@ -108,7 +114,7 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
             Controls.configure(world, x, y, z, 9);
             Controls.configure(world, x + 1, y, z, 3199);
             Controls.mode(world, x + 1, y, z, true, true);
-            Controls.flip(world, x + 5, y, z);
+            test.expect(press(x + 5, y, z), "a machine hand can flip the mounted toggle latch");
             ThresholdSwitch.at(world, x + 6, y, z).configure(17, 81, true, SignalReadings.Kind.AUTO);
             Instruments.configure(world, x + 9, y, z, 5, Instrument.Port.LEFT, Instrument.Mode.TEXT, 2, "HOIST", "");
             InstrumentUse.adjust(world, x + 13, y, z, false, null, false);

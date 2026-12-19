@@ -64,6 +64,7 @@ public final class DoorDisplays {
             doors.put(pivot, view);
         }
         var parts = view.parts;
+        String[] shown = ids;
 
         double radians = turns * Math.PI / 2;
         var rotation = new Quaterniond().rotationAxis(radians, axis.dx, axis.dy, axis.dz);
@@ -88,11 +89,16 @@ public final class DoorDisplays {
                 var current = Blocks.type(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
                 String display = current != null && ids[i] != null && ids[i].equals(Blocks.withoutState(current).getId())
                     ? current.getId() : ids[i];
+                if (display != null && !display.equals(ids[i])) {
+                    if (shown == ids) shown = ids.clone();
+                    shown[i] = display;
+                }
                 if (display == null || !parts[i].move(world, display, rotations[i], center, axle == cell ? radians : 0, axis)) {
                     return false;
                 }
             }
-            complete = view.hull.show(world, pivot, cells, ids, rotations, origin, rotation, platforms);
+            complete = view.hull.show(world, pivot, cells, shown, rotations, origin, rotation, platforms,
+                    i -> parts[i].live(world));
             if (!complete) return false;
             return true;
         } finally {

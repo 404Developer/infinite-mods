@@ -5,18 +5,23 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.DrawType;
+import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.interaction.Interactions;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -384,8 +389,14 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                     || !pose.getRotation().transform(new Vector3d(1, 2, 3)).equals(new Vector3d(facing.x, facing.y, facing.z), EPS)) {
                     return "wrong native model or pose for " + p + " at " + center;
                 }
-                if (store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null
-                    || store.getComponent(ref, Intangible.getComponentType()) == null
+                boolean usable = CHEST.equals(p.id) || "Furniture_Crude_Door".equals(p.id)
+                    || MachineControls.at(BlockType.getAssetMap().getAsset(modelId)) != null;
+            var actions = store.getComponent(ref, Interactions.getComponentType());
+            if (usable != (store.getComponent(ref, Intangible.getComponentType()) == null)
+                    || usable != (store.getComponent(ref, Interactable.getComponentType()) != null)
+                    || usable && (actions == null || !"Kinetic_Moving_Use".equals(actions.getInteractionId(InteractionType.Use))
+                    || store.getComponent(ref, BoundingBox.getComponentType()) == null)) return "wrong use target for " + p;
+            if (store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null
                     || store.getComponent(ref, PropComponent.getComponentType()) == null
                     || store.getComponent(ref, ItemComponent.getComponentType()) != null) return "unsafe display for " + p;
             }

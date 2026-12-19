@@ -134,7 +134,7 @@ public final class CabinFrames {
                     && !stop.original.isEmpty() && "Sliding".equals(Elevators.state(world, pos))
                     && tile(world, deck.pulley(), slot, pos, y, stop)) {
                     masked.add(pos);
-                    body.add(pos, stop.original, stop.rotation);
+                    body.add(pos, stop.original, stop.rotation, slot);
                 }
                 continue;
             }
@@ -150,13 +150,13 @@ public final class CabinFrames {
                 int rotation = Blocks.rotation(world, x, h, z).index();
                 if (tile(world, deck.pulley(), slot, pos, y, material, rotation)) {
                     masked.add(pos);
-                    body.add(pos, material, rotation);
+                    body.add(pos, material, rotation, slot);
                 }
                 continue;
             }
             if (!Elevators.showState(world, pos, "Sliding")) continue;
             hidden.add(pos);
-            body.add(pos, name, Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index());
+            body.add(pos, name, Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index(), slot);
             if (pieces == null) pieces = new ItemDisplays.Shown[Math.max(27, cells.length() - 9)];
             pieces[slot - 9] = placed(model, pos, y);
         }

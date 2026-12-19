@@ -1543,6 +1543,7 @@ interactionHints.chassis = Régler le châssis
 interactionHints.motionControl = [{key}] Suspendre ou reprendre le mouvement
 interactionHints.board = Monter à bord
 interactionHints.onboardCargo = Accéder au chargement du wagon
+interactionHints.carriedBox = Ouvrir le coffre en mouvement
 interactionHints.onboardSwitch = Utiliser à bord
 interactionHints.controls = Visez un aiguillage et appuyez sur F. Accroupissez-vous pour voyager vite.
 
@@ -2347,7 +2348,7 @@ items.Kinetic_Porcelain_Floor_Hatch.description = Trappe coulissante affleurant 
 items.Kinetic_Elevator_Pulley.description = Laissez trois blocs libres au-dessus du dernier arrêt. Entraînez l’axe par un bout ou l’autre. À l’arrêt, F libère ou remonte la cabine. Accroupissez-vous et appuyez sur F pour freiner ou appuyez sur F pendant le trajet. La clé limite la vitesse de 1,25 à 39,8 blocs par seconde. Charge moyenne · 4 SU par RPM.
 items.Kinetic_Elevator_Platform.description = Joignez bord à bord à hauteur des commandes d’ascenseur. Le plancher peut s’étendre de 15 blocs à partir des commandes sur chaque axe dans la limite des blocs mobiles.
 items.Kinetic_Elevator_Controls.description = Posez juste sous la poulie. Agrandissez le plancher avec des plateformes d’ascenseur ou sélectionnez un sol solide avec la colle de montage. Accroupissez-vous et appuyez sur F pour choisir un étage. Appuyez sur F pour partir.
-items.Kinetic_Cabin_Glue.description = Tenez en main pour voir les joints verts dans un rayon de 24 blocs. Clic droit sur deux coins opposés pour assembler. La sélection apparaît en doré. Recliquez sur le premier coin pour annuler. Clic droit en position accroupie pour séparer. Utilisez sur les commandes d’un ascenseur garé pour joindre les murs ou sur le rail d’un wagon arrêté pour monter une caisse collée.
+items.Kinetic_Cabin_Glue.description = Tenez en main pour voir les joints verts dans un rayon de 24 blocs. Clic droit sur deux coins opposés pour assembler. La sélection apparaît en doré. Recliquez sur le premier coin pour annuler. Clic droit en position accroupie pour séparer. Utilisez sur les commandes d’un ascenseur garé pour joindre les murs ou sur le rail d’un wagon arrêté pour monter une caisse collée. Visez la pièce en mouvement et appuyez sur F pour ouvrir un coffre en bois ou une porte, vous asseoir ou actionner un levier.
 items.Kinetic_Elevator_Contact.description = Placez à hauteur des pieds juste à l’extérieur de la cabine, aligné sur son centre. Appuyez sur F ou envoyez un signal pour appeler l’ascenseur.
 items.Kinetic_Elevator_Indicator.description = Posez sur un contact d’ascenseur pour voir le sens du trajet. Émet un signal maximal vers l’avant quand la cabine est là.
 items.Kinetic_Elevator_Gate.description = Posez une ou deux portes sur un panneau de bord aligné avec les commandes pour les faire voyager avec la cabine. Placez les portes palières juste au-delà de ce bord. Choisissez les côtés d’ouverture au contact avec un horaire.

@@ -18,10 +18,12 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.Hands;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -35,6 +37,7 @@ public final class MobileAccess extends BlockInteraction {
         .documentation("Load or empty a mounted chest or vessel.").build();
 
     static void register(JavaPlugin plugin) {
+        MovingUse.setup(plugin);
         BlockScreen.register(MobileWorkshop.CHEST, CargoPage::open);
         plugin.getCodecRegistry(Interaction.CODEC).register("Kinetic_Mobile_Access", MobileAccess.class, CODEC);
     }
@@ -66,6 +69,11 @@ public final class MobileAccess extends BlockInteraction {
     @Override
     protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
                                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+        return MovingUse.allowBlock(buffer, context, block) && use(world, buffer, context, block);
+    }
+
+    public static boolean use(World world, CommandBuffer<EntityStore> buffer, InteractionContext context, Vector3i block) {
+        var held = context.getHeldItem();
         var entity = context.getEntity();
         var hold = MobileHold.at(world, block.x, block.y, block.z);
         if (entity == null || hold == null || hold.retired || hold.inTransit) {
@@ -75,7 +83,7 @@ public final class MobileAccess extends BlockInteraction {
         var player = buffer.getComponent(entity, Player.getComponentType());
         var transform = buffer.getComponent(entity, TransformComponent.getComponentType());
         if (ref == null || player == null || transform == null
-            || transform.getPosition().distanceSquared(block.x + .5, block.y + .5, block.z + .5) > 144) {
+            || !MovingUse.near(world, BlockPos.pack(block.x, block.y, block.z), transform.getPosition())) {
             return false;
         }
         var movement = buffer.getComponent(entity, MovementStatesComponent.getComponentType());

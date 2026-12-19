@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -99,6 +100,7 @@ public final class SignalFittings implements Component<ChunkStore> {
         void bind(String id) {
             SignalInputs.register(id, this);
             FITTINGS.put(id, this);
+            MachineControls.register(id, SignalFittings::toggle);
             BlockMotion.registerRebuildable(id);
         }
 

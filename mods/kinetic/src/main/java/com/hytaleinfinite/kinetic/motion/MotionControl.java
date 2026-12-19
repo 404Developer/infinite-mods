@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -46,11 +47,16 @@ public final class MotionControl extends BlockInteraction {
     @Override
     protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
                                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i at) {
+        return MovingUse.allowBlock(entities, context, at) && use(world, entities, context, at);
+    }
+
+    public static boolean use(World world, CommandBuffer<EntityStore> entities, InteractionContext context, Vector3i at) {
+        var held = context.getHeldItem();
         var entity = context.getEntity();
         if (entity == null) return false;
         var player = entities.getComponent(entity, PlayerRef.getComponentType());
         var transform = entities.getComponent(entity, TransformComponent.getComponentType());
-        if (player == null || transform == null || transform.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144) {
+        if (player == null || transform == null || !MovingUse.near(world, BlockPos.pack(at.x, at.y, at.z), transform.getPosition())) {
             return false;
         }
         long panel = BlockPos.pack(at.x, at.y, at.z);

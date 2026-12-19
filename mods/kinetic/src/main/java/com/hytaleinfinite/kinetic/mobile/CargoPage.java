@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,6 @@ public final class CargoPage extends BlockScreen {
         }
     }
 
-    private final Location location;
     private final Manifest manifest;
     private final List<Sheet> sheets;
     private final ItemContainer blank = new SimpleItemContainer((short) 1);
@@ -57,10 +57,9 @@ public final class CargoPage extends BlockScreen {
     private List<Slot> slots;
     private ItemContainer current;
 
-    private CargoPage(PlayerRef player, World world, Vector3i block, @Nullable Location location,
+    private CargoPage(PlayerRef player, World world, Vector3i block,
                       @Nullable Manifest manifest, List<Sheet> sheets, int page) {
         super(player, world, block, "Pages/Infinite/Kinetic_Mobile_Chest.ui");
-        this.location = location;
         this.manifest = manifest;
         this.sheets = sheets;
         this.page = page;
@@ -91,7 +90,18 @@ public final class CargoPage extends BlockScreen {
             for (int i = 0; i < inventory.getCapacity(); i += MobileHold.SLOTS)
                 sheets.add(new Sheet(null, null, watch, i));
         }
-        var page = new CargoPage(player, world, block, hold.viewed, null, List.copyOf(sheets), 0);
+        var page = new CargoPage(player, world, block, null, List.copyOf(sheets), 0);
+        return page.isThere() ? page : null;
+    }
+
+    /** Bind to the selected wooden box. Its watch moves only with a committed transfer. */
+    @Nullable public static CargoPage storage(PlayerRef player, World world, Vector3i block, StorageTransfer.Watch watch) {
+        var slots = watch.live();
+        if (slots == null || slots.getCapacity() <= 0 || BlockPos.pack(block.x, block.y, block.z) != watch.pos()) return null;
+        var sheets = new ArrayList<Sheet>();
+        for (int i = 0; i < slots.getCapacity(); i += MobileHold.SLOTS)
+            sheets.add(new Sheet(null, null, watch, i));
+        var page = new CargoPage(player, world, block, null, List.copyOf(sheets), 0);
         return page.isThere() ? page : null;
     }
 
@@ -105,7 +115,7 @@ public final class CargoPage extends BlockScreen {
             for (int i = 0; i < hold.slots(); i += MobileHold.SLOTS) sheets.add(new Sheet(hold, null, null, i));
         }
         if (selected < 0) return null;
-        var page = new CargoPage(player, world, block, null, manifest, List.copyOf(sheets), selected);
+        var page = new CargoPage(player, world, block, manifest, List.copyOf(sheets), selected);
         return page.isThere() ? page : null;
     }
 
@@ -119,10 +129,10 @@ public final class CargoPage extends BlockScreen {
             var target = manifest.center();
             if (target == null || !target.isFinite() || pose.getPosition().distanceSquared(target) > 144) return false;
         } else {
-            long pos = location.pos;
-            if (pose.getPosition().distanceSquared(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5) > 144)
+            long pos = sheets.getFirst().pos();
+            if (!MovingUse.near(world, pos, pose.getPosition()))
                 return false;
-            if (page != 0) {
+            if (page != 0 && sheet.pos() != pos) {
                 if (sheets.getFirst().items(world) == null) return false;
                 boolean connected = false;
                 for (long member : Bonds.group(world, pos)) if (member == sheet.pos()) { connected = true; break; }

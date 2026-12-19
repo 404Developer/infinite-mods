@@ -1543,6 +1543,7 @@ interactionHints.chassis = Ajustar o chassi
 interactionHints.motionControl = [{key}] Pausar ou retomar o movimento
 interactionHints.board = Embarcar
 interactionHints.onboardCargo = Abrir a carga do vagão
+interactionHints.carriedBox = Abrir baú em movimento
 interactionHints.onboardSwitch = Operar a bordo
 interactionHints.controls = Mire no desvio e pressione F. Agache-se para viajar rápido.
 
@@ -2347,7 +2348,7 @@ items.Kinetic_Porcelain_Floor_Hatch.description = Tampa deslizante nivelada com 
 items.Kinetic_Elevator_Pulley.description = Deixe três blocos livres acima da parada mais alta. Acione qualquer ponta do eixo. Em repouso, F solta ou remonta a cabine. Agache e pressione F para frear ou pressione F durante o trajeto. Use a chave para limitar a velocidade de 1,25 a 39,8 blocos por segundo. Carga moderada · 4 SU por RPM.
 items.Kinetic_Elevator_Platform.description = Una pelas bordas na altura dos controles do elevador. O piso pode se estender até 15 blocos dos controles em cada eixo, respeitando o limite de blocos móveis.
 items.Kinetic_Elevator_Controls.description = Coloque logo abaixo da polia. Amplie o piso com plataformas de elevador ou selecione um piso sólido com cola de montagem. Agache e pressione F para escolher o andar. Pressione F para viajar.
-items.Kinetic_Cabin_Glue.description = Segure para ver as juntas verdes em até 24 blocos. Clique com o botão direito em cantos opostos para unir uma construção. Dourado indica a seleção. Clique no primeiro canto de novo para cancelar. Agache e clique com o direito para soltar. Use nos controles do elevador parado para unir paredes ou no trilho de um vagão parado para instalar uma carroceria colada.
+items.Kinetic_Cabin_Glue.description = Segure para ver as juntas verdes em até 24 blocos. Clique com o botão direito em cantos opostos para unir uma construção. Dourado indica a seleção. Clique no primeiro canto de novo para cancelar. Agache e clique com o direito para soltar. Use nos controles do elevador parado para unir paredes ou no trilho de um vagão parado para instalar uma carroceria colada. Mire na peça em movimento e pressione F para abrir um baú de madeira ou uma porta, sentar ou acionar uma alavanca.
 items.Kinetic_Elevator_Contact.description = Coloque na altura dos pés logo fora da cabine, alinhado ao centro. Pressione F ou envie um sinal para chamar o elevador.
 items.Kinetic_Elevator_Indicator.description = Instale em um contato de elevador para ver o sentido do trajeto. Emite sinal máximo pela frente quando a cabine está aqui.
 items.Kinetic_Elevator_Gate.description = Coloque uma ou duas portas em um painel da borda alinhado aos controles para viajarem com a cabine. Instale as portas de andar logo fora dessa borda. Ajuste os lados de abertura no contato com um horário.

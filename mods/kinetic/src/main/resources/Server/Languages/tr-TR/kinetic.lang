@@ -1543,6 +1543,7 @@ interactionHints.chassis = Şasiyi ayarla
 interactionHints.motionControl = [{key}] Hareketi duraklat veya sürdür
 interactionHints.board = Bin
 interactionHints.onboardCargo = Vagon yükünü aç
+interactionHints.carriedBox = Hareket eden sandığı aç
 interactionHints.onboardSwitch = Araçta kullan
 interactionHints.controls = Makasa nişan al ve F’ye bas. Hızlı gitmek için çömel.
 
@@ -2347,7 +2348,7 @@ items.Kinetic_Porcelain_Floor_Hatch.description = Üstteki zeminle aynı hizada 
 items.Kinetic_Elevator_Pulley.description = En üst durağın üzerinde üç blok boş bırak. Ekseni iki uçtan birinden sür. Dururken F ile kabini ayır veya yeniden monte et. Frenlemek için çömelip F’ye bas veya yolculuk sırasında F’ye bas. Anahtarla hız sınırını saniyede 1,25 ile 39,8 blok arasında ayarla. Orta yük · RPM başına 4 SU.
 items.Kinetic_Elevator_Platform.description = Asansör kumandası hizasında kenar kenara bağla. Zemin, hareketli blok sınırı içinde kumandadan her eksende 15 blok uzayabilir.
 items.Kinetic_Elevator_Controls.description = Makaranın tam altına yerleştir. Zemini asansör platformlarıyla genişlet veya montaj tutkalıyla sağlam bir zemin seç. Kat seçmek için çömelip F’ye bas. Gitmek için F’ye bas.
-items.Kinetic_Cabin_Glue.description = 24 blok içindeki yeşil ekleri görmek için tut. Yapıyı birleştirmek için karşı köşelere sağ tıkla. Altın renk seçimi gösterir. İptal için ilk köşeye tekrar tıkla. Ayırmak için çömelip sağ tıkla. Duvarları bağlamak için durmuş asansör kumandasında, yapışık gövde takmak için durmuş vagonun rayında kullan.
+items.Kinetic_Cabin_Glue.description = 24 blok içindeki yeşil ekleri görmek için tut. Yapıyı birleştirmek için karşı köşelere sağ tıkla. Altın renk seçimi gösterir. İptal için ilk köşeye tekrar tıkla. Ayırmak için çömelip sağ tıkla. Duvarları bağlamak için durmuş asansör kumandasında, yapışık gövde takmak için durmuş vagonun rayında kullan. Ahşap sandığı veya kapıyı açmak, oturmak ya da kolu çekmek için hareket eden parçaya nişan alıp F tuşuna bas.
 items.Kinetic_Elevator_Contact.description = Kabinin hemen dışına ayak seviyesinde merkezle hizalı yerleştir. Çağırmak için F’ye bas veya sinyal ver.
 items.Kinetic_Elevator_Indicator.description = Hareket yönünü göstermek için asansör kontağına tak. Kabin buradayken önden tam güçte sinyal verir.
 items.Kinetic_Elevator_Gate.description = Kabinle hareket etmesi için kumandayla hizalı kenar paneline bir veya iki kapı koy. Kat kapılarını bu kenarın hemen dışına tak. Tarifeyle kontakta açılacak tarafları seç.

@@ -637,7 +637,7 @@ public final class GuideBook {
             "crop seeds planting moving deployer trees",
             "Feed the chest first. Leave space for the harvest and logs.",
             step("Mobile_Chest", "Supplies",
-                "Fit a Mobile Chest on a Work Carriage. Press F with seeds to stow them. A teal latch means it holds cargo."),
+                "Fit a Mobile Chest on a Work Carriage. Aim at the moving chest. F stows seeds. Crouch + F opens its 27 slots."),
             step("Mobile_Harvester", "Harvest",
                 "Aim the comb down at ripe crops beside the track. Run the carriage along the row. It harvests and replants as it goes."),
             step("Mobile_Deployer", "Replant",
@@ -679,7 +679,7 @@ public final class GuideBook {
             step("Cabin_Glue", "Join",
                 "Right-click opposite corners of a touching group with Assembly Glue. Click the first block again to cancel."),
             step("Linear_Chassis", "Mount",
-                "Fasten the joined body to a chassis on a stopped carriage. Check all corners of its route, including the way back."),
+                "Mount the build on a stopped carriage and check its route both ways. In motion, aim and press F on doors, levers, seats or wooden chests."),
             step("Gantry_Carriage", "Release",
                 "Drive one short run. Once stopped, crouch and right-click the group with the glue to release the joins.")),
 

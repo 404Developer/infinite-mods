@@ -989,7 +989,7 @@ items.Kinetic_Elevator_Platform.description = Join edge to edge at the height of
 items.Kinetic_Elevator_Controls.name = Elevator Controls
 items.Kinetic_Elevator_Controls.description = Place directly under the pulley. Extend the floor with Elevator Platforms or select solid flooring with Assembly Glue. Crouch and press F to choose a floor. Press F to ride.
 items.Kinetic_Cabin_Glue.name = Assembly Glue
-items.Kinetic_Cabin_Glue.description = Hold to see green joints within 24 blocks. Right-click opposite corners to join a build. Gold shows the selection. Click the first corner again to cancel. Crouch and right-click to release. Use on parked Elevator Controls to join walls or on a stopped wagon's rail to fit a glued body.
+items.Kinetic_Cabin_Glue.description = Hold to see green joints within 24 blocks. Right-click opposite corners to join a build. Gold shows the selection. Click the first corner again to cancel. Crouch and right-click to release. Use on parked Elevator Controls to join walls or on a stopped wagon's rail to fit a glued body. Aim at the moving part and press F to open a wooden chest or door, sit down or flip a lever.
 glue.controls = For a custom floor, select two opposite corners with the Elevator Controls inside.
 glue.park = Park the elevator before changing its bonds.
 glue.clear = Use intact building blocks. Keep two spaces clear above the controls for passengers.
@@ -2127,6 +2127,7 @@ customUI.guide.next = Next
 
 interactionHints.board = Board
 interactionHints.onboardCargo = Open carriage cargo
+interactionHints.carriedBox = Open moving chest
 interactionHints.onboardSwitch = Operate on board
 mobile.trainTitle = Carriage Cargo
 rail.block_post = Block signal. Check the section ahead.

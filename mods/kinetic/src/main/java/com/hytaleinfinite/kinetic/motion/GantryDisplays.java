@@ -37,6 +37,7 @@ import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.glue.MovingHull;
+import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
@@ -362,6 +363,7 @@ public final class GantryDisplays {
                 if (!prop.move(world, pos, name, center, moving) || !prop.setParked(world, false)) {
                     return;
                 }
+                if (!moving) MovingUse.parked(prop.live(world));
             }
             var root = scene.current.get(car);
             if (moving) {
@@ -370,11 +372,12 @@ public final class GantryDisplays {
                 int[] turns = new int[load.length];
                 for (int i = 0; i < load.length; i++) {
                     var part = scene.current.get(load[i]);
-                    ids[i] = part.part;
+                    ids[i] = part.scenery() ? part.visual : part.part;
                     turns[i] = part.rotation.index();
                 }
                 var origin = center(car).add(axis.dx * offset, axis.dy * offset, axis.dz * offset);
-                if (!root.hull.show(world, car, load, ids, turns, origin, new Quaterniond(), Map.of())) return;
+                if (!root.hull.show(world, car, load, ids, turns, origin, new Quaterniond(), Map.of(),
+                        i -> scene.current.get(load[i]).live(world))) return;
             } else root.releaseSurface(world);
             // Only hardware has a real Sliding state. Mask ordinary cells for viewers alone.
             long[] scenery = sceneryCount == 0 ? NO_SCENERY : new long[sceneryCount];
@@ -638,6 +641,7 @@ public final class GantryDisplays {
         private UUID uuid;
         private WeakReference<Ref<EntityStore>> reference;
         private String part;
+        private String visual;
         private boolean full;
         private long retireAt;
         private boolean parked;
@@ -719,6 +723,7 @@ public final class GantryDisplays {
             }
             if (filler) return true;
             var ref = live(world);
+            MovingUse.parked(ref);
             var transform = ref == null ? null : ref.getStore().getComponent(ref, TransformComponent.getComponentType());
             if (transform == null) {
                 return false;
@@ -827,6 +832,7 @@ public final class GantryDisplays {
             if (block != null) {
                 var type = Blocks.type(world, x, y, z);
                 part = name;
+                visual = type == null ? name : type.getId();
                 rotation = orientation;
                 filler = Blocks.origin(world, x, y, z) != pos;
                 if (filler) {

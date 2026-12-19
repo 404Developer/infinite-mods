@@ -1543,6 +1543,7 @@ interactionHints.chassis = 调节底盘
 interactionHints.motionControl = [{key}] 暂停或继续运动
 interactionHints.board = 上车
 interactionHints.onboardCargo = 打开车厢货舱
+interactionHints.carriedBox = 打开移动中的箱子
 interactionHints.onboardSwitch = 车上操作
 interactionHints.controls = 对准道岔并按 F。蹲下可快速移动。
 
@@ -2347,7 +2348,7 @@ items.Kinetic_Porcelain_Floor_Hatch.description = 与上层地板齐平的滑盖
 items.Kinetic_Elevator_Pulley.description = 最高停靠点上方留空三格。从轴的任一端输入动力。静止时按 F 可释放或重新组装轿厢。潜行并按 F 可制动，行驶中也可直接按 F 制动。用扳手将限速设置为每秒 1.25 至 39.8 格。中等负载 · 每 RPM 4 SU。
 items.Kinetic_Elevator_Platform.description = 与电梯控制台等高，边缘相接。地板可从控制台沿每轴延伸最多 15 格，且总数不得超过移动方块上限。
 items.Kinetic_Elevator_Controls.description = 安装在滑轮正下方。用电梯平台扩展地板，或用装配胶选择实心地板。潜行并按 F 选择楼层，按 F 出发。
-items.Kinetic_Cabin_Glue.description = 手持可查看 24 格内的绿色连接。右键点击两个对角可粘合结构。金色表示选区，再次点击第一个角可取消。潜行时右键点击可解除粘合。对已停靠的电梯控制台使用可粘合墙壁，对已停车厢所在铁轨使用可安装粘好的车体。
+items.Kinetic_Cabin_Glue.description = 手持可查看 24 格内的绿色连接。右键点击两个对角可粘合结构。金色表示选区，再次点击第一个角可取消。潜行时右键点击可解除粘合。对已停靠的电梯控制台使用可粘合墙壁，对已停车厢所在铁轨使用可安装粘好的车体。 瞄准移动中的部件并按 F，即可打开木箱或门、坐下或扳动拉杆。
 items.Kinetic_Elevator_Contact.description = 在轿厢外贴近脚部高度放置，与轿厢中心对齐。按 F 或发送信号呼叫电梯。
 items.Kinetic_Elevator_Indicator.description = 安装在电梯触点上可显示行进方向。轿厢到达时从正面输出满强度信号。
 items.Kinetic_Elevator_Gate.description = 在与控制台对齐的边缘面板上安装一到两扇门，使其随轿厢移动。层门紧贴该边缘外侧放置。用时刻表在触点上指定开门侧。

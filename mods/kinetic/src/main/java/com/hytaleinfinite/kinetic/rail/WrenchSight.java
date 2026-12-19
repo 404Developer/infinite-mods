@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.math.shape.Box;
 import javax.annotation.Nullable;
 import org.joml.Matrix3d;
+import com.hytaleinfinite.kinetic.glue.MovingSight;
 import org.joml.Vector3d;
 
 /** Transform the eye ray into each moving part's own axes, keeping distances in blocks. */
@@ -98,11 +99,11 @@ record WrenchSight(Vector3d eye, Vector3d look) {
 
     /** Tolerance may widen a target but never extend the player's reach to its real surface. */
     double entry(Box box, double margin) {
-        if (margin == 0) return RailSeatSight.entry(eye, look, box);
+        if (margin == 0) return MovingSight.entry(eye, look, box);
         var padded = new Box(box);
         padded.min.sub(margin, margin, margin);
         padded.max.add(margin, margin, margin);
-        double near = RailSeatSight.entry(eye, look, padded);
+        double near = MovingSight.entry(eye, look, padded);
         if (!Double.isFinite(near)) return MISS;
         var nearest = at(near + margin).max(box.min).min(box.max);
         double distance = eye.distance(nearest);
