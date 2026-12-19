@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
@@ -12,6 +13,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.signals.SignalPlacement;
 import java.util.Arrays;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -46,6 +48,11 @@ record ChainSignalTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 2, y - 1, z + 1, "Rock_Stone", UP);
         test.place(x + 2, y, z + 1, "Signals_Lamp", UP);
         test.place(x + 2, y - 1, z - 1, "Rock_Stone", UP);
+        test.place(x + 10, y - 1, z - 1, "Rock_Stone", UP);
+        test.place(x + 10, y - 1, z - 2, "Rock_Stone", UP);
+        test.expect(Blocks.place(world, x + 10, y, z - 1, "Signals_Comparator", SignalPlacement.along(0, -1)),
+            "read the left of a signal with no wired output selected");
+        test.place(x + 10, y, z - 2, "Signals_Display", UP);
     }
 
     private void lay(int i, int k, Direction face, int kind) {
@@ -79,6 +86,8 @@ record ChainSignalTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void checkLamp() {
+        test.expect(!at(10, 0).reportsRed() && SignalInputs.level(world, x + 10, y, z - 2) == 15,
+            "a placed comparator reads red independently of the signal output switch");
         var meter = SignalReadings.read(world, x + 2, y, z, SignalReadings.Kind.AUTO);
         test.expect(meter != null && meter.kind() == SignalReadings.Kind.ACTIVITY && meter.level() == 15,
             "a red signal has a full comparator reading even on empty track");

@@ -168,7 +168,7 @@ public final class Controls {
         int output = control.logic.output(kind);
         show(world, x, y, z, kind, output);
         Direction support = kind == Kind.LEVER
-            ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : null;
+            ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : face;
         return new SignalOutputs.Output(output, face, 0, support);
     }
 

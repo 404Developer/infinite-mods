@@ -66,8 +66,9 @@ record RemoteStandTests(SelfTest test, World world, Vector3i stand) {
             visitor.stand(x + 8.5, y, z + .5);
         });
         test.later(20, () -> {
-            test.expect(SignalInputs.level(world, x + 2, y, z) == 0 && Instrument.at(world, x, y, z - 4).output() == 0,
-                "walking away clears the operator and outstanding key without a release packet");
+            test.expect(SignalInputs.level(world, x + 2, y, z) == 15 && Instrument.at(world, x, y, z).output() == 0
+                && Instrument.at(world, x, y, z - 4).output() == 0,
+                "walking away releases the operator and key while the comparator still sees the mounted handset");
             visitor.input("Kinetic_Remote_A", InputActionTrigger.Completed);
             visitor.stand(x + .5, y, z - 1.5);
             var next = guest == null ? ref : guest.ref().getReference();
@@ -78,6 +79,9 @@ record RemoteStandTests(SelfTest test, World world, Vector3i stand) {
             RemoteStand.use(world, ref, stand, true);
             test.expect(handset.equals(inventory.getItemStack(slot)) && Instrument.at(world, x, y, z).displayItem() == null,
                 "the owner can recover the remote with both key settings intact");
+        });
+        test.later(27, () -> {
+            test.expect(SignalInputs.level(world, x + 2, y, z) == 0, "retrieving the remote clears the comparator");
             for (int dx = 0; dx <= 2; dx++) test.place(x + dx, y, z, "air", UP);
             test.place(x + 1, y - 1, z, "air", UP);
             new DisplayPlacementTests(test, world, stand).run(visitor, then);

@@ -30,6 +30,9 @@ final class WiredControlTests {
         test.step(219, this::buildControls);
         test.step(225, this::configureControls);
         test.step(231, () -> {
+            test.expect(SignalInputs.level(world, x + 28, y + 1, z + 5) == 15
+                && SignalInputs.level(world, x + 27, y + 1, z + 6) == 15, "the solid block ahead powers both its far and side neighbours");
+            test.place(x + 27, y + 1, z + 5, "air", Direction.UP);
             started = SignalNetwork.of(world).stepCount();
             startTick = world.getTick();
             trace();
@@ -38,6 +41,7 @@ final class WiredControlTests {
             test.step(tick, this::trace);
         }
         test.step(291, () -> {
+            test.expect(SignalInputs.level(world, x + 28, y + 1, z + 5) == 0, "removing the solid conductor breaks the path");
             long elapsed = SignalNetwork.of(world).stepCount() - started;
             long ticks = world.getTick() - startTick;
             test.expect(Math.abs(elapsed * world.getTps() - ticks * 20) < world.getTps(),
@@ -162,6 +166,11 @@ final class WiredControlTests {
 
     private void buildControls() {
         for (Line line : lines) line.build();
+        test.expect(Blocks.place(world, x + 26, y + 1, z + 5, "Kinetic_Toggle_Latch", SignalPlacement.along(1, 0)),
+            "place a test latch aimed at plain stone");
+        test.place(x + 27, y + 1, z + 5, "Rock_Stone", Direction.UP);
+        test.place(x + 28, y + 1, z + 5, "Signals_Display", Direction.UP);
+        test.place(x + 27, y + 1, z + 6, "Signals_Display", Direction.UP);
         test.place(x + 21, y + 1, z + 12, "Kinetic_Analog_Lever", Direction.UP);
         for (Direction d : Direction.ALL) {
             test.place(x + 21 + d.dx, y + 1 + d.dy, z + 12 + d.dz,
@@ -186,6 +195,7 @@ final class WiredControlTests {
     }
 
     private void configureControls() {
+        test.expect(Controls.flip(world, x + 26, y + 1, z + 5), "turn on the stone-facing latch");
         timer.flip(0);
         for (Line line : List.of(repeater, extender, timer)) {
             test.expect(line.setting() == (line == timer ? 20 : 2), line.id + " starts at its preset interval");

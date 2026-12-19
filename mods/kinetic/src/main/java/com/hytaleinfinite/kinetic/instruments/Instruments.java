@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.instruments;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
@@ -92,7 +93,7 @@ public final class Instruments {
                     case WIRELESS -> new SignalOutputs.Output(level, null, 0, s != null && s.receiving
                         ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : null);
                     case OBSERVER -> SignalOutputs.Output.except(level, front(world, x, y, z).opposite());
-                    case STAND -> new SignalOutputs.Output(0, null, 0, null, level);
+                    case STAND -> new SignalOutputs.Output(0, null, 0, null, s == null || ItemStack.isEmpty(s.displayItem) ? 0 : 15);
                     case PLACARD -> new SignalOutputs.Output(level, null, 0, front(world, x, y, z).opposite());
                     case BELL, VEIL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));

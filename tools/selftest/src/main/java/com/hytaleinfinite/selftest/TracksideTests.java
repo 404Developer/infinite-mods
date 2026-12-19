@@ -22,7 +22,9 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.signals.SignalPlacement;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.RailReports;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -192,6 +194,12 @@ record TracksideTests(SelfTest test, World world, long corner) {
         put(corner, Railways.TRACK.get(CURVE), SOUTH);
         for (int i = 1; i < 8; i++) put(offset(corner, 0, i > 4 ? 1 : 0, i), Railways.TRACK.get(i == 4 ? RAMP : STRAIGHT), SOUTH);
         for (long p : new long[]{station, mast, beacon}) put(offset(p, DOWN), STONE, NORTH);
+        long compare = offset(mast, SOUTH), indicator = offset(compare, SOUTH);
+        put(offset(compare, DOWN), STONE, NORTH);
+        put(offset(indicator, DOWN), STONE, NORTH);
+        test.expect(Blocks.place(world, x(compare), y(compare), z(compare), "Signals_Comparator", SignalPlacement.along(0, 1)),
+            "read a remote signal post away from its wire output");
+        test.place(x(indicator), y(indicator), z(indicator), "Signals_Display", UP);
         long depot = offset(station, WEST);
         test.place(x(depot), y(depot), z(depot), "Kinetic_Depot", UP);
         test.later(6, () -> {
@@ -220,11 +228,13 @@ record TracksideTests(SelfTest test, World world, long corner) {
             test.expect(rail(ramp).kind() == SIGNAL && RailGrade.grade(world, ramp, SOUTH) == 1
                 && RailGrade.joins(world, ramp, SOUTH, offset(ramp, 0, 1, 1)), "a signal on a slope keeps the uphill socket");
             use(ramp, "", false, HOLD);
-            test.expect(RailOrders.wrench(world, x(ramp), y(ramp), z(ramp), true) == RED_OUTPUT, "enable the remote lamp output");
             choose(visitor, detector, RailPost.OBSERVER);
             place(visitor, beacon, false, false);
         });
         test.later(30, () -> {
+            test.expect(signal(mast) == 0 && SignalInputs.level(world, x(indicator), y(indicator), z(indicator)) == 15,
+                "an unpowered post still gives a placed comparator its red aspect");
+            test.expect(RailOrders.wrench(world, x(ramp), y(ramp), z(ramp), true) == RED_OUTPUT, "enable the remote lamp output");
             test.expect(signal(mast) == 15 && signal(station) == 0 && signal(beacon) == 0,
                 "the red post alone produces a signal before the train arrives");
             use(detector, STONE, false, FILTERED);
@@ -259,7 +269,8 @@ record TracksideTests(SelfTest test, World world, long corner) {
         });
         test.later(186, () -> {
             test.expect(rail(corner).kind() == CURVE && rail(corner).name().isEmpty() && RailPost.linked(world, mast) == null
-                && signal(mast) == 0, "breaking either side releases the remote connection and turns off its output");
+                && signal(mast) == 0 && SignalInputs.level(world, x(indicator), y(indicator), z(indicator)) == 0,
+                "breaking either side releases the remote connection and turns off both outputs");
             clean();
             nativeRail(visitor, () -> {
                 bar.getInventory().setItemStackForSlot(slot, before, false);

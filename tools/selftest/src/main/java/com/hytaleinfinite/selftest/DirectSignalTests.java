@@ -36,6 +36,10 @@ record DirectSignalTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x, y, z + 4, "Kinetic_Clutch", EAST);
         test.expect(Blocks.place(world, x, y, z + 3, "Kinetic_Toggle_Latch", RotationTuple.NONE), "mount a directional latch");
         test.place(x + 1, y, z + 3, LEVER, UP);
+        test.expect(Blocks.place(world, x + 4, y, z + 5, "Kinetic_Toggle_Latch", RotationTuple.NONE)
+            && Controls.flip(world, x + 4, y, z + 5), "set a latch without a wire network");
+        test.place(x + 4, y, z + 6, "Rock_Stone", UP);
+        test.place(x + 4, y, z + 7, "Kinetic_Clutch", EAST);
         test.place(x + 5, y, z + 2, "Kinetic_Drill", EAST);
         test.place(x + 6, y, z + 2, "Rock_Stone", UP);
         test.expect(Blocks.place(world, x + 7, y, z + 2, LEVER, Controls.mountLever(EAST)), "mount on a solid support");
@@ -48,6 +52,8 @@ record DirectSignalTests(SelfTest test, World world, int x, int y, int z) {
         Controls.configure(world, x + 1, y, z + 3, 15);
         Controls.configure(world, x + 7, y, z + 2, 9);
         test.later(10, () -> {
+            test.expect(input(4, 7) == 15, "a stand-alone latch powers a clutch through one full block");
+            test.place(x + 4, y, z + 6, "air", UP);
             test.expect(input(1, 0) == 14 && SignalInputs.level(world, x + 1, y, z, WEST) == 8
                 && SignalInputs.level(world, x + 1, y, z, EAST) == 14, "aggregate and individual face readings agree");
             test.expect(input(0, 3) == 0 && input(0, 4) == 0, "side power cannot trigger a rear-only latch");
@@ -58,6 +64,7 @@ record DirectSignalTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + 2, y, z, "air", UP);
         });
         test.later(18, () -> {
+            test.expect(input(4, 7) == 0, "the latch cannot bridge air");
             test.expect(input(1, 0) == 8, "removing a source reveals the weaker signal");
             test.expect(input(0, 3) == 5 && input(0, 4) == 15, "a rising rear input reaches the next machine");
             test.expect(input(5, 2) == 0, "a missing support breaks hidden power");

@@ -83,9 +83,9 @@ public final class Railways {
             SignalOutputs.register(track.get(SIGNAL), (world, x, y, z) -> {
                 Rail post = Rail.at(world, x, y, z);
                 var side = TrackPath.at(world, pack(x, y, z)).right();
-                int level = post != null && post.reportsRed() && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
-                    ? SignalInputs.MAX : 0;
-                return new SignalOutputs.Output(level, side);
+                boolean red = post != null && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z));
+                int level = red && post.reportsRed() ? SignalInputs.MAX : 0;
+                return new SignalOutputs.Output(level, side, 0, null, red ? SignalInputs.MAX : 0);
             });
             SignalOutputs.register(track.get(DETECTOR), (world, x, y, z) -> {
                 Rail rail = Rail.at(world, x, y, z);
