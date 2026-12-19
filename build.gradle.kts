@@ -386,6 +386,7 @@ tasks.register("selfTest") {
                     "TankCapacity": 64000, "TankHeight": 1, "BoilerNeedsFlow": true,
                     "PrecisionPasses": 1, "PrecisionYieldPercent": 100, "PlacementRange": 0, "ZincVeins": 0,
                     "RailCurveSpeed": 12, "BoostedRailCurveSpeed": 16,
+                    "MaxTrainLength": 512, "MaxTrainBogies": 200,
                     "DriveSoundRange": 6, "DriveSoundGroups": 1, "SpeedChangeLimit": 16,
                     "RotationRingBudget": 0, "StressPuffBudget": 0
                 }

@@ -379,7 +379,7 @@ public final class CartWorks {
                     case CLAMP -> high(world, pos) ? "Powered · Trains pass through" : "Unload and roll on · F to bypass";
                 });
                 lines.add("Build on one frame or span two bogies or two coupled carts");
-                lines.add("Up to " + Train.MAX_CARS + " frames across " + Train.MAX_LENGTH + " rails");
+                lines.add("Up to " + Train.frameLimit() + " frames across " + Train.lengthLimit() + " rails");
             } else if (rail.parked()) {
                 if (!RailSeat.in(rail.car).isEmpty()) {
                     // F belongs to the seat here, even while the clamp is closed.

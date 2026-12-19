@@ -13,6 +13,8 @@ import java.util.Map;
 /** Loaded once per server start. Reducing an assembly limit never invalidates an existing saved load. */
 public final class KineticSettings {
     public static final int MAX_TANK_CAPACITY = 64_000;
+    public static final int MAX_TRAIN_LENGTH = 512;
+    public static final int MAX_TRAIN_BOGIES = 200;
     public static final BuilderCodec<KineticSettings> CODEC = BuilderCodec.builder(KineticSettings.class, KineticSettings::new)
         .documentation("Server settings for Kinetic.")
         .append(new KeyedCodec<>("GogglesRange", Codec.INTEGER),
@@ -54,6 +56,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("WakeGateWorlds", Codec.BOOLEAN),
             (s, v) -> s.wakeGateWorlds = v, s -> s.wakeGateWorlds)
         .documentation("Let trains reopen a previously linked, saved gate world when TrainSections is positive.").add()
+        .append(new KeyedCodec<>("MaxTrainLength", Codec.INTEGER),
+            (s, v) -> s.maxTrainLength = Math.clamp(v, 5, MAX_TRAIN_LENGTH), s -> s.maxTrainLength)
+        .documentation("Maximum rails occupied when assembling or extending a train, including reserved gaps. Range 5 to 512.").add()
+        .append(new KeyedCodec<>("MaxTrainBogies", Codec.INTEGER),
+            (s, v) -> s.maxTrainBogies = Math.clamp(v, 1, MAX_TRAIN_BOGIES), s -> s.maxTrainBogies)
+        .documentation("Maximum paid frames per train when assembling or coupling. Range 1 to 200. Existing trains keep their frames.").add()
         .append(new KeyedCodec<>("TrainSections", Codec.INTEGER),
             (s, v) -> s.trainSections = Math.clamp(v, 0, 512), s -> s.trainSections)
         .documentation("Active track sections kept awake per world. Zero disables train loading.").add()
@@ -469,6 +477,8 @@ public final class KineticSettings {
     private int gaugeExpirySeconds = 120;
     private int railSpeed = 28;
     private int boostedRailSpeed = 40;
+    private int maxTrainLength = 128;
+    private int maxTrainBogies = 20;
     private int trainSections = 96;
     private boolean wakeGateWorlds = true;
 
@@ -817,6 +827,8 @@ public final class KineticSettings {
     public int bearingHeight() { return bearingHeight; }
     public int deliveryRange() { return deliveryRange; }
     public int publicStockRange() { return publicStockRange; }
+    public int maxTrainLength() { return maxTrainLength; }
+    public int maxTrainBogies() { return maxTrainBogies; }
     public int trainSections() { return trainSections; }
     public boolean wakeGateWorlds() { return wakeGateWorlds && trainSections > 0; }
     public int railSpeed() { return railSpeed; }

@@ -135,7 +135,12 @@ final class SelfTest {
     private KineticNetworks.Node crankFirstStopped;
     private long countBefore;
 
+    private final List<Yard> yards = new ArrayList<>(YARDS);
+
     SelfTest(World world, HytaleLogger logger) {
+        if ("tuning".equals(System.getProperty("infinite.test"))) {
+            for (int i : new int[]{384, 416, 480, 512}) yards.add(new Yard(MAIN_LINE + i, new int[]{264}));
+        }
         this.world = world;
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
@@ -209,7 +214,7 @@ final class SelfTest {
 
     /** Keep every test section loaded before running the first step. */
     private void loadSection(int yard, int index) {
-        if (yard == YARDS.size()) {
+        if (yard == yards.size()) {
             if ("railFreeze".equals(System.getProperty("infinite.test"))) {
                 new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
             } else if ("cab".equals(System.getProperty("infinite.test"))) {
@@ -292,6 +297,8 @@ final class SelfTest {
                 var tuning = new ProcessingSettingsTests(this, world, LAB + 2, 114, OZ + 2);
                 int last = Math.max(74, tuning.schedule());
                 last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
+                var limits = new TrainLimitTests(this, world, MAIN_LINE, 281, OZ + 5);
+                limits.schedule(true);
                 last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).tuning());
                 new ControllerRailTests(this, world, ROLLING_STOCK + 2, 112, OZ + 5).tuning();
                 new LongCartTests(this, world, MAIN_LINE + 106, 278, OZ + 14).restricted();
@@ -303,7 +310,7 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect to the custom processing configuration")) {
                             var drives = new DriveFaultTests(this, world, ROLLING_STOCK + 4, 236, OZ + 4);
-                            later(12, () -> tuning.use(visitor, () -> drives.tuning(visitor, this::finish)));
+                            later(12, () -> tuning.use(visitor, () -> drives.tuning(visitor, () -> limits.mark(visitor, this::finish))));
                         } else finish();
                     });
                 });
@@ -629,7 +636,7 @@ final class SelfTest {
             tick = 0;
             return;
         }
-        Yard area = YARDS.get(yard);
+        Yard area = yards.get(yard);
         if (index == area.heights.length) {
             loadSection(yard + 1, 0);
             return;
@@ -1144,7 +1151,7 @@ final class SelfTest {
      */
     private boolean wake() {
         boolean woke = false;
-        for (Yard area : YARDS) {
+        for (Yard area : yards) {
             woke |= wake(area.x, area.heights);
         }
         return woke;

@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
-import static com.hytaleinfinite.kinetic.rail.Train.MAX_CARS;
-import static com.hytaleinfinite.kinetic.rail.Train.MAX_LENGTH;
+import static com.hytaleinfinite.kinetic.rail.Train.frameLimit;
+import static com.hytaleinfinite.kinetic.rail.Train.lengthLimit;
 
 /** World-thread edits. Validate the entire route before publishing a single new occupant. */
 final class TrainFormation {
@@ -42,7 +42,7 @@ final class TrainFormation {
 
     /** A shared deck reserves the span between its pivots independently of any drawbar. */
     static boolean joinPivots(Train front, Train rear) {
-        return join(front, rear, true, MAX_LENGTH - 2);
+        return join(front, rear, true, lengthLimit() - 2);
     }
 
     /** The tail of the front train and nose of the rear train must already point the same way. */
@@ -50,8 +50,8 @@ final class TrainFormation {
         World world = front.world();
         Car a = front.last(), b = rear.head();
         Wagon lead = front.head().wagon(), trail = b.wagon();
-        int remaining = Math.min(maxGaps, MAX_LENGTH - front.cars().size() - rear.cars().size());
-        if (world != rear.world() || remaining < 0 || front.count() + rear.count() > MAX_CARS
+        int remaining = Math.min(maxGaps, lengthLimit() - front.cars().size() - rear.cars().size());
+        if (world != rear.world() || remaining < 0 || front.count() + rear.count() > frameLimit()
             || front.gauge() != rear.gauge() || Train.same(lead, trail)
             || lead.schedule != null && trail.schedule != null
             || !RollingCouplers.straight(world, a) || !RollingCouplers.straight(world, b)
@@ -99,7 +99,7 @@ final class TrainFormation {
         Car end = ahead ? train.head() : train.last();
         int distance = CartWorks.pitch(end.wagon(), wagon);
         var socket = ahead ? end.wagon().out : end.wagon().in;
-        if (train.count() >= MAX_CARS || train.cars().size() + distance > MAX_LENGTH || rail.occupied()
+        if (train.count() >= frameLimit() || train.cars().size() + distance > lengthLimit() || rail.occupied()
             || rail.gauge() != train.gauge() || Railways.at(world, pos) != rail || !editable(train, true)
             || wagon.spacer || ItemStack.isEmpty(wagon.frame) || wagon.link != 0 || wagon.buddy != 0
             || wagon.schedule != null || (ahead ? wagon.in : wagon.out) != socket.opposite()

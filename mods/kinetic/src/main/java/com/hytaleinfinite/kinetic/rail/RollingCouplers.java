@@ -31,8 +31,8 @@ final class RollingCouplers {
     /** A held extension must leave room for every overhanging deck in the train. */
     static boolean canExtend(Train train, long target) {
         Rail rail = at(train.world(), target);
-        if (rail == null || rail.gauge() != train.gauge() || train.count() >= Train.MAX_CARS
-                || train.cars().size() >= Train.MAX_LENGTH || !stopped(train) || occupied(train)
+        if (rail == null || rail.gauge() != train.gauge() || train.count() >= Train.frameLimit()
+                || train.cars().size() >= Train.lengthLimit() || !stopped(train) || occupied(train)
                 || !complete(train)) return false;
         LongSet cells = footprint(train);
         return cells != null && !cells.contains(target) && !cells.contains(offset(target, Direction.UP));
@@ -141,8 +141,8 @@ final class RollingCouplers {
                 || (n > 0 ? train.last() : train.head()).pos() != anchor.pos()
                 || train.contains(mate.pos()) || !complete(other)) return Result.BLOCKED_WORKS;
         int gaps = distance - travel - 1;
-        if (train.count() + other.count() > Train.MAX_CARS
-                || train.cars().size() + other.cars().size() + gaps > Train.MAX_LENGTH) return Result.FULL;
+        if (train.count() + other.count() > Train.frameLimit()
+                || train.cars().size() + other.cars().size() + gaps > Train.lengthLimit()) return Result.FULL;
         if (TrackPath.reserved(train.world(), anchor.pos(), mate.pos())
                 || TrackPath.reserved(train.world(), mate.pos(), anchor.pos())) return Result.BUSY;
         boolean reverse = anchor.wagon().out != mate.wagon().out;

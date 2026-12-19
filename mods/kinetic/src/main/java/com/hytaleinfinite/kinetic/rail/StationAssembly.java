@@ -16,11 +16,11 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 
 /** One builder's temporary work area. Recheck every rail up to the station before gauging a casing. */
 final class StationAssembly {
-    private static final int REACH = 32;
+    private static final int PREVIEW_RADIUS = 48;
     private final long pos;
     private final Rail station;
     private final Direction front;
-    private final long until;
+    private long until;
     private final Map<Long, Train.Car> placed = new HashMap<>();
     private long next;
 
@@ -37,7 +37,14 @@ final class StationAssembly {
             || world.getTick() >= until || at(world, pos) != station || station.kind() != Rail.STOP
             || front == null || front.dy != 0 || TrackPath.at(world, pos).front() != front) return false;
         var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
-        return body != null && body.getPosition().distanceSquared(x(pos) + .5, y(pos) + .5, z(pos) + .5) <= 48 * 48;
+        if (body == null) return false;
+        var p = body.getPosition();
+        // Walk the marked line without having to stay within sight of the station.
+        int reach = Train.lengthLimit() - 1;
+        double dx = Math.max(0, Math.abs(p.x - x(pos) - .5) - reach * Math.abs(front.dx));
+        double dz = Math.max(0, Math.abs(p.z - z(pos) - .5) - reach * Math.abs(front.dz));
+        double dy = p.y - y(pos) - .5;
+        return dx * dx + dy * dy + dz * dz <= PREVIEW_RADIUS * PREVIEW_RADIUS;
     }
 
     private List<Long> rails(World world) {
@@ -45,7 +52,7 @@ final class StationAssembly {
         marked.add(pos);
         for (var side : List.of(front, front.opposite())) {
             long cell = pos;
-            for (int i = 0; i < REACH; i++) {
+            for (int i = 1; i < Train.lengthLimit(); i++) {
                 cell = offset(cell, side);
                 Rail rail = at(world, cell);
                 if (rail == null || rail.kind() != Rail.STRAIGHT || rail.flex() != null || rail.gauge() != station.gauge()
@@ -61,7 +68,10 @@ final class StationAssembly {
     }
 
     void remember(World world, PlayerRef player, long cell, Rail rail) {
-        if (includes(world, player, cell) && rail.car != null) placed.put(cell, new Train.Car(cell, rail, rail.car));
+        if (includes(world, player, cell) && rail.car != null) {
+            placed.put(cell, new Train.Car(cell, rail, rail.car));
+            until = world.getTick() + 90L * world.getTps();
+        }
     }
 
     /** Only this builder's freshly gauged casings. A moved, replaced or already joined bogie is a new selection. */
@@ -88,7 +98,9 @@ final class StationAssembly {
         next = world.getTick() + Math.max(1, world.getTps());
         var ref = player.getReference();
         var viewers = List.of(ref);
+        var eye = ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition();
         for (long cell : rails(world)) {
+            if (eye.distanceSquared(x(cell) + .5, y(cell) + .5, z(cell) + .5) > PREVIEW_RADIUS * PREVIEW_RADIUS) continue;
             var rail = at(world, cell);
             boolean busy = rail.occupied() || TrackPath.reserved(world, cell, cell) || RailSections.claimed(world, cell, null);
             ParticleUtil.spawnParticleEffect(busy ? "Infinite_Outline_In_The_Way" : "Kinetic_Blueprint_Outline",

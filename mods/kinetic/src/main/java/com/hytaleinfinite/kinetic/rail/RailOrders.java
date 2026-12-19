@@ -378,7 +378,7 @@ public final class RailOrders {
         World world = train.world();
         Wagon head = train.head().wagon();
         if (!CartWorks.stopped(train)) return Result.BUSY;
-        if (train.count() >= Train.MAX_CARS || train.cars().size() >= Train.MAX_LENGTH) return Result.FULL;
+        if (train.count() >= Train.frameLimit() || train.cars().size() >= Train.lengthLimit()) return Result.FULL;
         boolean front = crouching && train.head().pos() == selected;
         Train.Car end = front ? train.head() : train.last();
         Direction toward = front ? head.out : end.wagon().in;
@@ -392,7 +392,7 @@ public final class RailOrders {
             target = RailGrade.step(world, end.pos(), toward);
         }
         int spacing = 1 + (end.wagon().extended ? 1 : 0) + (CartWorks.longBogie(item.getItemId()) ? 1 : 0);
-        if (train.cars().size() + spacing > Train.MAX_LENGTH) return Result.FULL;
+        if (train.cars().size() + spacing > Train.lengthLimit()) return Result.FULL;
         for (int i = 1; i < spacing; i++) target = RailGrade.step(world, target, toward);
         Rail rail = at(world, target);
         if (rail == null || rail.gauge() != train.gauge() || rail.occupied()) return Result.NO_ROOM;

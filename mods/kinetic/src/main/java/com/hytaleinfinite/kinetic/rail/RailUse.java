@@ -47,6 +47,7 @@ public final class RailUse extends BlockInteraction {
         int line = rail.occupied() ? rail.wagonLine() : rail.line();
         player.sendMessage(Message.translation("kinetic.rail." + result.name().toLowerCase(Locale.ROOT))
             .param("line", line).param("seconds", Format.number(rail.dwell() / 30f))
+            .param("frames", Train.frameLimit()).param("rails", Train.lengthLimit())
             .param("fuel", Railways.fuelLabel(KineticSettings.current().railFuelDistance())));
     }
 

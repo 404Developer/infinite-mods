@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.rail.Train.Car;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -50,13 +51,23 @@ record TrainAssembly(List<Frame> frames, boolean lower, boolean project) {
         if (train == null || !stopped(train) || occupied(train)) return Result.error("Park the train and let everyone step off");
         if (!complete(train)) return Result.error("Finish setting down the interrupted carriage first");
 
-        return project ? join(world, train) : exchange(world, train);
+        return project ? join(world, train, builder) : exchange(world, train);
     }
 
     /** Reserve the fixed centres only for the duration of the attempt. Failed lifts restore the original
      * trains, except when a partially mounted body still needs the reservation between its pivots. */
-    private Result join(World world, Train train) {
-        if (frames.size() > Train.MAX_CARS) return Result.error("Use at most " + Train.MAX_CARS + " bogies");
+    private Result join(World world, Train train, PlayerRef builder) {
+        if (frames.size() > Train.frameLimit())
+            return Result.error(new KineticText(builder).ui("railWorks.bogieLimit", Train.frameLimit()));
+        // The rails can extend on both sides of the station. Count the whole span before reserving any gaps.
+        int front = 0, back = 0;
+        for (Frame frame : frames) {
+            int offset = spacing(train.head(), frame.car);
+            front = Math.min(front, offset);
+            back = Math.max(back, offset);
+        }
+        if (back - front + 1 > Train.lengthLimit())
+            return Result.error(new KineticText(builder).ui("railWorks.spanLimit", Train.lengthLimit()));
         var singles = new Train[frames.size()];
         for (int i = 0; i < frames.size(); i++) {
             Car car = frames.get(i).car;

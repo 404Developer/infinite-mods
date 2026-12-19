@@ -240,6 +240,7 @@ final class MainLineTests {
     }
 
     int schedule() {
+        new TrainLimitTests(test, world, x, y + 17, z).schedule(false);
         prepare();
         test.step(58, () -> { service.start(); express.start(); });
         for (int i = 59; i <= 781; i++) test.step(i, () -> {

@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -11,8 +12,11 @@ import static com.hytaleinfinite.kinetic.rail.Wagon.*;
 
 /** A loaded train in travel order. Each rail cell owns exactly one frame or reserved gap. */
 record Train(World world, List<Car> cars) {
-    static final int MAX_CARS = 20;
-    static final int MAX_LENGTH = 128;
+    // Reading, moving and splitting an existing train always allow the full saved range.
+    static final int MAX_LENGTH = KineticSettings.MAX_TRAIN_LENGTH;
+
+    static int lengthLimit() { return KineticSettings.current().maxTrainLength(); }
+    static int frameLimit() { return KineticSettings.current().maxTrainBogies(); }
     static final String NO_SUPPLY = "Waiting for a supply";
     static final String UNLOADED = "Waiting for track to load";
 
