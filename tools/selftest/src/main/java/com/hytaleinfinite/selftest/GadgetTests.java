@@ -1035,22 +1035,31 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
             var target = com.hytaleinfinite.kinetic.workshop.WorkshopAim.find(world, ref, 8);
             test.expect(at.equals(target), "aim at the piston before pressing the shortcut · " + target + " for " + at);
+            test.expect(!visitor.hasPage(), "the preceding tool has released the screen before the wrench shortcut");
             visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Started);
+            // Input and page acknowledgements travel through the packet handler. Wait for the screen
+            // before sending the hover, even if the server is draining a larger packet queue.
+            test.when(visitor::hasPage, world.getTps(), () -> {
+                test.expect(visitor.hasPage(), "the tool shortcut opens the wrench direction selector");
+                visitor.hover("EAST", true);
+                test.later(10, () -> {
+                    var ghost = visitor.blueprint;
+                    test.expect(ghost != null && ghost.position.x() == at.x && ghost.position.y() == at.y && ghost.position.z() == at.z
+                        && ghost.blocksChange.length == 1 && ghost.blocksChange[0].rotation == Blocks.rotationFacing(Direction.EAST)
+                        && RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
+                        "hover projects one turned piston without turning the physical one");
+                    visitor.hover("NORTH", false);
+                    visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Completed);
+                    released(visitor, at, motion, bag, delay, restore);
+                });
+            });
         });
-        test.later(wheel + delay + 4, () -> {
-            test.expect(visitor.hasPage(), "the tool shortcut opens the wrench direction selector");
-            visitor.hover("EAST", true);
-        });
-        test.later(wheel + delay + 13, () -> {
-            var ghost = visitor.blueprint;
-            test.expect(ghost != null && ghost.position.x() == at.x && ghost.position.y() == at.y && ghost.position.z() == at.z
-                && ghost.blocksChange.length == 1 && ghost.blocksChange[0].rotation == Blocks.rotationFacing(Direction.EAST)
-                && RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
-                "hover projects one turned piston without turning the physical one");
-            visitor.hover("NORTH", false);
-            visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Completed);
-        });
-        test.later(wheel + 3 * delay + 12, () -> {
+    }
+
+    private void released(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
+                          ItemContainer bag, int delay, Runnable restore) {
+        var ref = visitor.ref().getReference();
+        test.later(2 * delay, () -> {
             test.expect(visitor.blueprint == null && !visitor.hasPage(), "the wrench projection closes after key release");
             test.expect(Direction.of(Blocks.rotate(Blocks.rotation(world, at.x, at.y, at.z), 0, 1, 0)) == Direction.EAST,
                 "choose the exact working end of the piston");
@@ -1059,7 +1068,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.place(at.x, at.y, at.z, SHAFT, Direction.UP);
             visitor.click("WEST");
         });
-        test.later(wheel + 4 * delay + 12, () -> {
+        test.later(3 * delay, () -> {
             test.expect(RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
                 "a selection cannot turn the part that replaced the piston");
             test.place(at.x, at.y, at.z, "air", Direction.UP);
