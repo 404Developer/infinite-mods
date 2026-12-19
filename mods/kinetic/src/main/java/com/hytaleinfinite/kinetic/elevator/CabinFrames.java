@@ -138,16 +138,23 @@ public final class CabinFrames {
                 }
                 continue;
             }
-            if (MountedControl.handles(name)) {
-                int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
-                if (tile(world, deck.pulley(), slot, pos, y, name, rotation)) {
+            ItemStack model = MODELS.get(name);
+            if (model == null) {
+                // Keep real storage, tool and gate components in their cells. The viewer mask and
+                // moving hull follow the native model, including the whole footprint of a door.
+                int x = BlockPos.x(pos), h = BlockPos.y(pos), z = BlockPos.z(pos);
+                if (Blocks.origin(world, x, h, z) != pos) continue;
+                var type = Elevators.type(world, pos);
+                if (type == null) continue;
+                String material = MountedControl.handles(name) ? name : type.getId();
+                int rotation = Blocks.rotation(world, x, h, z).index();
+                if (tile(world, deck.pulley(), slot, pos, y, material, rotation)) {
                     masked.add(pos);
-                    body.add(pos, name, rotation);
+                    body.add(pos, material, rotation);
                 }
                 continue;
             }
-            ItemStack model = MODELS.get(name);
-            if (model == null || !Elevators.showState(world, pos, "Sliding")) continue;
+            if (!Elevators.showState(world, pos, "Sliding")) continue;
             hidden.add(pos);
             body.add(pos, name, Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index());
             if (pieces == null) pieces = new ItemDisplays.Shown[Math.max(27, cells.length() - 9)];

@@ -169,27 +169,29 @@ public final class Passengers implements Resource<EntityStore> {
                 below.add(ref);
                 continue;
             }
-            if (player != null && !deck.floor().covers(body.columns())) {
-                return "Step fully onto the platform";
-            }
-            if (!body.fits(deck.floor())) {
-                if (item) continue;
-                return OBSTRUCTED;
-            }
             var ride = rides.get(ref);
             if (ride != null && ride.pulley != deck.pulley()) {
                 return "Step fully onto one platform";
+            }
+            boolean edge = player != null && !deck.floor().covers(body.columns());
+            boolean touching = ride == null ? Math.abs(body.soles() - feet) <= (item ? .22 : ElevatorRide.CONTACT)
+                : ride.near(body.soles());
+            String blocked = ElevatorRide.blocked(ref, player, ride != null && ride.active);
+            if (player != null && (edge || !touching || blocked != null) && clearAbove(deck, body, feet, to)) continue;
+            if (edge) return "Step fully onto the platform";
+            if (!body.fits(deck.floor())) {
+                if (item) continue;
+                return OBSTRUCTED;
             }
             // A flying drop never holds up the car. Pick it up only after landing.
             if (item && ride == null) {
                 var velocity = store.getComponent(ref, Velocity.getComponentType());
                 if (velocity != null && Math.abs(velocity.getY()) > .75) continue;
             }
-            if (ride == null ? Math.abs(body.soles() - feet) > (item ? .22 : ElevatorRide.CONTACT) : !ride.near(body.soles())) {
+            if (!touching) {
                 if (item) continue;
                 return OBSTRUCTED;
             }
-            String blocked = ElevatorRide.blocked(ref, player, ride != null && ride.active);
             if (blocked != null) {
                 return blocked;
             }
@@ -217,6 +219,23 @@ public final class Passengers implements Resource<EntityStore> {
             rides.put(walker.rider, walker);
         }
         return null;
+    }
+
+    /** Once underway, let a walker leave the floor while their entire body clears this step.
+     * The next step is checked afresh, including the underside of a descending roof. */
+    private static boolean clearAbove(ElevatorDeck deck, ElevatorRide.Body body, double from, double to) {
+        if (body.soles() + 1e-7 < Math.max(from, to)) return false;
+        var lift = Elevators.at(deck.world(), deck.pulley());
+        if (lift == null || lift.locked == 0 || lift.bonded < 0) return false;
+        int top = Math.min(CabinCells.RADIUS, (int) Math.ceil(body.head() - Math.min(from, to) - 1e-7));
+        for (int bit = body.columns().nextSetBit(0); bit >= 0; bit = body.columns().nextSetBit(bit + 1)) {
+            if (!deck.floor().columns().get(bit)) continue;
+            for (int h = 1; h <= top; h++) {
+                int slot = CabinCells.slot(bit, h);
+                if (slot < CabinCells.CORE ? (lift.bonded & 1 << (slot - 9)) != 0 : lift.extension.get(slot)) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean underRoof(World world, int x, int y, int z, CabinFloor floor, BitSet columns) {

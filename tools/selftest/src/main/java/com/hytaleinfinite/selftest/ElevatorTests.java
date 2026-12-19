@@ -704,11 +704,41 @@ final class ElevatorTests {
         var ref = player.ref().getReference();
         var motion = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
         var before = new MovementStates(motion.getMovementStates());
-        player.stand(visitor.cx + 4.5, y + LOW, visitor.cz - .5);
+        player.stand(visitor.cx + .5, y + LOW, visitor.cz + .5);
+        var aboard = new MovementStates();
+        aboard.onGround = true;
+        motion.setMovementStates(aboard);
         visitor.press(2, MID, false);
         visitor.speed(64);
+        test.when(() -> Elevators.riding(ref) && visitor.lift().height() > y + LOW + .2, 2 * world.getTps(), () -> {
+            double launch = visitor.lift().height();
+            var at = new Vector3d(visitor.cx + .5, launch + 1.1, visitor.cz + .5);
+            var jump = new MovementStates();
+            jump.jumping = true;
+            motion.setMovementStates(jump);
+            player.stand(at.x, at.y, at.z);
+            test.later(2, () -> {
+                var pose = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+                double rise = visitor.lift().height();
+                test.expect(!Elevators.riding(ref) && rise > launch && motion.getMovementStates().jumping
+                    && pose.getPosition().equals(at, 1e-4), "a jump clear of the moving deck releases the walker without braking or snapping");
+                var flight = new MovementStates();
+                flight.flying = true;
+                motion.setMovementStates(flight);
+                test.later(2, () -> {
+                    test.expect(!Elevators.riding(ref) && visitor.lift().height() > rise && motion.getMovementStates().flying
+                        && pose.getPosition().equals(at, 1e-4), "a flying visitor above the moving floor keeps control without stopping the trip");
+                    motion.setMovementStates(aboard);
+                    player.stand(at.x, visitor.lift().height(), at.z);
+                    test.later(2, () -> {
+                        test.expect(Elevators.riding(ref), "a landing walker can rejoin the moving floor");
+                        player.stand(visitor.cx + 4.5, y + LOW, visitor.cz - .5);
+                    });
+                });
+            });
+        });
         test.later(3 * world.getTps(), () -> {
-            visitor.check(MID, "return the empty car for underside clearance");
+            visitor.check(MID, "return the car for underside clearance after the walker steps away");
             visitor.put(2, LOW - 1, -1, STONE);
             player.stand(visitor.cx + 1.5, y + LOW, visitor.cz - .5);
             var standing = new MovementStates();

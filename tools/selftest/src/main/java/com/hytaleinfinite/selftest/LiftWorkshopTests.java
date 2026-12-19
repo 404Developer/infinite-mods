@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.kinetic.KineticSource;
@@ -11,6 +12,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.elevator.CabinFrames;
 import com.hytaleinfinite.kinetic.elevator.CabinGlue;
 import com.hytaleinfinite.kinetic.elevator.Elevator;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
@@ -66,7 +68,13 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(KineticSource.set(world, x - 1, y + 9, z, Math.min(512, KineticSettings.current().maxRotationSpeed())),
                 "power the elevator workshop");
         });
-        test.step(36, () -> Elevators.use(world, x + 2, y + 5, z, false));
+        test.step(36, () -> {
+            Elevators.use(world, x + 2, y + 5, z, false);
+            test.when(() -> {
+                var lift = Elevator.at(world, x, y + 9, z);
+                return lift != null && Math.abs(lift.height() - Math.rint(lift.height())) > .08;
+            }, 6 * world.getTps(), this::inMotion);
+        });
         int stop = 36 + 8 * world.getTps();
         test.step(stop, () -> {
             verify(5, 4, 4);
@@ -76,6 +84,17 @@ record LiftWorkshopTests(SelfTest test, World world, int x, int y, int z) {
         int back = stop + 8 * world.getTps();
         test.step(back, () -> verify(1, 5, 8));
         return back;
+    }
+
+    private void inMotion() {
+        var lift = Elevator.at(world, x, y + 9, z);
+        long pulley = BlockPos.pack(x, y + 9, z);
+        for (var cell : new int[][]{{0, 1, -1}, {0, 3, -1}, {-1, -1, 0}, {0, 1, 1}, {-1, 1, 0}, {1, 2, 0}}) {
+            var ref = CabinFrames.custom(world, pulley, cell[0], cell[1], cell[2]);
+            var pose = ref == null ? null : ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            test.expect(pose != null && Math.abs(pose.getPosition().y - lift.height() - cell[1] + .5) < 1e-6,
+                "moving workshop model follows the fractional lift height at " + java.util.Arrays.toString(cell));
+        }
     }
 
     private void verify(int h, int count, int vertical) {

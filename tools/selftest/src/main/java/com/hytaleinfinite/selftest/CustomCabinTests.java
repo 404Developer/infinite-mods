@@ -53,6 +53,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
     private record Part(int dx, int layer, int dz, String id, Direction face) {
         int bit() { return dx + 4 + 9 * (dz + 4) + 81 * layer; }
         boolean custom() { return STONE.equals(id) || BASALT.equals(id); }
+        boolean display() { return custom() || layer != 0 && !ANCHOR.equals(id); }
     }
 
     private record Display(Ref<EntityStore> ref, UUID uuid) {}
@@ -76,6 +77,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         parts.add(new Part(-3, 1, 2, BASALT, UP));
         parts.add(new Part(-3, 2, 2, CHEST, UP));
         parts.add(new Part(-2, 1, 0, "Furniture_Crude_Door", UP));
+        parts.add(new Part(-1, -1, -1, "Rock_Stone_Half", UP));
+        parts.add(new Part(1, -1, -1, "Rock_Stone_Stairs", EAST));
         for (int h = 1; h <= 3; h++) parts.add(new Part(-3, h, -1, h == 3 ? ANCHOR : BASALT, h == 3 ? UP : SOUTH));
         return List.copyOf(parts);
     }
@@ -139,7 +142,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         test.step(at(300), () -> {
             car.arrived(LOW);
             long roof = car.pos(0, LOW + 3, 0);
-            test.expect(Bonds.release(world, roof) == (car.outer() ? 38 : 21) && car.parts.stream().allMatch(part -> {
+            test.expect(Bonds.release(world, roof) == (car.outer() ? 40 : 21) && car.parts.stream().allMatch(part -> {
                 long cell = car.pos(LOW, part);
                 return Bonds.group(world, cell).length == 1 && part.id.equals(id(cell));
             }), "the returned assembly releases from its roof without losing blocks");
@@ -171,7 +174,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             this.parts = parts;
             this.cz = z + (outer() ? 22 : 12);
             pulley = pos(0, DRUM, 0);
-            custom = (int) parts.stream().filter(Part::custom).count();
+            custom = (int) parts.stream().filter(Part::display).count();
             tiles = (int) parts.stream().filter(p -> p.layer == 0).count();
         }
 
@@ -223,6 +226,10 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 "select the outer column beyond the original cabin boundary");
             if (outer()) {
                 test.expect(Bonds.join(world, pos(-2, LOW, 0), pos(-2, LOW + 1, 0)) == 1, "bond a full-height door by its lower hinge");
+                for (int side : new int[]{-1, 1}) {
+                    test.expect(Bonds.join(world, pos(side, LOW - 1, -1), pos(side, LOW, -1)) == 1,
+                        "attach the partial cabin shape on side " + side);
+                }
                 var storage = BlockMotion.storage(world, pos(-3, LOW + 2, 2));
                 test.expect(storage != null && Bonds.join(world, pos(-3, LOW, 2), pos(-3, LOW + 2, 2)) == 2,
                     "fasten a chest to an upper basalt shelf above the selected floor");
@@ -320,7 +327,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         String frame(Elevator drive) {
             int h = floor(drive);
             if (Elevators.displays(world, cx, y + DRUM, cz) != tiles || CabinFrames.customCount(world, pulley) != custom) {
-                return "wrong number of floor or cabin displays at " + drive.height();
+                return "wrong number of floor or cabin displays at " + drive.height() + " · "
+                    + CabinFrames.customCount(world, pulley) + "/" + custom;
             }
             var walls = CabinFrames.contacts(world, pulley);
             if (parts.stream().anyMatch(p -> p.layer > 0 && p.custom())) {
@@ -328,18 +336,26 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 if (issue != null) return issue;
             }
             for (Part p : parts) {
-                if (!p.custom()) continue;
+                if (!p.display()) continue;
                 long cell = pos(h, p);
-                if (!p.id.equals(ElevatorStop.original(world, cell)) || ElevatorStop.rotation(world, cell) != Blocks.rotationFacing(p.face)
-                    || !PLATFORM.equals(id(cell))) return "missing original block or rotation for " + p + " at " + h;
-                var type = Blocks.type(world, cx + p.dx, y + h + p.layer, cz + p.dz);
-                var boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
-                int rotation = Blocks.rotation(world, cx + p.dx, y + h + p.layer, cz + p.dz).index();
-                var box = boxes == null ? null : boxes.get(rotation).getBoundingBox();
-                double top = p.layer == 0 ? drive.step() / (double) Elevator.STEPS - y - h : 1;
-                if (type.getDrawType() != DrawType.Empty || type.getMaterial() != BlockMaterial.Solid || box == null
-                    || !box.min.equals(new Vector3d(), EPS) || !box.max.equals(new Vector3d(1, top, 1), EPS)) {
-                    return "incorrect hidden support for " + p + " at " + drive.height();
+                String modelId;
+                if (p.custom()) {
+                    if (!p.id.equals(ElevatorStop.original(world, cell)) || ElevatorStop.rotation(world, cell) != Blocks.rotationFacing(p.face)
+                        || !PLATFORM.equals(id(cell))) return "missing original block or rotation for " + p + " at " + h;
+                    var type = Blocks.type(world, cx + p.dx, y + h + p.layer, cz + p.dz);
+                    var boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+                    int rotation = Blocks.rotation(world, cx + p.dx, y + h + p.layer, cz + p.dz).index();
+                    var box = boxes == null ? null : boxes.get(rotation).getBoundingBox();
+                    double top = p.layer == 0 ? drive.step() / (double) Elevator.STEPS - y - h : 1;
+                    if (type.getDrawType() != DrawType.Empty || type.getMaterial() != BlockMaterial.Solid || box == null
+                        || !box.min.equals(new Vector3d(), EPS) || !box.max.equals(new Vector3d(1, top, 1), EPS)) {
+                        return "incorrect hidden support for " + p + " at " + drive.height();
+                    }
+                    modelId = p.id;
+                } else {
+                    var type = Blocks.type(world, cx + p.dx, y + h + p.layer, cz + p.dz);
+                    if (type == null || !id(cell).equals(p.id)) return "lost fitting while sliding " + p;
+                    modelId = type.getId();
                 }
                 var ref = CabinFrames.custom(world, pulley, p.dx, p.layer, p.dz);
                 var store = world.getEntityStore().getStore();
@@ -355,12 +371,16 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 var model = store.getComponent(ref, BlockEntity.getComponentType());
                 var pose = store.getComponent(ref, TransformComponent.getComponentType());
                 var center = new Vector3d(cx + p.dx + .5, drive.height() + p.layer - .5, cz + p.dz + .5);
-                if (p.layer != 0 && (!MovingSurfaceChecks.solid(walls, new Vector3d(center).add(.49, .49, 0))
+                if (p.custom() && p.layer != 0 && (!MovingSurfaceChecks.solid(walls, new Vector3d(center).add(.49, .49, 0))
                         || !MovingSurfaceChecks.solid(walls, new Vector3d(center).add(-.49, -.49, 0))
                         || MovingSurfaceChecks.solid(walls, new Vector3d(center).add(-.51, 0, 0))))
                     return "cabin collision slipped away from " + p + " at " + center;
+                if ("Rock_Stone_Half".equals(p.id)
+                    && (!MovingSurfaceChecks.solid(walls, new Vector3d(center).add(0, -.25, 0))
+                    || MovingSurfaceChecks.solid(walls, new Vector3d(center).add(0, .25, 0))))
+                    return "the half block lost its moving lower surface";
                 var facing = Blocks.rotate(RotationTuple.get(Blocks.rotationFacing(p.face)), 1, 2, 3);
-                if (model == null || !p.id.equals(model.getBlockTypeKey()) || pose == null || !pose.getPosition().equals(center, EPS)
+                if (model == null || !modelId.equals(model.getBlockTypeKey()) || pose == null || !pose.getPosition().equals(center, EPS)
                     || !pose.getRotation().transform(new Vector3d(1, 2, 3)).equals(new Vector3d(facing.x, facing.y, facing.z), EPS)) {
                     return "wrong native model or pose for " + p + " at " + center;
                 }
