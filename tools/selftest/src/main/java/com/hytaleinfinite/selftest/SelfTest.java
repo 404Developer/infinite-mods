@@ -333,6 +333,7 @@ final class SelfTest {
                 last = Math.max(last, new MechanicalCrafterTests(this, world, OX + 2, 12, OZ + 2).schedule());
                 last = Math.max(last, presses.schedule(24));
                 last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
+                last = Math.max(last, new MovingProductionTests(this, world, RECIPE_TRIALS + 17, 226, OZ + 20).schedule());
                 last = Math.max(last, mixers.schedule(34));
                 last = Math.max(last, new SawPlantTests(this, world, RAIL_YARD + 3, 130, OZ + 21).schedule());
                 last = Math.max(last, drills.schedule(36));
@@ -843,6 +844,7 @@ final class SelfTest {
         int last = 0;
         EquipmentMeterTests.run(this);
         last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
+        last = Math.max(last, new MovingProductionTests(this, world, RECIPE_TRIALS + 17, 226, OZ + 20).schedule());
         last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
         last = Math.max(last, new MovingLampTests(this, world, LAB + 2, 2, OZ + 2).schedule());
         last = Math.max(last, new MachineShapeTests(this, world, LAB + 2, 18, OZ + 2).schedule());

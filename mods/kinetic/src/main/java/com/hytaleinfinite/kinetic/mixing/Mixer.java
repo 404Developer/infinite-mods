@@ -61,6 +61,10 @@ public final class Mixer implements Component<ChunkStore>, BlockConfigSync.Confi
         copySettingsFrom(other);
         batch = other.batch;
         progress = other.progress;
+        mixing = other.mixing;
+        duration = other.duration;
+        left = other.left;
+        sinceBits = other.sinceBits;
     }
 
     public float progress() {

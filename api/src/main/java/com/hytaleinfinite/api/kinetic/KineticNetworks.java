@@ -30,6 +30,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -373,6 +374,31 @@ public final class KineticNetworks {
     public int shownReading(int x, int y, int z) {
         long pos = BlockPos.pack(x, y, z);
         return shown.containsKey(pos) ? shown.get(pos) : -1;
+    }
+
+    /** Called once after a block move commits. A ram and a whisk have travel timed by their
+     * shaft, independent of the block entity. Keep it with the machine across steps and turns. */
+    public static void moved(World world, Map<Long, Long> destinations) {
+        var networks = WORLDS.get(world);
+        if (networks == null) return;
+        transfer(networks.strikers, destinations);
+        transfer(networks.dippers, destinations);
+    }
+
+    private static <T> void transfer(Long2ObjectOpenHashMap<T> arms, Map<Long, Long> destinations) {
+        if (arms.isEmpty()) return;
+        // Remove all origins before putting anything back. A line can slide into itself and a
+        // turning platform can exchange identical machines without changing either block id.
+        Long2ObjectOpenHashMap<T> moved = null;
+        for (var entry : destinations.entrySet()) {
+            long from = entry.getKey(), to = entry.getValue();
+            if (from == to) continue;
+            var arm = arms.remove(from);
+            if (arm == null) continue;
+            if (moved == null) moved = new Long2ObjectOpenHashMap<>();
+            moved.put(to, arm);
+        }
+        if (moved != null) arms.putAll(moved);
     }
 
     /** A block with an arm that strikes as it turns. */

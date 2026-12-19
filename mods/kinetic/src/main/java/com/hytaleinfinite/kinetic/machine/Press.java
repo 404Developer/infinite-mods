@@ -35,6 +35,8 @@ public final class Press implements Component<ChunkStore>, BlockConfigSync.Confi
 
     private Press(Press other) {
         copySettingsFrom(other);
+        falling = other.falling;
+        compacting = other.compacting;
     }
 
     @Override

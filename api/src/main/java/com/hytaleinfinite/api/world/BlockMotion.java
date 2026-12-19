@@ -30,6 +30,7 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -850,6 +851,7 @@ public final class BlockMotion {
             if (!apply(world, edits, after, containers, fittings, destinations)) return false;
         } else if (!StorageTransfer.during(world, pos -> destinations.containsKey(pos) || after.containsKey(pos),
                 () -> apply(world, edits, after, containers, fittings, destinations))) return false;
+        KineticNetworks.moved(world, destinations);
         if (riders != null) riders.land(world);
         for (var cell : edits) {
             if (!cell.block.empty() && !destinations.containsKey(cell.pos)) cell.displaced(world);
