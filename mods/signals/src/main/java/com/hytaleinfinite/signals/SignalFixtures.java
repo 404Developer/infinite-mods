@@ -3,6 +3,7 @@ package com.hytaleinfinite.signals;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -19,6 +20,8 @@ final class SignalFixtures {
     private SignalFixtures() {}
 
     static void setup() {
+        SignalFittings.registerVoice(NOTES, new Travel(false));
+        SignalFittings.registerVoice(BELL, new Travel(true));
         SignalInputs.register(NOTES, SignalFixtures::tone);
         SignalInputs.register(BELL, SignalFixtures::bell);
         SignalInputs.register(GATE, SignalFixtures::door);
@@ -61,7 +64,10 @@ final class SignalFixtures {
 
     private static String instrument(World world, int x, int y, int z) {
         var base = Blocks.withoutState(Blocks.type(world, x, y - 1, z));
-        String id = base == null ? "" : base.getId();
+        return instrument(base == null ? "" : base.getId());
+    }
+
+    private static String instrument(String id) {
         if (id.contains("Glass") || id.contains("Crystal")) {
             return "Glass";
         }
@@ -69,6 +75,37 @@ final class SignalFixtures {
             return "Bass";
         }
         return id.startsWith("Rock_") || id.startsWith("Soil_") ? "Wood" : "Keys";
+    }
+
+    private record Travel(boolean bell) implements SignalFittings.Voice {
+        @Override public int highest() { return bell ? 0 : 24; }
+        @Override public String state(int pitch) { return bell ? Blocks.DEFAULT_STATE : key(pitch, false); }
+
+        @Override public int pitch(World world, long position) {
+            int x = BlockPos.x(position), y = BlockPos.y(position), z = BlockPos.z(position);
+            var base = Blocks.withoutState(Blocks.type(world, x, y, z));
+            if (base == null || !(bell ? BELL : NOTES).equals(base.getId()) || SignalTimer.at(world, x, y, z) == null) return -1;
+            return bell ? 0 : note(Blocks.state(world, x, y, z));
+        }
+
+        @Override public boolean restore(World world, long position, int pitch) {
+            if (pitch < 0 || pitch > highest() || pitch(world, position) < 0) return false;
+            int x = BlockPos.x(position), y = BlockPos.y(position), z = BlockPos.z(position);
+            boolean high = SignalInputs.level(world, x, y, z) > 0;
+            String picture = bell ? high ? "Ring" : Blocks.DEFAULT_STATE : key(pitch, high);
+            if (!Blocks.setState(world, x, y, z, picture)) return false;
+            var timer = SignalTimer.at(world, x, y, z);
+            if (timer == null) return false;
+            timer.input(high);
+            BlockEntities.markChanged(world, x, y, z);
+            SignalTimer.rejoin(world, position);
+            return true;
+        }
+
+        @Override public String sound(int pitch, String support, boolean covered) {
+            if (bell) return "SFX_Signals_Bell";
+            return covered ? null : "SFX_Signals_" + instrument(support) + "_" + pitch;
+        }
     }
 
     private static void play(World world, int x, int y, int z, int pitch) {

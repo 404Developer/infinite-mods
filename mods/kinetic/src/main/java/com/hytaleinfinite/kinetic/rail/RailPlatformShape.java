@@ -131,7 +131,7 @@ final class RailPlatformShape {
             if (boxes.size() == first) continue;
             Socket socket = null;
             boolean door = TrainDoors.panel(part.id());
-            boolean fitting = CoachFittings.handles(part.id());
+            boolean fitting = CoachFittings.handles(part.id()) && com.hytaleinfinite.api.signal.SignalFittings.voice(part.id()) == null;
             if (door || fitting || MobileWorkshop.socket(part.id())) {
                 var linked = block.getBlockForState(door ? "Open" : fitting ? CoachFittings.state(part.id()) : "Linked");
                 if (linked != null) {

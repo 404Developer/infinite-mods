@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.entity.Pushing;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
@@ -47,6 +48,29 @@ final class RailEffects {
             direction.y = Math.max(.5, direction.y);
             Pushing.push(world, ref, direction.normalize(6 * reach), false);
         }
+    }
+
+    /** A note carries its pitch. Its instrument depends on the deck directly below it. */
+    static boolean play(World world, Wagon wagon, WagonPose pose, WagonBody.Part part) {
+        var voice = SignalFittings.voice(part.id());
+        if (voice == null || wagon.body == null || wagon.workshop == null) return false;
+        int pitch = wagon.workshop.pitch(part);
+        if (pitch < 0 || pitch > voice.highest()) return false;
+        String support = "";
+        boolean covered = false;
+        for (var other : wagon.body.parts()) {
+            if (other.dx() != part.dx() || other.dz() != part.dz()) continue;
+            if (other.dy() == part.dy() - 1) support = other.id();
+            if (other.dy() == part.dy() + 1) covered = true;
+        }
+        var tone = voice.sound(pitch, support, covered);
+        if (tone == null) return false;
+        int index = SoundEvent.getAssetMap().getIndexOrDefault(tone, -1);
+        if (index < 0) return false;
+        var at = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
+        if (!WagonDisplays.loaded(world, at, null)) return false;
+        SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, at.x, at.y, at.z, 1f, 1f, world.getEntityStore().getStore());
+        return true;
     }
 
     /** Limit an assembled chord to four sources, in order from the front of the train. */

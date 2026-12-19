@@ -22,26 +22,31 @@ final class CoachFittings {
     }
 
     static boolean handles(String id) {
-        return SignalFittings.control(id) != null || SignalFittings.fitting(id)
+        return SignalFittings.control(id) != null || SignalFittings.fitting(id) || SignalFittings.voice(id) != null
             || BlockMotion.hinge(id) || door(id);
     }
 
     static int capture(World world, long pos, String id) {
         var control = SignalFittings.control(id);
         if (control != null) return control.read(world, pos);
+        var voice = SignalFittings.voice(id);
+        if (voice != null) return voice.pitch(world, pos);
         String state = Blocks.state(world, x(pos), y(pos), z(pos));
         return state.equals("Manual") || state.equals("OpenDoorOut") ? 1 : 0;
     }
 
     static boolean valid(String id, int setting) {
         var control = SignalFittings.control(id);
-        int max = control == null ? 1 : Math.max(1, control.pulse());
+        var voice = SignalFittings.voice(id);
+        int max = voice != null ? voice.highest() : control == null ? 1 : Math.max(1, control.pulse());
         return setting >= 0 && setting <= max;
     }
 
     static boolean restore(World world, long pos, String id, int setting) {
         var control = SignalFittings.control(id);
         if (control != null) return control.restore(world, pos, setting);
+        var voice = SignalFittings.voice(id);
+        if (voice != null) return voice.restore(world, pos, setting);
         if (setting == 0) return true;
         return Blocks.setState(world, x(pos), y(pos), z(pos), state(id));
     }
@@ -56,6 +61,12 @@ final class CoachFittings {
     }
 
     static String model(Wagon wagon, WagonBody.Part part) {
+        var voice = SignalFittings.voice(part.id());
+        if (voice != null && wagon.workshop != null) {
+            var type = BlockType.getAssetMap().getAsset(part.id());
+            var tuned = type == null ? null : type.getBlockForState(voice.state(wagon.workshop.pitch(part)));
+            return tuned == null ? part.id() : tuned.getId();
+        }
         if (!active(wagon, part)) return part.id();
         var base = BlockType.getAssetMap().getAsset(part.id());
         var type = base == null ? null : base.getBlockForState(state(part.id()));
@@ -66,6 +77,14 @@ final class CoachFittings {
         var car = rail.car;
         if (car == null || car.body == null || car.body.standing != 0 || car.workshop == null
             || part == null || !handles(part.id())) return false;
+        var voice = SignalFittings.voice(part.id());
+        if (voice != null) {
+            var pose = WagonPose.loadedBody(world, pos, car);
+            if (pose == null || !car.workshop.operate(part)) return false;
+            RailEffects.play(world, car, pose, part);
+            Railways.changed(world, pos, rail);
+            return true;
+        }
         if (projects(part.id())) {
             if (!WagonClearance.swing(world, pos, car, part)) return false;
         } else if (SignalFittings.control(part.id()) == null && !part.id().endsWith("_Strip_Light") && active(car, part)) {

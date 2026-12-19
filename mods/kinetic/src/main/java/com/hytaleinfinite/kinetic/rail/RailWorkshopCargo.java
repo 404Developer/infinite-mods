@@ -208,9 +208,19 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) && CoachFittings.handles(m.id) && (m.setting > 0 || supplied(m));
     }
 
+    int pitch(Part part) {
+        var m = mounts.get(part.local());
+        return m == null || !m.id.equals(part.id()) ? -1 : m.setting;
+    }
+
     boolean operate(Part part) {
         var m = mounts.get(part.local());
         if (m == null || !m.id.equals(part.id()) || !CoachFittings.handles(m.id) || supplied(m)) return false;
+        var voice = SignalFittings.voice(m.id);
+        if (voice != null) {
+            m.setting = (m.setting + 1) % (voice.highest() + 1);
+            return true;
+        }
         var control = SignalFittings.control(m.id);
         if (control != null && control.pulse() > 0) {
             if (m.setting > 0) return false;

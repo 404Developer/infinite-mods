@@ -1148,6 +1148,10 @@ final class RailDriverTests {
             put(6, 2, LINE, CAB);
             put(5, 2, LINE, Instruments.BELL);
             put(7, 2, LINE, SteamPower.WHISTLE);
+            put(7, 1, LINE - 1, "Wood_Hardwood_Planks");
+            put(7, 2, LINE - 1, "Signals_Note_Block");
+            put(5, 1, LINE - 1, "Rock_Stone");
+            put(5, 2, LINE - 1, "Signals_Bell");
             test.later(6, () -> whistles(player, then));
         });
     }
@@ -1158,6 +1162,9 @@ final class RailDriverTests {
         var east = BlockPos.offset(top, EAST);
         var west = BlockPos.offset(top, WEST);
         var note = "SFX_Kinetic_Whistle_High_2";
+        var notes = BlockPos.offset(east, Direction.NORTH);
+        var chime = BlockPos.offset(west, Direction.NORTH);
+        test.expect(Blocks.setState(world, x + 7, y + 2, z + LINE - 1, "Pitch7"), "set the onboard note to pitch seven");
         SteamPower.adjust(world, x + 7, y + 2, z + LINE, false);
         SteamPower.changeRegister(world, x + 7, y + 2, z + LINE, false);
         test.expect(use(6, LINE, Railways.WAGON, true) == PARKED
@@ -1165,7 +1172,10 @@ final class RailDriverTests {
             && Bonds.join(world, top, BlockPos.offset(top, UP)) == 1
             && Bonds.join(world, east, BlockPos.offset(east, UP)) == 1
             && Bonds.join(world, west, BlockPos.offset(west, UP)) == 1
-            && WagonBody.attach(world, base, false) == 6, "lift a tuned steam whistle and a workshop bell beside the cab");
+            && Bonds.join(world, east, notes) == 1 && Bonds.join(world, west, chime) == 1
+            && Bonds.join(world, notes, BlockPos.offset(notes, UP)) == 1
+            && Bonds.join(world, chime, BlockPos.offset(chime, UP)) == 1
+            && WagonBody.attach(world, base, false) == 10, "lift a tuned whistle, two bells and a note block beside the cab");
         saved(at(6, LINE), true);
         var sounds = new AtomicInteger();
         int tuned = SoundEvent.getAssetMap().getIndexOrDefault(note, -1);
@@ -1183,7 +1193,8 @@ final class RailDriverTests {
         test.later(5, () -> {
             PacketAdapters.deregisterOutbound(watcher);
             test.expect(tuned >= 0 && bell >= 0 && sounds.get() == 3, "the tuned note and bell replace the stock train horn · " + sounds.get());
-            test.expect(WagonBody.attach(world, base, true) == 6
+            test.expect(WagonBody.attach(world, base, true) == 10
+                && Blocks.state(world, x + 7, y + 2, z + LINE - 1).equals("Pitch7")
                 && SteamPower.at(world, x + 7, y + 2, z + LINE) instanceof SteamPart.Whistle whistle
                 && note.equals(whistle.tone()) && whistle.detached(), "lower a dry whistle with the same high note");
             Bonds.release(world, top);

@@ -47,6 +47,27 @@ public final class SignalFittings implements Component<ChunkStore> {
         int pulse();
     }
 
+    /** Optional instruments carry their tuning. Resolving a sound never changes the live signal network. */
+    public interface Voice {
+        int pitch(World world, long position);
+        int highest();
+        String state(int pitch);
+        boolean restore(World world, long position, int pitch);
+        @Nullable String sound(int pitch, String support, boolean covered);
+    }
+
+    private static final Map<String, Voice> VOICES = new HashMap<>();
+
+    public static void registerVoice(String id, Voice voice) {
+        BlockMotion.registerFloorFitting(id, (world, pos) -> {
+            int value = voice.pitch(world, pos);
+            return value < 0 || value > voice.highest() ? null : (level, target) -> voice.restore(level, target, value);
+        });
+        VOICES.put(id, voice);
+    }
+
+    @Nullable public static Voice voice(String id) { return VOICES.get(id); }
+
     private static final Map<String, Switch> SWITCHES = new HashMap<>();
 
     public static void registerSwitch(String id, Switch control) {
