@@ -35,12 +35,13 @@ public final class HandlingFilter {
         WASHABLE("Washable"), CRUSHABLE("Crushable"), SMELTABLE("Smeltable"), MILLABLE("Millable"),
         PRESSABLE("Pressable"), SMOKABLE("Smokable"), HAUNTABLE("Hauntable"), SAWABLE("Cuttable on saw"),
         TAG("Shared tag"), PACK("Same asset pack"), NAME("Same name"), COLOR("Same color"),
-        FLUID("Same liquid"), RESOURCE("Shared resource"), BOOK("Same book type"), EFFECT("Shared effect");
+        FLUID("Same liquid"), RESOURCE("Shared resource"), BOOK("Same book type"), EFFECT("Shared effect"),
+        BADLY_DAMAGED("Badly damaged"), RENAMED("Renamed"), FLUID_CONTAINER("Fluid container");
 
         private final String label;
         Trait(String label) { this.label = label; }
         public String label() { return label; }
-        private boolean sampled() { return this == CATEGORY || this == QUALITY || ordinal() >= TAG.ordinal(); }
+        private boolean sampled() { return this == CATEGORY || this == QUALITY || ordinal() >= TAG.ordinal() && ordinal() <= EFFECT.ordinal(); }
         private int bit() { return this == ITEMS ? 0 : 1 << (ordinal() - 1); }
     }
 
@@ -66,6 +67,8 @@ public final class HandlingFilter {
         .documentation("Unit samples, including individual properties and nested rules.").add()
         .append(new KeyedCodec<>("MatchData", Codec.BOOLEAN), (f, v) -> f.exact = v, f -> f.exact)
         .documentation("Also compare the item's data and condition.").add()
+        .append(new KeyedCodec<>("TagChoice", Codec.STRING), (f, v) -> f.tag = v, f -> f.tag.isEmpty() ? null : f.tag)
+        .documentation("One sampled asset tag, or any shared tag when absent.").add()
         .append(new KeyedCodec<>("MailName", Codec.STRING), (f, v) -> f.mailName = Parcel.clean(v), f -> f.mailName)
         .documentation("Destination pattern copied from a tag.").add()
         .append(new KeyedCodec<>("Trait", new EnumCodec<>(Trait.class, EnumCodec.EnumStyle.CAMEL_CASE)),
@@ -87,6 +90,7 @@ public final class HandlingFilter {
     private record Entry(ItemStack item, HandlingFilter nested) {}
     private volatile List<Entry> compiled;
     private String mailName = "";
+    private String tag = "";
     private Trait trait = Trait.ITEMS;
     private boolean deny;
     private int enabled = -1;
@@ -146,10 +150,12 @@ public final class HandlingFilter {
         if (depth <= 0 || !filter.ready() || filter.examples.size() > LIMIT) throw new IOException("Invalid filter");
         out.writeByte(2);
         out.writeByte(filter.trait.ordinal());
-        out.writeByte((filter.deny ? 1 : 0) | (filter.all ? 2 : 0) | (filter.exact ? 4 : 0));
+        boolean tagged = filter.attribute() && filter.selected(Trait.TAG) && !filter.tag.isEmpty();
+        out.writeByte((filter.deny ? 1 : 0) | (filter.all ? 2 : 0) | (filter.exact ? 4 : 0) | (tagged ? 8 : 0));
         out.writeInt(filter.bits());
         out.writeInt(filter.inverted);
         out.writeUTF(filter.mailName);
+        if (tagged) out.writeUTF(filter.tag);
         out.writeByte(filter.examples.size());
         for (var example : filter.examples)
             writeSample(out, example, depth - 1, remaining, filter.exact || filter.attribute());
@@ -174,8 +180,11 @@ public final class HandlingFilter {
         int kind = in.readUnsignedByte(), flags = in.readUnsignedByte();
         int enabled = in.readInt(), inverted = in.readInt();
         String address = in.readUTF();
+        String tag = (flags & 8) == 0 ? "" : in.readUTF();
         int count = in.readUnsignedByte();
-        if (kind >= Trait.values().length || flags > 7 || ((enabled | inverted) & ~MASK) != 0
+        if (kind >= Trait.values().length || flags > 15
+                || (flags & 8) != 0 && (tag.isBlank() || tag.length() > 192 || (enabled & Trait.TAG.bit()) == 0)
+                || ((enabled | inverted) & ~MASK) != 0
                 || (kind == 0) != (enabled == 0) || count > (kind == 0 ? LIMIT : 1)
                 || !Parcel.clean(address).equals(address) || !address.isEmpty() && (count != 0 || kind != 0))
             throw new IOException("Invalid filter settings");
@@ -189,6 +198,7 @@ public final class HandlingFilter {
             enabled, inverted, (flags & 2) != 0, kind == 0 || count == 0 ? -1 : examples.getFirst().getQualityIndex());
         filter.mailName = address;
         filter.exact = (flags & 4) != 0;
+        filter.tag = tag;
         if (!filter.ready()) throw new IOException("Incomplete filter");
         return RoutingTools.write(new ItemStack(filter.attribute() ? Handling.ATTRIBUTE : Handling.FILTER), filter);
     }
@@ -240,6 +250,7 @@ public final class HandlingFilter {
     private HandlingFilter copy(List<ItemStack> entries, boolean denied, boolean match) {
         var result = new HandlingFilter(entries, trait, denied, bits(), inverted, all, attribute() ? quality : -1);
         result.exact = match;
+        if (attribute() && !entries.isEmpty()) result.tag = tag;
         return result;
     }
 
@@ -271,7 +282,10 @@ public final class HandlingFilter {
     public HandlingFilter sample(ItemStack stack) {
         if (!canSample(stack)) return this;
         if (attribute()) {
-            return new HandlingFilter(List.of(stack.withQuantity(1)), trait, deny, bits(), inverted, all, stack.getQualityIndex());
+            var result = new HandlingFilter(List.of(stack.withQuantity(1)), trait, deny, bits(), inverted, all, stack.getQualityIndex());
+            // Never broaden an exact tag to any shared tag when the player resamples another property.
+            result.tag = tag;
+            return result;
         }
         var entries = new ArrayList<>(examples);
         entries.add(stack.withQuantity(1));
@@ -296,7 +310,9 @@ public final class HandlingFilter {
     }
 
     public HandlingFilter toggleAll() {
-        return new HandlingFilter(examples, trait, deny, bits(), inverted, !all, quality);
+        var result = copy(examples, deny, exact);
+        result.all = !all;
+        return result;
     }
 
     public HandlingFilter resetProperties() {
@@ -306,10 +322,35 @@ public final class HandlingFilter {
     /** Ignore, require, exclude, then ignore again. Each press changes just one property. */
     public HandlingFilter cycle(Trait property) {
         if (!attribute() || property == Trait.ITEMS) return this;
+        return cycle(property, property == Trait.TAG ? "" : tag);
+    }
+
+    /** An empty choice keeps the broad shared-tag rule used by older cards. */
+    public String tagChoice() { return tag; }
+
+    public List<String> tags() {
+        return attribute() && !examples.isEmpty() ? ItemTraits.tags(examples.getFirst().getItem()) : List.of();
+    }
+
+    public boolean testTag(String choice, ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && ItemTraits.hasTag(stack.getItem(), choice);
+    }
+
+    public HandlingFilter cycleTag(String choice) {
+        return tags().contains(choice) ? cycle(Trait.TAG, choice) : this;
+    }
+
+    private HandlingFilter cycle(Trait property, String choice) {
         int bit = property.bit();
         int chosen = inverted(property) ? bits() & ~bit : bits() | bit;
         int negative = selected(property) && !inverted(property) ? inverted | bit : inverted & ~bit;
-        return new HandlingFilter(examples, property, deny, chosen, negative, all, quality);
+        if (property == Trait.TAG && !choice.equals(tag)) {
+            chosen = bits() | bit;
+            negative = inverted & ~bit;
+        }
+        var result = new HandlingFilter(examples, property, deny, chosen, negative, all, quality);
+        if ((chosen & Trait.TAG.bit()) != 0) result.tag = choice;
+        return result;
     }
 
     public boolean test(Trait property, ItemStack stack) {
@@ -321,6 +362,9 @@ public final class HandlingFilter {
             case TOOL -> stack.getItem().getTool() != null;
             case DURABLE -> stack.getMaxDurability() > 0;
             case DAMAGED -> stack.getMaxDurability() > 0 && stack.getDurability() < stack.getMaxDurability();
+            case BADLY_DAMAGED -> stack.getMaxDurability() > 0 && stack.getDurability() <= stack.getMaxDurability() / 4;
+            case RENAMED -> ItemTraits.renamed(stack);
+            case FLUID_CONTAINER -> ItemTraits.container(stack);
             case CONSUMABLE -> stack.getItem().isConsumable();
             case FUEL -> com.hytaleinfinite.kinetic.mixing.Burner.quality(stack) > 0;
             case ARMOUR -> stack.getItem().getArmor() != null;
@@ -335,7 +379,9 @@ public final class HandlingFilter {
             case SMOKABLE -> Airing.SMOKING.treats(stack);
             case HAUNTABLE -> Airing.HAUNTING.treats(stack);
             case SAWABLE -> !SawCuts.matching(stack, "").isEmpty();
-            case TAG, PACK, NAME, COLOR, FLUID, RESOURCE, BOOK, EFFECT ->
+            case TAG -> !examples.isEmpty() && (tag.isEmpty()
+                ? ItemTraits.matches(property, examples.getFirst(), stack) : testTag(tag, stack));
+            case PACK, NAME, COLOR, FLUID, RESOURCE, BOOK, EFFECT ->
                 !examples.isEmpty() && ItemTraits.matches(property, examples.getFirst(), stack);
             case CATEGORY, QUALITY -> {
                 Item example = examples.isEmpty() ? null : examples.getFirst().getItem();
@@ -372,7 +418,7 @@ public final class HandlingFilter {
         }).collect(Collectors.joining(", "));
         if (!attribute()) return prefix + (ready() ? (exact ? "exact · " : "") + names : "Items · Left click a storage block to sample");
         String rules = PROPERTIES.stream().filter(this::selected)
-            .map(p -> (inverted(p) ? "no " : "") + p.label)
+            .map(p -> (inverted(p) ? "no " : "") + (p == Trait.TAG && !tag.isEmpty() ? tag : p.label))
             .collect(Collectors.joining(all ? " + " : " / "));
         return prefix + rules + (!needsSample() ? "" : ready() ? " · " + names : " · Choose a sample");
     }

@@ -408,7 +408,7 @@ final class LogisticsCompletionTests {
         bar.setItemStackForSlot((short) 2, new ItemStack(ROCK, 4));
         test.expect(AttributePage.open(visitor.ref(), world, null), "open the card editor in the active hand");
         test.later(4, () -> {
-            test.expect("Require".equals(visitor.text("State0")) && "1 / 5".equals(visitor.text("Page")),
+            test.expect("Require".equals(visitor.text("State0")) && "1 / 6".equals(visitor.text("Page")),
                 "the editor opens on the stackable rule and a real sample");
             visitor.click("Sample");
             visitor.click("Logic");
@@ -424,8 +424,17 @@ final class LogisticsCompletionTests {
             visitor.click("Next");
         });
         test.later(15, () -> {
-            test.expect(visitor.text("Status").contains("Blocked") && "2 / 5".equals(visitor.text("Page"))
+            test.expect(visitor.text("Status").contains("Blocked") && "2 / 6".equals(visitor.text("Page"))
                 && copper(7).equals(bar.getItemStack((short) 1)), "changing the preview never transfers the sample");
+            visitor.click("Previous");
+            visitor.click("Previous");
+            visitor.click("Rule1");
+        });
+        test.later(18, () -> {
+            var card = HandlingFilter.read(bar.getItemStack((short) 0));
+            test.expect("6 / 6".equals(visitor.text("Page")) && !card.tags().isEmpty() && card.tags().getFirst().equals(card.tagChoice())
+                    && "Require".equals(visitor.text("State1")), "the real card page offers the saved sample's first exact tag · "
+                    + visitor.text("Page") + " · " + card.tags() + " · " + card.tagChoice() + " · " + visitor.text("State1"));
             bar.setItemStackForSlot((short) 0, iron(3));
             visitor.click("Policy");
         });

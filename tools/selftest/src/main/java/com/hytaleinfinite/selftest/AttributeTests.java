@@ -68,6 +68,39 @@ record AttributeTests(SelfTest test) {
         test.expect(forSaw.accepts(sawPart) && !forSaw.accepts(pressPart) && !forSaw.accepts(blank),
             "saw filters route the cooled casing only");
         pair(TAG, item, stick, new ItemStack("Ore_Copper_Stone"));
+        var axe = new ItemStack("Tool_Hatchet_Iron").withMaxDurability(80);
+        test.expect(only(BADLY_DAMAGED).accepts(axe.withDurability(20)) && !only(BADLY_DAMAGED).accepts(axe.withDurability(21))
+                && !only(BADLY_DAMAGED).accepts(stick),
+            "the last quarter of a tool counts as badly damaged, ordinary ingredients never do");
+        test.expect(only(RENAMED).accepts(name(item, "Order 5")) && !only(RENAMED).accepts(item),
+            "a custom name is separate from a translated item name");
+        test.expect(only(FLUID_CONTAINER).accepts(new ItemStack(LiquidMeasure.BUCKET))
+                && only(FLUID_CONTAINER).accepts(new ItemStack(LiquidMeasure.WATER))
+                && only(FLUID_CONTAINER).accepts(new ItemStack(FluidContainers.EMPTY)) && !only(FLUID_CONTAINER).accepts(item),
+            "both filled and empty containers match without a sample");
+        var panel = new ItemStack("Kinetic_Copperwork_Bright_Shingle");
+        var tile = new ItemStack("Kinetic_Copperwork_Bright_Tile");
+        var bronze = new ItemStack("Metal_Bronze");
+        var shared = only(TAG).sample(panel);
+        var chosen = shared.cycleTag("Family=Copper").toggleAll().cycle(PLACEABLE);
+        var family = HandlingFilter.read(RoutingTools.write(CARD, chosen));
+        test.expect(shared.accepts(bronze) && family.tags().contains("Type=Metal")
+                && "Family=Copper".equals(family.tagChoice()) && family.accepts(tile) && !family.accepts(bronze),
+            "an individual copper family tag excludes bronze even when the metals share another tag");
+        test.expect(family.sample(tile).accepts(panel) && !family.sample(tile).accepts(bronze)
+                && !family.sample(bronze).ready(), "a different example cannot silently broaden the named tag");
+        test.expect(family.cycleTag("Family=Copper").accepts(bronze) && family.cycleTag("Type=Metal").accepts(bronze)
+                && !family.change(true).accepts(tile), "invert, switch or deny a single named tag without losing other rules");
+        try {
+            var bytes = new java.io.ByteArrayOutputStream();
+            HandlingFilter.writeSample(new java.io.DataOutputStream(bytes), RoutingTools.write(CARD, family));
+            var read = HandlingFilter.readSample(new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray())));
+            var copy = HandlingFilter.read(read);
+            test.expect(copy.accepts(tile) && !copy.accepts(bronze) && family.tagChoice().equals(copy.tagChoice()),
+                "drawing filter data retains the selected tag");
+        } catch (java.io.IOException invalid) {
+            test.expect(false, "drawing tag round trip · " + invalid);
+        }
         pair(RESOURCE, item, copper, stick);
         pair(PACK, item, stick, tool);
         pair(NAME, name(item, "Order B"), name(copper, "Order B"), name(item, "Order C"));
@@ -84,7 +117,7 @@ record AttributeTests(SelfTest test) {
         var all = HandlingFilter.read(CARD).resetProperties();
         for (var trait : HandlingFilter.PROPERTIES) all = all.cycle(trait).cycle(trait);
         var saved = HandlingFilter.read(RoutingTools.write(CARD, all));
-        test.expect(saved.count() == 28 && HandlingFilter.PROPERTIES.stream().allMatch(saved::inverted),
-            "all 28 property bits and their inversions round-trip together");
+        test.expect(saved.count() == 31 && HandlingFilter.PROPERTIES.stream().allMatch(saved::inverted),
+            "all 31 property bits and their inversions round-trip together");
     }
 }

@@ -21,7 +21,9 @@ public final class AttributePage extends HeldItemPage {
     private static final List<String> BUTTONS = List.of("Rule0", "Rule1", "Rule2", "Rule3", "Rule4", "Rule5",
         "Earlier", "Later", "Sample", "Reset", "Policy", "Logic", "Previous", "Next");
 
-    private static final int PAGES = (HandlingFilter.PROPERTIES.size() + ROWS.size() - 1) / ROWS.size();
+    private int pages() {
+        return (HandlingFilter.PROPERTIES.size() + filter.tags().size() + ROWS.size() - 1) / ROWS.size();
+    }
 
     private HandlingFilter filter;
     private short preview;
@@ -64,7 +66,7 @@ public final class AttributePage extends HeldItemPage {
         switch (button) {
             case "Earlier", "Later" -> { select("Earlier".equals(button) ? -1 : 1); return; }
             case "Previous", "Next" -> {
-                page = Math.floorMod(page + ("Next".equals(button) ? 1 : -1), PAGES);
+                page = Math.floorMod(page + ("Next".equals(button) ? 1 : -1), pages());
                 return;
             }
             case "Sample" -> next = preview == slot ? filter.clear() : filter.sample(bar.getItemStack(preview));
@@ -74,8 +76,14 @@ public final class AttributePage extends HeldItemPage {
             default -> {
                 int row = ROWS.indexOf(button);
                 int index = page * ROWS.size() + row;
-                if (row < 0 || index >= HandlingFilter.PROPERTIES.size()) return;
-                next = filter.cycle(HandlingFilter.PROPERTIES.get(index));
+                if (row < 0) return;
+                if (index < HandlingFilter.PROPERTIES.size()) next = filter.cycle(HandlingFilter.PROPERTIES.get(index));
+                else {
+                    var tags = filter.tags();
+                    int choice = index - HandlingFilter.PROPERTIES.size();
+                    if (choice >= tags.size()) return;
+                    next = filter.cycleTag(tags.get(choice));
+                }
             }
         }
         save(next);
@@ -159,10 +167,13 @@ public final class AttributePage extends HeldItemPage {
             return;
         }
         view.text("#LogicText", filter.all() ? "Match all" : "Match any");
-        view.text("#Page", (page + 1) + " / " + PAGES);
+        int pages = pages();
+        page = Math.min(page, pages - 1);
+        view.text("#Page", (page + 1) + " / " + pages);
+        var tags = filter.tags();
         for (int row = 0; row < ROWS.size(); row++) {
             int index = page * ROWS.size() + row;
-            boolean present = index < HandlingFilter.PROPERTIES.size();
+            boolean present = index < HandlingFilter.PROPERTIES.size() + tags.size();
             view.visible("#Property" + row, present);
             view.visible("#Rule" + row, present);
             view.visible("#Test" + row, present);
@@ -170,17 +181,23 @@ public final class AttributePage extends HeldItemPage {
                 view.visible("#Active" + row, false);
                 continue;
             }
-            var property = HandlingFilter.PROPERTIES.get(index);
-            view.text("#Property" + row, property.label());
-            view.text("#Test" + row, empty ? "–" : filter.test(property, example) ? "Yes" : "No");
-            view.text("#State" + row, !filter.selected(property) ? "Ignore" : filter.inverted(property) ? "Exclude" : "Require");
-            view.visible("#Active" + row, filter.selected(property));
+            int choice = index - HandlingFilter.PROPERTIES.size();
+            String tag = choice < 0 ? "" : tags.get(choice);
+            var property = choice < 0 ? HandlingFilter.PROPERTIES.get(index) : HandlingFilter.Trait.TAG;
+            boolean active = filter.selected(property)
+                && (property != HandlingFilter.Trait.TAG || tag.equals(filter.tagChoice()));
+            boolean passes = !empty && (choice < 0 ? filter.test(property, example) : filter.testTag(tag, example));
+            view.text("#Property" + row, choice < 0 ? property.label() : shortName(tag.replace("=", " · ")));
+            view.text("#Test" + row, empty ? "–" : passes ? "Yes" : "No");
+            view.text("#State" + row, !active ? "Ignore" : filter.inverted(property) ? "Exclude" : "Require");
+            view.visible("#Active" + row, active);
         }
         var sample = filter.examples().isEmpty() ? null : filter.examples().getFirst();
         String saved = ItemStack.isEmpty(sample) || sample.getItem() == null ? "none"
             : shortName(Format.name(sample.getItem(), playerRef.getLanguage()));
         String result = !filter.ready() ? filter.count() == 0 ? "Choose properties" : "Pick a valid sample"
             : empty ? "Ready" : filter.accepts(example) ? "Passes" : "Blocked";
-        view.text("#Status", result + " · " + filter.count() + " selected · Sample " + saved);
+        view.text("#Status", result + " · " + filter.count() + " selected · "
+            + (filter.tagChoice().isEmpty() ? "Sample " + saved : filter.tagChoice().replace("=", " · ")));
     }
 }

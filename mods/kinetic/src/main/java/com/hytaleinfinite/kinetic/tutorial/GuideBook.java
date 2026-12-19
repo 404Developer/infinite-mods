@@ -440,7 +440,7 @@ public final class GuideBook {
             step("Smart_Chute", "Sort",
                 "Wrench a Chute to join its neighbour. Press F on a Smart Chute to set a batch size. Exactly waits for the whole batch."),
             step("Attribute_Filter", "Attributes",
-                "Right-click an Attribute Filter. Set a property and choose All or Any. Select the card in the Smart Chute.")),
+                "Right-click an Attribute Filter. Set a property and choose All or Any. Save a sample to pick a specific tag on the last pages. Select the card in the Smart Chute.")),
 
         lesson("tunnels", "Split a belt", Section.SUPPLY, Scene.BELT,
             "tunnel split share divert filter brass branch sorting parallel",
