@@ -72,6 +72,15 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Override @Nullable public UUID owner() { return owner; }
     @Override public void bind(UUID builder) { if (owner == null) owner = builder; }
 
+    MobileTool work() { return head; }
+
+    static Deployer carrying(MobileTool tool) {
+        var arm = new Deployer();
+        arm.owner = tool.operator();
+        arm.head = tool;
+        return arm;
+    }
+
     public MobileTool mounted() { return head.hand(this); }
 
     /** Move the hand and output slots together. A pending action belongs to the original target. */

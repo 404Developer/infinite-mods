@@ -180,8 +180,8 @@ public final class Deployers {
             }
         } else if (stroke < 0) {
             var hit = DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm);
-            if (hit != null && !MachineOwners.present(world, arm)) {
-                arm.blocked = "Waiting for the builder to return to this world";
+            if (hit != null && !MachineOwners.available(world, arm, hit)) {
+                arm.blocked = "New work · builder needed for permission";
                 return;
             }
             if (hit == null) arm.blocked = null;
@@ -212,9 +212,9 @@ public final class Deployers {
         if (stroke >= 0 && arm.action == null) return;
         var next = DeployerUse.plan(world, tx, ty, tz, d, arm.hand());
         if (next != null && !next.fits(arm)) next = null;
-        if (next != null && MachineOwners.terrain(next) && !MachineOwners.present(world, arm)) {
+        if (next != null && !MachineOwners.available(world, arm, next, tx, ty, tz)) {
             arm.action = null;
-            arm.blocked = "Waiting for the builder to return to this world";
+            arm.blocked = "New work · builder needed for permission";
             return;
         }
         if (next == null) arm.blocked = null;

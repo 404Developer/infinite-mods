@@ -129,7 +129,7 @@ public final class TrainJobs {
     /** A stroke that already paid at this stop remains complete. Transient windup is never restored. */
     public static boolean restoreTool(World world, long pos, MobileTool saved) {
         if (!world.isInThread() || !tool(id(world, pos)) || MobileTool.at(world, pos) == null) return false;
-        MobileTool.restore(world, pos, saved.settings, saved.done);
+        MobileTool.restore(world, pos, saved);
         return true;
     }
 }

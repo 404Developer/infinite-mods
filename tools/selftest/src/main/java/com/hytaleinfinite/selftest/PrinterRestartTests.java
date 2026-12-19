@@ -2,6 +2,9 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
@@ -19,6 +22,11 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             test.when(() -> station(0) != null && station(SPAN) != null && station(-SPAN) != null, 100, () -> resume(done));
             return;
         }
+        for (int dx : new int[]{6, 9}) {
+            test.place(x + dx, y + 1, z + SPAN, Deployer.BLOCK, Direction.UP);
+            test.place(x + dx, y + 2, z + SPAN, "Kinetic_Creative_Motor", Direction.DOWN);
+            test.place(x + dx, y - 2, z + SPAN, STONE, Direction.UP);
+        }
         test.place(x, y, z, PRINTER, Direction.UP);
         test.place(x, y, z + SPAN, PRINTER, Direction.UP);
         test.place(x, y, z - SPAN, PRINTER, Direction.UP);
@@ -27,6 +35,10 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x - 1, y - 1, z + 3, STONE, Direction.UP);
         join(OWNER, player -> start(player, done), done);
     }
+
+    private Deployer arm(int dx) { return Deployer.at(world, x + dx, y + 1, z + SPAN); }
+
+    private boolean placed(int dx) { return STONE.equals(Blocks.type(world, x + dx, y - 1, z + SPAN).getId()); }
 
     private BlueprintStation station(int dz) { return BlueprintStation.at(world, x, y, z + dz); }
 
@@ -50,6 +62,12 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             done.run();
             return;
         }
+        for (int dx : new int[]{6, 9}) {
+            arm(dx).bind(owner.ref().getUuid());
+            if (dx == 6) arm(dx).insert(new ItemStack(STONE, 2), false);
+            BlockEntities.markChanged(world, x + dx, y + 1, z + SPAN);
+            KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
+        }
         for (int dz : new int[]{0, SPAN, -SPAN}) {
             var printer = station(dz);
             var sheet = BlueprintStation.survey(world, new Vector3i(x + 1, y, z + 12), new Vector3i(x + 4, y, z + 12));
@@ -64,7 +82,9 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.when(() -> first.progress() == 1, 100, () -> {
             first.click(world, x, y, z, owner.ref(), "Pause");
-            test.when(() -> second.status().startsWith("Need "), 100, () -> {
+            test.when(() -> second.status().startsWith("Need ") && placed(6), 100, () -> {
+                test.expect(placed(6) && arm(6).hand().getQuantity() == 1 && !placed(9),
+                    "one hand records the builder's approved stroke before the restart");
                 test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
                 test.expect(saved(second, SPAN, false, 0) && second.status().startsWith("Need "),
                     "the second order waits for materials after paying once · " + second.status());
@@ -91,6 +111,11 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             done.run();
             return;
         }
+        test.expect(arm(6).owner() != null && arm(6).owner().equals(arm(9).owner()) && placed(6),
+            "both deployer builders survived the restart");
+        Blocks.place(world, x + 6, y - 1, z + SPAN, "air", Direction.UP);
+        arm(9).insert(new ItemStack(STONE), false);
+        for (int dx : new int[]{6, 9}) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
         var guarded = station(-SPAN);
         test.expect(saved(guarded, -SPAN, false, 0), "the guarded order retained its original terrain");
         Blocks.place(world, x + 2, y, z - SPAN, "Rock_Marble", Direction.UP);
@@ -103,11 +128,14 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                 && count(STONE, guarded.inventory()) == 3 && guarded.shots() == 399
                 && "Rock_Marble".equals(Blocks.type(world, x + 2, y, z - SPAN).getId()),
                 "an offline order cannot replace changed terrain or spend payment · " + guarded.status());
+            test.expect(placed(6) && arm(6).hand() == null && !placed(9) && arm(9).hand() != null,
+                "an absent owner's exact stroke repeats without granting authority to a different hand");
             join(OWNER, owner -> {
                 test.expect(complete(second, SPAN) && saved(first, 0, true, 3),
                     "the operator rejoining cannot replay completed work or override a manual pause");
                 first.click(world, x, y, z, owner.ref(), "Pause");
                 test.when(() -> !first.running(), 200, () -> {
+                    test.expect(placed(9) && arm(9).hand() == null, "the new site gets its own approval when the builder returns");
                     test.expect(complete(first, 0) && complete(second, SPAN),
                         "after explicit resume both orders pay four blocks and four shots each, once");
                     done.run();

@@ -113,7 +113,7 @@ final class WorkshopSupply {
                 tool.status = "Supply a working tool or melee weapon in cargo";
                 return null;
             }
-            var hit = CarriedHand.strike(world, pos, forward, settings.operator(), item, jobs.freight(), jobs.waitForSpace(),
+            var hit = CarriedHand.strike(world, pos, forward, tool, item, jobs.freight(), jobs.waitForSpace(),
                 () -> attached.getAsBoolean() && jobs.reachable(pos));
             return hit == null ? null : new Stroke(hit.key(), .2, hit.run());
         }
@@ -124,7 +124,7 @@ final class WorkshopSupply {
                 tool.status = "Supply the matching item in cargo";
                 return null;
             }
-            var contact = CarriedHand.use(world, pos, forward, settings.operator(), unit, jobs.freight(), jobs.waitForSpace(),
+            var contact = CarriedHand.use(world, pos, forward, tool, unit, jobs.freight(), jobs.waitForSpace(),
                 () -> attached.getAsBoolean() && jobs.reachable(pos));
             if (contact == null) return null;
             return new Stroke(contact.key(), .2, contact.run());
@@ -160,9 +160,9 @@ final class WorkshopSupply {
                 return null;
             }
             if (!floor(jobs, BlockPos.offset(pos, Direction.DOWN)) && !floor(jobs, BlockPos.offset(pos, forward))) return null;
-            if (!CarriedHand.build(world, pos, forward, offer, settings.operator(), jobs::clear, true)) return null;
+            if (!CarriedHand.build(world, pos, forward, offer, tool, jobs::clear, true)) return null;
             return new Stroke(pos + "/build/" + offer.getItemId(), .15,
-                () -> spend(jobs, pos, offer, paid -> CarriedHand.build(world, pos, forward, paid, settings.operator(),
+                () -> spend(jobs, pos, offer, paid -> CarriedHand.build(world, pos, forward, paid, tool,
                     cell -> attached.getAsBoolean() && jobs.clear(cell), false)));
         }
         long below = BlockPos.offset(pos, Direction.DOWN);

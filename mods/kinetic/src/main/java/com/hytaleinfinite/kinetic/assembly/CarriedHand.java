@@ -10,7 +10,7 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.mobile.WorkshopDrops;
 import java.util.List;
-import java.util.UUID;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
@@ -25,7 +25,7 @@ public final class CarriedHand {
     @Nullable
     public static Contact mounted(World world, long pos, Direction face, Deployer arm, ContainerPort cargo,
                                   LongPredicate clear, BooleanSupplier current) {
-        if (arm.excluded() || arm.returnsFull() || !MachineOwners.present(world, arm)) return null;
+        if (arm.excluded() || arm.returnsFull()) return null;
         var held = arm.hand();
         var refill = held == null && !arm.supply().isEmpty()
             ? cargo.extract(1, s -> arm.insert(s.withQuantity(1), true) == 1, true) : null;
@@ -40,16 +40,18 @@ public final class CarriedHand {
             && arm.supplyRule() == rule && java.util.Objects.equals(held, arm.hand()) && !arm.returnsFull() && !arm.excluded();
         if (mode) {
             var hit = DeployerStrike.plan(world, x, y, z, face, preview);
-            if (hit == null || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
+            if (hit == null || !MachineOwners.available(world, arm, hit)
+                    || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
             return new Contact(strikeKey(pos, hit), () -> MachineOwners.permit(world, arm, hit) && ready.getAsBoolean()
                 && load(cargo, arm, refill) && hit.apply(world, arm));
         }
         var action = DeployerUse.plan(world, x, y, z, face, preview.hand());
-        if (action == null || action.action() == DeployerUse.Action.SERVE || !action.fits(preview)) return null;
+        if (action == null || action.action() == DeployerUse.Action.SERVE || !action.fits(preview)
+                || !MachineOwners.available(world, arm, action, x, y, z)) return null;
         BooleanSupplier space = () -> action.action() != DeployerUse.Action.BUILD
             || BuilderEdits.fits(pos, action.supply(), action.rotation(), clear);
         if (!space.getAsBoolean()) return null;
-        return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z)
+        return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z, preview.hand())
             && ready.getAsBoolean() && space.getAsBoolean() && load(cargo, arm, refill) && action.apply(world, x, y, z, arm));
     }
 
@@ -72,15 +74,15 @@ public final class CarriedHand {
     }
 
     @Nullable
-    public static Contact strike(World world, long pos, Direction face, @Nullable UUID operator, ItemStack tool,
+    public static Contact strike(World world, long pos, Direction face, MobileTool head, ItemStack tool,
                                  ContainerPort cargo, boolean wait, BooleanSupplier current) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        var arm = new Deployer();
-        arm.owner = operator;
+        var arm = Deployer.carrying(head);
         arm.switchMode();
-        if (!MachineOwners.present(world, arm) || arm.insert(tool, false) != 1) return null;
+        if (arm.insert(tool, false) != 1) return null;
         var hit = DeployerStrike.plan(world, x, y, z, face, arm);
-        if (hit == null || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
+        if (hit == null || !MachineOwners.available(world, arm, hit)
+                    || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
         if (wait && hit.creature() == null && !WorkshopDrops.strike(world, pos, face, tool, cargo, true)) return null;
         return new Contact(strikeKey(pos, hit), () -> MachineOwners.permit(world, arm, hit) && current.getAsBoolean()
             && (!wait || hit.creature() != null || WorkshopDrops.strike(world, pos, face, tool, cargo, true))
@@ -89,14 +91,13 @@ public final class CarriedHand {
 
     /** Only a loaded sample requests an item. An empty selection operates controls without taking cargo. */
     @Nullable
-    public static Contact use(World world, long pos, Direction face, @Nullable UUID operator, @Nullable ItemStack sample,
+    public static Contact use(World world, long pos, Direction face, MobileTool head, @Nullable ItemStack sample,
                               ContainerPort cargo, boolean wait, BooleanSupplier current) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var action = DeployerUse.plan(world, x, y, z, face, sample);
         if (action == null || action.action() == DeployerUse.Action.SERVE || action.action() == DeployerUse.Action.BUILD) return null;
-        var arm = new Deployer();
-        arm.owner = operator;
-        if (!MachineOwners.present(world, arm) || sample != null && arm.insert(sample, false) != 1) return null;
+        var arm = Deployer.carrying(head);
+        if (sample != null && arm.insert(sample, false) != 1 || !MachineOwners.available(world, arm, action, x, y, z)) return null;
         return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z) && current.getAsBoolean()
             && pay(world, pos, cargo, arm, () -> {
                 if (wait && action.measure() != null && cargo.insert(action.measure().result(), true) != 1) return false;
@@ -133,15 +134,15 @@ public final class CarriedHand {
         if (rest > 0) DroppedItems.scatter(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), List.of(stack.withQuantity(rest)));
     }
 
-    public static boolean build(World world, long pos, Direction face, ItemStack supply, @Nullable UUID operator,
+    public static boolean build(World world, long pos, Direction face, ItemStack supply, MobileTool head,
                                 LongPredicate space, boolean simulate) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var build = DeployerUse.plan(world, x, y, z, face, supply);
         if (build == null || build.action() != DeployerUse.Action.BUILD
                 || !BuilderEdits.fits(pos, supply.getItemId(), build.rotation(), space)) return false;
+        var arm = Deployer.carrying(head);
+        if (!MachineOwners.available(world, arm, build, x, y, z)) return false;
         if (simulate) return true;
-        var arm = new Deployer();
-        arm.owner = operator;
         return arm.insert(supply, false) == 1 && MachineOwners.permit(world, arm, build, x, y, z)
             && BuilderEdits.fits(pos, supply.getItemId(), build.rotation(), space) && build.apply(world, x, y, z, arm);
     }

@@ -19,6 +19,9 @@ import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -120,22 +123,64 @@ public final class MachineOwners implements Resource<EntityStore> {
         return null;
     }
 
-    static boolean present(World world, Deployer arm) {
-        // Older saves and machine-built hands may have no player identity to impersonate.
-        return arm.owner == null || player(world, arm.owner) != null;
+    /**
+     * Repeating an approved stroke while the operator is away must not confer permission at a
+     * different site or with a different supply. A returning operator always triggers fresh checks.
+     */
+    private static String key(World world, Deployer arm, long pos, Direction face, String action,
+                              String supply, String product, BlockType target) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        return String.join("\t", world.getWorldConfig().getUuid().toString(), arm.owner.toString(),
+            Long.toString(pos), face.name(), action, supply, product, target.getId(),
+            Integer.toString(Blocks.rotation(world, x, y, z).index()));
+    }
+
+    private static String key(World world, Deployer arm, DeployerStrike strike) {
+        return key(world, arm, strike.pos(), strike.face(), "MINE", strike.tool().getItemId(), "", strike.block());
+    }
+
+    private static String key(World world, Deployer arm, DeployerUse action, int x, int y, int z) {
+        var type = action.action() == DeployerUse.Action.PRESS ? Blocks.withoutState(action.target()) : action.target();
+        return key(world, arm, BlockPos.pack(x, y, z), action.face(), action.action().name(),
+            action.supply(), action.product(), type);
+    }
+
+    private static boolean record(World world, Deployer arm, String key, long target, Direction face, boolean allowed) {
+        if (arm.work().approve(key, allowed)) {
+            int x = BlockPos.x(target) - 2 * face.dx, y = BlockPos.y(target) - 2 * face.dy, z = BlockPos.z(target) - 2 * face.dz;
+            if (Deployer.at(world, x, y, z) == arm) BlockEntities.markChanged(world, x, y, z);
+        }
+        return allowed;
+    }
+
+    static boolean available(World world, Deployer arm, DeployerStrike strike) {
+        return arm.owner == null || strike.creature() != null || player(world, arm.owner) != null
+            || arm.work().approved(key(world, arm, strike));
+    }
+
+    static boolean available(World world, Deployer arm, DeployerUse action, int x, int y, int z) {
+        return arm.owner == null || !terrain(action) || player(world, arm.owner) != null
+            || repeatable(action) && arm.work().approved(key(world, arm, action, x, y, z));
+    }
+
+    private static boolean repeatable(DeployerUse action) {
+        return action.animal() == null && action.diner() == null;
     }
 
     static boolean permit(World world, Deployer arm, DeployerStrike strike) {
         if (arm.owner == null) return true;
-        if (strike.creature() != null) return present(world, arm);
+        // Creatures still go through the live damage system. The target checks exclude unattended PvP.
+        if (strike.creature() != null) return true;
+        String key = key(world, arm, strike);
         var ref = player(world, arm.owner);
-        if (ref == null) return false;
+        if (ref == null) return arm.work().approved(key);
         long pos = strike.pos();
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         var event = new BreakBlockEvent(world.getChunkStore(), strike.tool(), new Vector3i(at), strike.block());
         ref.getStore().invoke(ref, event);
-        return !event.isCancelled() && at.equals(event.getTargetBlock()) && event.getBlockType() == strike.block()
-            && strike.tool().equals(event.getItemInHand()) && ref.equals(player(world, arm.owner));
+        return record(world, arm, key, pos, strike.face(), !event.isCancelled() && at.equals(event.getTargetBlock())
+            && event.getBlockType() == strike.block() && strike.tool().equals(event.getItemInHand())
+            && ref.equals(player(world, arm.owner)));
     }
 
     static boolean terrain(DeployerUse action) {
@@ -146,20 +191,30 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     static boolean permit(World world, Deployer arm, DeployerUse action, int x, int y, int z) {
+        return permit(world, arm, action, x, y, z, arm.hand());
+    }
+
+    static boolean permit(World world, Deployer arm, DeployerUse action, int x, int y, int z, @Nullable ItemStack hand) {
         if (arm.owner == null || !terrain(action)) return true;
         var ref = player(world, arm.owner);
-        if (ref == null) return false;
+        String key = key(world, arm, action, x, y, z);
+        if (ref == null) return repeatable(action) && arm.work().approved(key);
+        boolean allowed = check(world, ref, arm, action, x, y, z, hand);
+        return repeatable(action) ? record(world, arm, key, BlockPos.pack(x, y, z), action.face(), allowed) : allowed;
+    }
+
+    private static boolean check(World world, Ref<EntityStore> ref, Deployer arm, DeployerUse action,
+                                 int x, int y, int z, @Nullable ItemStack hand) {
         var at = new Vector3i(x, y, z);
-        var store = ref.getStore();
         if (action.action() == DeployerUse.Action.CASE) {
-            var hand = arm.hand();
             return hand != null && CasingWork.permit(world, ref, at, hand, action.target())
                 && ref.equals(player(world, arm.owner));
         }
         if (action.action() == DeployerUse.Action.BUILD || action.action() == DeployerUse.Action.PLANT
                 || action.action() == DeployerUse.Action.SOW) {
             var rotation = action.rotation();
-            var unit = arm.hand().withQuantity(1);
+            if (ItemStack.isEmpty(hand)) return false;
+            var unit = hand.withQuantity(1);
             var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(at), rotation);
             LiveMirror.generated(ref, event);
             return !event.isCancelled() && at.equals(event.getTargetBlock()) && rotation.equals(event.getRotation())

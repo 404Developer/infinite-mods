@@ -23,6 +23,7 @@ import javax.annotation.Nullable;
 /** Settings and completed visits survive saves. Windup and inventory previews are always rechecked. */
 public final class MobileTool implements Component<ChunkStore>, ItemPorts, FluidPorts {
     static ComponentType<ChunkStore, MobileTool> type;
+    private static final int REMEMBER = 256;
     public static final BuilderCodec<MobileTool> CODEC = BuilderCodec.builder(MobileTool.class, MobileTool::new)
         .append(new KeyedCodec<>("Mode", Codec.STRING), (t, v) -> t.settings = t.settings.withMode(v),
             t -> t.settings.operation()).documentation("Selected work head operation.").add()
@@ -35,9 +36,26 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("Operator and pinned layout for this deployer’s cargo drawing.").add()
         .append(new KeyedCodec<>("Operator", Codec.UUID_STRING), (t, v) -> t.settings = t.settings.withOperator(v),
             t -> t.settings.operator()).documentation("Player who set up the moving hand.").add()
+        .append(new KeyedCodec<>("ApprovedWork", Codec.STRING_ARRAY), (t, v) -> {
+            if (v.length <= REMEMBER) for (var key : v) t.approve(key, true);
+        }, t -> t.approved.toArray(String[]::new))
+        .documentation("Recent operator-approved strokes at exact world positions, for unattended repeats.").add()
         .append(new KeyedCodec<>("Worked", Codec.BOOLEAN), (t, v) -> t.done = v, t -> t.done)
         .documentation("This head has already completed a stroke at this stop.").add()
         .build();
+
+    private final java.util.LinkedHashSet<String> approved = new java.util.LinkedHashSet<>();
+
+    public boolean approved(String key) { return approved.contains(key); }
+
+    public boolean approve(String key, boolean allow) {
+        if (key == null || key.isEmpty() || key.length() > 1024) return false;
+        if (!allow) return approved.remove(key);
+        boolean changed = !approved.contains(key);
+        approved.addLast(key);
+        if (approved.size() > REMEMBER) approved.removeFirst();
+        return changed;
+    }
 
     ToolSettings settings = ToolSettings.DEFAULT;
     long until;
@@ -161,6 +179,14 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     public String sample() { return settings.sample(); }
     public boolean extended() { return settings.extended(); }
 
+    static void restore(World world, long pos, MobileTool saved) {
+        var tool = at(world, pos);
+        if (tool == null || tool == saved) return;
+        tool.approved.clear();
+        tool.approved.addAll(saved.approved);
+        restore(world, pos, saved.settings, saved.done);
+    }
+
     static void restore(World world, long pos, ToolSettings saved, boolean done) {
         var tool = at(world, pos);
         if (tool == null) return;
@@ -173,6 +199,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     @Override public MobileTool clone() {
         var copy = new MobileTool();
         copy.settings = settings;
+        copy.approved.addAll(approved);
         copy.done = done;
         return copy;
     }

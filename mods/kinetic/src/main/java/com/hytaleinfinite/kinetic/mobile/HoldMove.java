@@ -83,7 +83,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
         DroppedItems.scatter(world, BlockPos.x(to), BlockPos.y(to), BlockPos.z(to), drops);
     }
 
-    private record Head(long from, ToolSettings settings, boolean done) {}
+    private record Head(long from, MobileTool saved) {}
 
     static boolean translate(World world, long[] payload, Direction way, boolean collect) {
         for (long pos : payload) {
@@ -121,7 +121,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
                 if (tool(name)) {
                     var tool = MobileTool.at(world, pos);
                     if (tool == null) return false;
-                    heads.add(new Head(pos, tool.settings, tool.done));
+                    heads.add(new Head(pos, tool.clone()));
                 }
                 continue;
             }
@@ -154,7 +154,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
             // final commit can clear them, including for adjacent heads of the same type.
             for (Head head : heads) {
                 MobileTool.restore(world, moved ? target.applyAsLong(head.from) : head.from,
-                    head.settings, head.done);
+                    head.saved);
             }
         }
     }

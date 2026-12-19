@@ -91,7 +91,7 @@ record DeployerStrike(long pos, Direction face, @Nullable ItemStack tool, BlockT
     boolean apply(World world, Deployer arm) {
         if (!equals(plan(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), face, arm))) return false;
         var builder = arm.owner == null ? null : MachineOwners.player(world, arm.owner);
-        if (arm.owner != null && builder == null) return false;
+        if (builder == null && creature != null && creature.getStore().getComponent(creature, Player.getComponentType()) != null) return false;
         boolean hit = creature == null ? WorkshopDrops.strike(world, pos, face, tool, arm.output, false)
             : WorkshopDrops.attack(world, creature, arm.output, strength(tool), builder);
         if (hit) arm.wear();

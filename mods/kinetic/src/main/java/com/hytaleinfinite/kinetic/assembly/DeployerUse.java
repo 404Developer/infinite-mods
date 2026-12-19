@@ -223,6 +223,11 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
             case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, rotation());
         };
+        if (applied && action == Action.BUILD && arm.owner != null) {
+            var at = new Vector3i(x, y, z);
+            MachineOwners.printed(world, product, at, arm.owner);
+            com.hytaleinfinite.kinetic.freight.StockTuning.printed(world, product, at, arm.owner);
+        }
         if (applied && action != Action.PRESS && action != Action.TEND && action != Action.LIGHT) {
             if (action == Action.TILL || action == Action.PATH || action == Action.STRIP) arm.wear();
             else if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
