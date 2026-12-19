@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.power;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.EntityStatType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.kinetic.KineticSource;
@@ -97,7 +98,8 @@ public final class HandCranks {
         var stamina = stats.get(index);
         if (stamina == null || stamina.get() < cost || !turn.getAsBoolean()) return false;
         stats.subtractStatValue(index, cost);
-        var delay = stats.get("StaminaRegenDelay");
+        int regen = EntityStatType.getAssetMap().getIndexOrDefault("StaminaRegenDelay", -1);
+        var delay = regen < 0 ? null : stats.get(regen);
         if (delay != null && delay.get() > -.5f) stats.setStatValue(delay.getIndex(), -.5f);
         return true;
     }
