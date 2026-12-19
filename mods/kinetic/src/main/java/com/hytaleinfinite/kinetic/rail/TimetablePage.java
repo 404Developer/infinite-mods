@@ -406,7 +406,8 @@ public final class TimetablePage extends BlockScreen {
     }
 
     private String assemblyHint() {
-        if (rail.car == null) return "Park a bogie on the stop with a Train Casing";
+        if (rail.car == null) return "Fit Train Casings on the marked rails and stop";
+        if (whole != null && whole.project()) return "Build all joins your marked bogies and mounts the decks";
         if (rail.spacer()) return "Move a bogie onto the stop";
         if (rail.car.fitting != null) return "Remove the fitted seat or controls first";
         if (rail.car.body != null || rail.car.buddy != 0) return "Lower to return the carriage to the track";
@@ -416,13 +417,13 @@ public final class TimetablePage extends BlockScreen {
     private void inspectTrain() {
         inspected = rail.car;
         mounted = rail.body();
-        whole = TrainAssembly.capture(world, pos);
+        whole = TrainAssembly.capture(world, pos, playerRef);
     }
 
     private void allCars() {
         if (whole == null || recovery != null) return;
         boolean lower = whole.lower();
-        var change = whole.apply(world, pos);
+        var change = whole.apply(world, pos, playerRef);
         if (!change.problems().isEmpty()) {
             var problems = change.problems();
             if (problems.size() == 1 && problems.getFirst().length() <= 54) {
@@ -487,6 +488,7 @@ public final class TimetablePage extends BlockScreen {
         } else if (key.equals("Mark")) {
             notice = TrackBuilder.markStation(world, playerRef, pos, rail)
                 ? "Straight rails marked for 90 seconds" : "Track marks off";
+            inspectTrain();
         } else if (key.equals("Whole")) {
             allCars();
         } else if (key.equals("Recover") && recovery != null) {
@@ -628,7 +630,7 @@ public final class TimetablePage extends BlockScreen {
                 return;
             }
             if (works) {
-                view.text("#Current", whole != null ? whole.count() + " linked frames" : rail.car == null ? "Empty track" : rail.body() == null
+                view.text("#Current", whole != null ? whole.count() + (whole.project() ? " marked bogies" : " linked frames") : rail.car == null ? "Empty track" : rail.body() == null
                     ? rail.buddy() != 0 ? "Shared deck" : "Parked" : rail.body().parts().size() + " blocks");
                 view.visible("#Mount", recovery == null && whole == null);
                 view.visible("#One", recovery == null && whole != null);

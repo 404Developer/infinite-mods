@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
@@ -12,8 +13,8 @@ import javax.annotation.Nullable;
 import static com.hytaleinfinite.kinetic.rail.CartWorks.*;
 import static com.hytaleinfinite.kinetic.rail.RollingCouplers.*;
 
-/** The linked train shown when a builder opens Assembly. Never collect a neighbouring train by proximity. */
-record TrainAssembly(List<Frame> frames, boolean lower) {
+/** The linked train or the builder's own group of marked bogies shown on opening Assembly. */
+record TrainAssembly(List<Frame> frames, boolean lower, boolean project) {
     private record Frame(Car car, @Nullable WagonBody body, int buddy, Direction facing) {
         Frame(Car car) { this(car, car.wagon().body, car.wagon().buddy, car.wagon().out); }
     }
@@ -24,12 +25,16 @@ record TrainAssembly(List<Frame> frames, boolean lower) {
     }
 
     @Nullable
-    static TrainAssembly capture(World world, long pos) {
+    static TrainAssembly capture(World world, long pos, PlayerRef builder) {
         Train train = RailDispatch.editable(world, pos);
-        if (train == null || train.count() < 2) return null;
+        if (train == null) return null;
+        if (train.count() < 2) {
+            var selected = TrackBuilder.project(world, builder, pos);
+            return selected.size() < 2 ? null : new TrainAssembly(selected.stream().map(Frame::new).toList(), false, true);
+        }
         var frames = train.cars().stream().map(Frame::new).toList();
         boolean mounted = frames.stream().allMatch(f -> f.car.wagon().spacer || f.body != null || f.buddy != 0);
-        return new TrainAssembly(frames, mounted);
+        return new TrainAssembly(frames, mounted, false);
     }
 
     int count() {
@@ -38,20 +43,51 @@ record TrainAssembly(List<Frame> frames, boolean lower) {
         return size;
     }
 
-    Result apply(World world, long station) {
-        if (!WagonAssembly.ready(world) || !equals(capture(world, station)))
+    Result apply(World world, long station, PlayerRef builder) {
+        if (!WagonAssembly.ready(world) || !equals(capture(world, station, builder)))
             return Result.error("Train changed · Reopen Assembly");
         Train train = RailDispatch.editable(world, station);
         if (train == null || !stopped(train) || occupied(train)) return Result.error("Park the train and let everyone step off");
         if (!complete(train)) return Result.error("Finish setting down the interrupted carriage first");
 
+        return project ? join(world, train) : exchange(world, train);
+    }
+
+    /** Reserve the fixed centres only for the duration of the attempt. Failed lifts restore the original
+     * trains, except when a partially mounted body still needs the reservation between its pivots. */
+    private Result join(World world, Train train) {
+        if (frames.size() > Train.MAX_CARS) return Result.error("Use at most " + Train.MAX_CARS + " bogies");
+        var singles = new Train[frames.size()];
+        for (int i = 0; i < frames.size(); i++) {
+            Car car = frames.get(i).car;
+            var single = RailDispatch.editable(world, car.pos());
+            if (single == null || single.cars().size() != 1 || !stopped(single))
+                return Result.error("Clear the bogie at " + BlockPos.toString(car.pos()));
+            singles[i] = single;
+        }
+        var undo = Train.snapshot(singles);
+        try {
+            for (int i = 1; i < singles.length; i++) {
+                Car mate = singles[i].head();
+                Car anchor = spacing(train.head(), mate) < 0 ? train.head() : train.last();
+                if (joinPivots(train, anchor, singles[i], mate) != RailOrders.Result.COUPLED)
+                    return Result.error("Check spacing and clear the track at " + BlockPos.toString(mate.pos()));
+                train = Train.find(world, anchor.pos(), anchor.rail());
+                if (train == null) return Result.error("Check the marked rails");
+            }
+            return exchange(world, train);
+        } finally {
+            if (frames.stream().allMatch(f -> f.car.wagon().body == null)) undo.run();
+        }
+    }
+
+    private Result exchange(World world, Train train) {
         var batch = new WagonAssembly.Batch(world, lower);
         var problems = new ArrayList<String>();
         var pairs = new ArrayList<Pair>();
         var used = new HashSet<Wagon>();
         int blocks = 0, bodies = 0, number = 0;
-        for (var frame : frames) {
-            var car = frame.car;
+        for (var car : train.cars()) {
             var w = car.wagon();
             if (!w.spacer) number++;
             String label = "Frame " + number + " · ";
@@ -102,6 +138,18 @@ record TrainAssembly(List<Frame> frames, boolean lower) {
             blocks += count;
             bodies++;
         }
+        // An extended span is support for one glued deck. It cannot be a free long drawbar.
+        if (project) {
+            Car last = null;
+            for (var car : train.cars()) {
+                if (car.wagon().spacer) continue;
+                if (last != null && spacing(last, car) != pitch(last.wagon(), car.wagon())
+                        && !pairs.contains(new Pair(last, car))) {
+                    problems.add("Close the gap or glue one deck across both bogies · " + BlockPos.toString(car.pos()));
+                }
+                last = car;
+            }
+        }
         if (!problems.isEmpty()) return new Result(0, 0, List.copyOf(problems));
         if (bodies == 0) return Result.error("No carriages to change");
         boolean committed = batch.commit();
@@ -117,7 +165,7 @@ record TrainAssembly(List<Frame> frames, boolean lower) {
                 var mate = pair.second.wagon();
                 owner.buddy = mate.index - owner.index;
                 mate.buddy = -owner.buddy;
-                owner.bodyCoupled = mate.bodyCoupled = cart(owner) || Math.abs(owner.buddy) == pitch(owner, mate);
+                owner.bodyCoupled = mate.bodyCoupled = !project && (cart(owner) || Math.abs(owner.buddy) == pitch(owner, mate));
                 pair.owner.save(world);
                 pair.second.save(world);
             }
