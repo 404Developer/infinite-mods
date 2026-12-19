@@ -46,7 +46,8 @@ record MilestoneTests(SelfTest test) {
         var chapters = EnumSet.noneOf(Milestones.Chapter.class);
         var actions = EnumSet.noneOf(Milestones.Action.class);
         for (var goal : Milestones.ALL) {
-            if (!ids.add(goal.key()) || goal.title().isBlank() || !lessons.contains(goal.lesson())
+            if (!ids.add(goal.key()) || goal.title().isBlank() || !goal.title().equals(goal.title("en-US"))
+                    || !lessons.contains(goal.lesson())
                     || goal.needs().isEmpty() || goal.needs().size() > 4) invalid.add(goal.key());
             boolean equipment = goal.needs().stream().anyMatch(n -> n.kind() != Kind.ACTION);
             if (equipment && GuideBook.LESSONS.stream().filter(l -> l.key().equals(goal.lesson())).flatMap(l -> l.steps().stream())
@@ -69,6 +70,15 @@ record MilestoneTests(SelfTest test) {
         test.expect(ids.size() == 102 && chapters.size() == 12 && actions.equals(EnumSet.allOf(Milestones.Action.class))
                 && invalid.isEmpty(), "all 102 workshop goals use installed items, real devices and available lessons · " + invalid);
 
+        var titles = new HashSet<String>();
+        for (String lang : java.util.List.of("en-US", "es-ES", "fr-FR", "pt-BR", "ru-RU", "tr-TR", "uk-UA", "zh-CN")) {
+            var name = goal("page").title(lang);
+            var speed = goal("quick").needs().getFirst().description(lang);
+            test.expect(titles.add(name) && !name.startsWith("journal.") && !speed.contains("{") && speed.contains("32")
+                && Milestones.ALL.stream().allMatch(g -> !g.title(lang).isBlank() && !g.title(lang).startsWith("journal.")
+                    && g.needs().stream().allMatch(n -> !n.description(lang).contains("{"))),
+                "resolve localized journal titles, requirements and speed targets in " + lang + " · " + name + " · " + speed);
+        }
         var loaded = WorkshopJournal.CODEC.decode(BsonDocument.parse("""
             {"Progress":[
                 {"Key":"CARRY/Kinetic_Mechanical_Crafter","Peak":2},
