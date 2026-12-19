@@ -202,6 +202,22 @@ public final class MobileWorkshop {
         return null;
     }
 
+    /** A preset cannot transfer a builder identity, a pinned print or past place/break approvals. */
+    public static boolean configure(World world, long pos, int[] data, @Nullable PlayerRef editor) {
+        if (!world.isInThread() || GantryDisplays.hidden(world, pos) || Bearings.swinging(world, pos)) return false;
+        var tool = MobileTool.at(world, pos);
+        String name = id(world, pos);
+        var selection = ToolSettings.parse(name, data);
+        if (tool == null || selection == null) return false;
+        if (DEPLOYER.equals(name) && editor != null) {
+            var ref = editor.getReference();
+            if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) return false;
+            selection = selection.withOperator(editor.getUuid());
+        }
+        tool.replaceSettings(world, pos, selection);
+        return true;
+    }
+
     /** Change an idle tool. Holding a sample copies its id only. An empty hand advances the mode. */
     @Nullable
     public static Message configure(World world, int x, int y, int z, @Nullable ItemStack held, boolean crouch) {

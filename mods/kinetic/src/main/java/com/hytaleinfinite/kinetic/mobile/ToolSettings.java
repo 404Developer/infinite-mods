@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.mobile;
 
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.kinetic.blueprint.MobileDrawing;
 import java.util.List;
 import java.util.UUID;
@@ -77,6 +79,26 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
             if (choice.name().equals(operation)) return choice;
         }
         return options.getFirst();
+    }
+
+    /** Only the explicit operation, reach and sample can leave the head. A print job stays with its owner. */
+    @Nullable int[] preset(String name) {
+        if (!configurable(name) || mode(name) == Mode.PRINT) return null;
+        return (mode(name).name() + "/" + (extended ? "2" : "1") + "/" + sample).chars().toArray();
+    }
+
+    @Nullable static ToolSettings parse(String name, int[] data) {
+        if (data == null || data.length < 4 || data.length > 224) return null;
+        for (int code : data) if (code < 32 || code > 126) return null;
+        String[] fields = new String(data, 0, data.length).split("/", -1);
+        if (fields.length != 3 || !fields[1].equals("1") && !(DEPLOYER.equals(name) && fields[1].equals("2"))) return null;
+        var settings = new ToolSettings(fields[0], "", fields[1].equals("2"));
+        if (modes(name).stream().noneMatch(mode -> mode.name().equals(fields[0]))) return null;
+        if (fields[2].isEmpty()) return settings;
+        if (!ROLLER.equals(name) && !DEPLOYER.equals(name) || fields[2].length() > 192
+            || Item.getAssetMap().getAsset(fields[2]) == null) return null;
+        var picked = WorkshopSupply.sample(name, settings, new ItemStack(fields[2]));
+        return picked != null && picked.operation.equals(settings.operation) ? picked : null;
     }
 
     ToolSettings next(String name) {

@@ -21,6 +21,8 @@ import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.Chassis;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
@@ -57,7 +59,11 @@ public enum ControlNotes implements ClipboardBook.Profile {
     PISTON("Mechanical_Piston"),
     STICKY("Sticky_Mechanical_Piston"),
     PULLEY("Rope_Pulley"),
-    CLAMP("Cart_Assembler");
+    CLAMP("Cart_Assembler"),
+    ROLLER("Mobile_Roller"),
+    PLOUGH("Mobile_Plough"),
+    MOBILE_SAW("Mobile_Saw"),
+    MOBILE_HAND("Mobile_Deployer");
 
     private final String block;
     private final String key;
@@ -65,6 +71,10 @@ public enum ControlNotes implements ClipboardBook.Profile {
     ControlNotes(String part) {
         block = "Kinetic_" + part;
         key = "WorkshopNote_" + part;
+    }
+
+    private boolean head() {
+        return this == ROLLER || this == PLOUGH || this == MOBILE_SAW || this == MOBILE_HAND;
     }
 
     private boolean matches(String id) {
@@ -89,6 +99,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
     private int[] capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         return switch (this) {
+            case ROLLER, PLOUGH, MOBILE_SAW, MOBILE_HAND -> MobileTool.preset(world, BlockPos.pack(x, y, z));
             case CLAMP -> {
                 var rail = Rail.at(world, x, y, z);
                 yield rail == null || rail.kind() != Rail.ASSEMBLER ? null : new int[]{rail.program().ordinal(), rail.mode() ? 1 : 0};
@@ -164,6 +175,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (settings == null) {
             return false;
         }
+        if (head()) return MobileTool.describe(block, settings) != null;
         if (this == CLAMP) {
             return settings.length == 2 && settings[0] >= 0 && settings[0] < CartWorks.Program.values().length
                 && (settings[1] == 0 || settings[1] == 1);
@@ -229,9 +241,16 @@ public enum ControlNotes implements ClipboardBook.Profile {
     }
 
     boolean apply(World world, Vector3i pos, int[] settings) {
+        return apply(world, pos, settings, null);
+    }
+
+    private boolean apply(World world, Vector3i pos, int[] settings, @Nullable PlayerRef editor) {
         if (at(world, pos) != this || !valid(settings)) return false;
         int x = pos.x, y = pos.y, z = pos.z;
         switch (this) {
+            case ROLLER, PLOUGH, MOBILE_SAW, MOBILE_HAND -> {
+                return MobileWorkshop.configure(world, BlockPos.pack(x, y, z), settings, editor);
+            }
             case CLAMP -> {
                 return CartWorks.configure(world, BlockPos.pack(x, y, z), CartWorks.Program.values()[settings[0]], settings[1] != 0);
             }
@@ -303,7 +322,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (type == null) return RoutingNotes.drawing(world, pos);
         int[] settings = type.capture(world, pos);
         if (!type.valid(settings)) return "";
-        if (type == WIRELESS) return new String(settings, 0, settings.length);
+        if (type == WIRELESS || type.head()) return new String(settings, 0, settings.length);
         int fields = type == OBSERVER ? 1 : type == THRESHOLD ? 5 : settings.length;
         String options = java.util.Arrays.stream(settings, 0, fields).mapToObj(Integer::toString)
             .collect(java.util.stream.Collectors.joining(","));
@@ -315,7 +334,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         int split = this == THRESHOLD || this == OBSERVER ? data.indexOf('|') : -1;
         String fields = split < 0 ? data : data.substring(0, split);
         if (fields.length() > 256) return null;
-        if (this == WIRELESS) return data.chars().toArray();
+        if (this == WIRELESS || head()) return data.chars().toArray();
         try {
             int[] options = java.util.Arrays.stream(fields.split(",", -1)).mapToInt(Integer::parseInt).toArray();
             if (this == OBSERVER && options.length != 1 || this == THRESHOLD && options.length > 5) return null;
@@ -354,6 +373,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 case 4 -> "Spin";
                 default -> "Original";
             } + " · " + data[2] + ", " + data[3] + ", " + data[4];
+            case ROLLER, PLOUGH, MOBILE_SAW, MOBILE_HAND -> MobileTool.describe(block, data);
             case CLAMP -> CartWorks.Program.values()[data[0]].label() + (data[1] == 1 ? " · Through" : "");
             case LINEAR, RADIAL -> (data[0] == 0 ? "Default reach" : "Reach " + data[0])
                 + (this == LINEAR ? " · " + Chassis.Faces.values()[data[1]] : "");
@@ -485,7 +505,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
             return AddressBook.apply(world, at.x, at.y, at.z, null, AddressNote.selected(clipboard));
         }
         int[] data = type.forTarget(clipboard);
-        return data != null && type.apply(world, at, data);
+        return data != null && type.apply(world, at, data, player);
     }
 
     static boolean use(WorkshopUse.Hand hand, Vector3i target, boolean primary) {

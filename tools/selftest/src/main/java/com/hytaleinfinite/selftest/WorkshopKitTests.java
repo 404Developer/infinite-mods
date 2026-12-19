@@ -44,6 +44,8 @@ import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.machine.Saws;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.Chassis;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -433,6 +435,28 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         var from = BlockPos.pack(a.x, a.y, a.z);
         var to = BlockPos.pack(b.x, b.y, b.z);
         var blank = new ItemStack(WorkshopKit.CLIPBOARD);
+        for (var name : List.of(MobileWorkshop.ROLLER, MobileWorkshop.SAW, MobileWorkshop.PLOUGH, MobileWorkshop.DEPLOYER)) {
+            put(a, name);
+            put(b, name);
+            MobileWorkshop.configure(world, a.x, a.y, a.z, null, false);
+            if (name.equals(MobileWorkshop.ROLLER) || name.equals(MobileWorkshop.DEPLOYER))
+                MobileWorkshop.configure(world, a.x, a.y, a.z, new ItemStack("Rock_Stone"), false);
+            if (name.equals(MobileWorkshop.DEPLOYER)) MobileWorkshop.configure(world, a.x, a.y, a.z, null, true);
+            var note = ControlNotes.copy(world, a, blank);
+            var plan = ControlNotes.drawing(world, a);
+            var target = MobileTool.at(world, to);
+            test.expect(note != null && !plan.isEmpty() && target != null && ControlNotes.paste(world, b, saved(note))
+                && plan.equals(ControlNotes.drawing(world, b)) && target.operator() == null
+                && (name.equals(MobileWorkshop.DEPLOYER) == target.extended())
+                && (!name.equals(MobileWorkshop.ROLLER) || target.sample().equals("Rock_Stone")),
+                "copy a mobile mode, sample and reach without identity or cargo · " + name + " · " + plan);
+            MobileWorkshop.configure(world, b.x, b.y, b.z, null, false);
+            test.expect(ControlNotes.restore(world, b, name, plan) && plan.equals(ControlNotes.drawing(world, b))
+                && !ControlNotes.accepts(name, "PRINT/1/Kinetic_Blueprint") && !ControlNotes.accepts(name, "PAVE/2/Rock_Stone"),
+                "drawings validate each head's own settings · " + name);
+            clear(a);
+            clear(b);
+        }
         test.place(a.x, a.y, a.z, CartWorks.ASSEMBLY_TRACK, Direction.EAST);
         test.place(b.x, b.y, b.z, "Kinetic_Wide_Cart_Assembler", Direction.EAST);
         test.expect(CartWorks.configure(world, from, CartWorks.Program.EXCHANGE, true), "configure an empty cart clamp");

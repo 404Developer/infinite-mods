@@ -179,12 +179,27 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     public String sample() { return settings.sample(); }
     public boolean extended() { return settings.extended(); }
 
+    @Nullable public static int[] preset(World world, long pos) {
+        var tool = at(world, pos);
+        return tool == null ? null : tool.settings.preset(MobileWorkshop.id(world, pos));
+    }
+
+    @Nullable public static String describe(String name, int[] data) {
+        var selection = ToolSettings.parse(name, data);
+        return selection == null ? null : selection.describe(name);
+    }
+
     static void restore(World world, long pos, MobileTool saved) {
         var tool = at(world, pos);
         if (tool == null || tool == saved) return;
         tool.approved.clear();
         tool.approved.addAll(saved.approved);
         restore(world, pos, saved.settings, saved.done);
+    }
+
+    void replaceSettings(World world, long pos, ToolSettings selection) {
+        approved.clear();
+        restore(world, pos, selection, false);
     }
 
     static void restore(World world, long pos, ToolSettings saved, boolean done) {
