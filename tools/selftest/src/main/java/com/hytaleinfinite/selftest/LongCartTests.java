@@ -147,8 +147,11 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
                 && saved.contents().size() == 4 && rail(8).clone().contents().equals(saved.contents()),
                 "service supplies and the dedicated freight slot save independently");
             test.expect(RailOrders.wrench(world, x + 10, y, z, true) == COUPLED, "couple the two service carts");
+            test.place(x + 10, y + 1, z, MobileWorkshop.DRILL, Direction.EAST);
+            test.place(x + 11, y + 1, z, "Rock_Stone", Direction.UP);
         });
         test.step(177, () -> {
+            test.expect(WagonBody.attach(world, BlockPos.pack(x + 10, y, z), false) == 1, "fit a single drill over the furnace cart");
             test.expect(rail(10).fuelDistance() == 0 && rail(8).cartSupplies().contains(charcoal),
                 "a stationary furnace leaves freight and fuel untouched");
             use(10, null, false, RELEASED);
@@ -162,13 +165,23 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(259, () -> {
             int i = front(), back = i - 2;
-            if (!test.expect(i > 10 && rail(i).parked() && rail(back).cartSupplies().equals(java.util.List.of(copper, charcoal.withQuantity(3)))
+            var stone = new ItemStack("Rock_Stone_Cobble");
+            test.expect(Blocks.type(world, x + 11, y + 1, z) == BlockType.EMPTY && i > 10
+                && rail(back).cartSupplies().contains(stone), "a drill stores its cut in the other cart · "
+                    + (i > 2 ? rail(back).cartSupplies() : ""));
+            if (!test.expect(i > 10 && rail(i).parked() && rail(back).cartSupplies().equals(java.util.List.of(copper, charcoal.withQuantity(3), stone))
                     && freight.equals(rail(back).cargo()),
                 "only one item burned and the burnable station freight is intact")) return;
+            test.expect(rail(i).phase() == 0 && rail(back).phase() == 0,
+                "a brake applied during drilling settles both carts on their rail centres");
+            int lowered = WagonBody.attach(world, BlockPos.pack(x + i, y, z), true);
+            test.expect(lowered == 1, "set the drill down · " + lowered + " " + rail(i).bodyStatus());
+            test.place(x + i, y + 1, z, "air", Direction.UP);
             test.expect(RailOrders.wrench(world, x + i - 1, y, z, true) == UNLINKED, "split the powered pair");
             test.expect(freight.equals(use(back, null, true, COLLECTED))
                 && copper.equals(use(back, null, true, COLLECTED))
                 && charcoal.withQuantity(3).equals(use(back, null, true, COLLECTED))
+                && stone.equals(use(back, null, true, COLLECTED))
                 && chest.equals(use(back, null, true, RECOVERED)), "empty the cart in order and return its paid frame");
             double range = rail(i).fuelDistance();
             var paid = use(i, null, true, RECOVERED);
