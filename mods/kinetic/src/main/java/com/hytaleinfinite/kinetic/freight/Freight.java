@@ -288,12 +288,18 @@ public final class Freight implements Component<ChunkStore> {
     /** The local path completes immediately. Private links can also ask one loaded supply world. */
     public CompletableFuture<Shipment> dispatchAsync(World world, int x, int y, int z, UUID player,
                                                       String to, List<ItemStack> lines, boolean some) {
+        return dispatchAsync(world, x, y, z, player, to, lines, some, null);
+    }
+
+    public CompletableFuture<Shipment> dispatchAsync(World world, int x, int y, int z, UUID player, String to,
+                                                      List<ItemStack> lines, boolean some, @Nullable CraftOrder craft) {
         if (!world.isInThread()) return CompletableFuture.completedFuture(new Shipment(0, "Link unavailable"));
-        var local = dispatch(world, x, y, z, player, to, lines, some);
+        if (craft != null && !craft.lines().equals(lines)) return CompletableFuture.completedFuture(new Shipment(0, "Check the list"));
+        var local = dispatch(world, x, y, z, player, to, lines, some, craft);
         if (local.count() > 0 || !locked() || !StockNetwork.SHORTAGE.equals(local.problem()))
             return CompletableFuture.completedFuture(local);
         return WorldStock.fallback(world, BlockPos.pack(x, y, z), this, Parcel.clean(to), lines, some,
-            new StockNetwork.Dispatch(local.problem())).thenApply(s -> new Shipment(s.items(), s.problem()));
+            new StockNetwork.Dispatch(local.problem()), craft).thenApply(s -> new Shipment(s.items(), s.problem()));
     }
 
     public String dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines) {
@@ -301,12 +307,19 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public Shipment dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines, boolean some) {
+        return dispatch(world, x, y, z, player, to, lines, some, null);
+    }
+
+    private Shipment dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines, boolean some,
+                              @Nullable CraftOrder craft) {
         if (kind != LINK || at(world, x, y, z) != this || !accessible(player)) return new Shipment(0, "Link unavailable");
         if (reserving) return new Shipment(0, "Order in progress");
         if (paused()) return new Shipment(0, "Link paused by signal");
         String destination = Parcel.clean(to);
         if (destination.isEmpty()) return new Shipment(0, "Enter a delivery address");
-        var result = StockNetwork.send(world, BlockPos.pack(x, y, z), network, destination, lines, null, "", some);
+        long pos = BlockPos.pack(x, y, z);
+        var result = craft == null ? StockNetwork.send(world, pos, network, destination, lines, null, "", some)
+            : StockNetwork.crafts(world, pos, network, destination, craft, Demand.PLAYER, some);
         if (result.items() > 0) {
             start();
             FreightSystem.changed(world, BlockPos.pack(x, y, z));

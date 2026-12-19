@@ -98,10 +98,18 @@ public final class StockTuning implements Resource<EntityStore> {
     /** Keep the same validated, non-transferable instructions as a held shopping list. */
     @Nullable
     public static ItemStack preset(ItemStack held, Freight link, String address, List<ItemStack> lines, boolean partial) {
+        return preset(held, link, address, lines, partial, null);
+    }
+
+    @Nullable
+    public static ItemStack preset(ItemStack held, Freight link, String address, List<ItemStack> lines, boolean partial,
+                                   @Nullable CraftOrder craft) {
         if (!requester(held) || link.kind() != Freight.LINK || lines.isEmpty()) return null;
+        if (craft != null && !craft.lines().equals(lines)) return null;
         address = Parcel.clean(address);
         if (address.isEmpty()) return null;
-        var order = ShoppingListUse.write(new ItemStack(ShoppingListUse.ITEM), lines, partial);
+        var paper = new ItemStack(ShoppingListUse.ITEM);
+        var order = craft == null ? ShoppingListUse.write(paper, lines, partial) : craft.write(paper, partial);
         if (order == null) return null;
         int number = link.locked() ? -link.network() : link.network();
         try {

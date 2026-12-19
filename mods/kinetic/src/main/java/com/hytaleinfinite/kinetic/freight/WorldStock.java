@@ -62,10 +62,16 @@ final class WorldStock {
      * Never retry an uncertain withdrawal in a second world. Parcels leave the real supplying presses. */
     static CompletableFuture<Dispatch> fallback(World here, long pos, Freight source, String address,
                                                  List<ItemStack> lines, boolean partial, Dispatch local) {
+        return fallback(here, pos, source, address, lines, partial, local, null);
+    }
+
+    static CompletableFuture<Dispatch> fallback(World here, long pos, Freight source, String address,
+                                                 List<ItemStack> lines, boolean partial, Dispatch local, CraftOrder craft) {
         Channel key = channel(source);
         if (key == null || local.items() != 0 || !StockNetwork.SHORTAGE.equals(local.problem())
                 || source.reserving || !ShoppingListUse.validShipment(lines)) return CompletableFuture.completedFuture(local);
         for (var listing : others(here, source)) {
+            if (craft != null && craft.available(listing.offers) < (partial ? 1 : craft.count())) continue;
             int available = 0;
             for (var line : lines) {
                 if (listing.offers.stream().anyMatch(o -> StockNetwork.matches(line, o.sample())
@@ -89,8 +95,9 @@ final class WorldStock {
                             result.complete(new Dispatch("Supply link changed"));
                             return;
                         }
-                        var sent = StockNetwork.fulfil(remote, listing.anchor, key.network, address, order, null, "",
-                            partial, null, demand);
+                        var sent = craft == null
+                            ? StockNetwork.fulfil(remote, listing.anchor, key.network, address, order, null, "", partial, null, demand)
+                            : StockNetwork.crafts(remote, listing.anchor, key.network, address, craft, demand, partial);
                         result.complete(sent);
                     } catch (RuntimeException failure) {
                         result.completeExceptionally(failure);

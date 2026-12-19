@@ -307,7 +307,16 @@ final class StockNetwork {
     /** Never mix the end of one craft with the start of the next. Each group receives a distinct assembly label. */
     static Dispatch crafts(World world, long pos, StockMarket gauge, String address, List<ItemStack> lines,
                            String product, int wanted) {
-        if (wanted < 1 || product.isEmpty() || lines.isEmpty() || !ShoppingListUse.valid(lines))
+        return crafts(world, pos, gauge.network, address, lines, product, wanted, gauge, Demand.RESTOCK, true);
+    }
+
+    static Dispatch crafts(World world, long pos, int network, String address, CraftOrder order, Demand demand, boolean partial) {
+        return crafts(world, pos, network, address, order.unit(), order.product(), order.count(), null, demand, partial);
+    }
+
+    private static Dispatch crafts(World world, long pos, int network, String address, List<ItemStack> lines,
+                                   String product, int wanted, @Nullable StockMarket gauge, Demand demand, boolean partial) {
+        if (wanted < 1 || gauge != null && product.isEmpty() || lines.isEmpty() || !ShoppingListUse.valid(lines))
             return new Dispatch("Check the ingredient list");
         // Resolve each source before reserving any stock. One missing route rejects the entire order.
         var networks = new java.util.IdentityHashMap<StockMarket, List<Store>>();
@@ -317,7 +326,7 @@ final class StockNetwork {
         for (var line : lines) {
             StockMarket origin = gauge;
             long location = pos;
-            for (var route : gauge.routes) {
+            if (gauge != null) for (var route : gauge.routes) {
                 if (!matches(line, route.item())) continue;
                 origin = route.source(world, pos, gauge);
                 if (origin == null) return new Dispatch("Check ingredient gauge");
@@ -326,7 +335,7 @@ final class StockNetwork {
             }
             var sources = networks.get(origin);
             if (sources == null) {
-                sources = stores(world, location, origin.network, Demand.RESTOCK, origin);
+                sources = stores(world, location, origin == null ? network : origin.network, demand, origin);
                 networks.put(origin, sources);
             }
             var suppliers = new ArrayList<Supply>();
@@ -342,13 +351,15 @@ final class StockNetwork {
                 if (total / line.getQuantity() >= sets) break;
             }
             sets = Math.min(sets, total / line.getQuantity());
-            if (sets == 0) return new Dispatch(SHORTAGE);
+            if (sets == 0 || !partial && sets < wanted) return new Dispatch(SHORTAGE);
             stocks.add(suppliers);
             units += line.getQuantity();
         }
 
-        var plan = new Plan(Demand.RESTOCK);
-        if (gauge.stamped()) plan.pattern = com.hytaleinfinite.kinetic.crafting.CraftingGrid.pattern(product, lines);
+        var plan = new Plan(demand);
+        if (gauge == null || gauge.stamped()) {
+            plan.pattern = com.hytaleinfinite.kinetic.crafting.CraftingGrid.pattern(product, lines);
+        }
         for (int craft = 0; craft < sets; craft++) {
             plan.slots = craft * Parcel.SLOTS;
             for (int i = 0; i < lines.size(); i++) {
@@ -376,8 +387,14 @@ final class StockNetwork {
             return;
         }
         String address = requester.destination();
-        Dispatch local = send(world, pos, requester.network(), address, lines, null, "", requester.partial);
-        WorldStock.fallback(world, pos, requester, address, lines, requester.partial, local).thenAccept(result -> {
+        var recipe = CraftOrder.read(requester.sample());
+        if (recipe != null) {
+            recipe = recipe.stocked(offers(world, pos, requester.network()));
+            lines = recipe.lines();
+        }
+        Dispatch local = recipe == null ? send(world, pos, requester.network(), address, lines, null, "", requester.partial)
+            : crafts(world, pos, requester.network(), address, recipe, Demand.REQUESTER, requester.partial);
+        WorldStock.fallback(world, pos, requester, address, lines, requester.partial, local, recipe).thenAccept(result -> {
             if (FreightSystem.at(world, pos) != requester) return;
             if (result.items > 0) {
                 requester.lastSuccess = true;
