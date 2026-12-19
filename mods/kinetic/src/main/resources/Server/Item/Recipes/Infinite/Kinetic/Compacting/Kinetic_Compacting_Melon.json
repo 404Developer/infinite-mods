@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Pumpkin_Item",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Plant_Fruit_Berries_Red",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Melon",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Melon",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

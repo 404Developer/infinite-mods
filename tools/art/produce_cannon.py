@@ -1,8 +1,8 @@
 """A crank-loaded garden launcher, with a split brass shroud and a pressure reservoir."""
 
 import build as b
-from infinite_art import shapes as sh
-from infinite_art.model import Model, Node, quat, save_png, write_json
+from infinite_art import pixel as px, shapes as sh
+from infinite_art.model import Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 from diving import rune
 from steam_devices import identify
@@ -77,6 +77,8 @@ def shot(name, color, width, height, speed, leaves):
         pieces.append(part("Stem", (0, h + 1, 0), (2, 2, 2), GREEN))
         for s in (1, -1)[:leaves - 1]:
             pieces.append(part("Leaf", (s * 2.5, h + 1.5, 0), (3, 1, 3), GREEN))
+    if name == "Melon":
+        pieces = melon_mesh(.5, -6)
     if name in ("Potato", "Coconut"):
         for i in (-1, 1):
             pieces.append(part("Eye", (i, i, width / 2), (1, 1, 1), GRAPHITE))
@@ -101,6 +103,61 @@ def shot(name, color, width, height, speed, leaves):
     })
 
 
+@b.painter
+def rind(face, w, h, seed):
+    x, y = px.grid(w, h)
+    band = (x + ((y + seed) // 4) % 2) % max(4, min(7, w))
+    sun = (y < h // 4) & (band > 1)
+    tone = 2 + px.tiles(x, y, seed, 3, 2, .6) + sun - (y >= h * 3 // 4)
+    image = px.image(GREEN, tone)
+    image[band == 0, :3] = TEAL(1)
+    image[(band == 1) & (px.hash2(x, y, seed + 11) > .28), :3] = TEAL(2)
+    image[(band == 3) & (px.hash2(x, y, seed + 31) > .73), :3] = GREEN(4)
+    return image
+
+
+def melon_mesh(scale, base):
+    pieces = []
+    for i, (width, low, high) in enumerate(((16, 0, 2), (22, 2, 6), (26, 6, 18), (22, 18, 22), (16, 22, 24))):
+        span = round(width * scale)
+        edge = (4, 2, 1, 1) if span >= 16 else (2, 1)
+        pieces.extend(sh.slab(f"Rind{i}", sh.rounded(span, span, edge), base + low * scale, base + high * scale,
+                              rind(), bottom=i < 3, top=i >= 2))
+    pieces.append(part("Stalk", (0, base + 26 * scale, 0), (4 * scale, 4 * scale, 4 * scale), BRASS, tone=1))
+    pieces.append(part("Curl", (2 * scale, base + 29 * scale, 0), (6 * scale, 2 * scale, 2 * scale), GREEN))
+    pieces.append(part("Leaf", (-5 * scale, base + 25 * scale, 0), (6 * scale, 2 * scale, 4 * scale), TEAL, tone=3))
+    return pieces
+
+
+def melon():
+    b._made[0] = 76880
+    key = "Kinetic_Melon"
+    path = "Blocks/Infinite/Kinetic/Garden/Melon"
+    model = Model(melon_mesh(1, 0))
+    model.pack()
+    b.write_report(key, model, PALETTE)
+    b.write_small_json(COMMON / (path + ".blockymodel"), model.to_json())
+    save_png(model.texture, COMMON / (path + ".png"))
+    icon = "Icons/ItemsGenerated/" + key + ".png"
+    save_png(b.render_icon(model, yaw=-28, pitch=18), COMMON / icon)
+    write_json(ROOT / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json([
+        ((-11, 0, -11), (11, 24, 11)), ((-13, 6, -10), (13, 18, 10)), ((-10, 6, -13), (10, 18, 13)),
+    ]))
+    write_json(ITEMS / f"{key}.json", {
+        "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
+        "Categories": ["Infinite.Materials"], "Icon": icon,
+        "IconProperties": {"Scale": .75, "Rotation": [22.5, 45, 22.5], "Translation": [0, -10]},
+        "PlayerAnimationsId": "Block", **b.held_item(ROOT, key, model, miniature=True),
+        "BlockType": {
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
+            "CustomModel": path + ".blockymodel", "CustomModelTexture": [{"Texture": path + ".png", "Weight": 1}],
+            "HitboxType": key, "BlockSoundSetId": "Wood", "BlockParticleSetId": "Wood", "ParticleColor": "#719939",
+            "Gathering": {"Breaking": {"GatherType": "SoftBlocks"}},
+        },
+    })
+    shot("Melon", GREEN, 13, 12, 24, 1)
+
+
 def build():
     seed = b._made[0]
     try:
@@ -120,6 +177,7 @@ def build():
             ("Recovery", "Green", GREEN), ("Looting", "Purple", GRAPHITE),
         ):
             rune(name + "_Rune", crystal, colour)
+        melon()
     finally:
         b._made[0] = seed
 

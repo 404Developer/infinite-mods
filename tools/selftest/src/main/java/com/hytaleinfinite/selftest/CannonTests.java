@@ -128,7 +128,7 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
         var cannon = new ItemStack(PotatoCannon.ID);
         var binding = HeldToolAssetTests.binding(cannon, InteractionType.Primary);
         test.expect(binding != null && Interaction.getAssetMap().getAsset(binding.getInteractionIds()[0]) instanceof PotatoCannon
-            && cannon.getMaxDurability() == 100 && Produce.values().length == 24, "the 100-shot cannon binds a native primary action");
+            && cannon.getMaxDurability() == 100 && Produce.values().length == 25, "the 100-shot cannon binds a native primary action");
         for (var round : Produce.values()) {
             var config = round.projectile();
             test.expect(Item.getAssetMap().getAsset(round.item()) != null && Produce.of(new ItemStack(round.item())) == round
@@ -233,6 +233,14 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
         test.later(start, () -> {
             test.expect(Produce.PUMPKIN.item().equals(Blocks.type(world, x, y, z).getId()) && ItemStack.isEmpty(bar.getItemStack(next)),
                 "a pumpkin stays whole on a solid floor and spends its round");
+            Blocks.place(world, x, y, z, "air", Direction.UP);
+            bar.setItemStackForSlot(next, new ItemStack(Produce.MELON.item()), false);
+            test.expect(fire(visitor), "fire a pressed melon at the stone");
+        });
+        start += Produce.MELON.delay(world.getTps()) + 6;
+        test.later(start, () -> {
+            test.expect(Produce.MELON.item().equals(Blocks.type(world, x, y, z).getId()) && ItemStack.isEmpty(bar.getItemStack(next)),
+                "the melon lands as its own placeable block");
             Blocks.place(world, x, y, z, "air", Direction.UP);
             bar.setItemStackForSlot(next, new ItemStack(Produce.SPIRAL.item()), false);
             test.expect(fire(visitor), "fire a spiral fruit at the ground");

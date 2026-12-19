@@ -36,7 +36,7 @@ final class ProduceLanding {
 
     static void contact(CommandBuffer<EntityStore> buffer, Ref<EntityStore> pellet, Ref<EntityStore> owner, Produce round,
                         @Nullable ItemStack refund) {
-        if (refund == null && (round.count() != 1 || !round.item().startsWith("Plant_Crop_"))) return;
+        if (refund == null && round != Produce.MELON && (round.count() != 1 || !round.item().startsWith("Plant_Crop_"))) return;
         var physics = buffer.getComponent(pellet, StandardPhysicsProvider.getComponentType());
         if (physics == null) return;
         var normal = physics.getContactNormal();
@@ -118,9 +118,9 @@ final class ProduceLanding {
         var block = Blocks.type(world, floor.x, floor.y, floor.z);
         if (block == null || block.isUnknown()) return false;
         var above = new Vector3i(floor).add(0, 1, 0);
-        if (!round.item().startsWith("Plant_Crop_") || round.count() != 1) return false;
+        if (round != Produce.MELON && (!round.item().startsWith("Plant_Crop_") || round.count() != 1)) return false;
         var bed = BlockEntities.get(TilledSoilBlock.getComponentType(), world, floor.x, floor.y, floor.z);
-        boolean whole = round == Produce.PUMPKIN && bed == null;
+        boolean whole = round == Produce.MELON || round == Produce.PUMPKIN && bed == null;
         if (whole) {
             if (block.getMaterial() != BlockMaterial.Solid || block.getDamageToEntities() > 0) return false;
         } else if (bed == null) return false;

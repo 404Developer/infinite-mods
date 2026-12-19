@@ -118,7 +118,7 @@ public final class GuideBook {
             case "Kinetic_Outfit_Stand", "Kinetic_Stockkeeper_Cap", "Kinetic_Conductor_Cap" -> "wardrobe";
             case "Kinetic_Cardboard_Helmet", "Kinetic_Cardboard_Chestpiece", "Kinetic_Cardboard_Gloves", "Kinetic_Cardboard_Boots", "Kinetic_Cardboard_Sword" -> "parcelwear";
             case "Kinetic_Capacity_Rune", "Kinetic_Adamantite_Diving_Helmet", "Kinetic_Adamantite_Backtank", "Kinetic_Adamantite_Diving_Boots", "Kinetic_Adamantite_Diving_Gloves" -> "reinforced";
-            case "Kinetic_Potato_Cannon", "Kinetic_Power_Rune", "Kinetic_Punch_Rune", "Kinetic_Recovery_Rune", "Kinetic_Looting_Rune" -> "produce";
+            case "Kinetic_Melon", "Kinetic_Potato_Cannon", "Kinetic_Power_Rune", "Kinetic_Punch_Rune", "Kinetic_Recovery_Rune", "Kinetic_Looting_Rune" -> "produce";
             case "Kinetic_Diving_Gloves" -> "dive";
             case "Kinetic_Honey_Block" -> "honeycomb";
             case "Kinetic_Sweet_Roll", "Kinetic_Glazed_Berries", "Kinetic_Builders_Tea" -> "portions";

@@ -11,6 +11,7 @@ public enum Produce {
     POTATO("Potato", 6, 15),
     CARROT("Carrot", 5, 10),
     PUMPKIN("Pumpkin", 15, 100),
+    MELON("Melon", "Kinetic_Melon", 10, 35, 1),
     CHILLI("Chilli", 4, 15),
     TOMATO("Tomato", 3, 8),
     CORN("Corn", 2, 20, 5),
@@ -71,7 +72,7 @@ public enum Produce {
             case APPLE, AZURE, CARROT, ONION -> .35;
             case MANGO, TURNIP, POTATO -> .5;
             case AUBERGINE, CAULIFLOWER -> .75;
-            case COCONUT -> 1;
+            case MELON, COCONUT -> 1;
             case PUMPKIN -> 1.5;
             case WINDWILLOW -> 2;
         };

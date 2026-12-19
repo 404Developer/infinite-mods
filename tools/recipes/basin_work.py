@@ -61,6 +61,7 @@ def basin_work() -> dict[str, dict]:
     press("Chocolate_Bar", [], [("Kinetic_Chocolate_Bar", 1)], take=[("Chocolate", 250)])
     mix("Melt_Chocolate", [("Kinetic_Chocolate_Bar", 1)], [], give=[("Chocolate", 250)], heat=hot)
     press("Ember_Base", [("Kinetic_Grain_Mix", 1), ("Ingredient_Charcoal", 2)], [("Kinetic_Ember_Base", 1)])
+    press("Melon", [("Plant_Crop_Pumpkin_Item", 1), ("Plant_Fruit_Berries_Red", 2)], [("Kinetic_Melon", 1)], take=wash)
     press("Honey_Block", [], [("Kinetic_Honey_Block", 1)], take=[("Honey", 1000)])
     mix("Melt_Honey", [("Kinetic_Honey_Block", 1)], [], give=[("Honey", 1000)], heat=hot)
     mix("Paper_Pulp", [("Ingredient_Fibre", 4)], [("Kinetic_Paper_Pulp", 4)], take=water)

@@ -1,0 +1,47 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Melon.name",
+    "Description": "kinetic.items.Kinetic_Melon.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Melon.png",
+  "IconProperties": {
+    "Scale": 0.75,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -10
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Melon_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Melon_Held.png",
+  "Scale": 1.066667,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Garden/Melon.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Garden/Melon.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Melon",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#719939",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "SoftBlocks"
+      }
+    }
+  }
+}
