@@ -9,14 +9,18 @@ import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hypixel.hytale.protocol.InteractionState;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.WaitForDataFrom;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
-import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -25,10 +29,11 @@ import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /** A selection belongs to one scroll, so changing hotbar slots never completes the wrong drawing. */
-public final class SurveyInteraction extends BlockInteraction {
+public final class SurveyInteraction extends SimpleInstantInteraction {
+    private static final com.hypixel.hytale.logger.HytaleLogger LOGGER = com.hypixel.hytale.logger.HytaleLogger.forEnclosingClass();
     static final String ID = "Kinetic_Survey";
     static final BuilderCodec<SurveyInteraction> CODEC = BuilderCodec
-        .builder(SurveyInteraction.class, SurveyInteraction::new, SimpleBlockInteraction.CODEC)
+        .builder(SurveyInteraction.class, SurveyInteraction::new, SimpleInstantInteraction.CODEC)
         .documentation("Mark two opposite corners on a blueprint. Crouch to clear the scroll.").build();
     static final String CORNER = "KineticCorner";
     static final String WORLD = "KineticSurveyWorld";
@@ -38,9 +43,30 @@ public final class SurveyInteraction extends BlockInteraction {
     }
 
     @Override
-    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
-                               @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
-        return use(world, buffer, context, held, block);
+    public WaitForDataFrom getWaitForDataFrom() { return WaitForDataFrom.Server; }
+
+    @Override
+    protected void firstRun(@Nonnull InteractionType type, @Nonnull InteractionContext context, @Nonnull CooldownHandler cooldown) {
+        context.getState().state = InteractionState.Failed;
+        var buffer = context.getCommandBuffer();
+        if (buffer == null || type != InteractionType.Secondary) return;
+        try {
+            int grid = context.getTargetChunkGridNetworkId();
+            if (grid != InteractionContext.INVALID_TARGET_CHUNK_GRID && grid != ChunkGrid.MAIN_CHUNK_GRID_NETWORK_ID) return;
+            if (aim(buffer.getExternalData().getWorld(), buffer, context)) context.getState().state = InteractionState.Finished;
+        } catch (RuntimeException | LinkageError error) {
+            LOGGER.atSevere().withCause(error).log("Survey aim failed");
+        }
+    }
+
+    public static boolean aim(World world, CommandBuffer<EntityStore> buffer, InteractionContext context) {
+        var ref = context.getEntity();
+        var held = context.getHeldItem();
+        if (ref == null || !ref.isValid() || ItemStack.isEmpty(held) || !BlueprintPlan.ITEM.equals(held.getItemId())) return false;
+        var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
+        boolean clear = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+        var target = clear ? SurveyBox.point(world, ref, "1") : SurveyBox.aim(world, ref, held);
+        return target != null && use(world, buffer, context, held, target);
     }
 
     public static boolean use(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
@@ -52,9 +78,9 @@ public final class SurveyInteraction extends BlockInteraction {
                 || ItemStack.isEmpty(held) || !BlueprintPlan.ITEM.equals(held.getItemId()) || held.getQuantity() != 1
                 || !held.equals(hand.getItemStack(slot)) || !BlueprintPlan.loaded(world, block.x, block.y, block.z)) return false;
         PlayerRef player = buffer.getComponent(ref, PlayerRef.getComponentType());
-        var transform = buffer.getComponent(ref, TransformComponent.getComponentType());
+        var eye = BlockHit.eye(buffer, ref);
         var center = new Vector3d(block.x + .5, block.y + .5, block.z + .5);
-        if (player == null || transform == null || !SurveyBox.within(transform.getPosition().distanceSquared(center))) return false;
+        if (player == null || eye == null || !SurveyBox.reachable(eye, block)) return false;
         var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
         boolean clear = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
         var selection = clear ? null : SurveyBox.read(world, held);
@@ -180,6 +206,7 @@ public final class SurveyInteraction extends BlockInteraction {
         copy.remove(CORNER);
         copy.remove(SurveyBox.END);
         copy.remove(SurveyBox.FACE);
+        copy.remove(SurveyBox.DISTANCE);
         copy.remove(WORLD);
         copy.remove(BlueprintPlan.KEY);
         copy.remove(BlueprintPose.ORIENTATION);

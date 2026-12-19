@@ -41,8 +41,14 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
         return distanceSquared >= 0 && distanceSquared <= range * range;
     }
 
+    static boolean reachable(Vector3d eye, Vector3i cell) {
+        return within(eye.distanceSquared(Math.clamp(eye.x, cell.x, cell.x + 1.),
+            Math.clamp(eye.y, cell.y, cell.y + 1.), Math.clamp(eye.z, cell.z, cell.z + 1.)));
+    }
+
     static final String END = "KineticOppositeCorner";
     static final String FACE = "KineticSurveyFace";
+    static final String DISTANCE = "KineticSurveyDistance";
     static final List<String> FACES = List.of("X+", "Y+", "Z+", "X−", "Y−", "Z−");
 
     @Nullable
@@ -135,11 +141,11 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
     }
 
     /** Two short-lived wireframes, private to the person holding the scroll. */
-    void outline(World world, PlayerRef viewer, Ref<EntityStore> actor, boolean editing) {
+    void outline(World world, PlayerRef viewer, Ref<EntityStore> actor, ItemStack scroll, boolean editing) {
         var eye = BlockHit.eye(actor.getStore(), actor);
-        if (eye == null || !within(eye.distanceSquared(first.x + .5, first.y + .5, first.z + .5))) return;
-        var end = last == null ? aim(world, actor) : last;
-        if (end == null || !within(eye.distanceSquared(end.x + .5, end.y + .5, end.z + .5))) end = first;
+        if (eye == null || !reachable(eye, first)) return;
+        var end = last == null ? aim(world, actor, scroll) : last;
+        if (end == null || !reachable(eye, end)) end = first;
         var center = new Vector3f();
         var span = new Vector3f();
         for (int axis = 0; axis < 3; axis++) {
@@ -163,9 +169,28 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
     }
 
     @Nullable
-    static Vector3i aim(World world, Ref<EntityStore> actor) {
+    static Vector3i aim(World world, Ref<EntityStore> actor, ItemStack scroll) {
+        int distance = distance(scroll);
+        if (distance > 0) return point(world, actor, Integer.toString(distance));
         var hit = com.hytaleinfinite.kinetic.workshop.WorkshopAim.survey(world, actor, reach());
         return hit == null ? point(world, actor, Integer.toString(Math.min(8, reach()))) : hit;
+    }
+
+    private static int distance(ItemStack scroll) {
+        try {
+            var distance = scroll.getFromMetadataOrNull(DISTANCE, Codec.INTEGER);
+            return distance == null ? 0 : Math.clamp(distance, 0, reach());
+        } catch (RuntimeException invalid) {
+            return 0;
+        }
+    }
+
+    static void outlineAim(World world, PlayerRef viewer, Ref<EntityStore> actor, ItemStack scroll) {
+        if (distance(scroll) == 0) return;
+        var target = aim(world, actor, scroll);
+        if (target == null) return;
+        wireframe(viewer, new Vector3f(target.x + .5f, target.y + .5f, target.z + .5f), new Vector3f(1.02f),
+            new Vector3f(.1f, .85f, 1), 6f / Math.max(1, world.getTps()));
     }
 
     @Nullable
@@ -203,8 +228,15 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
                 || motion == null || motion.getMovementStates() == null || !motion.getMovementStates().crouching) return;
             var world = store.getExternalData().getWorld();
             var box = read(world, held);
-            if (box == null || box.last == null) return;
+            if (box == null && !SurveyInteraction.blank(held)) return;
             event.setCancelled(true);
+            if (box == null || box.last == null) {
+                int distance = distance(held);
+                int next = Math.clamp(distance + (delta == 1 ? -1 : 1), 0, reach());
+                if (bar.getInventory().replaceItemStackInSlot((short) before, held, held.withMetadata(DISTANCE, Codec.INTEGER, next)).succeeded())
+                    viewer.sendMessage(Message.raw(next == 0 ? "Aim at blocks" : "Air corner · " + next + " blocks"));
+                return;
+            }
             var actor = chunk.getReferenceTo(index);
             var aimed = new SurveyBox(box.first, box.last, box.looking(actor));
             var next = aimed.shift(world, actor, delta == 1 ? -1 : 1);

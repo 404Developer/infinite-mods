@@ -13,6 +13,9 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.component.query.Query;
@@ -432,7 +435,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 if (!chunk.getReferenceTo(i).equals(ref)) continue;
                 var manager = chunk.getComponent(i, InteractionModule.get().getInteractionManagerComponent());
                 var context = InteractionContext.forInteraction(manager, ref, InteractionType.Secondary, buffer);
-                SurveyInteraction.use(world, buffer, context, context.getHeldItem(), target);
+                if (target == null) SurveyInteraction.aim(world, buffer, context);
+                else SurveyInteraction.use(world, buffer, context, context.getHeldItem(), target);
             }
         });
     }
@@ -451,6 +455,28 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             movement.onGround = true;
             motion.setMovementStates(movement);
             visitor.stand(x + 5.5, y + 1, z + 4.5);
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack(SCROLL), false);
+            var head = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
+            var prior = new Rotation3f(head.getRotation());
+            var eye = BlockHit.eye(ref.getStore(), ref);
+            var high = new Vector3i(x + 5, y + 26, z + 4);
+            Blocks.place(world, high.x, high.y, high.z, STONE, UP);
+            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(high.x + .5, high.y + .5, high.z + .5)));
+            useScroll(visitor, null);
+            var far = bar.getInventory().getItemStack(slot).getFromMetadataOrNull("KineticCorner", Codec.LONG);
+            test.expect(far != null && far == BlockPos.pack(high.x, high.y, high.z),
+                "a right-click can mark the first block in sight beyond normal interaction reach · " + far);
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack(SCROLL), false);
+            movement.crouching = true;
+            test.expect(visitor.requestHotbar(slot, (slot + bar.getInventory().getCapacity() - 1) % bar.getInventory().getCapacity()),
+                "a crouched wheel step on a blank scroll chooses air distance");
+            movement.crouching = false;
+            useScroll(visitor, null);
+            var air = bar.getInventory().getItemStack(slot).getFromMetadataOrNull("KineticCorner", Codec.LONG);
+            test.expect(air != null && BlockPos.y(air) == (int) Math.floor(eye.y + 1) && BlockPos.x(air) == high.x
+                && BlockPos.z(air) == high.z, "a set distance marks the air instead of the distant terrain · " + air);
+            Blocks.place(world, high.x, high.y, high.z, "air", UP);
+            head.setRotation(prior);
             bar.getInventory().setItemStackForSlot(slot, new ItemStack(SCROLL), false);
             var corner = new Vector3i(x + 3, y + 1, z + 3);
             useScroll(visitor, corner);

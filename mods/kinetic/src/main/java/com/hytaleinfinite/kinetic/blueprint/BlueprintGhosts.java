@@ -101,7 +101,8 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                 var source = BlueprintPlan.read(item);
                 if (source == null) {
                     var box = SurveyBox.read(world, item);
-                    if (box != null) box.outline(world, viewer, ref, page instanceof ScrollPage);
+                    if (box != null) box.outline(world, viewer, ref, item, page instanceof ScrollPage);
+                    else if (SurveyInteraction.blank(item)) SurveyBox.outlineAim(world, viewer, ref, item);
                     return false;
                 }
                 pose = BlueprintPose.read(world, item);
