@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.instruments.DisplayPairing;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
@@ -82,6 +83,41 @@ record DisplayPairingTests(SelfTest test, World world, Vector3i at) {
             test.expect(Instrument.at(world, link.x, y, z).destination() == null
                 && "BASE".equals(Instrument.at(world, x, y, z).text()) && "MINE".equals(Instrument.at(world, x + 3, y, z).text()),
                 "clearing the destination restores nearest-channel behaviour");
+            test.place(x + 1, y, z, "air", UP);
+            test.place(link.x, y, z, "air", UP);
+            test.place(x, y, z, Instruments.SIGN, UP);
+            var tag = Parcel.tune(new ItemStack(Parcel.TAG), "Pier 7");
+            InstrumentUse.adjust(world, x, y, z, false, tag, false);
+        });
+        test.later(25, () -> {
+            test.expect("Pier 7|||".equals(Instrument.at(world, x, y, z).text()),
+                "a Workshop Sign ignores unrelated channel broadcasts");
+            test.expect(DisplayPairing.select(world, visitor.ref(), at, false), "mark a written Workshop Sign in hand");
+            var eye = BlockHit.eye(store, ref);
+            head.setRotation(Rotation3f.lookAt(new Vector3d(x + 5, y + .5, z + .5).sub(eye)));
+            var event = new PlaceBlockEvent(world.getChunkStore(), items.getItemStack(slot), new Vector3i(link), RotationTuple.NONE);
+            store.invoke(ref, event);
+            test.expect(!event.isCancelled() && Blocks.place(world, link.x, y, z, Instruments.LINK, event.getRotation()),
+                "place the marked link a second time beside the same source");
+        });
+        test.later(29, () -> {
+            Instruments.configure(world, link.x, y, z, 1, Instrument.Port.LEFT, Instrument.Mode.TEXT, 2,
+                "RECEIVING|12345678901234567", "");
+        });
+        test.later(36, () -> {
+            var sign = Instrument.at(world, x, y, z);
+            test.expect("Pier 7|RECEIVING|123456789012345|".equals(sign.text()) && "Pier 7".equals(sign.sign().address())
+                && sign.clone().sign().lines().get(1).isEmpty(),
+                "a two-line overlay starts at row two, clips to 15 letters and leaves the saved destination intact · " + sign.text());
+            Instruments.configure(world, link.x, y, z, 1, Instrument.Port.LEFT, Instrument.Mode.TEXT, 0, "READY|GO", "");
+        });
+        test.later(42, () -> {
+            test.expect("READY|GO||".equals(Instrument.at(world, x, y, z).text()), "a whole-sign link starts at the top");
+            InstrumentUse.adjust(world, link.x, y, z, true, null, false);
+        });
+        test.later(47, () -> {
+            test.expect("Pier 7|||".equals(Instrument.at(world, x, y, z).text()),
+                "disconnecting restores the original ink and leaves channel broadcasts off the sign");
             items.setItemStackForSlot(slot, before, false);
             head.setRotation(prior);
             for (int i : new int[]{0, 1, 3, 4, 5}) test.place(x + i, y, z, "air", UP);

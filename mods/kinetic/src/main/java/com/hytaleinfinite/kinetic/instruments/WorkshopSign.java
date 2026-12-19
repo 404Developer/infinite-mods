@@ -37,6 +37,28 @@ public final class WorkshopSign {
         return new WorkshopSign(List.of(label.substring(0, split), label.substring(split), "", ""), label);
     }
 
+    /** Explicit links temporarily cover the lettering. Neither an address nor the editor reads live data back. */
+    WorkshopSign display(Radio frame, long pos) {
+        ArrayList<String> output = null;
+        for (int row = 0; row <= ROWS; row++) {
+            var message = frame.addressed(pos, row);
+            if (message == null) continue;
+            if (output == null) output = new ArrayList<>(lines);
+            if (row == 0) java.util.Collections.fill(output, "");
+            String text = message.text();
+            if (text.isEmpty() && !message.letteringOnly()) text = Long.toString(message.reading().value());
+            int start = 0;
+            for (int i = Math.max(0, row - 1); i < ROWS; i++) {
+                int end = text.indexOf('|', start);
+                String line = text.substring(start, end < 0 ? text.length() : end).strip();
+                output.set(i, line.substring(0, Math.min(WIDTH, line.length())));
+                if (end < 0) break;
+                start = end + 1;
+            }
+        }
+        return output == null ? this : new WorkshopSign(output, stamp);
+    }
+
     static boolean valid(String line) {
         return line.length() <= WIDTH && !line.contains("|") && DisplayText.clean(line).equalsIgnoreCase(line);
     }

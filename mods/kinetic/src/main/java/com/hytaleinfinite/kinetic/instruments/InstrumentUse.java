@@ -60,7 +60,7 @@ public final class InstrumentUse extends BlockInteraction {
         }
         String id = block(world, at.x, at.y, at.z);
         boolean crouch = crouching(entities, entity);
-        if ((BOARD.equals(id) || TUBE.equals(id)) && !ItemStack.isEmpty(held) && LINK.equals(held.getItemId())) {
+        if ((BOARD.equals(id) || TUBE.equals(id) || SIGN.equals(id)) && !ItemStack.isEmpty(held) && LINK.equals(held.getItemId())) {
             return DisplayPairing.select(world, player, at, crouch);
         }
         if (PLACARD.equals(id) || STAND.equals(id) || OUTFIT.equals(id)) {

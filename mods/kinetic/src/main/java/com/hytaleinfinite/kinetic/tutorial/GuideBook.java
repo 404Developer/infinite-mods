@@ -1198,7 +1198,7 @@ public final class GuideBook {
             step("Number_Tube", "Digits",
                 "Set an untuned tube by the lever to read the signal. Aim at an end to extend the row. Each tube shows up to two digits or two letters."),
             step("Workshop_Sign", "Words",
-                "Press F to write four lines. Select the tubes with a Display Link, then place the link on the sign. Choose Notes to repeat the message.")),
+                "Press F to write a sign. With a Display Link, press F on the sign and place the link on a source. Live text leaves the saved address intact.")),
         lesson("alarms", "At the hour", Section.SIGNAL, Scene.PULSE,
             "clock alarm time world rear drive surprise clock hour minutes display link noon moon owl",
             "The one-use Surprise Clock bursts at noon or 18:31. Stay more than three blocks away.",

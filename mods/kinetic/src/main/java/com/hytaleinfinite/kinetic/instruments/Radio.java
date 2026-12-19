@@ -245,10 +245,17 @@ final class Radio {
     /** A board can receive one addressed line over its sign's general programme. */
     @Nullable
     Message nearest(long to, int channel, int line) {
-        Message best = null;
         var direct = line == -1 ? null : grouped.get(to);
         long limit = direct == null ? displayRangeSquared() : Long.MAX_VALUE;
-        var links = direct == null ? data.get(channel) : direct;
+        return closest(to, line, limit, direct == null ? data.get(channel) : direct);
+    }
+
+    @Nullable Message addressed(long to, int line) {
+        return closest(to, line, displayRangeSquared(), targets.get(to));
+    }
+
+    @Nullable private static Message closest(long to, int line, long limit, @Nullable List<Message> links) {
+        Message best = null;
         if (links != null) {
             for (var link : links) {
                 if (line == -1 && link.letteringOnly || line >= 0 && link.line != line) {

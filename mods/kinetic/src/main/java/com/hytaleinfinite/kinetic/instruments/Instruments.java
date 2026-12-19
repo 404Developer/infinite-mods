@@ -299,7 +299,6 @@ public final class Instruments {
                     }
                     at.show(world, s.output > 0 ? "On" : Blocks.DEFAULT_STATE);
                 }
-                case SIGN -> Radio.spectrum(world).signs.show(world, pos, s.sign);
                 case CLOCK, SURPRISE -> clock(world, at);
                 case OBSERVER -> observe(world, at);
                 case BELL, VEIL -> bell(world, at);
@@ -316,6 +315,12 @@ public final class Instruments {
                 s.reading = Reading.signal(s.output);
                 at.show(world, s.output == 0 ? "Receive" : "ReceiveOn");
             }
+        }
+        // Resolve signs only after every link has published, regardless of block insertion order.
+        for (Station at : stations.values()) if (SIGN.equals(at.id)) {
+            var writing = at.device.sign.display(frame, at.pos);
+            at.device.text = String.join("|", writing.lines());
+            Radio.spectrum(world).signs.show(world, at.pos, writing);
         }
         Displays.draw(world, stations, frame);
         Radio.spectrum(world).letters.finish(world);

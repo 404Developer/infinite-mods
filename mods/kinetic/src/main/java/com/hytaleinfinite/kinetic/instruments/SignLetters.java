@@ -57,7 +57,8 @@ final class SignLetters {
         Panel panel = panels.computeIfAbsent(pos, unused -> new Panel());
         panel.last = world.getTick();
         var rotation = Blocks.rotation(world, x, y, z);
-        if (panel.rotation == rotation.index() && panel.written == writing && world.getTick() % 60 != 0) return;
+        if (panel.rotation == rotation.index() && panel.written != null && panel.written.lines().equals(writing.lines())
+                && world.getTick() % 60 != 0) return;
         panel.rotation = rotation.index();
         panel.written = writing;
         var right = Blocks.rotate(rotation, 1, 0, 0);
