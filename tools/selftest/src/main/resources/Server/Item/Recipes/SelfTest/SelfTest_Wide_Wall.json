@@ -1,0 +1,12 @@
+{
+  "Input": [
+    { "ItemId": "SelfTest_Thin_Cable", "Quantity": 3 }
+  ],
+  "PrimaryOutput": { "ItemId": "Kinetic_Plate_Iron", "Quantity": 1 },
+  "Output": [
+    { "ItemId": "Kinetic_Plate_Iron", "Quantity": 1 }
+  ],
+  "BenchRequirement": [
+    { "Type": "Processing", "Id": "Kinetic_Mechanical_Crafter", "Categories": ["Wall_A0000000A_000000000_000000000_000000000_000000000_000000000_000000000_000000000_00000000A", "NoMirror"] }
+  ]
+}

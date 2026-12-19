@@ -286,12 +286,17 @@ final class RecipeBrowser {
     private static void grid(View view, List<List<Part>> layout) {
         int h = layout.size(), w = layout.getFirst().size();
         view.text("#Dimensions", w + " × " + h + " crafters");
-        for (int i = 0; i < 25; i++) {
-            int x = i % 5 - (5 - w) / 2;
-            int y = i / 5 - (5 - h) / 2;
+        boolean large = w > 5 || h > 5;
+        int size = large ? 9 : 5;
+        String cell = large ? "#WideCell" : "#Cell";
+        view.visible("#SmallCells", !large);
+        view.visible("#LargeCells", large);
+        for (int i = 0; i < size * size; i++) {
+            int x = i % size - (size - w) / 2;
+            int y = i / size - (size - h) / 2;
             boolean inside = x >= 0 && x < w && y >= 0 && y < h;
-            view.visible("#Cell" + i, inside);
-            if (inside) icon(view, "#CellIcon" + i, layout.get(y).get(x).icon());
+            view.visible(cell + i, inside);
+            if (inside) icon(view, cell + "Icon" + i, layout.get(y).get(x).icon());
         }
     }
 

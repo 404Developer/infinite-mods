@@ -49,8 +49,8 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         int total = 0;
         for (var row : entries) {
             missing.remove(row.group());
-            if (row.inputs().isEmpty() || row.outputs().isEmpty() || row.layout().size() > 5
-                    || row.layout().stream().anyMatch(line -> line.size() > 5)
+            if (row.inputs().isEmpty() || row.outputs().isEmpty() || row.layout().size() > 9
+                    || row.layout().stream().anyMatch(line -> line.size() > 9)
                     || GuideBook.lines(row.note()).size() > 3
                     || Item.getAssetMap().getAsset(row.station()) == null) invalid.add(row.id());
             for (var list : List.of(row.inputs(), row.outputs())) {
@@ -79,6 +79,9 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             && r.layout().get(1).get(1).quantity() == 0 && r.outputs().getFirst().quantity() == 2
             && r.matches(BookRecipe.Match.PRODUCT, "Kinetic_Wooden_Bracket", new String[0])),
             "a wall recipe from a pack shows its corner, plank alternatives and two brackets");
+        test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL && r.layout().size() == 9
+            && r.layout().get(8).size() == 9 && r.layout().get(8).get(8).quantity() == 1
+            && r.note().contains("exact orientation")), "the guide includes the ninth row and column of a fixed wall pattern");
         test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL && r.layout().size() == 5)
                 && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL
                     && r.matches(BookRecipe.Match.USE, "Wood_Hardwood_Planks", new String[0])),

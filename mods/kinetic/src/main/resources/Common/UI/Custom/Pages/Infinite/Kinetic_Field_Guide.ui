@@ -1259,7 +1259,10 @@ Group {
       Anchor: (Left: 554, Top: 112, Width: 398, Height: 168);
       Background: #102e54;
       Visible: false;
-      Group #Cell0 {
+      Group #SmallCells {
+        LayoutMode: Full;
+        Anchor: (Left: 0, Top: 0, Width: 182, Height: 168);
+        Group #Cell0 {
         LayoutMode: Full;
         Anchor: (Left: 18, Top: 6, Width: 28, Height: 28);
         Background: #254a72;
@@ -1609,6 +1612,1147 @@ Group {
       ShowScrollbar: false;
       Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
     }
+      }
+      }
+      Group #LargeCells {
+        LayoutMode: Full;
+        Anchor: (Left: 0, Top: 0, Width: 182, Height: 168);
+        Visible: false;
+        Group #WideCell0 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon0 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell1 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon1 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell2 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon2 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell3 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon3 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell4 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon4 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell5 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon5 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell6 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon6 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell7 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon7 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell8 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 4, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon8 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell9 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon9 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell10 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon10 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell11 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon11 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell12 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon12 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell13 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon13 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell14 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon14 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell15 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon15 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell16 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon16 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell17 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 22, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon17 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell18 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon18 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell19 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon19 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell20 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon20 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell21 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon21 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell22 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon22 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell23 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon23 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell24 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon24 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell25 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon25 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell26 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 40, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon26 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell27 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon27 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell28 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon28 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell29 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon29 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell30 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon30 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell31 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon31 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell32 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon32 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell33 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon33 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell34 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon34 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell35 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 58, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon35 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell36 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon36 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell37 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon37 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell38 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon38 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell39 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon39 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell40 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon40 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell41 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon41 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell42 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon42 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell43 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon43 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell44 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 76, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon44 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell45 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon45 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell46 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon46 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell47 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon47 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell48 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon48 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell49 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon49 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell50 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon50 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell51 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon51 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell52 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon52 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell53 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 94, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon53 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell54 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon54 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell55 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon55 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell56 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon56 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell57 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon57 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell58 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon58 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell59 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon59 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell60 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon60 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell61 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon61 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell62 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 112, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon62 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell63 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon63 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell64 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon64 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell65 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon65 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell66 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon66 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell67 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon67 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell68 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon68 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell69 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon69 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell70 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon70 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell71 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 130, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon71 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell72 {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon72 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell73 {
+        LayoutMode: Full;
+        Anchor: (Left: 30, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon73 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell74 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon74 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell75 {
+        LayoutMode: Full;
+        Anchor: (Left: 66, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon75 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell76 {
+        LayoutMode: Full;
+        Anchor: (Left: 84, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon76 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell77 {
+        LayoutMode: Full;
+        Anchor: (Left: 102, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon77 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell78 {
+        LayoutMode: Full;
+        Anchor: (Left: 120, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon78 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell79 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon79 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #WideCell80 {
+        LayoutMode: Full;
+        Anchor: (Left: 156, Top: 148, Width: 16, Height: 16);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #WideCellIcon80 {
+      Anchor: (Left: 0, Top: 0, Width: 16, Height: 16);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 16, SlotIconSize: 14, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      }
       }
       ItemGrid #PatternResult {
       Anchor: (Left: 252, Top: 8, Width: 68, Height: 68);

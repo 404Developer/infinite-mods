@@ -676,12 +676,31 @@ def recipes():
         Visible: false;
         {item(f"CellIcon{i}",0,0,14)}
       }}""")
+    large = []
+    for i in range(81):
+        large.append(f"""Group #WideCell{i} {{
+        LayoutMode: Full;
+        {anchor(6+i%9*9,2+i//9*9,8,8)}
+        Background: #254a72;
+        Visible: false;
+        {item(f"WideCellIcon{i}",0,0,8)}
+      }}""")
     yield f"""Group #Pattern {{
       LayoutMode: Full;
       {anchor(277,56,199,84)}
       Background: #102e54;
       Visible: false;
-      {" ".join(squares)}
+      Group #SmallCells {{
+        LayoutMode: Full;
+        {anchor(0,0,91,84)}
+        {" ".join(squares)}
+      }}
+      Group #LargeCells {{
+        LayoutMode: Full;
+        {anchor(0,0,91,84)}
+        Visible: false;
+        {" ".join(large)}
+      }}
       {item("PatternResult",126,4,34)}
       {label("PatternAmount",91,38,103,12,15,GOLD,True,True)}
       {label("Dimensions",91,52,103,12,14,CHALK,True,True)}
