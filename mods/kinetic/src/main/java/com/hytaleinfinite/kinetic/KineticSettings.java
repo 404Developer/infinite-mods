@@ -184,7 +184,7 @@ public final class KineticSettings {
         .documentation("Drop a permitted drive part on conflicting connections, excessive speed or sustained rapid reversals.").add()
         .append(new KeyedCodec<>("CreativeCrateAlwaysActive", Codec.BOOLEAN),
             (s, v) -> s.creativeCrateAlwaysActive = v, s -> s.creativeCrateAlwaysActive)
-        .documentation("Allow automation on preconfigured Creative Supply Crates in empty and mixed-mode worlds. Only Creative players may place and edit crates.").add()
+        .documentation("Keep configured Creative Supply Crates active for automation even in empty or mixed-mode worlds. Turn off to require every player to be in Creative and at least one present. Only Creative players can place and edit them.").add()
         .append(new KeyedCodec<>("AutomaticSawRecipes", Codec.BOOLEAN),
             (s, v) -> s.automaticSawRecipes = v, s -> s.automaticSawRecipes)
         .documentation("Let saw tables use structural bench recipes requiring one stock material.").add()
@@ -499,7 +499,7 @@ public final class KineticSettings {
 
     private boolean breakOnDriveFault = true;
 
-    private boolean creativeCrateAlwaysActive;
+    private boolean creativeCrateAlwaysActive = true;
 
     private boolean automaticSawRecipes = true;
 

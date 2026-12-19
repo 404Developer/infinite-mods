@@ -145,11 +145,11 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
         chest(9, 2).addItemStack(new ItemStack(STICK, 4));
         chute(12, 1).amount(3);
         ItemPort supply = ItemLookup.find(world, x + 12, y + 2, z, DOWN);
-        var always = KineticSettings.CODEC.decode(
-            new org.bson.BsonDocument("CreativeCrateAlwaysActive", org.bson.BsonBoolean.TRUE), new ExtraInfo());
-        test.expect(SupplyCrate.enabled(world, always), "a server can allow creative supply in an empty world");
-        test.expect(!SupplyCrate.enabled(world) && !supply.canInsert() && !supply.canExtract()
-            && supply.insert(new ItemStack(STICK, 4), false) == 0, "an empty test world has no creative supply or item sink");
+        var restricted = KineticSettings.CODEC.decode(
+            new org.bson.BsonDocument("CreativeCrateAlwaysActive", org.bson.BsonBoolean.FALSE), new ExtraInfo());
+        test.expect(!SupplyCrate.enabled(world, restricted), "explicit server restrictions pause supply in an empty world");
+        test.expect(SupplyCrate.enabled(world) && !supply.canInsert() && !supply.canExtract()
+            && supply.insert(new ItemStack(STICK, 4), false) == 0, "default automation permits an empty world but still needs a configured crate");
     }
 
     private void paused() {
@@ -297,13 +297,14 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             crate.configure(world, player.ref(), new ItemStack(IRON, 1));
             crate.toggleInputs(world, player.ref());
             crate.toggleListing(world, player.ref());
-            test.expect(crate.listed() && Freight.at(world, lx, ly, lz).ledger(world, lx, ly, lz).isEmpty(),
-                "mixed game modes immediately hide the listed sample without changing its setting");
-            test.expect(crate.destroysInputs() && !side.canInsert() && side.insert(new ItemStack(IRON, 1), false) == 0,
-                "leaving Creative disables the sink and locks its setting");
+            test.expect(crate.listed() && Freight.at(world, lx, ly, lz).ledger(world, lx, ly, lz)
+                    .equals(List.of(new Freight.Stock(STICK, Integer.MAX_VALUE))),
+                "a configured supply remains listed for stock requests in Adventure");
+            test.expect(crate.destroysInputs() && side.canInsert() && side.insert(new ItemStack(IRON, 1), false) == 1,
+                "the configured sink keeps working without letting Adventure players change its setting");
             test.expect(page(player, 2) == null && STICK.equals(crate.sample().getItemId())
-                && !side.canExtract() && side.extract(4, s -> true, false) == null,
-                "leaving Creative blocks opening, editing and automation immediately");
+                && side.canExtract() && new ItemStack(STICK, 4).equals(side.extract(4, s -> true, false)),
+                "leaving Creative locks the drawer and editing while the chosen supply keeps flowing");
         });
         test.later(62, () -> {
             test.expect(!player.hasPage(), "the supply drawer shuts on leaving Creative");

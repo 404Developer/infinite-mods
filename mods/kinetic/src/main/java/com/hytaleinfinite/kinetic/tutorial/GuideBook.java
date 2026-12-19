@@ -1230,7 +1230,7 @@ public final class GuideBook {
                 "Point the top of the Dynamo at the shaft. The Dynamo turns rotation into energy for compatible machines on adjacent faces.")),
         lesson("supplies", "Creative supplies", Section.SUPPLY, Scene.PIPE,
             "test creative crate item stock link listed infinite tank delete drain water lava liquid pump",
-            "Crate automation normally needs an all-Creative world. Delete and Drain permanently discard inputs.",
+            "Only Creative players can place and edit the crate. Automation keeps running by default. Delete and Drain permanently discard inputs.",
             step("Creative_Supply_Crate", "Crate",
                 "Press F to choose an unlimited item. Extract it from any side. Use Listed for Stock Links. Keep valuable cargo away from Delete mode."),
             step("Creative_Fluid_Tank", "Source",
