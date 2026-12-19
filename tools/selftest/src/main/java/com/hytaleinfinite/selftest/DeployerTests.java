@@ -262,7 +262,16 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     private static final List<String> SITE = List.of(STONE, "Soil_Sand", "Soil_Gravel", "Plant_Flower_Common_White",
         "Furniture_Crude_Torch", "Kinetic_Rail");
 
+    private static final List<String> FIELD_TOOLS = List.of("Tool_Hoe_Crude", "Tool_Shovel_Crude", "Tool_Hatchet_Crude");
+
     private void bench() {
+        for (int i = 0; i < FIELD_TOOLS.size(); i++) {
+            int dx = 4 + 7 * i;
+            place(dx, 3, 6, Deployer.BLOCK);
+            test.place(x + dx, y + 4, z + 6, MOTOR, DOWN);
+            place(dx, 0, 6, STONE);
+            place(dx, 1, 6, List.of("Soil_Dirt", "Soil_Grass", "Wood_Oak_Trunk").get(i));
+        }
         for (int i = 0; i < SITE.size(); i++) {
             int dx = 2 + 3 * i;
             place(dx, 3, 2, Deployer.BLOCK);
@@ -296,6 +305,11 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void stockBench() {
+        for (int i = 0; i < FIELD_TOOLS.size(); i++) {
+            int dx = 4 + 7 * i;
+            put(dx, 3, 6, FIELD_TOOLS.get(i), 1);
+            KineticSource.set(world, x + dx, y + 4, z + 6, 256);
+        }
         for (int i = 0; i < SITE.size(); i++) {
             int dx = 2 + 3 * i;
             put(dx, 3, 2, SITE.get(i), 2);
@@ -343,6 +357,15 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void checkBench() {
+        for (int i = 0; i < FIELD_TOOLS.size(); i++) {
+            int dx = 4 + 7 * i;
+            var tool = arm(dx, 6).hand();
+            var type = Blocks.withoutState(Blocks.type(world, x + dx, y + 1, z + 6));
+            String state = Blocks.state(world, x + dx, y + 1, z + 6);
+            test.expect(type != null && List.of("Soil_Dirt_Tilled", "Soil_Pathway", "Wood_Oak_Trunk").get(i).equals(type.getId())
+                && (i != 2 || state.equals("Stripped")) && tool != null && tool.getDurability() == tool.getMaxDurability() - 1,
+                "work terrain once and keep the worn " + FIELD_TOOLS.get(i) + " · " + state + " · " + tool);
+        }
         for (int i = 0; i < SITE.size(); i++) {
             int dx = 2 + 3 * i;
             var cell = Blocks.withoutState(Blocks.type(world, x + dx, y + 1, z + 2));

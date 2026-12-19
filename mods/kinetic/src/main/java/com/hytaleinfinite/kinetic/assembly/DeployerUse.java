@@ -38,7 +38,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         this(action, supply, product, target, support, face, null, null, null);
     }
 
-    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, LIGHT, PRESS, FILL, DRAIN, SCOOP, POUR }
+    enum Action { TILL, PATH, STRIP, FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, LIGHT, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
@@ -47,10 +47,38 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     static boolean uses(ItemStack stack) {
         String id = stack.getItemId();
-        return "Furniture_Crude_Torch".equals(id) || Livestock.supply(id)
+        return surfaceTool(id) && !stack.isBroken() || "Furniture_Crude_Torch".equals(id) || Livestock.supply(id)
             || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || CasingWork.FINISHES.containsKey(id);
+    }
+
+    private static boolean surfaceTool(String id) {
+        return id.startsWith("Tool_Hoe_") || id.startsWith("Tool_Shovel_") || SequencedAssembly.hatchet(id);
+    }
+
+    @Nullable
+    private static DeployerUse workSurface(World world, int x, int y, int z, BlockType type, BlockType floor,
+                                           Direction face, ItemStack hand) {
+        String id = hand.getItemId();
+        long pos = BlockPos.pack(x, y, z);
+        var rules = world.getGameplayConfig().getWorldConfig();
+        if (hand.isBroken() || !rules.isBlockPlacementAllowed() || !rules.isBlockGatheringAllowed()
+                || !rules.isBlockBreakingAllowed(type) || Blocks.base(world, x, y, z) != pos
+                || type.getBlockEntity() != null || Blocks.spaces(world, x, y, z).length != 1
+                || Fluids.fluid(world, x, y, z) != null || Bonds.group(world, pos).length != 1
+                || !BlockMotion.intact(world, pos)) return null;
+        if (SequencedAssembly.hatchet(id)) {
+            if (!com.hytaleinfinite.kinetic.machine.TreeFelling.trunk(type)
+                    || !Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
+                    || type.getBlockForState("Stripped") == null) return null;
+            return new DeployerUse(Action.STRIP, id, "Stripped", type, floor, face);
+        }
+        if (!("Soil_Dirt".equals(type.getId()) || "Soil_Grass".equals(type.getId()))
+                || !BlockMotion.clear(world, BlockPos.offset(pos, Direction.UP))) return null;
+        return id.startsWith("Tool_Hoe_")
+            ? new DeployerUse(Action.TILL, id, "Soil_Dirt_Tilled", type, floor, face)
+            : new DeployerUse(Action.PATH, id, "Soil_Pathway", type, floor, face);
     }
 
     @Nullable
@@ -79,6 +107,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         if (BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
         if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
         String id = hand.getItemId();
+        if (surfaceTool(id)) return workSurface(world, x, y, z, type, floor, face, hand);
         if (id.equals("Furniture_Crude_Torch") && MachineControls.lightChange(type) != null) {
             if (!"Off".equals(Blocks.state(world, x, y, z)) || Fluids.fluid(world, x, y, z) != null) return null;
             return new DeployerUse(Action.LIGHT, id, "", type, floor, face);
@@ -186,6 +215,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             }
             case SCOOP -> Fluids.set(world, x, y, z, null, 0);
             case POUR -> Fluids.set(world, x, y, z, product + "_Source", 1);
+            case STRIP -> Blocks.setState(world, x, y, z, product);
+            case TILL, PATH -> Blocks.place(world, x, y, z, product, RotationTuple.NONE);
             case GROW -> FarmSupplies.feed(world, x, y, z, hand, false);
             case FINISH -> CopperWork.apply(world, x, y, z, supply, product);
             case CASE -> CasingWork.apply(world, x, y, z, product);
@@ -193,7 +224,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, rotation());
         };
         if (applied && action != Action.PRESS && action != Action.TEND && action != Action.LIGHT) {
-            if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
+            if (action == Action.TILL || action == Action.PATH || action == Action.STRIP) arm.wear();
+            else if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
             else arm.consumeOne();
             if (measure != null) arm.output.insert(measure.result(), false);
         }
@@ -211,6 +243,9 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case SCOOP, FILL -> "Collect " + measure.amount() + " mB of " + FluidContainers.name(product);
             case DRAIN, POUR -> "Pour " + measure.amount() + " mB of " + FluidContainers.name(product);
             case GROW -> FarmSupplies.TREE.equals(supply) ? "Grow a sapling to maturity" : "Advance the crop one stage";
+            case STRIP -> "Strip the trunk in place";
+            case TILL -> "Till the soil";
+            case PATH -> "Make a soil path";
             case FEED -> "Refill the burner";
             case FINISH -> CopperWork.WAX.equals(supply) ? "Seal the copper" : "Polish the copper";
             case CASE -> "Wrap the stripped log in a casing";
