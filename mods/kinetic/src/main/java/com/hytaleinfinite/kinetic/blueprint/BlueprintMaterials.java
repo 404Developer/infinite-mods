@@ -18,7 +18,7 @@ import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Set;
 
 /** Every approved anchor has a matching item and a known footprint. */
-final class BlueprintMaterials {
+public final class BlueprintMaterials {
     private BlueprintMaterials() {}
 
     // Item-backed machines only. Moving heads, transient rope, raised train parts and internal states stay out.
@@ -113,6 +113,15 @@ final class BlueprintMaterials {
         // machines opt-in even when their resting variant looks like an ordinary cube.
         return machine(id) || block.getBlockEntity() == null
             && (block.getInteractions() == null || block.getInteractions().isEmpty());
+    }
+
+    /** A Creative stroke may lay building materials and decorations, never a functional machine or container. */
+    public static boolean landscape(String id) {
+        if (!printable(id) || machine(id) || id.startsWith("Signals_") || id.startsWith("Circuitry_")) return false;
+        var type = BlockType.getAssetMap().getAsset(id);
+        if (type.getBench() != null || type.getBlockEntity() != null && !plant(type)) return false;
+        var shape = Footprint.of(type, RotationTuple.NONE);
+        return shape != null && shape.single();
     }
 
     static boolean readable(World world, long pos, String id) {

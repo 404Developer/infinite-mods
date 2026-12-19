@@ -29,6 +29,8 @@ import org.joml.Vector3d;
 /** Live Creative strokes, shape boundaries and interrupted work with a real hotbar and page. */
 record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
     private static final String STONE = "Rock_Stone", INK = "Rock_Stone_Brick", SHAFT = "Kinetic_Shaft";
+    private static final String[] MATERIALS = {"Soil_Sand", "Soil_Gravel", "Ore_Iron_Stone", "Kinetic_Zinc_Ore_Stone",
+        "Furniture_Crude_Stool", "Plant_Flower_Common_White", "Plant_Grass_Lush"};
     private static final short TOOL = 0, SAMPLE = 1;
 
     private static volatile LandscapeTests guarded;
@@ -128,10 +130,12 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             aim.run();
             slots.setItemStackForSlot(SAMPLE, new ItemStack(SHAFT), false);
             test.expect(!WorkshopUse.activate(world, visitor.ref()), "no terrain stamping with a machine sample");
+            slots.setItemStackForSlot(SAMPLE, new ItemStack("Furniture_Crude_Chest_Large"), false);
+            test.expect(!WorkshopUse.activate(world, visitor.ref()), "a Landscape Staff cannot stamp storage");
             slots.setItemStackForSlot(SAMPLE, ink, false);
         });
         int time = 45;
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 16 + MATERIALS.length * 2; i++) {
             int round = i;
             test.later(time, () -> {
                 reset();
@@ -139,6 +143,8 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
                 if (round == 0) guarded = this;
                 if (round > 0) slots.setItemStackForSlot(TOOL, choice(round), false);
                 if (round == 5) slots.removeItemStackFromSlot(SAMPLE, false);
+                else if (round >= 16 && round % 2 == 0)
+                    slots.setItemStackForSlot(SAMPLE, new ItemStack(MATERIALS[(round - 16) / 2]), false);
                 else slots.setItemStackForSlot(SAMPLE, ink, false);
                 aim.run();
                 test.expect(WorkshopUse.activate(world, visitor.ref()), "brush stroke " + round);
@@ -148,6 +154,7 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             test.later(time + 13, () -> {
                 guarded = null;
                 check(round);
+                if (round == 15) Player.setGameMode(ref, GameMode.Creative, store);
                 if (round == 14) bar.setActiveSlot((byte) TOOL, ref, store);
             });
             time += 16;
@@ -167,6 +174,12 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void setup(int round) {
+        if (round >= 16) {
+            put(0, -1, 0, "Soil_Dirt");
+            put(1, -1, 0, "Soil_Dirt");
+            if (round % 2 == 1) put(1, 0, 0, MATERIALS[(round - 16) / 2]);
+            return;
+        }
         switch (round) {
             case 3, 4 -> {
                 put(1, 0, 0, STONE);
@@ -184,6 +197,10 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private ItemStack choice(int round) {
+        if (round >= 16) {
+            int data = 2 << 3 | 2 << 9 | 1 << 24;
+            return new ItemStack(LandscapePage.ITEM).withMetadata("LandscapeBrush", Codec.INTEGER, data);
+        }
         return switch (round) {
             case 1 -> brush(1, 0, 0);
             case 2 -> brush(2, 1, 0);
@@ -202,6 +219,13 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void check(int round) {
+        if (round >= 16) {
+            String name = MATERIALS[(round - 16) / 2];
+            boolean place = round % 2 == 0;
+            test.expect(place ? is(0, 0, 0, name) : is(1, 0, 0, INK),
+                (place ? "paint supported " : "replace existing ") + name + " in Creative");
+            return;
+        }
         int n = painted();
         boolean correct = switch (round) {
             case 0 -> n == 25 && is(0, 0, 0, STONE) && is(-1, 0, 0, "air");

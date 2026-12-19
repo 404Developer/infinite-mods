@@ -32,7 +32,7 @@ public final class PrinterEdit {
         this.matching = true;
     }
 
-    private PrinterEdit(ToolPlan.Edit edit, @Nullable BlockMotion.Surface cover) {
+    PrinterEdit(ToolPlan.Edit edit, @Nullable BlockMotion.Surface cover) {
         this.edit = edit;
         this.cover = cover;
         this.matching = false;

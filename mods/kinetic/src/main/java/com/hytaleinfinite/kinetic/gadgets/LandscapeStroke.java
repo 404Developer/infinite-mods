@@ -4,7 +4,12 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.api.world.PlacementSupport;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintMaterials;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -50,7 +55,11 @@ final class LandscapeStroke {
         var sample = hand.bar().getItemStack((short) ((hand.slot() + 1) % hand.bar().getCapacity()));
         if (ItemStack.isEmpty(sample)) return null;
         String id = sample.getItemId();
-        return ToolSafety.buildable(id) ? new ToolPlan.Block(BlockType.getAssetMap().getAsset(id), RotationTuple.NONE) : null;
+        return material(id) ? new ToolPlan.Block(BlockType.getAssetMap().getAsset(id), RotationTuple.NONE) : null;
+    }
+
+    private static boolean material(String id) {
+        return ToolSafety.buildable(id) || BlueprintMaterials.landscape(id);
     }
 
     @Nullable
@@ -68,7 +77,7 @@ final class LandscapeStroke {
         var brush = LandscapeBrush.read(hand.tool());
         var ink = brush.action() == LandscapeBrush.CLEAR ? AIR : sample(hand);
         if (ink == null) {
-            hand.tell("Put a plain building block in the next hotbar slot.");
+            hand.tell("Put a building block, plant or decoration in the next hotbar slot.");
             return null;
         }
         return new LandscapeStroke(hand, brush, pos, base, hit.face(), ink);
@@ -110,8 +119,11 @@ final class LandscapeStroke {
             if (!valid()) return false;
             var edit = edits.get(index++);
             var world = hand.world();
-            if (ToolSafety.allowed(world, edit) && ToolEdits.permission(hand, edit) && valid()
-                    && ToolSafety.allowed(world, edit) && ToolEdits.write(world, edit, edit.after())) changed++;
+            var at = edit.at();
+            var cover = edit.before().empty() ? null : BlockMotion.printSurface(world, edit.pos());
+            var change = new PrinterEdit(edit, cover);
+            if (allowed(edit, change) && ToolEdits.permission(hand, edit) && valid() && allowed(edit, change)
+                    && change.write(world, at.x, at.y, at.z, true)) changed++;
             else skipped++;
             if (System.nanoTime() - start >= 2_000_000) break;
         }
@@ -119,6 +131,18 @@ final class LandscapeStroke {
         hand.tell(brush.label() + "  ·  " + changed + " changed" + (skipped == 0 ? "" : "  ·  " + skipped + " skipped"));
         if (changed > 0) Gadgets.sound(hand.world(), anchor, "Shift");
         return false;
+    }
+
+    /** Recheck the final support and the original cell after protection handlers have run. */
+    private boolean allowed(ToolPlan.Edit edit, PrinterEdit change) {
+        var world = hand.world();
+        var rules = world.getGameplayConfig().getWorldConfig();
+        var at = edit.at();
+        if (Fluids.fluid(world, at.x, at.y, at.z) != null || !change.allowed(world)) return false;
+        if (!edit.before().empty() && (!rules.isBlockBreakingAllowed(edit.before().type())
+                || !rules.isBlockGatheringAllowed() || Blocks.origin(world, at.x, at.y, at.z) != edit.pos())) return false;
+        var next = edit.after();
+        return next.empty() || PlacementSupport.valid(world, edit.pos(), next.type(), next.rotation());
     }
 
     private boolean connected(long pos, ToolPlan.Block block) {
@@ -180,7 +204,7 @@ final class LandscapeStroke {
 
     private void propose(long pos, ToolPlan.Block block, ToolPlan.Block after) {
         if (!brush.paint(pos, seed) || block.type() == after.type()) return;
-        if (!block.empty() && !ToolSafety.buildable(block.id())) {
+        if (!block.empty() && !material(Blocks.withoutState(block.type()).getId())) {
             skipped++;
             return;
         }

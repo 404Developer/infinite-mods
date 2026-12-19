@@ -16,8 +16,8 @@ public final class LandscapePage extends HeldItemPage {
     private static final List<String> DIMENSIONS = List.of("X", "Y", "Z", "R");
     private static final List<String> BUTTONS = controls();
     private static final List<String> HELP = List.of("Fill only the air inside the brush.",
-        "Fill empty cells. Auto starts outside the clicked face.", "Swap solid building blocks for your sample.",
-        "Remove plain building blocks. No sample needed.", "Add a layer above exposed blocks.",
+        "Fill empty cells. Auto starts outside the clicked face.", "Swap existing materials for your sample.",
+        "Remove blocks and decorations. No sample needed.", "Add a layer above exposed blocks.",
         "Trim hills and fill low spots to the height you click.");
     private LandscapeBrush brush;
 
@@ -107,6 +107,6 @@ public final class LandscapePage extends HeldItemPage {
         var hand = GadgetHand.read(world, playerRef);
         var ink = hand == null ? null : LandscapeStroke.sample(hand);
         view.text("#Material", brush.action() == LandscapeBrush.CLEAR ? "No material required"
-            : ink == null ? "Put a building block in the next hotbar slot" : "Next slot   ·   " + GadgetSettings.name(ink.id()));
+            : ink == null ? "Put a building block, plant or decoration in the next slot" : "Next slot   ·   " + GadgetSettings.name(ink.id()));
     }
 }
