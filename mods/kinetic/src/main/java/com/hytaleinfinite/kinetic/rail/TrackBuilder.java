@@ -132,7 +132,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
         var state = world.getEntityStore().getStore().getResource(type);
         if (gauge < 0) {
             var rail = at(world, pos);
-            if (!crouch || rail == null || rail.occupied() || rail.kind() != Rail.STRAIGHT || rail.flex() != null) return false;
+            if (!crouch || rail == null || rail.occupied() || rail.kind() != Rail.STRAIGHT
+                    || rail.flex() != null && !AngledTrack.angled(rail)) return false;
             if (!ItemStack.isEmpty(actual) && "Kinetic_Paper".equals(actual.getItemId())) {
                 var old = state.diagonals.remove(player);
                 boolean clear = old != null && old.pos == pos;
@@ -161,7 +162,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         if (ref == null || !ref.isValid() || rail == null) return true;
         if (rail.gauge() != gauge || selected != null && selected.gauge != gauge) {
             tell(player, "gauge", pos, 0);
-        } else if (rail.flex() != null) {
+        } else if (rail.flex() != null && !AngledTrack.angled(rail)) {
             tell(player, "align", pos, 0);
         } else if (selected == null) {
             var sample = state.materials.get(player);
@@ -173,7 +174,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             state.materials.remove(player);
             state.diagonals.remove(player);
             state.choices.put(player, first);
-            tell(player, diagonal ? "angled" : "first", pos, 0);
+            tell(player, AngledTrack.angled(rail) ? "extendAngle" : diagonal ? "angled" : "first", pos, 0);
         } else if (selected.pending == null) {
             selected.pending = new Target(pos, rail, selected.sprinting());
         }
@@ -294,6 +295,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final Ref<EntityStore> ref;
         final long start;
         final Rail origin;
+        @Nullable final FlexSpan selectedSpan;
         final int rotation;
         final int gauge;
         @Nullable final String road;
@@ -324,6 +326,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             this.ref = ref;
             this.start = start;
             this.origin = origin;
+            this.selectedSpan = origin.flex();
             this.rotation = Blocks.rotation(world, x(start), y(start), z(start)).index();
             this.gauge = origin.gauge();
             this.expires = world.getTick() + 90L * world.getTps();
@@ -341,7 +344,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         }
 
         boolean anchored(World world) {
-            return at(world, start) == origin && origin.gauge() == gauge && origin.flex() == null
+            return at(world, start) == origin && origin.gauge() == gauge && origin.flex() == selectedSpan
                 && rotation == Blocks.rotation(world, x(start), y(start), z(start)).index();
         }
 

@@ -240,11 +240,12 @@ public final class TrackLaying {
         double rail = halfGauge(gauge);
         double edge = (gauge == COMPACT ? 11 : gauge == STANDARD ? 32 : 44) / 32.0;
         double[] widths = {-edge, -rail, -rail * .5, 0, rail * .5, rail, edge};
+        var cells = new java.util.HashMap<Long, TrackRoute.Cell>();
+        for (var cell : route.cells()) cells.put(cell.pos(), cell);
         for (var piece : work) {
-            // A ground extension finishes with one ordinary straight. Its entire width lies in one row.
+            var cell = cells.get(piece.pos);
             for (int i = 0; i <= (piece.span == null ? 0 : 8); i++) {
-                var last = route.cells().getLast();
-                var pose = piece.span == null ? WagonPose.at(piece.pos, last.entry(), last.exit(), 0)
+                var pose = piece.span == null ? WagonPose.at(piece.pos, cell.entry(), cell.exit(), 0)
                     : piece.span.sample(i / 8.0);
                 for (double across : widths) {
                     var p = pose.center(across, 4 / 32.0 - .5, 0, Direction.NORTH);

@@ -91,6 +91,18 @@ public final class TrackBeds {
                 || side == right && (kind == CURVE || kind == SWITCH);
         }
 
+        @Nullable Direction face(int dx, int dz) {
+            int ports = RailAngles.sockets(span);
+            if (ports == 0) {
+                Direction side = Direction.of(dx, 0, dz);
+                return side != null && touches(side) ? side : null;
+            }
+            for (var side : TrackRoute.SIDES) {
+                if (touches(side) && RailAngles.dx(ports, side) == dx && RailAngles.dz(ports, side) == dz) return side;
+            }
+            return null;
+        }
+
         int level(Direction side) { return y(pos) + (kind == RAMP && front == side ? 1 : 0); }
 
         boolean joins(Bed other, Direction side) {
@@ -98,6 +110,8 @@ public final class TrackBeds {
             if (gauge != other.gauge || !touches(side) || !other.touches(back)
                     || level(side) != other.level(back)) return false;
             if (span == null && other.span == null) return true;
+            if (RailAngles.turn(RailAngles.sockets(span), side)
+                    != RailAngles.turn(RailAngles.sockets(other.span), back)) return false;
             // A flexible cell's cardinal sockets describe routing, not where its steel actually ends.
             return joint(side).distanceSquared(other.joint(back)) < 1e-10
                 && tangent(side).dot(other.tangent(back)) < -.99999;
@@ -159,10 +173,13 @@ public final class TrackBeds {
                 for (int dz = -4; dz <= 4; dz++) {
                     Bed old = at(offset(added.pos, dx, dy, dz));
                     if (old == null || old == added) continue;
-                    Direction side = Direction.of(dx, 0, dz);
-                    if (side != null && added.joins(old, side)) continue;
-                    if (side != null && added.level(side) == old.level(side.opposite())
-                            && (added.touches(side) || old.touches(side.opposite()))) return blocked(old.pos);
+                    Direction side = added.face(dx, dz), back = old.face(-dx, -dz);
+                    if (side != null && back == side.opposite() && added.joins(old, side)) continue;
+                    // A corner can be next to the unused part of another track block. Compare the actual
+                    // socket at the joint, rather than rejecting the two beds by their routing keys.
+                    Direction key = side != null ? side : back != null ? back.opposite() : null;
+                    if (key != null && added.level(key) == old.level(key.opposite())
+                            && (dx == 0 || dz == 0 || side != null && back != null)) return blocked(old.pos);
                     if (!footprint.intersects(shape(old))) continue;
                     // At a sharp turn the inside ends of the approaches share the crossing plate.
                     if (Math.abs(dx) == 1 && Math.abs(dz) == 1
