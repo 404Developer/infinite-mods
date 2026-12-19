@@ -215,7 +215,7 @@ final class TrainSpeed {
             || ControllerRail.arrow(train.world(), pos, rail) != exit;
         if (!RailSections.boundary(rail)) return false;
         if (rail.kind() == STOP) {
-            if (rail.gate() || high(train.world(), pos)) return true;
+            if (rail.gate() || RailPost.pending(train.world(), pos, rail) || high(train.world(), pos)) return true;
             var lead = train.head().wagon();
             var order = lead.schedule;
             if (RailRiders.driven(train)) {

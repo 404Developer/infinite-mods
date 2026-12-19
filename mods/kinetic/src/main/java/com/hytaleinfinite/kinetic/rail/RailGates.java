@@ -98,13 +98,14 @@ public final class RailGates {
         if (rail == null || rail.kind() != Rail.STOP || rail.wreck()
             || rail.occupied() && RailDispatch.editable(world, pos) == null
             || rail.gateOwner != null && !rail.gateOwner.equals(player)
-            || enabled && (rail.name.isBlank() || rail.flex() != null)) return false;
+            || enabled && (rail.name.isBlank() || rail.flex() != null && !rail.accepts(world, pos, rail.flex()))) return false;
         if (enabled && !rail.gate()) {
             // A stop at the end of the line is the portal plane. Pin the open side at link time so a
             // sleeping chunk or a later track change cannot flip the direction of a train in transit.
-            var forward = TrackPath.at(world, pos).front();
-            if (forward == null || forward.dy != 0) return false;
-            var back = forward.opposite();
+            var path = TrackPath.at(world, pos);
+            var forward = path.front();
+            if (forward == null || forward.dy != 0 || path.right() == null || path.right().dy != 0) return false;
+            var back = path.entry(rail);
             if (RailGrade.pending(world, pos, forward) || RailGrade.pending(world, pos, back)) return false;
             rail.gateExit = Boolean.compare(TrackPath.connects(world, pos, forward), TrackPath.connects(world, pos, back));
         }

@@ -41,10 +41,14 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
             && !Parcel.matches(station.destination(), Parcel.destination(stack));
     }
 
+    boolean acceptsMail(String destination) {
+        return station.kind() == POSTBOX && station.cargo.size() < MAIL_SLOTS && Parcel.matches(station.destination(), destination);
+    }
+
     boolean accepts(ItemStack stack) {
         if (sending(stack)) return station.outgoing.size() < MAIL_SLOTS && !Parcel.contents(stack).isEmpty();
         if (station.kind() == POSTBOX) {
-            if (station.cargo.size() >= MAIL_SLOTS || !Parcel.matches(station.destination(), Parcel.destination(stack))) return false;
+            if (!acceptsMail(Parcel.destination(stack))) return false;
         } else if (!station.ready()
             || station.kind() == PORT && station.addressed() && !Parcel.matches(station.destination(), Parcel.destination(stack))) {
             return false;

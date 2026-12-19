@@ -42,8 +42,13 @@ record TrackPath(Direction front, Direction right) {
 
     @Nullable
     Direction exit(Rail rail, Direction from, boolean divert) {
+        Direction to = physicalExit(rail, from, divert);
+        return to != null && rail.oneWay() && from != entry(rail) ? null : to;
+    }
+
+    /** Direction restrictions affect travel, never the saved geometry or the socket behind a car. */
+    @Nullable Direction physicalExit(Rail rail, Direction from, boolean divert) {
         if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
-        if (rail.oneWay() && from != entry(rail)) return null;
         if (rail.shape() == CROSSING) return from.dy == 0 ? from.opposite() : null;
         if (rail.shape() == CURVE) return from == front ? right : from == right ? front : null;
         if (from == front || rail.shape() == SWITCH && from == branch(rail)) return front.opposite();
@@ -108,14 +113,16 @@ record TrackPath(Direction front, Direction right) {
     record Search(@Nullable Plan plan, boolean loading) {}
 
     static Search plan(Train train, long origin, Direction travel, RailSchedule.Visit call) {
-        return search(train.world(), train, origin, travel, call);
+        return search(train.world(), train, origin, travel, call, null, null);
     }
 
-    @Nullable static Plan onward(World world, long origin, Direction travel, RailSchedule.Visit call) {
-        return search(world, null, origin, travel, call).plan();
+    static Search onward(World world, long origin, Direction travel, RailSchedule.Visit call,
+                         Map<RailGates.End, Integer> onward, @Nullable RailMail.Query mail) {
+        return search(world, null, origin, travel, call, onward, mail);
     }
 
-    private static Search search(World world, @Nullable Train train, long origin, Direction travel, RailSchedule.Visit call) {
+    private static Search search(World world, @Nullable Train train, long origin, Direction travel, RailSchedule.Visit call,
+                                 @Nullable Map<RailGates.End, Integer> onward, @Nullable RailMail.Query mail) {
         boolean loading = false;
         var open = new ArrayDeque<Step>();
         var seen = new HashSet<Entry>();
@@ -129,10 +136,7 @@ record TrackPath(Direction front, Direction right) {
             if (!RailGrade.joins(world, source, previous.exit, pos)) {
                 if (RailGrade.pending(world, source, previous.exit)) {
                     loading = true;
-                    RailTickets.search(world, pos);
-                    if (y(pos) > 0 && !Railways.loaded(world, offset(pos, Direction.DOWN))) {
-                        RailTickets.search(world, offset(pos, Direction.DOWN));
-                    }
+                    RailTickets.joint(world, source, pos);
                 }
                 continue;
             }
@@ -147,9 +151,26 @@ record TrackPath(Direction front, Direction right) {
             Direction exit = path.exit(rail, from, locked);
             if (exit == null) continue;
             Step step = new Step(entry, exit, previous.distance + 1, previous);
-            boolean local = train != null ? RailMail.matches(train, pos, rail, call)
-                : rail.kind() == STOP && !call.postal() && call.matches(rail.name());
-            var routeGate = !local && train != null && rail.portal() ? GateTransit.route(train, pos, rail, call) : null;
+            boolean awaitingPost = call.postal() && rail.kind() == STOP && call.matches(rail.name())
+                && RailPost.pending(world, pos, rail);
+            if (awaitingPost) loading = true;
+            boolean local = !awaitingPost && (train != null ? RailMail.matches(train, pos, rail, call)
+                : rail.kind() == STOP && call.matches(rail.name()) && (mail == null || mail.matches(world, pos)));
+            if (!local && onward != null && rail.gate()) {
+                var here = RailGates.end(world, pos, rail);
+                var there = here == null ? null : RailGates.match(here).destination();
+                if (there != null) {
+                    int cost = step.distance + (rail.occupied() || reserved(world, pos, source) ? PLAN_LIMIT : 0);
+                    onward.merge(there, cost, Math::min);
+                }
+                continue;
+            }
+            var routeGate = !local && train != null && rail.gate() ? GateTransit.route(train, pos, rail, call) : null;
+            if (routeGate != null && routeGate.distance() == GateRoutes.LOADING) {
+                // Do not skip a mail call while its receiving world is still checking the address.
+                loading = true;
+                continue;
+            }
             if (local || routeGate != null) {
                 Map<Entry, Hop> exits = new HashMap<>();
                 long[] route = new long[step.distance];

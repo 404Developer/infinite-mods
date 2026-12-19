@@ -14,6 +14,7 @@ import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailPost;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.RailTickets;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -50,6 +51,13 @@ final class MainLineTests {
     void freeze(Runnable finish) {
         scheduled = true;
         prepare();
+        test.step(66, this::layDescent);
+        test.step(99, () -> {
+            var hand = new SimpleItemContainer((short) 1);
+            hand.setItemStackForSlot((short) 0, new ItemStack(Railways.WAGON));
+            var result = RailOrders.use(world, x + 225, y - 8, z + 19, hand, (short) 0, false);
+            test.expect(result == PLACED, "send an unscheduled wagon towards the signal above the descent · " + result);
+        });
         for (int i = 59; i <= 109; i++) test.step(i, () -> {
             ordinary.observe();
             fast.observe();
@@ -63,9 +71,9 @@ final class MainLineTests {
             var tickets = (RailTickets) world.getChunkStore().getStore().getResource(type);
             var data = RailTickets.CODEC.encode(tickets, new ExtraInfo());
             var copy = RailTickets.CODEC.decode(data, new ExtraInfo());
-            test.expect(tickets.activeSections() == 1 && copy.activeSections() == 1
+            test.expect(tickets.activeSections() == 2 && copy.activeSections() == 2
                 && data.equals(RailTickets.CODEC.encode(tickets.clone(), new ExtraInfo())),
-                "two moving trains save a single shared section and no extra cargo");
+                "the two main lines share one section and the descending service saves just its own section");
             finish.run();
         });
     }
@@ -74,7 +82,27 @@ final class MainLineTests {
         test.step(0, () -> {
             test.expect(Blocks.sectionRef(world, x + BRAKE, y, z) == null,
                 "the destination is unloaded on restart");
-            test.when(() -> stopped(ordinary) && stopped(fast), 1500, () -> {
+            test.expect(Blocks.sectionRef(world, x + 300, y - 9, z + 19) == null,
+                "the downhill ramp is below an unloaded section boundary on restart");
+            test.expect(Blocks.sectionRef(world, x + 321, y - 9, z + 19) == null,
+                "the linked exit post also starts in its own sleeping section");
+            var passed = new boolean[1];
+            test.when(() -> {
+                // Observe the actual release. The lamp can legitimately unload after the train clears it.
+                var first = Rail.at(world, x + 228, y - 8, z + 19);
+                if (!passed[0] && first != null && first.occupied()) {
+                    passed[0] = true;
+                    long mast = pack(x + 321, y - 9, z + 19);
+                    var rail = Rail.at(world, x + 306, y - 9, z + 19);
+                    if (!test.expect(rail != null && rail.kind() == Rail.SIGNAL && RailPost.linked(world, mast) == rail,
+                            "the chain signal wakes the far exit post before taking its route")) {
+                        test.log("Exit role " + (rail == null ? "absent" : rail.kind())
+                            + ", post present " + (RailPost.at(world, mast) != null)
+                            + ", section " + (Blocks.sectionRef(world, x + 321, y - 9, z + 19) != null));
+                    }
+                }
+                return stopped(ordinary) && stopped(fast) && descentComplete();
+            }, 1500, () -> {
                 if (!test.expect(stopped(ordinary) && stopped(fast),
                         "the train service alone wakes both lines and reaches both named stations")) {
                     for (int i = 1; i <= BRAKE; i++) {
@@ -83,6 +111,18 @@ final class MainLineTests {
                     }
                     finish.run();
                     return;
+                }
+                if (test.expect(descentComplete(), "an unattended signal sees a distant ramp one section below its approach")) {
+                    test.expect(passed[0], "the wagon crossed the chain signal on its way down");
+                    var empty = new SimpleItemContainer((short) 1);
+                    RailOrders.use(world, x + 310, y - 9, z + 19, empty, (short) 0, false);
+                    test.expect(RailOrders.use(world, x + 310, y - 9, z + 19, empty, (short) 0, false) == PARKED,
+                        "park the descending service at the second lamp");
+                } else {
+                    var start = Rail.at(world, x + 227, y - 8, z + 19);
+                    test.log("Descent approach occupied " + (start != null && start.occupied()) + ", lower section loaded "
+                        + (Blocks.sectionRef(world, x + 300, y - 9, z + 19) != null)
+                        + ", mast loaded " + (Blocks.sectionRef(world, x + 321, y - 9, z + 19) != null));
                 }
                 Rail lead = fast.at(BRAKE), follower = fast.at(BRAKE - 1);
                 test.expect(lead.fuelDistance() > 1500 && lead.fuelDistance() < 3200 - BRAKE + START,
@@ -106,6 +146,39 @@ final class MainLineTests {
                 });
             });
         });
+    }
+
+    /** Keep the ramp beyond a stopped train's own look-ahead. Only the signal can wake its lower root. */
+    private void layDescent() {
+        boolean placed = true;
+        for (int i = 224; i <= 311; i++) {
+            int height = i < 300 ? y - 8 : y - 9;
+            var front = i == 300 ? WEST : EAST;
+            int kind = i == 224 ? Rail.STOP : i == 300 ? Rail.RAMP : i == 227 || i == 310 ? Rail.SIGNAL : Rail.STRAIGHT;
+            var rotation = Arrays.stream(RotationTuple.VALUES)
+                .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                    && Direction.of(Blocks.rotate(r, 0, 0, -1)) == front).findFirst().orElseThrow();
+            test.place(x + i, height - 1, z + 19, "Rock_Stone", UP);
+            placed &= Blocks.place(world, x + i, height, z + 19, Railways.TRACK.get(kind), rotation);
+        }
+        test.expect(placed, "lay a protected descent at the section seam");
+        test.place(x + 321, y - 10, z + 19, "Rock_Stone", UP);
+        test.place(x + 321, y - 9, z + 19, RailPost.LIGHT, UP);
+        test.later(6, () -> {
+            var empty = new SimpleItemContainer((short) 1);
+            long track = pack(x + 306, y - 9, z + 19), mast = pack(x + 321, y - 9, z + 19);
+            SavedTrain.signal(world, track, mast);
+            test.expect(RailPost.linked(world, mast) != null
+                && RailOrders.use(world, x + 227, y - 8, z + 19, empty, (short) 0, true) == CHAIN_POST,
+                "guard the descent with a chain signal leading to a linked exit lamp");
+            test.expect(RailOrders.use(world, x + 310, y - 9, z + 19, empty, (short) 0, false) == HOLD,
+                "hold the final signal below the seam");
+        });
+    }
+
+    private boolean descentComplete() {
+        var end = Rail.at(world, x + 310, y - 9, z + 19);
+        return end != null && end.occupied() && end.phase() == 0 && end.speed() == 0;
     }
 
     private boolean stopped(Run line) {

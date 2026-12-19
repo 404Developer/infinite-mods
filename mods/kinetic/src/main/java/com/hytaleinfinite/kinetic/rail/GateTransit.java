@@ -80,14 +80,14 @@ public final class GateTransit implements Resource<ChunkStore> {
     private final Map<Long, Check> checks = new HashMap<>();
     private final Map<Destination, Probe> paths = new HashMap<>();
 
-    private record Destination(End end, int length, String station) {}
+    private record Destination(End end, int length, String station, @Nullable RailMail.Query mail) {}
     private record Probe(CompletableFuture<Integer> distance, long expires) {}
     record Route(End end, int distance) {}
 
-    /** Ask the remote world for one non-postal leg. Nothing mutable, including the timetable,
+    /** Find a destination beyond a gate. Nothing mutable, including the timetable,
      * cargo and rail map, is read off its own world thread. Recheck at actual departure. */
     @Nullable static Route route(Train train, long pos, Rail rail, RailSchedule.Visit call) {
-        if (!rail.portal() || call.postal()) return null;
+        if (!rail.gate()) return null;
         World world = train.world();
         var source = RailGates.end(world, pos, rail);
         if (source == null) return null;
@@ -97,38 +97,18 @@ public final class GateTransit implements Resource<ChunkStore> {
         if (remote == null || remote == world) return null;
         var paths = of(world).paths;
         int length = train.cars().size();
-        var key = new Destination(end, length, call.station());
+        var mail = RailMail.query(train, call);
+        if (mail != null && !mail.possible()) return null;
+        var key = new Destination(end, length, call.station(), mail);
         var probe = paths.get(key);
         if (probe == null) {
             if (paths.size() >= 64) return null;
-            var result = ask(remote, () -> onward(remote, end, length, call), -1);
+            var result = GateRoutes.distance(end, length, call, mail);
             probe = new Probe(result, world.getTick() + 2L * world.getTps());
             paths.put(key, probe);
         }
-        int distance = probe.distance.getNow(-1);
-        return distance < 0 ? null : new Route(end, distance);
-    }
-
-    private static int onward(World world, End end, int length, RailSchedule.Visit call) {
-        RailTickets.approach(world, end.pos());
-        Rail gate = Railways.at(world, end.pos());
-        if (gate == null || !end.equals(RailGates.end(world, end.pos(), gate))) return -1;
-        var heading = TrackPath.at(world, end.pos()).front();
-        if (heading == null) return -1;
-        if (end.exit() < 0) heading = heading.opposite();
-        long start = end.pos();
-        if (end.exit() != 0) {
-            for (int i = 1; i < length; i++) {
-                long next = com.hytaleinfinite.api.world.BlockPos.offset(start, heading);
-                var rail = Railways.at(world, next);
-                if (rail == null && !Railways.loaded(world, next)) RailTickets.approach(world, next);
-                if (rail == null || rail.kind() != Rail.STRAIGHT || rail.flex() != null
-                        || !RailGrade.joins(world, start, heading, next)) return -1;
-                start = next;
-            }
-        }
-        var plan = TrackPath.onward(world, start, heading, call);
-        return plan == null ? -1 : plan.cost() + length;
+        int distance = probe.distance.getNow(GateRoutes.LOADING);
+        return distance == -1 ? null : new Route(end, distance);
     }
 
     static void setup(JavaPlugin plugin) {
@@ -139,7 +119,7 @@ public final class GateTransit implements Resource<ChunkStore> {
     static GateViews views(World world) { return of(world).views; }
     static boolean busy(World world, long pos) { return of(world).pending.containsKey(pos); }
 
-    private static BsonDocument address(End target) {
+    static BsonDocument address(End target) {
         return new BsonDocument("World", new BsonString(target.world().toString()))
             .append("At", new BsonInt64(target.pos()))
             .append("Gauge", new BsonInt32(target.gauge()))
@@ -148,7 +128,7 @@ public final class GateTransit implements Resource<ChunkStore> {
             .append("Name", new BsonString(target.channel().name()));
     }
 
-    private static End address(BsonDocument data) {
+    static End address(BsonDocument data) {
         var channel = new Channel(UUID.fromString(data.getString("Operator").getValue()), data.getString("Name").getValue());
         return new End(UUID.fromString(data.getString("World").getValue()), data.getInt64("At").getValue(),
             data.getInt32("Gauge").getValue(), channel, data.getInt32("Exit", new BsonInt32(0)).getValue());
@@ -273,7 +253,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         var remote = Universe.get().getWorld(target.world());
         if (remote == null || remote == world) return OFFLINE;
         var order = head.wagon().schedule;
-        if (order != null && order.plan != null && order.plan.via() != null && !order.plan.via().equals(target))
+        if (order != null && order.gateway != null && !order.gateway.equals(target))
             return "Portal changed · Check the route";
         return queue.send(train, target, remote, guests);
     }
@@ -308,18 +288,21 @@ public final class GateTransit implements Resource<ChunkStore> {
         if (cars.length() > MAX_SIZE) return "Train data exceeds gate capacity";
         var trip = new Trip(UUID.randomUUID(), from, target, cars, world.getWorldConfig().getUuid());
         var order = train.head().wagon().schedule;
-        var onward = order != null && order.plan != null && order.plan.via() != null ? order.next() : null;
+        var onward = order != null && order.gateway != null ? order.next() : null;
         int length = train.cars().size();
-        checks.put(from, new Check(trip, guests, ask(remote, () -> {
-            if (onward != null && onward(remote, target, length, onward) < 0) return false;
-            var projection = preview(remote, trip);
-            return projection != null && GatePassengers.prepare(projection, guests) != null;
-        }, false),
+        var path = onward == null ? CompletableFuture.completedFuture(0)
+            : GateRoutes.distance(target, length, onward, RailMail.query(train, onward));
+        var ready = path.thenCompose(distance -> distance < 0 ? CompletableFuture.completedFuture(false)
+            : ask(remote, () -> {
+                var projection = preview(remote, trip);
+                return projection != null && GatePassengers.prepare(projection, guests) != null;
+            }, false));
+        checks.put(from, new Check(trip, guests, ready,
             now + Math.max(5, world.getTps() / 2), now + 10L * world.getTps()));
         return WAIT;
     }
 
-    private static <T> CompletableFuture<T> ask(World target, Supplier<T> call, T unavailable) {
+    static <T> CompletableFuture<T> ask(World target, Supplier<T> call, T unavailable) {
         try {
             return CompletableFuture.supplyAsync(call, target).orTimeout(10, TimeUnit.SECONDS)
                 .exceptionally(error -> {

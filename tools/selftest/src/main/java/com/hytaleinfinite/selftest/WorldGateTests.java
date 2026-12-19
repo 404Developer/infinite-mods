@@ -220,7 +220,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                         test.expect(!rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
                             "a receipt retires the saved transfer without bouncing back");
                         test.expect(WagonDisplays.shown(world, x - 2, y, z).isEmpty(), "clear the last departure view");
-                        terminal(other, finish);
+                        terminal(other, () -> new GateRouteTests(test, world, other, x, y, z + 9, owner).run(finish));
                     })));
         });
     }

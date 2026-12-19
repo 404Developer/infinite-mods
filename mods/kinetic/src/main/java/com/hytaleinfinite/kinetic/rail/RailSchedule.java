@@ -116,6 +116,9 @@ public final class RailSchedule {
         .documentation("Elapsed platform ticks for optional delay checks, before the final dwell timer.").add()
         .append(new KeyedCodec<>("JourneySeconds", Codec.INT_ARRAY), (s, v) -> s.learned(v), s -> s.journeys)
         .documentation("Recent running time to each call in seconds, excluding the wait at the platform.").add()
+        .append(new KeyedCodec<>("PlannedGate", Codec.BSON_DOCUMENT), (s, v) -> s.gateway = GateTransit.address(v),
+            s -> s.gateway == null ? null : GateTransit.address(s.gateway))
+        .documentation("Receiving gate for an indirect trip committed to the final joint of the approach.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, -1, MAX_WAIT * 120), s -> s.remaining)
         .documentation("Ticks until departure, or minus one while waiting for the condition.").add()
         .build();
@@ -136,6 +139,9 @@ public final class RailSchedule {
     boolean pulsed;
     RailWait.Freight freight;
     long quietSince, sampled, dockWake;
+
+    // Keep the immutable address across a reload at the gate, until the train arrives or is moved.
+    RailGates.End gateway;
 
     // A short-lived path hint. Never serialize a world, cells or references to another car.
     TrackPath.Plan plan;
@@ -325,6 +331,7 @@ public final class RailSchedule {
         copy.remaining = remaining;
         copy.waited = waited;
         copy.pulsed = pulsed;
+        copy.gateway = gateway;
         return copy;
     }
 
@@ -336,6 +343,7 @@ public final class RailSchedule {
         dockWake = 0;
         freight = null;
         plan = null;
+        gateway = null;
         retry = 0;
     }
 

@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.GetChunkFlags;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
@@ -82,6 +83,17 @@ public final class RailTickets implements Resource<ChunkStore> {
     /** A timetable or occupied signal can meet a cold section well beyond the braking distance. */
     static void search(World world, long pos) { request(world, pos, false); }
 
+    /** A socket on a section seam can conceal a descending ramp in the section directly below.
+     * An ascending ramp can also have its upper cell in a different column from the next rail. */
+    static void joint(World world, long source, long next) {
+        search(world, next);
+        if (y(next) > y(source)) search(world, offset(source, Direction.UP));
+        if (y(next) > 0 && (x(source) == x(next) || z(source) == z(next))) {
+            long below = offset(next, Direction.DOWN);
+            if (!Railways.loaded(world, below)) search(world, below);
+        }
+    }
+
     /** A waiting train may still be in another world. Give its receiving section a short lease. */
     static void approach(World world, long pos) { request(world, pos, true); }
 
@@ -140,10 +152,10 @@ public final class RailTickets implements Resource<ChunkStore> {
                 if (rail == null || rail.car == null || rail.car.parked && rail.car.phase == 0) continue;
                 var car = rail.car;
                 // A train can straddle a corner or the boundary between two vertical sections.
-                near(p, 0, 0, cap);
-                near(p, car.out.dx, car.out.dz, cap);
-                near(p, car.in.dx, car.in.dz, cap);
-                if (rail.post != 0) near(RailPost.post(p, rail.post), 0, 0, cap);
+                near(p, cap);
+                near(RailGrade.step(world, p, car.out), cap);
+                near(RailGrade.step(world, p, car.in), cap);
+                if (rail.post != 0) near(RailPost.post(p, rail.post), cap);
             }
             for (long p : cars) {
                 if (wanted.size() >= cap) break;
@@ -193,16 +205,16 @@ public final class RailTickets implements Resource<ChunkStore> {
             int start = plan.next(pos, lead.in);
             if (start >= 0 && start < plan.route().length) {
                 int end = Math.min(plan.route().length, start + distance);
-                for (int i = start; i < end && wanted.size() < cap; i++) near(plan.route()[i], 0, 0, cap);
+                for (int i = start; i < end && wanted.size() < cap; i++) near(plan.route()[i], cap);
                 // Timetable validation also needs the platform itself to remain available.
-                near(plan.destination(), 0, 0, cap);
+                near(plan.destination(), cap);
                 return;
             }
         }
         var forward = lead.out;
         for (int i = 0; i < distance && wanted.size() < cap; i++) {
             long next = RailGrade.step(world, pos, forward);
-            near(next, 0, 0, cap);
+            near(next, cap);
             Rail rail = Railways.at(world, next);
             if (rail == null || !RailGrade.joins(world, pos, forward, next)) break;
             var from = forward.opposite();
@@ -213,8 +225,8 @@ public final class RailTickets implements Resource<ChunkStore> {
         }
     }
 
-    private void near(long pos, int dx, int dz, int cap) {
-        int bx = x(pos) + dx, by = y(pos), bz = z(pos) + dz;
+    private void near(long pos, int cap) {
+        int bx = x(pos), by = y(pos), bz = z(pos);
         if (wanted.size() < cap) wanted.add(section(bx, by, bz));
         if (wanted.size() < cap) wanted.add(section(bx, by - 1, bz));
         if (wanted.size() < cap) wanted.add(section(bx, by + 3, bz));

@@ -80,12 +80,17 @@ public final class ChainPlatform {
     public long position() { return tray.pos(); }
     public String address() { return tray.node().destination(); }
 
-    public boolean receive(ItemStack parcel, boolean simulate) {
+    /** Routing can ask about a destination without moving an item between world threads. */
+    public boolean canReceive(String destination) {
         var node = tray.node();
-        if (!node.readyToReceive() || tray.paused() || !tray.live() || !node.atTrain()
-                || !ChainNode.accepts(parcel, false) || !Parcel.matches(address(), Parcel.destination(parcel))) return false;
+        return node.readyToReceive() && !tray.paused() && tray.live() && node.atTrain()
+            && Parcel.matches(address(), destination);
+    }
+
+    public boolean receive(ItemStack parcel, boolean simulate) {
+        if (!canReceive(Parcel.destination(parcel)) || !ChainNode.accepts(parcel, false)) return false;
         if (!simulate) {
-            node.inbox.add(parcel);
+            tray.node().inbox.add(parcel);
             dock(false);
         }
         return true;

@@ -162,7 +162,10 @@ record Train(World world, List<Car> cars) {
         head().wagon.schedule = null;
         for (var car : cars) car.wagon.reverse();
         last().wagon.schedule = orders;
-        if (orders != null) last().wagon.dwell = ARRIVING;
+        if (orders != null) {
+            orders.gateway = null;
+            last().wagon.dwell = ARRIVING;
+        }
         save();
     }
 
@@ -244,6 +247,10 @@ record Train(World world, List<Car> cars) {
             if (head.rail.kind() == STOP && RailRiders.of(world).keys.dock(this)) {
                 w.effects.song.arrive(this);
                 TrainDoors.stopped(this);
+                return null;
+            }
+            if (head.rail.kind() == STOP && RailPost.pending(world, head.pos, head.rail)) {
+                status(UNLOADED);
                 return null;
             }
             if (head.rail.kind() == STOP) RailDispatch.assign(this);
@@ -362,6 +369,11 @@ record Train(World world, List<Car> cars) {
         if (!clear(to)) return null;
         if (w.phase == 0) {
             RailSections.commit(this);
+            if (w.schedule != null) {
+                var plan = w.schedule.plan;
+                w.schedule.gateway = next.gate() && plan != null && plan.destination() == target
+                    && !RailRiders.driven(this) ? plan.via() : null;
+            }
             TrainWorkshop.depart(this);
             // A car may have been placed and loaded directly on the detector.
             if (head.rail.kind() == Rail.DETECTOR) RailReports.enter(world, head.pos, head.rail, w);

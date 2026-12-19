@@ -6,8 +6,10 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailPost;
 import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
@@ -18,6 +20,26 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** Read pre-adjacency saves into real rail components. Only paid frames carry items. */
 final class SavedTrain {
     private SavedTrain() {}
+
+    /** Restore both halves of a saved signal link in different sections before a cold restart. */
+    static void signal(World world, long rail, long mast) {
+        var track = Rail.at(world, x(rail), y(rail), z(rail));
+        var post = RailPost.at(world, mast);
+        var link = new BsonInt64((77L << 21) | (long) Rail.SIGNAL << 18
+            | (long) (z(mast) - z(rail) + 16) << 12 | (long) (y(mast) - y(rail) + 16) << 6
+            | (x(mast) - x(rail) + 16));
+        var base = Rail.CODEC.encode(track, new ExtraInfo()).asDocument().append("Post", link);
+        var signal = RailPost.CODEC.encode(post, new ExtraInfo()).asDocument().append("Connection", link);
+        restore(world, rail, base, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+        restore(world, mast, signal, ChunkStore.REGISTRY.getData().getComponentType("KineticRailPost"));
+        for (long p : new long[]{rail, mast}) BlockEntities.markChanged(world, x(p), y(p), z(p));
+    }
+
+    static void reload(World world, long pos) {
+        var rail = Rail.at(world, x(pos), y(pos), z(pos));
+        var saved = Rail.CODEC.encode(rail.clone(), new ExtraInfo()).asDocument();
+        restore(world, pos, saved, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+    }
 
     static void spaced(World world, long head, Direction travel, int length) {
         var first = Rail.at(world, x(head), y(head), z(head));

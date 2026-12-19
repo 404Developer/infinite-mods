@@ -146,6 +146,19 @@ public final class PostOffice implements Resource<ChunkStore> {
         return tray == null || tray.paused || tray.address.isEmpty() ? null : tray.address;
     }
 
+    /** A route probe carries only an address. Recheck the real sealed parcel on arrival. */
+    public static boolean canReceive(World world, long pos, String address) {
+        if (!FreightSystem.loaded(world, pos)) return available(of(world).trays.get(pos), address);
+        var box = FreightSystem.at(world, pos);
+        if (box == null || box.kind() != POSTBOX) return false;
+        var port = new FreightPort(world, pos, box, null);
+        return port.canInsert() && port.acceptsMail(address);
+    }
+
+    private static boolean available(@Nullable Tray tray, String address) {
+        return tray != null && !tray.paused && tray.pending.size() < MAIL_SLOTS && Parcel.matches(tray.address, address);
+    }
+
     /** Return true only for a single complete transfer, or a simulation of that transfer. */
     public static boolean receive(World world, long pos, ItemStack item, boolean simulate) {
         if (FreightSystem.loaded(world, pos)) {
@@ -153,8 +166,7 @@ public final class PostOffice implements Resource<ChunkStore> {
             return box != null && box.kind() == POSTBOX && new FreightPort(world, pos, box, null).insert(item, simulate) == 1;
         }
         var tray = of(world).trays.get(pos);
-        if (tray == null || tray.paused || tray.pending.size() >= MAIL_SLOTS || Parcel.contents(item).isEmpty()
-                || !Parcel.matches(tray.address, Parcel.destination(item))) return false;
+        if (!available(tray, Parcel.destination(item)) || Parcel.contents(item).isEmpty()) return false;
         if (!simulate) tray.pending.add(item);
         return true;
     }

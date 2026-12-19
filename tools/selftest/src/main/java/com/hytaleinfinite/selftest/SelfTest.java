@@ -100,7 +100,7 @@ final class SelfTest {
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
         new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{168, 200, 232, 264}),
         new Yard(MAIN_LINE + 256, new int[]{168, 200, 232, 264}), new Yard(MAIN_LINE + 288, new int[]{168, 200, 232, 264}),
-        new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{40, 264}),
+        new Yard(MAIN_LINE + 320, new int[]{232, 264}), new Yard(MAIN_LINE + 352, new int[]{40, 264}),
         new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}),
         new Yard(RECIPE_TRIALS, new int[]{232}));
 
@@ -190,7 +190,8 @@ final class SelfTest {
                 else later(4, () -> new GridTrial(this, world).run(() ->
                     new GridWagonTests(this, world, OX + 6, DY, OZ + 14).run(this::finish)));
             }));
-            step(1200, () -> {
+            // The full gate run includes the original transfer, a terminal, a two-hop trip and a mail round.
+            step("gate".equals(System.getProperty("infinite.test")) ? 2600 : 1200, () -> {
                 fail(printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });

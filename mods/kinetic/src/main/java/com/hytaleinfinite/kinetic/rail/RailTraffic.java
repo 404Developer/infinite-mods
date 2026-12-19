@@ -90,6 +90,8 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         if (rail == null || pos == null) return;
         World world = buffer.getExternalData().getWorld();
         long key = BlockPos.pack(pos.x, pos.y, pos.z);
+        // Never route by a transplanted diagonal joint that the renderer refuses to draw here.
+        if (rail.flex != null && !rail.flex.near(key)) rail.flex = null;
         RailBends.changed(world, key);
         var yard = yard(world);
         yard.gaps.remove(key);

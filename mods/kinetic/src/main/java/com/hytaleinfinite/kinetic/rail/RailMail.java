@@ -8,7 +8,9 @@ import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.PostOffice;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -69,6 +71,45 @@ final class RailMail {
         return false;
     }
 
+    /** Keep inventories, manifests and stack metadata on the source thread during a gate search. */
+    record Query(String fetch, Set<String> destinations) {
+        boolean possible() { return !fetch.isEmpty() || !destinations.isEmpty(); }
+
+        boolean matches(World world, long pos) {
+            for (var counter : counters(world, pos)) {
+                if (!fetch.isEmpty() && counter.waiting(world, fetch)) return true;
+                for (String address : destinations) {
+                    if (counter.tray == null ? PostOffice.canReceive(world, counter.pos, address)
+                            : counter.tray.canReceive(address)) return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    @Nullable static Query query(Train train, RailSchedule.Visit call) {
+        if (!call.postal()) return null;
+        if (call.action() == RailSchedule.Action.FETCH) return new Query(room(train) ? call.mail() : "", Set.of());
+        var destinations = new HashSet<String>();
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            if (wagon.spacer) continue;
+            destination(destinations, wagon.cargo);
+            for (var parcel : wagon.mail) destination(destinations, parcel);
+        }
+        return new Query("", Set.copyOf(destinations));
+    }
+
+    private static void destination(Set<String> destinations, @Nullable ItemStack parcel) {
+        if (!Parcel.box(parcel) || !parcel.isValid() || Parcel.contents(parcel).isEmpty()) return;
+        var address = Parcel.destination(parcel);
+        if (!address.isEmpty()) destinations.add(address);
+    }
+
+    private static boolean room(Train train) {
+        return train.cars().stream().anyMatch(car -> !car.wagon().spacer && car.wagon().mail.size() < Freight.MAIL_SLOTS);
+    }
+
     /** Mail jobs use the ordinary station-name filter, then check the actual mail, room and signal. */
     static boolean matches(Train train, long pos, Rail stop, RailSchedule.Visit call) {
         if (stop.kind() != Rail.STOP || !call.matches(stop.name)) return false;
@@ -76,8 +117,7 @@ final class RailMail {
         var boxes = counters(train.world(), pos);
         if (boxes.isEmpty()) return false;
         if (call.action() == RailSchedule.Action.FETCH) {
-            return boxes.stream().anyMatch(c -> c.waiting(train.world(), call.mail()))
-                && train.cars().stream().anyMatch(car -> !car.wagon().spacer && car.wagon().mail.size() < Freight.MAIL_SLOTS);
+            return room(train) && boxes.stream().anyMatch(c -> c.waiting(train.world(), call.mail()));
         }
         for (var car : train.cars()) {
             var wagon = car.wagon();

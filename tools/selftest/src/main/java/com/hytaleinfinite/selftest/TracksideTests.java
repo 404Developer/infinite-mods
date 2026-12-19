@@ -212,6 +212,14 @@ record TracksideTests(SelfTest test, World world, long corner) {
             visitor.stand(x(corner) + 4.5, y(corner), z(corner) + 11.5);
             test.expect(rail(light).kind() == SIGNAL && RailGrade.step(world, light, EAST) == offset(light, 1, 0, 1),
                 "a posted diagonal signal keeps its physical corner joint");
+            var backwards = TrackLaying.route(world, stop, start, false, COMPACT, TrackLaying.Shape.DIAGONAL)
+                .spans().get(light);
+            test.expect(backwards != null && backwards.in() == EAST && rail(light).setFlex(world, light, backwards),
+                "renew the bed from the far end of the diagonal");
+            use(light, "", true, CHAIN_POST);
+            use(light, "", true, ONE_WAY);
+            test.expect(backwards != null && rail(light).setFlex(world, light, backwards),
+                "a one-way signal still accepts the same steel laid against its arrow");
             use(light, "", false, HOLD);
             use(start, Railways.WAGON, true, PARKED);
             var order = new RailSchedule(List.of(new RailSchedule.Visit("Orchard", RailSchedule.Action.VISIT, 0)), false);

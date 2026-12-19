@@ -122,6 +122,12 @@ final class RailWrenchTests {
         siding(15, Rail.COMPACT, 12);
         siding(20, Rail.STANDARD, 12);
         siding(26, Rail.WIDE, 12);
+        for (int i = 6; i <= 8; i++) test.place(x + i, i == 8 ? y : y - 1, z + 14, STONE, UP);
+        var east = TrackBuilderTests.facing(EAST);
+        test.expect(Blocks.place(world, x + 6, y, z + 14, Railways.TRACK.get(Rail.CURVE), RotationTuple.NONE)
+            && Blocks.place(world, x + 7, y, z + 14, Railways.TRACK.get(Rail.RAMP), east)
+            && Blocks.place(world, x + 8, y + 1, z + 14, Railways.TRACK.get(Rail.STRAIGHT), east),
+            "build a curved siding with a descending approach");
         for (int j = 10; j <= 14; j++) test.place(x + 9, y - 3, z + j, STONE, UP);
         for (int i : new int[]{17, 18, 23}) {
             for (int j = 10; j <= 11; j++) test.place(x + i, y - 3, z + j, STONE, UP);
@@ -338,7 +344,15 @@ final class RailWrenchTests {
             && frame(back).equals(rail(remote).frame()) && rail(remote).parked()
             && stack.equals(rail(remote).cargo()) && "South Yard".equals(rail(remote).trainName()),
             "the complete train moves with both marked frames, freight, brakes, name and coupling");
-        select(player, remote, false, 1);
+        select(player, reachable, false, 1);
+        long corner = pos(6, 14), slope = pos(7, 14);
+        select(player, corner, false, 4);
+        test.expect(rail(corner).index() == 0 && rail(corner).heading() == NORTH
+            && rail(slope).index() == 1 && rail(slope).heading() == WEST && rail(slope).grade() == -1
+            && stack.equals(rail(slope).cargo()) && "South Yard".equals(rail(slope).trainName())
+            && !rail(reachable).occupied() && !rail(remote).occupied(),
+            "follow the rear socket around a corner and align the loaded last car with the ramp");
+        select(player, slope, false, 1);
         select(player, back, false, 4);
         test.expect(joined(front) && !rail(reachable).occupied() && !rail(remote).occupied()
             && RailOrders.use(world, x(back), y, z(back), hand, (short) 0, true) == COLLECTED

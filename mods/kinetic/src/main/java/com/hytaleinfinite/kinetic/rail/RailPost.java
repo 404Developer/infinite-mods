@@ -166,6 +166,16 @@ public final class RailPost implements Component<ChunkStore> {
         return post != null && linked(world, here) != null ? post.track(here) : here;
     }
 
+    /** A service must see the post's power and side inventories before taking a route or serving a stop. */
+    static boolean pending(World world, long track, Rail rail) {
+        if (rail.post == 0) return false;
+        long here = post(track, rail.post);
+        if (linked(world, here) == rail) return false;
+        if (!Railways.loaded(world, here)) RailTickets.search(world, here);
+        else validateTrack(world, track, rail.post);
+        return rail.post != 0;
+    }
+
     /** A missing signal protects its approach while the other chunk reloads. Never latch output into input. */
     static boolean powered(World world, long track, Rail rail) {
         long here = post(track, rail.post);

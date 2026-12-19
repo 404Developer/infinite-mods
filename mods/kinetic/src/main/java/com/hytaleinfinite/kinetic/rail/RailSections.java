@@ -228,10 +228,13 @@ final class RailSections {
         if (claimed(train.world(), target, train)) return Aspect.STOPPED;
         if (!boundary(origin)) return Aspect.CLEAR;
         if (!RailGrade.joins(train.world(), pos, front, target)) {
-            return RailGrade.pending(train.world(), pos, front) ? Aspect.UNKNOWN : Aspect.DISCONNECTED;
+            if (!RailGrade.pending(train.world(), pos, front)) return Aspect.DISCONNECTED;
+            RailTickets.joint(train.world(), pos, target);
+            return Aspect.UNKNOWN;
         }
         boolean signal = origin.kind() == SIGNAL;
         if (!signal && !anySignals(train.world(), origin.gauge())) return Aspect.CLEAR;
+        if (RailPost.pending(train.world(), pos, origin)) return Aspect.UNKNOWN;
         boolean facing = signal && front == TrackPath.at(train.world(), pos).front();
         if (origin.oneWay() && !facing) return Aspect.WRONG_WAY;
         // A driver holding Pass takes responsibility for a red section. This never transfers
@@ -267,7 +270,7 @@ final class RailSections {
             long next = RailGrade.step(world, pos, direction);
             Rail rail = Railways.at(world, next);
             if (rail == null || !RailGrade.joins(world, pos, direction, next)) {
-                if (own != null && RailGrade.pending(world, pos, direction)) RailTickets.search(world, next);
+                if (own != null && RailGrade.pending(world, pos, direction)) RailTickets.joint(world, pos, next);
                 return Aspect.EXIT_BLOCKED;
             }
             if (!seen.add(next) || rail.occupied() && other(own, next) || claimed(world, next, own)
@@ -285,11 +288,12 @@ final class RailSections {
                 return Aspect.EXIT_BLOCKED;
             }
             if (rail.kind() == SIGNAL) {
+                if (own != null && RailPost.pending(world, next, rail)) return Aspect.UNKNOWN;
                 boolean facing = out == path.front();
                 if (facing && Railways.on(world, next, rail)) return Aspect.EXIT_BLOCKED;
                 long beyond = RailGrade.step(world, next, out);
                 if (!RailGrade.joins(world, next, out, beyond)) {
-                    if (own != null && RailGrade.pending(world, next, out)) RailTickets.search(world, beyond);
+                    if (own != null && RailGrade.pending(world, next, out)) RailTickets.joint(world, next, beyond);
                     return Aspect.EXIT_BLOCKED;
                 }
                 var exit = scan(world, beyond, own, true, next);
@@ -333,7 +337,7 @@ final class RailSections {
                 Rail next = Railways.at(world, neighbour);
                 if (next == null || !RailGrade.joins(world, pos, side, neighbour)) {
                     if (RailGrade.pending(world, pos, side)) {
-                        if (own != null && !own.head().wagon().parked) RailTickets.search(world, neighbour);
+                        if (own != null && !own.head().wagon().parked) RailTickets.joint(world, pos, neighbour);
                         unknown = true;
                     } else caution = true;
                     continue;

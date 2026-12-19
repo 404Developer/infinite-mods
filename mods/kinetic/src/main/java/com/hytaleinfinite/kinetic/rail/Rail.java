@@ -174,7 +174,7 @@ public final class Rail implements Component<ChunkStore> {
     boolean accepts(World world, long pos, FlexSpan span) {
         return (span.crossing() ? kind == CROSSING : kind == STRAIGHT || kind == CURVE || kind == RAMP && !span.angled())
             && span.near(pos)
-            && TrackPath.at(world, pos).exit(this, span.in(), false) == span.out();
+            && TrackPath.at(world, pos).physicalExit(this, span.in(), false) == span.out();
     }
 
     public boolean wide() { return gauge == WIDE; }
