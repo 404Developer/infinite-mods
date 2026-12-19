@@ -102,6 +102,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         interactions.setInteractionId(InteractionType.Use, ROOT);
         interactions.setInteractionHint(controls ? "kinetic.interactionHints.controls"
             : fitting ? "kinetic.interactionHints.onboardSwitch"
+            : RailCargo.tank(id) ? "kinetic.interactionHints.tank"
             : RailCargo.accessible(id) ? "kinetic.interactionHints.onboardCargo" : "kinetic.interactionHints.board");
         if (store.getComponent(ref, NetworkId.getComponentType()) == null) {
             store.addComponent(ref, NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
@@ -214,7 +215,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
             used = seat.part() != null && target.visual.equals(CoachFittings.model(car, seat.part()))
                 && CoachFittings.use(world, pos, rail, seat.part());
         } else if (RailCargo.accessible(seat.id())) {
-            used = RailCargo.open(world, actor, car, seat);
+            used = RailCargo.use(world, actor, car, seat, entities, context);
         } else {
             used = RailRiders.isChair(seat.id()) && RailRiders.requestSeat(world, actor, pos, car, seat);
         }

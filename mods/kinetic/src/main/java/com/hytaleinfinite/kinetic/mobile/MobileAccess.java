@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -15,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
@@ -35,6 +37,30 @@ public final class MobileAccess extends BlockInteraction {
     static void register(JavaPlugin plugin) {
         BlockScreen.register(MobileWorkshop.CHEST, CargoPage::open);
         plugin.getCodecRegistry(Interaction.CODEC).register("Kinetic_Mobile_Access", MobileAccess.class, CODEC);
+    }
+
+    /** Use one real measure at a placed vessel or a validated tank on a moving wagon. */
+    public static boolean useTank(CommandBuffer<EntityStore> buffer, InteractionContext context, MobileHold hold) {
+        var actor = context.getEntity();
+        var valve = hold.fluidPort(null);
+        if (actor == null || !actor.isValid() || valve == null) return false;
+        var player = buffer.getComponent(actor, PlayerRef.getComponentType());
+        if (player == null || !actor.equals(player.getReference())) return false;
+        var held = context.getHeldItem();
+        if (ItemStack.isEmpty(held) || !LiquidMeasure.empty(held) && LiquidMeasure.drain(held) == null) {
+            player.sendMessage(Message.translation("kinetic.mobile.canister"));
+            return false;
+        }
+        var hand = context.getHeldItemContainer();
+        var slot = context.getHeldItemSlot();
+        if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) return false;
+        var inventory = InventoryComponent.getCombined(buffer, actor, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        if (!FluidContainers.exchange(valve, hand, slot, held, inventory)) {
+            player.sendMessage(Message.translation("kinetic.tank.blocked"));
+            return false;
+        }
+        context.setHeldItem(hand.getItemStack(slot));
+        return true;
     }
 
     @Override
@@ -62,34 +88,7 @@ public final class MobileAccess extends BlockInteraction {
             return false;
         }
         if (hold.tank) {
-            boolean drawing = FluidContainers.empty(held);
-            String id = drawing ? hold.fluid() : FluidContainers.fluid(held);
-            int n = FluidContainers.VOLUME;
-            if (!drawing && id.isEmpty()) {
-                ref.sendMessage(Message.translation("kinetic.mobile.canister"));
-                return true;
-            }
-            ItemStack output = drawing ? FluidContainers.fill(held, id) : FluidContainers.drain(held);
-            if (output == null || (drawing ? hold.liquid.extract(id, n, true) : hold.liquid.insert(id, n, true)) != n) {
-                ref.sendMessage(Message.translation("kinetic.mobile.incompatible"));
-                return true;
-            }
-            // A transfer always spends one real canister. A single one changes in place even
-            // in a completely full inventory, preserving its hotbar position.
-            boolean single = held.getQuantity() == 1;
-            if (single ? !hand.replaceItemStackInSlot(slot, held, output).succeeded()
-                : !hand.removeItemStackFromSlot(slot, 1).succeeded()) {
-                return false;
-            }
-            context.setHeldItem(hand.getItemStack(slot));
-            if (drawing) {
-                hold.liquid.extract(id, n, false);
-            } else {
-                hold.liquid.insert(id, n, false);
-            }
-            if (!single) {
-                Hands.swap(buffer, context, entity, held, 0, List.of(output), block);
-            }
+            if (!useTank(buffer, context, hold)) return true;
         } else if (empty) {
             var stack = ContainerPort.of(hold.items).extract(Integer.MAX_VALUE, s -> true, false);
             if (ItemStack.isEmpty(stack)) {

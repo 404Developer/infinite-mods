@@ -44,6 +44,9 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -1697,10 +1700,33 @@ final class RailDriverTests {
         });
     }
 
+    private void measure(Ref<EntityStore> actor, double column, String id, String input, String output, boolean deny) {
+        var store = actor.getStore();
+        var hotbar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var contents = hotbar.getInventory();
+        byte active = hotbar.getActiveSlot();
+        short slot = (short) Math.max(0, active);
+        var old = contents.getItemStack(slot);
+        try {
+            if (active < 0) hotbar.setActiveSlot((byte) slot, actor, store);
+            contents.setItemStackForSlot(slot, new ItemStack(input), false);
+            var result = hit(actor, LINE, id, new Vector3d(), deny, column);
+            var after = contents.getItemStack(slot);
+            test.expect(result.used == !deny && result.events == 1 && after != null && output.equals(after.getItemId()),
+                "measure liquid on " + id + (deny ? " · denied" : " · allowed")
+                    + " · " + result.props + " props, " + result.events + " events, " + after);
+        } finally {
+            if (ItemStack.isEmpty(old)) contents.removeItemStackFromSlot(slot, false);
+            else contents.setItemStackForSlot(slot, old, false);
+            if (active < 0) hotbar.setActiveSlot(active, actor, store);
+        }
+    }
+
     private void coachCargo(PretendPlayer player, Runnable then) {
         var visit = new StorageScreenTests.Visit(player, then);
         String chest = "Furniture_Crude_Chest_Small", iron = "Ingredient_Bar_Iron", stick = "Ingredient_Stick";
-        platform(player, LINE, 5.5);
+        // Sight both tanks from between the planks, clear of the corner of the coach.
+        platform(player, LINE, 6);
         var actor = player.ref().getReference();
         long car = BlockPos.pack(x + 5, y, z + LINE);
         long floor = BlockPos.offset(car, UP), next = BlockPos.offset(floor, EAST);
@@ -1714,6 +1740,8 @@ final class RailDriverTests {
             put(6, 1, LINE, "Wood_Hardwood_Planks");
             put(5, 2, LINE, MobileWorkshop.CHEST);
             put(6, 2, LINE, chest);
+            put(4, 1, LINE, KineticTank.BLOCK);
+            put(7, 1, LINE, MobileWorkshop.TANK);
         });
         test.later(9, () -> {
             var portable = MobileHold.at(world, x + 5, y + 2, z + LINE);
@@ -1721,9 +1749,15 @@ final class RailDriverTests {
             test.expect(portable != null && portable.port(null).insert(new ItemStack(iron, 7), false) == 7
                 && wooden != null && ItemStack.isEmpty(wooden.addItemStack(new ItemStack(stick, 13)).getRemainder())
                 && Bonds.join(world, floor, next) == 1 && Bonds.join(world, floor, BlockPos.offset(floor, UP)) == 1
-                && Bonds.join(world, next, BlockPos.offset(next, UP)) == 1 && WagonBody.attach(world, car, false) == 4,
-                "mount two paid chests with their own supplies · " + at(5, LINE).bodyStatus());
+                && Bonds.join(world, next, BlockPos.offset(next, UP)) == 1
+                && Bonds.join(world, floor, BlockPos.offset(floor, Direction.WEST)) == 1
+                && Bonds.join(world, next, BlockPos.offset(next, EAST)) == 1 && WagonBody.attach(world, car, false) == 6,
+                "mount two paid chests and two tanks · " + at(5, LINE).bodyStatus());
         });
+        test.later(12, () -> measure(actor, 4.5, KineticTank.BLOCK, LiquidMeasure.WATER, LiquidMeasure.WATER, true));
+        test.later(13, () -> measure(actor, 4.5, KineticTank.BLOCK, LiquidMeasure.WATER, LiquidMeasure.BUCKET, false));
+        test.later(14, () -> measure(actor, 7.5, MobileWorkshop.TANK, LiquidMeasure.MUG, LiquidMeasure.TANKARD, false));
+        test.later(16, () -> measure(actor, 4.5, KineticTank.BLOCK, LiquidMeasure.TANKARD, LiquidMeasure.MUG, false));
         test.later(15, () -> {
             var refused = hit(actor, LINE, chest, new Vector3d(0, -4, 0), true, 6.5);
             test.expect(!refused.used && refused.events == 1 && !player.hasPage(), "protect the rail before opening carriage cargo");
@@ -1755,7 +1789,7 @@ final class RailDriverTests {
             test.expect(player.hasPage() && player.slots("Cargo0").equals(List.of("12 " + stick)),
                 "return to the original box at the stop");
             test.expect(use(10, LINE, "", false) == POWER && use(10, LINE, "", false) == PARKED
-                && WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 4, "land both open chests");
+                && WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 6, "land both open chests and both tanks");
             player.click("Cargo0", 0, false);
         });
         test.later(119, () -> {
@@ -1765,6 +1799,11 @@ final class RailDriverTests {
                 && landed != null && new ItemStack(stick, 12).equals(landed.getItemStack((short) 0))
                 && portable != null && portable.contents().isEmpty(), "a stale page cannot take a second copy at set-down");
             if (landed != null) landed.clear();
+            var regular = FluidLookup.find(world, x + 9, y + 1, z + LINE, UP);
+            var mobile = FluidLookup.find(world, x + 12, y + 1, z + LINE, UP);
+            test.expect(regular != null && regular.amount() == 750 && regular.extract("Water", 750, false) == 750
+                    && mobile != null && mobile.amount() == 250 && mobile.extract("Water", 250, false) == 250,
+                "the bucket and cup exchanges land as 750 mB and 250 mB");
             prepare();
             visit.finish();
         });

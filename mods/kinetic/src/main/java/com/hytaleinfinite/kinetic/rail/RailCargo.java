@@ -1,13 +1,17 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.mobile.CargoPage;
+import com.hytaleinfinite.kinetic.mobile.MobileAccess;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -16,15 +20,23 @@ import org.joml.Vector3i;
 /** Keep access with the physical cargo that was clicked, even as the wagon crosses rail joints. */
 record RailCargo(World world, Wagon wagon, RailSeat target, WagonBody body,
                  RailWorkshopCargo cargo) implements CargoPage.Manifest {
+    static boolean tank(String id) { return MobileWorkshop.TANK.equals(id) || KineticTank.BLOCK.equals(id); }
+
     static boolean accessible(String id) {
-        return MobileWorkshop.CHEST.equals(id) || RailWorkshopCargo.ordinary(id) && BlockMotion.activeStorage(id) == null;
+        return tank(id) || MobileWorkshop.CHEST.equals(id) || RailWorkshopCargo.ordinary(id) && BlockMotion.activeStorage(id) == null;
     }
 
-    static boolean open(World world, Ref<EntityStore> actor, Wagon car, RailSeat target) {
+    static boolean use(World world, Ref<EntityStore> actor, Wagon car, RailSeat target,
+                       CommandBuffer<EntityStore> entities, InteractionContext context) {
         if (target.part() == null || car.workshop == null || !accessible(target.id())) return false;
         var first = car.workshop.hold(target.part());
-        if (first == null || first.tank()) return false;
+        if (first == null) return false;
         var manifest = new RailCargo(world, car, target, car.body, car.workshop);
+        if (first.tank()) {
+            if (manifest.center() == null || !MobileAccess.useTank(entities, context, first)) return false;
+            manifest.changed();
+            return true;
+        }
         // Let the interaction command buffer flush before sending a page.
         world.execute(() -> {
             if (!actor.isValid() || actor.getStore() != world.getEntityStore().getStore() || manifest.center() == null) return;
