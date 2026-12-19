@@ -53,6 +53,14 @@ record TravellingFurnitureTests(SelfTest test, World world, int x, int y, int z)
         }
         if (spaces.length > 1) test.expect(!BlockMotion.carry(world, new long[]{base, top}, EAST),
             "refuse to shear a filler from " + name);
+        if (name.endsWith("_Door")) {
+            var original = load.stream().mapToLong(Long::longValue).toArray();
+            var raised = load.stream().mapToLong(cell -> BlockPos.offset(cell, UP)).toArray();
+            test.expect(BlockMotion.carry(world, original, UP)
+                && Blocks.origin(world, bx, by + 3, z) == BlockPos.offset(top, UP)
+                && BlockMotion.carry(world, raised, DOWN) && Blocks.origin(world, bx, by + 2, z) == top,
+                "a door crosses its own upper cell in both directions without losing its hinge");
+        }
         var table = BlockEntities.get(BenchBlock.getComponentType(), world, bx, by + 1, z);
         var processor = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, bx, by + 1, z);
         var fuel = new ItemStack("Ingredient_Charcoal", 6);

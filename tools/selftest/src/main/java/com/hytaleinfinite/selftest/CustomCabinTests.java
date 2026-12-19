@@ -75,6 +75,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         parts.add(new Part(-3, 0, 2, BASALT, UP));
         parts.add(new Part(-3, 1, 2, BASALT, UP));
         parts.add(new Part(-3, 2, 2, CHEST, UP));
+        parts.add(new Part(-2, 1, 0, "Furniture_Crude_Door", UP));
         for (int h = 1; h <= 3; h++) parts.add(new Part(-3, h, -1, h == 3 ? ANCHOR : BASALT, h == 3 ? UP : SOUTH));
         return List.copyOf(parts);
     }
@@ -138,7 +139,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         test.step(at(300), () -> {
             car.arrived(LOW);
             long roof = car.pos(0, LOW + 3, 0);
-            test.expect(Bonds.release(world, roof) == (car.outer() ? 37 : 21) && car.parts.stream().allMatch(part -> {
+            test.expect(Bonds.release(world, roof) == (car.outer() ? 38 : 21) && car.parts.stream().allMatch(part -> {
                 long cell = car.pos(LOW, part);
                 return Bonds.group(world, cell).length == 1 && part.id.equals(id(cell));
             }), "the returned assembly releases from its roof without losing blocks");
@@ -221,6 +222,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             if (outer()) test.expect(Bonds.join(world, pos(-3, LOW, -1), pos(-3, LOW + 3, -1)) == 3,
                 "select the outer column beyond the original cabin boundary");
             if (outer()) {
+                test.expect(Bonds.join(world, pos(-2, LOW, 0), pos(-2, LOW + 1, 0)) == 1, "bond a full-height door by its lower hinge");
                 var storage = BlockMotion.storage(world, pos(-3, LOW + 2, 2));
                 test.expect(storage != null && Bonds.join(world, pos(-3, LOW, 2), pos(-3, LOW + 2, 2)) == 2,
                     "fasten a chest to an upper basalt shelf above the selected floor");
@@ -472,7 +474,12 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                     errors.add("not restored " + p);
                 }
             }
-            for (int level = 0; level < DRUM; level++) {
+            if (outer()) {
+                expected.add(pos(-2, h + 2, 0));
+                if (Blocks.origin(world, cx - 2, y + h + 2, cz) != pos(-2, h + 1, 0)
+                    || !"Furniture_Crude_Door".equals(id(pos(-2, h + 2, 0)))) errors.add("door lost its upper half");
+            }
+            for (int level = -1; level < DRUM; level++) {
                 for (int i = outer() ? -3 : -1; i <= 1; i++) for (int j = -1; j <= (outer() ? 2 : 1); j++) {
                     long cell = pos(i, level, j);
                     if (!expected.contains(cell) && !BlockType.EMPTY_KEY.equals(id(cell))) {

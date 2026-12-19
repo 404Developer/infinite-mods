@@ -194,8 +194,46 @@ final class ElevatorCabin {
         quick.andNot(load);
         anchors.andNot(load);
         if (!quick.isEmpty() || !anchors.isEmpty()) return DISCONNECTED;
+        if (!furniture(deck, load)) return "Include the entire door or furnishing over the moving deck";
         if (load.cardinality() > KineticSettings.current().movingBlocks()) return "Cabin exceeds the moving block limit";
         return null;
+    }
+
+    /** Native furniture is bonded at its owner. Record the other spaces separately so
+     * collision checks and the rollback cover every cell, while only the owner holds data. */
+    private static boolean furniture(ElevatorDeck deck, BitSet load) {
+        var world = deck.world();
+        var extra = new BitSet();
+        for (int slot = load.nextSetBit(0); slot >= 0; slot = load.nextSetBit(slot + 1)) {
+            int h = CabinCells.layer(slot);
+            if (h == 0) continue;
+            long pos = BlockPos.offset(CabinCells.floor(deck.center(), CabinCells.column(slot)), 0, h, 0);
+            String name = Elevators.id(world, pos);
+            if (!BlockMotion.furniture(name)) continue;
+            long root = Blocks.origin(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            int origin = slot(deck, root);
+            if (origin < 0 || !load.get(origin) || !name.equals(Elevators.id(world, root))) return false;
+            if (root != pos) continue;
+            var type = Elevators.type(world, root);
+            var rotation = Blocks.rotation(world, BlockPos.x(root), BlockPos.y(root), BlockPos.z(root));
+            if (!BlockMotion.collectFurniture(world, root, name, cell -> {
+                int id = slot(deck, cell);
+                int x = BlockPos.x(cell), y = BlockPos.y(cell), z = BlockPos.z(cell);
+                if (id < 0 || Blocks.origin(world, x, y, z) != root || type != Elevators.type(world, cell)
+                    || rotation.index() != Blocks.rotation(world, x, y, z).index()) return false;
+                extra.set(id);
+                return true;
+            })) return false;
+        }
+        load.or(extra);
+        return true;
+    }
+
+    private static int slot(ElevatorDeck deck, long pos) {
+        int bit = CabinCells.column(BlockPos.x(pos) - BlockPos.x(deck.center()), BlockPos.z(pos) - BlockPos.z(deck.center()));
+        int h = BlockPos.y(pos) - BlockPos.y(deck.center());
+        if (bit < 0 || !deck.floor().columns().get(bit) || h == 0 || h > 0 && bit == 4 || !CabinCells.within(h)) return -1;
+        return CabinCells.slot(bit, h);
     }
 
     /** Do not annex the roof of the shaft or a landing below the car. Only explicitly

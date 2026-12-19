@@ -189,6 +189,8 @@ public final class BlockMotion {
         FURNITURE.add(id);
     }
 
+    public static boolean furniture(String id) { return FURNITURE.contains(id); }
+
     /** Follow the native footprint in either direction, including when a drive first touches the far end. */
     public static boolean collectFurniture(World world, long pos, String id, LongPredicate add) {
         if (!FURNITURE.contains(id)) return true;
@@ -1143,6 +1145,10 @@ public final class BlockMotion {
 
         boolean write(World world, Block next) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            // Overlapping footprints can replace an upper door cell or bed end with its origin.
+            // Equal block types otherwise hide a filler-only change from the server.
+            if (next.furniture() && section.get(x, y, z) == next.id()
+                && section.getFiller(x, y, z) != next.filler() && !write(world, AIR)) return false;
             boolean changed = BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z,
                 next.id(), next.type(), next.rotation().index(), next.filler(), FLAGS);
             // Fluids belong to their original world cell, never to the block passing through.

@@ -149,7 +149,9 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 }
                 long from = BlockPos.offset(pos, 0, h, 0);
                 String block = id(world, from);
-                if (BlockMotion.storageCapacity(type(world, from)) > 0) {
+                if (BlockMotion.furniture(block) && Blocks.origin(world, BlockPos.x(from), BlockPos.y(from), BlockPos.z(from)) != from) {
+                    if (!BlockMotion.carryable(world, from)) return "Check the furniture footprint";
+                } else if (BlockMotion.storageCapacity(type(world, from)) > 0) {
                     if (!included(load, BlockPos.offset(from, Direction.DOWN)) || !ElevatorCabin.storage(world, from))
                         return "Close the chest and include a full block beneath it";
                 } else if (ElevatorCabin.decoration(world, from)) {
@@ -247,7 +249,8 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
         }
         var section = Blocks.sectionRef(world, x, y, z);
         if (section == null || empty && !BlockType.EMPTY_KEY.equals(id(world, pos))
-            || Blocks.base(world, x, y, z) != pos || Assemblies.parts(world, pos).length != 0
+            || Blocks.base(world, x, y, z) != pos && (empty || !BlockMotion.furniture(id(world, pos)))
+            || Assemblies.parts(world, pos).length != 0
             || Fluids.fluid(world, x, y, z) != null) {
             return false;
         }

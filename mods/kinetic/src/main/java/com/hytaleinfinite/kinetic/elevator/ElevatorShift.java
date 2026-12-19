@@ -86,7 +86,10 @@ final class ElevatorShift {
         }
     }
 
-    private record Block(BlockType type, int rotation, @Nullable Panel panel, @Nullable BlockMotion.Settings fitting) {
+    private record Block(BlockType type, int rotation, @Nullable Panel panel, @Nullable BlockMotion.Settings fitting, int filler) {
+        Block(BlockType type, int rotation, @Nullable Panel panel, @Nullable BlockMotion.Settings fitting) {
+            this(type, rotation, panel, fitting, FillerBlockUtil.NO_FILLER);
+        }
         Block(BlockType type, int rotation, @Nullable Panel panel) { this(type, rotation, panel, null); }
 
         @Nullable
@@ -108,6 +111,13 @@ final class ElevatorShift {
                 panel = Panel.read(stop);
             }
             int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
+            if (BlockMotion.furniture(name)) {
+                int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+                var section = Blocks.section(world, x, y, z);
+                if (section == null) return null;
+                int filler = section.getFiller(x, y, z);
+                if (filler != FillerBlockUtil.NO_FILLER) return new Block(type, rotation, null, null, filler);
+            }
             if (MobileWorkshop.head(name)) {
                 var snapshot = CabinWorkshop.capture(world, pos, name);
                 return snapshot == null ? null : new Block(type, rotation, null, snapshot);
@@ -125,8 +135,10 @@ final class ElevatorShift {
         }
 
         boolean matches(World world, long pos) {
-            return Elevators.type(world, pos) == type
-                && (type == BlockType.EMPTY || rotation == Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index())
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            var section = Blocks.section(world, x, y, z);
+            return section != null && Elevators.type(world, pos) == type && section.getFiller(x, y, z) == filler
+                && (type == BlockType.EMPTY || rotation == section.getRotationIndex(x, y, z))
                 && (panel == null || panel.matches(ElevatorStop.at(world, pos)));
         }
 
@@ -137,6 +149,12 @@ final class ElevatorShift {
                 return false;
             }
             if (fitting != null && matches(world, pos)) return true;
+            // A door can move into its own upper cell. The server ignores filler-only changes
+            // for equal block types, so vacate that cell inside this rollback-protected edit.
+            if (type == before && type != BlockType.EMPTY && BlockMotion.furniture(Blocks.withoutState(type).getId())) {
+                var section = Blocks.section(world, x, y, z);
+                if (section == null || section.getFiller(x, y, z) != filler && !AIR.write(world, pos)) return false;
+            }
             if (panel != null && Blocks.withoutState(before) == Blocks.withoutState(type)
                 && rotation == Blocks.rotation(world, x, y, z).index()) {
                 if (!supportState(world, pos, type.isState() ? type.getCurrentInteractionState() : Blocks.DEFAULT_STATE)) {
@@ -146,7 +164,7 @@ final class ElevatorShift {
                 var ref = Blocks.sectionRef(world, x, y, z);
                 int index = type == BlockType.EMPTY ? BlockType.EMPTY_ID : BlockType.getAssetMap().getIndex(type.getId());
                 if (ref == null || index < 0 || !BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z,
-                    index, type, rotation, FillerBlockUtil.NO_FILLER, FLAGS)) {
+                    index, type, rotation, filler, FLAGS)) {
                     return false;
                 }
             }
@@ -229,8 +247,8 @@ final class ElevatorShift {
             if (dy == 0) return false;
             for (int i = 0; i < count; i++) targets.put(fromCells[i], toCells[i]);
             for (var edit : edits) if (edit.before.fitting != null && !edit.before.fitting.canMove(targets)) return false;
-            fittings.addAll(cargo.keySet());
-            fittings.addAll(cargo.values());
+            fittings.addAll(targets.keySet());
+            fittings.addAll(targets.values());
         }
         if (!StorageTransfer.carry(world, cargo,
             () -> exchange(world, edits, fittings, targets, true),

@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -318,7 +319,9 @@ public final class CabinGlue extends BlockInteraction {
                 if (block == BlockType.EMPTY) continue;
                 if (block == null || cell == 4 && bit < 18 || ElevatorDeck.ANCHOR.equals(block.getId()) != (bit == 22)
                     || !ElevatorCabin.movable(world, pos)
-                        && !(bit < 9 && ElevatorCabin.storage(world, pos))) return UNSAFE;
+                        && !ElevatorCabin.storage(world, pos) && !ElevatorCabin.decoration(world, pos)
+                        && !(BlockMotion.fitting(Blocks.withoutState(block).getId()) != null
+                            && BlockMotion.carryable(world, pos))) return UNSAFE;
                 mask |= 1 << bit;
             }
             if (mask == 0) return EMPTY;
