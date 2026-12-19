@@ -31,10 +31,25 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
     public static final BuilderCodec<Spout> CODEC = BuilderCodec.builder(Spout.class, Spout::new)
         .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (s, v) -> s.owner = v, s -> s.owner)
         .documentation("Builder for protection checks when applying water to soil.").add()
-        .append(new KeyedCodec<>("Tank", FluidStore.CODEC), (s, v) -> s.tank.set(v.fluid(), v.amount()), s -> s.tank)
+        .append(new KeyedCodec<>("Tank", FluidStore.CODEC), (s, v) -> {
+            s.tank.set(v.fluid(), v.amount());
+            // All saved spouts from before the selector made mud. A fresh empty definition makes grass.
+            if (s.mud == null) s.mud = true;
+        }, s -> s.tank)
         .documentation("Liquid available for filling one canister.").add()
+        .append(new KeyedCodec<>("Mud", Codec.BOOLEAN), (s, v) -> s.mud = v, Spout::makesMud)
+        .documentation("Choose mud instead of grass for loose dirt. Placed dirt still turns into mud.").add()
         .append(new KeyedCodec<>("Stroke", FillingStroke.CODEC), (s, v) -> s.stroke = v, s -> s.stroke)
         .documentation("Filling progress.").add().build();
+
+    @Nullable private Boolean mud;
+    public boolean makesMud() { return Boolean.TRUE.equals(mud); }
+
+    public boolean selectSoil(String product) {
+        if (stroke.active() || !"Soil_Mud".equals(product) && !"Soil_Grass".equals(product)) return false;
+        mud = "Soil_Mud".equals(product);
+        return true;
+    }
 
     @Nullable private UUID owner;
     @Override @Nullable public UUID owner() { return owner; }
@@ -77,7 +92,7 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
     LiquidMeasure transfer(@Nullable ItemStack work) {
         var container = LiquidMeasure.fill(work, fluid());
         if (container != null) return container;
-        var job = SpoutRecipes.match(work, fluid());
+        var job = SpoutRecipes.match(work, fluid(), makesMud());
         return job == null ? null : job.transfer();
     }
 
@@ -120,6 +135,7 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
     public Spout clone() {
         Spout copy = new Spout();
         copy.owner = owner;
+        copy.mud = mud;
         copy.target = target;
         copy.tank.set(fluid(), amount());
         copy.stroke = stroke.copy();

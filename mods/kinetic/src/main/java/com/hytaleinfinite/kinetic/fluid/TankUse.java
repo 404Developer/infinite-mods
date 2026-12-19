@@ -70,6 +70,11 @@ public final class TankUse extends BlockInteraction {
         var held = items.getItemStack(slot);
         if (ItemStack.isEmpty(held) || context != null && (context.getHeldItemContainer() != items
                 || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem()))) return false;
+        if (storage instanceof Spout spout && spout.selectSoil(held.getItemId())) {
+            BlockEntities.markChanged(world, at.x, at.y, at.z);
+            player.sendMessage(Message.translation(spout.makesMud() ? "kinetic.spout.mud" : "kinetic.spout.grass"));
+            return true;
+        }
         if (storage == null && Handling.FILTER.equals(held.getItemId())) {
             if (!MechanicalPumps.sampleList(world, at.x, at.y, at.z, HandlingFilter.read(held))) {
                 player.sendMessage(Message.translation("kinetic.pipe.needLiquids"));

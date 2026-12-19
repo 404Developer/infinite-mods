@@ -59,6 +59,7 @@ def deploying(recipe):
     pour("Filling_Berries", "Plant_Fruit_Berries_Red", "Chocolate", 250, "Kinetic_Glazed_Berries")
     pour("Filling_Roll", "Kinetic_Grain_Roll", "Milk", 250, "Kinetic_Sweet_Roll")
     pour("Filling_Cake", "Kinetic_Ember_Base", "Lava", 250, "Kinetic_Ember_Cake")
+    pour("Filling_Grass", "Soil_Dirt", "Water", 500, "Soil_Grass")
     pour("Filling_Mud", "Soil_Dirt", "Water", 250, "Soil_Mud")
     pour("Filling_Dough", "Ingredient_Flour", "Water", 100, "Ingredient_Dough")
     pour("Filling_Basalt", "Rock_Basalt_Cobble", "Lava", 250, "Rock_Basalt")

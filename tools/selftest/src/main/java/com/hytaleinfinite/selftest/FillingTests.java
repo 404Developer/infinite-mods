@@ -124,7 +124,7 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(SpoutRecipes.all().size() >= 8
             && SpoutRecipes.all().stream().allMatch(job -> job.amount() >= 1 && job.amount() <= 1_000),
             "the Spout catalogue includes measured material jobs");
-        for (int i = 0; i <= 3; i++) {
+        for (int i = 0; i <= 4; i++) {
             test.place(x + i, y + 1, z, DEPOT, UP);
             test.place(x + i, y + 2, z, SPOUT, UP);
         }
@@ -186,6 +186,18 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         put(1, 1, 0, "Ingredient_Flour");
         put(2, 1, 0, "Soil_Dirt");
         put(3, 1, 0, "Rock_Basalt_Cobble");
+        put(4, 1, 0, "Soil_Dirt");
+        test.expect(nozzle(2).selectSoil("Soil_Mud") && nozzle(2).clone().makesMud()
+                && !nozzle(2).selectSoil("Rock_Stone") && nozzle(2).makesMud(),
+            "select and retain the original dirt-to-mud pour on an idle spout");
+        var data = Spout.CODEC.encode(nozzle(4), new ExtraInfo()).asDocument();
+        test.expect(!nozzle(4).makesMud() && !Spout.CODEC.decode(data, new ExtraInfo()).makesMud(),
+            "new and saved spouts use the grass recipe by default");
+        data.remove("Mud");
+        var legacy = Spout.CODEC.decode(data, new ExtraInfo());
+        test.expect(legacy.makesMud() && legacy.selectSoil("Soil_Grass") && !legacy.makesMud(),
+            "existing mud lines retain their recipe until a grass block is selected");
+        nozzle(4).insert("Water", 499, false);
         test.expect(nozzle(0).accepts(new ItemStack("Rock_Magma_Cooled"))
             && nozzle(0).insert("Lava", 499, false) == 499
             && !nozzle(0).accepts(new ItemStack("Ingredient_Flour")),
@@ -217,6 +229,9 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         takeDepot(3, 0, "Rock_Basalt");
         test.expect(nozzle(1).amount() == 200 && nozzle(2).amount() == 50 && nozzle(3).amount() == 50,
             "each Spout charges the exact recipe measure");
+        test.expect(one(ItemLookup.worktop(world, x + 4, y + 1, z).held(), "Soil_Dirt") && nozzle(4).amount() == 499
+                && nozzle(4).insert("Water", 1, false) == 1,
+            "grass waits for the last millibucket without falling back to mud");
         var work = ItemLookup.worktop(world, x, y + 1, z).held();
         test.expect(one(work, "Rock_Magma_Cooled") && nozzle(0).amount() == 499 && nozzle(0).insert("Lava", 1, false) == 1,
             "one mB short leaves the magma and liquid untouched");
@@ -230,6 +245,8 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void pressSheet() {
+        takeDepot(4, 0, "Soil_Grass");
+        test.expect(nozzle(4).amount() == 0, "grass costs half a bucket per dirt block");
         var blank = ItemLookup.find(world, x, y + 1, z, DOWN).extract(1, s -> true, false);
         test.expect(one(blank, "Kinetic_Molten_Blank") && nozzle(0).amount() == 0
             && ItemLookup.find(world, x + 6, y + 1, z, UP).insert(blank, false) == 1,

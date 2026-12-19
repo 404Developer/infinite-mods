@@ -157,6 +157,7 @@ public final class FillingStations {
         Spout spout = Spout.at(world, x, y, z);
         if (spout != null) {
             lines.add("Spout · " + contents(spout.tank));
+            lines.add(spout.makesMud() ? "Dirt items → Mud · 250 mB" : "Dirt items → Grass · 500 mB");
             var top = below(world, x, y, z);
             var transfer = top == null ? null : spout.transfer(top.held());
             if (spout.stroke.active()) {

@@ -51,9 +51,13 @@ public final class SpoutRecipes {
     }
 
     @Nullable
-    static Pour match(@Nullable ItemStack work, String liquid) {
+    static Pour match(@Nullable ItemStack work, String liquid, boolean mud) {
         if (ItemStack.isEmpty(work)) return null;
         for (var job : all()) {
+            if ("Soil_Dirt".equals(job.work()) && "Water".equals(job.liquid())) {
+                String product = job.recipe.getOutputs()[0].getItemId();
+                if ("Soil_Grass".equals(product) && mud || "Soil_Mud".equals(product) && !mud) continue;
+            }
             if (work.getItemId().equals(job.work) && (liquid.isEmpty() || job.liquid.equals(liquid))
                     && AssemblySteps.ready(job.recipe, work)) return job;
         }

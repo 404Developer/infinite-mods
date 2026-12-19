@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Dirt",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Grass",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Grass",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Spout"
+    }
+  ],
+  "TimeSeconds": 1
+}
