@@ -1266,7 +1266,10 @@ final class RailDriverTests {
         boolean creative = Creatures.isCreative(ref.getStore(), ref);
         stats.maximizeStatValue(health);
         float before = stats.get(health).get();
+        int siding = LINE + 2;
         for (int i = 2; i <= 22; i++) {
+            put(i, -1, siding, "Rock_Stone");
+            rail(i, siding, i == 2 || i == 22 ? Rail.STOP : Rail.STRAIGHT, EAST);
             put(i, -1, LINE, "Rock_Stone");
             rail(i, LINE, i == 2 || i == 22 ? Rail.STOP : Rail.STRAIGHT, EAST);
         }
@@ -1288,6 +1291,17 @@ final class RailDriverTests {
                 "the crossing warning distinguishes a person from a carriage obstruction · " + details);
             player.stand(x + 11.5, y, z + LINE + .5);
         });
+        test.later(112, () -> {
+            var route = new RailSchedule(List.of(new RailSchedule.Visit("Siding", RailSchedule.Action.VISIT, 0)), false);
+            test.expect(use(2, siding, CartWorks.CART, true) == PARKED
+                && RailDispatch.name(world, BlockPos.pack(x + 22, y, z + siding), "Siding")
+                && RailDispatch.program(world, BlockPos.pack(x + 2, y, z + siding), route)
+                && use(2, siding, "", false) == RELEASED, "run a workshop cart down the parallel crossing");
+        });
+        boolean[] fast = {false};
+        for (int t = 153; t <= 208; t++) test.later(t, () -> {
+            for (int i = 4; i <= 10; i++) if (at(i, siding).speed() > 5) fast[0] = true;
+        });
         test.later(152, () -> {
             float loss = before - stats.get(health).get();
             long kicks = player.pushes().stream().filter(v -> v.x > 1 && v.y > 1).count();
@@ -1296,9 +1310,12 @@ final class RailDriverTests {
                     + loss + " / " + player.pushes());
             stats.maximizeStatValue(health);
             player.forgetPushes();
-            platform(player, LINE, 11.5);
+            player.stand(x + 11.5, y, z + siding + .5);
         });
         test.later(233, () -> {
+            test.expect(fast[0] && at(10, siding).occupied() && stats.get(health).get() == before && player.pushes().isEmpty(),
+                "a fast cart waits without hitting a pedestrian · fast " + fast[0] + " · " + player.pushes());
+            clear(2, siding, 22, siding);
             test.expect(at(22, LINE).parked() && use(22, LINE, "", true) == RECOVERED,
                 "the express clears a person on the line and completes its trip");
             headOn(player, then);

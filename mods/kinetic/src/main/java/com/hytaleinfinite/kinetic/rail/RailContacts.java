@@ -66,7 +66,8 @@ final class RailContacts {
             var person = Person.at(ref);
             var support = person.support(first, boxes);
             if (support == Support.NONE || sharesSeat(train, wagon, near, person)) {
-                if (impact == null) outside.add(person);
+                // Even a fast cart or a cart coupled to a train must wait for bystanders.
+                if (impact == null || CartWorks.cart(wagon)) outside.add(person);
                 else {
                     // Swept grid cells also contain empty corners. Only actual contact with
                     // the running gear or body counts, even next to a seated passenger.
