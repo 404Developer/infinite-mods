@@ -81,6 +81,7 @@ final class MechanicalPumpTests {
         test.step(start + 209, this::placed);
         test.step(start + 224, this::uncap);
         test.step(start + 256, this::drawn);
+        test.step(start + 271, this::suspended);
         test.step(start + 298, this::renewable);
         test.step(start + 330, this::protectedEnd);
         test.step(start + 340, this::openLine);
@@ -346,7 +347,17 @@ final class MechanicalPumpTests {
     private void drawn() {
         test.expect(source().amount() == 1000 && mouth().buffered() == 0 && !spring(2),
             "the exposed inlet takes one finite source, even at fractional rates · " + source().amount());
+        test.place(x + 6, y, z + 2, "air", UP);
         for (int j = 1; j <= 3; j++) Fluids.set(world, x + 6, y + 1, z + j, "Water_Source", 1);
+    }
+
+    private void suspended() {
+        int total = source().amount() + mouth().buffered();
+        test.expect(total == 2000 && !spring(2) && spring(1) && spring(3),
+            "two neighbours over an open floor provide exactly one more bucket · " + total);
+        Fluids.set(world, x + 6, y, z + 2, null, 0);
+        test.place(x + 6, y, z + 2, "Rock_Stone", UP);
+        Fluids.set(world, x + 6, y + 1, z + 2, "Water_Source", 1);
     }
 
     private void renewable() {

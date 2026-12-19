@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.fluid;
 
+import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
@@ -49,10 +50,16 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
             && clear() && WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell))) ? WorldLiquids.liquid(fluid) : "";
     }
 
-    /** Only ordinary water with two renewable horizontal neighbours is inexhaustible. */
+    /** Only supported ordinary water between two renewable horizontal neighbours is inexhaustible. */
     private boolean renewable() {
         var fluid = Fluids.fluid(world, x(cell), y(cell), z(cell));
         if (fluid == null || !"Water_Source".equals(fluid.getId())) return false;
+        int below = y(cell) - 1;
+        var base = Fluids.fluid(world, x(cell), below, z(cell));
+        if (base == null) {
+            var floor = Blocks.type(world, x(cell), below, z(cell));
+            if (floor == null || floor.getMaterial() != BlockMaterial.Solid) return false;
+        } else if (!"Water_Source".equals(base.getId())) return false;
         int neighbours = 0;
         for (Direction d : Direction.ALL) {
             if (d.dy != 0) continue;
