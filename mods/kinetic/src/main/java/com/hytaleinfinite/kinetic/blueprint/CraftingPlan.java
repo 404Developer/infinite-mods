@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
@@ -126,20 +127,20 @@ public final class CraftingPlan implements Component<ChunkStore>, RecipeBoard.Si
     }
     boolean filtered(int row) { return rules[row] != null; }
 
-    String filter(World world, Vector3i pos, int expected, RecipeBoard entry, int row, ItemStack held) {
+    String filter(World world, Vector3i pos, int expected, RecipeBoard entry, int row, ItemStack held, KineticText labels) {
         if (entry == null || row < 0 || row >= entry.size() || revision != expected || !selected(world, pos, 0, entry.id())) {
-            return "Save the recipe before filtering";
+            return labels.ui("plan.beforeFilter");
         }
         HandlingFilter rule = null;
         if (rules[row] == null) {
-            if (!card(held)) return "Hold a prepared Item Filter or Attribute Filter and use this plan";
+            if (!card(held)) return labels.ui("plan.hold");
             rule = HandlingFilter.read(held);
-            if (!rule.ready()) return "Choose a sample or property on the filter first";
+            if (!rule.ready()) return labels.ui("plan.prepare");
         }
         rules[row] = rule;
         revision++;
         BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
-        if (rule == null) return "Ingredient filter removed";
+        if (rule == null) return labels.ui("plan.removed");
         String text = rule.describe();
         return text.length() <= 86 ? text : text.substring(0, 85) + "…";
     }

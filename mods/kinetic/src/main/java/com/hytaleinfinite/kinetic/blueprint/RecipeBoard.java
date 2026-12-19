@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -203,16 +204,17 @@ public final class RecipeBoard {
     }
 
     public String craft(World world, Vector3i at, Site station, PlayerRef player, int slot, boolean bulk) {
-        if (!world.isInThread() || !station.selected(world, at, slot, id)) return "Save this recipe before crafting";
+        var labels = new KineticText(player);
+        if (!world.isInThread() || !station.selected(world, at, slot, id)) return labels.ui("plan.beforeCraft");
         var recipe = resolve();
-        if (recipe == null) return "Recipe changed · Open the board again";
+        if (recipe == null) return labels.ui("plan.reopen");
         var ref = BlueprintPreview.nearby(world, player, at.x, at.y, at.z, 12);
-        if (ref == null || world.getTick() < station.nextCraft()) return "Wait for the bench";
+        if (ref == null || world.getTick() < station.nextCraft()) return labels.ui("plan.wait");
         var pocket = bag(world, at, player);
-        if (pocket == null) return "Craft refused";
+        if (pocket == null) return labels.ui("plan.refused");
         int revision = station.revision();
         var available = new BoardSupplies(inputs, pocket, station);
-        if (!available.reserve(1)) return "Missing ingredients · Check your bag";
+        if (!available.reserve(1)) return labels.ui("plan.missing");
         int per = product.getQuantity();
         int batches = 1;
         if (bulk) {
@@ -230,21 +232,21 @@ public final class RecipeBoard {
         if (event.isCancelled() || revision != station.revision() || !station.selected(world, at, slot, id)
                 || world.getTick() < station.nextCraft()
                 || !ref.equals(BlueprintPreview.nearby(world, player, at.x, at.y, at.z, 12))
-                || resolve() == null) return "Craft refused";
+                || resolve() == null) return labels.ui("plan.refused");
         pocket = bag(world, at, player);
-        if (pocket == null) return "Craft refused";
+        if (pocket == null) return labels.ui("plan.refused");
         var bill = new BoardSupplies(inputs, pocket, station);
-        if (!bill.reserve(batches)) return "Inventory changed";
+        if (!bill.reserve(batches)) return labels.ui("plan.inventory");
         var port = ContainerPort.of(pocket);
-        if (port.insert(delivery, true) < delivery.getQuantity()) return "Make room in your bag";
+        if (port.insert(delivery, true) < delivery.getQuantity()) return labels.ui("plan.room");
         station.nextCraft(world.getTick() + Math.max(4, Math.round(world.getTps() * recipe.getTimeSeconds())));
         var paid = new ArrayList<ItemStack>();
         boolean complete = false;
         try {
-            if (!bill.spend(pocket, paid)) return "Inventory changed";
+            if (!bill.spend(pocket, paid)) return labels.ui("plan.inventory");
             if (revision != station.revision() || !station.selected(world, at, slot, id)
                     || !ref.equals(BlueprintPreview.nearby(world, player, at.x, at.y, at.z, 12))
-                    || !pocket.addItemStack(delivery, true, false, true).succeeded()) return "Craft interrupted";
+                    || !pocket.addItemStack(delivery, true, false, true).succeeded()) return labels.ui("plan.interrupted");
             complete = true;
         } finally {
             if (!complete) {
@@ -256,6 +258,6 @@ public final class RecipeBoard {
         }
         ref.getStore().invoke(ref, new CraftRecipeEvent.Post(recipe, batches));
         BlueprintPlacement.sound(world, at.x, at.y, at.z);
-        return "Crafted " + delivery.getQuantity() + " · Delivered to your bag";
+        return labels.ui("plan.delivered", delivery.getQuantity());
     }
 }

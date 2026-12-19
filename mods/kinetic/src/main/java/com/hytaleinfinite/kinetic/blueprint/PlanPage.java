@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
 final class PlanPage extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     private static final List<String> ROWS = List.of("Results0", "Results1", "Results2", "Results3", "Results4");
     private static final List<String> BUTTONS = List.of("Previous", "Next", "Clear", "Pin", "Craft", "Stack",
         "Rule0", "Rule1", "Rule2", "Rule3", "Rule4", "Rule5", "Rule6", "Rule7", "Rule8");
@@ -25,7 +27,7 @@ final class PlanPage extends BlockScreen {
     private int revision;
     private int start;
     private RecipeBoard selected;
-    private String status = "Pick an output, then save it here. Use a Work Clipboard to edit it later.";
+    private String status = labels.ui("plan.intro");
 
     PlanPage(World world, PlayerRef reader, Vector3i at, CraftingPlan sheet) {
         super(reader, world, at, "Pages/Infinite/Kinetic_Crafting_Plan.ui");
@@ -51,7 +53,7 @@ final class PlanPage extends BlockScreen {
         matches = RecipeBoard.search(value, playerRef.getLanguage());
         start = 0;
         selected = null;
-        status = matches.isEmpty() ? "No matching recipes" : "Choose an output to inspect its ingredients";
+        status = matches.isEmpty() ? labels.ui("blueprint.noRecipes") : labels.ui("plan.inspect");
     }
 
     @Override protected void previewClick(@Nonnull String grid, int slot, boolean right) {
@@ -59,14 +61,14 @@ final class PlanPage extends BlockScreen {
         int index = start + row * WIDTH + slot;
         if (row < 0 || slot < 0 || slot >= WIDTH || index >= matches.size()) return;
         selected = matches.get(index);
-        status = "Save to change the plan. Craft uses one batch and Stack makes as many as fit.";
+        status = labels.ui("plan.usage");
     }
 
     private boolean current() {
         if (sheet.revision() == revision) return true;
         revision = sheet.revision();
         selected = RecipeBoard.find(sheet.recipe());
-        status = "Someone edited the plan. Check the new recipe and try again.";
+        status = labels.ui("plan.edited");
         return false;
     }
 
@@ -79,7 +81,7 @@ final class PlanPage extends BlockScreen {
             int slot = bar == null ? -1 : bar.getActiveSlot();
             var held = slot < 0 || slot >= bar.getInventory().getCapacity() ? null
                 : bar.getInventory().getItemStack((short) slot);
-            status = sheet.filter(world, pos, revision, selected, key.charAt(4) - '0', held);
+            status = sheet.filter(world, pos, revision, selected, key.charAt(4) - '0', held, labels);
             revision = sheet.revision();
             return;
         }
@@ -88,14 +90,14 @@ final class PlanPage extends BlockScreen {
             case "Next" -> { if (start + PAGE < matches.size()) start += PAGE; }
             case "Clear", "Pin" -> {
                 boolean clear = key.equals("Clear");
-                if (!clear && selected == null) status = "Choose an output first";
+                if (!clear && selected == null) status = labels.ui("plan.choose");
                 else if (sheet.pin(world, pos, revision, clear ? "" : selected.id())) {
                     revision = sheet.revision();
                     if (clear) selected = null;
-                    status = clear ? "Recipe cleared" : "Saved. Use the plan to craft or crouch and use it for a stack.";
-                } else status = "Recipe unavailable";
+                    status = clear ? labels.ui("plan.cleared") : labels.ui("plan.pinned");
+                } else status = labels.ui("plan.unavailable");
             }
-            case "Craft", "Stack" -> status = selected == null ? "Choose an output first"
+            case "Craft", "Stack" -> status = selected == null ? labels.ui("plan.choose")
                 : selected.craft(world, pos, sheet, playerRef, 0, key.equals("Stack"));
         }
     }
@@ -103,7 +105,7 @@ final class PlanPage extends BlockScreen {
     @Override protected void show(@Nonnull View view) {
         current();
         int side = sheet.side(world, pos);
-        view.text("#Board", side + " × " + side + "   ·   " + (side == 1 ? "1 sheet" : side * side + " sheets"));
+        view.text("#Board", side + " × " + side + "   ·   " + labels.ui(side == 1 ? "plan.one" : "plan.sheets", side * side));
         for (int row = 0; row < ROWS.size(); row++) {
             var outputs = new ArrayList<ItemStack>(WIDTH);
             for (int i = 0; i < WIDTH; i++) {
@@ -117,9 +119,9 @@ final class PlanPage extends BlockScreen {
         var product = selected == null ? ItemStack.EMPTY : selected.product();
         var language = playerRef.getLanguage();
         view.slots("#Output", List.of(product));
-        view.text("#Product", selected == null ? "Pick an output" : product.getQuantity() + " × " + Format.name(product.getItem(), language));
+        view.text("#Product", selected == null ? labels.ui("plan.output") : product.getQuantity() + " × " + Format.name(product.getItem(), language));
         var pinned = RecipeBoard.find(sheet.recipe());
-        view.text("#Pinned", pinned == null ? "Blank sheet" : "Saved  ·  " + Format.name(pinned.product().getItem(), language));
+        view.text("#Pinned", pinned == null ? labels.ui("plan.blank") : labels.ui("plan.saved", Format.name(pinned.product().getItem(), language)));
         var bill = selected == null ? List.<BlueprintStation.Material>of() : selected.materials(world, pos, playerRef, pinned == selected ? sheet : null);
         for (int i = 0; i < 9; i++) {
             var row = i < bill.size() ? bill.get(i) : null;
@@ -127,11 +129,11 @@ final class PlanPage extends BlockScreen {
             if (row != null) {
                 String family = selected.family(i);
                 name = family.isEmpty() ? Format.name(Item.getAssetMap().getAsset(row.item()), language)
-                    : "Any " + family.replace('_', ' ');
+                    : labels.ui("blueprint.any", family.replace('_', ' '));
             }
             boolean saved = row != null && pinned == selected;
             view.visible("#RuleRow" + i, saved);
-            if (saved) view.text("#Rule" + i + "Text", sheet.filtered(i) ? "Remove" : "Filter");
+            if (saved) view.text("#Rule" + i + "Text", labels.ui(sheet.filtered(i) ? "timetable.remove" : "threshold.filter"));
             view.text("#Item" + i, name);
             view.text("#Count" + i, row == null ? "" : row.available() + " / " + row.needed());
             view.visible("#Short" + i, row != null && row.available() < row.needed());
