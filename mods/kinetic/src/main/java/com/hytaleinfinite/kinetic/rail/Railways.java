@@ -286,7 +286,7 @@ public final class Railways {
             case WIDE -> "Wide";
             default -> "Compact";
         };
-        lines.add(gauge + (rail.flex() == null ? "" : " · Freeform") + " · " + switch (rail.kind()) {
+        lines.add(gauge + (rail.flex() == null ? "" : rail.flex().angled() ? " · Diagonal" : " · Freeform") + " · " + switch (rail.kind()) {
             case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
                 + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.branch(rail) : path.front())
@@ -306,6 +306,7 @@ public final class Railways {
             if (rail.kind() == DETECTOR) lines.add("F with cargo, a canister or a filter card · Empty hand resets");
             lines.add("F with a wagon to place it · Crouch to park");
             if (rail.kind() == STOP) lines.add("F to swap load and unload · Crouch-F for delay · Wrench for line");
+            if (rail.kind() == CROSSING) lines.add("Crouch-F with Paper · Set the angle of free track ends");
             if (rail.kind() == CROSSING) lines.add(rail.junction() ? "Crouch-F to allow straight routes only"
                 : "Crouch-F to let trains turn from any approach");
             if (rail.kind() == SWITCH) lines.add("F to throw · Crouch-F for " + (rail.left() ? "right" : "left") + " branch · Wrench for line");
