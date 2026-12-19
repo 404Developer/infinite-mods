@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -20,6 +21,7 @@ record MovingProductionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         test.step(7, this::build);
         test.step(14, this::power);
+        test.step(17, this::cable);
         test.step(23, this::fill);
         for (int i = 0; i < 64; i++) {
             boolean outbound = i % 2 == 0;
@@ -37,6 +39,7 @@ record MovingProductionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void build() {
+        test.place(x + 3, y, z, "Circuitry_Cable", UP);
         test.place(x, y, z, CarriedProduction.BASIN, UP);
         test.place(x, y + 2, z, CarriedProduction.PRESS, UP);
         test.place(x + 1, y + 2, z, CarriedProduction.MOTOR, WEST);
@@ -48,6 +51,30 @@ record MovingProductionTests(SelfTest test, World world, int x, int y, int z) {
     private void power() {
         test.expect(KineticSource.set(world, x + 1, y + 2, z, 96)
                 && KineticSource.set(world, x + 5, y + 3, z, 96), "start both moving drives");
+    }
+
+    private void cable() {
+        int cell = x + 3;
+        var before = EnergyLookup.find(world, cell, y, z, null);
+        if (!test.expect(before != null && before.insert(160, false) == 160 && before.getAmount() == 160,
+                "store 160 E in a loose cable")) return;
+        if (!test.expect(BlockMotion.carry(world, new long[]{pack(cell, y, z)}, SOUTH),
+                "carry the charged cable")) return;
+        test.expect(!before.canInsert() && before.insert(1, false) == 0 && before.getAmount() == 0,
+            "the former cable cannot accept more charge while its store moves");
+        // A model change normally transfers charge across same-tick replacement. A move has
+        // already brought the charge with it. Only the destination should own that energy.
+        test.place(cell, y, z, "Circuitry_Cable", UP);
+        var line = EnergyLookup.find(world, cell, y, z, null);
+        test.expect(line != null && line.getAmount() == 160 && line.getCapacity() == 400
+                && before.insert(1, false) == 0, "account for both cables on immediate replacement "
+            + (line == null ? "-" : line.getAmount() + " of " + line.getCapacity()));
+        test.later(4, () -> {
+            var joined = EnergyLookup.find(world, cell, y, z + 1, null);
+            test.expect(joined != null && joined.getAmount() == 160 && joined.getCapacity() == 400,
+                "rebuilding the line cannot duplicate a moving cable's charge "
+                    + (joined == null ? "-" : joined.getAmount() + " of " + joined.getCapacity()));
+        });
     }
 
     private void fill() {

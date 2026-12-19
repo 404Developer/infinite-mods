@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
@@ -198,13 +199,19 @@ public final class EnergyNetworks {
     }
 
     /**
-     * A cable, as the block on one side of it finds it. One that doesn't {@code hold} only carries
-     * energy: so cables of different kinds find each other, or they'd pass it back and forth.
+     * A block opening a cable gets a handle to that cable. Internal links between cable tiers
+     * follow the network and only forward energy to receivers, avoiding loops between buffers.
      */
-    private record Port(EnergyNetworks networks, long pos, @Nullable Direction side, boolean hold) implements EnergyStorage {
+    private record Port(EnergyNetworks networks, long pos, @Nullable Direction side, @Nullable EnergyCable owner)
+            implements EnergyStorage {
+        @Override
+        public boolean canInsert() {
+            return owner == null || networks.cable(pos) == owner;
+        }
+
         @Override
         public long insert(long amount, boolean simulate) {
-            return networks.insert(pos, side, amount, simulate, hold);
+            return canInsert() ? networks.insert(pos, side, amount, simulate, owner != null) : 0;
         }
 
         @Override
@@ -215,13 +222,13 @@ public final class EnergyNetworks {
         /** What its whole network holds. */
         @Override
         public long getAmount() {
-            Network network = networks.network(pos);
+            Network network = canInsert() ? networks.network(pos) : null;
             return network == null ? 0 : network.energy();
         }
 
         @Override
         public long getCapacity() {
-            Network network = networks.network(pos);
+            Network network = canInsert() ? networks.network(pos) : null;
             return network == null ? 0 : network.capacity();
         }
 
@@ -234,7 +241,11 @@ public final class EnergyNetworks {
     /** Finds the cable at a block, for {@link EnergyLookup}. */
     @Nullable
     static EnergyStorage port(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
-        return EnergyCable.of(Blocks.type(world, x, y, z)) == null ? null : new Port(of(world), BlockPos.pack(x, y, z), side, true);
+        if (EnergyCable.of(Blocks.type(world, x, y, z)) == null) return null;
+        var networks = of(world);
+        long pos = BlockPos.pack(x, y, z);
+        var cable = networks.cable(pos);
+        return cable == null ? null : new Port(networks, pos, side, cable);
     }
 
     /** The network of the cable at a block, or null if there's no cable there. */
@@ -296,7 +307,8 @@ public final class EnergyNetworks {
 
     /** Notes what a cable held that's been taken out. */
     void removed(int x, int y, int z, @Nonnull EnergyCable cable) {
-        takenOut.put(BlockPos.pack(x, y, z), cable.energy());
+        long pos = BlockPos.pack(x, y, z);
+        if (!moving(pos)) takenOut.put(pos, cable.energy());
     }
 
     /**
@@ -304,7 +316,23 @@ public final class EnergyNetworks {
      * cable out and puts it back to change the sides it shows joined.
      */
     void placed(int x, int y, int z, @Nonnull EnergyCable cable) {
-        cable.hold(Math.min(cable.energy() + takenOut.remove(BlockPos.pack(x, y, z)), cable.capacity()));
+        long pos = BlockPos.pack(x, y, z);
+        if (!moving(pos)) cable.hold(Math.min(cable.energy() + takenOut.remove(pos), cable.capacity()));
+    }
+
+    /** A move already carries the charge in the component. It can be followed by another
+     * placement in the same tick, before the normal network rebuild or a change of model. */
+    private boolean moving(long pos) {
+        if (!StorageTransfer.moving(world, pos)) return false;
+        takenOut.remove(pos);
+        invalidate(pos);
+        for (var face : Direction.ALL) invalidate(BlockPos.offset(pos, face));
+        return true;
+    }
+
+    private void invalidate(long pos) {
+        Network previous = networks.get(pos);
+        if (previous != null) previous.stale = true;
     }
 
     /** Once a tick: works out what changed, moves on the energy that cables hold, and shows it all. */
@@ -639,7 +667,7 @@ public final class EnergyNetworks {
                 if (storage instanceof Port) {
                     // Another kind of cable counts once, however many of its cables they touch.
                     if (others.add(network(pos))) {
-                        network.users.add(new Target(pos, new Port(this, pos, side, false)));
+                        network.users.add(new Target(pos, new Port(this, pos, side, null)));
                     }
                     taker = null;
                     break;
