@@ -21,6 +21,10 @@ final class ProduceEffects {
 
     static void hit(CommandBuffer<EntityStore> buffer, Ref<EntityStore> target, Ref<EntityStore> owner, Produce produce, int punch) {
         if (!target.isValid() || buffer.getComponent(target, DeathComponent.getComponentType()) != null) return;
+        if (produce == Produce.SPIRAL) {
+            var world = buffer.getExternalData().getWorld();
+            world.execute(() -> ProduceLanding.shift(world, target));
+        }
         double push = 2 * punch + switch (produce) {
             case COCONUT -> 6;
             case PUMPKIN -> 9;

@@ -81,6 +81,36 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void spiral(PretendPlayer visitor, ItemContainer bar, short next) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var shooter = store.getComponent(actor, TransformComponent.getComponentType());
+        var before = new Vector3d(shooter.getPosition());
+        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+            if (Math.max(Math.abs(i), Math.abs(j)) >= 2)
+                Blocks.place(world, x + i, y - 1, z + j, "Rock_Stone", Direction.UP);
+        }
+        var result = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .01, z + .5), new Rotation3f());
+        if (!test.expect(result != null && result.first().isValid(), "spawn the spiral target")) return;
+        var npc = result.first();
+        var pose = store.getComponent(npc, TransformComponent.getComponentType());
+        bar.setItemStackForSlot(next, new ItemStack(Produce.SPIRAL.item()), false);
+        test.later(3, () -> {
+            var aim = new Vector3d(pose.getPosition()).add(0, .58, 0);
+            store.getComponent(actor, HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(BlockHit.eye(store, actor), aim));
+            test.expect(fire(visitor), "fire a spiral fruit at a creature");
+        });
+        test.later(14, () -> {
+            test.expect(npc.isValid() && pose.getPosition().distance(x + .5, y, z + .5) > 2
+                && before.distance(shooter.getPosition()) < .1, "spiral fruit shifts the target to a nearby clear floor · " + pose.getPosition());
+            if (npc.isValid()) store.removeEntity(npc, RemoveReason.REMOVE);
+            for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+                if (Math.max(Math.abs(i), Math.abs(j)) >= 2)
+                    Blocks.place(world, x + i, y - 1, z + j, "air", Direction.UP);
+            }
+        });
+    }
+
     private static void restore(ItemContainer items, short slot, ItemStack item) {
         if (ItemStack.isEmpty(item)) items.removeItemStackFromSlot(slot, false);
         else items.setItemStackForSlot(slot, item, false);
@@ -170,6 +200,8 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             test.later(start, () -> effect(visitor, bar, next, kind));
             start += Math.max(15, kind.delay(world.getTps()) + 5);
         }
+        test.later(start, () -> spiral(visitor, bar, next));
+        start += Produce.SPIRAL.delay(world.getTps()) + 8;
         test.later(start, () -> {
             Blocks.place(world, x, y - 1, z, "Soil_Dirt_Tilled", Direction.UP);
             bar.setItemStackForSlot(next, new ItemStack(Produce.POTATO.item()), false);
@@ -188,8 +220,8 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(fire(visitor), "fire a spiral fruit at the ground");
         });
         test.later(start + 17, () -> {
-            test.expect(pose.getPosition().distance(x + .5, y + .02, z + .5) < .1,
-                "spiral impact only lands on a clear floor · " + pose.getPosition());
+            test.expect(pose.getPosition().distance(x + .5, y + 3.5, z + .5) < .1,
+                "a spiral shot into the ground leaves the shooter alone · " + pose.getPosition());
             for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
                 Blocks.place(world, x + i, y - 1, z + j, "air", Direction.UP);
                 Blocks.place(world, x + i, y + j, z - 2, "air", Direction.UP);
