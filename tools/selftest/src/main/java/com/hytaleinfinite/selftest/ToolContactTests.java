@@ -62,6 +62,32 @@ record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void roller(PretendPlayer player, long tool, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var stats = store.getComponent(ref, EntityStatMap.getComponentType());
+        int health = DefaultEntityStatTypes.getHealth();
+        boolean creative = Creatures.isCreative(store, ref);
+        float before = stats.get(health).get();
+        player.forgetPushes();
+        var pass = TrainJobs.begin(world, EAST, LongSet.of(tool), LongSet.of(), List.of(), 4);
+        pass.contact(new TrainJobs.Head(tool, MobileWorkshop.HARVESTER, EAST, new MobileTool()));
+        test.later(3, () -> {
+            test.expect(stats.get(health).get() == before && player.pushes().isEmpty(),
+                "a passing harvester does not hurt or throw a creature");
+            pass.contact(new TrainJobs.Head(tool, MobileWorkshop.ROLLER, DOWN, new MobileTool()));
+            test.later(3, () -> {
+                test.expect(Math.abs(before - stats.get(health).get() - (creative ? 0 : 4)) < .01
+                        && player.pushes().stream().anyMatch(v -> v.x > 1 && v.y > 1) != creative,
+                    "a downward roller strikes the lane ahead of the carriage");
+                stats.maximizeStatValue(health);
+                player.stand(x + 3.5, y, z + .5);
+                test.place(x, y, z, "air", UP);
+                canvas(player, () -> new CargoPageTests(test, world, x, y, z).use(player, then));
+            });
+        });
+    }
+
     void use(PretendPlayer player, Runnable then) {
         var ref = player.ref().getReference();
         var store = ref.getStore();
@@ -81,6 +107,7 @@ record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
             WorkshopStep.run(world, load, EAST, LongSet.of(), false, false, 6);
             WorkshopStep.run(world, load, WEST, LongSet.of(), true, true, 6);
             test.expect(stats.get(health).get() == before, "a stopped or trailing drill cannot hit someone");
+            player.forgetPushes();
             var result = WorkshopStep.run(world, load, EAST, LongSet.of(), false, true, 6);
             test.expect(result.blocked(), "the moving drill cannot replace a player");
             WorkshopStep.run(world, load, EAST, LongSet.of(), false, true, 6);
@@ -89,15 +116,20 @@ record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
                 float after = stats.get(health).get();
                 test.expect(Math.abs(before - after - (creative ? 0 : 6)) < .01,
                     "a leading drill hits once even on repeated attempts · " + before + " to " + after);
+                test.expect(player.pushes().stream().anyMatch(v -> v.x > 1 && v.y > 1) != creative,
+                    "a successful drill impact knocks its target forward and up");
             });
             test.later(world.getTps() / 2 + 2, () -> {
                 var jobs = TrainJobs.begin(world, EAST, LongSet.of(tool), LongSet.of(), List.of(), 40);
                 float fresh = stats.get(health).get();
+                player.forgetPushes();
                 jobs.contact(new TrainJobs.Head(tool, MobileWorkshop.SAW, EAST, new MobileTool()));
                 test.later(3, () -> {
                     float after = stats.get(health).get();
                     test.expect(Math.abs(fresh - after - (creative ? 0 : 10)) < .01,
                         "a train saw caps a high speed impact at ten health · " + fresh + " to " + after);
+                    test.expect(player.pushes().stream().anyMatch(v -> v.x > 1 && v.y > 1) != creative,
+                        "the train saw knocks its target away");
                     stats.maximizeStatValue(health);
                 });
                 test.place(x, y, z, MobileWorkshop.PLOUGH, EAST);
@@ -108,9 +140,7 @@ record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
                         boolean kicked = player.pushes().stream().anyMatch(v -> v.x > 1 && v.y > 1);
                         test.expect(kicked != creative && stats.get(health).get() == before,
                             "a plough sends an upward and forward impulse without hurting the player · " + player.pushes());
-                        player.stand(x + 3.5, y, z + .5);
-                        test.place(x, y, z, "air", UP);
-                        canvas(player, () -> new CargoPageTests(test, world, x, y, z).use(player, then));
+                        test.later(world.getTps() / 2 + 2, () -> roller(player, tool, then));
                     });
                 });
             });

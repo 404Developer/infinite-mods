@@ -124,7 +124,7 @@ public final class KineticSettings {
         .documentation("Allow travelling harvesters to trim wild flowers, bushes, reeds, leaves and vines in addition to ripe crops.").add()
         .append(new KeyedCodec<>("MovingToolContact", Codec.BOOLEAN),
             (s, v) -> s.movingToolContact = v, s -> s.movingToolContact)
-        .documentation("Moving cutters hurt creatures and players and ploughs toss them clear. Mounted riders and creative players are exempt.").add()
+        .documentation("Moving drills, saws and rollers hit and push creatures and players. Ploughs toss them clear. Mounted riders and creative players are exempt.").add()
         .append(new KeyedCodec<>("RollerDepth", Codec.INTEGER),
             (s, v) -> s.rollerDepth = Math.clamp(v, 1, 32), s -> s.rollerDepth)
         .documentation("Maximum dry gap a roller can fill above a solid foundation, in blocks.").add()

@@ -172,18 +172,19 @@ public final class WorkshopStep {
         for (long pos : heads) {
             var tool = MobileTool.at(world, pos);
             Direction face = face(world, pos);
-            if (tool == null || tool.done || end && face.axis() == way.axis()
-                || claimed.contains(BlockPos.offset(pos, face))) continue;
+            String name = MountedMachines.operation(id(world, pos));
+            if (tool == null || tool.done || end && (face.axis() == way.axis() || ROLLER.equals(name))) continue;
             var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
-            ToolContact.apply(local, pos, MountedMachines.operation(id(world, pos)), face);
+            var impact = ToolContact.impact(name, face, local.way());
+            if (impact != null && !claimed.contains(BlockPos.offset(pos, impact))) ToolContact.apply(local, pos, name, face);
         }
         var passage = new BlockMotion.Passage(world, payload, way);
         if (spin == null && !end && !cabin) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
                 // Contact tools handle their own impacts. Never also push the target with the moving frame.
-                boolean contact = heads.contains(pos) && face(world, pos) == way
-                    && ToolContact.active(MountedMachines.operation(id(world, pos)));
+                boolean contact = heads.contains(pos)
+                    && ToolContact.impact(MountedMachines.operation(id(world, pos)), face(world, pos), way) == way;
                 if (claimed.contains(next) || way != Direction.UP && (contact ? BlockMotion.occupied(world, next) : passage.occupied(next))
                     || KineticNetworks.of(world).isSwept(BlockPos.x(next), BlockPos.y(next), BlockPos.z(next))) {
                     return BLOCKED;

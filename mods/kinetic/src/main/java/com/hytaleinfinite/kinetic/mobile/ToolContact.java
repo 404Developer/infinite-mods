@@ -24,14 +24,17 @@ final class ToolContact {
 
     private ToolContact() {}
 
-    static boolean active(String name) {
-        return PLOUGH.equals(name) || DRILL.equals(name) || SAW.equals(name) || HARVESTER.equals(name);
+    static Direction impact(String name, Direction face, Direction way) {
+        if (face == way.opposite()) return null;
+        if (ROLLER.equals(name)) return face == Direction.DOWN && way.dy == 0 ? way : null;
+        return PLOUGH.equals(name) || DRILL.equals(name) || SAW.equals(name) ? face : null;
     }
 
     static void apply(WorkshopJobs jobs, long head, String name, Direction face) {
-        if (!KineticSettings.current().movingToolContact() || face == jobs.way().opposite()) return;
+        if (!KineticSettings.current().movingToolContact()) return;
+        face = impact(name, face, jobs.way());
+        if (face == null) return;
         boolean plough = name.equals(PLOUGH);
-        if (!active(name)) return;
         var world = jobs.world();
         long pos = BlockPos.offset(head, face);
         if (jobs.frame().contains(pos) || !Blocks.isClear(jobs.block(pos))) return;
@@ -50,8 +53,10 @@ final class ToolContact {
                 // A short forward and upward kick leaves room for the next attempt.
                 double push = 10 + speed;
                 Pushing.push(world, target, new Vector3d(face.dx * push, 9 + speed / 2, face.dz * push), false);
-            } else {
-                WorkshopDrops.attack(world, target, jobs.freight(), (float) speed);
+            } else if (WorkshopDrops.attack(world, target, jobs.freight(), (float) speed) && target.isValid()) {
+                double push = 3 + speed * .6;
+                Pushing.push(world, target, new Vector3d(face.dx * push,
+                    face.dy == 0 ? 2 + speed * .25 : face.dy * push, face.dz * push), false);
             }
         }
     }
