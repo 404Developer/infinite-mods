@@ -78,6 +78,58 @@ public final class GateTransit implements Resource<ChunkStore> {
     private final GateViews views = new GateViews();
     private final Map<Wagon, GatePassengers.Arrival> boarding = new java.util.IdentityHashMap<>();
     private final Map<Long, Check> checks = new HashMap<>();
+    private final Map<Destination, Probe> paths = new HashMap<>();
+
+    private record Destination(End end, int length, String station) {}
+    private record Probe(CompletableFuture<Integer> distance, long expires) {}
+    record Route(End end, int distance) {}
+
+    /** Ask the remote world for one non-postal leg. Nothing mutable, including the timetable,
+     * cargo and rail map, is read off its own world thread. Recheck at actual departure. */
+    @Nullable static Route route(Train train, long pos, Rail rail, RailSchedule.Visit call) {
+        if (!rail.portal() || call.postal()) return null;
+        World world = train.world();
+        var source = RailGates.end(world, pos, rail);
+        if (source == null) return null;
+        var end = RailGates.match(source).destination();
+        if (end == null) return null;
+        var remote = Universe.get().getWorld(end.world());
+        if (remote == null || remote == world) return null;
+        var paths = of(world).paths;
+        int length = train.cars().size();
+        var key = new Destination(end, length, call.station());
+        var probe = paths.get(key);
+        if (probe == null) {
+            if (paths.size() >= 64) return null;
+            var result = ask(remote, () -> onward(remote, end, length, call), -1);
+            probe = new Probe(result, world.getTick() + 2L * world.getTps());
+            paths.put(key, probe);
+        }
+        int distance = probe.distance.getNow(-1);
+        return distance < 0 ? null : new Route(end, distance);
+    }
+
+    private static int onward(World world, End end, int length, RailSchedule.Visit call) {
+        RailTickets.approach(world, end.pos());
+        Rail gate = Railways.at(world, end.pos());
+        if (gate == null || !end.equals(RailGates.end(world, end.pos(), gate))) return -1;
+        var heading = TrackPath.at(world, end.pos()).front();
+        if (heading == null) return -1;
+        if (end.exit() < 0) heading = heading.opposite();
+        long start = end.pos();
+        if (end.exit() != 0) {
+            for (int i = 1; i < length; i++) {
+                long next = com.hytaleinfinite.api.world.BlockPos.offset(start, heading);
+                var rail = Railways.at(world, next);
+                if (rail == null && !Railways.loaded(world, next)) RailTickets.approach(world, next);
+                if (rail == null || rail.kind() != Rail.STRAIGHT || rail.flex() != null
+                        || !RailGrade.joins(world, start, heading, next)) return -1;
+                start = next;
+            }
+        }
+        var plan = TrackPath.onward(world, start, heading, call);
+        return plan == null ? -1 : plan.cost() + length;
+    }
 
     static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerResource(GateTransit.class, "KineticRailTransit", CODEC);
@@ -220,6 +272,9 @@ public final class GateTransit implements Resource<ChunkStore> {
         if (target == null) return link.status();
         var remote = Universe.get().getWorld(target.world());
         if (remote == null || remote == world) return OFFLINE;
+        var order = head.wagon().schedule;
+        if (order != null && order.plan != null && order.plan.via() != null && !order.plan.via().equals(target))
+            return "Portal changed · Check the route";
         return queue.send(train, target, remote, guests);
     }
 
@@ -252,7 +307,11 @@ public final class GateTransit implements Resource<ChunkStore> {
         var cars = encode(train);
         if (cars.length() > MAX_SIZE) return "Train data exceeds gate capacity";
         var trip = new Trip(UUID.randomUUID(), from, target, cars, world.getWorldConfig().getUuid());
+        var order = train.head().wagon().schedule;
+        var onward = order != null && order.plan != null && order.plan.via() != null ? order.next() : null;
+        int length = train.cars().size();
         checks.put(from, new Check(trip, guests, ask(remote, () -> {
+            if (onward != null && onward(remote, target, length, onward) < 0) return false;
             var projection = preview(remote, trip);
             return projection != null && GatePassengers.prepare(projection, guests) != null;
         }, false),
@@ -314,6 +373,7 @@ public final class GateTransit implements Resource<ChunkStore> {
             queue.published = true;
         }
         long tick = world.getTick();
+        if (!queue.paths.isEmpty()) queue.paths.values().removeIf(p -> tick >= p.expires && p.distance.isDone());
         if (!queue.checks.isEmpty()) queue.checks.values().removeIf(check -> tick >= check.expires);
         if (!queue.boarding.isEmpty()) queue.boarding.values().removeIf(wait -> tick >= wait.deadline);
         if (queue.pending.isEmpty()) return;

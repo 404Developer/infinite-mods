@@ -74,14 +74,15 @@ record TrackPath(Direction front, Direction right) {
 
     private record Hop(Direction exit, int remaining) {}
 
-    record Plan(Map<Entry, Hop> exits, long destination, int gauge, boolean busy, long origin, long[] route) {
+    record Plan(Map<Entry, Hop> exits, long destination, int gauge, boolean busy, long origin, long[] route,
+                @Nullable RailGates.End via, int onwardCost) {
         // First untraversed rail, even if a chunk that the train has yet to reach goes cold.
         int next(long pos, Direction from) {
             int left = remaining(pos, from);
             return left > 0 ? route.length - left + 1 : pos == origin ? 0 : -1;
         }
 
-        int cost() { return exits.size() + (busy ? PLAN_LIMIT : 0); }
+        int cost() { return exits.size() + (busy ? PLAN_LIMIT : 0) + (via == null ? 0 : PLAN_LIMIT * 2 + onwardCost); }
         @Nullable Direction exit(long pos, Direction from) {
             var hop = exits.get(new Entry(pos, from));
             return hop == null ? null : hop.exit;
@@ -96,8 +97,10 @@ record TrackPath(Direction front, Direction right) {
             var world = train.world();
             Rail stop = Railways.at(world, destination);
             if (stop == null && !Railways.loaded(world, destination)) RailTickets.search(world, destination);
-            return stop != null && stop.gauge() == gauge && RailMail.matches(train, destination, stop, call)
-                && !stop.occupied();
+            if (stop == null || stop.gauge() != gauge || stop.occupied()) return false;
+            if (via == null) return RailMail.matches(train, destination, stop, call);
+            var source = RailGates.end(world, destination, stop);
+            return source != null && via.equals(RailGates.match(source).destination());
         }
     }
 
@@ -105,8 +108,15 @@ record TrackPath(Direction front, Direction right) {
     record Search(@Nullable Plan plan, boolean loading) {}
 
     static Search plan(Train train, long origin, Direction travel, RailSchedule.Visit call) {
+        return search(train.world(), train, origin, travel, call);
+    }
+
+    @Nullable static Plan onward(World world, long origin, Direction travel, RailSchedule.Visit call) {
+        return search(world, null, origin, travel, call).plan();
+    }
+
+    private static Search search(World world, @Nullable Train train, long origin, Direction travel, RailSchedule.Visit call) {
         boolean loading = false;
-        var world = train.world();
         var open = new ArrayDeque<Step>();
         var seen = new HashSet<Entry>();
         Plan waiting = null;
@@ -137,7 +147,10 @@ record TrackPath(Direction front, Direction right) {
             Direction exit = path.exit(rail, from, locked);
             if (exit == null) continue;
             Step step = new Step(entry, exit, previous.distance + 1, previous);
-            if (RailMail.matches(train, pos, rail, call)) {
+            boolean local = train != null ? RailMail.matches(train, pos, rail, call)
+                : rail.kind() == STOP && !call.postal() && call.matches(rail.name());
+            var routeGate = !local && train != null && rail.portal() ? GateTransit.route(train, pos, rail, call) : null;
+            if (local || routeGate != null) {
                 Map<Entry, Hop> exits = new HashMap<>();
                 long[] route = new long[step.distance];
                 for (Step s = step; s.entry != null; s = s.previous) {
@@ -147,11 +160,14 @@ record TrackPath(Direction front, Direction right) {
                 // Keep the shortest occupied platform as a fallback. A free namesake
                 // beyond a different turnout takes priority in either direction.
                 boolean busy = rail.occupied() || reserved(world, pos, source);
-                Plan candidate = new Plan(exits, pos, rail.gauge(), busy, origin, route);
-                if (!busy) return new Search(candidate, loading);
-                if (waiting == null) waiting = candidate;
+                Plan candidate = new Plan(exits, pos, rail.gauge(), busy, origin, route,
+                    routeGate == null ? null : routeGate.end(), routeGate == null ? 0 : routeGate.distance());
+                if (!busy && local) return new Search(candidate, loading);
+                if (waiting == null || candidate.cost() < waiting.cost()) waiting = candidate;
                 continue;
             }
+            // The head always leaves this world at a gate. A local route cannot pass through it.
+            if (rail.gate()) continue;
             open.add(step);
             if (rail.junction()) {
                 open.add(new Step(entry, turn(from, -1), step.distance, previous));
