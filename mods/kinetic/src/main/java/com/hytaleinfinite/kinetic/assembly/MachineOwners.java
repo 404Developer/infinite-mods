@@ -194,7 +194,11 @@ public final class MachineOwners implements Resource<EntityStore> {
     static boolean available(World world, Deployer arm, DeployerUse action, int x, int y, int z, @Nullable ItemStack hand) {
         var vote = policy(world, arm, action, x, y, z, hand);
         return vote != Decision.DENY && (arm.owner == null || !terrain(action) || player(world, arm.owner) != null
-            || repeatable(action) && (unattended(vote) || arm.work().approved(key(world, arm, action, x, y, z))));
+            || unattended(action, vote) || repeatable(action) && arm.work().approved(key(world, arm, action, x, y, z)));
+    }
+
+    private static boolean unattended(DeployerUse action, Decision vote) {
+        return action.action() != DeployerUse.Action.THROW && action.diner() == null && unattended(vote);
     }
 
     private static boolean repeatable(DeployerUse action) {
@@ -266,10 +270,12 @@ public final class MachineOwners implements Resource<EntityStore> {
     static boolean permit(World world, Deployer arm, DeployerUse action, int x, int y, int z, @Nullable ItemStack hand) {
         var vote = policy(world, arm, action, x, y, z, hand);
         if (vote == Decision.DENY) return false;
+        if (action.animal() != null && action.animal().pair() != null
+                && !action.animal().pair().permit(world, arm.owner, action.face(), hand)) return false;
         if (arm.owner == null || !terrain(action)) return true;
         var ref = player(world, arm.owner);
         String key = key(world, arm, action, x, y, z);
-        if (ref == null) return repeatable(action) && (unattended(vote) || arm.work().approved(key));
+        if (ref == null) return unattended(action, vote) || repeatable(action) && arm.work().approved(key);
         boolean allowed = check(world, ref, arm, action, x, y, z, hand, false);
         return repeatable(action) ? record(world, arm, key, BlockPos.pack(x, y, z), action.face(), allowed) : allowed;
     }
@@ -299,8 +305,21 @@ public final class MachineOwners implements Resource<EntityStore> {
                 if (preview) event.setCancelled(true);
             }
         }
-        return permitUse(world, arm.owner, x, y, z, action.target(), hand == null ? ItemStack.EMPTY : hand)
-            && (action.animal() == null || action.animal().pair() == null || action.animal().pair().permit(world, arm.owner));
+        return permitUse(world, arm.owner, x, y, z, action.target(), hand == null ? ItemStack.EMPTY : hand);
+    }
+
+    /** Breeding also touches the other adult and the free cell reserved for the young. */
+    static boolean permitAnimal(World world, @Nullable UUID owner, long pos, Direction face,
+                                @Nullable ItemStack hand, String role) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var target = Blocks.type(world, x, y, z);
+        if (target == null || target.isUnknown() || ItemStack.isEmpty(hand)) return false;
+        var vote = MachinePermissions.check(new MachinePermissions.Contact(world, owner, x, y, z,
+            face, Kind.USE, "TEND", target, hand, role));
+        if (vote == Decision.DENY) return false;
+        if (owner == null) return true;
+        if (player(world, owner) == null) return unattended(vote);
+        return permitUse(world, owner, x, y, z, target, hand);
     }
 
     /** Run the same cancellable use hook before altering terrain, without taking anything from the player. */

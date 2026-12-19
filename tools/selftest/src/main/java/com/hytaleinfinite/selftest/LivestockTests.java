@@ -9,7 +9,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.storage.AlarmStore;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.interaction.MachinePermissions.Decision;
+import java.util.UUID;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.kinetic.KineticSource;
@@ -40,6 +44,8 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
         pen(18, 14, "Tamed_Chicken", "Plant_Crop_Lettuce_Item", null);
         pen(0, 21, "Tamed_Chicken", "Plant_Crop_Corn_Item", "meal");
         pen(6, 21, "Tamed_Cow_Calf", "Plant_Crop_Lettuce_Item", "meal");
+        pen(12, 21, "Sheep", "Plant_Crop_Lettuce_Item", "tame");
+        pen(18, 21, "Cow", "Plant_Crop_Corn_Item", null);
         if ("grove".equals(System.getProperty("infinite.test"))) {
             test.step(114, () -> pair(true));
             return 193;
@@ -65,8 +71,17 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(first != null && second != null, "place adjacent adult chickens")) return;
         test.place(px, y + 3, pz, Deployer.BLOCK, UP);
         test.place(px, y + 4, pz, "Kinetic_Creative_Motor", DOWN);
+        var builder = UUID.randomUUID();
+        int[] nursery = {0};
+        var policy = MachinePermissions.register(contact -> {
+            if (!builder.equals(contact.builder()) || world != contact.world()) return Decision.PASS;
+            if ("Tamed_Chicken_Chick".equals(contact.product()) && ++nursery[0] == 1) return Decision.DENY;
+            return Decision.ALLOW;
+        });
+        test.later(62, policy::close);
         test.later(6, () -> {
             var arm = Deployer.at(world, px, y + 3, pz);
+            arm.bind(builder);
             test.expect(arm.insert(new ItemStack("Plant_Crop_Corn_Item", 4), false) == 4, "load two meals per adult");
             config.setSpawningNPC(true);
             KineticSource.set(world, px, y + 4, pz, 256);
@@ -78,6 +93,8 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
             var flock = Creatures.touching(world, new Vector3d(px - 2, y, pz - 2), new Vector3d(px + 3, y + 4, pz + 3));
             long chicks = flock.stream().map(ref -> store.getComponent(ref, NPCComponent.getComponentType()))
                 .filter(npc -> npc != null && "Tamed_Chicken_Chick".equals(npc.getRoleName())).count();
+            test.expect(breed ? nursery[0] >= 2 : nursery[0] == 0,
+                "the absent builder also needs permission for the young animal's cell · " + nursery[0]);
             test.expect(chicks == (breed ? 1 : 0) && new ItemStack("Plant_Crop_Corn_Item", breed ? 2 : 3).equals(arm.hand()),
                 (breed ? "a pair spends two meals and has one chick" : "a zero herd limit feeds one adult without breeding")
                     + " · " + chicks + " · " + arm.hand());
@@ -104,8 +121,9 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
             var npc = NPCPlugin.get().spawnNPC(store, role, null, new Vector3d(px + .5, y + 1.01, pz + .5), new Rotation3f());
             if (!test.expect(npc != null && npc.first().isValid(), "native livestock in the pen · " + role)) return;
             var ref = npc.first();
+            var id = store.getComponent(ref, UUIDComponent.getComponentType()).getUuid();
             var arm = Deployer.at(world, px, y + 3, pz);
-            var stack = new ItemStack(tool, tool.equals(FluidContainers.EMPTY) || tool.startsWith("Plant_") ? 2 : 1);
+            var stack = new ItemStack(tool, !"tame".equals(product) && (tool.equals(FluidContainers.EMPTY) || tool.startsWith("Plant_")) ? 2 : 1);
             test.expect(arm.insert(stack, false) == stack.getQuantity(), "load the correct tool for " + role);
             KineticSource.set(world, px, y + 4, pz, 256);
             test.later(68, () -> {
@@ -114,6 +132,14 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
                 var items = arm.products();
                 if (product == null) {
                     test.expect(items.isEmpty() && stack.equals(arm.hand()), "ignore a wild animal, calf milking or wrong crop · " + role);
+                } else if (product.equals("tame")) {
+                    // A role change can replace the live reference while retaining the animal's UUID.
+                    var changed = world.getEntityStore().getRefFromUUID(id);
+                    var after = changed != null && changed.isValid() ? store.getComponent(changed, NPCComponent.getComponentType()) : null;
+                    test.expect(after != null && ("Tamed_" + role).equals(after.getRoleName()) && items.isEmpty()
+                            && arm.hand() == null, "one preferred crop tames the same animal · "
+                                + (after == null ? "missing" : after.getRoleName()) + " · " + arm.hand());
+                    if (after != null && changed.isValid()) store.removeEntity(changed, RemoveReason.REMOVE);
                 } else if (product.equals("meal")) {
                     var meal = alarms == null ? null : alarms.get("Eat_Ready");
                     test.expect(items.isEmpty() && stack.withQuantity(1).equals(arm.hand()) && meal != null && meal.isSet(),

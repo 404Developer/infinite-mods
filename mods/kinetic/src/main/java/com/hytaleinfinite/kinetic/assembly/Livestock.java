@@ -66,7 +66,11 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
             String role = role(ref);
             if (role == null) continue;
             if (AnimalMeals.supply(hand.getItemId())) {
-                if (AnimalMeals.standsAt(ref, x, y, z) && AnimalMeals.ready(ref, role, hand)) {
+                if (!AnimalMeals.standsAt(ref, x, y, z)) continue;
+                if (AnimalMeals.tameable(ref, role, hand)) {
+                    if (contact != null) return null;
+                    contact = new Livestock(ref, role, "", null, null);
+                } else if (AnimalMeals.ready(ref, role, hand)) {
                     if (contact != null) return null;
                     contact = new Livestock(ref, role, "", null, AnimalMeals.pair(world, x, y, z, ref, role, hand));
                 }
@@ -93,21 +97,34 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
     }
 
     static boolean friendly(Ref<EntityStore> animal, World world, @Nullable UUID owner) {
+        return friendly(animal, world, owner, false);
+    }
+
+    private static boolean friendly(Ref<EntityStore> animal, World world, @Nullable UUID owner, boolean taming) {
         if (owner == null) return true;
         var player = MachineOwners.player(world, owner);
         var store = animal.getStore();
         var group = store.getComponent(animal, WorldSupport.getComponentType());
-        if (player == null || group == null) return false;
-        return switch (group.getAttitude(animal, player, store)) {
-            case FRIENDLY, REVERED, IGNORE -> true;
+        if (group == null) return false;
+        // MachineOwners already checked the builder at this contact. A role's default applies
+        // only to explicitly authorized contacts with no live player to ask about.
+        var attitude = player == null ? group.getDefaultPlayerAttitude() : group.getAttitude(animal, player, store);
+        if (attitude == null) return false;
+        return switch (attitude) {
+            case FRIENDLY, REVERED -> true;
+            case NEUTRAL -> taming;
+            case IGNORE -> !taming;
             default -> false;
         };
     }
 
-    boolean feeding() { return drops.isEmpty(); }
+    boolean taming() { return !role.startsWith("Tamed_"); }
+
+    boolean feeding() { return drops.isEmpty() && !taming(); }
 
     boolean use(World world, Deployer arm) {
-        if (!animal.isValid() || !friendly(animal, world, arm.owner)) return false;
+        if (!animal.isValid() || !friendly(animal, world, arm.owner, taming())) return false;
+        if (taming()) return AnimalMeals.tame(animal, role, arm);
         if (feeding()) return pair == null ? AnimalMeals.feed(animal, arm) : pair.breed(world, animal, arm);
         if (ItemDropList.getAssetMap().getAsset(drops) == null) return false;
         var store = animal.getStore();

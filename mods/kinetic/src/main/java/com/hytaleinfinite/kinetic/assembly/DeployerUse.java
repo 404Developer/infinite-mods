@@ -310,7 +310,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case COLLECT -> "Collect one finished item";
             case THROW -> "Throw along the arm · The builder must be in this world";
             case SERVE -> "Offer one serving to a crouching player";
-            case TEND -> animal.pair() != null ? "Feed both adults to raise a young animal"
+            case TEND -> animal.taming() ? "Tame the animal with one favourite crop"
+                : animal.pair() != null ? "Feed both adults to raise a young animal"
                 : animal.feeding() ? "Feed tamed livestock"
                 : measure == null ? "Shear tamed livestock" : "Collect " + FluidContainers.name(measure.liquid());
             case LIGHT -> "Relight the fixture with a torch";

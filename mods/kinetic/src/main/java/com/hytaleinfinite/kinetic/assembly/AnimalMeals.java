@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
+import com.hypixel.hytale.server.npc.systems.RoleChangeSystem;
 import com.hypixel.hytale.server.npc.storage.AlarmStore;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -65,6 +66,32 @@ final class AnimalMeals {
 
     static boolean supply(String id) {
         return (id.startsWith("Plant_Crop_") || id.equals("Plant_Fruit_Apple")) && FOODS.containsValue(id);
+    }
+
+    /** The wild and livestock roles use the same preferred crop. Sleeping and already claimed
+     * animals stay as they are. Only the role system may change a wild animal into livestock. */
+    static boolean tameable(Ref<EntityStore> animal, String role, ItemStack hand) {
+        String next = "Tamed_" + role;
+        if (!hand.getItemId().equals(FOODS.get(next)) || !hand.isStackableWith(new ItemStack(hand.getItemId()))) return false;
+        var store = animal.getStore();
+        if (store.getExternalData().getWorld().getWorldConfig().isAllNPCFrozen()) return false;
+        var states = store.getComponent(animal, StateSupport.getComponentType());
+        String current = states == null ? null : states.getStateName();
+        return current != null && !current.startsWith("Sleep") && !current.startsWith("Combat")
+            && NPCPlugin.get() != null && NPCPlugin.get().hasRoleName(next);
+    }
+
+    static boolean tame(Ref<EntityStore> animal, String role, Deployer arm) {
+        if (!role.equals(Livestock.role(animal)) || arm.hand() == null || !tameable(animal, role, arm.hand())) return false;
+        var store = animal.getStore();
+        var npc = store.getComponent(animal, NPCComponent.getComponentType());
+        int next = NPCPlugin.get().getIndex("Tamed_" + role);
+        if (npc == null || next < 0) return false;
+        var current = npc.getRole();
+        RoleChangeSystem.requestRoleChange(animal, current, next, true, "$Tamed", null, true, store);
+        if (!current.isRoleChangeRequested()) return false;
+        arm.consumeOne();
+        return true;
     }
 
     static boolean ready(Ref<EntityStore> animal, String role, ItemStack hand) {
@@ -127,13 +154,9 @@ final class AnimalMeals {
 
     /** Both adults and the free cell must still match the planned stroke after the owner's use events. */
     record Pair(Ref<EntityStore> mate, String role, long beside, String young, long spot) {
-        boolean permit(World world, UUID owner) {
-            for (long pos : new long[] {beside, spot}) {
-                int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-                var target = Blocks.type(world, x, y, z);
-                if (target == null || !MachineOwners.permitUse(world, owner, x, y, z, target)) return false;
-            }
-            return true;
+        boolean permit(World world, @Nullable UUID owner, Direction face, @Nullable ItemStack hand) {
+            return MachineOwners.permitAnimal(world, owner, beside, face, hand, role)
+                && MachineOwners.permitAnimal(world, owner, spot, face, hand, young);
         }
 
         boolean breed(World world, Ref<EntityStore> animal, Deployer arm) {
