@@ -74,7 +74,7 @@ final class WorkshopReadings {
             var crafter = MechanicalCrafter.at(world, x, y, z);
             if (crafter == null) return null;
             return switch (kind) {
-                case ITEMS -> new Reading(kind, ItemStack.isEmpty(crafter.item()) ? 0 : 1, 1);
+                case ITEMS -> new Reading(kind, crafter.supplied(), crafter.required());
                 case ACTIVITY -> new Reading(kind, crafter.progress(), 1);
                 default -> null;
             };

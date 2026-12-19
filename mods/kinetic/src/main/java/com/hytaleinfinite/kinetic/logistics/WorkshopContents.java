@@ -33,7 +33,7 @@ public final class WorkshopContents {
         }
         var crafter = MechanicalCrafter.at(world, x, y, z);
         if (crafter != null) {
-            if (!ItemStack.isEmpty(crafter.item())) see.accept(crafter.item());
+            crafter.contents().forEach(see);
             return true;
         }
         var box = Toolbox.at(world, x, y, z);

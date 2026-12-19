@@ -106,11 +106,20 @@ record CrafterInputs(World world, long origin, MechanicalCrafter owner) implemen
 
     @Override
     public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
-        int free = 0;
-        for (var cell : group()) if (cell.open()) free++;
+        var cells = group();
+        int[] used = new int[cells.size()];
         for (var stack : stacks) {
-            if (ItemStack.isEmpty(stack) || stack.getQuantity() > free) return false;
-            free -= stack.getQuantity();
+            if (ItemStack.isEmpty(stack)) return false;
+            int left = stack.getQuantity();
+            for (int i = 0; i < cells.size() && left > 0; i++) {
+                var face = cells.get(i).face;
+                int room = face.roomFor(stack) - used[i];
+                if (room <= 0) continue;
+                int count = Math.min(room, left);
+                used[i] += count;
+                left -= count;
+            }
+            if (left > 0) return false;
         }
         return !stacks.isEmpty();
     }
@@ -121,9 +130,11 @@ record CrafterInputs(World world, long origin, MechanicalCrafter owner) implemen
         if (owner.joins == 0) return owner.insert(stack, simulate);
         int count = 0;
         for (var cell : group()) {
-            if (!cell.open() || cell.face.insert(stack, simulate) != 1) continue;
+            int accepted = cell.face.insert(stack.withQuantity(stack.getQuantity() - count), simulate);
+            if (accepted <= 0) continue;
             if (!simulate) cell.dirty(world);
-            if (++count == stack.getQuantity()) break;
+            count += accepted;
+            if (count == stack.getQuantity()) break;
         }
         return count;
     }

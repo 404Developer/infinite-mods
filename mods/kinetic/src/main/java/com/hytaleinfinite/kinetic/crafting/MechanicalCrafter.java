@@ -24,12 +24,16 @@ import javax.annotation.Nullable;
  * Moving displays do not transfer inventory ownership between blocks or across chunk boundaries.
  */
 public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts, ItemPort {
+    static final int MAX_UNITS = 256;
     static final String ID = "KineticMechanicalCrafter";
     static ComponentType<ChunkStore, MechanicalCrafter> type;
     public static final BuilderCodec<MechanicalCrafter> CODEC = BuilderCodec
         .builder(MechanicalCrafter.class, MechanicalCrafter::new)
         .append(new KeyedCodec<>("Item", ItemStack.CODEC), (c, v) -> c.item = ItemStack.isEmpty(v) ? null : v, c -> c.item)
         .documentation("One ingredient or the remaining finished stack.").add()
+        .append(new KeyedCodec<>("ExtraUnits", Codec.INTEGER), (c, v) -> c.extra = Math.clamp(v, 0, MAX_UNITS - 1),
+            c -> c.extra == 0 ? null : c.extra)
+        .documentation("Identical extra units supplied toward a recipe larger than the wall.").add()
         .append(new KeyedCodec<>("Finished", Codec.BOOLEAN), (c, v) -> c.finished = v, c -> c.finished)
         .documentation("Whether this face is holding output.").add()
         .append(new KeyedCodec<>("Remaining", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)),
@@ -56,6 +60,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .afterDecode(c -> {
             c.finished &= c.item != null;
             if (!c.finished) c.remaining = List.of();
+            if (c.finished || c.item == null || c.item.getQuantity() != 1) c.extra = 0;
             c.pulse = !c.shipment.isEmpty();
         })
         .build();
@@ -81,6 +86,8 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
 
     @Nullable private ItemStack item;
     private boolean finished;
+    private int extra;
+    int needed = 1;
     private List<ItemStack> remaining = List.of();
     private boolean covered;
     private Arrow arrow = Arrow.DOWN;
@@ -105,6 +112,8 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     public boolean idle() { return !busy && item == null && !finished && progress == 0; }
     @Nullable public ItemStack item() { return item; }
     public boolean finished() { return finished; }
+    public int supplied() { return item == null ? 0 : 1 + extra; }
+    public int required() { return Math.max(needed, supplied()); }
     public boolean covered() { return covered; }
     public Arrow arrow() { return arrow; }
     public String product() { return product; }
@@ -134,6 +143,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     }
 
     void cancel() {
+        needed = 1;
         shipment = "";
         order = 0;
         progress = 0;
@@ -142,8 +152,18 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     }
 
     @Nonnull
-    List<ItemStack> contents() {
+    public List<ItemStack> contents() {
         if (item == null) return List.of();
+        if (extra > 0) {
+            var stacks = new java.util.ArrayList<ItemStack>();
+            int left = supplied();
+            while (left > 0) {
+                int count = Math.min(left, stackSize());
+                stacks.add(item.withQuantity(count));
+                left -= count;
+            }
+            return stacks;
+        }
         if (remaining.isEmpty()) return List.of(item);
         var drops = new java.util.ArrayList<ItemStack>(1 + remaining.size());
         drops.add(item);
@@ -160,13 +180,37 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
 
     @Override
     public int insert(@Nonnull ItemStack offered, boolean simulate) {
-        if (covered || item != null || busy || ItemStack.isEmpty(offered)) {
-            return 0;
-        }
+        int room = roomFor(offered);
+        if (room == 0) return 0;
+        int accepted = Math.min(offered.getQuantity(), room);
         if (!simulate) {
-            item = offered.withQuantity(1);
+            if (item == null) item = offered.withQuantity(1);
+            else extra += accepted;
         }
-        return 1;
+        return accepted;
+    }
+
+    int roomFor(ItemStack offered) {
+        if (covered || finished || busy || ItemStack.isEmpty(offered)) return 0;
+        if (item == null) return 1;
+        if (needed <= supplied() || !item.equals(offered.withQuantity(1))) return 0;
+        return needed - supplied();
+    }
+
+    private int stackSize() {
+        return item == null || item.getItem() == null ? 1 : Math.max(1, item.getItem().getMaxStack());
+    }
+
+    void undoInsertion(int count) {
+        if (count <= extra) extra -= count;
+        else consume();
+    }
+
+    /** Called after checking the exact number of paid units at every occupied face. */
+    void consume() {
+        item = null;
+        extra = 0;
+        cancel();
     }
 
     @Override
@@ -186,6 +230,16 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     /** Manual retrieval can interrupt an unfinished recipe. Automation only collects finished goods. */
     @Nullable
     ItemStack take() {
+        if (extra > 0) {
+            int count = Math.min(supplied(), stackSize());
+            var taken = item.withQuantity(count);
+            if (count == supplied()) consume();
+            else {
+                extra -= count;
+                cancel();
+            }
+            return taken;
+        }
         ItemStack was = item;
         if (remaining.isEmpty()) {
             item = null;
@@ -219,6 +273,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     public MechanicalCrafter clone() {
         MechanicalCrafter copy = new MechanicalCrafter();
         copy.item = item;
+        copy.extra = extra;
         copy.finished = finished;
         copy.remaining = remaining;
         copy.covered = covered;

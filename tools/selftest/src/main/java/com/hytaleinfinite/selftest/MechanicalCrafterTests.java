@@ -85,7 +85,50 @@ final class MechanicalCrafterTests {
         test.step(571, this::clear);
         upgradedBench();
         products();
+        largeRecipe();
         return Math.max(692, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
+    }
+
+    private void largeRecipe() {
+        var copper = new ItemStack("Ingredient_Bar_Copper");
+        var iron = new ItemStack(IRON);
+        String output = "SelfTest_Thin_Cable";
+        test.step(580, sideways::build);
+        test.step(586, () -> {
+            sideways.route();
+            sideways.speed(128);
+            test.expect(MechanicalCrafters.select(world, sideways.bx(1), sideways.by(0), sideways.bz(1), new ItemStack(output))
+                && sideways.port(1, 0).insert(iron, false) == 1 && sideways.port(0, 0).insert(copper, false) == 1,
+                "one sample on each face opens a recipe larger than the wall");
+        });
+        test.step(593, () -> {
+            var face = sideways.face(0, 0);
+            var port = sideways.port(0, 0);
+            test.expect(face.required() == 150 && sideways.root().required() == 2 && port.insert(iron, false) == 0
+                && port.insert(copper.withQuantity(50), true) == 50 && face.supplied() == 1, "bulk input previews only matching units");
+            for (int i = 0; i < 3; i++) test.expect(port.insert(copper.withQuantity(50), false) == (i < 2 ? 50 : 49),
+                "a bulk ingredient stops at its exact amount · " + i);
+            var copy = MechanicalCrafter.CODEC.decode(MechanicalCrafter.CODEC.encode(face, new ExtraInfo()), new ExtraInfo());
+            test.expect(copy.supplied() == 150 && copy.contents().stream().mapToInt(ItemStack::getQuantity).sum() == 150
+                && copy.contents().stream().allMatch(s -> s.getQuantity() <= s.getItem().getMaxStack()),
+                "all extra units survive a save and split into legal stacks for recovery");
+        });
+        test.step(608, () -> {
+            test.expect(sideways.root().progress() == 0 && sideways.face(0, 0).supplied() == 150,
+                "the wall keeps all paid units while another face is short");
+            var recovered = sideways.take(0, 0);
+            if (test.expect(recovered != null && recovered.getQuantity() + sideways.face(0, 0).supplied() == 150,
+                    "a hand can recover a full stack from a waiting input")) {
+                test.later(4, () -> test.expect(sideways.port(0, 0).insert(recovered, false) == recovered.getQuantity()
+                    && sideways.port(1, 0).insert(iron.withQuantity(3), false) == 1, "restore a full stack and pay only the final missing bar"));
+            }
+        });
+        test.step(680, () -> {
+            sideways.collect(output, 1);
+            test.expect(sideways.face(0, 0).contents().isEmpty() && sideways.root().contents().isEmpty(),
+                "all bulk inputs are consumed once at completion");
+            sideways.clear();
+        });
     }
 
     private void products() {
@@ -281,7 +324,7 @@ final class MechanicalCrafterTests {
         test.expect(one(WallCrafts.find(supplies, "Bench_Builders"), "Bench_Builders", 1)
             && WallCrafts.find(supplies.subList(1, 9), "Bench_Builders") == null
             && WallCrafts.find(supplies, STICK) == null,
-            "the wall needs all three stone and six logs · " + WallCrafts.recipes().size() + " basic recipes");
+            "the wall needs all three stone and six logs · " + WallCrafts.recipes().size() + " recipes");
         test.expect(!MechanicalCrafters.select(world, bench.bx(0), bench.by(0), bench.bz(0), new ItemStack(STICK))
             && MechanicalCrafters.select(world, bench.bx(1), bench.by(2), bench.bz(1), new ItemStack(STICK)),
             "only an outlet holds a product filter");

@@ -47,7 +47,7 @@ public final class CrafterInteraction extends BlockInteraction {
                 && MechanicalCrafters.select(world, block.x, block.y, block.z, held,
                     teacher == null ? java.util.Set.of() : teacher.getPlayerConfigData().getKnownRecipes());
         }
-        if (face.item() != null) {
+        if (face.item() != null && (ItemStack.isEmpty(held) || face.insert(held, true) == 0)) {
             ItemStack taken = MechanicalCrafters.take(world, block.x, block.y, block.z);
             if (taken == null) {
                 return false;
@@ -64,13 +64,15 @@ public final class CrafterInteraction extends BlockInteraction {
             return false;
         }
         ItemStack actual = hand.getItemStack(slot);
-        if (ItemStack.isEmpty(actual) || !actual.getItemId().equals(held.getItemId()) || face.insert(actual, false) != 1) {
+        if (ItemStack.isEmpty(actual) || !actual.getItemId().equals(held.getItemId())) return false;
+        int supplied = face.insert(actual, false);
+        if (supplied <= 0) {
             return false;
         }
         Player player = commandBuffer.getComponent(entity, Player.getComponentType());
         if (player == null || player.getGameMode() != GameMode.Creative) {
-            if (!hand.removeItemStackFromSlot(slot, 1).succeeded()) {
-                face.take();
+            if (!hand.removeItemStackFromSlot(slot, supplied).succeeded()) {
+                face.undoInsertion(supplied);
                 return false;
             }
             context.setHeldItem(hand.getItemStack(slot));

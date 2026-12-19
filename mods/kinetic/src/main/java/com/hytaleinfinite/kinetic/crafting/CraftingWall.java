@@ -179,8 +179,11 @@ final class CraftingWall {
         int blanks = 0;
         boolean pulse = false;
         boolean output = false;
+        boolean stacked = false;
         for (Face face : group) {
             MechanicalCrafter block = face.block;
+            block.needed = 1;
+            stacked |= block.supplied() > 1;
             if (face.edge) {
                 // Pause with the ingredients in their original blocks until the neighbour is back.
                 for (Face member : group) {
@@ -236,7 +239,7 @@ final class CraftingWall {
                 grid[(face.row - top) * (width + 1) + face.column - left] = token;
             }
             key = 31 * key + face.pos;
-            if (block.item() != null) key = 31 * key + block.item().hashCode();
+            if (block.item() != null) key = 31 * key + block.item().hashCode() + block.supplied() - 1;
             key = 31 * key + token * 8L + block.arrow().ordinal() + (block.covered() ? 4 : 0);
             speed = Math.min(speed, Math.abs(networks.speed(face.x(), face.y(), face.z())));
         }
@@ -244,7 +247,7 @@ final class CraftingWall {
         String product = end.block.product.isEmpty() ? end.block.shipment : end.block.product;
         ItemStack result;
         CraftingRecipe job = null;
-        if (pattern != null && (product.isEmpty() || product.equals(pattern.output()))) {
+        if (!stacked && pattern != null && (product.isEmpty() || product.equals(pattern.output()))) {
             result = new ItemStack(pattern.output(), pattern.count());
         } else {
             var cells = new ItemStack[width * height];
@@ -252,7 +255,7 @@ final class CraftingWall {
             for (Face face : group) {
                 if (face.block.item() != null) cells[(face.row - top) * width + face.column - left] = face.block.item();
             }
-            var resolved = WallCrafts.resolve(new WallAccess(world, end.pos, end.block), Arrays.asList(cells), width, product);
+            var resolved = WallCrafts.resolve(new WallAccess(world, end.pos, end.block), Arrays.asList(cells), width, product, stacked);
             if (!resolved.missing().isEmpty()) {
                 // Leave a parcel and any pulse in place while the required bench is offline.
                 for (Face member : group) {
@@ -261,6 +264,26 @@ final class CraftingWall {
                 }
                 end.block.pulse = pulse;
                 return;
+            }
+            if (resolved.quantities() != null) {
+                boolean complete = true;
+                for (Face face : group) {
+                    if (face.block.item() == null) continue;
+                    int expected = resolved.quantities()[(face.row - top) * width + face.column - left];
+                    face.block.needed = expected;
+                    complete &= face.block.supplied() == expected;
+                }
+                if (!complete) {
+                    for (Face face : group) {
+                        var block = face.block;
+                        block.busy = false;
+                        block.status = block.supplied() > block.needed ? "Take excess material off this face"
+                            : block.supplied() == block.needed || block.item() == null ? "Waiting for the rest of the ingredients"
+                            : "Supply more of this item · " + block.supplied() + " / " + block.needed;
+                    }
+                    end.block.pulse = pulse;
+                    return;
+                }
             }
             result = resolved.made();
             job = resolved.recipe();
@@ -302,7 +325,7 @@ final class CraftingWall {
             // ingredients are gone. No external ports are called during this exchange.
             var products = job == null ? List.of(result) : WallCrafts.finish(job);
             for (Face face : group) {
-                face.block.take();
+                face.block.consume();
                 face.block.status = "Craft complete";
                 face.dirty = true;
             }

@@ -190,6 +190,7 @@ public final class MechanicalCrafters {
         }
         String held = face.item() != null ? Format.items(face.item()) : face.covered() ? "Covered" : "Empty";
         lines.add(held + " · arrow " + face.arrow().label);
+        if (face.required() > 1) lines.add("Supplied · " + face.supplied() + " / " + face.required());
         if (!face.product.isBlank()) lines.add("Outlet filter · " + Format.items(new ItemStack(face.product)));
         if (face.joins != 0) lines.add(new CrafterInputs(world, BlockPos.pack(x, y, z), face).describe());
         if (!face.status().isBlank()) {
