@@ -27,6 +27,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
         ROUND_ROBIN("Round robin"), PRIORITY("First available"), STRICT("Strict rotation");
         final String label;
         Order(String label) { this.label = label; }
+        public String label() { return label; }
     }
 
     static final String ID = "KineticHandling";
@@ -187,6 +188,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public int deliveryCount() { return outputs.cardinality(); }
     public boolean goggles() { return goggles; }
     public Order order() { return order; }
+    public void order(Order selection) { order = java.util.Objects.requireNonNull(selection); }
     public int distance() { return distance; }
     public int rise() { return rise; }
     public long delivered() { return delivered; }

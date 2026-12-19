@@ -9,9 +9,9 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
-import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
@@ -32,6 +32,8 @@ enum RoutingNotes implements ClipboardBook.Profile {
     FILTER("Filter"), SORTER("Sorting tunnel"), FUNNEL("Funnel"), TUNNEL("Tunnel"), BASIN("Basin");
 
     private static final int AUTO = 4, HOLD = 5;
+    // An older filter-only note has one field. Typed filters also carry a same-machine setting.
+    private static final int PLAIN = -1, ARM = -2, HAND = -3;
 
     private final String title;
     private final KeyedCodec<Rule> key;
@@ -90,7 +92,9 @@ enum RoutingNotes implements ClipboardBook.Profile {
             case BASIN -> options.length == 1 && options[0] >= 0 && options[0] <= HOLD;
             case SORTER, TUNNEL -> options.length == 2 && options[0] >= 0 && options[0] < BeltGate.Mode.values().length
                 && options[1] >= 0 && options[1] <= 15;
-            case FUNNEL, FILTER -> this == FILTER && options.length == 1 && options[0] == -1
+            case FUNNEL, FILTER -> this == FILTER && (options.length == 1 && options[0] == PLAIN
+                || options.length == 2 && options[1] >= 0 && (options[0] == ARM && options[1] < HandlingUnit.Order.values().length
+                    || options[0] == HAND && options[1] <= 1))
                 || options.length == 3 && options[0] >= 0 && options[0] < BeltGate.Flow.values().length
                 && options[1] >= 1 && options[1] <= 64 && options[2] >= 0 && options[2] <= 1;
         };
@@ -140,10 +144,12 @@ enum RoutingNotes implements ClipboardBook.Profile {
         if (route == null || !data.startsWith(PREFIX) || data.length() > 16384) return null;
         try (var in = new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(data.substring(PREFIX.length()))))) {
             int n = in.readUnsignedByte();
-            if (n != (route == SORTER || route == TUNNEL ? 2 : id.endsWith("_Funnel") ? 3 : 1)) return null;
+            boolean typed = n == 2 && (Handling.ARM.equals(id) || "Kinetic_Deployer".equals(id));
+            if (!typed && n != (route == SORTER || route == TUNNEL ? 2 : id.endsWith("_Funnel") ? 3 : 1)) return null;
             var rule = new Rule();
             rule.options = new int[n];
             for (int i = 0; i < n; i++) rule.options[i] = in.readByte();
+            if (typed && rule.options[0] != (Handling.ARM.equals(id) ? ARM : HAND)) return null;
             for (short i = 0; i < 4; i++) {
                 var sample = HandlingFilter.readSample(in);
                 if (sample != null) rule.samples.setItemStackForSlot(i, sample, false);
@@ -234,7 +240,8 @@ enum RoutingNotes implements ClipboardBook.Profile {
             var deployer = Deployer.at(world, x, y, z);
             if (arm == null && deployer == null) return null;
             var rule = arm != null ? arm.filter() : deployer.supplyRule();
-            note.options = new int[]{-1};
+            note.options = deployer != null ? new int[]{HAND, deployer.punching() ? 1 : 0}
+                : mechanicalArm(world, x, y, z) ? new int[]{ARM, arm.order().ordinal()} : new int[]{PLAIN};
             if (rule != null) sample(note, (short) 0, card(rule));
             else if (deployer != null && !deployer.supply().isEmpty())
                 sample(note, (short) 0, new ItemStack(deployer.supply()));
@@ -263,6 +270,11 @@ enum RoutingNotes implements ClipboardBook.Profile {
         return code == AUTO ? Direction.UP : code == HOLD ? Direction.DOWN : BeltGate.SIDES.get(code);
     }
 
+    private static boolean mechanicalArm(World world, int x, int y, int z) {
+        var base = Blocks.withoutState(Blocks.type(world, x, y, z));
+        return base != null && Handling.ARM.equals(base.getId());
+    }
+
     private boolean apply(World world, Vector3i pos, Rule note) {
         if (this != at(world, pos)) return false;
         int x = pos.x, y = pos.y, z = pos.z;
@@ -289,10 +301,18 @@ enum RoutingNotes implements ClipboardBook.Profile {
             }
         } else {
             var unit = HandlingUnit.at(world, x, y, z);
-            if (unit == null) return Deployers.filter(world, x, y, z, first);
-            var rule = ItemStack.isEmpty(first) ? null : RoutingTools.card(first)
-                ? HandlingFilter.read(first) : new HandlingFilter().sample(first);
-            if (!unit.configureFilter(rule)) return false;
+            if (unit == null) {
+                var hand = Deployer.at(world, x, y, z);
+                if (hand == null || !hand.configure(first, note.options[0] == HAND
+                    ? note.options[1] == 1 : hand.punching())) return false;
+            } else {
+                var rule = ItemStack.isEmpty(first) ? null : RoutingTools.card(first)
+                    ? HandlingFilter.read(first) : new HandlingFilter().sample(first);
+                if (!unit.configureFilter(rule)) return false;
+                if (note.options[0] == ARM && mechanicalArm(world, x, y, z)) {
+                    unit.order(HandlingUnit.Order.values()[note.options[1]]);
+                }
+            }
         }
         BlockEntities.markChanged(world, x, y, z);
         return true;
@@ -314,6 +334,8 @@ enum RoutingNotes implements ClipboardBook.Profile {
             String mode = side == AUTO ? "Automatic" : side == HOLD ? "Hold" : outlet(side).name();
             return title + " · " + mode + " · " + text;
         }
+        if (note.options[0] == ARM) return "Arm · " + HandlingUnit.Order.values()[note.options[1]].label() + " · " + text;
+        if (note.options[0] == HAND) return "Deployer · " + (note.options[1] == 1 ? "Strike" : "Use") + " · " + text;
         return title + " · " + text;
     }
 

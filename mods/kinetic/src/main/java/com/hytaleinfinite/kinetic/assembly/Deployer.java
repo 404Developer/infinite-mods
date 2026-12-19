@@ -111,7 +111,11 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     }
 
     boolean usable(ItemStack stack) {
-        return punch ? DeployerStrike.accepts(stack) : SequencedAssembly.accepts(stack) || DeployerUse.accepts(stack);
+        return usable(stack, punch);
+    }
+
+    private static boolean usable(ItemStack stack, boolean striking) {
+        return striking ? DeployerStrike.accepts(stack) : SequencedAssembly.accepts(stack) || DeployerUse.accepts(stack);
     }
 
     void cancel() {
@@ -129,9 +133,14 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     }
 
     boolean select(@Nullable ItemStack sample) {
+        return configure(sample, punch);
+    }
+
+    /** Validate against the requested mode before cancelling an in-progress action. */
+    public boolean configure(@Nullable ItemStack sample, boolean striking) {
         var card = RoutingTools.card(sample) ? HandlingFilter.read(sample) : null;
-        if (card != null ? !card.ready() : !ItemStack.isEmpty(sample)
-                && !usable(sample)) return false;
+        if (card != null ? !card.ready() : !ItemStack.isEmpty(sample) && !usable(sample, striking)) return false;
+        if (punch != striking) switchMode();
         rule = card;
         supply = card != null ? card.describe() : ItemStack.isEmpty(sample) ? "" : sample.getItemId();
         return true;

@@ -343,13 +343,30 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(arm != null && ControlNotes.paste(world, into, note) && arm.filter() != null
             && arm.filter().accepts(stack) && !arm.filter().accepts(new ItemStack(CYAN)) && arm.cargo() == null,
             "paste a funnel card on a mechanical arm without creating cargo")) return;
+        arm.order(HandlingUnit.Order.STRICT);
         note = ControlNotes.copy(world, into, blank);
+        var armPlan = ControlNotes.drawing(world, into);
+        arm.order(HandlingUnit.Order.PRIORITY);
+        test.expect(note != null && ControlNotes.paste(world, into, saved(note)) && arm.order() == HandlingUnit.Order.STRICT
+            && arm.cargo() == null && !ControlNotes.accepts("Kinetic_Deployer", armPlan),
+            "arm order only travels to arms, never across drawing types");
+        arm.order(HandlingUnit.Order.ROUND_ROBIN);
+        test.expect(ControlNotes.restore(world, into, Handling.ARM, armPlan) && arm.order() == HandlingUnit.Order.STRICT,
+            "a drawn arm keeps its port selection order");
         put(into, "Kinetic_Deployer");
         var deployer = Deployer.at(world, into.x, into.y, into.z);
         if (!test.expect(note != null && deployer != null && ControlNotes.paste(world, into, note)
             && deployer.supplyRule() != null && deployer.supplyRule().accepts(stack) && ItemStack.isEmpty(deployer.hand()),
             "copy the arm rule into an empty deployer without filling its hand")) return;
+        test.expect(!deployer.punching() && deployer.configure(card, true), "cross-type filters leave use mode intact");
         var fromHand = ControlNotes.copy(world, into, blank);
+        var handPlan = ControlNotes.drawing(world, into);
+        test.expect(deployer.configure(null, false) && fromHand != null && ControlNotes.paste(world, into, saved(fromHand))
+            && deployer.punching() && deployer.supplyRule() != null && ItemStack.isEmpty(deployer.hand()),
+            "a clipboard restores strike mode and the supply rule without copying a hand");
+        test.expect(deployer.configure(null, false) && ControlNotes.restore(world, into, "Kinetic_Deployer", handPlan)
+            && deployer.punching() && !ControlNotes.accepts(Handling.ARM, handPlan),
+            "a drawn hand restores its mode and rejects mismatched machine data");
         source.sample(0, null);
         test.expect(fromHand != null && ControlNotes.paste(world, at, fromHand)
             && source.amount() == 12 && source.exact()
