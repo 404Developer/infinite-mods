@@ -31,6 +31,10 @@ final class DisplaySources {
     @Nullable
     static Reading report(World world, int x, int y, int z, Direction face, Instrument link) {
         Mode mode = link.mode;
+        if (mode == Mode.GAUGE_ROW && !link.gauges.isEmpty()) {
+            long pos = BlockPos.offset(BlockPos.pack(x, y, z), face);
+            return rows(link.gauges.size(), i -> link.gauges.get(i).read(world, pos));
+        }
         Instrument filter = link;
         if (Instruments.OBSERVER.equals(Instruments.block(world, x, y, z))) {
             filter = Instrument.at(world, x, y, z);
@@ -214,16 +218,33 @@ final class DisplaySources {
     private static Reading gauge(World world, int x, int y, int z, boolean compact) {
         var gauge = StockMarket.at(world, x, y, z);
         if (gauge == null || gauge.kind() != StockMarket.GAUGE) return null;
+        if (compact || gauge.panelCount() > 1) return rows(gauge.panelCount(), gauge::panel);
         var sample = gauge.sample();
         String item = ItemStack.isEmpty(sample) ? "NO ITEM" : name(sample);
-        if (gauge.incomplete()) return new Reading(0, "items", compact ? "? " + item : item + "|?/" + gauge.target() + "|Network unloaded");
-        if (compact) {
-            String status = gauge.current() >= gauge.target() ? "OK" : gauge.pending() > 0 ? "DUE" : "LOW";
-            return new Reading(gauge.current(), "items", sample == null ? item
-                : gauge.current() + " " + status + " " + item);
-        }
+        if (gauge.incomplete()) return new Reading(0, "items", item + "|?/" + gauge.target() + "|Network unloaded");
         return new Reading(gauge.current(), "items", item
             + "|" + gauge.current() + "/" + gauge.target() + "|" + gauge.status());
+    }
+
+    /** The meter retains the first gauge's value. Never add unrelated products or shift sleeping rows. */
+    private static Reading rows(int size, java.util.function.IntFunction<StockMarket> source) {
+        long first = 0;
+        var lines = new java.util.StringJoiner("|");
+        for (int i = 0; i < size; i++) {
+            var gauge = source.apply(i);
+            if (gauge == null) {
+                lines.add("? UNAVAILABLE");
+                continue;
+            }
+            var sample = gauge.sample();
+            if (gauge.incomplete()) lines.add("? " + (sample == null ? "NO ITEM" : name(sample)));
+            else {
+                if (i == 0) first = gauge.current();
+                String status = gauge.current() >= gauge.target() ? "OK" : gauge.pending() > 0 ? "DUE" : "LOW";
+                lines.add(sample == null ? "NO ITEM" : gauge.current() + " " + status + " " + name(sample));
+            }
+        }
+        return new Reading(first, "items", lines.toString());
     }
 
     @Nullable

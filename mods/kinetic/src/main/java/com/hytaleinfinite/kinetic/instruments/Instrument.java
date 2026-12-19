@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.GaugeRoute;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAccess;
 import java.util.List;
@@ -99,6 +100,11 @@ public final class Instrument implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Mode", new EnumCodec<>(Mode.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (s, v) -> s.mode = v, s -> s.mode)
         .documentation("Quantity measured by an observer or display link.").add()
+        .append(new KeyedCodec<>("GaugeRows", new ArrayCodec<>(GaugeRoute.Watch.CODEC, n -> {
+            if (n > DisplayText.LINES) throw new IllegalArgumentException("Too many gauge rows");
+            return new GaugeRoute.Watch[n];
+        })), (s, v) -> s.gauges = List.of(v), s -> s.gauges.isEmpty() ? null : s.gauges.toArray(GaugeRoute.Watch[]::new))
+        .documentation("Ordered Factory Gauge rows for this display.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (s, v) -> s.filter = v, s -> s.filter)
         .documentation("Observed item or block ID. No copies of the item are stored.").add()
         .append(new KeyedCodec<>("Rule", HandlingFilter.CODEC), (s, v) -> s.rule = v, s -> s.rule)
@@ -164,6 +170,7 @@ public final class Instrument implements Component<ChunkStore> {
     boolean receiving;
     Mode mode = Mode.AUTO;
     String filter = "";
+    List<GaugeRoute.Watch> gauges = List.of();
     @Nullable HandlingFilter rule;
     int limit;
     Colour colour = Colour.Auto;
@@ -267,6 +274,7 @@ public final class Instrument implements Component<ChunkStore> {
     public long nextSurvey() { return veilReady; }
     public int alarm() { return alarm; }
     public String filter() { return filter; }
+    public int gaugeRows() { return gauges.size(); }
     @Nullable public HandlingFilter rule() { return rule; }
     public Port port() { return port; }
     public int line() { return line; }
@@ -313,6 +321,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.receiving = receiving;
         copy.mode = mode;
         copy.filter = filter;
+        copy.gauges = gauges;
         copy.rule = rule;
         copy.limit = limit;
         copy.colour = colour;

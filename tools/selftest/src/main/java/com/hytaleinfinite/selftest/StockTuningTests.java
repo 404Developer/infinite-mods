@@ -6,6 +6,8 @@ import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hytaleinfinite.kinetic.instruments.GaugePanels;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.ui.StockMarketPage;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
@@ -236,6 +238,9 @@ final class StockTuningTests {
             panel.act(world, at.x, y, at.z, hand, slot, owner, "Scope", 0);
             if (i == 2) panel.act(world, at.x, y, at.z, hand, slot, owner, "AccessNetwork", 0);
         }
+        Blocks.place(world, x + 8, y, z + 10, Instruments.LINK, RotationTuple.NONE);
+        test.expect(Instruments.configure(world, x + 8, y, z + 10, 13, Instrument.Port.LEFT, Instrument.Mode.GAUGE, 0, "", ""),
+            "point one Display Link at a four-panel gauge");
         var saved = StockMarket.CODEC.encode(gauge, new ExtraInfo());
         var read = StockMarket.CODEC.decode(saved, new ExtraInfo());
         test.expect(read.panelCount() == 4 && saved.equals(StockMarket.CODEC.encode(read, new ExtraInfo()))
@@ -255,6 +260,9 @@ final class StockTuningTests {
             test.expect(gauge.current() == 1 && gauge.panel(1).current() == 0 && gauge.panel(2).current() == 20
                 && gauge.panel(3).current() == 1 && readout.split(" · ").length == 4,
                 "four live panels respect separate channels and public or private ownership · " + readout);
+            var report = Instrument.at(world, x + 8, y, z + 10);
+            test.expect(report.text().split("[|]").length == 4 && report.value() == 1 && report.text().contains("20 LOW"),
+                "one link renders each mounted panel in slot order · " + report.text());
             if (visitor.hasPage()) visitor.dismiss();
             visitor.keepUp(false);
         });
@@ -312,6 +320,14 @@ final class StockTuningTests {
             wand(visitor, origin, false);
             wand(visitor, 10, false);
         }
+        for (int origin : new int[]{1, 4, 1}) {
+            wand(visitor, origin, false);
+            wand(visitor, 8, false);
+        }
+        var monitor = Instrument.at(world, x + 8, y, z + 10);
+        var restored = Instrument.CODEC.decode(Instrument.CODEC.encode(monitor, new ExtraInfo()), new ExtraInfo());
+        test.expect(monitor.mode() == Instrument.Mode.GAUGE_ROW && monitor.clone().gaugeRows() == 2 && restored.gaugeRows() == 2,
+            "a repeated gauge mark keeps exactly two rows across a save");
         var saved = StockMarket.CODEC.encode(product, new ExtraInfo());
         var copy = StockMarket.CODEC.decode(saved, new ExtraInfo());
         if (!test.expect(copy.routes().size() == 2 && copy.list().equals(List.of(bronze, shaft))
@@ -456,6 +472,15 @@ final class StockTuningTests {
             test.later(10, () -> networks(visitor));
             test.later(17, () -> {
                 test.expect(GaugePanels.arrows(world, x + 10, y, z + 10) == 2, "both ingredient arrows have live geometry");
+                var monitor = Instrument.at(world, x + 8, y, z + 10);
+                var lines = monitor.text().split("[|]");
+                test.expect(lines.length == 2 && lines[0].contains("BRONZE") && lines[1].contains("SHAFT"),
+                    "the list follows a moved gauge without duplicating or reordering it · " + monitor.text());
+                wand(visitor, 9, false);
+                wand(visitor, 8, true);
+                test.expect(monitor.gaugeRows() == 1, "crouching at the link removes the marked gauge alone");
+                wand(visitor, 8, true);
+                test.expect(monitor.gaugeRows() == 0, "with no mark, clear the link and go back to the attached plate");
                 clear();
             });
             test.later(23, () -> {

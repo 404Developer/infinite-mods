@@ -215,6 +215,15 @@ public final class StockTuning implements Resource<EntityStore> {
             var pointed = plate == null || plate.panelCount() == 1 ? plate
                 : plate.pointing(world, at, com.hytaleinfinite.api.interaction.BlockHit.of(world, buffer, ref, at));
             if (wand) {
+                var target = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+                if (target != null && com.hytaleinfinite.kinetic.instruments.Instruments.LINK.equals(target.getId())) {
+                    event.setCancelled(true);
+                    var mark = store.getResource(type).marks.remove(player.getUuid());
+                    long link = com.hytaleinfinite.api.world.BlockPos.pack(at.x, at.y, at.z);
+                    player.sendMessage(Message.raw(GaugeRoute.display(world, mark, player.getUuid(), link,
+                        FreightUse.crouching(buffer, ref))));
+                    return;
+                }
                 if (pointed == null || pointed.kind() != StockMarket.GAUGE) return;
                 event.setCancelled(true);
                 long pos = com.hytaleinfinite.api.world.BlockPos.pack(at.x, at.y, at.z);

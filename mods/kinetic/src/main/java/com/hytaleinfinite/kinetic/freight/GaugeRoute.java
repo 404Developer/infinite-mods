@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -49,6 +50,47 @@ public final class GaugeRoute {
     GaugeRoute copy() { return new GaugeRoute(block, id, item, style); }
 
     record Mark(long block, UUID id, long expires, boolean moving) {}
+
+    /** A display follows a particular panel through a move. It never receives the network credential. */
+    public static final class Watch {
+        public static final BuilderCodec<Watch> CODEC = BuilderCodec.builder(Watch.class, Watch::new)
+            .append(new KeyedCodec<>("Block", Codec.LONG), (w, v) -> w.block = v, w -> w.block)
+            .documentation("First position of the selected panel.").add()
+            .append(new KeyedCodec<>("Panel", Codec.UUID_STRING), (w, v) -> w.panel = v, w -> w.panel)
+            .documentation("Identity of one face on the plate.").add()
+            .append(new KeyedCodec<>("Operator", Codec.UUID_STRING), (w, v) -> w.operator = v, w -> w.operator)
+            .documentation("Operator whose access is checked each time.").add().build();
+
+        private long block;
+        private UUID panel;
+        private UUID operator;
+
+        private Watch() {}
+
+        public boolean same(Watch other) { return panel != null && panel.equals(other.panel); }
+
+        @Nullable public StockMarket read(World world, long link) {
+            if (panel == null || operator == null) return null;
+            long pos = StockDirectory.location(world, panel, block);
+            if (FreightSystem.distanceSquared(pos, link) > RANGE * RANGE) return null;
+            var gauge = find(world, pos, panel);
+            return gauge != null && gauge.editable(operator) ? gauge : null;
+        }
+    }
+
+    static String display(World world, @Nullable Mark mark, UUID player, long destination, boolean remove) {
+        if (mark == null || world.getTick() >= mark.expires) {
+            if (!remove) return "Mark a Factory Gauge first";
+            return Instruments.watch(world, destination, null, true);
+        }
+        if (mark.moving) return "Mark the gauge without crouching to add a display row";
+        var watch = new Watch();
+        watch.block = mark.block;
+        watch.panel = mark.id;
+        watch.operator = player;
+        if (watch.read(world, destination) == null) return "Use an accessible gauge within 16 blocks";
+        return Instruments.watch(world, destination, watch, remove);
+    }
 
     @Nullable
     private static StockMarket find(World world, long pos, UUID id) {
@@ -131,7 +173,7 @@ public final class GaugeRoute {
             }
             marks.put(player, new Mark(pos, panel.panelId, now + 180L * world.getTps(), remove));
             if (remove) return "Move · Use on a blank gauge";
-            return "Marked " + Format.items(panel.sample) + " · Use on a Recipe gauge";
+            return "Marked " + Format.items(panel.sample) + " · Use on a Recipe gauge or Display Link";
         }
         if (pos == mark.block && mark.id.equals(panel.panelId)) return "Gauge mark cleared";
         if (mark.moving) return move(world, mark, pos, panel, player);

@@ -23,11 +23,13 @@ import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.freight.GaugeRoute;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.Arrays;
 import java.util.List;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.x;
 import static com.hytaleinfinite.api.world.BlockPos.y;
@@ -165,6 +167,27 @@ public final class Instruments {
         s.litCaption = DisplayText.clean(litCaption);
         BlockEntities.markChanged(world, x, y, z);
         return true;
+    }
+
+    public static String watch(World world, long pos, @Nullable GaugeRoute.Watch panel, boolean remove) {
+        if (!world.isInThread() || !LINK.equals(block(world, x(pos), y(pos), z(pos)))) return "Display Link unavailable";
+        var link = Instrument.at(world, x(pos), y(pos), z(pos));
+        if (link == null) return "Display Link unavailable";
+        var rows = new java.util.ArrayList<>(link.gauges);
+        if (remove) {
+            if (panel == null) rows.clear();
+            else if (!rows.removeIf(panel::same)) return "Gauge not listed";
+        } else {
+            if (panel == null || panel.read(world, pos) == null) return "Gauge unavailable";
+            if (rows.stream().anyMatch(panel::same)) return "Gauge already listed";
+            if (rows.size() >= DisplayText.LINES) return "No more display rows";
+            rows.add(panel);
+            configure(world, x(pos), y(pos), z(pos), link.channel, link.port, Instrument.Mode.GAUGE_ROW,
+                link.line, link.caption, link.litCaption, false);
+        }
+        link.gauges = List.copyOf(rows);
+        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+        return rows.isEmpty() ? "Gauge rows cleared · Reading the source block" : "Gauge rows · " + rows.size();
     }
 
     record Station(long pos, String id, Direction front, Instrument device) {
@@ -519,6 +542,7 @@ public final class Instruments {
             case WIRELESS -> lines.add((s.receiving ? "Output" : "Input") + " on all sides · Range " + com.hytaleinfinite.kinetic.KineticSettings.current().wirelessRange());
             case OBSERVER -> lines.add("Watching " + front.opposite() + " · Other sides " + s.output + " / 15");
             case LINK -> {
+                if (!s.gauges.isEmpty()) lines.add("Gauge rows · " + s.gauges.size());
                 lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range " + com.hytaleinfinite.kinetic.KineticSettings.current().displayRange()));
                 lines.add(Format.number(s.count) + " pulses · Wrench to reset");
             }
