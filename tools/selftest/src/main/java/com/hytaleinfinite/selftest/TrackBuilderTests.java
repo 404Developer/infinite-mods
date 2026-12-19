@@ -71,6 +71,7 @@ final class TrackBuilderTests {
         test.step(368, this::recoverBend);
         test.step(372, this::clearBridges);
         test.step(380, this::diagonal);
+        test.step(382, this::corners);
         test.step(387, this::rollDiagonal);
         test.step(680, () -> {
             var receiver = rail(p(14, 4, 15));
@@ -82,9 +83,42 @@ final class TrackBuilderTests {
             test.expect(receiver != null && receiver.parked(), "cart ran the full diagonal into the far assembly clamp · " + location);
             if (receiver != null && receiver.parked()) RailOrders.use(world, x(origin) + 14, y(origin) + 4, z(origin) + 15,
                 new SimpleItemContainer((short) 1), (short) 0, true);
+            for (int g = COMPACT; g <= WIDE; g++) {
+                var end = p(24, 2 + 2 * g, 14);
+                var car = rail(end);
+                test.expect(car != null && car.parked(), "a cart leaves the diagonal on gauge " + g + " and reaches the clamp");
+                if (car != null && car.parked()) RailOrders.use(world, x(end), y(end), z(end),
+                    new SimpleItemContainer((short) 1), (short) 0, true);
+            }
             clearBridges();
         });
         return 681;
+    }
+
+    private void corners() {
+        var stock = supply(10);
+        for (int g = COMPACT; g <= WIDE; g++) {
+            int h = 2 + 2 * g;
+            var ids = Railways.track(g);
+            long start = p(16, h, 5), a = p(20, h, 8), b = p(22, h, 10), end = p(24, h, 14);
+            track(start, ids.get(STRAIGHT), EAST);
+            track(end, ids.get(ASSEMBLER), SOUTH);
+            expect(TrackLaying.lay(world, start, a, true, stock, TrackLaying.Shape.DIAGONAL, null, event -> {}), "built", 4);
+            if (rail(a) == null) continue;
+            expect(TrackLaying.lay(world, a, b, true, stock, event -> {}), "built", 2);
+            if (rail(b) == null) continue;
+            expect(TrackLaying.lay(world, b, end, false, stock, event -> {}), "built", 3);
+            long middle = p(21, h, 9);
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(middle), new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.flex() != null && saved.flex().angled() && saved.flex().equals(rail(middle).flex())
+                && RailGrade.step(world, a, EAST) == middle && RailGrade.step(world, b, WEST) == middle
+                && RailGrade.joins(world, a, EAST, middle) && RailGrade.joins(world, middle, WEST, a)
+                && !RailGrade.joins(world, a, EAST, offset(a, EAST)), "saved corner sockets agree across a full diagonal joint");
+            erase(middle);
+            expect(TrackLaying.lay(world, b, a, false, stock, event -> {}), "built", 1);
+            test.expect(RailGrade.joins(world, a, EAST, middle) && RailGrade.joins(world, middle, EAST, b),
+                "repair the angled track from the opposite end on gauge " + g);
+        }
     }
 
     private void diagonal() {
@@ -93,7 +127,7 @@ final class TrackBuilderTests {
         track(last, TRACK.get(ASSEMBLER), SOUTH);
         var shape = TrackLaying.Shape.DIAGONAL;
         var items = supply(20);
-        expect(TrackLaying.lay(world, first, offset(last, EAST), true, items, shape, null,
+        expect(TrackLaying.lay(world, first, offset(last, 2, 0, 0), true, items, shape, null,
             event -> test.fail("skew target asked permission")), "diagonal", 0);
         var route = TrackLaying.route(world, first, last, false, COMPACT, shape);
         var back = TrackLaying.route(world, last, first, false, COMPACT, shape);
@@ -131,6 +165,13 @@ final class TrackBuilderTests {
         test.expect(RailOrders.use(world, x(first), y(first), z(first), hand, (short) 0, true) == RailOrders.Result.PARKED
             && RailOrders.use(world, x(first), y(first), z(first), hand, (short) 0, false) == RailOrders.Result.RELEASED,
             "start a cart toward the diagonal");
+        for (int g = COMPACT; g <= WIDE; g++) {
+            long start = p(16, 2 + 2 * g, 5);
+            hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CART));
+            test.expect(RailOrders.use(world, x(start), y(start), z(start), hand, (short) 0, true) == RailOrders.Result.PARKED
+                && RailOrders.use(world, x(start), y(start), z(start), hand, (short) 0, false) == RailOrders.Result.RELEASED,
+                "roll from a straight through two 45 degree transitions on gauge " + g);
+        }
     }
 
     private void recoverBend() {
