@@ -48,7 +48,9 @@ public final class ChainNode implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Branch", Codec.INTEGER), (c, v) -> c.branch = Math.clamp(v, -1, 3), c -> c.branch)
         .documentation("Chosen exit from a junction, or -1 for automatic routing.").add()
         .append(new KeyedCodec<>("Anchor", Codec.LONG), (c, v) -> c.mount = v, c -> c.mount)
-        .documentation("An explicitly chosen wheel. Absent means the wheel directly above.").add()
+        .documentation("A chosen wheel or train platform. Absent means the wheel directly above.").add()
+        .append(new KeyedCodec<>("TrainStop", Codec.BOOLEAN), (c, v) -> c.train = v, c -> c.train)
+        .documentation("Exchange sealed parcels with trains at the selected stop.").add()
         .append(new KeyedCodec<>("AnchorLink", Codec.LONG), (c, v) -> c.mountToken = v, c -> c.mountToken)
         .documentation("Paired token when the station connects along a run.").add()
         .append(new KeyedCodec<>("Sending", Codec.BOOLEAN), (c, v) -> c.sending = v, c -> c.sending)
@@ -95,6 +97,7 @@ public final class ChainNode implements Component<ChunkStore> {
     final ChainSpan[] spans = new ChainSpan[4];
     int branch = -1;
     Long mount;
+    boolean train;
     long mountToken;
     boolean goggles;
     boolean preparing;
@@ -128,6 +131,7 @@ public final class ChainNode implements Component<ChunkStore> {
     public boolean goggles() { return station() && goggles; }
     public boolean preparing() { return preparing; }
     public boolean anchored() { return mount != null; }
+    public boolean atTrain() { return station() && train && mount != null && !loose; }
     public boolean onSpan() { return mount != null && mountToken != 0; }
     public boolean sending() { return sending || both; }
     public boolean receiving() { return !sending; }
@@ -204,6 +208,7 @@ public final class ChainNode implements Component<ChunkStore> {
     public String status() { return status; }
     @Nullable public String warning() {
         if (!station()) return null;
+        if (missingStop && train) return "Check the selected train stop";
         if (missingStop) return anchored() ? "Check the selected chain" : "Fit a wheel above or use a spool";
         return room() ? null : "Tray full · collect a parcel";
     }
@@ -317,6 +322,7 @@ public final class ChainNode implements Component<ChunkStore> {
         System.arraycopy(spans, 0, copy.spans, 0, spans.length);
         copy.branch = branch;
         copy.mount = mount;
+        copy.train = train;
         copy.mountToken = mountToken;
         copy.sending = sending;
         copy.both = both;

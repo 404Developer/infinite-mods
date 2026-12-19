@@ -38,6 +38,7 @@ record ChainStop(Site tray, Wheel home, int side, double along) {
             token = along >= span.length() ? 0 : wheel.node().links[i];
         }
         if (best > REACH * REACH + 1e-7) return "Place the station within five blocks of this wheel or one of its lines";
+        c.train = false;
         c.mount = chosen;
         c.mountToken = token;
         tray.save();
@@ -48,6 +49,7 @@ record ChainStop(Site tray, Wheel home, int side, double along) {
     @Nullable
     static ChainStop find(Site tray, Long2ObjectMap<Wheel> wheels) {
         var c = tray.node();
+        if (c.train) return null;
         if (c.mount == null) {
             Wheel wheel = wheels.get(BlockPos.offset(tray.pos(), Direction.UP));
             return wheel == null ? null : new ChainStop(tray, wheel, -1, 0);

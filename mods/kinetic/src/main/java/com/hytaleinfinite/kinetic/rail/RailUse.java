@@ -17,6 +17,8 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
+import com.hytaleinfinite.kinetic.conveyor.ChainUse;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -86,6 +88,10 @@ public final class RailUse extends BlockInteraction {
         ItemStack actual = hand.getItemStack(slot);
         if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
         boolean crouch = crouching(entities, entity);
+        if (rail.kind() == Rail.STOP && !ItemStack.isEmpty(actual) && ChainConveyors.SPOOL.equals(actual.getItemId())) {
+            player.sendMessage(Message.raw(ChainUse.selectStop(world, BlockPos.pack(at.x, at.y, at.z), player.getUuid(), crouch)));
+            return true;
+        }
         if (!post && crouch && ItemStack.isEmpty(actual) && rail.kind() == Rail.ASSEMBLER
             && rail.gauge() == Rail.COMPACT && !rail.occupied()) {
             long clamp = pos;

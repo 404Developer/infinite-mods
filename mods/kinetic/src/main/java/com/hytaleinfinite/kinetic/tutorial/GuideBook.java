@@ -610,7 +610,7 @@ public final class GuideBook {
             step("Chain_Spool", "Join",
                 "Join two wheels with a Chain Spool. Right-click a strand with a wrench to ride. Look along the next chain at a wheel. Crouch to drop."),
             step("Chain_Station", "Stations",
-                "Mount under a wheel or use a spool on a wheel then a station within 5 of its line. Wrench for Send or Both.")),
+                "Use a spool on a wheel or train stop, then a Chain Station within 5 blocks of the line or stop. Wrench for Send or Both. Train stops take sealed parcels.")),
 
         lesson("gantry", "Build a moving workshop", Section.MOTION, Scene.TRAVEL,
             "travel gantry shaft mobile carriage glue",

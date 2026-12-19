@@ -78,6 +78,7 @@ final class ChainLine {
                 if (stop.side() >= 0) stop.home().peers[stop.side()].stops.add(stop);
             }
             var t = tray.node();
+            boolean platform = t.atTrain() && ChainPlatform.register(tray);
             t.preparing = false;
             if (t.anchored()) t.visuals.station(tray, stop);
             if (!tray.paused()) {
@@ -87,8 +88,13 @@ final class ChainLine {
                     tray.save();
                 }
                 if (t.readyToExtract() && due(tray)) ChainPort.push(tray);
+                if (platform && t.sending() && due(tray)) ChainPort.pull(tray, item -> true);
             }
-            t.missingStop = stop == null;
+            t.missingStop = stop == null && !platform;
+            if (t.train) {
+                t.status = !platform ? "Check the selected train stop" : !t.room() ? "Tray full" : "Waiting for train";
+                continue;
+            }
             t.status = stop == null ? (t.anchored() ? "Check the selected chain" : "Place a wheel above or select with a spool")
                 : !t.room() ? "Tray full" : t.loadCount() > 0 ? "Tray loaded" : "Ready";
         }

@@ -72,6 +72,7 @@ public final class ChainConveyors extends BlockTracker {
     static long[] positionsIn(World world) { return tracker.positions(world); }
 
     private void tick(World world) {
+        ChainPlatform.clear(world);
         long[] positions = positions(world);
         if (positions.length == 0) {
             ChainDisplays.keep(world, positions);
@@ -129,7 +130,8 @@ public final class ChainConveyors extends BlockTracker {
 
     public static String anchor(World world, long wheel, long station) {
         Site source = site(world, wheel), tray = site(world, station);
-        if (source == null || tray == null) return "Select a loaded wheel and station";
+        if (source == null && tray != null && ChainPlatform.stop(world, wheel) != null) return ChainPlatform.bind(wheel, tray);
+        if (source == null || tray == null) return "Select a loaded wheel or train stop and a station";
         return ChainStop.bind(source, tray);
     }
 
@@ -209,7 +211,7 @@ public final class ChainConveyors extends BlockTracker {
             if (!c.inbox.isEmpty() && ChainPort.blocked(site(world, BlockPos.pack(x, y, z)))) {
                 lines.add("Storage below is full or filtered");
             }
-            if (c.anchored()) lines.add((c.onSpan() ? "Span from " : "Wheel at ")
+            if (c.anchored()) lines.add((c.atTrain() ? "Train stop at " : c.onSpan() ? "Span from " : "Wheel at ")
                 + BlockPos.x(c.mount) + ", " + BlockPos.y(c.mount) + ", " + BlockPos.z(c.mount));
             if (!c.loose) lines.add("Mail · " + c.loadCount() + " / " + c.capacity() + " · " + c.inbox.size()
                 + " received · " + c.outbox.size() + " to send");

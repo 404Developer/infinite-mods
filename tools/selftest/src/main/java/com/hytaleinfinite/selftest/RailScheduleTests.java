@@ -19,6 +19,9 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
+import com.hytaleinfinite.kinetic.conveyor.ChainUse;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -114,12 +117,19 @@ final class RailScheduleTests {
             var top = ItemLookup.find(world, x + 10, y, z + 18, UP);
             var parcel = Parcel.seal(List.of(bars(IRON, 11)), "Arch 3");
             test.expect(top.insert(parcel, false) == 1, "post a letter at the far end of the shuttle");
+            var packet = Parcel.seal(List.of(bars(IRON, 7)), "Spur 4");
+            test.expect(depot(11, 18).insert(packet, false) == 1
+                && depot(11, 18).insert(bars(IRON, 2), false) == 0, "post a second sealed parcel directly from a Chain Station");
         });
         test.step(635, () -> {
             var parcel = take(10, 25);
             test.expect(rail(9, 25).parked() && rail(9, 25).mail().isEmpty() && "Arch 3".equals(Parcel.destination(parcel))
                 && List.of(bars(IRON, 11)).equals(Parcel.contents(parcel)) && take(10, 25) == null,
                 "wildcard Fetch and Deliver find the two live platforms, wait after collection and finish once");
+            var packet = take(11, 25);
+            test.expect("Spur 4".equals(Parcel.destination(packet)) && List.of(bars(IRON, 7)).equals(Parcel.contents(packet))
+                && take(11, 25) == null && ChainNode.at(world, x + 11, y, z + 18).loadCount() == 0,
+                "train exchanges addressed parcels with two Chain Stations independently of adjacent Postboxes");
         });
         test.step(366, this::fill);
         test.step(410, this::lostStop);
@@ -189,7 +199,10 @@ final class RailScheduleTests {
             track(21, k, kind, k == 7 ? SOUTH : NORTH);
         }
         for (int i = 17; i < 21; i++) track(i, 7, i == 17 ? SIGNAL : STRAIGHT, EAST);
-        for (int k : new int[] {18, 25}) place(10, k, "Kinetic_Postbox");
+        for (int k : new int[] {18, 25}) {
+            place(10, k, "Kinetic_Postbox");
+            place(11, k, ChainConveyors.STATION);
+        }
         for (int k = 18; k <= 25; k++) track(9, k, k == 18 || k == 25 ? STOP : k == 22 ? SIGNAL : k == 20 ? DETECTOR : STRAIGHT, NORTH);
         place(4, 3, Instruments.LINK);
         place(4, 13, Instruments.LINK);
@@ -580,6 +593,17 @@ final class RailScheduleTests {
     }
 
     private void postal() {
+        test.expect(ChainConveyors.anchor(world, pos(9, 25), pos(11, 18)).contains("five blocks"),
+            "route only to a stop within the spool's reach");
+        for (int k : new int[] {18, 25}) {
+            var result = ChainConveyors.anchor(world, pos(9, k), pos(11, k));
+            var tray = ChainNode.at(world, x + 11, y, z + k);
+            var saved = ChainNode.CODEC.decode(ChainNode.CODEC.encode(tray, new ExtraInfo()), new ExtraInfo());
+            test.expect(tray.atTrain() && saved.atTrain() && saved.clone().atTrain()
+                && ChainUse.adjust(world, pos(11, k), true).contains("disconnect"), "keep train mode on the station · " + result);
+        }
+        ChainUse.adjust(world, pos(11, 18), false);
+        ChainUse.address(world, pos(11, 25), "Spur *");
         Freight.at(world, x + 10, y, z + 18).address("Island");
         Freight.at(world, x + 10, y, z + 25).address("Arch *");
         use(9, 22, false, false, CLEAR);

@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import java.util.ArrayList;
@@ -88,6 +89,8 @@ final class RailService {
         // The mail exchange handles both trays. A normal load task must never take the inbox away.
         var counter = Freight.at(world, x(base), y(base), z(base));
         if (counter != null && counter.kind() == Freight.POSTBOX) return null;
+        var tray = ChainNode.at(world, x(base), y(base), z(base));
+        if (tray != null && tray.atTrain()) return null;
         return ItemLookup.find(world, x(next), y(next), z(next), face.opposite());
     }
 }

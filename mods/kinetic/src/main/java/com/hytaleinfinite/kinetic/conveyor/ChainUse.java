@@ -39,7 +39,7 @@ public final class ChainUse extends BlockInteraction {
     private static final BuilderCodec<ChainUse> CODEC = BuilderCodec
         .builder(ChainUse.class, ChainUse::new, SimpleBlockInteraction.CODEC)
         .documentation("Connect chain wheels, set tray addresses or hand a load to a hook.").build();
-    private record Selection(long pos, WeakReference<ChainNode> wheel, long until) {}
+    private record Selection(long pos, WeakReference<?> source, long until) {}
     private static final Map<World, Map<UUID, Selection>> MARKS = Collections.synchronizedMap(new WeakHashMap<>());
 
     static void register(JavaPlugin plugin) {
@@ -85,6 +85,7 @@ public final class ChainUse extends BlockInteraction {
         if (c.station()) {
             if (c.loadCount() > 0) return "Empty the tray before adjusting it";
             if (crouch) {
+                if (c.atTrain()) return "Use a spool while crouching to disconnect the train stop first";
                 c.loose = !c.loose;
                 c.both = false;
             } else if (c.both) {
@@ -129,26 +130,41 @@ public final class ChainUse extends BlockInteraction {
         return address(world, pos, address) ? setting(c) : "Use a valid address tag";
     }
 
+    public static String selectStop(World world, long point, UUID player, boolean cancel) {
+        var marks = MARKS.computeIfAbsent(world, w -> new HashMap<>());
+        marks.remove(player);
+        if (cancel) return "Chain selection cleared";
+        var rail = ChainPlatform.stop(world, point);
+        if (rail == null) return "Select a train stop";
+        marks.put(player, new Selection(point, new WeakReference<>(rail), world.getTick() + 60L * world.getTps()));
+        return "Train stop selected · Use the spool on a Chain Station within five blocks";
+    }
+
     private static String spool(Site at, UUID player, boolean cancel, ItemContainer hand, short slot) {
         var world = at.world();
         var marks = MARKS.computeIfAbsent(world, w -> new HashMap<>());
         long now = world.getTick();
-        marks.values().removeIf(s -> s.until < now || s.wheel.get() == null);
+        marks.values().removeIf(s -> s.until < now || s.source.get() == null);
         var mark = marks.remove(player);
         if (cancel && at.node().station() && at.node().anchored()) {
+            at.node().train = false;
             at.node().mount = null;
             at.node().mountToken = 0;
             at.save();
             return "Station reset to the wheel above";
         }
         if (cancel || mark != null && mark.pos == at.pos()) return "Chain selection cleared";
-        if (at.node().station() && mark == null) return "Select a wheel first, then the station";
+        if (at.node().station() && mark == null) return "Select a wheel or train stop first, then the station";
         if (mark == null) {
             marks.put(player, new Selection(at.pos(), new WeakReference<>(at.node()), now + 60L * world.getTps()));
             return "Wheel selected · Choose another wheel or a station within 5 blocks of the line";
         }
+        if (mark.source.get() instanceof com.hytaleinfinite.kinetic.rail.Rail rail) {
+            if (ChainPlatform.stop(world, mark.pos) != rail) return "Train stop changed · Select again";
+            return ChainPlatform.bind(mark.pos, at);
+        }
         var first = site(world, mark.pos);
-        if (first == null || first.node() != mark.wheel.get()) return "Starting wheel changed · Select again";
+        if (first == null || first.node() != mark.source.get()) return "Starting wheel changed · Select again";
         if (at.node().station()) return anchor(world, mark.pos, at.pos());
         return link(world, mark.pos, at.pos(), hand, slot);
     }
