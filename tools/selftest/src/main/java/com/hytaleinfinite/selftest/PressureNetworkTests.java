@@ -322,7 +322,7 @@ final class PressureNetworkTests {
             test.expect(FluidLookup.find(world, x + i, y + 3, z + 10, face) != null
                 && FluidLookup.find(world, x + i, y + 3, z + 10, face.opposite()) == null,
                 "the " + face + " coupling stays opposite its drive");
-            contacts(i + face.dx, 3, 10 + face.dz, face.opposite());
+            contacts(i + face.dx, 3, 10 + face.dz, face.opposite(), face);
         }
     }
 

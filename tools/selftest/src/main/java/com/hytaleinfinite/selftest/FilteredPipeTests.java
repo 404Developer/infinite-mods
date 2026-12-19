@@ -215,9 +215,9 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void returned() {
-        test.expect("Water4".equals(Blocks.state(world, x + 1, y + 1, z + 5))
+        test.expect("Water12".equals(Blocks.state(world, x + 1, y + 1, z + 5))
             && "Water0".equals(Blocks.state(world, x + 2, y + 1, z + 4)),
-            "a filtered joint connects to the hose socket and leaves its side clear");
+            "a filtered pipe opens opposite the hose socket and leaves its side clear");
         test.expect(amount(6, 2) == 0 && amount(4, 4) == 64 && amount(1, 2) == 224,
             "reversal applies the branch filters to the new sources");
         MechanicalPumps.reverse(world, x + 3, y + 1, z + 2);

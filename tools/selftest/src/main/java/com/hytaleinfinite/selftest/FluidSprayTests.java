@@ -16,7 +16,6 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
-import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -62,7 +61,6 @@ record FluidSprayTests(SelfTest test, World world, int x, int y, int z) {
         visitor.stand(x + 4.5, y + 1, z + .5);
         test.later(7, () -> {
             KineticSource.set(world, x + 1, y + 1, z + 1, -256);
-            MechanicalPumps.toggle(world, x + 3, y + 1, z, EAST);
             dose("Potion_Health", 249);
             FluidLookup.find(world, x + 1, y + 2, z + 3, UP).insert("Honey", 250, false);
             ItemLookup.find(world, x + 2, y + 1, z + 3, UP)

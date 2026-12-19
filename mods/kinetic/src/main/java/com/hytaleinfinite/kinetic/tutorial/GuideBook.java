@@ -1048,7 +1048,7 @@ public final class GuideBook {
             "mechanical fluid pipe fitting wrench covered sight glass branch brace encased casing open end",
             "Use the wrench with primary attack to take a fitting off the pipe.",
             step("Fluid_Pipe", "Open end",
-                "Connect a pipe to a pump. On a pipe with only one connection, wrench the opposite end to work with a world source. Wrench it again to close."),
+                "New pipes with one connection open straight out to the world. Wrench that face to close or reopen it. Existing caps stay closed."),
             step("Glass_Fluid_Pipe", "Sight glass",
                 "Use primary attack with a wrench on a straight run to add a window. Wrench one end to close it. Keep a plain pipe at each bend."),
             step("Encased_Fluid_Pipe", "Branches",

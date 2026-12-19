@@ -411,6 +411,7 @@ public final class MechanicalPumps {
                 continue;
             }
             int mask = connected(world, pos, pipe);
+            if (pipe.firstJoint(mask)) BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
             var mouth = mouth(world, pos, pipe, mask);
             if (pipe.exposed(mouth)) mask |= FluidPipe.bit(mouth);
             var allowed = pipe.allowed();

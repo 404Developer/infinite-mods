@@ -68,7 +68,7 @@ final class MechanicalPumpTests {
         test.step(start + 110, this::openLine);
         test.step(start + 117, this::partial);
         test.step(start + 125, () -> {
-            test.expect(source().amount() == 600 && mouth().buffered() == 0, "an unarmed pipe never spills");
+            test.expect(source().amount() == 600 && mouth().buffered() == 0, "a deliberately capped pipe never spills");
             test.expect(MechanicalPumps.adjust(world, x + 5, y + 1, z + 2, mouth(), new BlockHit(EAST, .2, 0, 0)),
                 "wrench the exposed cut face to deliberately open the end");
         });
@@ -80,10 +80,7 @@ final class MechanicalPumpTests {
         test.step(start + 298, this::renewable);
         test.step(start + 330, this::protectedEnd);
         test.step(start + 340, this::openLine);
-        test.step(start + 348, () -> {
-            motor(-256);
-            MechanicalPumps.toggle(world, x + 5, y + 1, z + 2, EAST);
-        });
+        test.step(start + 348, () -> motor(-256));
         int when = start + 353;
         for (var job : new String[][] {
                 {"Water", "Lava", "Rock_Magma_Cooled"}, {"Lava", "Water", "Rock_Stone"},
@@ -161,6 +158,13 @@ final class MechanicalPumpTests {
     private void partial() {
         var settings = KineticSettings.CODEC.decode(new BsonDocument("OpenPipeEnds", BsonBoolean.FALSE), new ExtraInfo());
         test.expect(!settings.openPipeEnds() && KineticSettings.current().openPipeEnds(), "servers can disable world ports");
+        test.expect(Inspector.inspect(world, x + 5, y + 1, z + 2).stream().anyMatch(s -> s.contains("Open end"))
+                && MechanicalPumps.adjust(world, x + 5, y + 1, z + 2, mouth(), new BlockHit(EAST, .2, 0, 0)),
+            "a new terminal pipe opens automatically and the wrench caps its exposed cut face");
+        var data = FluidPipe.CODEC.encode(mouth(), new ExtraInfo());
+        test.expect(data.asDocument().getInt32("OpenEnd").getValue() == 0
+            && data.equals(FluidPipe.CODEC.encode(FluidPipe.CODEC.decode(data, new ExtraInfo()).clone(), new ExtraInfo())),
+            "a saved closed pipe stays closed across reload and clone");
         test.expect(source().insert("Water", 600, false) == 600, "supply a partial bucket");
         motor(-256);
     }

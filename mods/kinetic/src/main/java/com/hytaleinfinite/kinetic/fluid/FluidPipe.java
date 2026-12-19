@@ -60,12 +60,13 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
 
     static final String ID = "KineticFluidPipe";
     static ComponentType<ChunkStore, FluidPipe> type;
+    private static final int AUTO = 64;
     public static final BuilderCodec<FluidPipe> CODEC = BuilderCodec.builder(FluidPipe.class, FluidPipe::new)
         .documentation("Carries pressure from a mechanical pump.")
         .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (p, v) -> p.owner = v, p -> p.owner)
         .documentation("Builder for permission checks on exposed pipe ends.").add()
-        .append(new KeyedCodec<>("OpenEnd", Codec.INTEGER), (p, v) -> p.worldFace = v & 63, p -> p.worldFace)
-        .documentation("Explicit world connection. Removing a pipe must never open a spill.").add()
+        .append(new KeyedCodec<>("OpenEnd", Codec.INTEGER), (p, v) -> p.worldFace = v == AUTO ? AUTO : v & 63, p -> p.worldFace)
+        .documentation("World connection, closed or waiting for its first joint. Existing caps remain closed.").add()
         .append(new KeyedCodec<>("End", FluidStore.CODEC), (p, v) -> p.buffer.set(v.fluid(), v.amount()), p -> p.buffer)
         .documentation("Liquid waiting for the rest of a bucket at an open end.").add()
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (p, v) -> p.closed = v & 63, p -> p.closed)
@@ -110,8 +111,16 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
     @Override public void bind(UUID builder) { if (owner == null) owner = builder; }
     public int buffered() { return buffer.amount(); }
 
-    private int worldFace;
-    boolean exposed(Direction face) { return face != null && worldFace == bit(face); }
+    private int worldFace = AUTO;
+
+    /** Decide once when connected. Removing a branch from a sealed line cannot open a fresh spill. */
+    boolean firstJoint(int mask) {
+        if (worldFace != AUTO || mask == 0) return false;
+        worldFace = Integer.bitCount(mask) == 1 ? bit(Direction.ALL[Integer.numberOfTrailingZeros(mask)].opposite()) : 0;
+        return true;
+    }
+
+    boolean exposed(Direction face) { return face != null && (worldFace == AUTO || worldFace == bit(face)); }
     void expose(Direction face) { worldFace = exposed(face) ? 0 : bit(face); }
     private int closed;
     private Cover cover = Cover.NONE;
@@ -154,7 +163,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
 
     void turnSockets(java.util.function.UnaryOperator<Direction> turn) {
         closed = Direction.turnMask(closed, turn);
-        worldFace = Direction.turnMask(worldFace, turn);
+        if (worldFace != AUTO) worldFace = Direction.turnMask(worldFace, turn);
         sockets = Direction.turnMask(sockets, turn);
         front = turn.apply(front);
     }
