@@ -25,6 +25,23 @@ final class OrderScenes {
         }
     }
 
+    static void programs(GuideScene s) {
+        s.cue("Choose four shafts and an address before opening Code.",
+            "COUNT reads the four shafts. IF skips the first STOP.",
+            "ORDER packs a real parcel. The final STOP ends this run.");
+        double t = s.cycle(8);
+        s.still("stock", VAULT, -2, 0, 0);
+        s.face("pack", "Kinetic_Packager", -1, 0, 0, -QUARTER, 0);
+        s.face("link", s.part(0), -1, 1 + (s.step == 0 ? s.approach() : 0), 0, 0, QUARTER);
+        double into = s.step == 2 ? ease((t - .15) * 3) : 0;
+        for (int i = 0; i < 4 && into < 1; i++) {
+            double rise = s.step == 1 ? .28 * Math.sin(Math.PI * ease(t * 5 - i)) : 0;
+            double x = .2 + .65 * i;
+            s.loose("shaft" + i, s.part(1), x - (x + 1) * into, rise, .5 * (1 - into));
+        }
+        if (into == 1) s.loose("shipment", s.part(2), -1 + 3 * ease((t - .5) * 2.5), .25, 0);
+    }
+
     static void restock(GuideScene s) {
         s.cue("Set a target of eight with no shafts on hand.", "Link the store for finished goods to the counted network.",
             "Two crafts turn two bars into eight shafts. The gauge counts the returns.");

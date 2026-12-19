@@ -414,6 +414,10 @@ record GuideSceneTests(SelfTest test) {
                 }
                 case "pairing" -> test.expect(GuideScene.frame(lesson, 2, 5).pieces().getLast().center().x == 1.5,
                     "copy the requester at the existing link before placing it");
+                case "programs" -> test.expect(GuideScene.frame(lesson, 2, 1).pieces().stream()
+                        .filter(p -> p.item().equals("Kinetic_Shaft")).count() == 4
+                        && GuideScene.frame(lesson, 2, 7).pieces().getLast().item().equals("Kinetic_Package"),
+                    "the example stock program seals its four shafts in one parcel");
                 case "restock" -> test.expect(GuideScene.frame(lesson, 2, 7.5).pieces().stream()
                         .filter(p -> p.item().equals("Kinetic_Shaft")).count() == 8,
                     "two ingredient sets make eight shafts");

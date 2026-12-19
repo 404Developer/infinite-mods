@@ -166,6 +166,7 @@ public final class GuideScene {
         Map.entry("platform", RollingScenes::platform),
         Map.entry("gates", CabScenes::gates),
         Map.entry("pairing", OrderScenes::pairing),
+        Map.entry("programs", OrderScenes::programs),
         Map.entry("restock", OrderScenes::restock),
         Map.entry("sources", OrderScenes::sources),
         Map.entry("wallmail", OrderScenes::wallmail),
