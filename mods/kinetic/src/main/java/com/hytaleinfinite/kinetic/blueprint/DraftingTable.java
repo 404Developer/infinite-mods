@@ -28,7 +28,7 @@ public final class DraftingTable extends BlockScreen {
     public static final String ITEM = "Kinetic_Drafting_Table";
     private static final int ROWS = 10;
     private static final List<String> ACTIONS = List.of("BackPage", "MorePage", "Shelf", "Refresh", "Import", "Export", "Copy", "Previous", "Next",
-        "Codes", "MakeCode", "ReadCode", "File1", "File2", "File3", "File4", "File5", "File6", "File7", "File8", "File9", "File10");
+        "Codes", "MakeCode", "MakePrefabCode", "ReadCode", "File1", "File2", "File3", "File4", "File5", "File6", "File7", "File8", "File9", "File10");
 
     public static final class Use extends BlockInteraction {
         static final BuilderCodec<Use> CODEC = BuilderCodec.builder(Use.class, Use::new, SimpleBlockInteraction.CODEC)
@@ -156,7 +156,8 @@ public final class DraftingTable extends BlockScreen {
         replacing = null;
         inventory(bag);
         status = "";
-        if (!Objects.equals(before, selected) && (button.equals("Copy") || button.equals("Export") || button.equals("MakeCode"))) {
+        if (!Objects.equals(before, selected) && (button.equals("Copy") || button.equals("Export")
+                || button.equals("MakeCode") || button.equals("MakePrefabCode"))) {
             status = labels.ui("draft.changed");
             return;
         }
@@ -193,22 +194,23 @@ public final class DraftingTable extends BlockScreen {
                 replaceField = sharing;
                 if (sharing) status = labels.ui("draft.share");
             }
-            case "MakeCode" -> {
+            case "MakeCode", "MakePrefabCode" -> {
                 if (world.getTick() < nextCode) return;
                 nextCode = world.getTick() + 4;
-                var text = selected == null ? null : BlueprintArchive.share(selected.item);
-                if (text == null) status = labels.ui("draft.choose");
+                boolean prefab = button.equals("MakePrefabCode");
+                var text = selected == null ? null : prefab ? PrefabDrawing.share(selected.item) : BlueprintArchive.share(selected.item);
+                if (text == null) status = labels.ui(prefab && selected != null ? "draft.noPrefab" : "draft.choose");
                 else {
                     code = text;
                     replaceField = true;
-                    status = labels.ui("draft.all");
+                    status = labels.ui(prefab ? "draft.prefab" : "draft.all");
                 }
             }
             case "ReadCode" -> {
                 if (world.getTick() < nextCode) return;
                 nextCode = world.getTick() + 4;
                 if (blank == 0) status = labels.ui("blueprint.blank");
-                else status = BlueprintArchive.importCode(code, bag);
+                else status = BlueprintArchive.importCode(code, bag, labels.ui("draft.badPrefab"));
             }
             case "Copy" -> {
                 if (selected == null) status = labels.ui("draft.source");

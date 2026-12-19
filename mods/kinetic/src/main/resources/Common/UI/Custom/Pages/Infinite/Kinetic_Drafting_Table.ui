@@ -379,8 +379,22 @@ $C.@PageOverlay {
     Group #Transfer {
       Anchor: (Left: 548, Top: 480, Width: 344, Height: 104);
       Visible: false;
+      Button #MakePrefabCode {
+        Anchor: (Left: 264, Top: 0, Width: 80, Height: 40);
+        Style: (
+          Default: (Background: #30475a),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+        Label {
+          Anchor: (Left: 0, Top: 0, Width: 80, Height: 40);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #c9eded, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Text: "JSON";
+        }
+      }
       TextField #Code {
-        Anchor: (Left: 0, Top: 0, Width: 344, Height: 40);
+        Anchor: (Left: 0, Top: 0, Width: 254, Height: 40);
         Background: #0c1c26;
         Padding: (Left: 12, Right: 12);
         Style: (FontSize: 15, TextColor: #baebdf);

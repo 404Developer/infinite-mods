@@ -1,6 +1,10 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.prefab.config.SelectionPrefabSerializer;
+import com.hypixel.hytale.server.core.prefab.selection.standard.BlockSelection;
+import org.bson.BsonDocument;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -87,10 +91,46 @@ record DraftingTableTests(SelfTest test, World world, int x, int y, int z) {
                         test.later(43, () -> {
                             test.expect(named.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Copied"),
                                 "a pasted drawing reproduces the named scroll on one blank · " + player.text("Notice"));
+                            bag.setItemStackForSlot((short) 3, blank);
+                            player.type("Code", """
+                                {"version":8,"blocks":[{"x":0,"y":1,"z":2,"name":"Rock_Stone"},
+                                {"x":0,"y":1,"z":2,"name":"Rock_Basalt"}]}""");
+                        });
+                        test.later(47, () -> player.click("ReadCode"));
+                        test.later(52, () -> {
+                            test.expect(blank.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Check prefab"),
+                                "an overlapping prefab keeps the blank · " + player.text("Notice"));
+                            var selection = new BlockSelection();
+                            selection.setAnchor(7, 1, 3);
+                            selection.addBlockAtLocalPos(-7, 3, 5, BlockType.getAssetMap().getIndex("Rock_Basalt"), 1, 0, 15);
+                            selection.addBlockAtLocalPos(-9, 2, 4, BlockType.getAssetMap().getIndex("Rock_Stone"), 0, 0, 15);
+                            var document = SelectionPrefabSerializer.serialize(selection);
+                            document.getArray("blocks").get(0).asDocument().put("components", BsonDocument.parse("{Private:'no-copy'}"));
+                            player.type("Code", document.toJson());
+                        });
+                        test.later(56, () -> player.click("ReadCode"));
+                        test.later(61, () -> {
+                            test.expect(!blank.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Copied 2"),
+                                "import native prefab geometry onto a single blank · " + player.text("Notice"));
+                            player.click("Next");
+                        });
+                        test.later(66, () -> player.click("MakePrefabCode"));
+                        test.later(71, () -> {
+                            String result = player.text("Code");
+                            try {
+                                var selection = SelectionPrefabSerializer.deserialize(BsonDocument.parse(result));
+                                test.expect(selection.getBlockCount() == 2 && selection.getAnchorX() == 0
+                                    && selection.getBlockAtWorldPos(0, 0, 0) == BlockType.getAssetMap().getIndex("Rock_Stone")
+                                    && selection.getBlockAtWorldPos(2, 1, 1) == BlockType.getAssetMap().getIndex("Rock_Basalt")
+                                    && selection.getBlockHolderAtWorldPos(2, 1, 1).rotation() == 1
+                                    && !result.contains("no-copy"), "a native reader gets the shape and rotation without pasted components");
+                            } catch (RuntimeException invalid) {
+                                test.expect(false, "native prefab export failed · " + invalid + " · " + player.text("Notice"));
+                            }
                             player.stand(x + 18, y, z);
                             player.click("Copy");
                         });
-                        test.later(49, () -> {
+                        test.later(77, () -> {
                             test.expect(!player.hasPage() && named.equals(bag.getItemStack((short) 2)),
                                 "walking away closes the library and rejects late actions");
                             Containers.copy(saved, bag);

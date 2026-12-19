@@ -216,9 +216,14 @@ public final class BlueprintArchive {
         }
     }
 
-    static String importCode(String code, ItemContainer bag) {
+    static String importCode(String code, ItemContainer bag, String badPrefab) {
         if (code.isEmpty()) return "Paste a drawing code first";
         if (code.length() > CODE_LENGTH) return "Drawing too large · 256 KiB maximum";
+        if (code.startsWith("\uFEFF")) code = code.substring(1).stripLeading();
+        if (code.startsWith("{")) {
+            var plan = PrefabDrawing.read(code);
+            return plan == null ? badPrefab : writeBlank(bag, plan, "");
+        }
         final byte[] file;
         try {
             file = java.util.Base64.getDecoder().decode(code);
