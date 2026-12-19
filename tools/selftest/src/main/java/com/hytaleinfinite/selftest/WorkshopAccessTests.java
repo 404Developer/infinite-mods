@@ -42,8 +42,14 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
         var cfg = KineticSettings.CODEC.decode(BsonDocument.parse("""
             {"MachineAccess":false,"MachineWatchLimit":-1,"MachineSampleTicks":0}
             """), new ExtraInfo());
-        test.expect(!cfg.machineAccess() && cfg.machineWatchLimit() == 0 && cfg.machineSampleTicks() == 1,
-            "server settings disable and bound workshop notifications");
+        test.expect(!cfg.machineAccess() && cfg.stockProgramBudget() == 0
+            && cfg.machineWatchLimit() == 0 && cfg.machineSampleTicks() == 1,
+            "server settings disable stock programs and bound workshop notifications");
+        test.expect(KineticSettings.CODEC.decode(BsonDocument.parse("{\"StockProgramBudget\":-1}"), new ExtraInfo())
+                .stockProgramBudget() == 0
+            && KineticSettings.CODEC.decode(BsonDocument.parse("{\"StockProgramBudget\":999}"), new ExtraInfo())
+                .stockProgramBudget() == 128 && KineticSettings.current().stockProgramBudget() == 8,
+            "a world can suspend all programs or share up to 128 steps per tick with eight by default");
         for (var device : Device.values()) {
             place(device, "air");
             place(device, device.block);

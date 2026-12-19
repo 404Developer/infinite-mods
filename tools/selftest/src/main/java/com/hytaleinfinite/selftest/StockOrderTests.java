@@ -166,6 +166,15 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                         && StockProgram.read(link, id).lines().isEmpty(), "stopping keeps source and saving an empty draft removes it");
                     Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
                     Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
+                    test.expect(StockProgram.edit(world, pos, link, id, 0, List.of("GOTO 1"), Command.RUN).saved(),
+                        "a self-jump may run only once at each scheduled step");
+                    var token = StockProgram.read(link, id).revision();
+                    link.cycleNetwork(1);
+                    link.cycleNetwork(-1);
+                    test.expect(!StockProgram.read(link, id).running()
+                        && !StockProgram.edit(world, pos, link, id, token, actions, Command.RUN).saved()
+                        && StockProgram.edit(world, pos, link, id, StockProgram.read(link, id).revision(), List.of(), Command.SAVE).saved(),
+                        "a network change stops the loop and invalidates its draft even when the channel is restored");
                     editor(player, link, then);
                 });
             });

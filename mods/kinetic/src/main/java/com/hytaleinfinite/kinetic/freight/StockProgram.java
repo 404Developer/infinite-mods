@@ -147,13 +147,16 @@ public final class StockProgram {
         switch (command) {
             case StockCode.Simple step -> {
                 switch (step.kind()) {
-                    case STOP -> { finish("Stopped at line " + row); return; }
+                    case STOP -> { finish(status.isBlank() ? "Stopped at line " + row : "Stopped · " + status); return; }
                     case WAIT -> {
                         wait = step.number();
                         due = world.getTick() + rate;
                     }
-                    case SET -> value = step.number();
-                    case ADD -> value = Math.clamp((long) value + step.number(), Integer.MIN_VALUE, Integer.MAX_VALUE);
+                    case SET, ADD -> {
+                        value = step.kind() == StockCode.Kind.SET ? step.number()
+                            : Math.clamp((long) value + step.number(), Integer.MIN_VALUE, Integer.MAX_VALUE);
+                        status = "Counter · " + value;
+                    }
                     default -> throw new IllegalArgumentException("Unknown instruction");
                 }
             }
