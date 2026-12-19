@@ -106,6 +106,97 @@ final class WagonAssembly {
     }
 
     static int apply(World world, long pivot, boolean release, @Nullable WagonRecovery recovery) {
+        var batch = new Batch(world, release);
+        int count = batch.plan(pivot, recovery);
+        return count <= 0 || batch.commit() ? count : -4;
+    }
+
+    private record Change(long pivot, Rail rail, Wagon car, WagonBody body, Cell[] cells, long[] positions,
+                          BitSet before, ArrayList<BlockMotion.Surface> cover, @Nullable WagonRecovery recovery,
+                          BitSet omitted) {}
+
+    /** Prepare on the world thread and commit in the same tick. No cargo or block moves during planning. */
+    static final class Batch {
+        private final World world;
+        private final boolean release;
+        private final long tick;
+        private final LongOpenHashSet occupied = new LongOpenHashSet();
+        private final ArrayList<Change> changes = new ArrayList<>();
+        private boolean failed, used;
+
+        Batch(World world, boolean release) {
+            this.world = world;
+            this.release = release;
+            tick = world.getTick();
+        }
+
+        int plan(long pivot, @Nullable WagonRecovery recovery) {
+            if (used || recovery != null && !changes.isEmpty()
+                    || !changes.isEmpty() && changes.getFirst().recovery != null) {
+                failed = true;
+                return -4;
+            }
+            int result = prepare(world, pivot, release, recovery, this);
+            if (result <= 0) failed = true;
+            return result;
+        }
+
+        boolean commit() {
+            if (used || failed || changes.isEmpty() || !ready(world) || world.getTick() != tick) return false;
+            used = true;
+            for (var change : changes) {
+                if (change.rail.car != change.car || Railways.at(world, change.pivot) != change.rail
+                    || change.car.body != (release ? change.body : null)) return false;
+            }
+            boolean success = StorageTransfer.during(world, occupied::contains, this::write);
+            for (var change : changes) {
+                if (success) {
+                    change.car.body = release ? null : change.body;
+                    change.car.status = "";
+                }
+                Railways.changed(world, change.pivot, change.rail);
+            }
+            if (success) for (var change : changes) {
+                if (release) WagonDisplays.clearBody(world, change.car);
+                for (var surface : change.cover) surface.drops(world);
+            }
+            return success;
+        }
+
+        private boolean write() {
+            var cleared = new ArrayList<BlockMotion.Surface>();
+            var undo = new ArrayList<Runnable>();
+            var finish = new ArrayList<Runnable>();
+            boolean complete = false;
+            try {
+                for (var change : changes) {
+                    for (var surface : change.cover) {
+                        cleared.add(surface);
+                        if (!surface.clear(world)) {
+                            refuse(change.car, -4, change.pivot, "Check the return space");
+                            return false;
+                        }
+                    }
+                    if (!exchange(world, change.car, change.body, change.cells, change.positions, change.before,
+                            release, change.cover, change.recovery, change.omitted, undo, finish)) {
+                        refuse(change.car, -4, change.pivot, "Check the building blocks and glued faces");
+                        return false;
+                    }
+                }
+                // A hold or port must remain recoverable until the last carriage has succeeded.
+                for (var commit : finish) commit.run();
+                complete = true;
+                return true;
+            } finally {
+                if (!complete) {
+                    for (var restore : undo.reversed()) restore.run();
+                    for (var surface : cleared.reversed()) surface.restore(world);
+                }
+            }
+        }
+    }
+
+    private static int prepare(World world, long pivot, boolean release, @Nullable WagonRecovery recovery, Batch batch) {
         if (!ready(world)) return -4;
         Rail rail = Railways.at(world, pivot);
         if (rail == null || rail.car == null || rail.car.spacer) return 0;
@@ -262,30 +353,11 @@ final class WagonAssembly {
             } else if (!landing(world, pos, cover)) return refuse(car, -4, pos, "Clear the return space");
         }
         if (rail.car != car || Railways.at(world, pivot) != rail) return -4;
-        var layout = body;
-        if (!StorageTransfer.during(world, footprint::contains,
-            () -> {
-                boolean complete = false;
-                int cleared = 0;
-                try {
-                    for (var surface : cover) {
-                        cleared++;
-                        if (!surface.clear(world)) return false;
-                    }
-                    complete = exchange(world, car, layout, cells, positions, before, release, cover, recovery, omitted);
-                    return complete;
-                } finally {
-                    if (!complete) while (cleared > 0) cover.get(--cleared).restore(world);
-                }
-            })) {
-            Railways.changed(world, pivot, rail);
-            return refuse(car, -4, pivot, "Check the building blocks and glued faces");
+        for (long block : footprint) {
+            if (batch.occupied.contains(block)) return refuse(car, -4, block, "Two carriages overlap here");
         }
-        car.body = release ? null : body;
-        car.status = "";
-        Railways.changed(world, pivot, rail);
-        if (release) WagonDisplays.clearBody(world, car);
-        for (var surface : cover) surface.drops(world);
+        batch.occupied.addAll(footprint);
+        batch.changes.add(new Change(pivot, rail, car, body, cells, positions, before, cover, recovery, omitted));
         return n;
     }
 
@@ -434,7 +506,8 @@ final class WagonAssembly {
 
     private static boolean exchange(World world, Wagon car, WagonBody body, Cell[] cells, long[] positions,
                                     BitSet before, boolean release, ArrayList<BlockMotion.Surface> cover,
-                                    @Nullable WagonRecovery recovery, BitSet omitted) {
+                                    @Nullable WagonRecovery recovery, BitSet omitted,
+                                    ArrayList<Runnable> undo, ArrayList<Runnable> finish) {
         int[] edges = body.bonds();
         var touched = new BitSet(cells.length);
         var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions, omitted);
@@ -479,8 +552,14 @@ final class WagonAssembly {
             if (complete) for (var surface : cover) surface.replaced(world);
             if (complete && (!release || edges.length == 0 || (recovery == null ? Bonds.restore(world, bonded(positions, body), edges)
                     : recovery.glue(world, positions, edges)) >= 0)) {
-                if (recovery != null) cargo.recovered();
-                cargo.commit(car, body);
+                undo.add(() -> {
+                    if (release && edges.length > 0) Bonds.release(world, bonded(positions, body), edges);
+                    rollback(world, car, body, cells, positions, before, touched, release, cargo);
+                });
+                finish.add(() -> {
+                    if (recovery != null) cargo.recovered();
+                    cargo.commit(car, body);
+                });
                 return true;
             }
         } catch (RuntimeException failure) {
