@@ -32,7 +32,7 @@ record DraftingTableTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(BlockScreen.open(DraftingTable.ITEM, ref, store, world, new Vector3i(x, y, z)),
             "open the drafting table from the placed block");
         test.later(10, () -> test.when(() -> "East tower".equals(player.text("Name10")), 90, () -> {
-            test.expect("East tower".equals(player.text("Name10")) && player.text("Detail10").contains("2 × 2 × 2")
+            test.expect("East tower".equals(player.text("Name10")) && player.text("Detail10").contains("2 × 2 × 3")
                 && player.text("Position").equals("1 / 1") && player.text("Blanks").equals("2 blank Blueprints"),
                 "browse ten slots while one pinned drawing and two blank sheets remain in inventory · " + player.text("Notice"));
             player.click("Copy");

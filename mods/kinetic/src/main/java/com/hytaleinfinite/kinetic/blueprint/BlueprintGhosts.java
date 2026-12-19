@@ -99,7 +99,11 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
             var selected = plan;
             if (changed) {
                 var source = BlueprintPlan.read(item);
-                if (source == null) return false;
+                if (source == null) {
+                    var box = SurveyBox.read(world, item);
+                    if (box != null) box.outline(world, viewer, ref, page instanceof ScrollPage);
+                    return false;
+                }
                 pose = BlueprintPose.read(world, item);
                 selected = pose.layout(source);
             }

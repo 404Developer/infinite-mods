@@ -7,7 +7,10 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.protocol.DebugShape;
+import com.hypixel.hytale.protocol.packets.player.DisplayDebug;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.modules.debug.DebugUtils;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -24,7 +27,9 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.joml.Vector3i;
 
 /** An editable pair of corners before a survey is committed to a scroll. */
@@ -74,7 +79,7 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
         if (last != null) marked = marked.withMetadata(END, Codec.LONG, pack(last));
         return marked.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(
             Message.join(held.getItem().getTranslationMessage(), Message.raw(" · " + FACES.get(face))),
-            Message.raw(describe() + "\nLeft-click to edit or save. Crouch and scroll to resize.")));
+            Message.raw(describe() + "\nLeft-click to edit or save. Aim at a face and crouch-scroll to resize.")));
     }
 
     @Nullable
@@ -99,6 +104,68 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
         } catch (NumberFormatException invalid) {
             return null;
         }
+    }
+
+    /** Select the entry face, or the exit face for a builder standing inside the box. */
+    private int looking(Ref<EntityStore> actor) {
+        var eye = BlockHit.eye(actor.getStore(), actor);
+        var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
+        if (last == null || eye == null || head == null) return face;
+        var ray = head.getDirection();
+        double enter = Double.NEGATIVE_INFINITY, exit = Double.POSITIVE_INFINITY;
+        int near = face, far = face;
+        for (int axis = 0; axis < 3; axis++) {
+            double min = Math.min(first.get(axis), last.get(axis)), max = Math.max(first.get(axis), last.get(axis)) + 1.;
+            double origin = eye.get(axis), speed = ray.get(axis);
+            if (Math.abs(speed) < 1e-7) {
+                if (origin < min || origin > max) return face;
+                continue;
+            }
+            double a = (min - origin) / speed, b = (max - origin) / speed;
+            if (Math.min(a, b) > enter) {
+                enter = Math.min(a, b);
+                near = axis + (speed > 0 ? 3 : 0);
+            }
+            if (Math.max(a, b) < exit) {
+                exit = Math.max(a, b);
+                far = axis + (speed < 0 ? 3 : 0);
+            }
+        }
+        return exit < 0 || enter > exit ? face : enter >= 0 ? near : far;
+    }
+
+    /** Two short-lived wireframes, private to the person holding the scroll. */
+    void outline(World world, PlayerRef viewer, Ref<EntityStore> actor, boolean editing) {
+        var eye = BlockHit.eye(actor.getStore(), actor);
+        if (eye == null || !within(eye.distanceSquared(first.x + .5, first.y + .5, first.z + .5))) return;
+        var end = last == null ? aim(world, actor) : last;
+        if (end == null || !within(eye.distanceSquared(end.x + .5, end.y + .5, end.z + .5))) end = first;
+        var center = new Vector3f();
+        var span = new Vector3f();
+        for (int axis = 0; axis < 3; axis++) {
+            center.setComponent(axis, (first.get(axis) + end.get(axis) + 1) * .5f);
+            span.setComponent(axis, Math.abs(first.get(axis) - end.get(axis)) + 1.02f);
+        }
+        float duration = 6f / Math.max(1, world.getTps());
+        wireframe(viewer, center, span, new Vector3f(.1f, .85f, 1), duration);
+        if (last == null) return;
+        int side = editing ? face : looking(actor);
+        int axis = side % 3;
+        center.setComponent(axis, center.get(axis) + (side < 3 ? .5f : -.5f) * span.get(axis));
+        span.setComponent(axis, .035f);
+        wireframe(viewer, center, span, new Vector3f(1, .72f, .12f), duration);
+    }
+
+    private static void wireframe(PlayerRef viewer, Vector3f center, Vector3f span, Vector3f color, float duration) {
+        var matrix = new Matrix4f().translation(center).scale(span).get(new float[16]);
+        viewer.getPacketHandler().writeNoCache(new DisplayDebug(DebugShape.Cube, matrix, color, duration,
+            (byte) DebugUtils.FLAG_NO_SOLID, null, 1f, null));
+    }
+
+    @Nullable
+    static Vector3i aim(World world, Ref<EntityStore> actor) {
+        var hit = com.hytaleinfinite.kinetic.workshop.WorkshopAim.survey(world, actor, reach());
+        return hit == null ? point(world, actor, Integer.toString(Math.min(8, reach()))) : hit;
     }
 
     @Nullable
@@ -138,9 +205,11 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
             var box = read(world, held);
             if (box == null || box.last == null) return;
             event.setCancelled(true);
-            var next = box.shift(world, chunk.getReferenceTo(index), delta == 1 ? -1 : 1);
+            var actor = chunk.getReferenceTo(index);
+            var aimed = new SurveyBox(box.first, box.last, box.looking(actor));
+            var next = aimed.shift(world, actor, delta == 1 ? -1 : 1);
             if (next != null && bar.getInventory().replaceItemStackInSlot((short) before, held, next.write(world, held)).succeeded()) {
-                viewer.sendMessage(Message.raw(FACES.get(box.face) + "    " + next.describe()));
+                viewer.sendMessage(Message.raw(FACES.get(next.face) + "    " + next.describe()));
             }
         }
     }

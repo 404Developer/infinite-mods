@@ -87,6 +87,7 @@ final class PretendPlayer {
     private volatile ConnectionHandler game;
     private volatile boolean invited;
     volatile ShowTriggerVolumePastePrefabPreview blueprint;
+    volatile com.hypixel.hytale.protocol.packets.player.DisplayDebug surveyOutline;
     final AtomicInteger projections = new AtomicInteger();
     private boolean readyToJoin;
     private boolean readyToPlay;
@@ -385,6 +386,11 @@ final class PretendPlayer {
             if (keepsUp) {
                 confirm();
             }
+        } else if (packet instanceof com.hypixel.hytale.protocol.packets.player.DisplayDebug outline
+                && outline.shape == com.hypixel.hytale.protocol.DebugShape.Cube
+                && outline.flags == com.hypixel.hytale.server.core.modules.debug.DebugUtils.FLAG_NO_SOLID
+                && outline.matrix != null && outline.matrix.length == 16 && outline.color.y() > .8f) {
+            surveyOutline = outline;
         } else if (packet instanceof ShowTriggerVolumePastePrefabPreview model) {
             blueprint = model;
             projections.incrementAndGet();

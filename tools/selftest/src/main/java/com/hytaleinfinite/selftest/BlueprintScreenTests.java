@@ -276,6 +276,10 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(95, () -> player.click("Last"));
         test.later(99, () -> player.click("Close"));
         test.later(103, () -> {
+            var wire = player.surveyOutline;
+            test.expect(wire != null && wire.time > 0 && wire.matrix[10] > 2 && wire.matrix[10] < 2.1
+                && wire.matrix[12] == x + 4.5f && wire.matrix[14] == z + 8,
+                "the marked corners draw a temporary outline around both selected cells");
             var motion = store.getComponent(actor, MovementStatesComponent.getComponentType());
             var before = motion.getMovementStates();
             var crouch = new MovementStates();
@@ -288,22 +292,25 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 "ordinary slot changes are left alone");
         });
         test.later(107, () -> {
-            test.expect(player.text("Selection").endsWith("2 × 1 × 2"), "the expanded face is saved on this scroll");
+            test.expect(player.text("Selection").endsWith("1 × 1 × 3") && player.text("FaceText").endsWith("Z−"),
+                "the aimed near face overrides the saved X face when scrolling · " + player.text("Selection"));
+            player.click("Face");
+            player.click("Grow");
             player.click("Face");
             player.click("Grow");
             player.type("Title", "East tower");
         });
         test.later(111, () -> {
-            test.expect(player.text("Selection").endsWith("2 × 2 × 2") && player.text("FaceText").endsWith("Y+"),
+            test.expect(player.text("Selection").endsWith("2 × 2 × 3") && player.text("FaceText").endsWith("Y+"),
                 "grow vertically without losing the horizontal adjustment");
             player.click("Save");
         });
         test.later(116, () -> {
             var saved = hotbar.getInventory().getItemStack((short) 0);
-            test.expect(station(4).accepts(0, saved) && player.text("Size").contains("2 × 2 × 2") && player.seen().contains("#Place"),
+            test.expect(station(4).accepts(0, saved) && player.text("Size").contains("2 × 2 × 3") && player.seen().contains("#Place"),
                 "save a drawing with the selected air boundary · " + player.text("Size") + " · " + player.text("Notice"));
             named[0] = saved;
-            test.expect("East tower · 2 × 2 × 2".equals(saved.getDisplayName().getRawText()),
+            test.expect("East tower · 2 × 2 × 3".equals(saved.getDisplayName().getRawText()),
                 "the saved scroll carries the chosen title and dimensions · " + saved.getDisplayName().getRawText());
             player.click("Close");
         });
@@ -587,7 +594,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         });
         test.later(32, () -> player.click("PrevFile"));
         test.later(44, () -> {
-            test.expect("East tower".equals(player.text("FileTitle")) && player.text("FileDetail").contains("2 × 2 × 2")
+            test.expect("East tower".equals(player.text("FileTitle")) && player.text("FileDetail").contains("2 × 2 × 3")
                 && player.text("FileDetail").contains("KiB"), "browse a named drawing before importing · " + player.text("FileTitle"));
             player.click("Shelf");
         });
