@@ -73,6 +73,27 @@ final class TrackBuilderTests {
         test.step(380, this::diagonal);
         test.step(382, this::corners);
         test.step(387, this::rollDiagonal);
+        for (int g = COMPACT; g <= WIDE; g++) {
+            int gauge = g;
+            for (boolean diamond : new boolean[]{false, true}) {
+                long cross = p(diamond ? 22 : 8, 8 + 2 * g, 11);
+                test.step(377, () -> crossing(cross, gauge, diamond));
+                test.step(390, () -> crossingCart(offset(cross, -5, 0, -4), true));
+                test.step(490, () -> crossingCart(offset(cross, diamond ? 4 : 0, 0, -5), true));
+                test.step(764, () -> {
+                    crossingCart(offset(cross, 5, 0, 4), false);
+                    crossingCart(offset(cross, diamond ? -4 : 0, 0, 5), false);
+                    int removed = CurveRecovery.remove(world, offset(cross, -1, 0, -1),
+                        new ItemStack("Infinite_Wrench"), new SimpleItemContainer((short) 7), event -> {});
+                    test.expect(removed == 4 && rail(cross) != null && rail(cross).shape() == CROSSING
+                        && rail(offset(cross, 1, 0, 1)) != null, "recover one diagonal approach up to the crossing · " + removed);
+                    for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
+                        long pos = offset(cross, dx, 0, dz);
+                        if (rail(pos) != null) erase(pos);
+                    }
+                });
+            }
+        }
         for (int i = 388; i < 650; i++) test.step(i, this::diagonalDistance);
         test.step(680, () -> {
             test.expect(measured > 6 && Math.abs(measured - integrated) < .21,
@@ -95,7 +116,45 @@ final class TrackBuilderTests {
             }
             clearBridges();
         });
-        return 681;
+        return 765;
+    }
+
+    private void crossing(long center, int gauge, boolean diamond) {
+        var ids = Railways.track(gauge);
+        track(center, ids.get(CROSSING), NORTH);
+        for (int mode = 1; mode <= (diamond ? 5 : 1); mode++) {
+            int actual = RailOrders.alignCrossing(world, center);
+            test.expect(mode == actual, "set free crossing layout " + mode + " on gauge " + gauge + " · " + actual);
+        }
+        var crossing = rail(center);
+        if (!test.expect(crossing != null && crossing.flex() != null && crossing.flex().crossing(),
+                "angled crossing has two paths")) return;
+        var copy = Rail.CODEC.decode(Rail.CODEC.encode(crossing, new ExtraInfo()), new ExtraInfo());
+        test.expect(copy.flex().equals(crossing.flex()) && com.hytaleinfinite.kinetic.rail.FlexRails.layout(copy.flex(), gauge)
+            .stream().map(p -> p.yaw()).distinct().count() >= 4, "both pairs of rails render after loading a crossing");
+        var stock = new SimpleItemContainer((short) 2);
+        stock.setItemStackForSlot((short) 0, new ItemStack(ids.get(STRAIGHT), 16));
+        for (int path = 0; path < 2; path++) {
+            int dx = path == 0 ? 5 : diamond ? -4 : 0;
+            int dz = path == 0 ? 4 : 5;
+            Direction axis = path == 0 ? EAST : SOUTH;
+            long start = offset(center, -dx, 0, -dz), end = offset(center, dx, 0, dz);
+            track(start, ids.get(STRAIGHT), axis);
+            track(end, ids.get(ASSEMBLER), axis);
+            expect(TrackLaying.lay(world, start, center, false, stock, event -> {}), "built", 4);
+            expect(TrackLaying.lay(world, center, end, false, stock, event -> {}), "built", 4);
+        }
+        test.expect(stock.isEmpty() && RailOrders.alignCrossing(world, center) == -1 && copy.flex().equals(crossing.flex()),
+            "connected crossing refuses to rotate a live socket · " + gauge + "/" + diamond);
+    }
+
+    private void crossingCart(long pos, boolean launch) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (launch) hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CART));
+        var result = RailOrders.use(world, x(pos), y(pos), z(pos), hand, (short) 0, true);
+        if (launch && result == RailOrders.Result.PARKED) result = RailOrders.use(world, x(pos), y(pos), z(pos), hand, (short) 0, false);
+        test.expect(result == (launch ? RailOrders.Result.RELEASED : RailOrders.Result.RECOVERED),
+            (launch ? "launch" : "collect") + " a cart through angled crossing · " + x(pos) + "/" + y(pos) + "/" + z(pos) + " · " + result);
     }
 
     private double begin = Double.NaN, measured, integrated;
