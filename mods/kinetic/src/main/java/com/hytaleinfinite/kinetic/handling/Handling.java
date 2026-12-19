@@ -361,7 +361,8 @@ public final class Handling extends BlockTracker {
         }
         lines.add(h.filter == null ? "Any item" : h.filter.describe());
         if (h.cargo != null) {
-            lines.add("Carrying " + Format.items(h.cargo) + " · Crouch + F empty to recover");
+            String key = ARM.equals(at.id) ? "F" : "Crouch + F";
+            lines.add("Carrying " + Format.items(h.cargo) + " · " + key + " empty to recover");
         }
         if (!h.flights.isEmpty()) {
             lines.add("In flight · " + h.inFlight() + " loads · Crouch + F empty to recover");

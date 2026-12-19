@@ -219,6 +219,11 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         KineticSource.set(world, x + 4, y - 1, z + 15, -128);
         KineticSource.set(world, x + 16, y, z + 4, 128);
         test.expect(at(4, 4).wholeStack() && at(4, 15).wholeStack(), "new arms move a whole stack by default");
+        var blank = saved(at(4, 4));
+        test.expect(blank.pickupCount() == 0 && blank.deliveryCount() == 0,
+            "an arm placed without marks never claims adjacent containers");
+        use(4, 4, mark(3, 0, 4), false);
+        use(4, 4, mark(5, 0, 4), true);
         wrench(4, 15, false);
         wrench(4, 4, false);
         wrench(4, 4, false);

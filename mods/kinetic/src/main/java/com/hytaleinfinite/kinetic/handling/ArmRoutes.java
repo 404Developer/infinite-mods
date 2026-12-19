@@ -163,7 +163,10 @@ final class ArmRoutes {
         if (station == null || !Handling.ARM.equals(station.id())) return;
         pending.remove(player);
         var unit = station.unit();
-        if (unit.stage != HandlingUnit.Stage.IDLE || unit.cargo != null) return;
+        if (unit.stage != HandlingUnit.Stage.IDLE || unit.cargo != null) {
+            player.sendMessage(Message.translation("kinetic.arm.busy"));
+            return;
+        }
         var inputs = new BitSet();
         var outputs = new BitSet();
         boolean belt = false;
@@ -171,7 +174,10 @@ final class ArmRoutes {
             long point = entry.getKey();
             int index = ArmReach.index(station, point);
             var port = MechanicalArm.target(world, BlockPos.x(point), BlockPos.y(point), BlockPos.z(point), station.pos(), station.vertical() < 0);
-            if (index < 0 || port == null || !entry.getValue() && !port.canExtract()) return;
+            if (index < 0 || port == null || !entry.getValue() && !port.canExtract()) {
+                player.sendMessage(Message.translation("kinetic.arm.changed").param("point", BlockPos.toString(point)));
+                return;
+            }
             (entry.getValue() ? outputs : inputs).set(index);
             belt |= !entry.getValue() && port instanceof Belts.Grasp;
         }

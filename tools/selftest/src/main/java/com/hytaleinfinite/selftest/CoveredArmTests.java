@@ -40,7 +40,7 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
             var arm = HandlingUnit.at(world, bx, y, z);
             var saved = HandlingUnit.CODEC.decode(HandlingUnit.CODEC.encode(arm, new ExtraInfo()), new ExtraInfo());
             var state = Blocks.state(world, bx, y, z);
-            test.expect(saved.goggles() && state.startsWith("Goggles") && state.length() > 7,
+            test.expect(saved.goggles() && saved.filter() == null && state.startsWith("Goggles") && state.length() > 7,
                 "arm goggles follow the moving gripper and save separately from the filter · " + state);
         });
         test.step(49, this::fullReach);
@@ -113,7 +113,7 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(box != null && box.insert(tune(i), false) == 1 && box.insert(tune(i), true) == 0,
                 "load a single " + TUNES[i] + " cylinder into a working Music Box");
         }
-        HandlingUse.adjust(world, x + 12, y, z, GOGGLES, true, false);
+        HandlingUse.adjust(world, x + 12, y, z, GOGGLES, false, false);
         for (int i = 0; i < 4; i++) {
             int bx = x + 12 + 4 * i;
             HandlingUse.adjust(world, bx, y, z, TOOL, false, false);

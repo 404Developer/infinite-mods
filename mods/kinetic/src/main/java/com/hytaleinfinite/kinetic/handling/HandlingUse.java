@@ -96,7 +96,7 @@ public final class HandlingUse extends BlockInteraction {
             if (!ARM.equals(at.id())) {
                 return null;
             }
-            if (crouch && WorkshopKit.GOGGLES.equals(tool.getItemId())) {
+            if (WorkshopKit.GOGGLES.equals(tool.getItemId())) {
                 h.goggles = !h.goggles;
                 at.save();
                 return h.goggles ? "Fitted goggles to the arm" : "Removed arm goggles";
@@ -118,8 +118,8 @@ public final class HandlingUse extends BlockInteraction {
     }
 
     @Override
-    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
-                               @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+    public boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                            @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
         var entity = context.getEntity();
         var player = RoutingTools.player(world, entities, entity, block);
         var at = station(world, block.x, block.y, block.z);
@@ -129,7 +129,8 @@ public final class HandlingUse extends BlockInteraction {
         }
         boolean crouch = RoutingTools.crouching(entities, entity);
         boolean tool = !empty && (RoutingTools.card(held) || WAND.equals(held.getItemId()));
-        if (empty && crouch && !HATCH.equals(at.id())) {
+        boolean carrying = ARM.equals(at.id()) && at.unit().cargo != null;
+        if (empty && (carrying || crouch && !HATCH.equals(at.id()))) {
             var h = at.unit();
             List<ItemStack> take = h.contents();
             if (EJECTOR.equals(at.id()) && take.isEmpty()) {

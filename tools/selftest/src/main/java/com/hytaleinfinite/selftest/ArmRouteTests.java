@@ -1,8 +1,11 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
@@ -10,13 +13,17 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
+import com.hytaleinfinite.kinetic.handling.HandlingUse;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.UP;
@@ -86,10 +93,22 @@ record ArmRouteTests(SelfTest test, World world, int x, int y, int z) {
             var event = place(visitor, 0, false);
             test.expect(!event.isCancelled() && Blocks.place(world, x, y, z, Handling.ARM, event.getRotation()),
                 "place the arm within reach of both ports");
+            test.place(x + 3, y, z, "air", UP);
+        });
+        test.later(3 * delay, () -> {
+            var blank = HandlingUnit.at(world, x, y, z);
+            test.expect(blank != null && blank.pickupCount() == 0 && blank.deliveryCount() == 0
+                && visitor.messages().stream().anyMatch(m -> m.startsWith("kinetic.arm.changed")),
+                "a missing delivery warns the installer and leaves the whole route unset");
+            test.place(x, y, z, "air", UP);
+            test.place(x + 3, y, z, "Kinetic_Depot", UP);
+            var retry = place(visitor, 0, false);
+            test.expect(!retry.isCancelled() && Blocks.place(world, x, y, z, Handling.ARM, retry.getRotation()),
+                "install the retained marks after fixing the port");
             visitor.forgetParticles();
             bar.getInventory().setItemStackForSlot((short) 0, new ItemStack(WrenchInteraction.ID));
         });
-        test.later(3 * delay, () -> {
+        test.later(4 * delay, () -> {
             var unit = HandlingUnit.at(world, x, y, z);
             test.expect(unit != null && unit.pickupCount() == 1 && unit.deliveryCount() == 1
                 && unit.inputs() == 0 && unit.outputs() == 0 && both(visitor), "wrench outlines the installed route and no default ports remain");
@@ -107,9 +126,37 @@ record ArmRouteTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(sticks.equals(output.extract(64, s -> true, false)) && input.extract(64, s -> true, true) == null,
                     "the chosen route moves one whole stack between covered depots");
                 bar.getInventory().clear();
-                then.run();
+                look(visitor, 0, false);
+                var inventory = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+                var sample = sticks.withQuantity(3).withMetadata("RouteLoad", Codec.STRING, "held");
+                test.expect(input.insert(sample, false) == 3, "load the arm for manual recovery");
+                test.when(() -> unit.cargo() != null, 130, () -> {
+                    var order = unit.order();
+                    test.expect(sample.equals(unit.cargo()) && interact(visitor), "take the gripped load with plain empty-hand use");
+                    test.later(3, () -> {
+                        test.expect(unit.cargo() == null && unit.order() == order && output.extract(64, s -> true, true) == null
+                            && Containers.stacks(inventory).stream().filter(sample::equals).count() == 1,
+                            "recover the marked stack once without changing the arm order");
+                        inventory.clear();
+                        test.expect(interact(visitor) && unit.order() != order, "plain empty use changes order only with no load");
+                        then.run();
+                    });
+                });
             });
         });
+    }
+
+    private boolean interact(PretendPlayer visitor) {
+        var ref = visitor.ref().getReference();
+        boolean[] taken = new boolean[1];
+        ref.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (chunk.getReferenceTo(i).equals(ref)) {
+                var manager = buffer.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, ref, InteractionType.Use, buffer);
+                taken[0] = new HandlingUse().interact(world, buffer, context, context.getHeldItem(), new Vector3i(x, y, z));
+            }
+        });
+        return taken[0];
     }
 
     private boolean both(PretendPlayer visitor) {

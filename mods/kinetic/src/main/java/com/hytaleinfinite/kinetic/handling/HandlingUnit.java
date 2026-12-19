@@ -138,8 +138,8 @@ public final class HandlingUnit implements Component<ChunkStore> {
     int batch;
     int launchSize = -1;
     boolean single;
-    final BitSet inputs = BitSet.valueOf(new long[]{1});
-    final BitSet outputs = BitSet.valueOf(new long[]{2});
+    final BitSet inputs = new BitSet();
+    final BitSet outputs = new BitSet();
     Order order = Order.ROUND_ROBIN;
     int lastInput = -1, lastOutput = -1;
     int port;
@@ -235,8 +235,6 @@ public final class HandlingUnit implements Component<ChunkStore> {
         copy.batch = batch;
         copy.launchSize = launchSize;
         copy.single = single;
-        copy.inputs.clear();
-        copy.outputs.clear();
         copy.inputs.or(inputs);
         copy.outputs.or(outputs);
         copy.order = order;
