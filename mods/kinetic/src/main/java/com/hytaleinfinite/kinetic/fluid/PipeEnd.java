@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.fluid;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -11,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import javax.annotation.Nonnull;
 
@@ -107,8 +109,9 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     }
 
     private boolean canPour(String id) {
-        if ((PipeSpray.measure(id) == VOLUME && !WorldLiquids.hasSource(id)) || !clear()
-                || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
+        if (!clear() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
+        if (PipeSpray.measure(id) == VOLUME && !WorldLiquids.hasSource(id)
+                && (!KineticSettings.current().spillUnplaceableFluids() || !FluidContainers.supported(id))) return false;
         if (OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))) return "Water".equals(id);
         var current = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current))
@@ -147,7 +150,8 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
                 poured = OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))
                     ? OutletFire.douse(world, x(cell), y(cell), z(cell))
                     : rock != null ? Cooling.place(world, cell, rock, other)
-                    : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
+                    : measure < VOLUME || !WorldLiquids.hasSource(id)
+                    || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
             }
         }
         if (n > 0) PipeSpray.drip(world, pipe, at, cell, id);

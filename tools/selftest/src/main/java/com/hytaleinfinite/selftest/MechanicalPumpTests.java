@@ -250,7 +250,41 @@ final class MechanicalPumpTests {
             for (int i = 3; i <= 7; i++) for (int j = 0; j <= 4; j++) test.place(x + i, y, z + j, "air", UP);
             clear();
         });
-        return start + 95;
+        return exhaust(start + 95);
+    }
+
+    private int exhaust(int start) {
+        int tx = x + 6, ty = y + 1, tz = z + 2;
+        test.step(start, () -> {
+            test.expect(KineticSettings.current().spillUnplaceableFluids()
+                && !KineticSettings.CODEC.decode(new BsonDocument(), new ExtraInfo()).spillUnplaceableFluids()
+                && !KineticSettings.CODEC.decode(new BsonDocument("SpillUnplaceableFluids", BsonBoolean.FALSE), new ExtraInfo()).spillUnplaceableFluids()
+                && KineticSettings.CODEC.decode(new BsonDocument("SpillUnplaceableFluids", BsonBoolean.TRUE), new ExtraInfo()).spillUnplaceableFluids(),
+                "new settings allow discharge and existing settings keep their prior outlet behaviour");
+            openLine();
+            test.place(tx, ty, tz, "Rock_Stone", UP);
+        });
+        test.step(start + 7, () -> {
+            test.expect(source().insert("Steam", 1500, false) == 1500, "feed steam to an obstructed outlet");
+            motor(-256);
+        });
+        test.step(start + 25, () -> {
+            test.expect(source().amount() == 1500 && mouth().buffered() == 0,
+                "a full solid block prevents all discharge");
+            test.place(tx, ty, tz, "air", UP);
+        });
+        test.step(start + 71, () -> {
+            test.expect(source().amount() == 0 && mouth().buffered() == 500 && Fluids.fluid(world, tx, ty, tz) == null
+                && Inspector.inspect(world, tx - 1, ty, tz).stream().anyMatch(line -> line.contains("lost in full buckets")),
+                "discharge one whole bucket without creating a source and keep the remaining half at the mouth");
+            MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+        });
+        test.step(start + 96, () -> {
+            test.expect(source().amount() == 500 && source().fluid().equals("Steam") && mouth().buffered() == 0,
+                "reverse to recover the undischarged steam exactly once");
+            restorePit();
+        });
+        return start + 98;
     }
 
     private MechanicalPump barePump() {

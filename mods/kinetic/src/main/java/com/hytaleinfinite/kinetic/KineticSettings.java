@@ -101,6 +101,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("OpenPipeEnds", Codec.BOOLEAN),
             (s, v) -> s.openPipeEnds = v, s -> s.openPipeEnds)
         .documentation("Allow open pipe ends and bare pump sockets to fill or drain world liquid sources.").add()
+        .append(new KeyedCodec<>("SpillUnplaceableFluids", Codec.BOOLEAN),
+            (s, v) -> { s.spillUnplaceableFluids = v; s.spillRuleSpecified = true; }, s -> s.spillUnplaceableFluids)
+        .documentation("Open outlets discharge full buckets of known liquids with no world source or spray effect. These buckets are lost.").add()
         .append(new KeyedCodec<>("PipeReactions", Codec.BOOLEAN),
             (s, v) -> s.pipeReactions = v, s -> s.pipeReactions)
         .documentation("Allow different pressurized liquids to burst their shared pipe, sometimes leaving stone.").add()
@@ -434,6 +437,7 @@ public final class KineticSettings {
         .afterDecode(s -> {
             // Config files written before the block damage option predate destructive clock bursts.
             if (!s.clockRuleSpecified) s.clockBlockDamage = false;
+            if (!s.spillRuleSpecified) s.spillUnplaceableFluids = false;
         })
         .build();
 
@@ -474,6 +478,8 @@ public final class KineticSettings {
     private int precisionYieldPercent = 80;
 
     private boolean openPipeEnds = true;
+    private boolean spillUnplaceableFluids = true;
+    private boolean spillRuleSpecified;
 
     private boolean pipeReactions = true;
 
@@ -646,6 +652,7 @@ public final class KineticSettings {
 
     static void use(KineticSettings settings, boolean newConfig) {
         if (newConfig && !settings.clockRuleSpecified) settings.clockBlockDamage = true;
+        if (newConfig && !settings.spillRuleSpecified) settings.spillUnplaceableFluids = true;
         active = settings;
         DriveRules.install(settings.driveRules());
         MovementRules.install(settings.movementRules());
@@ -666,6 +673,7 @@ public final class KineticSettings {
     public int precisionPasses() { return precisionPasses; }
     public int precisionYieldPercent() { return precisionYieldPercent; }
     public boolean openPipeEnds() { return openPipeEnds; }
+    public boolean spillUnplaceableFluids() { return spillUnplaceableFluids; }
     public boolean pipeReactions() { return pipeReactions; }
     public boolean boilerNeedsFlow() { return boilerNeedsFlow; }
     public int ropeLength() { return ropeLength; }

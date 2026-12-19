@@ -576,6 +576,10 @@ public final class MechanicalPumps {
                 lines.add("Intake " + out.opposite() + " · outlet " + out + " · reach " + KineticSettings.current().pumpRange() + " blocks each way");
             }
             if (!pump.worldEnds()) lines.add("Sealed sockets · place the pump again to enable bare ends");
+            else if (out != null && KineticSettings.current().openPipeEnds() && KineticSettings.current().spillUnplaceableFluids()
+                    && PipeEnd.open(world, x + out.dx, y + out.dy, z + out.dz)) {
+                lines.add("Open outlet · liquids with no source or spray are lost in full buckets");
+            }
             if (pump.buffered() > 0) {
                 var axis = front(world, x, y, z);
                 if (axis != null) {
@@ -616,6 +620,9 @@ public final class MechanicalPumps {
             var mouth = mouth(world, pos, pipe, connected(world, pos, pipe));
             if (mouth != null) lines.add(pipe.exposed(mouth) ? "Open end · " + mouth + " · wrench to close"
                 : "Wrench " + mouth + " face to open to the world");
+            if (mouth != null && pipe.exposed(mouth) && KineticSettings.current().spillUnplaceableFluids()) {
+                lines.add("Liquids with no source or spray are lost in full buckets");
+            }
             if (pipe.buffered() > 0) {
                 lines.add("Held at end · " + pipe.buffered() + " mB of " + FluidContainers.name(pipe.buffer.fluid()));
             }

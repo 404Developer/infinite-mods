@@ -1067,7 +1067,9 @@ public final class GuideBook {
                 "A Basin Sponge destroys all liquid in the bowl and leaves the items. Pump out anything worth saving first. Smoke the Soaked Sponge to reuse it.")),
         lesson("fittings", "Fitting pipes", Section.SUPPLY, Scene.PIPE,
             "mechanical fluid pipe fitting wrench covered sight glass branch brace encased casing open end",
-            "Use the wrench with primary attack to take a fitting off the pipe.",
+            SETTINGS.openPipeEnds() && SETTINGS.spillUnplaceableFluids()
+                ? "Cap unused ends. Liquids with no source block or spray effect are lost in full buckets at open pipes or bare pump outlets."
+                : "Use the wrench with primary attack to take a fitting off the pipe.",
             step("Fluid_Pipe", "Open end",
                 "New pipes with one connection open straight out to the world. Wrench that face to close or reopen it. Existing caps stay closed."),
             step("Glass_Fluid_Pipe", "Sight glass",
