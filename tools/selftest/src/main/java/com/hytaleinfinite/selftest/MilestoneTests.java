@@ -112,6 +112,31 @@ record MilestoneTests(SelfTest test) {
             || data.getLastCompletionTimestamp() == null ? 0 : data.getTimesCompleted();
     }
 
+    private void objectiveText(PretendPlayer reader, Goal goal) {
+        var ref = reader.ref().getReference();
+        var player = ref.getStore().getComponent(ref, Player.getComponentType());
+        var plugin = ObjectivePlugin.get();
+        for (var uuid : player.getPlayerConfigData().getActiveObjectiveUUIDs()) {
+            var objective = plugin.getObjectiveDataStore().getObjective(uuid);
+            if (objective == null || !objective.getObjectiveId().equals(MilestoneObjectives.id(goal))) continue;
+            var packet = objective.toPacket();
+            var parts = java.util.Arrays.stream(packet.tasks)
+                .map(task -> task.taskDescriptionKey.messageId).toList();
+            test.expect(("kinetic.journal.goal." + goal.key()).equals(packet.objectiveTitleKey.messageId)
+                && ("kinetic.journal.chapter." + goal.chapter().name()).equals(packet.objectiveDescriptionKey.messageId)
+                && parts.equals(java.util.List.of("kinetic.journal.carry", "kinetic.journal.place")),
+                "native objective uses the goal, chapter and both different task labels · "
+                    + packet.objectiveTitleKey.messageId + " · " + packet.objectiveDescriptionKey.messageId + " · " + parts);
+            var encoded = com.hypixel.hytale.builtin.adventure.objectives.Objective.CODEC.encode(objective, new ExtraInfo());
+            var loaded = com.hypixel.hytale.builtin.adventure.objectives.Objective.CODEC.decode(encoded, new ExtraInfo());
+            test.expect(loaded.getObjectiveId().equals(objective.getObjectiveId()) && loaded.getCurrentTasks().length == 2
+                && loaded.toPacket().tasks[0].currentCompletion == 2 && loaded.toPacket().tasks[1].currentCompletion == 0,
+                "the native objective saves the partially met carry step independently of placement");
+            return;
+        }
+        test.expect(false, "the selected objective should be active when checking its task labels");
+    }
+
     static int progress(PretendPlayer reader, Goal goal) {
         var ref = reader.ref().getReference();
         var player = ref.getStore().getComponent(ref, Player.getComponentType());
@@ -153,6 +178,7 @@ record MilestoneTests(SelfTest test) {
         test.later(4, () -> {
             test.expect(book.count(need) == 2 && !book.met(need), "inventory event remembers a partial crafter set");
             test.expect(progress(reader, goal("pattern")) == 2, "the objective packet carries the two verified crafters");
+            objectiveText(reader, goal("pattern"));
             bar.removeItemStackFromSlot(slot, false);
             bar.setItemStackForSlot(next, new ItemStack(CRAFTER, 2), false);
         });
