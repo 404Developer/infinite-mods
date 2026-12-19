@@ -254,6 +254,7 @@ public final class Instruments {
         var placards = Radio.spectrum(world).placards;
         var mounted = new it.unimi.dsi.fastutil.longs.LongArrayList();
         if (loaded.length == 0) {
+            frame.publish(world);
             placards.keep(world, loaded);
             Radio.spectrum(world).letters.finish(world);
             Radio.spectrum(world).signs.finish(world);
@@ -309,6 +310,7 @@ public final class Instruments {
                 case BELL, VEIL -> bell(world, at);
             }
         }
+        frame.publish(world);
         placards.keep(world, mounted.toLongArray());
         // Links read this frame's clock and observer values. No link can recursively drive itself.
         for (Station at : stations.values()) {

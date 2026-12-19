@@ -3,8 +3,10 @@ package com.hytaleinfinite.kinetic.instruments;
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -132,13 +134,40 @@ final class Radio {
         state.latest = frame;
     }
 
-    /** Timetables listen to the loaded dispatch network. Ordinary receivers still use distance. */
+    // Publish only immutable levels. The train's thread never reads another world's instruments.
+    private static final WorldCache<Map<Frequency, Integer>> DISPATCH = new WorldCache<>();
+
+    void publish(World world) {
+        if (power.isEmpty() && commands.isEmpty() || Universe.get().getWorlds().size() < 2) {
+            DISPATCH.remove(world);
+            return;
+        }
+        var levels = new HashMap<Frequency, Integer>();
+        for (Frequency frequency : power.keySet()) levels.put(frequency, strongest(frequency));
+        for (Frequency frequency : commands.keySet()) levels.put(frequency, 15);
+        DISPATCH.put(world, Map.copyOf(levels));
+    }
+
+    /** Timetables hear every loaded world. Ordinary receivers remain local and distance-limited. */
     static int dispatch(World world, Frequency channel) {
         var frame = spectrum(world).latest;
-        if (frame == null || world.getTick() - frame.tick > 1) return 0;
-        if (frame.commands.containsKey(channel)) return 15;
+        int best = frame == null || world.getTick() - frame.tick > 1 ? 0 : frame.strongest(channel);
+        if (best == 15) return best;
+        var worlds = Universe.get().getWorlds();
+        if (worlds.size() < 2) return best;
+        for (var peer : worlds.values()) {
+            if (peer == world || !peer.isAlive()) continue;
+            var levels = DISPATCH.get(peer);
+            if (levels != null) best = Math.max(best, levels.getOrDefault(channel, 0));
+            if (best == 15) break;
+        }
+        return best;
+    }
+
+    private int strongest(Frequency channel) {
+        if (commands.containsKey(channel)) return 15;
         int best = 0;
-        var senders = frame.power.get(channel);
+        var senders = power.get(channel);
         if (senders != null) for (var sender : senders) {
             if (sender.level > best) best = sender.level;
             if (best == 15) break;

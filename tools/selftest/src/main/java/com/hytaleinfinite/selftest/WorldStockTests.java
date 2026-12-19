@@ -167,7 +167,7 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
         on(peer, () -> link(peer).togglePrivate(OWNER), "unlock the remote link", () ->
             test.when(() -> count(LOT) == 3, 120, () -> {
                 test.expect(count(LOT) == 3 && count(new ItemStack(IRON)) == 0, "an unlocked supply disappears on refresh");
-                finish.run();
+                new WorldDispatchTests(test, world, peer, x + 6, y + 2, z + 6).run(finish);
             }));
     }
 }
