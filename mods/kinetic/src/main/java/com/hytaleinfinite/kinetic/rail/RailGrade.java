@@ -19,7 +19,11 @@ public final class RailGrade {
     }
 
     private static long level(World world, long pos, Direction exit) {
-        return offset(pos, exit.dx, grade(world, pos, exit) > 0 ? 1 : 0, exit.dz);
+        Rail rail = Railways.at(world, pos);
+        if (rail == null) return offset(pos, exit);
+        int sockets = RailAngles.sockets(rail.flex());
+        int rise = rail.shape() == Rail.RAMP && TrackPath.at(world, pos).front() == exit ? 1 : 0;
+        return offset(pos, RailAngles.dx(sockets, exit), rise, RailAngles.dz(sockets, exit));
     }
 
     /**
@@ -30,14 +34,14 @@ public final class RailGrade {
     public static long step(World world, long pos, Direction exit) {
         if (exit.dy != 0) return offset(pos, exit);
         long next = level(world, pos, exit);
-        if (y(next) <= 0 || Railways.at(world, next) != null) return next;
+        if (y(next) <= 0 || x(next) != x(pos) && z(next) != z(pos) || Railways.at(world, next) != null) return next;
         long below = offset(next, Direction.DOWN);
         return grade(world, below, exit.opposite()) > 0 && openAbove(world, below) ? below : next;
     }
 
     /** Match gauge, sockets and joint heights, including the high side of a ramp. */
     public static boolean joins(World world, long pos, Direction exit, long next) {
-        if (exit.dy != 0 || x(next) != x(pos) + exit.dx || z(next) != z(pos) + exit.dz) return false;
+        if (exit.dy != 0) return false;
         Rail first = Railways.at(world, pos);
         Rail second = Railways.at(world, next);
         if (first == null || second == null || first.gauge() != second.gauge()) return false;
@@ -45,6 +49,9 @@ public final class RailGrade {
         TrackPath b = TrackPath.at(world, next);
         Direction entry = exit.opposite();
         if (!a.touches(first, exit) || !b.touches(second, entry)) return false;
+        int sockets = RailAngles.sockets(first.flex());
+        if (x(next) != x(pos) + RailAngles.dx(sockets, exit) || z(next) != z(pos) + RailAngles.dz(sockets, exit)
+                || RailAngles.turn(sockets, exit) != RailAngles.turn(RailAngles.sockets(second.flex()), entry)) return false;
         boolean highA = first.shape() == Rail.RAMP && a.front() == exit;
         boolean highB = second.shape() == Rail.RAMP && b.front() == entry;
         return y(pos) + (highA ? 1 : 0) == y(next) + (highB ? 1 : 0)
@@ -69,7 +76,7 @@ public final class RailGrade {
             return true;
         }
         if (Railways.at(world, next) != null) return false;
-        if (y(next) <= 0) return !Railways.endOfLine(world, next);
+        if (y(next) <= 0 || x(next) != x(pos) && z(next) != z(pos)) return !Railways.endOfLine(world, next);
         long below = offset(next, Direction.DOWN);
         if (!openAbove(world, below)) return true;
         if (Railways.at(world, below) != null) return false;
