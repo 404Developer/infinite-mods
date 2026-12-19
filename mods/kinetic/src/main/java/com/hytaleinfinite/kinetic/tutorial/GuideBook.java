@@ -1525,7 +1525,7 @@ public final class GuideBook {
                 "Use a timetable on the parked train. Open Tools and require a conductor. Save a route, close the page and press F empty-handed to depart.")),
         lesson("mailtrain", "Railway post", Section.RAIL, Scene.TRAIN,
             "postbox postal address freight demand dispatch fetch deliver outgoing cargo parcel",
-            "A powered Postbox pauses mail. Check both address labels and the station name in your timetable.",
+            "Power pauses a Postbox. Mail uses free slots in onboard chests. A wagon without storage holds 18 parcels.",
             step("Postbox", "Post",
                 "Address each Postbox within 5 blocks of its nearest stop or Station Post. Press F with a parcel addressed to the second box."),
             step("Rail_Timetable", "Fetch",
