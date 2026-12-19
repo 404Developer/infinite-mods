@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.conveyor;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors.Site;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.rail.Rail;
@@ -10,16 +11,13 @@ import com.hytaleinfinite.kinetic.rail.RailPost;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /** The conveyor tick indexes only positions. Train routing rechecks the live tray and its signal. */
 public final class ChainPlatform {
-    private static final Map<World, Long2ObjectOpenHashMap<LongArrayList>> INDEX = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long2ObjectOpenHashMap<LongArrayList>> INDEX = new WorldCache<>();
     private final Site tray;
 
     private ChainPlatform(Site tray) { this.tray = tray; }

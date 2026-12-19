@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
@@ -18,9 +19,7 @@ import java.util.List;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -39,8 +38,7 @@ public final class DoorDisplays {
         }
     }
 
-    private static final Map<World, Long2ObjectOpenHashMap<View>> WORLDS =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long2ObjectOpenHashMap<View>> WORLDS = new WorldCache<>();
 
     private DoorDisplays() {}
 

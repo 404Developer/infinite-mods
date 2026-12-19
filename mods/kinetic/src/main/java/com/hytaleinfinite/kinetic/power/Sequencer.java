@@ -16,10 +16,8 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 /** Five instructions and a playhead on each placed sequenced gearshift. */
@@ -101,7 +99,7 @@ public final class Sequencer implements Component<ChunkStore> {
     }
 
     private static ComponentType<ChunkStore, Sequencer> type;
-    private static final Map<World, Stroke> STROKES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Stroke> STROKES = new WorldCache<>();
     private record Stroke(long tick, Long2DoubleOpenHashMap limits) {}
     private static final Step END = new Step(Mode.END);
     private Step[] steps = {new Step(Mode.TURN), END, END, END, END};

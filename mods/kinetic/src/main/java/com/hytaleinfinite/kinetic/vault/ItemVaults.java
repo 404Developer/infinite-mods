@@ -26,16 +26,15 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
 import static com.hytaleinfinite.api.world.BlockPos.x;
@@ -49,7 +48,7 @@ public final class ItemVaults extends BlockTracker {
         final Set<VaultGroup> draw = new LinkedHashSet<>();
     }
 
-    private final Map<World, Changes> changes = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Changes> changes = new WorldCache<>();
 
     private ItemVaults() {
         super(ItemVault.type);

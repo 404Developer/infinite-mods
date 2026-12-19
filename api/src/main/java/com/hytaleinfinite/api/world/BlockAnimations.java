@@ -10,9 +10,6 @@ import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationSecti
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.bson.BsonDocument;
@@ -38,7 +35,7 @@ public final class BlockAnimations {
     static final long MARGIN = 1024;
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
-    private static final Map<World, Long2LongOpenHashMap> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long2LongOpenHashMap> WORLDS = new WorldCache<>();
 
     private BlockAnimations() {}
 

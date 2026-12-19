@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatMaps;
@@ -29,9 +30,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -65,7 +64,7 @@ public final class KineticNetworks {
     private static final float EPSILON = 1.0e-4f;
     /** The twelve blocks that share an edge with a block: one step along each of two axes. */
     private static final int[][] EDGE_NEIGHBOURS = edgeNeighbours();
-    private static final Map<World, KineticNetworks> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<KineticNetworks> WORLDS = new WorldCache<>();
     /**
      * How long after a network changes its angles are all sent again, in nanoseconds. A block just
      * placed, or switched to its Reverse state, gets a new model in each player's game, which may

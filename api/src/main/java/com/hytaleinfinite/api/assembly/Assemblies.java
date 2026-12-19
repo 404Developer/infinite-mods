@@ -23,15 +23,14 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -50,7 +49,7 @@ public final class Assemblies {
     private static final int CHECK_EVERY = 30;
     private static final long[] NONE = {};
 
-    private static final Map<World, Assemblies> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Assemblies> WORLDS = new WorldCache<>();
 
     private final World world;
     /** The machines that have been awake since their chunk was loaded, by where each has its place. */

@@ -8,9 +8,9 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.elevator.GlueLines.Stroke;
 import com.hytaleinfinite.kinetic.glue.Bonds;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -23,8 +23,7 @@ import org.joml.Vector3d;
 final class GlueOutline {
     private static final String[] JOINTS = names("Rim", "Bond");
     private static final String[] SELECTION = names("Select");
-    private static final Map<World, Map<PlayerRef, Saved>> VIEWS =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Map<PlayerRef, Saved>> VIEWS = new WorldCache<>();
 
     private final String[] effects;
     private final Map<Stroke, Long> visible = new HashMap<>();

@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
@@ -32,10 +33,8 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
@@ -49,8 +48,7 @@ import org.joml.Vector3d;
 final class WindmillRotor {
     static final WindmillRotor EMPTY = new WindmillRotor(new Part[0]);
     private static final WindmillRotor INVALID = new WindmillRotor(new Part[0]);
-    private static final Map<World, Long2ObjectOpenHashMap<Frame>> FRAMES =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long2ObjectOpenHashMap<Frame>> FRAMES = new WorldCache<>();
 
     enum Status { RUNNING, DOCKED, UNLOADED, CHANGED }
 

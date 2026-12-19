@@ -7,13 +7,11 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.freight.ProgramNotice.Problem;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -54,7 +52,7 @@ public final class StockProgram {
 
     private StockProgram() {}
 
-    private static final Map<World, Long> LAST = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long> LAST = new WorldCache<>();
 
     /** The tracker is sorted by position. Resume after the last serviced link so a tight loop at the
      * front of a busy world cannot monopolize the global budget. */

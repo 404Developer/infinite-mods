@@ -95,7 +95,7 @@ public final class Belts {
 
     private static final ItemDisplays DISPLAYS = new ItemDisplays();
     /** The worlds where a belt was going, the last tick. */
-    private static final Set<World> RUNNING = ConcurrentHashMap.newKeySet();
+    private static final Set<ChunkStore> RUNNING = ConcurrentHashMap.newKeySet();
     private static ComponentType<ChunkStore, Belt> type;
 
     private final BlockTracker belts;
@@ -164,15 +164,15 @@ public final class Belts {
         }
         DISPLAYS.keep(world, starts.toLongArray());
         if (any) {
-            RUNNING.add(world);
+            RUNNING.add(world.getChunkStore());
         } else {
-            RUNNING.remove(world);
+            RUNNING.remove(world.getChunkStore());
         }
     }
 
     /** Whether a belt was going in the world, the last tick. */
     static boolean running(@Nonnull World world) {
-        return RUNNING.contains(world);
+        return RUNNING.contains(world.getChunkStore());
     }
 
     /** How fast a belt goes toward its end, in blocks a tick: less than 0, toward its start. */

@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.signals.SignalLogic.Kind;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectAVLTreeMap;
@@ -26,11 +27,8 @@ import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 /**
@@ -41,7 +39,7 @@ import javax.annotation.Nullable;
 public final class SignalNetwork {
     static final String ON = "On";
     private static final int STEPS_PER_SECOND = 20;
-    private static final Map<World, SignalNetwork> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<SignalNetwork> WORLDS = new WorldCache<>();
 
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private final SignalTerrain terrain = new SignalTerrain();

@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.StorageTransfer;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mobile.TankPlacement;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -32,7 +33,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
@@ -52,7 +52,7 @@ public final class KineticTanks extends BlockTracker {
         boolean incompatible;
     }
 
-    private final Map<World, Changes> changes = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Changes> changes = new WorldCache<>();
 
     private KineticTanks() {
         super(KineticTank.type);

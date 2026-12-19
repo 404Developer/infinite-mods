@@ -20,13 +20,13 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.lang.ref.WeakReference;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -41,8 +41,7 @@ final class GlueSelection {
     private static final int CHECK_CELLS = 128;
     private static final String OUTLINE = "Kinetic_Blueprint_Outline";
     private static final String BLOCKED = "Infinite_Outline_In_The_Way";
-    private static final Map<World, Map<PlayerRef, GlueSelection>> PENDING =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Map<PlayerRef, GlueSelection>> PENDING = new WorldCache<>();
 
     final long first;
     private final GlueOutline outline = GlueOutline.selection();

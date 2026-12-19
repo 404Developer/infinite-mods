@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -23,9 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -65,7 +64,7 @@ public final class EnergyNetworks {
     /** No block's position: no block is so far down. */
     private static final long NOWHERE = BlockPos.pack(0, -2048, 0);
 
-    private static final Map<World, EnergyNetworks> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<EnergyNetworks> WORLDS = new WorldCache<>();
 
     private final World world;
     /** Each cable's network, as last worked out. */

@@ -19,15 +19,13 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.signals.Tube.Kind;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -36,7 +34,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** The transport clock runs after the signal network, on each world's own thread. */
 public final class Tubes {
     private static final ItemDisplays DISPLAYS = new ItemDisplays();
-    private static final Map<World, Tubes> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Tubes> WORLDS = new WorldCache<>();
     private final LongArrayList ready = new LongArrayList();
     private final LongArrayList visible = new LongArrayList();
     private final Long2LongOpenHashMap waiting = new Long2LongOpenHashMap();

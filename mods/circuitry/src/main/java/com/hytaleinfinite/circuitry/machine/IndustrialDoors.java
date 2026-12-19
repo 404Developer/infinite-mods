@@ -29,16 +29,14 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.util.Collections;
 import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.LongFunction;
 import java.util.function.LongPredicate;
@@ -50,7 +48,7 @@ import org.joml.Vector3d;
 public final class IndustrialDoors {
     public static final String DOOR = "Circuitry_Industrial_Door";
     private static final int MAX_WIDTH = 6;
-    private static final Map<World, Rows> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Rows> WORLDS = new WorldCache<>();
     private static final String[] MODES = {"High opens", "Low opens", "Pulse toggles", "Timed · four seconds"};
     private static ComponentType<ChunkStore, Access> accessType;
 

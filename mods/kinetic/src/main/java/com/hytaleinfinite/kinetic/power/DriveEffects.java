@@ -6,20 +6,18 @@ import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.Bits;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
-import java.util.Collections;
 import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** One brief, client-animated chase around the shaft when its speed changes. */
 public final class DriveEffects implements KineticNetworks.ChangeListener {
-    private final Map<World, Budget> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Budget> worlds = new WorldCache<>();
 
     private static final class Budget {
         long tick = -1;

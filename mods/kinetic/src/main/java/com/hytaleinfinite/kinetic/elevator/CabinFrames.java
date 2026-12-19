@@ -15,15 +15,14 @@ import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -34,12 +33,12 @@ public final class CabinFrames {
         "Kinetic_Elevator_Post", new ItemStack("Kinetic_Sliding_Elevator_Post"),
         "Kinetic_Elevator_Girder", new ItemStack("Kinetic_Sliding_Elevator_Girder"));
     private static final ItemDisplays FRAMES = new ItemDisplays();
-    private static final Map<World, LongOpenHashSet> PREVIOUS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<LongOpenHashSet> PREVIOUS = new WorldCache<>();
 
     // Slot indices stay fixed relative to the pulley across integral shifts. A stranded
     // support instead owns a single slot at its physical position until it can recover.
     private record Slot(long owner, int bit) {}
-    private static final Map<World, Map<Slot, BlockProp>> TILES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Map<Slot, BlockProp>> TILES = new WorldCache<>();
     private final LongOpenHashSet walls = new LongOpenHashSet();
     private final Set<Slot> shown = new HashSet<>();
     private final LongOpenHashSet hidden = new LongOpenHashSet();

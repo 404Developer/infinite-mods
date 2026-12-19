@@ -13,13 +13,12 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import java.lang.ref.WeakReference;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -42,7 +41,7 @@ public final class LinkTool extends BlockInteraction {
     }
 
     private record Choice(long position, WeakReference<Links> socket, long expires) {}
-    private static final Map<World, Map<UUID, Choice>> SELECTIONS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Map<UUID, Choice>> SELECTIONS = new WorldCache<>();
 
     static void expire(World world) {
         var selections = SELECTIONS.get(world);

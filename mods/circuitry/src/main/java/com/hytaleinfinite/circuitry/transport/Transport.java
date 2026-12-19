@@ -31,6 +31,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.circuitry.storage.StorageUse;
 import com.hytaleinfinite.circuitry.ui.FilterPage;
@@ -41,11 +42,8 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
 import static com.hytaleinfinite.api.world.BlockPos.x;
@@ -54,7 +52,7 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 
 /** Routes are positional. Resolve ports on the world thread for each attempt, never across unloads. */
 public final class Transport {
-    private static final Map<World, Transport> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Transport> WORLDS = new WorldCache<>();
     private final List<Route> routes = new ArrayList<>();
     private final Long2LongOpenHashMap boosters = new Long2LongOpenHashMap();
     private final LongOpenHashSet loaded = new LongOpenHashSet();

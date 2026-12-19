@@ -11,6 +11,9 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.energy.EnergyNetworks;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -270,7 +273,16 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
     }
 
     private void cold(World other, Runnable finish) {
-        on(other, () -> Blocks.sectionRef(other, x, y, z) == null, "no player or test code loads the receiving section", () -> {
+        record Networks(Assemblies machines, EnergyNetworks power, KineticNetworks shafts) {
+            static Networks read(World world) {
+                return new Networks(Assemblies.of(world), EnergyNetworks.of(world), KineticNetworks.of(world));
+            }
+        }
+        var before = new Networks[1];
+        on(other, () -> {
+            before[0] = Networks.read(other);
+            return Blocks.sectionRef(other, x, y, z) == null;
+        }, "no player or test code loads the receiving section", () -> {
             test.expect(RailGates.status(world, pos()).startsWith("Gate linked"), "discover a saved gate on sleeping track");
             if (!test.expect(!other.getWorldConfig().isDeleteOnRemove() && other.getPlayerCount() == 0,
                     "the temporary receiving world can be unloaded without deleting its rails")) {
@@ -291,8 +303,12 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                         finish.run();
                         return;
                     }
-                    test.later(85, () -> on(reopened, () -> rail(reopened, 0) != null && arrived(reopened),
-                        "reach the brake at an unattended station with every item", finish));
+                    on(reopened, () -> {
+                        var now = Networks.read(reopened);
+                        return now.machines != before[0].machines && now.power != before[0].power && now.shafts != before[0].shafts;
+                    }, "a reloaded world has fresh mechanical, electrical and assembly networks",
+                        () -> test.later(85, () -> on(reopened, () -> rail(reopened, 0) != null && arrived(reopened),
+                            "reach the brake at an unattended station with every item", finish)));
                 });
             });
         });

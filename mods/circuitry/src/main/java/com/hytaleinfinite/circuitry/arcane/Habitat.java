@@ -9,12 +9,10 @@ import com.hypixel.hytale.server.spawning.SpawnTestResult;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.circuitry.arcane.ArcaneMachine.State;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import org.joml.Vector3d;
 
 /** Manual livestock batches only. There is no path from an item or client string to an arbitrary NPC role. */
@@ -22,7 +20,7 @@ public final class Habitat {
     public static final List<String> SPECIES = List.of("Chicken", "Rabbit", "Sheep");
     public static final int COST = 12_000;
     public static final int LOCAL_LIMIT = 6;
-    private static final Map<World, Long> NEXT = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long> NEXT = new WorldCache<>();
 
     private Habitat() {}
 

@@ -32,6 +32,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -39,10 +40,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -52,7 +50,7 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 
 /** The world thread owns the loaded pipe graph, its transfer clock and the last flow readings. */
 public final class MechanicalPumps {
-    private static final Map<World, MechanicalPumps> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<MechanicalPumps> WORLDS = new WorldCache<>();
     private final LongOpenHashSet pumps = new LongOpenHashSet();
     private final LongOpenHashSet valves = new LongOpenHashSet();
     private final Long2IntOpenHashMap pipes = new Long2IntOpenHashMap();

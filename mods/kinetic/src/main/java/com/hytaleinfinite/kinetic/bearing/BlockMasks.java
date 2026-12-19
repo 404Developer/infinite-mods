@@ -7,11 +7,11 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -20,8 +20,7 @@ import java.util.WeakHashMap;
  * changes. The blocks, support, drops and bonds remain in the world until a turn commits.
  */
 public final class BlockMasks {
-    private final Map<World, Long2ObjectOpenHashMap<Frame>> worlds =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Long2ObjectOpenHashMap<Frame>> worlds = new WorldCache<>();
 
     /** Mask a moving group. Call once per active pivot, followed by keep even on empty ticks. */
     public void show(World world, long pivot, long[] cells) {

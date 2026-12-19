@@ -16,17 +16,16 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import java.util.Collections;
+import com.hytaleinfinite.api.world.WorldCache;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Match one authorized placement to the creation of its component before ports become usable. */
 final class StoragePlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
-    private final Map<World, Map<Long, Pending>> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Map<Long, Pending>> worlds = new WorldCache<>();
 
     StoragePlacement() { super(PlaceBlockEvent.class); }
 

@@ -11,11 +11,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -62,7 +61,7 @@ public final class KineticSounds {
     /** How many ticks a machine counts as at work after its mod last said so. */
     private static final int WORKING_TICKS = 3;
 
-    private static final Map<World, KineticSounds> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<KineticSounds> WORLDS = new WorldCache<>();
 
     private final World world;
     /** What each player in the world hears, by their id. */

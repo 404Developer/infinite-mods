@@ -16,11 +16,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.StorageTransfer;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -30,8 +28,7 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.TANK;
 /** Bind a sealed tank to a single authorized placement in its own world and tick. */
 public final class TankPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     private record Placement(PlaceBlockEvent event, ItemStack held, long tick, BooleanSupplier spend) {}
-    private static final Map<World, Long2ObjectOpenHashMap<Placement>> placing =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Long2ObjectOpenHashMap<Placement>> placing = new WorldCache<>();
 
     TankPlacement() { super(PlaceBlockEvent.class); }
 

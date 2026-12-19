@@ -14,10 +14,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
@@ -31,7 +29,7 @@ import org.joml.Vector3i;
  */
 public abstract class BlockTracker extends RefSystem<ChunkStore> {
     private final Query<ChunkStore> query;
-    private final Map<World, LongOpenHashSet> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<LongOpenHashSet> worlds = new WorldCache<>();
 
     protected BlockTracker(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         this.query = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);

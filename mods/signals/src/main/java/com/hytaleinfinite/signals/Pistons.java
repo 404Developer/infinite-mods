@@ -13,15 +13,13 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.signals.PistonLoad.Stop;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -37,7 +35,7 @@ public final class Pistons {
     static final String EXTENDED = "Extended";
     static final String RETRACTED = "Retracted";
     private static BlockTracker tracker;
-    private static final Map<World, Pistons> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Pistons> WORLDS = new WorldCache<>();
     private long sampled;
 
     private Pistons() {}

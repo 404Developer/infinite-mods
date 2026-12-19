@@ -13,15 +13,13 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /** Wake a track on load or on passage. Idle loops need no per-segment timers or chunk scans. */
 final class FieldLights extends RefSystem<ChunkStore> {
     private final Query<ChunkStore> query;
-    private final Map<World, LongOpenHashSet> lit = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<LongOpenHashSet> lit = new WorldCache<>();
 
     FieldLights(ComponentType<ChunkStore, FieldDetector> type) {
         query = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);

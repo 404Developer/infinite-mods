@@ -23,14 +23,12 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
 import static com.hytaleinfinite.api.world.BlockPos.x;
@@ -39,7 +37,7 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 
 /** Tracks loaded pipes and tanks. Placement updates run even between the 20 transfer steps per second. */
 public final class FluidTransport {
-    private static final Map<World, FluidTransport> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<FluidTransport> WORLDS = new WorldCache<>();
     final TankItems items = new TankItems();
     private final LongOpenHashSet tanks = new LongOpenHashSet();
     private final LongOpenHashSet pipes = new LongOpenHashSet();

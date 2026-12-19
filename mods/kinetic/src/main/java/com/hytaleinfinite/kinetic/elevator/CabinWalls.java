@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
 import com.hytaleinfinite.kinetic.glue.MovingHull;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -11,17 +12,15 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /** Everything above the cabin floor. The one-piece floor plates keep their own passenger anchors. */
 final class CabinWalls {
-    private static final Map<World, Map<Long, Frame>> FRAMES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Map<Long, Frame>> FRAMES = new WorldCache<>();
 
     private static final class Frame {
         final MovingHull hull = new MovingHull();

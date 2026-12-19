@@ -18,16 +18,15 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.Hands;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors.Site;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.lang.ref.WeakReference;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -40,7 +39,7 @@ public final class ChainUse extends BlockInteraction {
         .builder(ChainUse.class, ChainUse::new, SimpleBlockInteraction.CODEC)
         .documentation("Connect chain wheels, set tray addresses or hand a load to a hook.").build();
     private record Selection(long pos, WeakReference<?> source, long until) {}
-    private static final Map<World, Map<UUID, Selection>> MARKS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Map<UUID, Selection>> MARKS = new WorldCache<>();
 
     static void register(JavaPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticChainUse", ChainUse.class, CODEC);

@@ -13,15 +13,14 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -41,7 +40,7 @@ public final class Sensors {
     }
 
     private static final Map<String, Kind> KINDS = new HashMap<>();
-    private static final Map<World, Sensors> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<Sensors> WORLDS = new WorldCache<>();
     private static final Output OFF = new Output(0, null);
     private static BlockTracker tracker;
 

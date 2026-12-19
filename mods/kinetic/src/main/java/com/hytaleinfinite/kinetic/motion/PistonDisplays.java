@@ -15,15 +15,14 @@ import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -32,7 +31,7 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 /** One continuous rack or cable shared by all viewers. Only the moving picture is transient. */
 final class PistonDisplays {
     private static final String SLIDING = "Sliding";
-    private static final Map<World, PistonDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<PistonDisplays> WORLDS = new WorldCache<>();
     private static final String[] SUFFIX = {"Down", "Up", "North", "South", "West", "East"};
     private final Map<Long, Line> lines = new HashMap<>();
     private LongOpenHashSet hidden = new LongOpenHashSet();

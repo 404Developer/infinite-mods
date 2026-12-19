@@ -26,11 +26,9 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
@@ -45,7 +43,7 @@ final class ToolboxTracker extends BlockTracker {
         final Long2ObjectOpenHashMap<Pickup> pickups = new Long2ObjectOpenHashMap<>();
     }
 
-    private final Map<World, Pending> changes = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Pending> changes = new WorldCache<>();
 
     ToolboxTracker() { super(Toolbox.type); }
 

@@ -7,10 +7,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.util.Collections;
 import java.util.Iterator;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
 /**
@@ -34,7 +31,7 @@ public final class BlockFrames {
     private static final int SETTLED = 30;
     private static final int EVERY = 60;
 
-    private static final Map<World, BlockFrames> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<BlockFrames> WORLDS = new WorldCache<>();
 
     /** The frame a block is held at, and the tick it's been held since. */
     private record Held(float frame, long since) {}

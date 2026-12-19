@@ -16,21 +16,20 @@ import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemDisplays.Shown;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.WorldCache;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /** World props shared by nearby players. Each moving part keeps one network identity for its trip. */
 final class TransmissionDisplays {
-    private static final Map<World, TransmissionDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<TransmissionDisplays> WORLDS = new WorldCache<>();
     private static final float BLOCK_SCALE = 2f;
     private static final int ZAP_RANGE = 48;
     private static final int ZAPS_PER_TICK = 2;

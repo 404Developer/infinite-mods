@@ -16,11 +16,9 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -116,7 +114,7 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
         }
     }
 
-    private final Map<World, Circuit> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Circuit> worlds = new WorldCache<>();
 
     @Override public int input(World world, long pos) {
         var circuit = worlds.get(world);

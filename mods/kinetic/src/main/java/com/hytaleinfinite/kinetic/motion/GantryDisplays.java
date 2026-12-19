@@ -29,6 +29,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
@@ -46,12 +47,10 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -70,7 +69,7 @@ public final class GantryDisplays {
     private static final long[] NO_SCENERY = new long[0];
     // Keep the identity, never a second visible model, through a quick brake and restart.
     private static final int RESTART_TICKS = 2;
-    private static final Map<World, GantryDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<GantryDisplays> WORLDS = new WorldCache<>();
 
     // Positions in the two frames are distinct keys even when the same prop crosses into its neighbour.
     private Long2ObjectLinkedOpenHashMap<Prop> previous = new Long2ObjectLinkedOpenHashMap<>();

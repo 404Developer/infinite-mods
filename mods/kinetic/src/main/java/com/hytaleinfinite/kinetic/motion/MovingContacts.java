@@ -3,11 +3,9 @@ package com.hytaleinfinite.kinetic.motion;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
@@ -15,7 +13,7 @@ import org.joml.Vector3dc;
 
 /** Face positions from the actual carrier pose, including cells swept between two fast samples. */
 public final class MovingContacts {
-    private static final Map<World, MovingContacts> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WorldCache<MovingContacts> WORLDS = new WorldCache<>();
     private final Long2ObjectOpenHashMap<long[]> hits = new Long2ObjectOpenHashMap<>();
     private final Long2LongOpenHashMap covered = new Long2LongOpenHashMap();
 

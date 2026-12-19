@@ -23,15 +23,14 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -93,7 +92,7 @@ public final class ItemDisplays {
     private record Display(Shown shown, Ref<EntityStore> entity) {}
 
     /** What each block is showing, in its places, by where the block is, packed (see {@link BlockPos}). */
-    private final Map<World, Long2ObjectOpenHashMap<List<Display>>> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Long2ObjectOpenHashMap<List<Display>>> worlds = new WorldCache<>();
 
     /**
      * A stack as a pile of things to show: as many as there are, up to {@link #PILE}, each turned a

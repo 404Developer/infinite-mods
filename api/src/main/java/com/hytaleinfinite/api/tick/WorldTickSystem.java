@@ -13,22 +13,22 @@ import javax.annotation.Nonnull;
 public final class WorldTickSystem extends TickingSystem<ChunkStore> {
     // Under load the world task queue can span multiple physical frames. Replaying old steps in
     // a burst would advance machines repeatedly against the very same entity and spatial indexes.
-    private final Set<World> pending = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private final Set<ChunkStore> pending = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     @Override
     public void tick(float dt, int index, @Nonnull Store<ChunkStore> store) {
         World world = store.getExternalData().getWorld();
-        if (!pending.add(world)) return;
+        if (!pending.add(world.getChunkStore())) return;
         try {
             world.execute(() -> {
                 try {
                     WorldTicks.run(world);
                 } finally {
-                    pending.remove(world);
+                    pending.remove(world.getChunkStore());
                 }
             });
         } catch (RuntimeException rejected) {
-            pending.remove(world);
+            pending.remove(world.getChunkStore());
             throw rejected;
         }
     }

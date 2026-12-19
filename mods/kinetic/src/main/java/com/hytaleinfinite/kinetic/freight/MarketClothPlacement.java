@@ -12,11 +12,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
-import java.util.Collections;
+import com.hytaleinfinite.api.world.WorldCache;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -33,7 +32,7 @@ final class MarketClothPlacement extends EntityEventSystem<EntityStore, PlaceBlo
             counter.builder = builder;
         }
     }
-    private final Map<World, Map<Long, Placement>> pending = Collections.synchronizedMap(new WeakHashMap<>());
+    private final WorldCache<Map<Long, Placement>> pending = new WorldCache<>();
 
     MarketClothPlacement() { super(PlaceBlockEvent.class); }
     @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }

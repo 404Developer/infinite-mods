@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.freight;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.freight.Freight.Demand;
 import com.hytaleinfinite.kinetic.freight.Freight.Offer;
 import com.hytaleinfinite.kinetic.freight.StockNetwork.Dispatch;
@@ -13,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -26,7 +26,7 @@ final class WorldStock {
     private record Channel(UUID owner, @Nullable UUID group, int network) {}
     record Listing(UUID world, long anchor, List<Offer> offers) {}
     private record Book(long published, Map<Channel, Listing> listings) {}
-    private static final Map<World, Book> BOOKS = new WeakHashMap<>();
+    private static final WorldCache<Book> BOOKS = new WorldCache<>();
 
     @Nullable private static Channel channel(Freight station) {
         return station.locked() ? new Channel(station.owner(), station.stockGroup(), station.network()) : null;
