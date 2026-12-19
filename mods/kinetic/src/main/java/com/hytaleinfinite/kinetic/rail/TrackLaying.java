@@ -156,6 +156,14 @@ public final class TrackLaying {
         return path.allows(rail, cell.entry(), cell.exit());
     }
 
+    private static boolean samePath(Rail rail, TrackRoute.Cell cell, @Nullable FlexSpan span) {
+        if (rail.flex() == null || !rail.flex().crossing()) return sameSpan(rail.flex(), span);
+        if (cell.entry() != cell.exit().opposite() || span != null && !span.angled()) return false;
+        int current = rail.flex().sockets(), requested = RailAngles.sockets(span);
+        return RailAngles.turn(current, cell.entry()) == RailAngles.turn(requested, cell.entry())
+            && RailAngles.turn(current, cell.exit()) == RailAngles.turn(requested, cell.exit());
+    }
+
     static boolean clear(World world, long pos, boolean ramp) {
         if (BlockMotion.surface(world, pos) == null || at(world, pos) != null) return false;
         if (ramp && !BlockMotion.openWater(world, offset(pos, UP))) return false;
@@ -180,7 +188,7 @@ public final class TrackLaying {
             if (existing != null) {
                 if (existing.gauge() != gauge) return new Report("gauge", 0, pos);
                 // Check reused joints with the same rules as a moving train, including the high side of ramps.
-                if (!matches(world, cell, existing) || !sameSpan(existing.flex(), span)
+                if (!matches(world, cell, existing) || !samePath(existing, cell, span)
                         || onTrack && !RailGrade.joins(world, previous, cell.entry().opposite(), pos)) {
                     return new Report("blocked", 0, pos);
                 }

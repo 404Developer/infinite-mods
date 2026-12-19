@@ -50,6 +50,24 @@ final class RailAngles {
             && p[i + 1] == BlockPos.y(pos) + .5 && p[i + 2] == BlockPos.z(pos) + .5 + .5 * dz(sockets, side);
     }
 
+    static int layout(@Nullable FlexSpan span) {
+        if (span == null || !span.crossing()) return 0;
+        int east = turn(span.sockets(), Direction.EAST), north = turn(span.sockets(), Direction.NORTH);
+        return east != 0 && north != 0 ? 5 : east > 0 ? 1 : east < 0 ? 2 : north > 0 ? 3 : 4;
+    }
+
+    @Nullable static FlexSpan crossing(long pos, int mode) {
+        if (mode == 0) return null;
+        Direction main = mode <= 2 ? Direction.EAST : Direction.NORTH;
+        int rotation = mode == 2 || mode == 4 ? -1 : 1;
+        int sockets = CROSS;
+        for (var side : TrackRoute.SIDES) {
+            if (mode != 5 && side.axis() != main.axis()) continue;
+            sockets |= forSide(side, side.dx - rotation * side.dz, side.dz + rotation * side.dx);
+        }
+        return span(pos, main.opposite(), main, sockets);
+    }
+
     static boolean curves(Rail rail, Direction in, Direction out) {
         if (!AngledTrack.angled(rail)) return rail.flex() != null || in != out.opposite();
         int sockets = rail.flex().sockets();

@@ -33,6 +33,34 @@ public final class RailOrders {
 
     private RailOrders() {}
 
+    /** Rotate only free sockets of an unused crossing. Connected and reserved approaches stay put. */
+    public static int alignCrossing(World world, long pos) {
+        if (!world.isInThread()) return -1;
+        Rail rail = at(world, pos);
+        if (rail == null || rail.kind() != CROSSING || rail.wreck() || rail.occupied()
+                || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return -1;
+        var current = rail.flex();
+        int mode = RailAngles.layout(current);
+        for (int i = 1; i < 6; i++) {
+            int next = (mode + i) % 6;
+            var span = RailAngles.crossing(pos, next);
+            boolean free = true;
+            for (var side : TrackRoute.SIDES) {
+                int ports = RailAngles.sockets(span);
+                if (RailAngles.turn(ports, side) == RailAngles.turn(RailAngles.sockets(current), side)) continue;
+                long target = offset(pos, RailAngles.dx(ports, side), 0, RailAngles.dz(ports, side));
+                Rail approach = at(world, target);
+                if (!loaded(world, target) || RailGrade.pending(world, pos, side) || TrackPath.connects(world, pos, side)
+                    || approach != null && approach.occupied()) {
+                    free = false;
+                    break;
+                }
+            }
+            if (free && TrackBeds.canCross(world, pos, span) && rail.setFlex(world, pos, span)) return next;
+        }
+        return -1;
+    }
+
     public static Result use(World world, int x, int y, int z, ItemContainer hand, short slot, boolean crouching) {
         return use(world, x, y, z, hand, slot, crouching, null);
     }

@@ -80,6 +80,29 @@ public final class TrackBeds {
         return true;
     }
 
+    static boolean canCross(World world, long pos, @Nullable FlexSpan span) {
+        var view = new TrackBeds(world);
+        var old = view.at(pos);
+        if (old == null || old.kind != CROSSING) return false;
+        var bed = new Bed(pos, old.gauge, CROSSING, old.front, old.right, span);
+        view.cells.put(pos, bed);
+        if (view.check(bed) != null) return false;
+        if (span == null) return true;
+        double edge = TrackFootprint.halfWidth(bed.gauge);
+        for (var path : List.of(span, span.other(pos))) {
+            for (int step = 0; step <= 8; step++) {
+                var pose = path.sample(step / 8.0);
+                for (int i = -4; i <= 4; i++) {
+                    var p = pose.center(edge * i / 4, 4 / 32.0 - .5, 0, Direction.NORTH);
+                    long near = pack((int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z));
+                    if (near != pos && view.at(near) == null
+                            && !com.hytaleinfinite.api.world.BlockMotion.openWater(world, near)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private static TrackLaying.Report blocked(long pos) { return new TrackLaying.Report("blocked", 0, pos); }
 
     record Bed(long pos, int gauge, int kind, Direction front, Direction right, @Nullable FlexSpan span) {

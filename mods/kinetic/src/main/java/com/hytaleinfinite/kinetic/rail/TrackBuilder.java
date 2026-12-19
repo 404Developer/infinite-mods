@@ -132,6 +132,13 @@ public final class TrackBuilder implements Resource<EntityStore> {
         var state = world.getEntityStore().getStore().getResource(type);
         if (gauge < 0) {
             var rail = at(world, pos);
+            if (crouch && rail != null && rail.kind() == Rail.CROSSING
+                    && !ItemStack.isEmpty(actual) && "Kinetic_Paper".equals(actual.getItemId())) {
+                int layout = RailOrders.alignCrossing(world, pos);
+                if (layout >= 0) state.forget(player);
+                tell(player, layout < 0 ? "crossBusy" : "cross" + layout, pos, 0);
+                return true;
+            }
             if (!crouch || rail == null || rail.occupied() || rail.kind() != Rail.STRAIGHT
                     || rail.flex() != null && !AngledTrack.angled(rail)) return false;
             if (!ItemStack.isEmpty(actual) && "Kinetic_Paper".equals(actual.getItemId())) {
