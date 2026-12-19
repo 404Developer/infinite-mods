@@ -34,6 +34,9 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
 
     record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings,
                 @Nullable PlanBelts.Part belt, boolean mount) {
+        Cell {
+            if (PlanWater.source(item)) rotation = RotationTuple.NONE;
+        }
         Cell(int x, int y, int z, String item, RotationTuple rotation, String settings, @Nullable PlanBelts.Part belt) {
             this(x, y, z, item, rotation, settings, belt, false);
         }
@@ -41,8 +44,16 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             this(x, y, z, item, rotation, settings, null);
         }
         boolean connector() { return belt != null && belt.connector(); }
+        boolean water() { return PlanWater.source(item); }
+        String placementItem() { return water() ? PlanWater.MATERIAL : item; }
+
+        boolean pays(ItemStack stack) {
+            return water() ? PlanWater.remainder(stack) != null
+                : BlueprintStation.plain(stack) && material().equals(stack.getItemId());
+        }
 
         String material() {
+            if (water()) return PlanWater.MATERIAL;
             return !mount && com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(item)
                 ? com.hytaleinfinite.kinetic.workshop.WorkshopKit.CLIPBOARD : item;
         }
@@ -225,18 +236,21 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
 
     Drawing drawing() {
         var drawing = new Drawing();
-        drawing.format = compact(width, height, depth, costs().size(), cells.size()) ? (faces.isEmpty() ? 1 : 2) : 3;
+        var palette = new LinkedHashMap<String, Integer>();
+        for (var cell : cells) palette.computeIfAbsent(cell.item, ignored -> palette.size());
+        // Two source assets can share a material. Both still need a distinct palette entry.
+        int kinds = Math.max(palette.size(), costs().size());
+        drawing.format = compact(width, height, depth, kinds, cells.size()) ? (faces.isEmpty() ? 1 : 2) : 3;
         if (drawing.format == 3) drawing.positions = new long[cells.size()];
         drawing.faces = faces.stream().map(PlanBonds.Face::packed).toArray(Integer[]::new);
         var notes = new ArrayList<String>();
         drawing.width = width;
         drawing.height = height;
         drawing.depth = depth;
-        var palette = new LinkedHashMap<String, Integer>();
         drawing.blocks = new Integer[cells.size()];
         int i = 0;
         for (var cell : cells) {
-            int index = palette.computeIfAbsent(cell.item, ignored -> palette.size());
+            int index = palette.get(cell.item);
             if (!cell.settings.isEmpty()) notes.add(i + ":" + cell.settings);
             int material = index << 8 | cell.rotation.index();
             if (drawing.format == 3) {
@@ -283,7 +297,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
                 || data.palette.length < 1 || data.palette.length > MATERIALS) return null;
         var seen = new HashSet<String>();
         for (String id : data.palette) {
-            if (!seen.add(id) || !printable(id)) return null;
+            if (!seen.add(id) || !(PlanWater.available(id) || printable(id))) return null;
         }
         var cells = new ArrayList<Cell>(data.blocks.length);
         int axis = data.format == 3 ? 16 : data.format == 0 ? 4 : 6;
@@ -309,7 +323,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             String settings = note.substring(split + 1);
             bytes += settings.length();
             var cell = cells.get(index);
-            if (bytes > NOTES || !(PlanWires.SURFACE.equals(cell.item) ? PlanWires.valid(settings)
+            if (cell.water() || bytes > NOTES || !(PlanWires.SURFACE.equals(cell.item) ? PlanWires.valid(settings)
                     : CraftingPlan.ID.equals(cell.item)
                     ? CraftingPlan.decodeDrawing(settings) != null : PlanBelts.marked(cell.item, settings)
                         || PlanDisplays.accepts(cell.item, settings) || ControlNotes.accepts(cell.item, settings))) return null;

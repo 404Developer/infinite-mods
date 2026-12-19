@@ -98,6 +98,10 @@ final class BlueprintPreview {
 
     boolean matches(World world, int index, Vector3i at) {
         var cell = layout.cells().get(index);
+        if (cell.water()) {
+            var fluid = Fluids.fluid(world, at.x, at.y, at.z);
+            return fluid != null && cell.item().equals(fluid.getId()) && Fluids.level(world, at.x, at.y, at.z) > 0;
+        }
         if (cell.mount()) return PlanDisplays.matches(world, cell, at);
         if (cell.belt() != null) return cell.belt().matches(world, at);
         var type = Masonry.stock(Blocks.type(world, at.x, at.y, at.z));
@@ -108,6 +112,7 @@ final class BlueprintPreview {
     }
 
     private static boolean fits(World world, BlueprintPlan.Cell cell, Vector3i at) {
+        if (cell.water()) return PlanWater.available(cell.item());
         var type = BlockType.getAssetMap().getAsset(cell.item());
         var shape = Footprint.of(type, cell.rotation());
         return shape != null && shape.clear(world, at.x, at.y, at.z, type, cell.rotation(), false);
@@ -118,7 +123,7 @@ final class BlueprintPreview {
                 || mode != BlueprintStation.Mode.FILL && mode != BlueprintStation.Mode.SOLID) return false;
         var existing = Blocks.type(world, at.x, at.y, at.z);
         if (existing == null || existing == BlockType.EMPTY || PrinterEdit.soft(world, at)) return false;
-        if (mode == BlueprintStation.Mode.FILL) return true;
+        if (mode == BlueprintStation.Mode.FILL || layout.cells().get(index).water()) return true;
         var planned = BlockType.getAssetMap().getAsset(layout.cells().get(index).item());
         return planned == null || !existing.isCubeDrawType() || !planned.isCubeDrawType();
     }

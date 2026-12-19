@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.building.Masonry;
+import com.hytaleinfinite.kinetic.blueprint.PlanWater;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
@@ -23,6 +24,7 @@ public final class PrinterEdit {
     private final ToolPlan.Edit edit;
 
     @Nullable private final BlockMotion.Surface cover;
+    @Nullable private final String source;
 
     private final boolean matching;
     private final boolean dismantle;
@@ -30,6 +32,7 @@ public final class PrinterEdit {
     private PrinterEdit(ToolPlan.Edit edit) {
         this.edit = edit;
         this.cover = null;
+        this.source = null;
         this.matching = true;
         this.dismantle = false;
     }
@@ -39,6 +42,11 @@ public final class PrinterEdit {
     }
 
     private PrinterEdit(ToolPlan.Edit edit, @Nullable BlockMotion.Surface cover, boolean dismantle) {
+        this(edit, cover, dismantle, null);
+    }
+
+    private PrinterEdit(ToolPlan.Edit edit, @Nullable BlockMotion.Surface cover, boolean dismantle, @Nullable String source) {
+        this.source = source;
         this.dismantle = dismantle;
         this.edit = edit;
         this.cover = cover;
@@ -63,6 +71,11 @@ public final class PrinterEdit {
         if (occupied && !replace) return null;
         var cover = occupied ? BlockMotion.printSurface(world, pos) : null;
         if (before.empty() && occupied && cover == null) return null;
+        if (PlanWater.source(item)) {
+            if (!PlanWater.available(item)) return null;
+            var air = new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE);
+            return new PrinterEdit(new ToolPlan.Edit(pos, before, air), cover, replace && dismantle, item);
+        }
         var type = BlockType.getAssetMap().getAsset(item);
         if (type == null) return null;
         return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(type, rotation)), cover, replace && dismantle);
@@ -102,6 +115,13 @@ public final class PrinterEdit {
     }
 
     public boolean allowed(World world) {
+        if (source != null) {
+            if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed() || !PlanWater.available(source)) return false;
+            var at = edit.at();
+            var fluid = Fluids.fluid(world, at.x, at.y, at.z);
+            // Never consume a different liquid or replace an existing source with a renewable one.
+            if (fluid != null && (!Fluids.isWater(fluid) || Fluids.isSource(fluid))) return false;
+        }
         return matching ? ToolSafety.allowed(world, edit) : ToolSafety.print(world, edit, cover, dismantle);
     }
 
@@ -122,7 +142,8 @@ public final class PrinterEdit {
         var to = edit.after();
         if (cover != null) {
             if (!cover.clearForPrint(world)) return false;
-            if (!to.empty() && !Blocks.place(world, at.x, at.y, at.z, to.id(), to.rotation())) {
+            if (source != null ? !Fluids.set(world, at.x, at.y, at.z, source, 1)
+                    : !to.empty() && !Blocks.place(world, at.x, at.y, at.z, to.id(), to.rotation())) {
                 cover.restore(world);
                 return false;
             }
@@ -130,8 +151,14 @@ public final class PrinterEdit {
             if (!creative) cover.drops(world);
             return true;
         }
-        if (edit.before().empty()) return Blocks.place(world, at.x, at.y, at.z, to.id(), to.rotation());
+        if (edit.before().empty()) return source != null ? Fluids.set(world, at.x, at.y, at.z, source, 1)
+            : Blocks.place(world, at.x, at.y, at.z, to.id(), to.rotation());
         if (!ToolEdits.write(world, edit, to, true)) return false;
+        if (source != null && !Fluids.set(world, at.x, at.y, at.z, source, 1)) {
+            ToolEdits.write(world, edit, edit.before(), true);
+            ToolEdits.refreshJoins(world, edit);
+            return false;
+        }
         ToolEdits.refreshJoins(world, edit);
         if (!creative) DroppedItems.scatter(world, x, y, z, ToolEdits.drops(edit.before()));
         return true;

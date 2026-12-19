@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -70,8 +71,15 @@ final class SurveyScan {
             BlockType type = Blocks.type(world, x, y, z);
             if (type == null) return new Survey("unloaded");
             long pos = BlockPos.pack(x, y, z);
-            if (Fluids.fluid(world, x, y, z) != null) {
-                omit(pos);
+            var fluid = Fluids.fluid(world, x, y, z);
+            if (fluid != null) {
+                if (type == BlockType.EMPTY && PlanWater.available(fluid.getId())
+                        && Blocks.origin(world, x, y, z) == pos && Fluids.level(world, x, y, z) > 0) {
+                    palette.add(fluid.getId());
+                    if (palette.size() > BlueprintPlan.MATERIALS || cells.size() >= BlueprintPlan.MAX_BLOCKS)
+                        return new Survey("bounds");
+                    cells.add(new Cell(dx, dy, dz, fluid.getId(), RotationTuple.NONE));
+                } else omit(pos);
                 continue;
             }
             var raised = carriages.pending.isEmpty() ? null : carriages.pending.remove(pos);

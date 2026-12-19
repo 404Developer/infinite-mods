@@ -51,6 +51,7 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
         @Nullable BlueprintPlan plan;
         @Nullable Vector3i origin;
         @Nullable BlockChange[] blocks;
+        @Nullable FluidChange[] fluids;
         @Nullable BlueprintPose pose;
         @Nullable Preview tool;
         long nextAim;
@@ -121,6 +122,7 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
             if (drawing != plan) {
                 var cells = drawing.cells();
                 var changes = new java.util.ArrayList<BlockChange>(cells.size());
+                var sources = new java.util.ArrayList<FluidChange>();
                 var palette = new HashMap<String, Integer>();
                 var pairs = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
                 for (var cell : cells) if (PlanDisplays.secondHalf(cell)) {
@@ -128,6 +130,12 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                 }
                 for (var cell : cells) {
                     if (cell.mount() && !PlanWires.first(cell)) continue;
+                    if (cell.water()) {
+                        int id = com.hypixel.hytale.server.core.asset.type.fluid.Fluid.getAssetMap().getIndex(cell.item());
+                        if (id <= 0) return false;
+                        sources.add(new FluidChange(cell.x(), cell.y(), cell.z(), id, (byte) 1));
+                        continue;
+                    }
                     var part = cell.belt();
                     if (part != null && !part.connector()) continue;
                     int n = part == null ? 1 : part.path().length();
@@ -149,10 +157,11 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                 }
                 plan = drawing;
                 blocks = changes.toArray(BlockChange[]::new);
+                fluids = sources.toArray(FluidChange[]::new);
             }
             origin = new Vector3i(at);
             viewer.getPacketHandler().writeNoCache(new ShowTriggerVolumePastePrefabPreview(
-                new Vector3f(at.x, at.y, at.z), blocks, new FluidChange[0], new ClipboardEntityChange[0], WHITE, WHITE));
+                new Vector3f(at.x, at.y, at.z), blocks, fluids, new ClipboardEntityChange[0], WHITE, WHITE));
             return true;
         }
     }

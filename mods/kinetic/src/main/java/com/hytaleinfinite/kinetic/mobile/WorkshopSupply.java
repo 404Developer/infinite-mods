@@ -17,7 +17,6 @@ import com.hytaleinfinite.kinetic.assembly.CarriedHand;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.farm.FieldMaterials;
-import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.ScrollPage;
 import com.hytaleinfinite.kinetic.mobile.ToolSettings.Mode;
 import com.hytaleinfinite.kinetic.mobile.WorkshopJobs.Stroke;
@@ -75,10 +74,14 @@ final class WorkshopSupply {
         var paid = jobs.freight().extract(1, s -> preview.equals(s.withQuantity(1)), false);
         if (ItemStack.isEmpty(paid)) return false;
         if (action.test(paid)) return true;
-        if (jobs.freight().insert(paid, false) != 1) {
-            DroppedItems.scatter(jobs.world(), BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), List.of(paid));
-        }
+        returnSupply(jobs, pos, paid);
         return false;
+    }
+
+    private static void returnSupply(WorkshopJobs jobs, long pos, ItemStack item) {
+        if (jobs.freight().insert(item, false) != 1) {
+            DroppedItems.scatter(jobs.world(), BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), List.of(item));
+        }
     }
 
     static void replant(WorkshopJobs jobs, long pos, String trunk) {
@@ -206,13 +209,13 @@ final class WorkshopSupply {
                 ? jobs.reachable(p) && !BlockMotion.occupied(world, p) : jobs.clear(p));
         if (!current.getAsBoolean()) return null;
         var id = drawing.material(world, sheet, pos);
-        var material = cargo.extract(1, s -> s.getItemId().equals(id) && BlueprintStation.supply(s), true);
+        var material = cargo.extract(1, s -> drawing.accepts(world, sheet, pos, s), true);
         if (ItemStack.isEmpty(material)) {
             tool.status = "Supply " + id.replace('_', ' ');
             return null;
         }
         return new Stroke(pos + "/print/" + drawing.stamp(), .15, () -> spend(jobs, pos, material,
-            paid -> drawing.place(world, sheet, pos, paid, current)));
+            paid -> drawing.place(world, sheet, pos, paid, current, empty -> returnSupply(jobs, pos, empty))));
     }
 
     @Nullable

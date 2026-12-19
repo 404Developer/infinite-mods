@@ -316,8 +316,18 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             "bounds are checked before scanning, including oversized, overflowing and off-world corners");
         Fluids.set(world, air.x, air.y, air.z, "Water_Source", 8);
         var wet = BlueprintStation.survey(world, start, air);
-        test.expect(wet != null && BlueprintStation.survey(world, air, air) == null
-            && Fluids.level(world, air.x, air.y, air.z) == 8, "skip a fluid in a mixed drawing without draining it");
+        var water = new BlueprintStation();
+        water.inventory().setItemStackForSlot((short) 0, save(wet));
+        test.expect(wet != null && BlueprintStation.survey(world, air, air) != null
+            && Fluids.level(world, air.x, air.y, air.z) == 8 && water.total() == 3
+            && water.materials().contains(new BlueprintStation.Material(com.hytaleinfinite.api.fluid.LiquidMeasure.WATER, 1, 0)),
+            "a mixed drawing includes a full water measure and leaves the original source in place");
+        for (var liquid : List.of("Water", "Lava_Source")) {
+            Fluids.set(world, air.x, air.y, air.z, liquid, 3);
+            water.inventory().setItemStackForSlot((short) 0, BlueprintStation.survey(world, start, air));
+            test.expect(water.total() == 2 && BlueprintStation.survey(world, air, air) == null,
+                "skip unsupported liquid without losing neighboring blocks · " + liquid);
+        }
         Fluids.set(world, air.x, air.y, air.z, null, 0);
         Blocks.place(world, air.x, air.y, air.z, "Rock_Bedrock", UP);
         var mixed = BlueprintStation.survey(world, start, air);
@@ -1121,7 +1131,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                         && ControlNotes.restore(world, atBasin, "Kinetic_Basin", hold) && basin.route() == Direction.DOWN
                         && basin.productExample() == null, "hold survives turning and a blank automatic basin needs no settings");
                 Blocks.place(world, bx, by, bz, "air", UP);
-                then.run();
+                new WaterDrawingTests(test, world, visitor, station, at).run(then);
             });
         });
     }

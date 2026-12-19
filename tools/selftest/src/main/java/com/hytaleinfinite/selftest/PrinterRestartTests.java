@@ -6,7 +6,9 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.api.interaction.MachinePermissions.Decision;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
@@ -73,6 +75,7 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         for (int dz : new int[]{1, 5}) test.place(x - 6, y, z + dz, PRINTER, Direction.UP);
         for (int i : new int[]{0, 2, 4}) test.place(x - 5 + i, y, z + 12, "Kinetic_Shaft", Direction.SOUTH);
         BeltBuilder.build(world, BeltBuilder.plan(world, new Vector3i(x - 5, y, z + 12), new Vector3i(x - 1, y, z + 12)));
+        for (int dz : new int[]{-3, 1}) test.place(x, y - 3, z + dz, PRINTER, Direction.UP);
         test.place(x, y, z, PRINTER, Direction.UP);
         test.place(x, y, z + SPAN, PRINTER, Direction.UP);
         test.place(x, y, z - SPAN, PRINTER, Direction.UP);
@@ -105,6 +108,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
     private Deployer arm(int dx) { return Deployer.at(world, x + dx, y + 1, z + SPAN); }
 
     private boolean placed(int dx) { return STONE.equals(Blocks.type(world, x + dx, y - 1, z + SPAN).getId()); }
+
+    private BlueprintStation water(int dz) { return BlueprintStation.at(world, x, y - 3, z + dz); }
 
     private BlueprintStation station(int dz) { return BlueprintStation.at(world, x, y, z + dz); }
 
@@ -154,6 +159,17 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             "load a pinned drawing and material before saving the moving printer");
         BlockEntities.markChanged(world, x + 8, y + 1, z + 2);
         test.expect(!print().finished(), "the pinned drawing can start its stroke before saving · " + headState());
+        Fluids.set(world, x + 5, y, z + 12, "Water_Source", 1);
+        var mixed = BlueprintStation.survey(world, new Vector3i(x + 4, y, z + 12), new Vector3i(x + 5, y, z + 12));
+        for (int dz : new int[]{-3, 1}) {
+            var printer = water(dz);
+            printer.inventory().setItemStackForSlot((short) 0, mixed);
+            printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE));
+            printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
+            printer.click(world, x, y - 3, z + dz, owner.ref(), "Preview");
+            printer.click(world, x, y - 3, z + dz, owner.ref(), "Print");
+            test.expect(printer.running() && printer.total() == 2, "confirm a mixed water job before restart · " + printer.status());
+        }
         var pair = BlueprintStation.survey(world, source, new Vector3i(source).add(1, 0, 0));
         for (int dz : new int[]{-4, -2}) {
             var printer = recycling(dz);
@@ -208,6 +224,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(BeltDrawingTests.refused() && belt(1).progress() == 0 && belt(5).progress() == 0,
                     "the operator checks even the empty spans while waiting for shafts");
                 BeltDrawingTests.forbid(null);
+                test.expect(water(1).progress() == 1 && water(-3).progress() == 1
+                    && water(1).running() && water(-3).running(), "both reviewed jobs still need their water payment");
                 test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
                 test.expect(saved(second, SPAN, false, 0) && second.status().startsWith("Need "),
                     "the second order waits for materials after paying once · " + second.status());
@@ -261,9 +279,21 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(saved(guarded, -SPAN, false, 0), "the guarded order retained its original terrain");
         Blocks.place(world, x + 2, y, z - SPAN, "Rock_Marble", Direction.UP);
         guarded.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
+        var denyWater = MachinePermissions.register(c -> c.world() == world && c.action().equals("POUR")
+            && c.x() == x + 2 && c.y() == y - 3 && c.z() == z - 3 ? Decision.DENY : Decision.PASS);
+        for (int dz : new int[]{-3, 1})
+            water(dz).inventory().setItemStackForSlot((short) 1, new ItemStack(LiquidMeasure.WATER));
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         join(GUEST, stranger -> test.when(() -> !second.running() && !belt(1).running()
                 && belt(5).status().contains("operator"), 240, () -> {
+            denyWater.close();
+            var poured = Fluids.fluid(world, x + 2, y - 3, z + 1);
+            test.expect(water(1).progress() == 2 && !water(1).running() && water(1).shots() == 398
+                    && count(LiquidMeasure.BUCKET, water(1).inventory()) == 1 && poured != null
+                    && "Water_Source".equals(poured.getId()), "an approved source resumes with one water payment · " + water(1).status());
+            test.expect(!water(-3).running() && water(-3).shots() == 399 && count(LiquidMeasure.WATER, water(-3).inventory()) == 1
+                    && Fluids.fluid(world, x + 2, y - 3, z - 3) == null && water(-3).status().startsWith("Refused"),
+                "a new claim overrides the saved pour while its owner is offline · " + water(-3).status());
             var worked = recycling(-2);
             var kept = recycling(-4);
             test.expect(!worked.running() && !worked.dismantle(stranger.ref()) && worked.shots() == 398

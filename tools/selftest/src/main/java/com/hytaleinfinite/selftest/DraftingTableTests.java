@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.prefab.config.SelectionPrefabSerializer;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.prefab.selection.standard.BlockSelection;
 import org.bson.BsonDocument;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -104,13 +105,15 @@ record DraftingTableTests(SelfTest test, World world, int x, int y, int z) {
                             selection.setAnchor(7, 1, 3);
                             selection.addBlockAtLocalPos(-7, 3, 5, BlockType.getAssetMap().getIndex("Rock_Basalt"), 1, 0, 15);
                             selection.addBlockAtLocalPos(-9, 2, 4, BlockType.getAssetMap().getIndex("Rock_Stone"), 0, 0, 15);
+                            selection.addFluidAtLocalPos(-8, 2, 4, Fluid.getAssetMap().getIndex("Water_Source"), (byte) 1);
+                            selection.addFluidAtLocalPos(-8, 2, 5, Fluid.getAssetMap().getIndex("Water"), (byte) 3);
                             var document = SelectionPrefabSerializer.serialize(selection);
                             document.getArray("blocks").get(0).asDocument().put("components", BsonDocument.parse("{Private:'no-copy'}"));
                             player.type("Code", document.toJson());
                         });
                         test.later(56, () -> player.click("ReadCode"));
                         test.later(61, () -> {
-                            test.expect(!blank.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Copied 2"),
+                            test.expect(!blank.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Copied 3"),
                                 "import native prefab geometry onto a single blank · " + player.text("Notice"));
                             player.click("Next");
                         });
@@ -123,7 +126,9 @@ record DraftingTableTests(SelfTest test, World world, int x, int y, int z) {
                                     && selection.getBlockAtWorldPos(0, 0, 0) == BlockType.getAssetMap().getIndex("Rock_Stone")
                                     && selection.getBlockAtWorldPos(2, 1, 1) == BlockType.getAssetMap().getIndex("Rock_Basalt")
                                     && selection.getBlockHolderAtWorldPos(2, 1, 1).rotation() == 1
-                                    && !result.contains("no-copy"), "a native reader gets the shape and rotation without pasted components");
+                                    && selection.getFluidCount() == 1 && selection.getFluidLevelAtWorldPos(1, 0, 0) == 1
+                                    && selection.getFluidAtWorldPos(1, 0, 0) == Fluid.getAssetMap().getIndex("Water_Source")
+                                    && !result.contains("no-copy"), "a native reader gets the source and both blocks without flowing water or pasted components");
                             } catch (RuntimeException invalid) {
                                 test.expect(false, "native prefab export failed · " + invalid + " · " + player.text("Notice"));
                             }

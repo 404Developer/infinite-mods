@@ -1,11 +1,11 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.BitSet;
@@ -74,7 +74,7 @@ public final class MobileDrawing {
         for (int i = 0; i < layout.cells().size(); i++) {
             var cell = layout.cells().get(i);
             if (cell.connector() || cell.mount() && !PlanDisplays.secondHalf(cell)) continue;
-            var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+            var shape = Footprint.of(cell);
             if (shape == null) continue;
             int x = at.x + cell.x(), y = at.y + cell.y(), z = at.z + cell.z();
             long pos = BlockPos.pack(x, y, z);
@@ -95,6 +95,10 @@ public final class MobileDrawing {
         var entry = index.cells.get(pos);
         if (entry == null) return null;
         var cell = entry.cell;
+        if (cell.water()) {
+            var fluid = Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (fluid != null && (!Fluids.isWater(fluid) || Fluids.isSource(fluid))) return null;
+        }
         if (BlockMotion.clear(world, pos) || BlockMotion.printSurface(world, pos) != null) {
             // A pair is indexed by the last operation at this address. The first visit still
             // lays a single half and consumes one item. A later pass can complete it.
@@ -147,26 +151,41 @@ public final class MobileDrawing {
     public boolean fits(World world, ItemStack sheet, long pos, java.util.function.LongPredicate space) {
         var cell = cell(world, sheet, pos);
         if (cell == null) return false;
-        var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+        var shape = Footprint.of(cell);
         return shape != null && shape.inside(pos, space);
     }
 
-    public boolean place(World world, ItemStack sheet, long pos, ItemStack paid, BooleanSupplier active) {
+    public boolean accepts(World world, ItemStack sheet, long pos, ItemStack stack) {
         var cell = cell(world, sheet, pos);
-        if (cell == null || !new ItemStack(cell.material()).equals(paid)) return false;
+        return cell != null && cell.pays(stack) && BlueprintStation.supply(stack);
+    }
+
+    /** Callers without a cargo return path receive the empty container at the stroke. */
+    public boolean place(World world, ItemStack sheet, long pos, ItemStack paid, BooleanSupplier active) {
+        return place(world, sheet, pos, paid, active, empty -> com.hytaleinfinite.api.item.DroppedItems.scatter(
+            world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), java.util.List.of(empty)));
+    }
+
+    public boolean place(World world, ItemStack sheet, long pos, ItemStack paid, BooleanSupplier active,
+                         java.util.function.Consumer<ItemStack> remainder) {
+        var cell = cell(world, sheet, pos);
+        if (cell == null || !cell.pays(paid) || paid.getQuantity() != 1) return false;
         var actor = MachineOwners.player(world, operator);
         var entry = recent.cells.get(pos);
         boolean replace = BlockMotion.printSurface(world, pos) != null;
         if (actor == null && (replace || entry.cell.mount() || !approved.get(entry.index))) return false;
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         var result = BlueprintPlacement.mobile(world, actor, cell, at, sheet, replace,
-            () -> java.util.Objects.equals(actor, MachineOwners.player(world, operator)) && active.getAsBoolean());
+            () -> java.util.Objects.equals(actor, MachineOwners.player(world, operator)) && active.getAsBoolean()
+                && (!cell.water() || PlanWater.allowed(world, operator, at)));
         if (actor != null && result == BlueprintPlacement.Step.DENIED) {
             synchronized (this) { approved.clear(entry.index); }
         }
         // A settings failure still leaves the new block in the world and must consume its supply.
         if (result != BlueprintPlacement.Step.PLACED && result != BlueprintPlacement.Step.SETTINGS) return false;
-        if (actor == null) {
+        if (cell.water()) {
+            remainder.accept(PlanWater.remainder(paid));
+        } else if (actor == null) {
             MachineOwners.printed(world, cell.item(), at, operator);
             com.hytaleinfinite.kinetic.freight.StockTuning.printed(world, cell.item(), at, operator);
         }

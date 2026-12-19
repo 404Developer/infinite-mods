@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.blueprint;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -69,23 +70,23 @@ final class BlueprintPlacement {
         }
     }
 
-    private static ItemPort supply(BlueprintStation station, World world, int x, int y, int z, String id) {
+    private static ItemPort supply(BlueprintStation station, World world, int x, int y, int z,
+                                   Predicate<ItemStack> accepts) {
         ItemPort tray = ContainerPort.of(station.inventory());
-        if (offers(tray, id)) return tray;
+        if (offers(tray, accepts)) return tray;
         if (!station.pull()) return null;
         for (var face : Direction.ALL) {
             int bx = x + face.dx, by = y + face.dy, bz = z + face.dz;
             if (!BlueprintPlan.loaded(world, bx, by, bz)) continue;
             var port = ItemLookup.find(world, bx, by, bz, face.opposite());
             if (port != null && port.storageBase(Blocks.base(world, bx, by, bz)) != BlockPos.pack(x, y, z)
-                && offers(port, id)) return port;
+                && offers(port, accepts)) return port;
         }
         return null;
     }
 
-    private static boolean offers(ItemPort port, String id) {
-        return port.canExtract() && !ItemStack.isEmpty(port.extract(1,
-            s -> id.equals(s.getItemId()) && BlueprintStation.plain(s), true));
+    private static boolean offers(ItemPort port, Predicate<ItemStack> accepts) {
+        return port.canExtract() && !ItemStack.isEmpty(port.extract(1, accepts, true));
     }
 
     static boolean creative(World world, BlueprintPreview job) {
@@ -121,7 +122,7 @@ final class BlueprintPlacement {
             if (cell.mount()) return PlanDisplays.clear(world, cell, at, false);
             if (cell.connector()) return belt != null && belt.equals(cell.belt().prepare(world, at));
             return block != null && block.allowed(world)
-                && BlueprintMaterials.supported(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation());
+                && (cell.water() || BlueprintMaterials.supported(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation()));
         }
 
         boolean permit(World world, Ref<EntityStore> player, ItemStack sheet, ItemStack unit) {
@@ -152,7 +153,7 @@ final class BlueprintPlacement {
             if (block == null || !block.allowed(world) || !block.permitBreak(world, actor, sheet)
                     || !actor.isValid() || !block.allowed(world)) return false;
         }
-        var unit = new ItemStack(cell.item());
+        var unit = new ItemStack(cell.placementItem());
         var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(at), cell.rotation());
         try {
             return permit(actor, unit, at, cell, event);
@@ -174,33 +175,32 @@ final class BlueprintPlacement {
         var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null && (job.authorization == null || !job.authorization.approved(index))) return Step.OPERATOR;
         boolean free = free(world, job, x, y, z);
-        if (!free && supply(station, world, x, y, z, cell.material()) == null) return Step.WAITING;
+        if (!free && supply(station, world, x, y, z, cell::pays) == null) return Step.WAITING;
         int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
         boolean reload = rate > 0 && station.shots() == 0;
-        if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
+        if (reload && supply(station, world, x, y, z, BlueprintStation::powder) == null) return Step.FUEL;
 
         if (launch) return Step.LAUNCH;
 
         // Reacquire the port after both permission checks. An event listener may move inventory,
         // remove the machine, revise the layout or redirect the requested block.
         var sheet = station.inventory().getItemStack((short) 0);
-        var unit = new ItemStack(cell.item());
+        var unit = new ItemStack(cell.placementItem());
         if (player != null && !edit.permit(world, player, sheet, unit)) return Step.DENIED;
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                 || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
                 || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)) return Step.CHANGED;
-        ItemPort source = free ? null : supply(station, world, x, y, z, cell.material());
+        ItemPort source = free ? null : supply(station, world, x, y, z, cell::pays);
         if (source == null && !free) return Step.WAITING;
-        ItemStack paid = source == null ? null : source.extract(1,
-            s -> cell.material().equals(s.getItemId()) && BlueprintStation.plain(s), false);
+        ItemStack paid = source == null ? null : source.extract(1, cell::pays, false);
         if (!free && ItemStack.isEmpty(paid)) return Step.WAITING;
         boolean attempted = false, placed = false;
         ItemPort hopper = null;
         ItemStack cartridge = null;
         try {
-            if (!free && !new ItemStack(cell.material()).equals(paid)) return Step.WAITING;
+            if (!free && (paid.getQuantity() != 1 || !cell.pays(paid))) return Step.WAITING;
             if (reload) {
-                hopper = supply(station, world, x, y, z, BlueprintStation.POWDER);
+                hopper = supply(station, world, x, y, z, BlueprintStation::powder);
                 if (hopper == null) return Step.FUEL;
                 cartridge = hopper.extract(1, BlueprintStation::powder, false);
                 if (!BlueprintStation.powder(cartridge) || cartridge.getQuantity() != 1) return Step.FUEL;
@@ -209,10 +209,17 @@ final class BlueprintPlacement {
                     || free != free(world, job, x, y, z) || !edit.allowed(world)
                     || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
                 return Step.CHANGED;
+            if (cell.water() && (job.authorization == null || !PlanWater.allowed(world, job.authorization.builder(), target)))
+                return Step.DENIED;
             attempted = true;
             placed = edit.write(world, x, y, z, free);
             if (!placed) return Step.BLOCKED;
-            if (player == null) job.authorization.installed(world, cell.item(), target);
+            if (cell.water() && !free) {
+                var empty = PlanWater.remainder(paid);
+                if (BlueprintStation.at(world, x, y, z) != station || ContainerPort.of(station.inventory()).insert(empty, false) != 1)
+                    refund(world, station, x, y, z, source, empty);
+            }
+            if (player == null && !cell.water()) job.authorization.installed(world, cell.item(), target);
             if (rate > 0) {
                 station.fired(reload ? rate : 0);
                 BlockEntities.markChanged(world, x, y, z);
@@ -233,6 +240,8 @@ final class BlueprintPlacement {
 
     private static boolean permit(Ref<EntityStore> player, ItemStack unit, Vector3i target,
                                   BlueprintPlan.Cell cell, PlaceBlockEvent event) {
+        if (cell.water() && !PlanWater.consult(player.getStore().getExternalData().getWorld(), player, target, unit))
+            return false;
         if (PlanWires.face(cell)) {
             com.hytaleinfinite.api.signal.WireFaces.planned(event, () -> LiveMirror.generated(player, event));
         } else LiveMirror.generated(player, event);
@@ -271,7 +280,7 @@ final class BlueprintPlacement {
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
         var edit = Placement.prepare(world, cell, at, replace, false);
         if (!edit.allowed(world)) return Step.BLOCKED;
-        var unit = new ItemStack(cell.item());
+        var unit = new ItemStack(cell.placementItem());
         if (player != null && !edit.permit(world, player, sheet, unit)) return Step.DENIED;
         if (!active.getAsBoolean() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
             || BlockMotion.occupied(world, pos) || !edit.allowed(world)) return Step.CHANGED;
@@ -287,7 +296,7 @@ final class BlueprintPlacement {
         boolean free = free(world, job, x, y, z);
         int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
         boolean reload = rate > 0 && station.shots() == 0;
-        if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
+        if (reload && supply(station, world, x, y, z, BlueprintStation::powder) == null) return Step.FUEL;
         if (actor != null && !edit.permitBreak(world, actor, station.inventory().getItemStack((short) 0))) return Step.DENIED;
         var target = edit.position();
         BooleanSupplier current = () -> BlueprintStation.at(world, x, y, z) == station && station.stillPrinting(job)
@@ -300,7 +309,7 @@ final class BlueprintPlacement {
         boolean cleared = false;
         try {
             if (reload) {
-                hopper = supply(station, world, x, y, z, BlueprintStation.POWDER);
+                hopper = supply(station, world, x, y, z, BlueprintStation::powder);
                 if (hopper == null) return Step.FUEL;
                 cartridge = hopper.extract(1, BlueprintStation::powder, false);
                 if (!BlueprintStation.powder(cartridge) || cartridge.getQuantity() != 1) return Step.FUEL;

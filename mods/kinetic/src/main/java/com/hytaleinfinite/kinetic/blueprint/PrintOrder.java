@@ -96,6 +96,7 @@ final class PrintOrder {
         return ref == null ? null : ref.getStore().getComponent(ref, PlayerRef.getComponentType());
     }
 
+    UUID builder() { return operator; }
     boolean approved(int index) { return approved.get(index); }
     boolean removal(int index) { return removals.get(index); }
 

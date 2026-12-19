@@ -41,8 +41,9 @@ final class PrefabDrawing {
                 .name("anchorX").value(0).name("anchorY").value(0).name("anchorZ").value(0)
                 .name("blocks").beginArray();
             for (var cell : plan.cells()) {
+                if (cell.water()) continue;
                 if (needsNotes(cell.item()) || PlanBelts.marked(cell) || PlanDisplays.marked(cell)) return null;
-                var fp = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+                var fp = Footprint.of(cell);
                 if (fp == null) return null;
                 for (int y = 0; y <= fp.top(); y++) for (int z = fp.back(); z <= fp.front(); z++)
                     for (int x = fp.left(); x <= fp.right(); x++) {
@@ -53,6 +54,13 @@ final class PrefabDrawing {
                         out.endObject();
                         if (text.getBuffer().length() > BlueprintArchive.LIMIT) return null;
                     }
+            }
+            out.endArray().name("fluids").beginArray();
+            for (var cell : plan.cells()) {
+                if (!cell.water()) continue;
+                out.beginObject().name("x").value(cell.x()).name("y").value(cell.y()).name("z").value(cell.z())
+                    .name("name").value(cell.item()).name("level").value(1).endObject();
+                if (text.getBuffer().length() > BlueprintArchive.LIMIT) return null;
             }
             out.endArray().endObject();
             String json = text.toString();
@@ -76,10 +84,10 @@ final class PrefabDrawing {
                 if (!fields.add(key)) return null;
                 switch (key) {
                     case "version" -> version = number(in);
-                    case "blocks" -> {
+                    case "blocks", "fluids" -> {
                         in.beginArray();
                         while (in.hasNext()) {
-                            if (!block(in, cells) || cells.size() > BlueprintPlan.MAX_BLOCKS) return null;
+                            if (!entry(in, cells, key.equals("fluids")) || cells.size() > BlueprintPlan.MAX_BLOCKS) return null;
                         }
                         in.endArray();
                     }
@@ -100,10 +108,10 @@ final class PrefabDrawing {
         return Integer.parseInt(in.nextString());
     }
 
-    private static boolean block(JsonReader in, List<Cell> cells) throws IOException {
+    private static boolean entry(JsonReader in, List<Cell> cells, boolean fluid) throws IOException {
         in.beginObject();
         var fields = new HashSet<String>();
-        int x = 0, y = 0, z = 0, rotation = 0, filler = 0;
+        int x = 0, y = 0, z = 0, rotation = 0, filler = 0, level = 1;
         String name = null;
         while (in.hasNext()) {
             String key = in.nextName();
@@ -114,6 +122,7 @@ final class PrefabDrawing {
                 case "z" -> z = number(in);
                 case "rotation" -> rotation = number(in);
                 case "filler" -> filler = number(in);
+                case "level" -> level = number(in);
                 case "name" -> {
                     if (in.peek() != JsonToken.STRING) return false;
                     name = in.nextString();
@@ -124,6 +133,11 @@ final class PrefabDrawing {
         in.endObject();
         if (name == null || name.length() > 128 || rotation < 0 || rotation >= RotationTuple.VALUES.length
                 || !fields.contains("x") || !fields.contains("y") || !fields.contains("z")) return false;
+        if (fluid) {
+            if (level < 0 || level > 255 || filler != 0 || rotation != 0) return false;
+            if (level > 0 && PlanWater.available(name)) cells.add(new Cell(x, y, z, name, RotationTuple.NONE));
+            return true;
+        }
         // Compute the actual occupied volume from the local block definition, never from supplied fillers.
         if (filler != 0 || "Empty".equals(name) || "air".equals(name)) return true;
         var type = Masonry.stock(BlockType.getAssetMap().getAsset(name));
@@ -139,7 +153,7 @@ final class PrefabDrawing {
         var palette = new HashSet<String>();
         for (var cell : cells) {
             if (palette.add(cell.item()) && palette.size() > BlueprintPlan.MATERIALS) return null;
-            var fp = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+            var fp = Footprint.of(cell);
             if (fp == null) return null;
             minX = Math.min(minX, (long) cell.x() + fp.left());
             minY = Math.min(minY, cell.y());

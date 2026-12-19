@@ -27,6 +27,7 @@ final class PlanBonds {
         var faces = new ArrayList<Face>();
         for (int i = 0; i < cells.size(); i++) {
             var cell = cells.get(i);
+            if (cell.water()) continue;
             long pos = BlockPos.pack(x + cell.x(), y + cell.y(), z + cell.z());
             for (var side : List.of(Direction.WEST, Direction.DOWN, Direction.NORTH)) {
                 long before = BlockPos.offset(pos, side);
@@ -49,6 +50,7 @@ final class PlanBonds {
             if (a >= b || b >= cells.size()) return null;
             var p = cells.get(a);
             var q = cells.get(b);
+            if (p.water() || q.water()) return null;
             if (Math.abs(p.x() - q.x()) + Math.abs(p.y() - q.y()) + Math.abs(p.z() - q.z()) != 1) return null;
             faces.add(new Face(a, b));
         }

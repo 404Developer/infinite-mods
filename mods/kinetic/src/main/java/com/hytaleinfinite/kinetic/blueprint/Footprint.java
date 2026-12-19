@@ -21,6 +21,10 @@ import org.joml.Vector3i;
 record Footprint(int left, int right, int top, int back, int front) {
     private static final Footprint ONE = new Footprint(0, 0, 0, 0, 0);
 
+    @Nullable static Footprint of(BlueprintPlan.Cell cell) {
+        return cell.water() ? ONE : of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+    }
+
     @Nullable static Footprint of(BlockType type, RotationTuple rotation) {
         return shape(type, rotation, false);
     }
@@ -94,7 +98,7 @@ record Footprint(int left, int right, int top, int back, int front) {
                 if (!cell.belt().reserve(used, w, d)) return null;
                 continue;
             }
-            var fp = of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
+            var fp = of(cell);
             if (fp == null || !fp.all((dx, dy, dz) -> {
                 int x = cell.x() + dx, y = cell.y() + dy, z = cell.z() + dz;
                 if (x < 0 || x >= w || y < 0 || y >= h || z < 0 || z >= d) return false;
@@ -126,6 +130,7 @@ record Footprint(int left, int right, int top, int back, int front) {
 
     /** A reflection reverses the local right axis. Re-anchor the mirrored rectangle by its bounds. */
     static BlueprintPlan.Cell reflect(BlueprintPlan.Cell original, BlueprintPlan.Cell copy, int axis) {
+        if (original.water()) return copy;
         var type = BlockType.getAssetMap().getAsset(original.item());
         var before = live(type, original.rotation());
         if (before == null || before.single()) return copy;

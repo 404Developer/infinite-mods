@@ -327,8 +327,8 @@ public final class MachineOwners implements Resource<EntityStore> {
         return permitUse(world, owner, x, y, z, target, null);
     }
 
-    private static boolean permitUse(World world, @Nullable UUID owner, int x, int y, int z, BlockType target,
-                                     @Nullable ItemStack hand) {
+    public static boolean permitUse(World world, @Nullable UUID owner, int x, int y, int z, BlockType target,
+                                    @Nullable ItemStack hand) {
         if (owner == null) return true;
         var ref = player(world, owner);
         if (ref == null) return false;

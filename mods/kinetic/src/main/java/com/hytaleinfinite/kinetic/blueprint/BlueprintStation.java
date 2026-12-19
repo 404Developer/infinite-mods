@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -111,6 +112,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private boolean initialized;
     @Nullable private ItemStack sheet;
     @Nullable private BlueprintPlan layout;
+    private Set<String> returns = Set.of();
     @Nullable private BlueprintPreview preview;
     private String status = "";
     private boolean running, paused, skip, pull;
@@ -137,7 +139,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
 
     public BlueprintStation() {
         for (short i = 0; i < items.getCapacity(); i++) {
-            items.setSlotFilter(FilterActionType.ADD, i, (action, inventory, slot, stack) -> accepts(slot, stack));
+            items.setSlotFilter(FilterActionType.ADD, i, (action, inventory, slot, stack) ->
+                accepts(slot, stack) || slot > 0 && PlanWater.returned(stack));
         }
         items.setSlotFilter(FilterActionType.REMOVE, (short) 0, (action, inventory, slot, stack) -> !running);
     }
@@ -234,7 +237,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     public static boolean supply(@Nullable ItemStack stack) {
-        return plain(stack) && supplied(stack.getItemId());
+        return plain(stack) && (supplied(stack.getItemId()) || PlanWater.remainder(stack) != null);
     }
 
     private static boolean supplied(String id) {
@@ -247,10 +250,16 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         return supply(stack) || plain(stack) && (PlanBelts.ITEM.equals(stack.getItemId()) || PlanDisplays.material(stack.getItemId()));
     }
 
+    private boolean returned(@Nullable ItemStack stack) {
+        if (!PlanWater.returned(stack)) return false;
+        readSheet();
+        return returns.contains(stack.getItemId());
+    }
+
     boolean material(@Nullable ItemStack stack) {
-        if (!plain(stack)) return false;
+        if (!plain(stack) || returned(stack)) return false;
         String id = stack.getItemId();
-        if (PlanBelts.ITEM.equals(id) || supplied(id)) return true;
+        if (PlanBelts.ITEM.equals(id) || supplied(id) || PlanWater.remainder(stack) != null) return true;
         readSheet();
         return layout != null && layout.cells().stream().anyMatch(c -> c.mount() && id.equals(c.item()));
     }
@@ -261,19 +270,21 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             && stack.equals(new ItemStack(stack.getItemId(), stack.getQuantity()));
     }
 
-    /** Chutes may deliver building blocks. Inserting or removing the drawing requires the controls. */
+    /** Automation may retrieve empty water containers. The drawing and paid supplies stay protected. */
     @Override @Nonnull
     public ItemPort port(@Nullable Direction side) {
         return new ItemPort() {
-            private final ContainerPort input = new ContainerPort(List.of(items), List.of());
+            private final ContainerPort tray = ContainerPort.of(items);
 
             @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
-                return powder(stack) || material(stack) ? input.insert(stack, simulate) : 0;
+                return powder(stack) || material(stack) ? tray.insert(stack, simulate) : 0;
             }
 
-            @Override public boolean canExtract() { return false; }
+            @Override public boolean canExtract() {
+                return !ItemStack.isEmpty(tray.extract(1, BlueprintStation.this::returned, true));
+            }
             @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-                return null;
+                return tray.extract(max, s -> returned(s) && filter.test(s), simulate);
             }
         };
     }
@@ -286,6 +297,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         sheet = current;
         var plan = BlueprintPlan.read(current);
         layout = plan == null ? null : plan.layout(turns, axis(), symmetry);
+        returns = PlanWater.outputs(layout);
         cursor = layout == null ? 0 : Math.min(cursor, layout.cells().size());
     }
 
@@ -394,7 +406,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             int available = 0;
             for (short slot = 1; slot < items.getCapacity(); slot++) {
                 var stack = items.getItemStack(slot);
-                if (!ItemStack.isEmpty(stack) && item.equals(stack.getItemId()) && plain(stack)) {
+                if (PlanWater.MATERIAL.equals(item) ? PlanWater.remainder(stack) != null
+                        : plain(stack) && item.equals(stack.getItemId())) {
                     available += stack.getQuantity();
                 }
             }
@@ -599,7 +612,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 var step = BlueprintPlacement.place(this, job, world, x, y, z, cursor, target, launch);
                 if (preview != job) return;
                 if (step == BlueprintPlacement.Step.LAUNCH) {
-                    flight = PrintFlight.fire(cursor, cells.get(cursor).item(), x, y, z, target, interval);
+                    flight = PrintFlight.fire(cursor, cells.get(cursor).placementItem(), x, y, z, target, interval);
                     aimed = flight;
                     retract = world.getTick() + interval + 1;
                     delay = flight.duration();
