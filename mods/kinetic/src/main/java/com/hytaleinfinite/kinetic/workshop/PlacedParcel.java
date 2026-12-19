@@ -39,7 +39,8 @@ public final class PlacedParcel implements Component<ChunkStore> {
     public static final BuilderCodec<PlacedParcel> CODEC = BuilderCodec.builder(PlacedParcel.class, PlacedParcel::new)
         .documentation("A shipment set down between deliveries.")
         .append(new KeyedCodec<>("Shipment", ItemStack.CODEC), (p, v) -> {
-            if (valid(v)) p.box = v;
+            // Its item definitions can be unavailable when the world is opened.
+            if (Parcel.box(v) && v.getQuantity() == 1) p.box = v;
         }, p -> p.box).documentation("Original sealed parcel with its routing and order details.").add()
         .build();
 
@@ -67,7 +68,11 @@ public final class PlacedParcel implements Component<ChunkStore> {
     }
 
     @Nullable public ItemStack item() { return box; }
-    List<ItemStack> spill() { return box == null ? List.of() : Parcel.contents(box); }
+    List<ItemStack> spill() {
+        if (box == null) return List.of();
+        var items = Parcel.contents(box);
+        return items.isEmpty() ? List.of(box) : items;
+    }
 
     private static boolean valid(ItemStack item) {
         return Parcel.box(item) && item.getQuantity() == 1 && !Parcel.contents(item).isEmpty();

@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.ChargingInteraction;
 import com.hypixel.hytale.protocol.InteractionItemChangeBehavior;
@@ -14,6 +15,7 @@ import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
@@ -22,10 +24,13 @@ import com.hypixel.hytale.server.core.modules.projectile.ProjectileModule;
 import com.hypixel.hytale.server.core.modules.projectile.config.ProjectileConfig;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
@@ -48,6 +53,25 @@ record PlacedParcelTests(SelfTest test, World world, int x, int y, int z) {
 
     private void floor(String id) {
         for (int dz = -1; dz <= 0; dz++) Blocks.place(world, x, y, z + dz, id, Direction.UP);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void unreadable(ItemStack box) {
+        var opaque = box.withMetadata("KineticFreightItems", Codec.STRING, "unknown format");
+        var saved = new BsonDocument("Shipment", ItemStack.CODEC.encode(opaque, new ExtraInfo()));
+        var cached = PlacedParcel.CODEC.decode(saved, new ExtraInfo());
+        var restored = PlacedParcel.CODEC.decode(PlacedParcel.CODEC.encode(cached.clone(), new ExtraInfo()), new ExtraInfo());
+        test.expect(Parcel.contents(opaque).isEmpty() && opaque.equals(restored.item()),
+            "an unreadable shipment stays sealed across loading and saving");
+        String shell = "Kinetic_Placed_" + box.getItemId().substring("Kinetic_".length());
+        test.expect(Blocks.place(world, x, y + 1, z, shell, Direction.UP), "restore a set-down parcel");
+        var ref = BlockModule.getBlockEntity(world, x, y + 1, z);
+        var type = (ComponentType<ChunkStore, PlacedParcel>) ChunkStore.REGISTRY.getData().getComponentType("KineticPlacedParcel");
+        ref.getStore().putComponent(ref, type, restored);
+        var drops = new java.util.ArrayList<ItemStack>();
+        test.expect(ScatterOnBreak.collect(world, BlockPos.pack(x, y + 1, z),
+            () -> Blocks.place(world, x, y + 1, z, "air", Direction.UP), drops::add)
+            && drops.equals(List.of(opaque)), "break an unreadable parcel and recover the exact sealed original once");
     }
 
     void use(PretendPlayer visitor, Runnable then) {
@@ -118,6 +142,7 @@ record PlacedParcelTests(SelfTest test, World world, int x, int y, int z) {
             var dropped = collect();
             test.expect(dropped.size() == 2 && dropped.containsAll(contents) && collect().isEmpty(),
                 "destroying the parcel releases the two marked stacks exactly once · " + dropped);
+            unreadable(box);
             for (int i = 0; i <= 16; i++) Blocks.place(world, x + i, y, z, "Rock_Stone", Direction.UP);
             visitor.stand(x + .5, y + 2.8 - height, z + .5);
             head.setRotation(Rotation3f.lookAt(1, -.1, 0));
