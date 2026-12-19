@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
@@ -23,6 +24,8 @@ import com.hytaleinfinite.kinetic.freight.FreightAccess;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
+import com.hytaleinfinite.kinetic.freight.StockProgram;
+import com.hytaleinfinite.kinetic.freight.StockProgram.Command;
 import com.hytaleinfinite.kinetic.ui.FreightScreen;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
@@ -107,6 +110,66 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.expect(press.contents().isEmpty() && requester().activity() == 0 && signal() == 15
             && reload(requester()).lastSuccess() && trigger(), "the last successful result stays high after the animation");
+    }
+
+    private void programs(PretendPlayer player, Freight link, Runnable then) {
+        var id = player.ref().getUuid();
+        var other = java.util.UUID.randomUUID();
+        long pos = BlockPos.pack(x - 3, y, z);
+        for (String bad : List.of("GOTO 13", "WAIT 0", "SET 2147483648", "DO 0 0 1 MISSING", "READ 16 0 1 RPM",
+                "ORDER 0 Ingredient_Stick Home", "COUNT No_Such_Resource", "STOP\nGOTO 1", "X".repeat(113))) {
+            String reason = StockProgram.check(List.of("# setup", bad));
+            test.expect(reason != null && reason.startsWith("Line 2"), "reject invalid stock instruction at its physical line " + bad);
+        }
+        test.expect(StockProgram.check(java.util.Collections.nCopies(13, "")) != null
+            && StockProgram.check(List.of("READ 1 0 0 RPM", "DO 0 1 0 PULSE", "TRIGGER 1 0 -1", "SHOW -5 0 0 RPM $",
+                "LEVEL 0 0 -5 $", "RPM 0 -1 0 96", "ANGLE 0 -1 0 -30", "WAIT 3600", "GOTO 2")) == null,
+            "bounded workshop instructions accept relative targets, labels and loops");
+        var program = List.of("COUNT " + STICK, "IF >= 8 GOTO 4", "STOP", "ORDER 7 " + STICK + " Ore House",
+            "WAIT 2", "COUNT " + STICK, "STOP");
+        supply(new ItemStack(STICK, 11));
+        var edit = StockProgram.edit(world, pos, link, id, 0, program, Command.RUN);
+        if (!test.expect(edit.saved(), "builder starts a checked stock order · " + edit.message())) return;
+        var initial = StockProgram.read(link, id);
+        test.expect(initial.revision() != 0 && initial.running() && initial.lines().equals(program)
+            && StockProgram.read(link, other) == null
+            && !StockProgram.edit(world, pos, link, other, initial.revision(), List.of(), Command.STOP).saved()
+            && !StockProgram.edit(world, pos, link, id, 0, List.of(), Command.SAVE).saved(),
+            "public ledger access grants no program access and old drafts cannot clear a new program");
+        test.when(() -> StockProgram.read(link, id).row() == 6, 140, () -> {
+            var saved = StockProgram.read(reload(link), id);
+            test.expect(saved.running() && saved.row() == 6 && saved.value() == 7 && saved.lines().equals(program)
+                && saved.revision() != initial.revision() && saved.status().contains("Waiting"),
+                "saved progress resumes after the shipment and remembers the two second wait");
+            test.when(() -> !StockProgram.read(link, id).running(), 130, () -> {
+                var box = ItemLookup.find(world, x, y, z, null).extract(1, Parcel::box, false);
+                test.expect(StockProgram.read(link, id).value() == 4 && supplier().contents().isEmpty()
+                    && vault().contents().equals(List.of(new ItemStack(STICK, 4)))
+                    && box != null && "Ore House".equals(Parcel.destination(box))
+                    && Parcel.contents(box).equals(List.of(new ItemStack(STICK, 7))),
+                    "a program packed one real order, waited and counted the remaining loaded stock");
+                drain();
+                test.expect(Blocks.place(world, x - 4, y - 1, z, "Rock_Stone", RotationTuple.NONE)
+                    && Blocks.place(world, x - 4, y, z, "Kinetic_Analog_Lever", RotationTuple.NONE),
+                    "place a local workshop target for the program");
+                var actions = List.of("SET 8", "ADD 1", "LEVEL -1 0 0 $", "READ -1 0 0 LEVEL", "GOTO 4");
+                test.expect(StockProgram.edit(world, pos, link, id, initial.revision(), actions, Command.RUN).saved(),
+                    "start a bounded loop against a workshop device");
+                test.later(63, () -> {
+                    var state = StockProgram.read(link, id);
+                    test.expect(state.running() && state.value() == 9 && state.row() >= 4
+                        && StockProgram.edit(world, pos, link, id, state.revision(), List.of("bad"), Command.STOP).saved(),
+                        "write and read an analog lever, then stop even with an invalid draft · " + state);
+                    var paused = StockProgram.read(link, id);
+                    test.expect(!paused.running() && paused.lines().equals(actions)
+                        && StockProgram.edit(world, pos, link, id, paused.revision(), List.of(), Command.SAVE).saved()
+                        && StockProgram.read(link, id).lines().isEmpty(), "stopping keeps source and saving an empty draft removes it");
+                    Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
+                    Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
+                    then.run();
+                });
+            });
+        });
     }
 
     private void queue(java.util.UUID player, Freight link, Runnable then) {
@@ -374,7 +437,8 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             else bar.getInventory().setItemStackForSlot(slot, held, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);
             Blocks.place(world, x - 2, y, z, "air", RotationTuple.NONE);
-            queue(playerId, link, () -> new NetworkShopTests(test, world, x, y, z, playerId).use(player, then));
+            queue(playerId, link, () -> programs(player, link,
+                () -> new NetworkShopTests(test, world, x, y, z, playerId).use(player, then)));
         });
     }
 }
