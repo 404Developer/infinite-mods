@@ -138,6 +138,7 @@ record Train(World world, List<Car> cars) {
         for (var car : cars) {
             car.wagon.parked = parked;
             if (parked) {
+                car.wagon.cartSpeed = 0;
                 car.wagon.drive.stop();
                 car.wagon.reservation = null;
                 car.wagon.pendingRoute = null;
@@ -411,6 +412,7 @@ record Train(World world, List<Car> cars) {
         head().wagon.effects.advance(amount, head().wagon.boost > 0 || reserve > 0);
         if (head().wagon.schedule != null) head().wagon.schedule.moving();
         head().wagon.drive.spend(amount);
+        head().wagon.drive.coast(head().wagon, amount);
         int cost = reserve == 0 ? 0 : head().wagon.drive.fuelCost(amount, world.getTick(), Math.max(1, world.getTps()));
         for (var car : cars) {
             if (cost > 0 && !car.wagon.spacer && car.wagon.fuel > 0) {

@@ -398,6 +398,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("RailStorageFuel", Codec.BOOLEAN),
             (s, v) -> s.railStorageFuel = v, s -> s.railStorageFuel)
         .documentation("Trains can burn plain charcoal from onboard supplies without a Furnace Cart. Freight slots stay separate.").add()
+        .append(new KeyedCodec<>("CartCoasting", Codec.BOOLEAN),
+            (s, v) -> s.cartCoasting = v, s -> s.cartCoasting)
+        .documentation("Unpowered carts roll from a push, slow down and stop. Disable to retain self-driving carts.").add()
         .append(new KeyedCodec<>("FurnaceCartOtherFuels", Codec.BOOLEAN),
             (s, v) -> s.furnaceCartOtherFuels = v, s -> s.furnaceCartOtherFuels)
         .documentation("Let a dedicated Furnace Cart burn other fuel items from its freight or the onboard holds. By default it uses plain Charcoal only.").add()
@@ -620,6 +623,7 @@ public final class KineticSettings {
     private int boostedRailCurveSpeed = 20;
 
     private boolean railStorageFuel = true;
+    private boolean cartCoasting = true;
     private boolean furnaceCartOtherFuels;
     private boolean railTimedFuel = true;
     private int railFuelDistance = 3200;
@@ -749,6 +753,7 @@ public final class KineticSettings {
     public int railCurveSpeed() { return railCurveSpeed; }
     public int boostedRailCurveSpeed() { return boostedRailCurveSpeed; }
     public boolean railStorageFuel() { return railStorageFuel; }
+    public boolean cartCoasting() { return cartCoasting; }
     public boolean furnaceCartOtherFuels() { return furnaceCartOtherFuels; }
     public boolean railTimedFuel() { return railTimedFuel; }
     public int railFuelDistance() { return railFuelDistance; }

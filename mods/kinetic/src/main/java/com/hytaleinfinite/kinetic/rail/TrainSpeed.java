@@ -8,12 +8,49 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 
 /** A distance budget for one server tick. Constraints are still checked at every joint and centre. */
 final class TrainSpeed {
+    static final double CART_LIMIT = 8;
+    private static final double CART_STOP = .75;
     private static final double DECELERATION = 18;
     private static final int APPROACH = 5;
     private double velocity;
     private double fraction;
     private int remaining;
     private boolean burned;
+    private boolean cart, coasting;
+    private double slope;
+
+    /** A formation made entirely of carts has no locomotive. A timetable or cab supplies its own drive. */
+    private boolean freeCart(Train train) {
+        int rise = 0, frames = 0;
+        for (var member : train.cars()) {
+            var w = member.wagon();
+            if (w.spacer) continue;
+            if (!CartWorks.cart(w)) return false;
+            frames++;
+            rise += w.grade;
+        }
+        if (frames == 0 || RailRiders.hasCab(train)) return false;
+        slope = (double) rise / frames;
+        return true;
+    }
+
+    /** Debit rolling resistance by actual distance. A blocked drill, red light or unloaded joint spends nothing. */
+    void coast(Wagon wagon, int amount) {
+        if (!cart) {
+            wagon.cartSpeed = 0;
+            return;
+        }
+        double speed = Math.min(CART_LIMIT, velocity);
+        if (!coasting) {
+            wagon.cartSpeed = speed;
+            return;
+        }
+        // The wheels settle more quickly at walking pace. A grade acts on the entire coupled load.
+        double drag = .055 + .3 * Math.max(0, speed - 2.5) + .65 * Math.max(0, 1.9 - speed);
+        double distance = (double) amount / (2 * Wagon.HALF);
+        double square = speed * speed - 2 * (drag + 2 * slope) * distance;
+        wagon.cartSpeed = Math.clamp(Math.sqrt(Math.max(0, square)), CART_STOP, CART_LIMIT);
+    }
 
     double speed() { return velocity; }
     int remaining() { return remaining; }
@@ -63,6 +100,17 @@ final class TrainSpeed {
         }
         // Shunting controls keep their direct yard response. Scheduled departures start from rest.
         double target = Math.min(top, Math.max(service ? 0 : yard, velocity + acceleration / rate));
+        cart = !wagon.parked && !service && settings.cartCoasting() && !RailRiders.driven(train) && freeCart(train);
+        coasting = cart && !fueled && wagon.boost == 0 && !head.rail().controller()
+            && head.rail().kind() != POWERED && head.rail().kind() != ASSEMBLER;
+        if (coasting) {
+            // Use or placement gives a single push. Keep enough roll to centre the frame for pickup.
+            if (wagon.cartSpeed > 0 && wagon.cartSpeed <= CART_STOP && wagon.phase == 0 && slope >= 0) {
+                train.brake(true);
+                return;
+            }
+            target = Math.min(top, wagon.cartSpeed > 0 ? wagon.cartSpeed : yard);
+        }
         if (head.rail().controller()) {
             var level = ControllerRail.level(train.world(), head.pos());
             // Always finish the approach to the centre. Only a centred train can reverse safely.

@@ -89,6 +89,10 @@ public final class Wagon {
         .documentation("Saved wheel size for identifying legacy bogies on first load.").add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
         .documentation("Remaining fast ticks.").add()
+        .append(new KeyedCodec<>("CartSpeed", Codec.DOUBLE),
+            (w, v) -> w.cartSpeed = Double.isFinite(v) ? Math.clamp(v, 0, TrainSpeed.CART_LIMIT) : 0,
+            w -> w.cartSpeed > 0 && !w.parked && !w.spacer ? w.cartSpeed : null)
+        .documentation("Remaining coasting speed for a free cart in blocks per second.").add()
         .append(new KeyedCodec<>("FromGate", Codec.BOOLEAN), (w, v) -> w.fromGate = v, w -> w.fromGate ? true : null)
         .documentation("Already crossed at this station. Reset on entry to the next track.").add()
         .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)
@@ -133,6 +137,7 @@ public final class Wagon {
     double wheel;
     boolean extended;
     int phase, boost, fuel;
+    double cartSpeed;
     private boolean frameCharged;
     int dwell = ARRIVING;
     boolean parked, derailed, fromGate;
@@ -257,6 +262,7 @@ public final class Wagon {
         copy.extended = extended;
         copy.phase = phase;
         copy.boost = boost;
+        copy.cartSpeed = cartSpeed;
         copy.fromGate = fromGate;
         copy.parked = parked || manual;
         copy.derailed = derailed;
@@ -341,6 +347,7 @@ public final class Wagon {
         if (body != null) body = body.reversed();
         order(Math.abs(link), length - index - 1, length);
         retry = boost = 0;
+        cartSpeed = 0;
         drive.stop();
         nextExit = previousEntry = null;
         reservation = pendingRoute = null;

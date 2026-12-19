@@ -258,6 +258,7 @@ final class TrainFormation {
 
     private static void restore(Wagon wagon, Wagon state) {
         if (wagon.reversed != state.reversed) wagon.reverse();
+        wagon.cartSpeed = state.cartSpeed;
         wagon.buddy = state.buddy;
         wagon.bodyCoupled = state.bodyCoupled;
         wagon.index = state.index;

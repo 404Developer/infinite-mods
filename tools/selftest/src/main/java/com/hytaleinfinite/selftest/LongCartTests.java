@@ -119,7 +119,42 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         outlet();
         onboardFuel();
         test.step(616, this::clear);
-        return 617;
+        coasting();
+        return 1372;
+    }
+
+    private void coasting() {
+        test.step(622, () -> {
+            var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+                && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
+            for (int i = 0; i <= 76; i++) {
+                test.place(x + i, y - 1, z, "Rock_Stone", Direction.UP);
+                Blocks.place(world, x + i, y, z, Railways.TRACK.get(i == 6 ? Rail.POWERED : Rail.STRAIGHT), east);
+            }
+        });
+        test.step(635, () -> {
+            put(10);
+            use(10, null, false, RELEASED);
+        });
+        test.step(755, () -> {
+            int i = front();
+            test.expect(i > 15 && i <= 20 && rail(i).speed() > 2 && rail(i).speed() < 2.5,
+                "a manual push loses speed over level track · " + i + " / " + (i > 0 ? rail(i).speed() : 0));
+        });
+        test.step(1260, () -> {
+            int i = front();
+            if (!test.expect(i > 28 && i < 65 && rail(i).parked() && rail(i).phase() == 0 && rail(i).speed() == 0,
+                "an unpowered cart coasts to rest at a rail centre without a stop · " + i)) return;
+            take(i, 10);
+            use(6, null, false, POWER);
+            put(3);
+            use(3, null, false, RELEASED);
+        });
+        test.step(1345, () -> {
+            int i = front();
+            test.expect(i > 10 && rail(i).speed() > 2.5, "powered rail renews the cart's momentum · " + i);
+        });
+        test.step(1371, this::clear);
     }
 
     private ItemStack use(int i, ItemStack held, boolean crouch, RailOrders.Result expected) {
