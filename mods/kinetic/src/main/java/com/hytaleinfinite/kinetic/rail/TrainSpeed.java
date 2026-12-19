@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.rail;
 
-import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 
@@ -46,7 +45,7 @@ final class TrainSpeed {
         // short roll at yard speed before parking, without trying to launch from rest every tick.
         boolean service = !wagon.parked && !RailRiders.driven(train)
             && (wagon.schedule != null || head.rail().automatic != null);
-        if (wagon.parked || !service && wagon.phase == 0 && (head.rail().kind() == STOP || head.rail().kind() == ASSEMBLER)) {
+        if (wagon.parked || !service && wagon.phase == 0 && head.rail().kind() == ASSEMBLER) {
             velocity = 0;
         }
         // Shunting controls keep their direct yard response. Scheduled departures start from rest.
@@ -76,7 +75,7 @@ final class TrainSpeed {
         var wagon = head.wagon();
         double progress = (wagon.phase + fraction) / (2 * Wagon.HALF);
         double perTick = brake / rate;
-        if (timed && head.rail().kind() == STOP && wagon.phase < 0) {
+        if (timed && wagon.phase < 0 && mustStop(train, head.pos(), head.rail(), wagon.out)) {
             return Math.min(target, stoppingSpeed(-progress, brake, perTick));
         }
 
@@ -88,31 +87,27 @@ final class TrainSpeed {
         boolean shunting = !timed && velocity < curve * .5;
         double elbow = shunting ? Math.min(curve, yard) : curve;
         for (var car : train.cars()) {
-            if (car.wagon().grade != 0) return Math.min(target, yard);
-            if (car.rail().flex() != null || car.wagon().in != car.wagon().out.opposite()) {
-                double cap = car.rail().shape() == SWITCH ? yard : car.rail().flex() != null ? curve : elbow;
-                target = Math.min(target, cap);
-            }
+            if (car.wagon().grade != 0 || car.rail().flex() != null) target = Math.min(target, curve);
+            else if (car.wagon().in != car.wagon().out.opposite()) target = Math.min(target, elbow);
         }
         double braking = timed ? (target + perTick) * (target + perTick) / (2 * brake) + progress + .5
             : APPROACH + Math.max(0, target * target - Math.min(yard, curve) * Math.min(yard, curve)) / (2 * brake)
                 + target / rate;
         int limit = Math.clamp((int) Math.ceil(braking), 1, TrackPath.PLAN_LIMIT);
         for (int i = 0; i < limit; i++) {
-            pos = BlockPos.offset(pos, forward);
+            long previous = pos;
+            pos = RailGrade.step(world, previous, forward);
             Rail next = at(world, pos);
-            boolean available = next != null && !next.occupied() && next.gauge() == train.gauge();
-            if (available && timed && next.kind() == STOP && TrackPath.at(world, pos).touches(next, forward.opposite())) {
-                return Math.min(target, stoppingSpeed(i + 1 - progress, brake, perTick));
-            }
-            Direction exit = null;
-            if (available && (next.kind() == STRAIGHT || next.kind() == CURVE || next.kind() == CONTROLLER
-                    || next.kind() == POWERED && on(world, pos, next))) {
-                exit = TrackPath.at(world, pos).exit(next, forward.opposite(), false);
+            boolean available = next != null && !next.occupied() && next.gauge() == train.gauge()
+                && RailGrade.joins(world, previous, forward, pos) && !RailSections.claimed(world, pos, train);
+            Direction exit = available ? TrackPath.preview(train, pos, next, forward.opposite(), i == 0) : null;
+            if (exit != null && mustStop(train, pos, next, exit)) {
+                if (timed) return Math.min(target, stoppingSpeed(i + 1 - progress, brake, perTick));
+                exit = null;
             }
             double distance = Math.max(0, i + .5 - progress);
             if (exit == null) {
-                // Keep the shunting buffer at points, grades, signals, dead ends and occupied track.
+                // Keep a shunting buffer at a hold, missing joint or occupied track.
                 if (!timed) distance = Math.max(0, i - APPROACH - target / rate);
                 double safe = Math.sqrt(yard * yard + 2 * brake * distance);
                 return Math.min(target, timed ? Math.max(yard, safe - perTick * .5) : safe);
@@ -120,13 +115,33 @@ final class TrainSpeed {
             if (shunting && exit != forward && next.flex() == null) {
                 double runway = Math.max(0, i - APPROACH - target / rate);
                 target = Math.min(target, Math.sqrt(elbow * elbow + 2 * brake * runway));
-            } else if (target > curve && (exit != forward || next.flex() != null)) {
+            } else if (target > curve && (exit != forward || next.flex() != null || next.shape() == RAMP)) {
                 double runway = Math.max(0, distance - target / rate);
                 target = Math.min(target, Math.sqrt(curve * curve + 2 * brake * runway));
             }
             forward = exit;
         }
         return target;
+    }
+
+    private static boolean mustStop(Train train, long pos, Rail rail, Direction exit) {
+        if (rail.kind() == POWERED) return !on(train.world(), pos, rail);
+        if (rail.kind() == ASSEMBLER) return true;
+        if (rail.controller()) return ControllerRail.level(train.world(), pos) == 0
+            || ControllerRail.arrow(train.world(), pos, rail) != exit;
+        if (!RailSections.boundary(rail)) return false;
+        if (rail.kind() == STOP) {
+            if (rail.gate() || high(train.world(), pos)) return true;
+            var lead = train.head().wagon();
+            var order = lead.schedule;
+            if (RailRiders.driven(train)) {
+                if (RailRiders.of(train.world()).keys.stopping(lead, pos)) return true;
+            } else if (order == null) {
+                if (rail.automatic != null || rail.line() == lead.line) return true;
+            } else if (order.plan != null ? order.plan.destination() == pos
+                : order.next() != null && RailMail.matches(train, pos, rail, order.next())) return true;
+        }
+        return !RailSections.clearAhead(train, pos, rail, exit);
     }
 
     private static double stoppingSpeed(double distance, double acceleration, double perTick) {

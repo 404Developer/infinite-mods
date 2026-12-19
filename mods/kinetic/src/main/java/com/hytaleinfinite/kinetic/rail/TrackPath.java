@@ -200,6 +200,20 @@ record TrackPath(Direction front, Direction right) {
         return route(world, pos, rail, from, wagon.line);
     }
 
+    /** Follow locked wheels, timetable or steering without invalidating a route during look-ahead. */
+    @Nullable
+    static Direction preview(Train train, long pos, Rail rail, Direction from, boolean first) {
+        var lead = train.head().wagon();
+        if (first && lead.phase > 0 && lead.nextExit != null) {
+            return at(train.world(), pos).allows(rail, from, lead.nextExit) ? lead.nextExit : null;
+        }
+        if (lead.schedule == null || RailRiders.driven(train)) return manual(train, pos, rail, from);
+        var plan = lead.schedule.plan;
+        if (plan == null || plan.gauge() != rail.gauge()) return null;
+        Direction exit = plan.exit(pos, from);
+        return at(train.world(), pos).allows(rail, from, exit) ? exit : null;
+    }
+
     @Nullable
     static Direction route(Train train, long pos, Rail rail, Direction from) {
         World world = train.world();

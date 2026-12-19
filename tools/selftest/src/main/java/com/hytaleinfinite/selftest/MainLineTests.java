@@ -168,19 +168,33 @@ final class MainLineTests {
     int schedule() {
         prepare();
         test.step(58, () -> { service.start(); express.start(); });
-        for (int i = 59; i <= 731; i++) test.step(i, () -> {
+        for (int i = 59; i <= 781; i++) test.step(i, () -> {
             ordinary.observe();
             fast.observe();
             service.observe();
             express.observe();
         });
-        test.step(732, () -> {
+        test.step(782, () -> {
             ordinary.finish();
             fast.finish();
             service.finish();
             express.finish();
         });
-        return 736;
+        return 786;
+    }
+
+    // A running line must keep its speed through green signals and an unrelated platform.
+    private int mainTrack(int lane, int i) {
+        if (i == BRAKE) return scheduled || lane == 0 ? Rail.STOP : Rail.POWERED;
+        if (scheduled) return Rail.STRAIGHT;
+        return switch (i - (lane == 0 ? 152 : 278)) {
+            case 0 -> Rail.SWITCH;
+            case 10 -> Rail.CROSSING;
+            case 20 -> Rail.DETECTOR;
+            case 30 -> Rail.SIGNAL;
+            case 56 -> lane == 0 ? Rail.STOP : Rail.STRAIGHT;
+            default -> Rail.STRAIGHT;
+        };
     }
 
     private void lay(int chunk) {
@@ -192,7 +206,7 @@ final class MainLineTests {
             for (int lane : new int[]{0, 8}) {
                 test.place(x + i, y - 1, z + lane, "Rock_Stone", UP);
                 if (!Blocks.isClear(Blocks.type(world, x + i, y, z + lane))) test.place(x + i, y, z + lane, "air", UP);
-                int kind = i == BRAKE ? (scheduled ? Rail.STOP : Rail.POWERED) : Rail.STRAIGHT;
+                int kind = mainTrack(lane, i);
                 placed &= Blocks.place(world, x + i, y, z + lane, Railways.TRACK.get(kind), rotation);
             }
         }
@@ -223,8 +237,8 @@ final class MainLineTests {
         test.expect(fast.at(START).fuelDistance() == 512, "a charged frame keeps its range after recovery");
         use(8, START, wagon, false, COUPLED);
         use(8, START - 1, BOX, false, LOADED);
-        if (scheduled) {
-            for (int lane : new int[]{0, 8}) {
+        for (int lane : new int[]{0, 8}) {
+            if (scheduled || lane == 0) {
                 String station = "Terminus " + lane;
                 var order = new RailSchedule(List.of(new RailSchedule.Visit(station, RailSchedule.Action.SIGNAL, 0)), false);
                 test.expect(RailDispatch.name(world, pack(x + BRAKE, y, z + lane), station)
@@ -243,13 +257,15 @@ final class MainLineTests {
         private int cap;
         private int pos = START;
         private double entry, tail, approach, peak;
+        private int slopes;
         private String fault = "";
 
         Bend(int lane, int cap) { this.lane = lane; this.cap = cap; }
 
         private int column(int i) { return i - (i > FIRST ? 1 : 0) - (i > SECOND ? 1 : 0); }
         private int row(int i) { return lane + (i > FIRST && i <= SECOND ? 1 : 0); }
-        private Rail at(int i) { return Rail.at(world, x + column(i), y, z + row(i)); }
+        private int height(int i) { return i > 94 && i < 111 ? y + 1 : y; }
+        private Rail at(int i) { return Rail.at(world, x + column(i), height(i), z + row(i)); }
 
         boolean lay(int chunk) {
             boolean placed = true;
@@ -257,13 +273,14 @@ final class MainLineTests {
                 if (column(i) / 32 != chunk) continue;
                 int px = x + column(i), pz = z + row(i);
                 int kind = i == END ? (this == service ? Rail.STOP : Rail.POWERED)
+                    : i == 94 || i == 111 ? Rail.RAMP
                     : i == FIRST || i == FIRST + 1 || i == SECOND || i == SECOND + 1 ? Rail.CURVE : Rail.STRAIGHT;
-                Direction front = i == FIRST ? SOUTH : i == FIRST + 1 ? NORTH : i == SECOND ? WEST : EAST;
+                Direction front = i == FIRST ? SOUTH : i == FIRST + 1 ? NORTH : i == SECOND || i == 111 ? WEST : EAST;
                 var rotation = Arrays.stream(RotationTuple.VALUES)
                     .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
                         && Direction.of(Blocks.rotate(r, 0, 0, -1)) == front).findFirst().orElseThrow();
-                test.place(px, y - 1, pz, "Rock_Stone", UP);
-                placed &= Blocks.place(world, px, y, pz, Railways.TRACK.get(kind), rotation);
+                test.place(px, height(i) - 1, pz, "Rock_Stone", UP);
+                placed &= Blocks.place(world, px, height(i), pz, Railways.TRACK.get(kind), rotation);
             }
             return placed;
         }
@@ -296,6 +313,10 @@ final class MainLineTests {
                 fault = "lost the coupled wagon or its cargo at " + pos;
             }
             double speed = head.speed();
+            if (pos == 94 || pos == 95 || pos == 111 || pos == 112) {
+                if (speed != cap) fault = "expected " + cap + " on a grade at " + pos + ", reached " + speed;
+                slopes |= 1 << (pos < 100 ? pos - 94 : pos - 109);
+            }
             if (pos < FIRST) peak = Math.max(peak, speed);
             if (pos == FIRST) entry = Math.max(entry, speed);
             if (pos == FIRST + 2) tail = Math.max(tail, speed);
@@ -307,6 +328,7 @@ final class MainLineTests {
 
         void finish() {
             if (!test.expect(fault.isEmpty(), "hold the curve limit for the whole consist " + cap + " " + fault)) return;
+            test.expect(slopes == 15, "both carriages traverse both grades at the curve limit " + cap);
             test.expect(peak > cap && entry == cap && tail == cap,
                 "brake from " + peak + " to " + cap + " through both cars, got " + entry + " and " + tail);
             if (this == service) test.expect(approach > 0 && approach < cap,
@@ -349,6 +371,8 @@ final class MainLineTests {
                 }
             }
             if (pos > START + 2 && at(pos - 2).occupied()) fault = "abandoned a copy behind " + pos;
+            if (!scheduled && (lane == 0 ? now >= 150 && now <= 210 : now >= 276 && now <= 312)
+                && head.speed() != limit) fault = "speed dropped to " + head.speed() + " at " + now;
             top = Math.max(top, head.speed());
             if (head.speed() == limit && ticksAtLimit < world.getTps()) {
                 distanceAtLimit += now - previous;
@@ -363,7 +387,7 @@ final class MainLineTests {
             test.expect(top == limit && Math.abs(measured - limit) < .084,
                 "actual one-second travel at " + limit + " blocks/s, measured " + measured + ", peak " + top);
             test.expect(arrived && pos == BRAKE && at(pos).phase() == 0 && !at(pos + 1).occupied(),
-                "train brakes exactly on the closed powered rail after a fast approach, stopped at " + previous);
+                "train brakes exactly at its destination after a fast approach, stopped at " + previous);
             Rail copy = Rail.CODEC.decode(Rail.CODEC.encode(at(pos), new ExtraInfo()), new ExtraInfo());
             if (lane == 0) {
                 test.expect(copy.fuelDistance() == 0 && COAL.equals(copy.cargo()), "normal service preserves coal as cargo");

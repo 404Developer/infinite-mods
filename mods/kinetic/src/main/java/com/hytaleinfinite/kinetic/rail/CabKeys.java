@@ -102,11 +102,16 @@ final class CabKeys {
         return driver == null ? 0 : driver.steer();
     }
 
+    boolean stopping(Wagon wagon, long pos) {
+        var driver = owners.get(wagon);
+        return driver != null && driver.dock && (driver.departed || driver.origin != pos);
+    }
+
     /** Reaching a station consumes the order, even when the operator is still holding Ahead. */
     boolean dock(Train train) {
         var head = train.head();
+        if (!stopping(head.wagon(), head.pos())) return false;
         var driver = owners.get(head.wagon());
-        if (driver == null || !driver.dock || !driver.departed && driver.origin == head.pos()) return false;
         driver.dock = false;
         driver.direction = 0;
         driver.down &= ~(1 << Key.Ahead.ordinal() | 1 << Key.Reverse.ordinal());

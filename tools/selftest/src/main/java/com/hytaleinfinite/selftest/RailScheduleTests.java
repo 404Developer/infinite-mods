@@ -91,8 +91,17 @@ final class RailScheduleTests {
         test.step(29, this::reload);
         test.step(46, this::reports);
         for (int i = 20; i < 327; i++) test.step(i, this::observe);
-        test.step(75, this::held);
-        test.step(143, this::rear);
+        test.step(75, () -> {
+            test.expect(!overlap && (present(17, 7) || present(21, 12)),
+                "the second train stays outside the occupied junction");
+        });
+        // The shuttle now brakes to a standstill at the red post, then starts from rest.
+        test.step(86, this::held);
+        test.step(143, () -> {
+            test.expect(rail(21, 2).parked(), "first service clears the shared junction");
+            use(21, 2, false, true, RECOVERED);
+        });
+        test.step(166, this::rear);
         test.step(184, this::deliver);
         test.step(189, () -> place(16, 8, CONSTANT));
         test.step(204, this::pulse);
@@ -513,8 +522,6 @@ final class RailScheduleTests {
             "the facing manual red signal stops a scheduled train at its centre");
         test.expect("ValueRed".equals(state(8, 22)), "an adjacent tube repeats a red hold without the side output");
         use(9, 22, false, false, CLEAR);
-        test.expect(!overlap && (present(17, 7) || present(21, 12)),
-            "the second train stays outside the occupied junction");
     }
 
     private void rear() {
@@ -524,8 +531,6 @@ final class RailScheduleTests {
         test.expect(rail(9, 18).parked(), "one-trip orders park at the destination without needing cargo");
         use(9, 22, false, false, HOLD);
         send(9, 18, false, new Visit("Bridge", VISIT, 0));
-        test.expect(rail(21, 2).parked(), "first service clears the shared junction");
-        use(21, 2, false, true, RECOVERED);
     }
 
     private void deliver() {

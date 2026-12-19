@@ -210,26 +210,34 @@ final class RailSections {
     }
 
     static Aspect admit(Train train, long target) {
-        Rail origin = train.head().rail();
-        train.head().wagon().pendingRoute = null;
+        var head = train.head();
+        head.wagon().pendingRoute = null;
+        return permission(train, head.pos(), head.rail(), head.wagon().out, target, true);
+    }
+
+    /** Forecast a stop without taking a chain reservation or disturbing an existing one. */
+    static boolean clearAhead(Train train, long pos, Rail rail, Direction exit) {
+        return allows(permission(train, pos, rail, exit, RailGrade.step(train.world(), pos, exit), false));
+    }
+
+    private static Aspect permission(Train train, long pos, Rail origin, Direction front, long target, boolean reserve) {
         if (claimed(train.world(), target, train)) return Aspect.STOPPED;
         if (!boundary(origin)) return Aspect.CLEAR;
-        Direction front = train.head().wagon().out;
-        if (!RailGrade.joins(train.world(), train.head().pos(), front, target)) {
-            return RailGrade.pending(train.world(), train.head().pos(), front) ? Aspect.UNKNOWN : Aspect.DISCONNECTED;
+        if (!RailGrade.joins(train.world(), pos, front, target)) {
+            return RailGrade.pending(train.world(), pos, front) ? Aspect.UNKNOWN : Aspect.DISCONNECTED;
         }
         boolean signal = origin.kind() == SIGNAL;
         if (!signal && !anySignals(train.world(), origin.gauge())) return Aspect.CLEAR;
-        boolean facing = signal && front == TrackPath.at(train.world(), train.head().pos()).front();
+        boolean facing = signal && front == TrackPath.at(train.world(), pos).front();
         if (origin.oneWay() && !facing) return Aspect.WRONG_WAY;
         // The driver can acknowledge a hold. Traffic, one-way checks and chain reservations still apply.
         if (facing && !RailRiders.of(train.world()).keys.pass(train.head().wagon())) {
             if (origin.mode) return Aspect.HELD;
-            if (Railways.high(train.world(), train.head().pos())) return Aspect.POWERED;
+            if (Railways.high(train.world(), pos)) return Aspect.POWERED;
         }
-        Aspect available = scan(train.world(), target, train, signal, train.head().pos());
+        Aspect available = scan(train.world(), target, train, signal, pos);
         if (facing && origin.chain() && allows(available)) {
-            return chain(train.world(), train.head().pos(), front, train, true, available);
+            return chain(train.world(), pos, front, train, reserve, available);
         }
         return available;
     }
