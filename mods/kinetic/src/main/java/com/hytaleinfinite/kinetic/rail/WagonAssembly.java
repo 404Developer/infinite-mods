@@ -131,12 +131,16 @@ final class WagonAssembly {
         }
 
         int plan(long pivot, @Nullable WagonRecovery recovery) {
+            return plan(pivot, recovery, null);
+        }
+
+        int plan(long pivot, @Nullable WagonRecovery recovery, @Nullable Train.Car mate) {
             if (used || recovery != null && !changes.isEmpty()
                     || !changes.isEmpty() && changes.getFirst().recovery != null) {
                 failed = true;
                 return -4;
             }
-            int result = prepare(world, pivot, release, recovery, this);
+            int result = prepare(world, pivot, release, recovery, this, mate);
             if (result <= 0) failed = true;
             return result;
         }
@@ -196,7 +200,8 @@ final class WagonAssembly {
         }
     }
 
-    private static int prepare(World world, long pivot, boolean release, @Nullable WagonRecovery recovery, Batch batch) {
+    private static int prepare(World world, long pivot, boolean release, @Nullable WagonRecovery recovery,
+                               Batch batch, @Nullable Train.Car proposedMate) {
         if (!ready(world)) return -4;
         Rail rail = Railways.at(world, pivot);
         if (rail == null || rail.car == null || rail.car.spacer) return 0;
@@ -305,7 +310,7 @@ final class WagonAssembly {
                     return refuse(car, -4, slot, "Check the full fitting and its surroundings");
             }
         }
-        var mate = train.buddy(car);
+        var mate = proposedMate == null ? train.buddy(car) : proposedMate;
         if (car.buddy != 0 && mate == null) return refuse(car, -4, pivot, "Waiting for the other bogie");
         if (Railways.intersects(world, pivot, mate == null ? pivot : mate.pos(), footprint)) {
             return refuse(car, -4, pivot, "Move the other wagon clear");

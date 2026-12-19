@@ -39,6 +39,16 @@ final class CarriageAssembly {
             // Let the block exchange explain missing glue, oversize groups and unloaded edges.
             return WagonAssembly.apply(world, pos, false);
         }
+        Car mate = partner(world, selected, sources);
+        if (!car.assembly.isEmpty()) return -4;
+        if (mate == null) return WagonAssembly.apply(world, pos, false);
+        return pair(train, selected, mate);
+    }
+
+    /** Discover all supports before trying a provisional joint or changing a deck. */
+    static Car partner(World world, Car pivot, long[] sources) {
+        var car = pivot.wagon();
+        long pos = pivot.pos();
         Car mate = null;
         for (long block : sources) {
             if (y(block) != y(pos) + 1) continue;
@@ -46,15 +56,20 @@ final class CarriageAssembly {
             if (below == pos) continue;
             Rail support = Railways.at(world, below);
             if (support == null) {
-                if (!Railways.endOfLine(world, below)) return refuse(car, -4, "Waiting for track to load");
+                if (!Railways.endOfLine(world, below)) {
+                    car.assembly = "Waiting for track to load";
+                    return null;
+                }
                 continue;
             }
             if (!support.occupied() || support.spacer()) continue;
-            if (mate != null) return refuse(car, -4, "Use at most two frames under one glued build");
+            if (mate != null) {
+                car.assembly = "Use at most two frames under one glued build";
+                return null;
+            }
             mate = new Car(below, support, support.car);
         }
-        if (mate == null) return WagonAssembly.apply(world, pos, false);
-        return pair(train, selected, mate);
+        return mate;
     }
 
     private static boolean bogie(Car car) {
