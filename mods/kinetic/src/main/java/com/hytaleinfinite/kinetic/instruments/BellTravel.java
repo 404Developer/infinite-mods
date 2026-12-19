@@ -54,8 +54,15 @@ public final class BellTravel {
         BlockEntities.markChanged(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
     }
 
-    private static void strike(World world, Instrument bell, double x, double y, double z) {
+    /** The arrival score will strike this bell in order. Suppress its simultaneous motion stop. */
+    public static void silenceStop(Instrument bell) { bell.travel = null; }
+
+    public static void count(Instrument bell) {
         if (bell.count < Long.MAX_VALUE) bell.count++;
+    }
+
+    private static void strike(World world, Instrument bell, double x, double y, double z) {
+        count(bell);
         InstrumentUse.sound(world, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z), bell.tone.sound);
     }
 }

@@ -1143,7 +1143,7 @@ final class RailDriverTests {
             prepare();
             put(6, 0, LINE + 2, "Rock_Stone");
             platform(player, LINE, 6.5);
-            rail(6, LINE, Rail.STRAIGHT, EAST);
+            rail(6, LINE, Rail.STOP, EAST);
             for (int i = 5; i <= 7; i++) put(i, 1, LINE, "Wood_Hardwood_Planks");
             put(6, 2, LINE, CAB);
             put(5, 2, LINE, Instruments.BELL);
@@ -1181,9 +1181,14 @@ final class RailDriverTests {
         int tuned = SoundEvent.getAssetMap().getIndexOrDefault(note, -1);
         int bell = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Chime", -1);
         int stock = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Rail_Whistle", -1);
+        int bass = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Signals_Bass_7", -1);
+        int ring = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Signals_Bell", -1);
+        var played = new java.util.concurrent.CopyOnWriteArrayList<Integer>();
         var uuid = player.ref().getUuid();
         var watcher = PacketAdapters.registerOutbound((PlayerPacketWatcher) (who, packet) -> {
             if (uuid.equals(who.getUuid()) && packet instanceof PlaySoundEvent3D sound) {
+                if (sound.soundEventIndex == tuned || sound.soundEventIndex == bell
+                        || sound.soundEventIndex == bass || sound.soundEventIndex == ring) played.add(sound.soundEventIndex);
                 if (sound.soundEventIndex == tuned) sounds.getAndUpdate(n -> n | 1);
                 if (sound.soundEventIndex == bell) sounds.getAndUpdate(n -> n | 2);
                 if (sound.soundEventIndex == stock) sounds.getAndUpdate(n -> n | 4);
@@ -1191,8 +1196,17 @@ final class RailDriverTests {
         });
         test.expect(RailRiders.operate(world, x + 6, y, z + LINE, 3), "play the mounted instruments from the cab");
         test.later(5, () -> {
-            PacketAdapters.deregisterOutbound(watcher);
             test.expect(tuned >= 0 && bell >= 0 && sounds.get() == 3, "the tuned note and bell replace the stock train horn · " + sounds.get());
+            played.clear();
+            var score = new RailSchedule(List.of(new RailSchedule.Visit("Overture", RailSchedule.Action.VISIT, 0)), false);
+            test.expect(RailDispatch.name(world, base, "Overture") && RailDispatch.program(world, base, score)
+                && use(6, LINE, "", false) == RELEASED, "release the musical service for its platform call");
+        });
+        test.later(30, () -> {
+            PacketAdapters.deregisterOutbound(watcher);
+            test.expect(bass >= 0 && ring >= 0 && played.size() == 4 && played.subList(0, 2).containsAll(List.of(bass, tuned))
+                    && played.subList(2, 4).containsAll(List.of(bell, ring)),
+                "arrival plays the forward whistle and tuned wooden-deck note, then both rear bells once · " + played);
             test.expect(WagonBody.attach(world, base, true) == 10
                 && Blocks.state(world, x + 7, y + 2, z + LINE - 1).equals("Pitch7")
                 && SteamPower.at(world, x + 7, y + 2, z + LINE) instanceof SteamPart.Whistle whistle

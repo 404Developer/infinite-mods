@@ -195,7 +195,7 @@ public final class RailDispatch {
                 lead.dwell = 0;
                 for (var car : train.cars()) car.wagon().boost = 0;
                 train.save();
-                sound(train.world(), train.head().pos(), "Arrive");
+                lead.effects.song.arrive(train);
             }
             if (order.remaining < 0) {
                 if (RailWait.cargo(call.checks())) TrainWorkshop.platform(train, order);

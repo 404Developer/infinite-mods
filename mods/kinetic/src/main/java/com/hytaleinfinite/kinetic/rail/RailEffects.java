@@ -16,6 +16,7 @@ import org.joml.Vector3d;
 
 /** One pair of axle strikes per train, spaced by distance and rate limited on fast lines. */
 final class RailEffects {
+    final ArrivalSong song = new ArrivalSong();
     private int travel;
     private long next;
     private double lastSpeed;
@@ -52,31 +53,40 @@ final class RailEffects {
 
     /** A note carries its pitch. Its instrument depends on the deck directly below it. */
     static boolean play(World world, Wagon wagon, WagonPose pose, WagonBody.Part part) {
-        var voice = SignalFittings.voice(part.id());
-        if (voice == null || wagon.body == null || wagon.workshop == null) return false;
-        int pitch = wagon.workshop.pitch(part);
-        if (pitch < 0 || pitch > voice.highest()) return false;
-        String support = "";
-        boolean covered = false;
-        for (var other : wagon.body.parts()) {
-            if (other.dx() != part.dx() || other.dz() != part.dz()) continue;
-            if (other.dy() == part.dy() - 1) support = other.id();
-            if (other.dy() == part.dy() + 1) covered = true;
+        if (wagon.body == null || wagon.workshop == null) return false;
+        String tone;
+        boolean whistle = SteamPower.WHISTLE.equals(part.id());
+        if (whistle || Instruments.isBell(part.id())) {
+            var mount = wagon.workshop.control(part);
+            if (mount == null || (whistle ? mount.whistle() == null : mount.instrument() == null)) return false;
+            tone = whistle ? mount.whistle().tone() : mount.instrument().chime();
+        } else {
+            var voice = SignalFittings.voice(part.id());
+            if (voice == null) return false;
+            int pitch = wagon.workshop.pitch(part);
+            if (pitch < 0 || pitch > voice.highest()) return false;
+            String support = "";
+            boolean covered = false;
+            for (var other : wagon.body.parts()) {
+                if (other.dx() != part.dx() || other.dz() != part.dz()) continue;
+                if (other.dy() == part.dy() - 1) support = other.id();
+                if (other.dy() == part.dy() + 1) covered = true;
+            }
+            tone = voice.sound(pitch, support, covered);
         }
-        var tone = voice.sound(pitch, support, covered);
         if (tone == null) return false;
         int index = SoundEvent.getAssetMap().getIndexOrDefault(tone, -1);
         if (index < 0) return false;
         var at = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
         if (!WagonDisplays.loaded(world, at, null)) return false;
         SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, at.x, at.y, at.z, 1f, 1f, world.getEntityStore().getStore());
+        if (whistle) ParticleUtil.spawnParticleEffect("Kinetic_Whistle_Steam", at.add(0, .5, 0), world.getEntityStore().getStore());
         return true;
     }
 
     /** Limit an assembled chord to four sources, in order from the front of the train. */
     static boolean horn(Train train) {
         var world = train.world();
-        var store = world.getEntityStore().getStore();
         int played = 0;
         for (var car : train.cars()) {
             var wagon = car.wagon();
@@ -84,24 +94,15 @@ final class RailEffects {
             var pose = WagonPose.loadedBody(world, car.pos(), wagon);
             if (pose == null) continue;
             for (var part : wagon.body.parts()) {
-                boolean whistle = SteamPower.WHISTLE.equals(part.id());
-                if (!whistle && !Instruments.isBell(part.id())) continue;
-                var mount = wagon.workshop.control(part);
-                if (mount == null || (whistle ? mount.whistle() == null : mount.instrument() == null)) continue;
-                var at = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
-                if (!WagonDisplays.loaded(world, at, null)) continue;
-                var tone = whistle ? mount.whistle().tone() : mount.instrument().chime();
-                int index = SoundEvent.getAssetMap().getIndexOrDefault(tone, -1);
-                if (index < 0) continue;
-                SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, at.x, at.y, at.z, 1f, 1f, store);
-                if (whistle) ParticleUtil.spawnParticleEffect("Kinetic_Whistle_Steam", at.add(0, .5, 0), store);
-                if (++played == 4) return true;
+                if (!SteamPower.WHISTLE.equals(part.id()) && !Instruments.isBell(part.id())) continue;
+                if (play(world, wagon, pose, part) && ++played == 4) return true;
             }
         }
         return played > 0;
     }
 
     void advance(int distance, boolean powered) {
+        song.depart();
         travel += distance;
         exhaust |= powered;
     }

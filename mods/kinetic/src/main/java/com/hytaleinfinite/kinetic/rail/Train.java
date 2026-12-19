@@ -93,6 +93,7 @@ record Train(World world, List<Car> cars) {
             if (cargo != null && cargo.advance(world)) car.save(world);
         }
         Wagon lead = train.head().wagon;
+        if (!lead.derailed) lead.effects.song.tick(train);
         if (lead.derailed) {
             train.status("Derailed · Use a wrench to recover the train");
             return;
@@ -239,6 +240,7 @@ record Train(World world, List<Car> cars) {
             }
             if (head.rail.kind() == ASSEMBLER && CartWorks.arrive(this)) return null;
             if (head.rail.kind() == STOP && RailRiders.of(world).keys.dock(this)) {
+                w.effects.song.arrive(this);
                 TrainDoors.stopped(this);
                 return null;
             }
@@ -429,7 +431,7 @@ record Train(World world, List<Car> cars) {
             lead.dwell = 0;
             for (var car : cars) car.wagon.boost = 0;
             save();
-            sound(world, head.pos, "Arrive");
+            lead.effects.song.arrive(this);
         }
         if (lead.dwell > 0) {
             status("");
