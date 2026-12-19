@@ -53,7 +53,7 @@ final class KitchenScenes {
     }
 
     static void portions(GuideScene s) {
-        s.cue("Milk glazes a Grain Roll.", "A small pour of chocolate covers red berries.",
+        s.cue("Milk glazes a Grain Roll.", "A small pour of chocolate covers Wild Berries.",
             "Fill a bottle from the heated batch.");
         switch (s.step) {
             case 0 -> pour(s, "Milk", "Kinetic_Grain_Roll", s.part(0));
@@ -116,7 +116,7 @@ final class KitchenScenes {
     }
 
     static void paperwork(GuideScene s) {
-        s.cue("Four Fibre give four portions of pulp.", "Press two sheets and pump out the water.",
+        s.cue("Four Plant Fiber make four portions of pulp.", "Press two sheets and pump out the water.",
             "One sheet and a copper bar make a tag.");
         double t = s.cycle(5);
         if (s.step < 2) {

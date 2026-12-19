@@ -199,7 +199,7 @@ final class ProductionScenes {
 
     static void seed(GuideScene s) {
         s.cue("Till five beds. Aim the Seed Wheel at the middle and keep seeds in the next slot.",
-            "Mill hay for four Seed Meals. Add fibre, dirt and 500 mB water to one meal in a Basin.",
+            "Mill hay for four Seed Meals. Add Plant Fiber, dirt and 500 mB water to one meal in a Basin.",
             "Use Field Dressing on a living crop, by hand or with a Deployer.");
         double t = s.cycle(4);
         if (s.step == 0) {

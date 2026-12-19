@@ -63,7 +63,7 @@ public final class RecipeIndex {
         bench(list, Group.BUILD, MachineRecipes.structural("Builders"), "Use the Builder's Workbench. Pick the matching stone, then select its cut.");
         building(list);
         mining(list);
-        bench(list, Group.COOK, MachineRecipes.crafted("Cookingbench"), "Prepare at the Cooking Station.");
+        bench(list, Group.COOK, MachineRecipes.crafted("Cookingbench"), "Prepare at the Chef’s Stove.");
         bench(list, Group.FARM, MachineRecipes.crafted("Farmingbench"), "Craft at the Farmer's Workbench.");
         bench(list, Group.SMELT, MachineRecipes.of("Furnace"), "Use a furnace with fuel.");
         for (var entry : MachineRecipes.of("Kinetic_Millstone")) {
