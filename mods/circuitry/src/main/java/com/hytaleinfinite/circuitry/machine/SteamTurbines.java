@@ -21,6 +21,8 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -43,6 +45,8 @@ public final class SteamTurbines {
         var registry = plugin.getChunkStoreRegistry();
         type = registry.registerComponent(SteamTurbine.class, SteamTurbine.ID, SteamTurbine.CODEC);
         boilerType = registry.registerComponent(SteamBoiler.class, SteamBoiler.ID, SteamBoiler.CODEC);
+        CarriedComponent.register(TURBINE, type);
+        BlockMotion.registerFloorFitting(BOILER, (world, pos) -> CarriedComponent.capture(world, pos, boilerType, null));
         EnergyLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
         FluidLookup.registerComponent(boilerType);

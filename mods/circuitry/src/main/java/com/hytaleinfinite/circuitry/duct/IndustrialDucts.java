@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.Arrays;
@@ -48,6 +49,8 @@ public final class IndustrialDucts {
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(DuctDrive.class, "CircuitryDuctDrive", DuctDrive.CODEC);
         outletType = plugin.getChunkStoreRegistry().registerComponent(Outlet.class, "CircuitryDuctOutlet", Outlet.CODEC);
+        CarriedComponent.register(FAN, type);
+        CarriedComponent.register(COVER, outletType);
         plugin.getCodecRegistry(Interaction.CODEC).register(FixtureUse.ID, FixtureUse.class, FixtureUse.CODEC);
         WrenchInteraction.register(FixtureUse::wrench);
         Inspector.register(IndustrialDucts::inspect);
@@ -65,7 +68,7 @@ public final class IndustrialDucts {
         var outlets = new BlockTracker(outletType) {};
         plugin.getChunkStoreRegistry().registerSystem(drives);
         plugin.getChunkStoreRegistry().registerSystem(outlets);
-        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(type, DuctDrive::contents) {});
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(type, DuctDrive::contents, true) {});
         plugin.getEntityStoreRegistry().registerSystem(new FixtureUse.Mount());
         WorldTicks.register(world -> {
             for (long pos : outlets.positions(world)) {

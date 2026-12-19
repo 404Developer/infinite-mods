@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
@@ -26,6 +27,7 @@ public final class FluidAttachments {
     public static void setup(JavaPlugin plugin) {
         FluidAttachment.type = plugin.getChunkStoreRegistry().registerComponent(
             FluidAttachment.class, FluidAttachment.ID, FluidAttachment.CODEC);
+        CarriedComponent.register("Circuitry_Fluid_Attachment", FluidAttachment.type);
         FluidLookup.registerComponent(FluidAttachment.type);
         Inspector.register(FluidAttachments::inspect);
     }

@@ -27,6 +27,7 @@ import com.hytaleinfinite.circuitry.forge.AtomicForges;
 import com.hytaleinfinite.circuitry.storage.IndustrialStorage;
 import com.hytaleinfinite.circuitry.suit.PoweredSuit;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.energy.CreativePower;
@@ -127,6 +128,12 @@ public final class CircuitryPlugin extends JavaPlugin {
         batteryType = getChunkStoreRegistry().registerComponent(Battery.class, Battery.ID, Battery.CODEC);
         generatorType = getChunkStoreRegistry().registerComponent(Generator.class, Generator.ID, Generator.CODEC);
         machineType = getChunkStoreRegistry().registerComponent(PoweredMachine.class, PoweredMachine.ID, PoweredMachine.CODEC);
+        for (var id : Set.of(BATTERY, Batteries.HIGH_CAPACITY, Batteries.LARGE)) CarriedComponent.register(id, batteryType);
+        for (var id : Set.of(GENERATOR, LARGE_GENERATOR)) CarriedComponent.register(id, generatorType);
+        for (var id : Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER,
+                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE)) CarriedComponent.register(id, machineType);
+        for (var id : Set.of("Circuitry_Cable", "Circuitry_Advanced_Cable", "Circuitry_Ultimate_Cable"))
+            CarriedComponent.register(id, com.hytaleinfinite.api.energy.EnergyCable.getComponentType());
         EnergyLookup.registerComponent(batteryType);
         EnergyLookup.registerComponent(generatorType);
         EnergyLookup.registerComponent(machineType);
@@ -208,7 +215,7 @@ public final class CircuitryPlugin extends JavaPlugin {
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(generatorType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, Set.of(GENERATOR, LARGE_GENERATOR), Generator::restoreEnergy) {});
-        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(generatorType, Generator::contents) {});
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(generatorType, Generator::contents, true) {});
         BlockTracker generatorTracker = new BlockTracker(generatorType) {};
         getChunkStoreRegistry().registerSystem(generatorTracker);
         Generators generators = new Generators(generatorType, generatorTracker);
@@ -224,7 +231,7 @@ public final class CircuitryPlugin extends JavaPlugin {
                 return block.portableCapacity();
             }
         });
-        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents) {});
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents, true) {});
         BlockTracker machineTracker = new BlockTracker(machineType) {};
         getChunkStoreRegistry().registerSystem(machineTracker);
         PoweredMachines machines = new PoweredMachines(machineType, machineTracker, MachineModule.track(this));

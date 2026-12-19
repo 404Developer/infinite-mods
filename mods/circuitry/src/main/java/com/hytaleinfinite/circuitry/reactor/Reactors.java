@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -57,6 +58,7 @@ public final class Reactors {
         type = registry.registerComponent(CrystalReactor.class, CrystalReactor.ID, CrystalReactor.CODEC);
         ringType = registry.registerComponent(PrismRing.class, PrismRing.ID, PrismRing.CODEC);
         reclaimerType = registry.registerComponent(CellReclaimer.class, CellReclaimer.ID, CellReclaimer.CODEC);
+        CarriedComponent.register(RECLAIMER, reclaimerType);
         EnergyLookup.registerSideHost(REACTOR, Reactors::controller);
         EnergyLookup.registerSideHost(RING, Reactors::controller);
         EnergyLookup.registerComponent(reclaimerType);
@@ -109,7 +111,7 @@ public final class Reactors {
         registry.registerSystem(new KeepEnergy<>(type, REACTOR, CrystalReactor::setEnergy) {});
         registry.registerSystem(new KeepEnergy<>(reclaimerType, RECLAIMER, CellReclaimer::setEnergy) {});
         registry.registerSystem(new ScatterOnBreak<>(type, CrystalReactor::contents) {});
-        registry.registerSystem(new ScatterOnBreak<>(reclaimerType, CellReclaimer::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(reclaimerType, CellReclaimer::contents, true) {});
         var bases = new BlockTracker(type) {};
         var rings = new BlockTracker(ringType) {};
         var reclaimers = new BlockTracker(reclaimerType) {};

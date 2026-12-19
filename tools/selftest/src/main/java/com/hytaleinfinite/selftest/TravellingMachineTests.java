@@ -2,10 +2,14 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.side.BlockSides;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -27,6 +31,7 @@ record TravellingMachineTests(SelfTest test, World world, int x, int y, int z) {
 
     void schedule() {
         tanks();
+        test.step(5, this::power);
         test.step(5, () -> {
             for (int i = 0; i < ROW.length; i++) test.place(x + i, y, z, "Kinetic_" + ROW[i], UP);
             test.place(x, y - 1, z, "Kinetic_Creative_Motor", UP);
@@ -45,6 +50,39 @@ record TravellingMachineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(20, () -> move(0));
         test.step(24, () -> move(1));
         test.step(32, this::finish);
+    }
+
+    private void power() {
+        int h = y + 7;
+        String[] row = {"Battery", "High_Capacity_Battery", "Fuel_Generator", "Steam_Boiler", "Charge_Station",
+            "Advanced_Cable", "Pulverizer", "Block_Placer", "Tree_Cutter", "Fertilizer", "Cell_Reclaimer",
+            "Rune_Loom", "Cable", "Fluid_Pump"};
+        long[] cells = new long[row.length];
+        for (int i = 0; i < row.length; i++) {
+            test.place(x + i, h, z, "Circuitry_" + row[i], i == 3 ? EAST : UP);
+            cells[i] = BlockPos.pack(x + i, h, z);
+        }
+        test.later(5, () -> {
+            test.expect(BlockMotion.attachedTo(world, cells[3], cells[2])
+                && !BlockMotion.carry(world, new long[]{cells[3]}, SOUTH), "a steam jacket must move with its host");
+            for (int i = 0; i < row.length; i++) test.expect(BlockMotion.carryable(world, cells[i]), "carry " + row[i]);
+            var fuel = new ItemStack("Ingredient_Charcoal", 4);
+            test.expect(EnergyLookup.find(world, x, h, z, null).insert(231, false) == 231
+                && BlockSides.setEnergy(world, x, h, z, NORTH, SideMode.OFF)
+                && Generators.at(world, x + 2, h, z).port(UP).insert(fuel, false) == 4, "charge the battery and fuel the generator");
+            if (!test.expect(BlockMotion.carry(world, cells, SOUTH), "move the electrical workshop")) return;
+            var generator = Generators.at(world, x + 2, h, z + 1);
+            test.expect(generator.contents().equals(List.of(fuel)) && BlockSides.energy(world, x, h, z + 1, NORTH) == SideMode.OFF
+                && EnergyLookup.find(world, x, h, z + 1, null).getAmount() == 231, "keep fuel, charge and socket settings");
+            generator.fuel().clear();
+            long next = BlockPos.offset(cells[0], SOUTH);
+            test.expect(BlockMotion.carry(world, java.util.Map.of(next, next), UP, 1)
+                && BlockSides.energy(world, x, h, z + 1, NORTH) != SideMode.OFF
+                && (BlockSides.energy(world, x, h, z + 1, EAST) == SideMode.OFF
+                    || BlockSides.energy(world, x, h, z + 1, WEST) == SideMode.OFF),
+                "a disabled energy port follows the battery's rotation");
+            for (int i = 0; i < row.length; i++) test.place(x + i, h, z + 1, "air", UP);
+        });
     }
 
     private void tanks() {

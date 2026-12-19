@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
 import com.hytaleinfinite.circuitry.ui.UpgradeLabPage;
 import java.util.Arrays;
@@ -47,6 +48,7 @@ public final class Augmentations {
         type = plugin.getChunkStoreRegistry().registerComponent(Lab.class, Lab.ID, Lab.CODEC);
         profiles = plugin.getEntityStoreRegistry().registerComponent(
             AugmentProfile.class, "CircuitryAugments", AugmentProfile.CODEC);
+        for (var id : STATIONS) CarriedComponent.register(id, type);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         Inspector.register(Augmentations::inspect);
@@ -71,7 +73,7 @@ public final class Augmentations {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new BlockConfigSync<>(type) {});
         registry.registerSystem(new KeepEnergy<>(type, STATIONS, Lab::setEnergy) {});
-        registry.registerSystem(new ScatterOnBreak<>(type, Lab::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, Lab::contents, true) {});
         var tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
         WorldTicks.register(world -> {

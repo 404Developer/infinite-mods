@@ -31,6 +31,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -48,6 +49,7 @@ public final class ChargeStations {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(ChargeStation.class, ChargeStation.ID, ChargeStation.CODEC);
+        CarriedComponent.register(ID, type);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
@@ -70,7 +72,7 @@ public final class ChargeStations {
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new KeepEnergy<>(type, ID, ChargeStation::setEnergy) {});
-        registry.registerSystem(new ScatterOnBreak<>(type, ChargeStation::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, ChargeStation::contents, true) {});
         var stations = new BlockTracker(type) {};
         registry.registerSystem(stations);
         WorldTicks.register(world -> tick(world, stations.positions(world)));

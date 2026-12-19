@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.signal.SignalReadings.Reading;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 
@@ -22,6 +23,7 @@ public final class MachineReaders {
     public static void setup(JavaPlugin plugin) {
         MachineReader.type = plugin.getChunkStoreRegistry().registerComponent(
             MachineReader.class, MachineReader.ID, MachineReader.CODEC);
+        CarriedComponent.register(BLOCK, MachineReader.type);
         plugin.getCodecRegistry(Interaction.CODEC).register(BLOCK, ReaderInteraction.class, ReaderInteraction.CODEC);
         SignalOutputs.register(BLOCK, MachineReaders::sample);
         Inspector.register(MachineReaders::inspect);

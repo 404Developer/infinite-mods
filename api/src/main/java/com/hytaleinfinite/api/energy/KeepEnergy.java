@@ -19,6 +19,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
@@ -97,6 +99,7 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         Vector3i pos = BlockEntities.position(ref, commandBuffer);
         if (commandBuffer.getComponent(ref, type) instanceof EnergyStorage storage && storage.getAmount() > 0 && pos != null) {
             World world = commandBuffer.getExternalData().getWorld();
+            if (StorageTransfer.moving(world, BlockPos.pack(pos.x, pos.y, pos.z))) return;
             AWAITED.add(new Drop(world, pos, items, storage.getAmount(), storage.getCapacity()));
         }
     }

@@ -22,8 +22,10 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.ui.ModuleControlPage;
@@ -170,6 +172,9 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(MachineModule.class, "CircuitryModule", CODEC);
+        for (String id : UPGRADES.keySet()) {
+            BlockMotion.registerFloorFitting(id, (world, pos) -> CarriedComponent.capture(world, pos, type, null));
+        }
         plugin.getEntityStoreRegistry().registerSystem(new ModulePlacement());
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, ModuleControlPage.class, ModuleControlPage.ID, ModuleControlPage::placed);
         SignalInputs.register(ModuleControlPage.ID);

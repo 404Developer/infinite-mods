@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.Locale;
 import java.util.Set;
@@ -35,6 +36,8 @@ public final class CompactGenerators {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(CompactGenerator.class, CompactGenerator.ID, CompactGenerator.CODEC);
+        CarriedComponent.register(BIO, type);
+        CarriedComponent.register(LAVA, type);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
@@ -70,7 +73,7 @@ public final class CompactGenerators {
                 return block.portableCapacity();
             }
         });
-        registry.registerSystem(new ScatterOnBreak<>(type, CompactGenerator::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, CompactGenerator::contents, true) {});
         BlockTracker tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
         WorldTicks.register(world -> tick(world, tracker));

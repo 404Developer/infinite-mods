@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.arcane.ArcaneMachine.Kind;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
@@ -46,6 +47,7 @@ public final class ArcaneMachines {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(ArcaneMachine.class, "CircuitryArcane", ArcaneMachine.CODEC);
+        for (var id : BLOCKS) CarriedComponent.register(id, type);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         Inspector.register(ArcaneMachines::inspect);
@@ -69,7 +71,7 @@ public final class ArcaneMachines {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new BlockConfigSync<>(type) {});
         registry.registerSystem(new KeepEnergy<>(type, BLOCKS, ArcaneMachine::setEnergy) {});
-        registry.registerSystem(new ScatterOnBreak<>(type, ArcaneMachine::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, ArcaneMachine::contents, true) {});
         var tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
         WorldTicks.register(world -> {

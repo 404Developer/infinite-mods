@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.circuitry.CircuitryPlugin;
 import javax.annotation.Nullable;
 
@@ -38,6 +39,7 @@ public final class SolarPanels {
 
     public static void setup(CircuitryPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(SolarPanel.class, SolarPanel.ID, SolarPanel.CODEC);
+        CarriedComponent.register(PANEL, type);
         EnergyLookup.registerComponent(type);
         SignalReadings.register(PANEL, (world, x, y, z, kind) -> {
             SolarPanel panel = kind == SignalReadings.Kind.ACTIVITY ? at(world, x, y, z) : null;

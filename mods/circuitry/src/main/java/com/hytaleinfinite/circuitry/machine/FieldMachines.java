@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.FieldMachine.Kind;
 import com.hytaleinfinite.circuitry.machine.FieldMachine.Status;
@@ -43,6 +44,7 @@ public final class FieldMachines {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(FieldMachine.class, FieldMachine.ID, FieldMachine.CODEC);
+        for (var id : MACHINES) CarriedComponent.register(id, type);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
@@ -67,7 +69,7 @@ public final class FieldMachines {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new BlockConfigSync<>(type) {});
         registry.registerSystem(new KeepEnergy<>(type, MACHINES, FieldMachine::setEnergy) {});
-        registry.registerSystem(new ScatterOnBreak<>(type, FieldMachine::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, FieldMachine::contents, true) {});
         plugin.getEntityStoreRegistry().registerSystem(new FieldDrops());
         var machines = new BlockTracker(type) {};
         registry.registerSystem(machines);

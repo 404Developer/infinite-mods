@@ -36,6 +36,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
@@ -58,6 +59,7 @@ public final class CreativePower implements Component<ChunkStore> {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(CreativePower.class, "CircuitryCreativePower", CODEC);
+        CarriedComponent.register(BLOCK, type);
         EnergyLookup.registerProvider((world, x, y, z, side) -> {
             CreativePower source = at(world, x, y, z);
             return source == null || side != null && !source.open(side) ? null : new Output(world, x, y, z, source, side);

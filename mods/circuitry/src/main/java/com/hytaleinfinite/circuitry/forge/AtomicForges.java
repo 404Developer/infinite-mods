@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.circuitry.ui.ForgePage;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +39,7 @@ public final class AtomicForges {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(AtomicForge.class, AtomicForge.ID, AtomicForge.CODEC);
+        CarriedComponent.register(ID, type);
         EnergyLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
@@ -61,7 +63,7 @@ public final class AtomicForges {
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new KeepEnergy<>(type, ID, AtomicForge::setEnergy) {});
-        registry.registerSystem(new ScatterOnBreak<>(type, AtomicForge::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, AtomicForge::contents, true) {});
         var tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
         WorldTicks.register(world -> {

@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import java.util.Arrays;
 import java.util.List;
 
@@ -27,6 +28,7 @@ public final class Pumps {
 
     public static void setup(JavaPlugin plugin) {
         FluidPump.type = plugin.getChunkStoreRegistry().registerComponent(FluidPump.class, FluidPump.ID, FluidPump.CODEC);
+        CarriedComponent.register(PUMP, FluidPump.type);
         EnergyLookup.registerComponent(FluidPump.type);
         FluidLookup.registerComponent(FluidPump.type);
         SignalInputs.register(PUMP);

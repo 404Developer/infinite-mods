@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import java.util.Locale;
@@ -50,6 +51,8 @@ public final class FluidProcessors {
         var registry = plugin.getChunkStoreRegistry();
         type = registry.registerComponent(FluidProcessor.class, FluidProcessor.ID, FluidProcessor.CODEC);
         chamberType = registry.registerComponent(RefineryChamber.class, RefineryChamber.ID, RefineryChamber.CODEC);
+        for (var id : MACHINES) CarriedComponent.register(id, type);
+        CarriedComponent.register(CHAMBER, chamberType);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
@@ -81,7 +84,7 @@ public final class FluidProcessors {
                 return p.portableCapacity();
             }
         });
-        registry.registerSystem(new ScatterOnBreak<>(type, FluidProcessor::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, FluidProcessor::contents, true) {});
         var processors = new BlockTracker(type) {};
         var chambers = new BlockTracker(chamberType) {};
         registry.registerSystem(processors);
