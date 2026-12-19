@@ -265,10 +265,10 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) ? m.control : null;
     }
 
-    void pass(World world, long pos, Direction front, Part part, BlockMotion.ActiveStorage device) {
+    boolean pass(World world, long pos, Direction front, Part part, BlockMotion.ActiveStorage device, List<MobileHold> stores) {
         var mount = mounts.get(part.local());
-        if (mount != null && mount.hold != null && mount.id.equals(part.id()))
-            mount.hold.pass(world, pos, front, mount.setting, device);
+        return mount != null && mount.hold != null && mount.id.equals(part.id())
+            && mount.hold.pass(world, pos, front, mount.setting, device, stores);
     }
 
     @Nullable BeltGate funnel(Part part) {

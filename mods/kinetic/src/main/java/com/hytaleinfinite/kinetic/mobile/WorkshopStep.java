@@ -244,19 +244,22 @@ public final class WorkshopStep {
     }
 
     static void arrived(World world, long[] payload, long[] before) {
-        List<Long> funnels = null;
+        List<Long> funnels = null, devices = null;
         for (int i = 0; i < payload.length; i++) {
             long pos = payload[i];
             String name = id(world, pos);
             var device = BlockMotion.activeStorage(name);
             if (device != null) {
-                if (before == null || before[i] != pos) device.arrived(world, pos);
+                if (before == null || before[i] != pos) {
+                    if (devices == null) devices = new ArrayList<>();
+                    devices.add(pos);
+                }
             } else if (FunnelTransit.funnel(name)) {
                 if (funnels == null) funnels = new ArrayList<>();
                 funnels.add(pos);
             } else arrived(world, pos, name);
         }
-        if (funnels == null) return;
+        if (funnels == null && devices == null) return;
         var boxes = new ArrayList<ItemContainer>();
         var locations = new ArrayList<Long>();
         for (long pos : payload) {
@@ -266,10 +269,20 @@ public final class WorkshopStep {
             boxes.add(hold.items);
             locations.add(pos);
         }
-        if (boxes.isEmpty()) return;
-        var port = new ContainerPort(boxes, boxes);
         boolean moved = false;
-        for (long pos : funnels) moved |= FunnelTransit.arrived(world, pos, port);
+        if (devices != null) for (long pos : devices) {
+            var device = BlockMotion.activeStorage(id(world, pos));
+            if (device == null) continue;
+            if (!boxes.isEmpty()) {
+                var slots = BlockMotion.storage(world, pos);
+                if (slots != null) moved |= device.refill(BlockMotion.storageSetting(world, pos), slots, boxes);
+            }
+            device.arrived(world, pos);
+        }
+        if (funnels != null && !boxes.isEmpty()) {
+            var port = new ContainerPort(boxes, boxes);
+            for (long pos : funnels) moved |= FunnelTransit.arrived(world, pos, port);
+        }
         if (moved) for (long pos : locations) changed(world, pos);
     }
 

@@ -84,11 +84,15 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     /** Run a carried device against its own slots. These are excluded from shared supply and dock transfers. */
-    public void pass(World world, long pos, Direction front, int setting, BlockMotion.ActiveStorage device) {
-        if (!ordinary || retired || inTransit) return;
+    public boolean pass(World world, long pos, Direction front, int setting, BlockMotion.ActiveStorage device,
+                        List<MobileHold> stores) {
+        if (!ordinary || retired || inTransit) return false;
         inTransit = true;
         try {
+            boolean refilled = device.refill(setting, items, () -> stores.stream()
+                .filter(h -> h != this && !h.tank && !h.retired && !h.inTransit).map(h -> h.items).iterator());
             device.pass(world, pos, front, setting, items);
+            return refilled;
         } finally {
             inTransit = false;
         }

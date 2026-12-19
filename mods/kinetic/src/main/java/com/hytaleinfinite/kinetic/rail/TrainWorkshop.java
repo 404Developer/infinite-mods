@@ -157,7 +157,8 @@ final class TrainWorkshop {
                     var socket = Direction.of(Blocks.rotate(RotationTuple.get(part.turned(turns)), 0, 0, 1));
                     long cell = pack((int) Math.floor(center.x), (int) Math.floor(center.y), (int) Math.floor(center.z));
                     if (device != null) {
-                        cargo.pass(train.world(), cell, socket, part, device);
+                        if (supplies == null) supplies = Supplies.forCar(train, car);
+                        if (cargo.pass(train.world(), cell, socket, part, device, supplies.holds)) supplies.save(train.world());
                     } else {
                         var gate = cargo.funnel(part);
                         if (gate == null) continue;

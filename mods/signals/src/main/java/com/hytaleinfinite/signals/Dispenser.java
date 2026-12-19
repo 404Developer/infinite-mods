@@ -168,6 +168,27 @@ final class Dispenser {
             return true;
         }
 
+        @Override public boolean refill(int setting, ItemContainer slots, Iterable<ItemContainer> stores) {
+            if (!validSetting(setting) || slots.getCapacity() != 9) return false;
+            Mode program = MODES[setting & 7];
+            short free = -1;
+            // The last three slots are returns. Incompatible feed remains in its original slot.
+            for (short i = 0; i < 6; i++) {
+                var stack = slots.getItemStack(i);
+                if (accepts(program, stack)) return false;
+                if (free < 0 && ItemStack.isEmpty(stack)) free = i;
+            }
+            if (free < 0) return false;
+            for (var store : stores) {
+                if (store == slots) continue;
+                for (short i = 0; i < store.getCapacity(); i++) {
+                    if (accepts(program, store.getItemStack(i)) && Containers.move(store, i, slots, free, 1) == 1)
+                        return true;
+                }
+            }
+            return false;
+        }
+
         @Override public void pass(World world, long pos, Direction front, int setting, ItemContainer slots) {
             if (!validSetting(setting) || slots.getCapacity() != 9 || slots.isEmpty()) return;
             var device = new ControlDevice();

@@ -361,6 +361,9 @@ public final class BlockMotion {
         /** Fired only after the entire carrier has committed a new cell. */
         void arrived(World world, long position);
 
+        /** Before a movement pulse, an empty feed may take one compatible item from the build. */
+        default boolean refill(int setting, ItemContainer slots, Iterable<ItemContainer> stores) { return false; }
+
         /** A detached carrier keeps the slots and program in its own save data. */
         boolean validSetting(int setting);
         void pass(World world, long position, Direction front, int setting, ItemContainer slots);

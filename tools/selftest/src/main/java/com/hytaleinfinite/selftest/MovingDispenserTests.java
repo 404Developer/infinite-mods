@@ -39,6 +39,30 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             && RETURN.equals(slots.getItemStack((short) 8)) && device.contents().size() == 2;
     }
 
+    private void replenish() {
+        long box = BlockPos.pack(x + 2, y, z + 3), outlet = BlockPos.offset(box, EAST);
+        long next = BlockPos.offset(outlet, EAST), end = BlockPos.offset(next, EAST);
+        var cargo = BlockMotion.storage(world, box);
+        var device = BlockMotion.storage(world, outlet);
+        if (!test.expect(cargo != null && device != null && cargo.addItemStack(FEED).succeeded()
+            && device.setItemStackForSlot((short) 8, RETURN, false).succeeded(), "load only the separate chest and return tray")) return;
+        if (!test.expect(WorkshopStep.run(world, new long[]{box, outlet}, EAST, new LongOpenHashSet(), false, true).moved(),
+                "shift an empty dispenser and its chest together")) return;
+        var slots = BlockMotion.storage(world, next);
+        var vault = BlockMotion.storage(world, BlockPos.offset(next, NORTH));
+        test.expect(slots != null && vault != null && Containers.stacks(slots).equals(List.of(RETURN))
+            && Containers.stacks(vault).equals(List.of(FEED.withQuantity(1)))
+            && Containers.stacks(BlockMotion.storage(world, outlet)).equals(List.of(FEED.withQuantity(3))),
+            "one arrival refills from shared stock, retaining metadata and keeping returns separate");
+        if (!test.expect(WorkshopStep.run(world, new long[]{outlet, next}, EAST, new LongOpenHashSet(), false, true).moved(),
+                "shift the dispenser to a closed outlet")) return;
+        var waiting = BlockMotion.storage(world, end);
+        test.expect(waiting != null && FEED.withQuantity(1).equals(waiting.getItemStack((short) 0))
+            && RETURN.equals(waiting.getItemStack((short) 8))
+            && Containers.stacks(BlockMotion.storage(world, next)).equals(List.of(FEED.withQuantity(2))),
+            "a blocked outlet holds exactly one refill, leaving the other two in the chest");
+    }
+
     private int drops() {
         int count = 0;
         for (var ref : DroppedItems.within(world, new Vector3d(x - 1, y - 1, z - 1), new Vector3d(x + 7, y + 2, z + 4))) {
@@ -53,6 +77,11 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i <= 6; i++) for (int j = 0; j <= 3; j++)
                 test.place(x + i, y - 1, z + j, "Rock_Stone", UP);
             test.place(x + 1, y, z + 1, ItemVault.BLOCK, UP);
+            test.place(x + 2, y, z + 3, "Furniture_Crude_Chest_Small", UP);
+            test.place(x + 4, y, z + 2, ItemVault.BLOCK, UP);
+            test.place(x + 5, y, z + 2, "Rock_Stone", UP);
+            test.expect(Blocks.place(world, x + 3, y, z + 3, Controls.DISPENSER, SignalPlacement.along(0, -1)),
+                "mount an empty utility dispenser beside its supply chest");
             test.place(x + 2, y, z, "Rock_Stone", UP);
             test.place(x + 3, y, z + 1, "Rock_Stone", UP);
             test.expect(Blocks.place(world, x, y, z, Controls.DISPENSER, SignalPlacement.along(0, 1)),
@@ -83,6 +112,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
         });
         // The item spatial index is rebuilt after all systems have finished the spawn tick.
         test.step(35, () -> test.expect(drops() == 1, "both steps put exactly one marked item into the world · " + drops()));
+        test.step(39, this::replenish);
         test.step(45, () -> test.expect(intact(3, 2, 1), "a stationary workshop never repeats a movement pulse"));
     }
 }

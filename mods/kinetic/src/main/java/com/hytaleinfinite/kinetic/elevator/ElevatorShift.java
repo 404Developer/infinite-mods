@@ -255,13 +255,7 @@ final class ElevatorShift {
             () -> exchange(world, edits, fittings, targets, false))) return false;
         if (dy != 0) {
             Bonds.relocate(world, fromCells, toCells);
-            if (!fittings.isEmpty()) {
-                WorkshopStep.arrived(world, toCells);
-            } else for (long pos : cargo.values()) {
-                var type = Blocks.withoutState(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
-                var device = type == null ? null : BlockMotion.activeStorage(type.getId());
-                if (device != null) device.arrived(world, pos);
-            }
+            if (!fittings.isEmpty() || !cargo.isEmpty()) WorkshopStep.arrived(world, toCells);
         } else if (boarding) {
             rebind(world, edits);
         }
