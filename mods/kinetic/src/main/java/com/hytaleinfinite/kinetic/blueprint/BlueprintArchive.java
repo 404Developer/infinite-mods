@@ -15,6 +15,8 @@ import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -34,6 +36,8 @@ public final class BlueprintArchive {
     private static final int NAMED = 0x4b425004;
     // Same header and settings as EXTENDED, with a length-prefixed zlib stream of cell words.
     private static final int COMPRESSED = 0x4b425005;
+    // As COMPRESSED, but with a 32-bit block count and two 32-bit indexes per glued joint.
+    private static final int LARGE = 0x4b425006;
     static final int LIMIT = 256 * 1024;
     /** Default number of files on each shelf. Read slots(shared) to get the live limit. */
     public static final int SLOTS = 10;
@@ -140,25 +144,41 @@ public final class BlueprintArchive {
         }
     }
 
+    private record Header(int version, BlueprintPlan.Drawing drawing, int cells) {}
+
+    /** Inspect and import share the count checks. Reject impossible sizes before allocating a cell table. */
+    private static Header header(DataInputStream in) throws IOException {
+        int version = in.readInt();
+        boolean extended = version == EXTENDED || version == COMPRESSED || version == LARGE;
+        if (version != MAGIC && version != GLUED && !extended) throw new IOException("Unknown drawing format");
+        var drawing = new BlueprintPlan.Drawing();
+        drawing.format = extended ? 3 : version == GLUED ? 2 : 1;
+        drawing.width = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+        drawing.height = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+        drawing.depth = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+        int colours = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+        if (!BlueprintPlan.fits(drawing.width, drawing.height, drawing.depth)
+                || colours == 0 || colours > BlueprintPlan.MATERIALS) throw new IOException("Invalid drawing header");
+        drawing.palette = new String[colours];
+        for (int i = 0; i < colours; i++) drawing.palette[i] = in.readUTF();
+        int cells = version == LARGE ? in.readInt() : in.readUnsignedShort();
+        int limit = extended ? BlueprintPlan.MAX_BLOCKS : BlueprintPlan.DOCUMENT_CELLS;
+        if (cells < 1 || cells > limit || version == LARGE && cells <= 0xffff
+                || cells > (long) drawing.width * drawing.height * drawing.depth) throw new IOException("Invalid cell count");
+        return new Header(version, drawing, cells);
+    }
+
     @Nullable
     static BlueprintPlan unpack(byte[] file) {
         if (!checksum(file)) return null;
         try (var in = new DataInputStream(new ByteArrayInputStream(file, 0, file.length - 4))) {
-            int magic = in.readInt();
-            boolean extended = magic == EXTENDED || magic == COMPRESSED;
-            if (magic != MAGIC && magic != GLUED && !extended) return null;
-            var drawing = new BlueprintPlan.Drawing();
-            drawing.format = extended ? 3 : magic == GLUED ? 2 : 1;
-            drawing.width = extended ? in.readUnsignedShort() : in.readUnsignedByte();
-            drawing.height = extended ? in.readUnsignedShort() : in.readUnsignedByte();
-            drawing.depth = extended ? in.readUnsignedShort() : in.readUnsignedByte();
-            int colours = extended ? in.readUnsignedShort() : in.readUnsignedByte();
-            if (colours == 0 || colours > BlueprintPlan.MATERIALS) return null;
-            drawing.palette = new String[colours];
-            for (int i = 0; i < colours; i++) drawing.palette[i] = in.readUTF();
-            int cells = in.readUnsignedShort();
-            if (cells == 0 || cells > BlueprintPlan.MAX_BLOCKS) return null;
-            var words = magic == COMPRESSED ? inflate(in, cells) : null;
+            var header = header(in);
+            int magic = header.version;
+            var drawing = header.drawing;
+            boolean extended = drawing.format == 3;
+            int cells = header.cells;
+            var words = magic == COMPRESSED || magic == LARGE ? inflate(in, cells) : null;
+            if (words == null && cells * (extended ? Long.BYTES : Integer.BYTES) > in.available()) return null;
             drawing.blocks = new Integer[cells];
             if (extended) drawing.positions = new long[cells];
             for (int i = 0; i < cells; i++) {
@@ -169,14 +189,17 @@ public final class BlueprintArchive {
                 } else drawing.blocks[i] = in.readInt();
             }
             int count = in.readUnsignedShort();
-            if (count > cells) return null;
+            if (count > cells || count > BlueprintPlan.NOTES) return null;
             drawing.settings = new String[count];
             for (int i = 0; i < count; i++) drawing.settings[i] = in.readUTF();
             if (extended || magic == GLUED) {
                 int faces = in.readUnsignedShort();
-                if (!extended && faces < 1 || faces > 3 * cells) return null;
-                drawing.faces = new Integer[faces];
-                for (int i = 0; i < faces; i++) drawing.faces[i] = in.readInt();
+                int stride = magic == LARGE ? 2 * Integer.BYTES : Integer.BYTES;
+                if (!extended && faces < 1 || faces > 3 * cells || faces * stride != in.available()) return null;
+                var joints = new ArrayList<PlanBonds.Face>(faces);
+                for (int i = 0; i < faces; i++) joints.add(magic == LARGE
+                    ? new PlanBonds.Face(in.readInt(), in.readInt()) : PlanBonds.Face.unpack(in.readInt()));
+                drawing.faces = List.copyOf(joints);
             }
             return in.read() == -1 ? BlueprintPlan.decode(drawing) : null;
         } catch (IOException | RuntimeException invalid) {
@@ -201,7 +224,7 @@ public final class BlueprintArchive {
     }
 
     @Nullable private static byte[] compress(BlueprintPlan.Drawing drawing) {
-        if (drawing.format != 3 || drawing.blocks.length <= 4096) return null;
+        if (drawing.format != 3 || drawing.blocks.length <= BlueprintPlan.DOCUMENT_CELLS) return null;
         var words = ByteBuffer.allocate(drawing.blocks.length * Long.BYTES);
         for (int i = 0; i < drawing.blocks.length; i++)
             words.putLong(drawing.positions[i] << 16 | drawing.blocks[i]);
@@ -225,24 +248,31 @@ public final class BlueprintArchive {
     }
 
     private static byte[] encode(BlueprintPlan.Drawing drawing, boolean compact) throws IOException {
+        boolean large = drawing.blocks.length > 0xffff;
         if (drawing.blocks.length < 1 || drawing.blocks.length > BlueprintPlan.MAX_BLOCKS
-                || drawing.settings.length > drawing.blocks.length)
+                || large && drawing.format != 3 || drawing.settings.length > drawing.blocks.length
+                || drawing.settings.length > BlueprintPlan.NOTES || drawing.faces.size() > 0xffff)
             throw new IOException("Invalid drawing size");
         var compressed = compact ? compress(drawing) : null;
+        if (large && compact && compressed == null) throw new IOException("Drawing exceeds file limit");
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
             boolean extended = drawing.format == 3;
-            out.writeInt(compressed != null ? COMPRESSED : extended ? EXTENDED : drawing.format == 2 ? GLUED : MAGIC);
+            out.writeInt(large ? LARGE : compressed != null ? COMPRESSED : extended ? EXTENDED
+                : drawing.format == 2 ? GLUED : MAGIC);
             for (int n : new int[]{drawing.width, drawing.height, drawing.depth, drawing.palette.length}) {
                 if (extended) out.writeShort(n);
                 else out.writeByte(n);
             }
             for (String id : drawing.palette) out.writeUTF(id);
-            out.writeShort(drawing.blocks.length);
+            if (large) out.writeInt(drawing.blocks.length);
+            else out.writeShort(drawing.blocks.length);
             if (compressed != null) {
                 out.writeInt(compressed.length);
                 out.write(compressed);
             } else {
+                // A large uncompressed table is used only for identity, never as an importable file.
+                if (large) out.writeInt(0);
                 for (int i = 0; i < drawing.blocks.length; i++) {
                     if (extended) out.writeLong(drawing.positions[i] << 16 | drawing.blocks[i]);
                     else out.writeInt(drawing.blocks[i]);
@@ -251,9 +281,13 @@ public final class BlueprintArchive {
             out.writeShort(drawing.settings.length);
             for (String setting : drawing.settings) out.writeUTF(setting);
             if (extended || drawing.format == 2) {
-                if (drawing.faces.length > 65535) throw new IOException("Too many glued faces");
-                out.writeShort(drawing.faces.length);
-                for (int face : drawing.faces) out.writeInt(face);
+                out.writeShort(drawing.faces.size());
+                for (var face : drawing.faces) {
+                    if (large) {
+                        out.writeInt(face.a());
+                        out.writeInt(face.b());
+                    } else out.writeInt(face.packed());
+                }
             }
             var crc = new CRC32();
             crc.update(bytes.toByteArray());
@@ -334,19 +368,11 @@ public final class BlueprintArchive {
                 var file = contents(result.data);
                 if (file == null) return new Info("Damaged file", "");
                 try (var in = new DataInputStream(new ByteArrayInputStream(file.drawing))) {
-                    int version = in.readInt();
-                    boolean wide = version == EXTENDED || version == COMPRESSED;
-                    if (version != MAGIC && version != GLUED && !wide) return new Info("Unknown format", "");
-                    int w = wide ? in.readUnsignedShort() : in.readUnsignedByte();
-                    int h = wide ? in.readUnsignedShort() : in.readUnsignedByte();
-                    int d = wide ? in.readUnsignedShort() : in.readUnsignedByte();
-                    int count = wide ? in.readUnsignedShort() : in.readUnsignedByte();
-                    if (!BlueprintPlan.fits(w, h, d) || count < 1 || count > BlueprintPlan.MATERIALS) return unavailable;
-                    for (int i = 0; i < count; i++) in.skipNBytes(in.readUnsignedShort());
-                    int blocks = in.readUnsignedShort();
-                    if (blocks < 1 || blocks > BlueprintPlan.MAX_BLOCKS) return unavailable;
-                    return new Info(file.title.isEmpty() ? "Drawing " + slot : file.title, w + " × " + h + " × " + d
-                        + "    ·    " + blocks + " blocks    ·    " + Math.ceilDiv(result.data.length, 1024) + " KiB");
+                    var header = header(in);
+                    var drawing = header.drawing;
+                    return new Info(file.title.isEmpty() ? "Drawing " + slot : file.title,
+                        drawing.width + " × " + drawing.height + " × " + drawing.depth
+                            + "    ·    " + header.cells + " blocks    ·    " + Math.ceilDiv(result.data.length, 1024) + " KiB");
                 }
             } catch (NoSuchFileException empty) {
                 return new Info("Empty slot", "");

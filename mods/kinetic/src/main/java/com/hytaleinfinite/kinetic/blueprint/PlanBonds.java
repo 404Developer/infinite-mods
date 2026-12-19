@@ -11,14 +11,19 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import javax.annotation.Nullable;
 
 /** Only physical faces entirely inside the selection travel. Never infer glue from touching blocks. */
 final class PlanBonds {
     private PlanBonds() {}
 
     record Face(int a, int b) {
-        int packed() { return a << 16 | b; }
+        // Only legacy documents and archives use two unsigned shorts in one word.
+        static Face unpack(int word) { return new Face(word >>> 16, word & 0xffff); }
+
+        int packed() {
+            if ((a | b) >>> 16 != 0) throw new IllegalArgumentException("Glue needs wide indexes");
+            return a << 16 | b;
+        }
     }
 
     static List<Face> survey(World world, List<BlueprintPlan.Cell> cells, int x, int y, int z, PlanCarriages carriages) {
@@ -39,22 +44,17 @@ final class PlanBonds {
         return List.copyOf(faces);
     }
 
-    @Nullable
-    static List<Face> decode(List<BlueprintPlan.Cell> cells, Integer[] values) {
-        if (values.length > cells.size() * 3) return null;
-        var seen = new HashSet<Integer>();
-        var faces = new ArrayList<Face>(values.length);
-        for (var encoded : values) {
-            if (encoded == null || !seen.add(encoded)) return null;
-            int a = encoded >>> 16, b = encoded & 65535;
-            if (a >= b || b >= cells.size()) return null;
-            var p = cells.get(a);
-            var q = cells.get(b);
-            if (p.water() || q.water()) return null;
-            if (Math.abs(p.x() - q.x()) + Math.abs(p.y() - q.y()) + Math.abs(p.z() - q.z()) != 1) return null;
-            faces.add(new Face(a, b));
+    static boolean valid(List<BlueprintPlan.Cell> cells, List<Face> faces) {
+        if (faces.size() > cells.size() * 3) return false;
+        var seen = new HashSet<Face>();
+        for (var face : faces) {
+            if (face.a < 0 || face.a >= face.b || face.b >= cells.size() || !seen.add(face)) return false;
+            var p = cells.get(face.a);
+            var q = cells.get(face.b);
+            if (p.water() || q.water()) return false;
+            if (Math.abs(p.x() - q.x()) + Math.abs(p.y() - q.y()) + Math.abs(p.z() - q.z()) != 1) return false;
         }
-        return List.copyOf(faces);
+        return true;
     }
 
     static List<Face> repeat(List<Face> faces, int copies) {

@@ -64,7 +64,7 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
         return bytes.array();
     }
 
-    private static ItemStack importSheet(byte[] file) {
+    static ItemStack importSheet(byte[] file) {
         var bag = new SimpleItemContainer((short) 1);
         bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
         new BlueprintArchive.Result("", file, false).copyTo(bag);
@@ -82,7 +82,7 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     /** Reuse the uppermost section once the sparse survey has completed. */
-    private void cube(Runnable done) {
+    private void cube(PretendPlayer visitor, Runnable done) {
         var low = new Vector3i(x & ~31, (y + 103) & ~31, z & ~31);
         for (int dy = 0; dy < 32; dy++) for (int dz = 0; dz < 32; dz++) for (int dx = 0; dx < 32; dx++)
             Blocks.place(world, low.x + dx, low.y + dy, low.z + dz, "Rock_Stone", UP);
@@ -114,8 +114,26 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(blank.equals(importSheet(corruptCount(file, 1))) && blank.equals(importSheet(corruptCount(file, 65535))),
                     "rejected short and oversized expansions leave the blank untouched");
             }
-            done.run();
+            new TallDrawingTests(test, world, visitor, low.x, low.y - 33, low.z).run(done);
         });
+    }
+
+    /** Saved orders used the raw archive before compression was introduced. Check that exact byte layout. */
+    private boolean legacyKey(BlueprintStation station, Vector3i printer, byte[] original) {
+        if (!station.running()) return false;
+        var data = BlueprintStation.CODEC.encode(station, new ExtraInfo()).asDocument();
+        var order = data.getDocument("Order", null);
+        if (order == null) return false;
+        var dimension = world.getWorldConfig().getUuid();
+        var header = ByteBuffer.allocate(32).putLong(dimension.getMostSignificantBits()).putLong(dimension.getLeastSignificantBits())
+            .putLong(BlockPos.pack(printer.x + 1, printer.y, printer.z)).putInt(0).putInt(0);
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            digest.update(header.array());
+            return java.util.HexFormat.of().formatHex(digest.digest(original)).equals(order.getString("Layout").getValue());
+        } catch (java.security.NoSuchAlgorithmException error) {
+            throw new AssertionError(error);
+        }
     }
 
     private void dense(PretendPlayer visitor, Runnable finish) {
@@ -152,7 +170,8 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 finish.run();
                 return;
             }
-            station.inventory().setItemStackForSlot((short) 0, importSheet(file(19, 12, 18, 4104, false)));
+            var original = file(19, 12, 18, 4104, false);
+            station.inventory().setItemStackForSlot((short) 0, importSheet(original));
             station.configure(world, p, new int[]{0, 0, 1, 0, 0});
             java.util.function.Consumer<String> click = key -> station.click(world, p.x, p.y, p.z, visitor.ref(), key);
             for (int turn = 0; turn < 3; turn++) click.accept("Obstructions");
@@ -181,6 +200,7 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
             test.later(39, () -> {
                 test.expect(station.running() && station.progress() > 0 && station.progress() < 4104,
                     "one confirmation rechecks the site then starts the same drawing · " + station.status());
+                test.expect(legacyKey(station, p, original), "legacy job identity stays stable when an imported drawing is compressed");
                 click.accept("Stop");
                 station.inventory().clear();
                 Blocks.place(world, p.x, p.y, p.z, "air", UP);
@@ -257,7 +277,7 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                     bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
                     test.expect(result != null && result.copyTo(bag).startsWith("Copied 3")
                         && savedSheet.equals(bag.getItemStack((short) 0)), "large drawings keep both glued faces and distant coordinates in file 9");
-                    cube(() -> dense(visitor,
+                    cube(visitor, () -> dense(visitor,
                         () -> new BeltDrawingTests(test, world, x + 3, y + 55, z + 6).run(visitor, finish)));
                 });
             });
