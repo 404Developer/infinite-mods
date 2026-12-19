@@ -317,6 +317,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("MachineAccess", Codec.BOOLEAN),
             (s, v) -> s.machineAccess = v, s -> s.machineAccess)
         .documentation("Allow server plugins to connect to workshop equipment on behalf of online players.").add()
+        .append(new KeyedCodec<>("StockProgramBudget", Codec.INTEGER),
+            (s, v) -> s.stockProgramBudget = Math.clamp(v, 0, 128), s -> s.stockProgramBudget)
+        .documentation("Maximum stock program steps per server tick in each world. Zero suspends programs. Requires MachineAccess.").add()
         .append(new KeyedCodec<>("MachineWatchLimit", Codec.INTEGER),
             (s, v) -> s.machineWatchLimit = Math.clamp(v, 0, 4096), s -> s.machineWatchLimit)
         .documentation("Maximum simultaneous workshop subscriptions per world. Zero disables change notifications.").add()
@@ -587,6 +590,7 @@ public final class KineticSettings {
     private boolean milestoneNotifications = true;
 
     private boolean machineAccess = true;
+    private int stockProgramBudget = 8;
     private int machineWatchLimit = 256;
     private int machineSampleTicks = 6;
 
@@ -726,6 +730,7 @@ public final class KineticSettings {
     public boolean milestones() { return milestones; }
     public boolean milestoneNotifications() { return milestoneNotifications; }
     public boolean machineAccess() { return machineAccess; }
+    public int stockProgramBudget() { return machineAccess ? stockProgramBudget : 0; }
     public int machineWatchLimit() { return machineWatchLimit; }
     public int machineSampleTicks() { return machineSampleTicks; }
     public boolean machineControl() { return machineControl; }

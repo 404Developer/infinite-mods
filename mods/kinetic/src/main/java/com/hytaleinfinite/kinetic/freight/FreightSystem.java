@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,6 +77,8 @@ public final class FreightSystem {
             StockTuning.bind(world);
             long[] positions = tracker.positions(world);
             Arrays.sort(positions);
+            int budget = KineticSettings.current().stockProgramBudget();
+            LongArrayList ready = null;
             for (long pos : positions) {
                 Freight station = at(world, pos);
                 if (station != null) {
@@ -83,8 +86,14 @@ public final class FreightSystem {
                     if (station.kind() == LINK && (world.getTick() + Long.hashCode(pos)) % 30 == 0)
                         StockDirectory.observe(world, pos, station);
                     tick(world, pos, station);
+                    if (budget > 0 && station.kind() == LINK && station.program != null
+                            && !station.paused() && !station.reserving && station.program.ready(world.getTick())) {
+                        if (ready == null) ready = new LongArrayList();
+                        ready.add(pos);
+                    }
                 }
             }
+            if (ready != null) StockProgram.run(world, ready, budget);
             routes.advance(world, positions);
             WorldStock.publish(world, positions);
             FreightAccess.publish(world);

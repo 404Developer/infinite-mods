@@ -3,11 +3,16 @@ package com.hytaleinfinite.kinetic.freight;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -16,6 +21,7 @@ import javax.annotation.Nullable;
 /** A builder's program belongs to the physical Stock Link. Persist progress with the next instruction,
  * so reopening the ledger or loading a chunk never starts an order over at line one. */
 public final class StockProgram {
+    private static final HytaleLogger LOG = HytaleLogger.forEnclosingClass();
     public static final int LINES = StockCode.LINES;
     public static final int WIDTH = StockCode.WIDTH;
     static final BuilderCodec<StockProgram> CODEC = BuilderCodec.builder(StockProgram.class, StockProgram::new)
@@ -43,6 +49,29 @@ public final class StockProgram {
     private long due;
 
     private StockProgram() {}
+
+    private static final Map<World, Long> LAST = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The tracker is sorted by position. Resume after the last serviced link so a tight loop at the
+     * front of a busy world cannot monopolize the global budget. */
+    static void run(World world, LongArrayList ready, int budget) {
+        int count = ready.size();
+        if (count == 0 || budget <= 0) return;
+        Long last = LAST.get(world);
+        int start = 0;
+        if (last != null && count > budget) {
+            int index = Arrays.binarySearch(ready.elements(), 0, count, last);
+            start = index < 0 ? ~index : index + 1;
+        }
+        long pos = 0;
+        for (int i = 0; i < Math.min(budget, count); i++) {
+            pos = ready.getLong((start + i) % count);
+            var link = FreightSystem.at(world, pos);
+            if (link == null || link.program == null || !link.program.ready(world.getTick())) continue;
+            link.program.advance(world, pos, link);
+        }
+        if (count > budget) LAST.put(world, pos);
+    }
 
     private static long revision() { return ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE); }
 
@@ -74,7 +103,7 @@ public final class StockProgram {
     boolean current(World world, long pos, Freight link) {
         return running && link.program == this && FreightSystem.at(world, pos) == link
             && link.kind() == Freight.LINK && link.configurable(link.programmer())
-            && !link.paused() && !link.reserving && KineticSettings.current().machineAccess();
+            && !link.paused() && !link.reserving && KineticSettings.current().stockProgramBudget() > 0;
     }
 
     boolean ready(long tick) { return running && tick >= due; }
@@ -82,7 +111,9 @@ public final class StockProgram {
     void advance(World world, long pos, Freight link) {
         if (!ready(world.getTick()) || !current(world, pos, link)) return;
         int rate = Math.max(1, world.getTps());
+        boolean resumed = due == 0 && wait > 0;
         due = world.getTick() + rate;
+        if (resumed) return;
         try {
             if (wait > 0 && --wait > 0) return;
             if (code == null) code = StockCode.compile(lines);
@@ -95,6 +126,9 @@ public final class StockProgram {
             finish("Complete");
         } catch (IllegalArgumentException problem) {
             finish("Line " + row + " · " + problem.getMessage());
+        } catch (RuntimeException failure) {
+            finish("Line " + row + " · Device error");
+            LOG.atWarning().withCause(failure).log("Stopped stock program at %d on line %d", pos, row);
         } finally {
             if (link.program == this && FreightSystem.at(world, pos) == link) FreightSystem.changed(world, pos);
         }
@@ -141,7 +175,7 @@ public final class StockProgram {
                 if (access == null) throw new IllegalArgumentException("Link unavailable");
                 var shipment = access.order(order.address(), List.of(new ItemStack(order.id(), amount)), false);
                 value = shipment.count();
-                status = value > 0 ? "Packed " + value : shipment.problem();
+                status = value > 0 ? "Packed " + value : java.util.Objects.requireNonNullElse(shipment.problem(), "Order refused");
                 due = world.getTick() + rate;
             }
             case StockCode.Machine machine -> {
@@ -172,7 +206,7 @@ public final class StockProgram {
         if (link.kind() != Freight.LINK || !link.configurable(author)) return null;
         var p = link.program;
         if (p == null) return new State(List.of(), 0, false, 1, 0, "No program");
-        String status = !KineticSettings.current().machineAccess() ? "Machine access disabled"
+        String status = KineticSettings.current().stockProgramBudget() == 0 ? "Programs disabled"
             : p.running && link.paused() ? "Paused by signal"
             : p.running && p.wait > 0 ? "Waiting " + p.wait + " s"
             : !p.status.isBlank() ? p.status : p.running ? "Running" : "Stopped";
@@ -195,6 +229,7 @@ public final class StockProgram {
             notice = "Program stopped";
         } else {
             if (!KineticSettings.current().machineAccess()) return new Edit(false, "Machine access disabled");
+            if (command == Command.RUN && KineticSettings.current().stockProgramBudget() == 0) return new Edit(false, "Programs disabled");
             if (link.reserving) return new Edit(false, "Finish the current order");
             var next = new StockProgram();
             try {
