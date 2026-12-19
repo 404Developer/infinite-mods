@@ -274,6 +274,10 @@ final class MechanicalCrafterTests {
         }
         test.expect(wrong.isEmpty() && MechanicalRecipes.patterns().size() >= 162,
             "all original wall shapes are available as loaded recipes " + wrong);
+        var spout = List.of(new ItemStack("Kinetic_Fluid_Tank"), new ItemStack("Ingredient_Leather_Light"));
+        test.expect(one(WallCrafts.layout(spout, 1, ""), "SelfTest_Thin_Cable", 3)
+            && one(WallCrafts.layout(spout, 1, "Kinetic_Spout"), "Kinetic_Spout", 1),
+            "a pack takes priority on a shared grid while a product filter can still select the stock recipe");
         var cage = MechanicalRecipes.find("IKI/K.K/IKI");
         var burner = MechanicalRecipes.find("ZX");
         test.expect(cage != null && "Kinetic_Ember_Cage".equals(cage.output()) && cage.count() == 1
