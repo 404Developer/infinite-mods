@@ -161,7 +161,7 @@ final class DisplayDesk extends BlockScreen {
         }
         String normal = link.mode == Instrument.Mode.TEXT ? "Blank" : "Digits";
         boolean arrivals = link.mode == Instrument.Mode.ARRIVALS;
-        if (arrivals) normal = "Train *";
+        if (arrivals) normal = "Train * / Station *";
         view.text("#Normal", link.caption.isEmpty() ? normal : clip(link.caption));
         view.text("#High", link.litCaption.isEmpty() ? (arrivals ? "Destination *" : "Same as normal") : clip(link.litCaption));
         view.text("#Count", draft.length() + " / " + DisplayText.LIMIT);

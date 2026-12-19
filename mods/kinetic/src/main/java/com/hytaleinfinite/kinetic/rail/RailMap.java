@@ -47,6 +47,8 @@ final class RailMap implements WorldMapManager.MarkerProvider {
         if (player != null) viewers.add(new Viewer(new WeakReference<>(player), gauge));
     }
 
+    long[] stations() { return stops.keySet().toLongArray(); }
+
     void station(long pos, Rail rail) {
         var previous = stops.get(pos);
         if (rail.name().isBlank()) {

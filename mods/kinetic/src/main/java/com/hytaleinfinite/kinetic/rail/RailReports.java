@@ -18,22 +18,24 @@ public final class RailReports {
 
     public record Board(int number, String lines) {}
 
-    private record Arrival(int seconds, String name, String destination, int platform) {
-        String line() {
+    private record Arrival(Forecast call, String destination, String station, int platform) {
+        String line(boolean group) {
+            int seconds = call.seconds;
             String eta = seconds < 0 ? "?" : seconds < 10 ? "NOW"
                 : seconds <= 45 ? Math.ceilDiv(seconds, 15) * 15 + " SEC" : Math.ceilDiv(seconds, 60) + " MIN";
-            return eta + " " + name + " > " + destination + " P" + platform;
+            return eta + " " + call.name + " > " + destination + (group ? " / " + station : "")
+                + " P" + (platform == 0 ? "?" : platform);
         }
 
         boolean matches(String filter, String target) {
-            return (filter.isBlank() || NamePattern.matches(filter, name))
+            return (filter.isBlank() || NamePattern.matches(filter, call.name))
                 && (target.isBlank() || NamePattern.matches(target, destination));
         }
     }
 
     private record Forecast(int gauge, RailSchedule.Visit visit, int seconds, String name, String following) {
         Arrival at(Rail stop) {
-            return new Arrival(seconds, name, following.isEmpty() ? stop.name : following, stop.line());
+            return new Arrival(this, following.isEmpty() ? stop.name : following, stop.name, stop.line());
         }
     }
 
@@ -45,12 +47,35 @@ public final class RailReports {
         private final List<Forecast> wildcard = new ArrayList<>();
         private final Map<Long, List<Arrival>> rows = new HashMap<>();
 
+        private final Map<String, List<Arrival>> groups = new HashMap<>();
+
         Arrivals(long until) { this.until = until; }
 
         void add(@Nullable Long station, Forecast call) {
             if (station != null) routed.computeIfAbsent(station, key -> new ArrayList<>()).add(call);
             else if (call.visit.station().contains("*")) wildcard.add(call);
             else named.computeIfAbsent(call.visit.station(), key -> new ArrayList<>()).add(call);
+        }
+
+        /** A forecast that can still choose among namesakes counts once on a combined display. */
+        List<Arrival> group(World world, int gauge, String stations) {
+            return groups.computeIfAbsent(gauge + "/" + stations, key -> {
+                var matches = new java.util.IdentityHashMap<Forecast, Arrival>();
+                for (long pos : Railways.stations(world)) {
+                    Rail stop = Railways.at(world, pos);
+                    if (stop == null || stop.kind() != Rail.STOP || stop.gauge() != gauge
+                            || !NamePattern.matches(stations, stop.name)) continue;
+                    for (var row : at(pos, stop)) {
+                        matches.merge(row.call, row, (one, two) -> {
+                            String pending = one.call.visit.station();
+                            return new Arrival(one.call, one.call.following.isEmpty() ? pending : one.destination, pending, 0);
+                        });
+                    }
+                }
+                var sorted = new ArrayList<>(matches.values());
+                sorted.sort(BY_TIME);
+                return sorted;
+            });
         }
 
         List<Arrival> at(long pos, Rail stop) {
@@ -67,7 +92,8 @@ public final class RailReports {
     }
 
     private static final Comparator<Arrival> BY_TIME = Comparator.comparingInt((Arrival a) ->
-        a.seconds < 0 ? Integer.MAX_VALUE : a.seconds).thenComparing(Arrival::name);
+        a.call.seconds < 0 ? Integer.MAX_VALUE : a.call.seconds).thenComparing(a -> a.call.name)
+        .thenComparing(Arrival::station).thenComparingInt(Arrival::platform).thenComparing(Arrival::destination);
     private static final Map<World, Arrivals> boards = Collections.synchronizedMap(new WeakHashMap<>());
 
     static String name(Wagon head) {
@@ -179,8 +205,12 @@ public final class RailReports {
             cache = index(world);
             boards.put(world, cache);
         }
-        var rows = cache.at(pos, stop).stream().filter(a -> a.matches(filter, target)).toList();
+        int split = filter.indexOf('/');
+        String trains = split < 0 ? filter : filter.substring(0, split).strip();
+        String stations = split < 0 ? "" : filter.substring(split + 1).strip();
+        var calls = stations.isEmpty() ? cache.at(pos, stop) : cache.group(world, stop.gauge(), stations);
+        var rows = calls.stream().filter(a -> a.matches(trains, target)).toList();
         return new Board(rows.size(), rows.isEmpty() ? "NO ARRIVALS"
-            : rows.stream().limit(64).map(Arrival::line).collect(Collectors.joining("|")));
+            : rows.stream().limit(64).map(a -> a.line(!stations.isEmpty())).collect(Collectors.joining("|")));
     }
 }

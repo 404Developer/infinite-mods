@@ -70,6 +70,11 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         return yard == null ? new long[0] : yard.cars.toLongArray();
     }
 
+    long[] stations(World world) {
+        Yard yard = yards.get(world);
+        return yard == null ? new long[0] : yard.map.stations();
+    }
+
     private Yard yard(World world) {
         return yards.computeIfAbsent(world, ignored -> new Yard());
     }

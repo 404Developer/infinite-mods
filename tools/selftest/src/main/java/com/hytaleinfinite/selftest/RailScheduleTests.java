@@ -548,6 +548,11 @@ final class RailScheduleTests {
         var future = RailReports.arrivals(world, pos(4, 4), "NOR*47", "FOU*");
         test.expect(future.number() == 1 && future.lines().startsWith("? Northern") && future.lines().contains("foundry P1"),
             "an unlearned later stop lists the train and its onward call without inventing an ETA · " + future);
+        var grouped = RailReports.arrivals(world, pos(4, 12), "NOR*47 / *", "");
+        var single = RailReports.arrivals(world, pos(4, 12), "nor*/Har*", "Foun*");
+        test.expect(grouped.number() == 2 && grouped.lines().contains("/ Foundry P1") && grouped.lines().contains("/ Harbour P1")
+                && single.number() == 1 && single.lines().contains("/ Harbour P1"),
+            "combine stops by name and keep independent train and onward filters · " + grouped);
         var busy = RailReports.arrivals(world, pos(10, 4), "*", "*");
         var selected = RailReports.arrivals(world, pos(16, 9), "*", "Work*");
         test.expect(busy.number() == 0 && selected.number() == 1 && selected.lines().contains("Workshop P1")

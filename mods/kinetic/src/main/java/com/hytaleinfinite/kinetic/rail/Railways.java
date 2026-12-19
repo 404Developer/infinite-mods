@@ -49,6 +49,10 @@ public final class Railways {
         return traffic == null ? new long[0] : traffic.cars(world);
     }
 
+    static long[] stations(World world) {
+        return traffic == null ? new long[0] : traffic.stations(world);
+    }
+
     /** Item ids in Rail kind order, indexed by the gauge of the selected track. */
     public static List<String> track(int gauge) {
         return TRACKS.get(gauge);
