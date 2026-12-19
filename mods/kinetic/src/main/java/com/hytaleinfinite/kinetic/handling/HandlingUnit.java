@@ -8,8 +8,11 @@ import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.Treated;
 import com.hytaleinfinite.api.world.BlockEntities;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -37,6 +40,13 @@ public final class HandlingUnit implements Component<ChunkStore> {
         .documentation("Saved cargo, arm ports, landing spot and filter on a handling station.")
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (h, v) -> h.cargo = ItemStack.isEmpty(v) ? null : v, h -> h.cargo)
         .documentation("Actual items on the spring or in the claw.").add()
+        .append(new KeyedCodec<>("Finished", Codec.BOOLEAN), (h, v) -> h.finished = v, h -> h.finished)
+        .documentation("The spring holds a completed product.").add()
+        .append(new KeyedCodec<>("Made", SimpleItemContainer.CODEC), (h, v) -> Containers.copy(v, h.made),
+            h -> h.made.isEmpty() ? null : h.made)
+        .documentation("Products waiting beside the input on a weighted ejector.").add()
+        .append(new KeyedCodec<>("Treated", Treated.CODEC), (h, v) -> h.treated = v, h -> h.treated)
+        .documentation("Air processing progress on the spring.").add()
         .append(new KeyedCodec<>("Flights", new ArrayCodec<>(EjectorFlight.CODEC, EjectorFlight[]::new)),
             (h, flights) -> {
                 for (var f : flights) if (f != null && !ItemStack.isEmpty(f.cargo)) h.flights.add(f);
@@ -118,6 +128,10 @@ public final class HandlingUnit implements Component<ChunkStore> {
     }
 
     ItemStack cargo;
+    final SimpleItemContainer made = new SimpleItemContainer((short) 4);
+    Treated treated = new Treated();
+    boolean finished;
+    long claimUntil, airUntil;
     final List<EjectorFlight> flights = new ArrayList<>();
     HandlingFilter filter;
     int batch;
@@ -179,10 +193,11 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public boolean single() { return single; }
     public String status() { return status; }
     public List<ItemStack> contents() {
-        if (flights.isEmpty()) return cargo == null ? List.of() : List.of(cargo);
+        if (flights.isEmpty() && made.isEmpty()) return cargo == null ? List.of() : List.of(cargo);
         var items = new ArrayList<ItemStack>(flights.size() + 1);
         for (var flight : flights) items.add(flight.cargo);
         if (cargo != null) items.add(cargo);
+        items.addAll(Containers.stacks(made));
         return List.copyOf(items);
     }
 
@@ -209,6 +224,9 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public HandlingUnit clone() {
         var copy = new HandlingUnit();
         copy.cargo = cargo;
+        Containers.copy(made, copy.made);
+        copy.finished = finished;
+        copy.treated = new Treated(treated);
         for (var flight : flights) copy.flights.add(flight.copy());
         copy.filter = filter;
         copy.goggles = goggles;

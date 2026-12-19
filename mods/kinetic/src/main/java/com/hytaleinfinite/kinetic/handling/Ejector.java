@@ -73,7 +73,9 @@ final class Ejector {
                     new Vector3d(at.x() + 1, at.y() + 1.2, at.z() + 1), new Handling.Inlet(at));
             }
             if (h.cargo != null) {
-                if (h.launchSize() > 0 && h.cargo.getQuantity() < h.capacity(h.cargo)) {
+                if (EjectorTop.busy(at)) {
+                    h.status = "Processing on the spring";
+                } else if (h.launchSize() > 0 && h.cargo.getQuantity() < h.capacity(h.cargo)) {
                     h.status = "Waiting for a full load";
                 } else if (at.rpm() == 0) {
                     h.status = "Needs a turning shaft";
@@ -122,6 +124,7 @@ final class Ejector {
         } else {
             h.flights.add(new EjectorFlight(h.cargo, h.distance, h.rise, 0));
             h.cargo = null;
+            EjectorTop.next(h);
             h.begin(IDLE);
             h.status = "Airborne";
             h.openTicks = Math.max(1, Math.round(.4f * at.world().getTps()));

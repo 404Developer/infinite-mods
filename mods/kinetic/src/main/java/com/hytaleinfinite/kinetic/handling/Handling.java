@@ -67,6 +67,8 @@ public final class Handling extends BlockTracker {
         HandlingUse.register(plugin);
         WrenchInteraction.register(HandlingUse::wrench);
         ItemLookup.registerProvider(Handling::port);
+        ItemLookup.registerWorktops(EjectorTop::find);
+        ItemLookup.registerOpen(EjectorTop::find);
         Inspector.register(Handling::inspect);
         for (String id : List.of(ARM, EJECTOR, HATCH)) {
             SignalInputs.register(id);
@@ -242,22 +244,34 @@ public final class Handling extends BlockTracker {
         }
         @Override
         public boolean canInsert() {
-            return live() && (HATCH.equals(at.id) || at.unit.stage == IDLE
+            return live() && (HATCH.equals(at.id) || at.unit.stage == IDLE && !EjectorTop.busy(at)
                 && (side == null || side == UP || side == at.front.opposite()));
         }
 
         @Override public boolean canExtract() {
-            return EJECTOR.equals(at.id) && side != at.front && live();
+            return EJECTOR.equals(at.id) && side != at.front && live() && !EjectorTop.busy(at);
         }
 
         @Override
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
             var h = at.unit;
-            if (max <= 0 || !canExtract() || ItemStack.isEmpty(h.cargo) || !filter.test(h.cargo)) return null;
+            if (max <= 0 || !canExtract()) return null;
+            if (!h.made.isEmpty()) {
+                var ready = com.hytaleinfinite.api.item.ContainerPort.of(h.made).extract(max, filter, simulate);
+                if (!ItemStack.isEmpty(ready)) {
+                    if (!simulate) {
+                        h.record(ready.getQuantity());
+                        at.save();
+                    }
+                    return ready;
+                }
+            }
+            if (ItemStack.isEmpty(h.cargo) || !filter.test(h.cargo)) return null;
             int count = Math.min(max, h.cargo.getQuantity());
             var result = h.cargo.withQuantity(count);
             if (!simulate) {
                 h.give(count);
+                EjectorTop.next(h);
                 h.begin(IDLE);
                 at.save();
             }

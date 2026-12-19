@@ -44,6 +44,7 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
     private static final String STAMP = "HandlingTestStamp";
 
     int schedule() {
+        new EjectorProcessingTests(test, world, x + 20, y, z + 3).schedule();
         test.step(220, this::clear);
         test.step(224, this::build);
         test.step(232, this::setup);

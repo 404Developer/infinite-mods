@@ -136,6 +136,8 @@ public final class HandlingUse extends BlockInteraction {
                 return BlockScreen.open(EJECTOR, entity, entities.getStore(), world, block);
             }
             h.cargo = null;
+            h.made.clear();
+            EjectorTop.next(h);
             h.flights.clear();
             h.openTicks = 0;
             h.begin(IDLE);
