@@ -127,7 +127,7 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                     pairs.add(BlockPos.pack(cell.x(), cell.y(), cell.z()));
                 }
                 for (var cell : cells) {
-                    if (cell.mount()) continue;
+                    if (cell.mount() && !PlanWires.first(cell)) continue;
                     var part = cell.belt();
                     if (part != null && !part.connector()) continue;
                     int n = part == null ? 1 : part.path().length();

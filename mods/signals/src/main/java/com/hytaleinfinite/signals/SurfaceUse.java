@@ -62,7 +62,7 @@ public final class SurfaceUse extends BlockInteraction {
     }
 
     static boolean checking(PlaceBlockEvent event) {
-        return CHECK.get() == event;
+        return CHECK.get() == event || com.hytaleinfinite.api.signal.WireFaces.planned(event);
     }
 
     /** A wrench removes just one strip. Respect break permissions without reporting the whole block gone. */

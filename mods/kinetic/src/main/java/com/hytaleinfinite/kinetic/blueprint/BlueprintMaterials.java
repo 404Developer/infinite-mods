@@ -58,8 +58,9 @@ public final class BlueprintMaterials {
 
     static boolean machine(String id) {
         if (id.startsWith("Signals_")) {
-            // Surface wire stores multiple individually paid faces. Piston heads are not independently placeable.
-            return !id.endsWith("_Piston_Head") && !id.equals("Signals_Surface_Wire");
+            // Piston heads are transient. The optional surface provider accounts for each strip.
+            return !id.endsWith("_Piston_Head") && (!PlanWires.SURFACE.equals(id)
+                || com.hytaleinfinite.api.signal.WireFaces.provider() != null);
         }
         return id.startsWith("Kinetic_") && (MACHINES.contains(id.substring(8)) || RailRiders.passengerSeat(id)
             || id.startsWith("Kinetic_Toolbox_") || Railways.TRACK.contains(id)

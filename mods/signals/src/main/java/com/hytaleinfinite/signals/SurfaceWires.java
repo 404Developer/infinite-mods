@@ -1,6 +1,7 @@
 package com.hytaleinfinite.signals;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hytaleinfinite.api.signal.WireFaces;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
@@ -59,12 +60,56 @@ public final class SurfaceWires implements Component<ChunkStore> {
     public static void setup(SignalsPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(SurfaceWires.class, "SignalsSurfaceWire", CODEC);
         WrenchInteraction.register(SurfaceWires::wrench);
+        WireFaces.register(new Drawing());
     }
 
     public static void start(SignalsPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new SurfacePlacement());
         // This block has an empty native drop list. Even the first piece can be an ordinary wire.
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(type, wire -> wire.pieces(wire.faces)) {});
+    }
+
+    private static final class Drawing implements WireFaces.Provider {
+        @Override @Nullable public WireFaces.State read(World world, Vector3i at) {
+            if (!world.isInThread()) return null;
+            var base = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+            if (base == null) return null;
+            if (base == BlockType.EMPTY) return new WireFaces.State(0, 0);
+            var rotation = Blocks.rotation(world, at.x, at.y, at.z);
+            if (WIRE.equals(base.getId())) {
+                int face = bit(turn(rotation, Direction.DOWN));
+                return new WireFaces.State(face, face);
+            }
+            if (!ITEM.equals(base.getId())) return null;
+            var wire = at(world, at.x, at.y, at.z);
+            if (wire == null || wire.faces() == 0) return null;
+            int ordinary = 0;
+            for (var side : Direction.ALL) {
+                if ((wire.ordinaryFaces() & bit(side)) != 0) ordinary |= bit(turn(rotation, side));
+            }
+            return new WireFaces.State(installed(world, at.x, at.y, at.z), ordinary);
+        }
+
+        @Override public boolean supported(World world, Vector3i at, Direction side) {
+            return world.isInThread() && canFit(world, at, side);
+        }
+
+        @Override public boolean fit(World world, Vector3i at, Direction side, String item) {
+            if (!WIRE.equals(item) && !ITEM.equals(item) || !supported(world, at, side)) return false;
+            var state = read(world, at);
+            if (state == null || (state.faces() & bit(side)) != 0) return false;
+            if (state.faces() != 0) {
+                // The printer already took exactly one item. Reuse the conversion and its rollback.
+                return "add".equals(add(world, at.x, at.y, at.z, side, item, null, true));
+            }
+            var rotation = RotationTuple.get(Blocks.rotationFacing(side.opposite()));
+            if (!Blocks.place(world, at.x, at.y, at.z, item, rotation)) return false;
+            var network = SignalNetwork.of(world);
+            long pos = pack(at.x, at.y, at.z);
+            network.fittings.placed(pos, item);
+            network.changed(pos);
+            return true;
+        }
     }
 
     public int faces() { return faces; }

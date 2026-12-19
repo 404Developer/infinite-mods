@@ -40,7 +40,8 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || SurfaceUse.checking(event)) {
+        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || SurfaceUse.checking(event)
+                || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)) {
             return;
         }
         ItemStack item = event.getItemInHand();

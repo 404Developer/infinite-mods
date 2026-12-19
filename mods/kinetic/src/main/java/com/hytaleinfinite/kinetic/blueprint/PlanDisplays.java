@@ -146,6 +146,7 @@ final class PlanDisplays {
     }
 
     static boolean matches(World world, Cell cell, Vector3i at) {
+        if (PlanWires.face(cell)) return PlanWires.matches(world, cell, at);
         if (!installed(world, cell, at)) return false;
         if (secondHalf(cell)) return Masonry.pair(Blocks.type(world, at.x, at.y, at.z));
         if (RailDrawing.track(PlanCarriages.id(cell.settings()))) return RailDrawing.matches(world, at.x, at.y, at.z, cell.item());
@@ -161,6 +162,7 @@ final class PlanDisplays {
     }
 
     static String occupied(Cell cell) {
+        if (PlanWires.face(cell)) return "Blocked wire at ";
         String id = PlanCarriages.id(cell.settings());
         if (secondHalf(cell)) return "Blocked slab at ";
         if (Cladding.frame(id)) return "Occupied frame at ";
@@ -170,6 +172,7 @@ final class PlanDisplays {
     }
 
     static boolean clear(World world, Cell cell, Vector3i at, boolean preview) {
+        if (PlanWires.face(cell)) return PlanWires.clear(world, cell, at, preview);
         if (!installed(world, cell, at)) return preview && Blocks.type(world, at.x, at.y, at.z)
             == BlockType.EMPTY;
         long pos = BlockPos.pack(at.x, at.y, at.z);
@@ -192,6 +195,7 @@ final class PlanDisplays {
     }
 
     static boolean mount(World world, Cell cell, Vector3i at) {
+        if (PlanWires.face(cell)) return PlanWires.fit(world, cell, at);
         if (!clear(world, cell, at, false)) return false;
         if (secondHalf(cell)) return Blocks.setState(world, at.x, at.y, at.z, "Block") && matches(world, cell, at);
         var hand = new SimpleItemContainer((short) 1);

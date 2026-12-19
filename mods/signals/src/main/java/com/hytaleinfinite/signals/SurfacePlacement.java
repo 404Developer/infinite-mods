@@ -60,7 +60,8 @@ public final class SurfacePlacement extends EntityEventSystem<EntityStore, Place
             return;
         }
         World world = store.getExternalData().getWorld();
-        if (wire(key) && fitPlacement(world, buffer, chunk.getReferenceTo(index), event, at)) {
+        if (wire(key) && !com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                && fitPlacement(world, buffer, chunk.getReferenceTo(index), event, at)) {
             return;
         }
         var rotation = event.getRotation();

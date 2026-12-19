@@ -233,7 +233,9 @@ final class BlueprintPlacement {
 
     private static boolean permit(Ref<EntityStore> player, ItemStack unit, Vector3i target,
                                   BlueprintPlan.Cell cell, PlaceBlockEvent event) {
-        LiveMirror.generated(player, event);
+        if (PlanWires.face(cell)) {
+            com.hytaleinfinite.api.signal.WireFaces.planned(event, () -> LiveMirror.generated(player, event));
+        } else LiveMirror.generated(player, event);
         return !event.isCancelled() && target.equals(event.getTargetBlock()) && cell.rotation().equals(event.getRotation())
             && unit.equals(event.getItemInHand());
     }

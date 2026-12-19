@@ -42,16 +42,21 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         boolean connector() { return belt != null && belt.connector(); }
         Cell(int x, int y, int z, String item, RotationTuple rotation) { this(x, y, z, item, rotation, ""); }
 
+        String oriented(int turns, int axis) {
+            if (PlanWires.SURFACE.equals(item) && PlanWires.valid(settings)) return PlanWires.orient(settings, turns, axis);
+            return axis == 3 ? settings : ControlNotes.orient(item, settings, turns, axis);
+        }
+
         Cell flipHeight() {
             // Invert vertical facing, retaining upright yaw for blocks that only offer compass rotations.
             return Footprint.reflect(this, new Cell(x, -y, z, item, RotationTuple.of(rotation.yaw(),
-                rotation.pitch().toInverse(), rotation.roll().toInverse()), settings), 3);
+                rotation.pitch().toInverse(), rotation.roll().toInverse()), oriented(0, 3)), 3);
         }
 
         Cell quarter(int size) {
             return new Cell(z, y, size - 1 - x, item, RotationTuple.of(
                 rotation.yaw().add(Rotation.ofDegrees(90)), rotation.pitch(), rotation.roll()),
-                ControlNotes.orient(item, settings, 1, 0));
+                oriented(1, 0));
         }
 
         /** Reflect the local right axis, keeping a stair's front and top pointing the right way. */
@@ -59,7 +64,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             var yaw = (axis == 1 ? Rotation.None : Rotation.OneEighty).subtract(rotation.yaw());
             var turned = RotationTuple.of(yaw, rotation.pitch(), rotation.roll().toInverse());
             return Footprint.reflect(this, new Cell(axis == 1 ? width - 1 - x : x, y,
-                axis == 2 ? depth - 1 - z : z, item, turned, ControlNotes.orient(item, settings, 0, axis)), axis);
+                axis == 2 ? depth - 1 - z : z, item, turned, oriented(0, axis)), axis);
         }
     }
 
@@ -81,7 +86,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             var r = cell.rotation;
             var yaw = r.yaw().add(Rotation.ofDegrees(90 * turns));
             Cell turned = new Cell(x, cell.y, z, cell.item, RotationTuple.of(yaw, r.pitch(), r.roll()),
-                ControlNotes.orient(cell.item, cell.settings, turns, 0));
+                cell.oriented(turns, 0));
             if (mirror == 4) {
                 // Even rectangular motifs touch both centre lines in their own quadrant.
                 result.add(new Cell(x + square - w, cell.y, z + square - d, cell.item, turned.rotation, turned.settings));
@@ -97,7 +102,9 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         int copies = result.size() / cells.size();
         if (!PlanBelts.expand(result, copies) || !PlanDisplays.expand(result, copies))
             throw new IllegalStateException("Invalid transformed attachment");
-        return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result), PlanBonds.repeat(faces, copies));
+        var links = PlanWires.expand(result, copies, PlanBonds.repeat(faces, copies));
+        if (links == null) throw new IllegalStateException("Invalid surface wiring");
+        return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result), links);
     }
 
     String dimensions() {
@@ -107,6 +114,10 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
     Map<String, Integer> costs() {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (Cell cell : cells) {
+            if (!cell.mount && PlanWires.SURFACE.equals(cell.item)) {
+                PlanWires.count(cell, counts);
+                continue;
+            }
             counts.merge(cell.item, 1, Integer::sum);
             if (PlanBelts.marked(cell)) counts.merge(PlanBelts.ITEM, 1, Integer::sum);
             if (PlanDisplays.marked(cell)) {
@@ -290,7 +301,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             String settings = note.substring(split + 1);
             bytes += settings.length();
             var cell = cells.get(index);
-            if (bytes > NOTES || !(CraftingPlan.ID.equals(cell.item)
+            if (bytes > NOTES || !(PlanWires.SURFACE.equals(cell.item) ? PlanWires.valid(settings)
+                    : CraftingPlan.ID.equals(cell.item)
                     ? CraftingPlan.decodeDrawing(settings) != null : PlanBelts.marked(cell.item, settings)
                         || PlanDisplays.accepts(cell.item, settings) || ControlNotes.accepts(cell.item, settings))) return null;
             cells.set(index, new Cell(cell.x, cell.y, cell.z, cell.item, cell.rotation, settings));

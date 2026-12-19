@@ -111,7 +111,9 @@ final class SurveyScan {
                 continue;
             }
             String settings;
-            if (PlanDisplays.backing(id)) {
+            if (PlanWires.SURFACE.equals(id)) {
+                settings = PlanWires.capture(world, new Vector3i(x, y, z));
+            } else if (PlanDisplays.backing(id)) {
                 settings = PlanDisplays.capture(world, x, y, z, id, carriages);
             } else if (CraftingPlan.ID.equals(id)) {
                 var sheet = CraftingPlan.at(world, x, y, z);

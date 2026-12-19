@@ -1,6 +1,8 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hytaleinfinite.signals.SurfaceWires;
+import com.hytaleinfinite.api.signal.WireFaces;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
@@ -209,7 +211,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             String id = entry.getKey();
             var item = entry.getValue();
             if (!id.startsWith("Signals_") || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) continue;
-            boolean ordinary = !id.endsWith("_Piston_Head") && !id.equals("Signals_Surface_Wire");
+            boolean ordinary = !id.endsWith("_Piston_Head");
             test.expect(BlueprintStation.supply(new ItemStack(id)) == ordinary, "printer material rule for " + id);
             if (ordinary) parts++;
         }
@@ -716,7 +718,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             for (var action : List.of("Preview", "Print")) click(visitor, GUARD, action);
             test.expect(!station.running() && is(11, 1, GUARD + 1, CHEST) && stock(station, STONE) == 1,
                 "even explicit replacement cannot remove storage");
-            test.later(8, () -> table(visitor, station, at, () -> glue(visitor, station, at, then)));
+            test.later(8, () -> table(visitor, station, at, () ->
+                foldedWire(visitor, station, at, () -> test.later(7, () -> glue(visitor, station, at, then)))));
         });
     }
 
@@ -774,6 +777,57 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, p.x + i, p.y - 1, p.z + j, "air", UP);
             }
             then.run();
+        });
+    }
+
+    private void foldedWire(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        var start = new Vector3i(x + 4, y + 6, z + 17);
+        var end = new Vector3i(x + 11, y + 6, z + 17);
+        for (var side : new Direction[]{Direction.DOWN, UP, Direction.EAST})
+            Blocks.place(world, start.x + side.dx, start.y + side.dy, start.z + side.dz, STONE, UP);
+        Blocks.place(world, start.x, start.y, start.z, SurfaceWires.WIRE, RotationTuple.NONE);
+        var wire = WireFaces.provider();
+        if (!test.expect(wire != null && wire.fit(world, start, Direction.EAST, SurfaceWires.ITEM)
+                && wire.fit(world, start, UP, SurfaceWires.WIRE), "fit ordinary floor and ceiling strips plus a surface wall strip")) {
+            then.run();
+            return;
+        }
+        var drawing = BlueprintStation.survey(world, new Vector3i(start).add(0, -1, 0), new Vector3i(start).add(1, 1, 0));
+        station.inventory().clear();
+        if (!test.expect(drawing != null && station.accepts(0, drawing), "survey a cell shared by two wire materials")) {
+            then.run();
+            return;
+        }
+        station.inventory().setItemStackForSlot((short) 0, save(drawing));
+        station.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
+        station.inventory().setItemStackForSlot((short) 2, new ItemStack(SurfaceWires.WIRE, 2));
+        station.inventory().setItemStackForSlot((short) 3, new ItemStack(SurfaceWires.ITEM));
+        station.configure(world, at, new int[]{1, 2, 1, 4, -2});
+        int before = station.shots();
+        test.later(7, () -> {
+            click(visitor, GUARD, "Preview");
+            click(visitor, GUARD, "Print");
+            test.expect(station.running() && station.total() == 6, "turn and reflect three supports and three paid faces · "
+                + station.status() + " · " + station.materials());
+            test.when(() -> !station.running(), 160, () -> {
+                int plain = 1 << Direction.DOWN.ordinal() | 1 << UP.ordinal();
+                int folded = plain | 1 << Direction.SOUTH.ordinal();
+                test.expect(new WireFaces.State(folded, plain).equals(wire.read(world, end))
+                        && station.progress() == 6 && before - station.shots() == 6
+                        && stock(station, SurfaceWires.WIRE) == 0 && stock(station, SurfaceWires.ITEM) == 0,
+                    "one shot and one correct item per face, including ceiling and mirrored wall · " + station.status()
+                        + " · " + wire.read(world, end) + " · " + station.progress() + " · " + station.materials());
+                click(visitor, GUARD, "Preview");
+                test.expect(station.materials().stream().allMatch(row -> row.needed() == 0),
+                    "a repeat preview needs no extra strips for complete wiring");
+                click(visitor, GUARD, "Stop");
+                for (var p : List.of(start, end)) {
+                    Blocks.place(world, p.x, p.y, p.z, "air", UP);
+                    for (var d : new Direction[]{Direction.DOWN, UP, p == start ? Direction.EAST : Direction.SOUTH})
+                        Blocks.place(world, p.x + d.dx, p.y + d.dy, p.z + d.dz, "air", UP);
+                }
+                then.run();
+            });
         });
     }
 
