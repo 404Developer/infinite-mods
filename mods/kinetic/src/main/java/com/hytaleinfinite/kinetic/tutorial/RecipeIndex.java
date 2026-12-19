@@ -114,7 +114,8 @@ public final class RecipeIndex {
                 }
                 list.add(BookRecipe.create(Group.WALL, recipe.getId(), Group.WALL.machine,
                     "Front view · cover blanks. Mirrored layouts also work.",
-                    input.stream().map(q -> part(q, false)).toList(), List.of(part(recipe.getOutputs()[0], true)), grid));
+                    input.stream().map(q -> part(q, false)).toList(), java.util.Arrays.stream(recipe.getOutputs())
+                        .filter(amount -> MachineRecipes.chance(amount) > 0).map(amount -> part(amount, true)).toList(), grid));
             }
         }
         for (var pair : DepotTools.FINISHES.entrySet()) {

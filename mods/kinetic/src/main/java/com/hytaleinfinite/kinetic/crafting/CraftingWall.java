@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.crafting;
 
+import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -242,6 +243,7 @@ final class CraftingWall {
         var pattern = MechanicalRecipes.find(new String(grid));
         String product = end.block.product.isEmpty() ? end.block.shipment : end.block.product;
         ItemStack result;
+        CraftingRecipe job = null;
         if (pattern != null && (product.isEmpty() || product.equals(pattern.output()))) {
             result = new ItemStack(pattern.output(), pattern.count());
         } else {
@@ -261,7 +263,8 @@ final class CraftingWall {
                 return;
             }
             result = resolved.made();
-            if (resolved.recipe() != null) key = 31 * key + resolved.recipe().getId().hashCode();
+            job = resolved.recipe();
+            if (job != null) key = 31 * key + job.getId().hashCode();
         }
         if (result != null) key = 31 * key + result.hashCode();
         if (key == 0) {
@@ -297,12 +300,13 @@ final class CraftingWall {
         if (progress >= depth + FINISH) {
             // The entire pattern was rechecked on this tick. Publish the result only after the
             // ingredients are gone. No external ports are called during this exchange.
+            var products = job == null ? List.of(result) : WallCrafts.finish(job);
             for (Face face : group) {
                 face.block.take();
                 face.block.status = "Craft complete";
                 face.dirty = true;
             }
-            end.block.produce(result);
+            end.block.produce(products);
             return;
         }
         String status = speed == 0 ? "Waiting for rotation at the back"

@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 
-/** Wall pack layouts and unordered bench recipes. One real ingredient per face and exactly one finished stack at the outlet. */
+/** Wall pack layouts and unordered bench recipes. One real ingredient per face with a queue of finished stacks at the outlet. */
 public final class WallCrafts {
     private record Job(CraftingRecipe recipe, WallAccess.Rule rule, List<MaterialQuantity> costs, ItemStack made, List<String> rows,
                        List<MaterialQuantity> units) {}
@@ -59,11 +59,19 @@ public final class WallCrafts {
     private static Job prepare(CraftingRecipe recipe) {
         var outputs = recipe.getOutputs();
         if (recipe.getInput() == null || MachineRecipes.heat(recipe) != MachineRecipes.Heat.NONE
-            || outputs == null || outputs.length != 1 || outputs[0].getItemId() == null || outputs[0].getQuantity() <= 0
-            || MachineRecipes.chance(outputs[0]) != 1) return null;
-        var made = outputs[0].toItemStack();
-        if (ItemStack.isEmpty(made) || !made.isValid() || made.getItem() == null
-            || made.getQuantity() > made.getItem().getMaxStack()) return null;
+            || outputs == null || outputs.length == 0 || MachineRecipes.chance(outputs[0]) <= 0) return null;
+        int stacks = 0;
+        for (var output : outputs) {
+            if (MachineRecipes.chance(output) <= 0) continue;
+            if (output.getItemId() == null || output.getQuantity() <= 0) return null;
+            var product = MachineRecipes.product(output);
+            if (ItemStack.isEmpty(product) || !product.isValid() || product.getItem() == null
+                    || product.getItem().getMaxStack() < 1) return null;
+            int count = Math.ceilDiv(product.getQuantity(), product.getItem().getMaxStack());
+            if (count > 256 - stacks) return null;
+            stacks += count;
+        }
+        var made = MachineRecipes.product(outputs[0]);
         var rows = WallLayout.rows(recipe);
         if (rows == null || !rows.isEmpty() && MachineRecipes.burnsFuel(recipe)) return null;
         List<MaterialQuantity> units = new ArrayList<>();
@@ -76,6 +84,21 @@ public final class WallCrafts {
             for (int i = 0; i < n; i++) costs.add(one);
         }
         return costs.isEmpty() ? null : new Job(recipe, WallAccess.rule(recipe), List.copyOf(costs), made, rows, List.copyOf(units));
+    }
+
+    /** Roll only at commit. A blocked outlet or a save never rerolls a paid by-product. */
+    static List<ItemStack> finish(CraftingRecipe recipe) {
+        var stacks = new ArrayList<ItemStack>();
+        for (var product : MachineRecipes.made(recipe, java.util.concurrent.ThreadLocalRandom.current())) {
+            int limit = product.getItem().getMaxStack();
+            int left = product.getQuantity();
+            while (left > 0) {
+                int take = Math.min(left, limit);
+                stacks.add(product.withQuantity(take));
+                left -= take;
+            }
+        }
+        return stacks;
     }
 
     public static String requirements(CraftingRecipe recipe) {

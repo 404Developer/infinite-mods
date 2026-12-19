@@ -1,0 +1,15 @@
+{
+  "Input": [
+    { "ItemId": "SelfTest_Thin_Cable", "Quantity": 1 }
+  ],
+  "PrimaryOutput": { "ItemId": "Kinetic_Plate_Iron", "Quantity": 2 },
+  "Output": [
+    { "ItemId": "Kinetic_Plate_Iron", "Quantity": 2, "Metadata": { "Chance": 1, "WorkshopLot": 87 } },
+    { "ItemId": "Ingredient_Stick", "Quantity": 1, "Metadata": { "Chance": 0 } },
+    { "ItemId": "Ingredient_Salt", "Quantity": 1, "Metadata": { "Chance": 0.5 } },
+    { "ItemId": "Container_Bucket", "Quantity": 1 }
+  ],
+  "BenchRequirement": [
+    { "Type": "Processing", "Id": "Kinetic_Mechanical_Crafter" }
+  ]
+}

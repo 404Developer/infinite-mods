@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.crafting;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -31,6 +32,10 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .documentation("One ingredient or the remaining finished stack.").add()
         .append(new KeyedCodec<>("Finished", Codec.BOOLEAN), (c, v) -> c.finished = v, c -> c.finished)
         .documentation("Whether this face is holding output.").add()
+        .append(new KeyedCodec<>("Remaining", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)),
+            (c, v) -> c.remaining = java.util.Arrays.stream(v).filter(s -> !ItemStack.isEmpty(s)).toList(),
+            c -> c.remaining.isEmpty() ? null : c.remaining.toArray(ItemStack[]::new))
+        .documentation("Finished stacks waiting behind the current output, in delivery order.").add()
         .append(new KeyedCodec<>("Covered", Codec.BOOLEAN), (c, v) -> c.covered = v, c -> c.covered)
         .documentation("Keep this space blank, including during automatic feeding.").add()
         .append(new KeyedCodec<>("Arrow", Codec.INTEGER), (c, v) -> c.arrow = Arrow.ALL[Math.floorMod(v, 4)], c -> c.arrow.ordinal())
@@ -50,6 +55,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .documentation("How far the ingredients have travelled.").add()
         .afterDecode(c -> {
             c.finished &= c.item != null;
+            if (!c.finished) c.remaining = List.of();
             c.pulse = !c.shipment.isEmpty();
         })
         .build();
@@ -75,6 +81,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
 
     @Nullable private ItemStack item;
     private boolean finished;
+    private List<ItemStack> remaining = List.of();
     private boolean covered;
     private Arrow arrow = Arrow.DOWN;
     int joins;
@@ -136,7 +143,12 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
 
     @Nonnull
     List<ItemStack> contents() {
-        return item == null ? List.of() : List.of(item);
+        if (item == null) return List.of();
+        if (remaining.isEmpty()) return List.of(item);
+        var drops = new java.util.ArrayList<ItemStack>(1 + remaining.size());
+        drops.add(item);
+        drops.addAll(remaining);
+        return drops;
     }
 
     @Override @Nonnull public ItemPort port(@Nullable Direction side) { return this; }
@@ -175,14 +187,21 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     @Nullable
     ItemStack take() {
         ItemStack was = item;
-        item = null;
-        finished = false;
+        if (remaining.isEmpty()) {
+            item = null;
+            finished = false;
+        } else {
+            item = remaining.getFirst();
+            remaining = remaining.subList(1, remaining.size());
+        }
         cancel();
         return was;
     }
 
-    void produce(ItemStack made) {
-        item = made;
+    void produce(List<ItemStack> products) {
+        if (products.isEmpty()) return;
+        item = products.getFirst();
+        remaining = List.copyOf(products.subList(1, products.size()));
         finished = true;
     }
 
@@ -201,6 +220,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         MechanicalCrafter copy = new MechanicalCrafter();
         copy.item = item;
         copy.finished = finished;
+        copy.remaining = remaining;
         copy.covered = covered;
         copy.arrow = arrow;
         copy.product = product;

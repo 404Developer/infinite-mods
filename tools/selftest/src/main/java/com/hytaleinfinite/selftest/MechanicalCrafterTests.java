@@ -84,7 +84,54 @@ final class MechanicalCrafterTests {
         test.step(549, this::last);
         test.step(571, this::clear);
         upgradedBench();
+        products();
         return Math.max(692, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
+    }
+
+    private void products() {
+        test.step(580, () -> {
+            single.build();
+            bracket.build();
+        });
+        test.step(586, () -> {
+            single.speed(128);
+            bracket.speed(250);
+            bracket.route();
+            var outlet = BlockPos.pack(bracket.bx(1), bracket.by(1), bracket.bz(1));
+            var dough = List.of(new ItemStack("Ingredient_Flour"), new ItemStack("Food_Egg", 2),
+                new ItemStack("*Deco_Tankard_State_Filled_Water"));
+            test.expect(CraftingParcels.load(world, outlet, dough, "Ingredient_Dough", false),
+                "a wall accepts the dough recipe with a return container");
+            test.expect(single.port(0, 0).insert(new ItemStack("SelfTest_Thin_Cable"), false) == 1,
+                "feed a recipe with guaranteed, optional and disabled products");
+        });
+        test.step(631, () -> {
+            var expected = new ItemStack("Kinetic_Plate_Iron", 2).withMetadata("WorkshopLot",
+                com.hypixel.hytale.codec.Codec.INTEGER, 87);
+            var root = single.root();
+            test.expect(root.finished() && expected.equals(root.item())
+                && expected.withQuantity(1).equals(root.extract(1, i -> true, false)), "a partial take preserves the rolled stack metadata");
+            var saved = MechanicalCrafter.CODEC.decode(MechanicalCrafter.CODEC.encode(root, new ExtraInfo()), new ExtraInfo());
+            for (var copy : List.of(saved, root.clone())) {
+                test.expect(expected.withQuantity(1).equals(copy.extract(64, i -> true, true))
+                    && expected.withQuantity(1).equals(copy.extract(64, i -> true, false)), "preview leaves the partial output intact");
+                if (one(copy.item(), "Ingredient_Salt", 1)) copy.extract(1, i -> true, false);
+                test.expect(one(copy.extract(1, i -> true, false), "Container_Bucket", 1) && !copy.finished() && copy.item() == null,
+                    "a reloaded outlet skips disabled products and returns its container exactly once");
+            }
+            test.expect(expected.withQuantity(1).equals(single.take(0, 0)) && java.util.Objects.equals(root.item(),
+                MechanicalCrafter.CODEC.decode(MechanicalCrafter.CODEC.encode(root, new ExtraInfo()), new ExtraInfo()).item()),
+                "manual collection advances the saved queue");
+            if (one(root.item(), "Ingredient_Salt", 1)) single.take(0, 0);
+            test.expect(one(single.take(0, 0), "Container_Bucket", 1) && single.take(0, 0) == null,
+                "a player can empty the remaining products without reloading inputs");
+            bracket.collect("Ingredient_Dough", 1);
+        });
+        test.step(646, () -> {
+            bracket.collect("Deco_Tankard", 1);
+            single.clear();
+            bracket.clear();
+        });
     }
 
     private void upgradedBench() {
