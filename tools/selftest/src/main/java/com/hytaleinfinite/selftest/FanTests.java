@@ -21,6 +21,9 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
@@ -446,6 +449,7 @@ final class FanTests {
         boolean creative = body != null && body.getGameMode() == GameMode.Creative;
         double[] standing = new double[1];
         player.stand(played + 0.5, y, z1 + 3.5);
+        body.setCurrentFallDistance(23);
         player.forgetParticles();
         // Things for the air to treat while they watch, each puffing as it's treated.
         DroppedItems.drop(world, brazier + 0.5, y + 0.2, z1 + 3.5, new ItemStack(FISH, 1));
@@ -456,6 +460,10 @@ final class FanTests {
             Vector3d last = player.pushes().isEmpty() ? null : player.pushes().getLast();
             test.expect(last != null && last.z > 0.1 && Math.abs(last.x) < 0.01 && Math.abs(last.y) < 0.01,
                 "a player in a fan's stream is blown along it " + last);
+            test.expect(body.getCurrentFallDistance() == 0, "an active air stream clears a player's accumulated fall distance");
+            var fall = new Damage(Damage.NULL_SOURCE, DamageCause.getAssetMap().getAsset("Fall"), 12);
+            DamageSystems.executeDamage(entity, store, fall);
+            test.expect(fall.isCancelled(), "landing in a fan's stream cancels a fall hit");
             standing[0] = last == null ? 0 : last.z;
             MovementStates states = Pushing.states(store, entity);
             if (states != null) {

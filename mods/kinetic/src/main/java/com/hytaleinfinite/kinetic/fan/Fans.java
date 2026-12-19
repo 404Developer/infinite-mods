@@ -138,7 +138,14 @@ public final class Fans {
     private static final Map<Ref<EntityStore>, Treated> TREATED = new ConcurrentHashMap<>();
     /** How fast each dropped item in a stream was blown along, the last time. */
     private static final Map<Ref<EntityStore>, Drift> DRIFTING = new ConcurrentHashMap<>();
+    private static final Map<Ref<EntityStore>, Long> LIFTED = new ConcurrentHashMap<>();
     private static ComponentType<ChunkStore, Fan> type;
+
+    /** The landing event can precede the world's fan pass by one server tick. */
+    public static boolean caught(World world, Ref<EntityStore> ref) {
+        Long tick = LIFTED.get(ref);
+        return tick != null && world.getTick() - tick <= 1;
+    }
 
     private final BlockTracker fans;
 
@@ -173,6 +180,8 @@ public final class Fans {
         if (tick % FORGET_TICKS == 0) {
             TREATED.keySet().removeIf(ref -> !ref.isValid());
             DRIFTING.keySet().removeIf(ref -> !ref.isValid());
+            LIFTED.entrySet().removeIf(e -> !e.getKey().isValid()
+                || e.getKey().getStore() == world.getEntityStore().getStore() && tick - e.getValue() > 1);
         }
         if (positions.length == 0) {
             return;
@@ -285,6 +294,10 @@ public final class Fans {
             if (states != null && (states.flying || states.passenger || states.mounting)) {
                 continue;
             }
+            // Only travel after leaving the stream counts towards a damaging landing.
+            LIFTED.put(ref, world.getTick());
+            var body = store.getComponent(ref, Player.getComponentType());
+            if (body != null) body.setCurrentFallDistance(0);
             boolean crouching = states != null && states.crouching;
             double fast = Math.min(MOST_PUSH, rpm * (crouching ? CROUCHED_PUSH : PUSH) / out);
             Pushing.push(world, ref, new Vector3d(flow.dx * fast, flow.dy * fast, flow.dz * fast), !Pushing.isMoving(store, ref));

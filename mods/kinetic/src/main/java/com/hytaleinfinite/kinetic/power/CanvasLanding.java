@@ -16,10 +16,11 @@ import com.hytaleinfinite.api.entity.Pushing;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.fan.Fans;
 import javax.annotation.Nonnull;
 import org.joml.Vector3d;
 
-/** A horizontal canvas catches a fall. Open frames and spinning blades offer no footing. */
+/** Air currents cushion a landing. A horizontal canvas can also return the rider to the air. */
 public final class CanvasLanding extends DamageEventSystem {
     private static final double TOP = 19.0 / 32;
 
@@ -36,8 +37,12 @@ public final class CanvasLanding extends DamageEventSystem {
         if (cause == null || fall == null || !cause.isOrInherits(fall)) return;
         var pose = chunk.getComponent(index, TransformComponent.getComponentType());
         if (pose == null) return;
-        var feet = pose.getPosition();
         var world = store.getExternalData().getWorld();
+        if (Fans.caught(world, chunk.getReferenceTo(index))) {
+            hit.setCancelled(true);
+            return;
+        }
+        var feet = pose.getPosition();
         int x = (int) Math.floor(feet.x), y = (int) Math.floor(feet.y - TOP + .5), z = (int) Math.floor(feet.z);
         if (Math.abs(feet.y - y - TOP) > .22) return;
         var block = Blocks.withoutState(Blocks.type(world, x, y, z));
