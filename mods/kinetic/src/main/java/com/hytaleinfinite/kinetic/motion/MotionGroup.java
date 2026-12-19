@@ -173,6 +173,7 @@ public final class MotionGroup {
         while (!pending.isEmpty()) {
             long pos = pending.dequeueLong();
             String name = id(world, pos);
+            if (carriesHolds && !BlockMotion.collectFurniture(world, pos, name, this::add)) return NONE;
             if (carriesHolds && !CarriedBelt.collect(world, pos, name, this::add)) return NONE;
             if (carriesHolds && CarriedBearing.spindle(name) && !CarriedBearing.collect(world, pos, this::add)) return NONE;
             if (carriesHolds && isActuator(name) && !NestedDrive.collect(world, pos, name, this::add)) return NONE;

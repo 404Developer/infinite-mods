@@ -25,6 +25,26 @@ final class WagonFurniture {
 
     private WagonFurniture() {}
 
+    /** Use the same supported furniture and bench saves on short moves as on long trips. */
+    static void registerForMovement() {
+        BlockType.getAssetMap().getAssetMap().forEach((id, type) -> {
+            if ((id.startsWith("Furniture_") || id.startsWith("Bench_")) && !type.isState() && accepts(type)) {
+                BlockMotion.registerFurniture(id, (world, pos) -> capture(world, pos, id));
+            }
+        });
+    }
+
+    @Nullable
+    private static BlockMotion.Settings capture(World world, long pos, String id) {
+        if (bench(id)) return RailBench.capture(world, pos, id);
+        if (id.endsWith("_Bed")) {
+            var bed = BlockEntities.get(RespawnBlock.getComponentType(), world, x(pos), y(pos), z(pos));
+            if (bed == null || bed.getOwnerUUID() != null) return null;
+        }
+        // The exact native block state, including the open side of a door, moves with its footprint.
+        return (target, cell) -> true;
+    }
+
     static boolean tier(@Nullable BlockType type) {
         return type != null && type.isState() && type.getCurrentInteractionState() != null
             && type.getCurrentInteractionState().startsWith("Tier") && Blocks.withoutState(type).getId().startsWith("Bench_");

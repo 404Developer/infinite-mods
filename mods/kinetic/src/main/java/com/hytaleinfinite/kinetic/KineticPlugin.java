@@ -55,7 +55,6 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.StockMarketSystem;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
-import com.hytaleinfinite.kinetic.mobile.TravellingBench;
 import com.hytaleinfinite.kinetic.rail.RailSeatTargets;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.TrackBuilder;
@@ -249,7 +248,6 @@ public final class KineticPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
         CabinGlue.setup();
         MobileWorkshop.setup(this);
-        TravellingBench.setup();
         MountedMachines.setup(harvesterType);
         WorkshopKit.setup(this);
         Blueprints.setup(this);

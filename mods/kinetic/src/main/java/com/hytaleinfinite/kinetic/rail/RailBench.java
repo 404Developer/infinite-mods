@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.mobile.TravellingBench;
 import java.util.List;
@@ -20,7 +21,7 @@ import org.bson.BsonDocument;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** A closed workbench travels with its paid upgrades and the native processor save. */
-final class RailBench {
+final class RailBench implements BlockMotion.Settings {
     static final BuilderCodec<RailBench> CODEC = BuilderCodec.builder(RailBench.class, RailBench::new)
         .append(new KeyedCodec<>("Table", Codec.BSON_DOCUMENT), (b, v) -> b.table = v, b -> b.table)
         .documentation("Bench tier and paid upgrades.").add()
@@ -116,7 +117,7 @@ final class RailBench {
         into.addAll(Containers.stacks(work.getOutputContainer()));
     }
 
-    boolean lift(World world, long pos) {
+    @Override public boolean lift(World world, long pos) {
         var base = BlockEntities.get(BenchBlock.getComponentType(), world, x(pos), y(pos), z(pos));
         if (base == null || !base.getWindows().isEmpty()) return false;
         if (processor != null && !new TravellingBench(processor).lift(world, pos)) return false;
@@ -124,7 +125,11 @@ final class RailBench {
         return true;
     }
 
-    boolean restore(World world, long pos) {
+    @Override public void withdraw(World world, long pos) {
+        lift(world, pos);
+    }
+
+    @Override public boolean restore(World world, long pos) {
         if (!state.isEmpty() && !Blocks.setState(world, x(pos), y(pos), z(pos), state)) return false;
         var base = BlockEntities.get(BenchBlock.getComponentType(), world, x(pos), y(pos), z(pos));
         if (base == null || !base.getWindows().isEmpty()) return false;

@@ -227,6 +227,7 @@ final class BearingLoad {
                 }
             }
             selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
+            if (!BlockMotion.collectFurniture(world, pos, name, queue::add)) return null;
             if (!CarriedBelt.collect(world, pos, name, queue::add)) return null;
             if (LinearMotion.STICKER.equals(name)) continue; // Its cargo is picked at each departure.
             boolean exact = glued;

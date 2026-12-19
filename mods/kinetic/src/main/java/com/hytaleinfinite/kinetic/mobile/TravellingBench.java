@@ -9,25 +9,10 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import javax.annotation.Nullable;
 import org.bson.BsonValue;
 
 /** Carry the native bench save, including the unspent portion of a burning fuel item. */
 public record TravellingBench(BsonValue saved) implements BlockMotion.Settings {
-
-    public static void setup() {
-        BlockMotion.registerMountedFitting("Bench_Campfire", TravellingBench::capture);
-    }
-
-    @Nullable
-    private static BlockMotion.Settings capture(World world, long pos) {
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        var bench = BlockEntities.get(BenchBlock.getComponentType(), world, x, y, z);
-        var processor = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, x, y, z);
-        if (bench == null || !bench.getWindows().isEmpty() || processor == null || processor.getItemContainer() == null) return null;
-        var saved = ProcessingBenchBlock.CODEC.encode(processor, new ExtraInfo());
-        return new TravellingBench(saved);
-    }
 
     @Override public boolean lift(World world, long pos) {
         var processor = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world,

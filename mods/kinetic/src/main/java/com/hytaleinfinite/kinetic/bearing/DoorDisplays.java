@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
@@ -71,6 +72,10 @@ public final class DoorDisplays {
         try {
             for (int i = 0; i < parts.length; i++) {
                 long cell = cells[i];
+                if (Blocks.origin(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) != cell) {
+                    parts[i].remove(world);
+                    continue;
+                }
                 long axle = platforms.isEmpty() ? cell : platforms.getOrDefault(cell, cell);
                 var center = new Vector3d(BlockPos.x(axle) + .5, BlockPos.y(axle) + .5, BlockPos.z(axle) + .5);
                 center.sub(origin).rotate(rotation).add(origin);
@@ -80,7 +85,10 @@ public final class DoorDisplays {
                 MovingFire.show(world, ids[i], cell, center);
                 if (Instruments.isBell(ids[i])) BellTravel.show(world, cell, center);
                 if (LinearMotion.CONTACT.equals(ids[i])) MovingContacts.show(world, cell, center, axle == cell ? rotation : new Quaterniond());
-                if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], center, axle == cell ? radians : 0, axis)) {
+                var current = Blocks.type(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
+                String display = current != null && ids[i] != null && ids[i].equals(Blocks.withoutState(current).getId())
+                    ? current.getId() : ids[i];
+                if (display == null || !parts[i].move(world, display, rotations[i], center, axle == cell ? radians : 0, axis)) {
                     return false;
                 }
             }

@@ -63,6 +63,7 @@ public final class BlockMotion {
     private static final Map<String, Capture> FITTINGS = new HashMap<>();
     private static final Set<String> MOUNTED_FITTINGS = new HashSet<>();
     private static final Set<String> FLOOR_FITTINGS = new HashSet<>();
+    private static final Set<String> FURNITURE = new HashSet<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper", "Post", "End",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
@@ -166,6 +167,24 @@ public final class BlockMotion {
         }
     }
 
+    /** Native furniture can fill several cells. Only its origin has settings and needs a moving floor. */
+    public static void registerFurniture(String id, Capture capture) {
+        registerFloorFitting(id, capture);
+        FURNITURE.add(id);
+    }
+
+    /** Follow the native footprint in either direction, including when a drive first touches the far end. */
+    public static boolean collectFurniture(World world, long pos, String id, LongPredicate add) {
+        if (!FURNITURE.contains(id)) return true;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        long origin = Blocks.origin(world, x, y, z);
+        if (origin != pos) return add.test(origin);
+        for (long space : Blocks.spaces(world, x, y, z)) {
+            if (space != pos && !add.test(space)) return false;
+        }
+        return true;
+    }
+
     /** A fitting that also needs a single moving support, such as a cooking fire. */
     public static void registerMountedFitting(String block, Capture capture) {
         registerFitting(block, capture);
@@ -187,7 +206,7 @@ public final class BlockMotion {
     /** An assembly may also carry closed, single-cell storage with a safe landing. */
     public static boolean carryable(@Nonnull World world, long pos) {
         Cell cell = read(world, pos, true);
-        return cell != null && (cell.container || cell.block().movable() || cell.block().mount() != null);
+        return cell != null && (cell.container || cell.block().fillerCell() || cell.block().movable() || cell.block().mount() != null);
     }
 
     /** A stateless environmental change that leaves no outstanding work when the block moves. */
@@ -295,13 +314,13 @@ public final class BlockMotion {
         if (!mounted && (type.getBlockEntity() != null || base.getBlockEntity() != null) || type.getFarming() != null
                 || type.getTickProcedure() != null || type.getDamageToEntities() > 0) return false;
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
-        return bounds != null && !bounds.protrudesUnitBox();
+        return bounds != null && (!bounds.protrudesUnitBox() || FURNITURE.contains(id));
     }
 
     public static boolean attachedTo(World world, long pos, long backing) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.type(world, x, y, z);
-        if (!fixture(type)) return false;
+        if (!fixture(type) || Blocks.origin(world, x, y, z) != pos) return false;
         return backed(type, Blocks.rotation(world, x, y, z), pos, p -> p == backing)
             && (!decoration(Blocks.withoutState(type).getId()) || fullBacking(world, pos, backing));
     }
@@ -661,16 +680,16 @@ public final class BlockMotion {
             Cell source = read(world, from, cargo);
             if (source == null || before.put(from, source) != null) return false;
             var mount = cargo ? source.block().mount() : null;
-            if (mount == null && !source.container && !source.block().movable()) {
+            if (mount == null && !source.container && !source.block().movable() && !source.block().fillerCell()) {
                 return false;
             }
             int turns = platforms.containsKey(from) ? 0 : quarterTurns;
-            if (axis.dy == 0 && (turns & 3) != 0 && (source.container || source.block().needsFloor())) return false;
+            if (axis.dy == 0 && (turns & 3) != 0 && (source.container || source.block().needsFloor() || source.block().furniture())) return false;
             if (source.container) {
                 var transfer = StorageTransfer.plan(world, from, entry.getValue());
                 if (transfer == null) return false;
                 containers.add(transfer);
-            } else if (cargo) {
+            } else if (cargo && !source.block().fillerCell()) {
                 Capture fitting = source.block().fitting();
                 if (fitting != null) {
                     Settings snapshot = fitting.capture(world, from);
@@ -691,6 +710,9 @@ public final class BlockMotion {
             if (after.put(entry.getValue(), turned) != null) {
                 return false;
             }
+        }
+        for (Cell source : before.values()) {
+            if (source.block.furniture() && !completeFurniture(world, source, before, after, destinations)) return false;
         }
         for (Fitting fitting : fittings) if (!fitting.settings.canMove(destinations)) return false;
         FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns, platforms) : null;
@@ -734,6 +756,26 @@ public final class BlockMotion {
             if (!cell.block.empty() && !destinations.containsKey(cell.pos)) cell.displaced(world);
             Blocks.refreshJoins(world, BlockPos.x(cell.pos), BlockPos.y(cell.pos), BlockPos.z(cell.pos),
                 cell.block.type(), after.getOrDefault(cell.pos, AIR).type());
+        }
+        return true;
+    }
+
+    /** Require every native filler to belong to a selected origin and keep its exact offset after the turn. */
+    private static boolean completeFurniture(World world, Cell source, Map<Long, Cell> before, Map<Long, Block> after,
+                                             Map<Long, Long> destinations) {
+        long pos = source.pos;
+        long to = destinations.get(pos);
+        if (source.block.fillerCell()) {
+            long origin = source.block.origin(pos);
+            Cell root = before.get(origin);
+            return root != null && !root.block.fillerCell() && root.block.id == source.block.id
+                && root.block.rotation.index() == source.block.rotation.index()
+                && destinations.get(origin) == after.get(to).origin(to)
+                && after.get(destinations.get(origin)).rotation.index() == after.get(to).rotation.index();
+        }
+        for (long cell : Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))) {
+            Cell part = before.get(cell);
+            if (part == null || part.block.origin(cell) != pos) return false;
         }
         return true;
     }
@@ -827,7 +869,7 @@ public final class BlockMotion {
             if (!cargo || !Fluids.isWater(water = fluids.getFluid(index))) return null;
             level = fluids.getFluidLevel(index);
         }
-        if (section == null || section.getFiller(index) != FillerBlockUtil.NO_FILLER
+        if (section == null
                 || (health != null && (health.isFragile(index) || purpose == Purpose.SURVEY && health.isDamaged(index)))
                 || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) {
             return null;
@@ -838,7 +880,8 @@ public final class BlockMotion {
             return null;
         }
         if (purpose == Purpose.MOVE && MovementRules.current().fixed(type)) return null;
-        Block block = new Block(id, type, section.getRotation(index));
+        Block block = new Block(id, type, section.getRotation(index), section.getFiller(index));
+        if (block.fillerCell() && (!cargo || purpose != Purpose.MOVE || !block.furniture())) return null;
         if (!cargo && purpose != Purpose.SURVEY && block.fitting() != null) return null;
         boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable()
             && block.fitting() == null;
@@ -1015,14 +1058,14 @@ public final class BlockMotion {
         boolean matches(Block expected) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             return ref.isValid() && section.get(x, y, z) == expected.id()
-                && section.getFiller(x, y, z) == FillerBlockUtil.NO_FILLER
+                && section.getFiller(x, y, z) == expected.filler()
                 && (expected.empty() || section.getRotationIndex(x, y, z) == expected.rotation().index());
         }
 
         boolean write(World world, Block next) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             boolean changed = BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z,
-                next.id(), next.type(), next.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS);
+                next.id(), next.type(), next.rotation().index(), next.filler(), FLAGS);
             // Fluids belong to their original world cell, never to the block passing through.
             if (water != null && (Fluids.fluid(world, x, y, z) != water || Fluids.level(world, x, y, z) != level)
                     && !Fluids.set(world, x, y, z, water.getId(), level)) return false;
@@ -1030,7 +1073,22 @@ public final class BlockMotion {
         }
     }
 
-    private record Block(int id, BlockType type, RotationTuple rotation) {
+    private record Block(int id, BlockType type, RotationTuple rotation, int filler) {
+        Block(int id, BlockType type, RotationTuple rotation) {
+            this(id, type, rotation, FillerBlockUtil.NO_FILLER);
+        }
+
+        boolean furniture() {
+            return !empty() && FURNITURE.contains(Blocks.withoutState(type).getId());
+        }
+
+        boolean fillerCell() { return filler != FillerBlockUtil.NO_FILLER; }
+
+        long origin(long pos) {
+            return fillerCell() ? BlockPos.offset(pos, -FillerBlockUtil.unpackX(filler),
+                -FillerBlockUtil.unpackY(filler), -FillerBlockUtil.unpackZ(filler)) : pos;
+        }
+
         boolean empty() {
             return id == BlockType.EMPTY_ID;
         }
@@ -1044,7 +1102,7 @@ public final class BlockMotion {
         }
 
         @Nullable Direction mount() {
-            return BlockMotion.mount(type, rotation);
+            return fillerCell() ? null : BlockMotion.mount(type, rotation);
         }
 
         boolean trunk() {
@@ -1053,7 +1111,7 @@ public final class BlockMotion {
         }
 
         boolean needsFloor() {
-            return fullFloor() && (Blocks.withoutState(type).getId().startsWith("Soil_")
+            return !fillerCell() && fullFloor() && (Blocks.withoutState(type).getId().startsWith("Soil_")
                 || Blocks.withoutState(type).getBlockEntity() != null);
         }
 
@@ -1092,7 +1150,17 @@ public final class BlockMotion {
 
         Block turn(Direction axis, int steps) {
             if ((steps & 3) == 0) return this;
-            return new Block(id, type, AxialRotation.about(axis).turn(rotation, steps));
+            var frame = AxialRotation.about(axis);
+            int next = filler;
+            if (fillerCell()) {
+                // Native furniture stays upright. Rotate its horizontal offset about the origin.
+                var east = frame.turn(Direction.EAST, steps);
+                var south = frame.turn(Direction.SOUTH, steps);
+                int dx = FillerBlockUtil.unpackX(filler), dz = FillerBlockUtil.unpackZ(filler);
+                next = FillerBlockUtil.pack(dx * east.dx + dz * south.dx, FillerBlockUtil.unpackY(filler),
+                    dx * east.dz + dz * south.dz);
+            }
+            return new Block(id, type, frame.turn(rotation, steps), next);
         }
     }
 }

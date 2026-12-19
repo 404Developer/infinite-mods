@@ -633,6 +633,7 @@ public final class GantryDisplays {
         private boolean full;
         private long retireAt;
         private boolean parked;
+        private boolean filler;
         private boolean mounted;
         private boolean linear;
         private long[] payload;
@@ -699,7 +700,7 @@ public final class GantryDisplays {
                 return false;
             }
             String carriage = id(world, car);
-            return (linear || CARRIAGE.equals(carriage) || CAR.equals(carriage)) && live(world) != null;
+            return (linear || CARRIAGE.equals(carriage) || CAR.equals(carriage)) && (filler || live(world) != null);
         }
 
         boolean land(World world, long pos) {
@@ -708,6 +709,7 @@ public final class GantryDisplays {
             if (!matches(world, pos) || !mounted && !setParked(world, true)) {
                 return false;
             }
+            if (filler) return true;
             var ref = live(world);
             var transform = ref == null ? null : ref.getStore().getComponent(ref, TransformComponent.getComponentType());
             if (transform == null) {
@@ -792,7 +794,7 @@ public final class GantryDisplays {
         }
 
         boolean setParked(World world, boolean value) {
-            if (parked == value) {
+            if (filler || parked == value) {
                 return true;
             }
             var ref = live(world);
@@ -818,6 +820,12 @@ public final class GantryDisplays {
                 var type = Blocks.type(world, x, y, z);
                 part = name;
                 rotation = orientation;
+                filler = Blocks.origin(world, x, y, z) != pos;
+                if (filler) {
+                    block.remove(world);
+                    parked = false;
+                    return true;
+                }
                 return type != null && block.move(world, type.getId(), orientation.index(), center, 0);
             }
             boolean filled = CONTROL.equals(name) && MotionControl.paused(world, pos);
