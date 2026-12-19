@@ -66,6 +66,16 @@ public final class TrackBuilder implements Resource<EntityStore> {
         return true;
     }
 
+    static void rememberBogie(World world, PlayerRef player, long pos, Rail rail) {
+        var mark = world.getEntityStore().getStore().getResource(type).works.get(player);
+        if (mark != null) mark.remember(world, player, pos, rail);
+    }
+
+    static List<Train.Car> project(World world, PlayerRef player, long pos) {
+        var mark = world.getEntityStore().getStore().getResource(type).works.get(player);
+        return mark == null ? List.of() : mark.project(world, player, pos);
+    }
+
     static boolean marked(World world, PlayerRef player, long pos) {
         var mark = world.getEntityStore().getStore().getResource(type).works.get(player);
         return mark != null && mark.includes(world, player, pos);

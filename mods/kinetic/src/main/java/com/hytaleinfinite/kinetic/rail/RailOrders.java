@@ -63,7 +63,9 @@ public final class RailOrders {
             if (rail.kind() != STOP && rail.kind() != ASSEMBLER
                     && (builder == null || !TrackBuilder.marked(world, builder, pos))) return Result.NEED_STOP;
             if (rail.occupied()) return Result.BUSY;
-            return place(world, pos, rail, hand, slot, held, true);
+            Result fitted = place(world, pos, rail, hand, slot, held, true);
+            if (builder != null && fitted == Result.PARKED) TrackBuilder.rememberBogie(world, builder, pos, rail);
+            return fitted;
         }
         boolean wagon = !empty && CartWorks.frame(held.getItemId());
         if (wagon && !CartWorks.matches(held.getItemId(), rail.gauge())) return Result.NO_ROOM;

@@ -6,7 +6,9 @@ import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -19,6 +21,7 @@ final class StationAssembly {
     private final Rail station;
     private final Direction front;
     private final long until;
+    private final Map<Long, Train.Car> placed = new HashMap<>();
     private long next;
 
     StationAssembly(World world, long pos, Rail station) {
@@ -55,6 +58,28 @@ final class StationAssembly {
 
     boolean includes(World world, PlayerRef player, long target) {
         return here(world, player) && rails(world).contains(target);
+    }
+
+    void remember(World world, PlayerRef player, long cell, Rail rail) {
+        if (includes(world, player, cell) && rail.car != null) placed.put(cell, new Train.Car(cell, rail, rail.car));
+    }
+
+    /** Only this builder's freshly gauged casings. A moved, replaced or already joined bogie is a new selection. */
+    List<Train.Car> project(World world, PlayerRef player, long stop) {
+        if (stop != pos || !here(world, player) || !placed.containsKey(pos)) return List.of();
+        var cars = new ArrayList<Train.Car>();
+        for (long cell : rails(world)) {
+            var car = placed.get(cell);
+            if (car == null) continue;
+            var w = car.wagon();
+            if (car.rail() != at(world, cell) || car.rail().car != w || w.length != 1 || w.buddy != 0
+                    || w.body != null || w.fitting != null || w.schedule != null || w.derailed
+                    || w.phase != 0 || !w.parked || w.manual) {
+                placed.remove(cell);
+                if (cell == pos) return List.of();
+            } else cars.add(car);
+        }
+        return cars;
     }
 
     boolean tick(World world, PlayerRef player) {
