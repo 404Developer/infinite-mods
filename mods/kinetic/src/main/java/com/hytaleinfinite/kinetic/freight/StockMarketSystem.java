@@ -61,13 +61,19 @@ public final class StockMarketSystem {
     }
 
     public static void start(JavaPlugin plugin) {
+        var placements = new MarketClothPlacement();
+        plugin.getEntityStoreRegistry().registerSystem(placements);
         tracker = new BlockTracker(StockMarket.type) {
             @Override
             public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
                                       @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
                 super.onEntityAdded(ref, reason, store, buffer);
                 var station = buffer.getComponent(ref, StockMarket.type);
-                if (station != null) station.initializeGroup();
+                if (station != null) {
+                    station.initializeGroup();
+                    if (!station.cloth.isEmpty()) placements.added(buffer.getExternalData().getWorld(),
+                        BlockEntities.position(ref, buffer), station);
+                }
             }
 
             @Override
@@ -84,8 +90,9 @@ public final class StockMarketSystem {
             }
         };
         plugin.getChunkStoreRegistry().registerSystem(tracker);
-        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(StockMarket.type, StockMarket::contents) {});
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(StockMarket.type, MarketCloth::drops) {});
         WorldTicks.register(world -> {
+            placements.finish(world);
             long[] positions = tracker.positions(world);
             Arrays.sort(positions);
             var counters = world.getTick() % 5 == 0 ? new it.unimi.dsi.fastutil.longs.LongArrayList() : null;

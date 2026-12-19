@@ -31,6 +31,7 @@ import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightFacing;
+import com.hytaleinfinite.kinetic.freight.MarketCloth;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
@@ -99,7 +100,7 @@ final class WrenchParts {
     }
 
     static boolean mounted(String id) {
-        return PostedClipboard.ID.equals(id) || Backtank.mounted(Backtank.COPPER).equals(id)
+        return MarketCloth.ID.equals(id) || PostedClipboard.ID.equals(id) || Backtank.mounted(Backtank.COPPER).equals(id)
             || Backtank.mounted(Backtank.ADAMANTITE).equals(id);
     }
 
@@ -308,7 +309,7 @@ final class WrenchParts {
             }
             case "Kinetic_Factory_Gauge", "Kinetic_Parcel_Filter", "Kinetic_Sale_Table", "Kinetic_Market_Cloth" -> {
                 var market = StockMarket.at(world, x, y, z);
-                yield market != null && market.canDismantle();
+                yield market != null && (market.canDismantle() || pickup && !market.cloth().isEmpty());
             }
             case "Kinetic_Steam_Engine", "Kinetic_Steam_Whistle", "Kinetic_Boiler_Gauge" -> {
                 var fitting = SteamPower.at(world, x, y, z);

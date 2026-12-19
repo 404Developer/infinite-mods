@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.instruments.DisplayInk;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -18,6 +19,31 @@ public final class MarketCloth {
     private static final int[][] SIDES = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
     private MarketCloth() {}
+
+    static final String LISTING = "KineticMarketListing";
+
+    static List<ItemStack> drops(StockMarket market) {
+        if (market.kind() != StockMarket.TABLE || market.cloth.isEmpty()) return market.contents();
+        var drops = new ArrayList<>(market.contents());
+        var cloth = new ItemStack(ID);
+        if (market.owner != null || !"Red".equals(market.cloth) || market.sample != null || market.price != null
+                || !market.lines.isEmpty() || market.shipping()) {
+            var listing = new StockMarket();
+            market.writeListing(listing);
+            cloth = cloth.withMetadata(LISTING, StockMarket.CODEC, listing);
+        }
+        drops.add(cloth);
+        return drops;
+    }
+
+    static boolean valid(StockMarket saved) {
+        return saved.kind() == StockMarket.TABLE && !saved.cloth.isEmpty() && saved.contents().isEmpty()
+            && ShoppingListUse.valid(saved.lines)
+            && (saved.price == null || ShoppingListUse.validPrice(saved.price))
+            && (saved.sample == null || ShoppingListUse.valid(List.of(saved.sample)))
+            && (!saved.bundle || !saved.lines.isEmpty() && saved.lines.getFirst().equals(saved.sample))
+            && (!saved.shipping() || saved.locked && saved.owner != null);
+    }
 
     static String finish(String colour) {
         return switch (colour) {

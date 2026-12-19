@@ -166,6 +166,15 @@ record NetworkShopTests(SelfTest test, World world, int x, int y, int z, UUID ow
             test.expect(DESTINATION.equals(Parcel.destination(shipment)) && lines.equals(Parcel.contents(shipment))
                 && Freight.at(world, x, y, z).contents().isEmpty(), "the keeper ships one complete, addressed basket");
             desk().collect(world, x - 3, y, z, owner, wallet, (short) 2);
+            var cloth = new MarketClothTests(test, world, x - 5, y, z);
+            var old = StockMarket.at(world, x - 5, y, z);
+            cloth.replace(visitor, cloth.lift(), false);
+            var returned = StockMarket.at(world, x - 5, y, z);
+            test.expect(returned != null && returned.shipping() && returned.locked() && !returned.enabled()
+                && returned.editable(owner) && !returned.editable(BUYER) && DESTINATION.equals(returned.destination())
+                && old.sample().equals(returned.sample()) && old.price().equals(returned.price())
+                && java.util.Objects.equals(old.stockGroup(), returned.stockGroup()) && returned.network() == old.network(),
+                "replacing the cloth keeps its private register, address and price without reopening the shop");
             for (int dx : new int[] {-2, -4, -5}) Blocks.place(world, x + dx, y, z, "air", RotationTuple.NONE);
             then.run();
         });

@@ -72,6 +72,13 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         String label = settings.label();
         if (WrenchInteraction.ID.equals(settings.id())) {
             if (!Gadgets.wrenchable(target.id())) return null;
+            if (hand.crouch() && com.hytaleinfinite.kinetic.freight.MarketCloth.ID.equals(target.id())) {
+                var cloth = com.hytaleinfinite.kinetic.freight.StockMarket.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                if (cloth == null || !cloth.editable(hand.player().getUuid())) {
+                    hand.tell("Only the owner can collect this Market Cloth with a wrench.");
+                    return null;
+                }
+            }
             if (Gadgets.DOOR.equals(target.id())) {
                 if (!hand.crouch()) {
                     hand.tell("Right-click to change door mode. Crouch and left-click to collect a closed panel.");

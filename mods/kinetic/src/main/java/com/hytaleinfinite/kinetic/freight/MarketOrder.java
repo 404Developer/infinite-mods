@@ -22,6 +22,7 @@ final class MarketOrder {
             shop.group = null;
             shop.locked = false;
             shop.register = 0;
+            shop.registerWorld = null;
             shop.switched = false;
             shop.current = 0;
             shop.address("1");
@@ -34,6 +35,7 @@ final class MarketOrder {
             var link = FreightSystem.at(world, desk);
             if (link == null || !player.equals(link.owner())) continue;
             shop.register = desk;
+            shop.registerWorld = world.getWorldConfig().getUuid();
             shop.scope = StockMarket.NETWORK;
             shop.group = link.stockGroup();
             shop.network = link.network();
@@ -49,6 +51,7 @@ final class MarketOrder {
     @Nullable
     static Freight register(World world, long pos, StockMarket shop) {
         if (!shop.shipping() || shop.owner == null || !shop.locked || FreightSystem.distanceSquared(pos, shop.register) > 256
+                || shop.registerWorld != null && !shop.registerWorld.equals(world.getWorldConfig().getUuid())
                 || !FreightSystem.loaded(world, shop.register)) return null;
         var link = FreightSystem.at(world, shop.register);
         return link != null && link.kind() == Freight.LINK && shop.owner.equals(link.owner()) && shop.network == link.network()

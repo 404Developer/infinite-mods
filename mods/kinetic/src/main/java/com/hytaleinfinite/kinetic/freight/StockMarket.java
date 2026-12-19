@@ -111,6 +111,8 @@ public final class StockMarket implements Component<ChunkStore> {
             .documentation("Use only stock links bound to the gauge owner.").add()
             .append(new KeyedCodec<>("Register", Codec.LONG), (m, v) -> m.register = v, m -> m.register)
             .documentation("Private stock link used for storefront sales and payment collection.").add()
+            .append(new KeyedCodec<>("RegisterWorld", Codec.UUID_STRING), (m, v) -> m.registerWorld = v, m -> m.registerWorld)
+            .documentation("World containing the shop's linked register.").add()
             .append(new KeyedCodec<>("PanelId", Codec.UUID_STRING), (m, v) -> m.panelId = v, m -> m.panelId)
             .documentation("Supplier panel identity assigned on first connection.").add()
             .append(new KeyedCodec<>("Sources", new ArrayCodec<>(GaugeRoute.CODEC, n -> {
@@ -179,6 +181,7 @@ public final class StockMarket implements Component<ChunkStore> {
         newGroup = false;
     }
     long register;
+    @Nullable UUID registerWorld;
     int network = 1;
     int address = 1;
     String mailName = "";
@@ -333,6 +336,29 @@ public final class StockMarket implements Component<ChunkStore> {
     public int quote() { return quote; }
     public boolean powered() { return powered; }
     public boolean enabled() { return kind == FILTER ? !switched : switched; }
+    // Only the offer travels on the item. Payments, live orders, signal state and an open outlet stay behind.
+    void writeListing(StockMarket target) {
+        target.kind = TABLE;
+        target.cloth = cloth;
+        target.owner = owner;
+        target.builder = builder;
+        target.sample = sample;
+        target.price = price;
+        target.lines.clear();
+        target.lines.addAll(lines);
+        target.bundle = bundle;
+        if (shipping()) {
+            target.scope = NETWORK;
+            target.network = network;
+            target.group = group;
+            target.register = register;
+            target.registerWorld = registerWorld;
+            target.locked = true;
+            target.address = address;
+            target.mailName = mailName;
+        }
+    }
+
     public boolean canDismantle() {
         return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty() && inserts.isEmpty();
     }
@@ -493,6 +519,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.pending = pending;
         m.locked = locked;
         m.register = register;
+        m.registerWorld = registerWorld;
         m.panelId = panelId;
         for (var route : routes) m.routes.add(route.copy());
         m.stamp = stamp;

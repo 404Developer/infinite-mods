@@ -113,7 +113,7 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = -1; i <= 2; i++) for (int height = 0; height >= -1; height--)
                 Blocks.place(world, x + i, y + height, z, "air", Direction.UP);
             visitor.keepUp(false);
-            new MarketClothTests(test, world, x, y, z).schedule(then);
+            new MarketClothTests(test, world, x, y, z).schedule(visitor, then);
         });
     }
 }

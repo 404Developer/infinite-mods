@@ -302,6 +302,7 @@ def market_cloth():
     data["Tags"] = {"Infinite": ["ItemPort"]}
     data["BlockType"] = {
         "BlockEntity": {"Components": {"KineticStockMarket": {"Kind": 1, "Cloth": "Red"}}},
+        "Gathering": {"Breaking": {"GatherType": "Benches", "DropList": "Empty"}},
         "InteractionHitboxType": "Kinetic_" + name,
         "State": {"Definitions": states},
         "ParticleColor": "#BA2D35",

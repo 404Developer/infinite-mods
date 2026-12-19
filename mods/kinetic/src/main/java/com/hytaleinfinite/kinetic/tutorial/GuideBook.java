@@ -1250,7 +1250,7 @@ public final class GuideBook {
             "market cloth samples copper plating wool price order sale tag delivery packing bale",
             "Keep supplies behind the counter for local sales. For shipping, set the delivery address before opening.",
             step("Market_Cloth", "Join",
-                "Place two Market Cloths side by side. Crouch and press F with matching wool, Copper Plates, Iron Plates or Bronze Plates on both to join the finish."),
+                "Place two Market Cloths side by side. Crouch and press F with matching wool, Copper Plates, Iron Plates or Bronze Plates on both to join the finish. Lift a cloth to keep its offer. Collect payments separately and reopen sales after placing it."),
             step("Sale_Table", "Offer",
                 "Press F on a cloth to show up to four samples or set up a sale. Like a Sale Table, a local stall needs supplies behind it and a price."),
             step("Packing_Bale", "Ship",
