@@ -1110,6 +1110,78 @@ final class RailScheduleTests {
         });
     }
 
+    private void wholeTrain(PretendPlayer player, Vector3i block, Runnable finish) {
+        var page = TimetablePage.open(player.ref(), world, block, true);
+        if (!test.expect(page != null, "inspect the whole train after the station reload")) {
+            finish.run();
+            return;
+        }
+        player.open(page);
+        long first = BlockPos.offset(pos(15, 22), UP);
+        long top = BlockPos.offset(first, UP);
+        var load = new ItemStack("Ingredient_Stick", 17);
+        test.later(4, () -> {
+            player.click("Assembly");
+            test.place(x + 15, y + 1, z + 22, "Wood_Hardwood_Planks", UP);
+            test.place(x + 15, y + 2, z + 22, "Furniture_Crude_Chest_Small", UP);
+        });
+        test.later(9, () -> {
+            var box = BlockMotion.storage(world, top);
+            test.expect(box != null && ItemStack.isEmpty(box.addItemStack(load).getRemainder())
+                && Bonds.join(world, first, top) == 1, "glue the loaded lead carriage");
+            test.expect(player.text("WholeText").equals("Build all") && player.text("Current").contains("3 linked"),
+                "the station names the complete linked selection");
+            player.click("Whole");
+        });
+        test.later(15, () -> {
+            var box = BlockMotion.storage(world, top);
+            test.expect(player.text("Notice").startsWith("2 issues") && rail(15, 22).body() == null && box != null
+                && Containers.stacks(box).equals(List.of(load)) && Bonds.group(world, first).length == 2,
+                "report both missing decks without lifting the good chest · " + player.text("Notice"));
+            for (int k = 20; k <= 21; k++) {
+                test.place(x + 15, y + 1, z + k, "Wood_Hardwood_Planks", UP);
+                test.place(x + 15, y + 2, z + k, "Rock_Stone_Brick", UP);
+                var foot = BlockPos.offset(pos(15, k), UP);
+                test.expect(Bonds.join(world, foot, BlockPos.offset(foot, UP)) == 1, "prepare the next linked carriage");
+            }
+        });
+        test.later(19, () -> player.click("Whole"));
+        test.later(25, () -> {
+            test.expect(player.text("WholeText").equals("Lower all") && player.text("Notice").contains("3 carriages")
+                && rail(15, 22).body() != null && rail(15, 21).body() != null && rail(15, 20).body() != null
+                && BlockMotion.storage(world, top) == null,
+                "one station action mounts three separate glued decks · " + player.text("Notice"));
+            test.place(x + 15, y + 2, z + 20, "Rock_Stone", UP);
+            player.click("Whole");
+        });
+        test.later(31, () -> {
+            test.expect(rail(15, 22).body() != null && rail(15, 21).body() != null && rail(15, 20).body() != null
+                    && BlockMotion.storage(world, top) == null && !player.seen().contains("#Recover"),
+                "a blocked rear return cannot set down another carriage or offer to drop it · " + player.text("Notice"));
+            test.place(x + 15, y + 2, z + 20, "air", UP);
+            player.click("Whole");
+        });
+        test.later(37, () -> {
+            var box = BlockMotion.storage(world, top);
+            test.expect(player.text("Notice").startsWith("Returned 3 carriages") && box != null
+                && Containers.stacks(box).equals(List.of(load)), "one lower action restores all three and the exact cargo · " + player.text("Notice"));
+            for (int k = 20; k <= 22; k++) test.expect(rail(15, k).body() == null
+                && Bonds.group(world, BlockPos.offset(pos(15, k), UP)).length == 2, "restore the independent glue on car " + k);
+            var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+            test.expect(CabinGlueTests.reload(world, pos(15, 21), type, null), "replace an interior frame during station assembly");
+            player.click("Whole");
+        });
+        test.later(43, () -> {
+            test.expect(rail(15, 22).body() == null && player.text("Notice").contains("Train changed"),
+                "the old station page cannot lift a different middle frame");
+            for (int k = 20; k <= 22; k++) {
+                Bonds.release(world, BlockPos.offset(pos(15, k), UP));
+                for (int h = 2; h >= 1; h--) Blocks.place(world, x + 15, y + h, z + k, "air", UP);
+            }
+            finish.run();
+        });
+    }
+
     // An initial false may be omitted from the page packet, so the client must start with this label hidden.
     private void checkEmptyLabel() {
         String path = "/Common/UI/Custom/Pages/Infinite/Kinetic_Rail_Timetable.ui";
@@ -1199,7 +1271,7 @@ final class RailScheduleTests {
             test.expect(!player.hasPage() && RailDispatch.order(world, start) == null
                 && TimetablePage.open(player.ref(), world, block, false) != null,
                 "unchanged end frames cannot authorize a stale draft after the middle frame is replaced");
-            finish.run();
+            wholeTrain(player, block, finish);
         });
     }
 }
