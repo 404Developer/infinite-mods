@@ -1,0 +1,9 @@
+{
+  "Duration": 3,
+  "OverlapBehavior": "Overwrite",
+  "Debuff": true,
+  "ApplicationEffects": {
+    "EntityBottomTint": "#704c94",
+    "HorizontalSpeedMultiplier": 0.6
+  }
+}

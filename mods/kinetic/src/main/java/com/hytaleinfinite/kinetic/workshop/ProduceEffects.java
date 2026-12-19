@@ -15,7 +15,7 @@ import org.joml.Vector3d;
 /** Additional effects apply only after an accepted hit, never to the shooter or through a protection veto. */
 final class ProduceEffects {
     private static final List<String> AILMENTS = List.of("Poison_T1", "Poison_T2", "Poison_T3", "Ability_Poison_Stack_A",
-        "Ability_Poison_Stack_B", "Ability_Poison_Stack_C", "Burn", "Lava_Burn");
+        "Ability_Poison_Stack_B", "Ability_Poison_Stack_C", "Burn", "Lava_Burn", "Kinetic_Cotton_Snare", "Kinetic_Produce_Slow");
 
     private ProduceEffects() {}
 
@@ -25,12 +25,7 @@ final class ProduceEffects {
             var world = buffer.getExternalData().getWorld();
             world.execute(() -> ProduceLanding.shift(world, target));
         }
-        double push = 2 * punch + switch (produce) {
-            case COCONUT -> 6;
-            case PUMPKIN -> 9;
-            case WINDWILLOW -> 12;
-            default -> 0;
-        };
+        double push = 2 * punch + 6 * produce.knockback();
         if (push > 0) {
             var from = buffer.getComponent(owner, TransformComponent.getComponentType());
             var to = buffer.getComponent(target, TransformComponent.getComponentType());
@@ -49,6 +44,11 @@ final class ProduceEffects {
             case CHILLI -> apply(buffer, target, owner, effects, "Burn", 3f);
             case POISON -> apply(buffer, target, owner, effects, "Poison_T1", 5f);
             case ONION -> apply(buffer, target, owner, effects, "Stun", .6f);
+            case COTTON -> apply(buffer, target, owner, effects, "Kinetic_Cotton_Snare", 2f);
+            case AUBERGINE -> apply(buffer, target, owner, effects, "Kinetic_Produce_Slow", 3f);
+            case PINKBERRY -> apply(buffer, target, owner, effects, "Kinetic_Berry_Glow", 6f);
+            case APPLE -> apply(buffer, target, owner, effects, "Food_Health_Boost_Tiny", 10f);
+            case CARROT -> apply(buffer, target, owner, effects, "Food_Stamina_Boost_Tiny", 10f);
             case AZURE -> {
                 var map = EntityEffect.getAssetMap();
                 for (var ailment : AILMENTS) {

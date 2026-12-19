@@ -67,7 +67,15 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(result != null && result.first().isValid(), "spawn a produce target · " + kind)) return;
         var npc = result.first();
         var effects = store.getComponent(npc, EffectControllerComponent.getComponentType());
-        var effect = EntityEffect.getAssetMap().getAsset(kind == Produce.CHILLI ? "Burn" : "Poison_T1");
+        var effect = EntityEffect.getAssetMap().getAsset(switch (kind) {
+            case CHILLI -> "Burn";
+            case COTTON -> "Kinetic_Cotton_Snare";
+            case AUBERGINE -> "Kinetic_Produce_Slow";
+            case PINKBERRY -> "Kinetic_Berry_Glow";
+            case APPLE -> "Food_Health_Boost_Tiny";
+            case CARROT -> "Food_Stamina_Boost_Tiny";
+            default -> "Poison_T1";
+        });
         if (kind == Produce.AZURE) effects.addEffect(npc, effect, 4f, OverlapBehavior.OVERWRITE, store);
         bar.setItemStackForSlot(next, new ItemStack(kind.item()), false);
         test.later(3, () -> {
@@ -127,6 +135,7 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
                 && config != null && config.getModel() != null && config.getLaunchForce() > 0
                 && config.getInteractions().containsKey(InteractionType.ProjectileHit)
                 && config.getInteractions().containsKey(InteractionType.ProjectileMiss)
+                && round.knockback() >= .05 && round.knockback() <= 2
                 && round.power() >= 1 && round.power() <= 15 && round.reload() >= 5 && round.reload() <= 100,
                 "live ammunition profile · " + round);
         }
@@ -196,7 +205,8 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(flying(Produce.RICE) == 0, "a wall stops the whole spread");
         });
         int start = reload + 31;
-        for (var kind : new Produce[]{Produce.CHILLI, Produce.POISON, Produce.AZURE}) {
+        for (var kind : new Produce[]{Produce.CHILLI, Produce.POISON, Produce.AZURE, Produce.COTTON,
+                Produce.AUBERGINE, Produce.PINKBERRY, Produce.APPLE, Produce.CARROT}) {
             test.later(start, () -> effect(visitor, bar, next, kind));
             start += Math.max(15, kind.delay(world.getTps()) + 5);
         }

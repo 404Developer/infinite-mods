@@ -1,0 +1,14 @@
+{
+  "Duration": 2,
+  "OverlapBehavior": "Overwrite",
+  "Debuff": true,
+  "ApplicationEffects": {
+    "EntityTopTint": "#e5d8b3",
+    "EntityBottomTint": "#b1ada2",
+    "MovementEffects": {
+      "DisableJump": true,
+      "DisableSprint": true,
+      "SpeedMultiplier": 0.16
+    }
+  }
+}

@@ -1353,7 +1353,7 @@ public final class GuideBook {
             "potato cannon ammo charge air power rune punch recovery looting arcanist workbench",
             "At an Arcanist's Workbench, crouch and right-click. Power 4, 8, 12 or 15 fits up to 2, 3, 4 or 5 runes.",
             step("Potato_Cannon", "Load",
-                "Place potatoes in the next hotbar slot. Left-click the cannon to launch one. A shot uses backtank air or one point of durability."),
+                "Load the next hotbar slot and left-click. Cotton snares, aubergine slows, pinkberry glows and spiral fruit moves the target. Apple boosts health and carrot boosts stamina."),
             step("Power_Rune", "Tune",
                 "Put a Power Rune in the next slot and right-click the cannon. Each level adds one damage per pellet up to V. Punch increases knockback up to II."),
             step("Recovery_Rune", "Recover",

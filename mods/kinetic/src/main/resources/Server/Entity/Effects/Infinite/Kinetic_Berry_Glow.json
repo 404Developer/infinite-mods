@@ -1,0 +1,9 @@
+{
+  "Duration": 6,
+  "OverlapBehavior": "Overwrite",
+  "ApplicationEffects": {
+    "ModelVFXId": "Drop_Rare",
+    "EntityBottomTint": "#ee8fba",
+    "EntityTopTint": "#ffccd9"
+  }
+}

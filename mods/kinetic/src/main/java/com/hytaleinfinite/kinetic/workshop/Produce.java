@@ -61,5 +61,20 @@ public enum Produce {
     public int power() { return power; }
     public int reload() { return reload; }
     public int count() { return count; }
+
+    /** Small pellets push lightly. A single heavy fruit carries the full impact. */
+    public double knockback() {
+        return switch (this) {
+            case RICE, COTTON, BERRIES -> .05;
+            case WHEAT, CORN, PINKBERRY, SPIRAL -> .1;
+            case LETTUCE, EGG, TOMATO, CHILLI, POISON -> .2;
+            case APPLE, AZURE, CARROT, ONION -> .35;
+            case MANGO, TURNIP, POTATO -> .5;
+            case AUBERGINE, CAULIFLOWER -> .75;
+            case COCONUT -> 1;
+            case PUMPKIN -> 1.5;
+            case WINDWILLOW -> 2;
+        };
+    }
     public int delay(int tps) { return Math.max(1, (reload * tps + 19) / 20); }
 }
