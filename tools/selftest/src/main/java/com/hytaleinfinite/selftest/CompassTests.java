@@ -187,6 +187,18 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!visitor.hasPage() && SymmetryCompass.mode(selected) == 13
                 && SymmetryCompass.location(world, selected).equals(SymmetryCompass.location(world, compass)),
                 "select the horizontal eightfold mode without moving the pivot");
+            // Clicking commits the selection while the physical shortcut is still down.
+            // End this press before the same player uses the shared tool key again.
+            visitor.input(key, InputActionTrigger.Completed);
+        });
+        test.later(52, () -> visitor.input(key, InputActionTrigger.Started));
+        test.later(58, () -> {
+            test.expect(visitor.hasPage(), "a click followed by key-up leaves the tool shortcut ready to open again");
+            visitor.input(key, InputActionTrigger.Canceled);
+        });
+        test.later(65, () -> {
+            test.expect(!visitor.hasPage() && SymmetryCompass.mode(bar.getItemStack(slot)) == 13,
+                "reopening and cancelling the compass keeps the chosen mode");
             then.run();
         });
     }
