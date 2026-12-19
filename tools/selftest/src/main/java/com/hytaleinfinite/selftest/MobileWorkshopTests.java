@@ -66,6 +66,7 @@ final class MobileWorkshopTests {
     private FluidPort departedTank;
     private boolean linked;
     private boolean working;
+    private boolean sharedTravel, sharedSlip;
     private int interrupted;
     private boolean approaching;
     private boolean earlyTransfer;
@@ -413,6 +414,14 @@ final class MobileWorkshopTests {
         put(4, 2, 15, DIRT, UP);
         put(4, 3, 15, DEPOT, UP);
 
+        rail(14, 20, 23);
+        rail(14, 20, 24);
+        put(15, 4, 23, DRILL, EAST);
+        put(16, 4, 23, STONE, UP);
+        rail(2, 9, 24);
+        put(3, 3, 24, CAR, UP);
+        put(3, 4, 24, DRILL, EAST);
+        put(4, 4, 24, STONE, UP);
         rail(2, 8, 22);
         put(3, 4, 22, CHEST, UP);
         put(2, 5, 22, TANK, UP);
@@ -486,6 +495,15 @@ final class MobileWorkshopTests {
         insert(2, 16, SEED, 2);
         test.expect(Blocks.setState(world, x + 4, y + 4, z + 18, "StageFinal"), "ripen one perennial row");
         test.expect(Blocks.setState(world, x + 7, y + 4, z + 18, "StageFinal"), "ripen a crop giving three seeds");
+        long split = BlockPos.pack(x + 14, y + 3, z + 23);
+        test.expect(Bonds.join(world, split, BlockPos.offset(split, SOUTH)) > 0, "join two work cars on competing shafts");
+        drive(14, 23, 128);
+        drive(14, 24, 64);
+        long pair = BlockPos.pack(x + 2, y + 3, z + 24);
+        test.expect(Bonds.join(world, pair, BlockPos.offset(pair, EAST)) > 0,
+            "bond two work carriages on one continuous screw");
+        insert(2, 24, COPPER, 5);
+        drive(2, 24, 128);
         insert(2, 22, COPPER, 4);
         insert(3, 22, BAR, 8);
         fill(2, 22, "Lava", 73);
@@ -522,6 +540,14 @@ final class MobileWorkshopTests {
     }
 
     private void observe() {
+        for (int i = 2; i <= 8; i++) {
+            if (!is(i, 3, 24, CAR) || !is(i + 1, 3, 24, CAR)) continue;
+            long left = BlockPos.pack(x + i, y + 3, z + 24);
+            double a = LinearMotion.gantryOffset(world, left);
+            double b = LinearMotion.gantryOffset(world, BlockPos.offset(left, EAST));
+            sharedTravel |= Math.abs(a) > .01;
+            sharedSlip |= Math.abs(a - b) > 1e-7;
+        }
         DroppedItems.collect(world, new Vector3d(x + 16, y, z + 20), new Vector3d(x + 21, y + 8, z + 23),
             ContainerPort.of(overflow));
         if ("Sliding".equals(state(5, 3, 5))) {
@@ -576,7 +602,21 @@ final class MobileWorkshopTests {
             && count(17, 17, COPPER) == 4;
     }
 
+    private void checkPair(int rear) {
+        long back = BlockPos.pack(x + rear, y + 3, z + 24);
+        test.expect(is(rear, 3, 24, CAR) && is(rear + 1, 3, 24, CAR) && Bonds.linked(world, back, BlockPos.offset(back, EAST))
+            && is(rear + 1, 4, 24, DRILL) && count(rear, 24, COPPER) == 5 && count(rear, 24, "Rock_Stone_Cobble") == 1,
+            "both bonded carriages stop together with one drill drop and their original cargo at " + rear);
+    }
+
     private void out() {
+        checkPair(8);
+        test.expect(sharedTravel && !sharedSlip, "both supporting carriages report the same displacement in flight");
+        test.expect(is(14, 3, 23, CAR) && is(14, 3, 24, CAR) && is(16, 4, 23, STONE)
+            && count(14, 23, "Rock_Stone_Cobble") == 0 && count(14, 24, "Rock_Stone_Cobble") == 0,
+            "separate screws cannot service the same working frame or charge its tools");
+        drive(14, 23, 0);
+        drive(14, 24, 0);
         test.expect(approaching && !earlyTransfer, "neither dock extends or transfers while the workshop is approaching");
         test.expect(sliding >= 5 && intact, "the chest and drill stay masked past animation expiry until pickup");
         var cargo = hold(18, 4, 17);
@@ -626,6 +666,7 @@ final class MobileWorkshopTests {
     }
 
     private void returnTrip() {
+        test.expect(LinearMotion.adjust(world, x + 7, y + 2, z + 24, false) != null, "reverse both bonded carriages together");
         test.expect(is(8, 3, 22, CAR) && count(8, 22, COPPER) == 4 && count(9, 22, BAR) == 8 && amount(8, 5, 22) == 73,
             "a cleared obstruction permits the next paid step without replaying transfers");
         for (int h : new int[]{4, 5}) {
@@ -655,6 +696,10 @@ final class MobileWorkshopTests {
     }
 
     private void home() {
+        checkPair(2);
+        Bonds.release(world, BlockPos.pack(x + 14, y + 3, z + 23));
+        drive(2, 24, 0);
+        Bonds.release(world, BlockPos.pack(x + 2, y + 3, z + 24));
         test.expect(KineticSource.set(world, x + 22, y + 6, z + 13, 0), "stop the crosswise workshop");
         test.expect(joined(14) && Bonds.release(world, beamPos(14)) > 0, "release the returned beam at the home stop");
         drive(2, 5, 0);

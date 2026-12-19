@@ -141,6 +141,13 @@ public final class GantryDisplays {
         return prop != null && prop.mounted;
     }
 
+    /** A bonded group can start its return stroke from a different carriage. */
+    static long carrier(World world, long car) {
+        Prop prop = display(world, car);
+        if (prop == null) prop = of(world).landed.get(car);
+        return prop == null ? car : prop.car;
+    }
+
     @Nullable
     static long[] parkedLoad(World world, long car) {
         Prop root = of(world).landed.get(car);

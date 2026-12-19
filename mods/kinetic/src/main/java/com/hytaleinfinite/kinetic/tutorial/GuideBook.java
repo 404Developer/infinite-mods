@@ -625,7 +625,7 @@ public final class GuideBook {
 
         lesson("gantry", "Build a moving workshop", Section.MOTION, Scene.TRAVEL,
             "travel gantry shaft mobile carriage glue",
-            "A powered signal brakes the track. Clear the entire path.",
+            "A signal brakes the track. Clear the path. Glue carriages together on one continuous shaft to share tools and cargo.",
             step("Gantry_Shaft", "Track",
                 "Lay six Gantry Shafts end to end. Leave one end for the power shaft. Keep the track stopped during assembly."),
             step("Work_Carriage", "Wheels",

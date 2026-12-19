@@ -12,6 +12,8 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -82,8 +84,9 @@ final class Gantry {
             return 0;
         }
         LinearDrive first = LinearDrive.at(world, start(world, socket, positive(world, socket)));
-        if (first != null && first.passage != null && first.passage.loads.containsKey(car)) {
-            return first.passage.displacement(car);
+        long carrier = GantryDisplays.carrier(world, car);
+        if (first != null && first.passage != null && first.passage.loads.containsKey(carrier)) {
+            return first.passage.displacement(carrier);
         }
         return 0;
     }
@@ -125,6 +128,48 @@ final class Gantry {
         if (after.carriageTravel.length == 0) after.carriageTravel = new int[6];
         after.carriageTravel[slot] = travelled + step;
         changed(world, to);
+    }
+
+    private record Socket(int section, Direction side) {}
+
+    /** Only carriages in the same attached frame and on this continuous shaft share its clock. */
+    private static final class Group {
+        final LongSet partners = new LongOpenHashSet();
+        final ArrayList<Socket> sockets = new ArrayList<>();
+        boolean workshop;
+
+        boolean atEnd(int last) {
+            for (var socket : sockets) if (socket.section == last) return true;
+            return false;
+        }
+
+        void advance(World world, LongList track, int step) {
+            // Copy the leading home first. Adjacent mounts can trade the same physical shaft cell.
+            sockets.sort(Comparator.comparingInt(socket -> -step * socket.section));
+            for (var socket : sockets) {
+                advanceHome(world, track.getLong(socket.section), track.getLong(socket.section + step), socket.side, step);
+            }
+        }
+    }
+
+    private static Group group(World world, long[] load, LongList track, int section, Direction side) {
+        Group group = null;
+        for (int i = 1; i < load.length; i++) {
+            long part = load[i];
+            String id = id(world, part);
+            if (!CARRIAGE.equals(id) && !MobileWorkshop.CAR.equals(id)) continue;
+            Direction face = facing(world, part);
+            int other = track.indexOf(BlockPos.offset(part, face.opposite()));
+            if (other < 0) continue;
+            if (group == null) {
+                group = new Group();
+                group.sockets.add(new Socket(section, side));
+            }
+            group.partners.add(part);
+            group.workshop |= MobileWorkshop.CAR.equals(id);
+            group.sockets.add(new Socket(other, face));
+        }
+        return group;
     }
 
     static String reverse(World world, long pos) {
@@ -209,7 +254,7 @@ final class Gantry {
                     if (!claimed.contains(car) && rides(world, car, side) && !GantryDisplays.hidden(world, car)) {
                         boolean workshop = MobileWorkshop.CAR.equals(id(world, car));
                         long[] load = MotionGroup.carriage(world, car, shaft, workshop, GantryDisplays.parkedLoad(world, car));
-                        if (load.length != 0 && supported(world, load, axis, true) && GantryDisplays.keepRig(world, load)) {
+                        if (load.length != 0 && supported(world, load, axis, true, track) && GantryDisplays.keepRig(world, load)) {
                             GantryDisplays.fit(world, load, axis);
                         }
                     }
@@ -231,6 +276,8 @@ final class Gantry {
             return;
         }
         Direction way = distance > 0 ? axis : axis.opposite();
+        // A stopped tool or a partial transfer must not repeat at every supporting carriage.
+        LongSet visited = null;
         // Leading cars leave first. A moved car is never picked up again on this pass.
         for (int i = 0; i < track.size(); i++) {
             int index = way == axis ? track.size() - 1 - i : i;
@@ -250,20 +297,26 @@ final class Gantry {
                     continue;
                 }
                 long car = BlockPos.offset(pos, side);
-                if (!rides(world, car, side) || claimed.contains(car)) {
+                if (!rides(world, car, side) || claimed.contains(car) || visited != null && visited.contains(car)) {
                     continue;
                 }
                 boolean workshop = MobileWorkshop.CAR.equals(id(world, car));
-                Load last = previous == null ? null : previous.loads.get(car);
-                long[] prior = last != null ? last.cells : GantryDisplays.parkedLoad(world, car);
+                long carrier = GantryDisplays.carrier(world, car);
+                Load last = previous == null ? null : previous.loads.get(carrier);
+                long[] prior = last != null ? last.cells : GantryDisplays.parkedLoad(world, carrier);
                 var report = AssemblyIssue.watching(drive);
                 long[] load = report.call(() -> MotionGroup.carriage(world, car, pos, workshop, prior));
+                Group shared = group(world, load, track, index, side);
+                if (shared != null) {
+                    if (visited == null) visited = new LongOpenHashSet();
+                    visited.addAll(shared.partners);
+                }
                 if (paused(world, load)) {
                     drive.status = MotionControl.STOP;
                     continue;
                 }
-                boolean end = i == 0;
-                if (load.length == 0 || !report.call(() -> supported(world, load, way, end))) {
+                boolean end = i == 0 || shared != null && shared.atEnd(way == axis ? track.size() - 1 : 0);
+                if (load.length == 0 || !report.call(() -> supported(world, load, way, end, track))) {
                     if (workshop) {
                         drive.status = "Check load, anchors and track";
                     } else {
@@ -271,12 +324,13 @@ final class Gantry {
                     }
                     continue;
                 }
-                if (workshop || MotionGroup.tools(world, load)) {
-                    if (!MotionGroup.singleCarrier(world, load, car)) {
-                        drive.status = "Use one carrier per working assembly";
+                if (workshop || shared != null && shared.workshop || MotionGroup.tools(world, load)) {
+                    if (!MotionGroup.supportedOnlyBy(world, load, car, LongSet.of(),
+                            shared == null ? LongSet.of() : shared.partners)) {
+                        drive.status = "Keep all working carriages on one continuous shaft";
                         continue;
                     }
-                    var result = WorkshopStep.run(world, load, way, claimed, i == 0, step != 0,
+                    var result = WorkshopStep.run(world, load, way, claimed, end, step != 0,
                         Math.abs(distance) * world.getTps());
                     drive.status = result.status();
                     if (result.servicing()) {
@@ -285,7 +339,7 @@ final class Gantry {
                     if (!result.moved()) {
                         continue;
                     }
-                } else if (step == 0 || i == 0) {
+                } else if (step == 0 || end) {
                     drive.status = "End of track";
                     continue;
                 } else if (!report.call(() -> MotionGroup.move(world, load, way, claimed))) {
@@ -294,7 +348,8 @@ final class Gantry {
                 }
                 // Both kinds of carriage have now landed their entire load, including any fitted boxes.
                 long[] landed = MotionGroup.commit(world, load, way);
-                advanceHome(world, pos, track.getLong(index + step), side, step);
+                if (shared == null) advanceHome(world, pos, track.getLong(index + step), side, step);
+                else shared.advance(world, track, step);
                 moved = true;
                 if (first.passage == null) {
                     first.passage = new Passage(axis, first.travel - step, world.getTick());
@@ -412,16 +467,15 @@ final class Gantry {
         }
     }
 
-    private static boolean supported(World world, long[] load, Direction way, boolean stopped) {
+    private static boolean supported(World world, long[] load, Direction way, boolean stopped, LongList track) {
         LongSet members = null;
         for (long part : load) {
             String name = id(world, part);
-            if (MobileWorkshop.CAR.equals(name) && part != load[0]) {
-                return AssemblyIssue.fail(world, part, "Second workshop carriage");
-            }
             if (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) {
                 Direction side = facing(world, part);
                 long socket = BlockPos.offset(part, side.opposite());
+                if (part != load[0] && MobileWorkshop.CAR.equals(name) && !track.contains(socket))
+                    return AssemblyIssue.fail(world, part, "Work carriages need one continuous shaft");
                 if (part != load[0] && GANTRY.equals(id(world, socket)) && facing(world, socket).axis() != side.axis()) {
                     if (members == null) members = new LongOpenHashSet(load);
                     if (members.contains(socket)) continue;

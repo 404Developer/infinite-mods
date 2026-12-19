@@ -56,7 +56,16 @@ public final class MotionGroup {
         group.carriesHolds = true;
         group.workshop = workshop;
         group.previous = previous == null ? null : new LongOpenHashSet(previous);
-        return group.add(car) ? group.collect() : NONE;
+        if (!group.add(car)) return NONE;
+        if (!workshop && group.blocks.size() > 1) {
+            for (long part : group.blocks) {
+                if (MobileWorkshop.CAR.equals(id(world, part))) {
+                    group.workshop = true;
+                    break;
+                }
+            }
+        }
+        return group.collect();
     }
 
     /** Only a piston pushing outward can pick up an unconnected row. A wing hitting terrain stops the whole load. */
@@ -325,17 +334,17 @@ public final class MotionGroup {
     }
 
     /** Reject competing carriers before any timed action, pickup or inventory transfer. */
-    static boolean singleCarrier(World world, long[] load, long mount) {
-        return singleCarrier(world, load, mount, LongSet.of());
+    static boolean singleCarrier(World world, long[] load, long mount, LongSet tips) {
+        return supportedOnlyBy(world, load, mount, tips, LongSet.of());
     }
 
-    static boolean singleCarrier(World world, long[] load, long mount, LongSet tips) {
+    static boolean supportedOnlyBy(World world, long[] load, long mount, LongSet tips, LongSet partners) {
         for (long pos : load) {
             String name = id(world, pos);
-            if ((CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && pos != mount) return false;
+            if ((CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && pos != mount && !partners.contains(pos)) return false;
             for (Direction side : Direction.ALL) {
                 long near = BlockPos.offset(pos, side);
-                if (near == mount || tips.contains(near)) continue;
+                if (near == mount || tips.contains(near) || partners.contains(near)) continue;
                 String other = id(world, near);
                 if (other.isEmpty()) return false;
                 if (isActuator(other) && travel(world, near, other) == side.opposite()) return false;
