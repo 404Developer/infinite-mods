@@ -453,7 +453,8 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         // Clock hands straddle their nearest physical pose. An indexer must finish
         // a complete quarter before it can spend a step or release its payload.
         boolean commit = change != 0 && (hand ? next <= -.5 || next > .5 : Math.abs(next) >= 1 - 1e-7);
-        var outcome = deck.motion.advance(world, touched, commit, null, change != 0 && deck.progress == 0);
+        var outcome = deck.motion.advance(world, touched, commit, null, change != 0 && deck.progress == 0,
+            deck.progress, commit ? step : next);
         boolean moved = outcome == BearingLoad.Result.MOVED;
         if (moved) {
             var landed = deck.motion;
@@ -473,7 +474,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             // Retain the fraction beyond the cell boundary, but only after
             // validating the next sweep. The two arcs share their endpoint.
             deck.motion = deck.load.plan(world, pos, deck.index, next < 0 ? -1 : 1, kind == Kind.CLOCKWORK);
-            outcome = deck.motion.advance(world, touched, false, landed, false);
+            outcome = deck.motion.advance(world, touched, false, landed, false, 0, 0);
         }
         switch (outcome) {
             case CLEAR -> deck.progress = next;

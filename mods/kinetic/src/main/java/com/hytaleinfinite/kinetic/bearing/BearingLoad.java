@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.RotorWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import com.hytaleinfinite.kinetic.belt.CarriedBelt;
 import com.hytaleinfinite.kinetic.motion.Chassis;
@@ -451,6 +452,7 @@ final class BearingLoad {
         private final LongOpenHashSet landings = new LongOpenHashSet();
         private final LongOpenHashSet gripping = hasSticker ? new LongOpenHashSet() : null;
         private boolean valid;
+        @Nullable private RotorWorkshop rotor;
         private long nextCheck;
 
         Turn(World world, long pivot, int index, int step) {
@@ -497,6 +499,7 @@ final class BearingLoad {
                     if (at != clearance || at == cell || at == to[i]) swept.add(at);
                 }
             }
+            if (workshop) rotor = RotorWorkshop.create(world, from);
             valid = true;
         }
 
@@ -606,10 +609,11 @@ final class BearingLoad {
         }
 
         Result advance(World world, LongOpenHashSet touched, boolean commit) {
-            return advance(world, touched, commit, null, false);
+            return advance(world, touched, commit, null, false, 0, 0);
         }
 
-        Result advance(World world, LongOpenHashSet touched, boolean commit, @Nullable Turn landed, boolean service) {
+        Result advance(World world, LongOpenHashSet touched, boolean commit, @Nullable Turn landed, boolean service,
+                       double start, double end) {
             if (!valid) {
                 return Result.BLOCKED;
             }
@@ -636,6 +640,15 @@ final class BearingLoad {
                     return ready;
                 }
                 nextCheck = world.getTick() + Math.max(1, world.getTps() / 5);
+            }
+            if (rotor != null && start != end) {
+                var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
+                if (bearing == null || !bearing.attached()) return Result.EDITED;
+                var protectedCells = new LongOpenHashSet(landings);
+                protectedCells.addAll(touched);
+                rotor.bearing(world, pivot, frame.axis(), start, end, platforms, protectedCells,
+                    () -> bearing.attached() && Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot)) == bearing);
+                if (!bearing.attached()) return Result.EDITED;
             }
             if (commit) {
                 boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step, platforms)

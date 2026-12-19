@@ -159,6 +159,7 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         long box = offset(drill, Direction.UP), tank = offset(hub, Direction.WEST);
         long hand = offset(tank, Direction.UP);
         long corner = offset(drill, Direction.NORTH), tip = offset(hub, Direction.NORTH);
+        long early = offset(target, Direction.NORTH), late = offset(corner, Direction.NORTH);
         test.step(9, () -> {
             clear(pivot);
             put(offset(pivot, Direction.DOWN), "Kinetic_Creative_Motor", Direction.UP);
@@ -192,16 +193,22 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             test.expect(configuredHand(hand), "the jam leaves the reach, mode and sample on the original mobile hand");
             put(target, "air", Direction.UP);
             put(corner, "air", Direction.UP);
+            put(early, STONE, Direction.UP);
+            put(late, STONE, Direction.UP);
+            test.expect(Boolean.TRUE.equals(Bearings.clearance(world, x, y, z)),
+                "let the working head sweep between the two stops");
         });
         test.step(148, () -> {
             var after = offset(hub, Direction.SOUTH);
             var fluid = MobileHold.at(world, x(after), y(after), z(after));
             var facing = Blocks.rotation(world, x(tip), y(tip), z(tip));
             test.expect(fluid != null && fluid.amount() == 1327 && "Water".equals(fluid.fluid())
-                && cobble(offset(tip, Direction.UP)) == 1 && cobble(box) == -1 && Bonds.group(world, hub).length == 5
+                && cobble(offset(tip, Direction.UP)) == 3 && cobble(box) == -1 && Bonds.group(world, hub).length == 5
                 && !Bearing.at(world, x, y, z).attached() && facing != null
                 && Direction.of(Blocks.rotate(facing, 0, 1, 0)) == Direction.NORTH,
                 "one rotary step lands the glued workshop with its cargo, orientation and exact tank level");
+            test.expect(!at(early, STONE) && !at(late, STONE),
+                "the rotating drill gathers both off-axis targets during a single powered quarter");
             test.expect(configuredHand(offset(after, Direction.UP)) && MobileTool.at(world, hand) == null,
                 "the quarter turn moves the custom reach, mode and sample exactly once to the far side of the spindle");
             Bonds.release(world, hub);
