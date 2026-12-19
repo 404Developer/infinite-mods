@@ -246,23 +246,30 @@ final class BlueprintPlacement {
     }
 
     /** A direct creative placement must still pass the site and event checks for every cell. */
-    static Step direct(World world, BlueprintPreview job, int index, Vector3i at, BooleanSupplier active) {
+    static Step direct(World world, BlueprintPreview job, int index, Vector3i at, ItemStack sheet, BooleanSupplier active) {
         if (!creative(world, job) || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null) return Step.CHANGED;
-        return placeNew(world, player, job.layout.cells().get(index), at, () -> active.getAsBoolean()
+        if (!job.unchanged(world, index, at)) return Step.CHANGED;
+        return direct(world, player, job.layout.cells().get(index), at, sheet, job.replacement(world, index, at),
+            () -> active.getAsBoolean()
             && player.equals(BlueprintPreview.owner(world, job.viewer)) && creative(world, job));
     }
 
     static Step placeNew(World world, Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at, BooleanSupplier active) {
+        return direct(world, player, cell, at, new ItemStack(cell.item()), false, active);
+    }
+
+    private static Step direct(World world, Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at,
+                               ItemStack sheet, boolean replace, BooleanSupplier active) {
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
         var pos = BlockPos.pack(at.x, at.y, at.z);
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
-        var edit = Placement.prepare(world, cell, at, false);
+        var edit = Placement.prepare(world, cell, at, replace);
         if (!edit.allowed(world)) return Step.BLOCKED;
         var unit = new ItemStack(cell.item());
-        if (!edit.permit(world, player, unit, unit)) return Step.DENIED;
+        if (!edit.permit(world, player, sheet, unit)) return Step.DENIED;
         if (!active.getAsBoolean() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
             || BlockMotion.occupied(world, pos) || !edit.allowed(world)) return Step.CHANGED;
         return edit.write(world, at.x, at.y, at.z, true) ? restore(world, cell, at) : Step.BLOCKED;

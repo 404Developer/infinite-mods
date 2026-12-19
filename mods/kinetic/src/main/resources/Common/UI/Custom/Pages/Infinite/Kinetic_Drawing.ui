@@ -210,7 +210,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 158, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe8ab, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Creative print";
+      Text: "Print + replace";
     }
     }
     }

@@ -214,19 +214,28 @@ public final class ScrollPage extends HeldItemPage {
             notice = "Aim at a surface or pin a loaded corner nearby";
             return;
         }
-        var job = new BlueprintPreview(playerRef, layout, at.x, at.y, at.z, BlueprintStation.Mode.STRICT);
+        var job = new BlueprintPreview(playerRef, layout, at.x, at.y, at.z, BlueprintStation.Mode.REPLACE);
         notice = job.scan(world);
         if (notice.isEmpty() || job.checking()) {
+            if (!SurveyTasks.print(world, playerRef, this::isThere, () -> {
+                notice = advance(job);
+                redraw = true;
+                return paste != null;
+            })) {
+                notice = "Already placing · Switch slots to stop";
+                return;
+            }
             cursor = 0;
             paste = job;
+            if (notice.isEmpty()) notice = "Placing · Keep the drawing in hand";
         }
     }
 
-    /** Only an open page with the original scroll can advance a placement. */
+    /** The active scroll, player, mode and range remain authoritative after the window closes. */
     private String advance(BlueprintPreview job) {
         paste = null;
         var ref = WorkshopKit.live(world, playerRef);
-        if (ref == null || !creative() || !BlueprintPose.inRange(world, ref, job.targetOrigin())) return "Placement stopped";
+        if (ref == null || !creative() || !isThere() || !BlueprintPose.inRange(world, ref, job.targetOrigin())) return "Placement stopped";
         if (job.checking()) {
             String problem = job.advanceCheck(world);
             if (job.checking()) paste = job;
@@ -238,13 +247,13 @@ public final class ScrollPage extends HeldItemPage {
             var target = job.target(cursor);
             if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) return "Keep the full site loaded";
             if (job.matches(world, cursor, target)) continue;
-            var result = BlueprintPlacement.direct(world, job, cursor, target, this::isThere);
+            var result = BlueprintPlacement.direct(world, job, cursor, target, held, this::isThere);
             if (result != BlueprintPlacement.Step.PLACED) return result.reason(cells.get(cursor), target);
             job.built.set(cursor);
         }
         if (cursor < cells.size()) {
             paste = job;
-            return "Placing   " + cursor + " / " + cells.size() + "   ·   Close to stop";
+            return "Placing   " + cursor + " / " + cells.size() + "   ·   Switch slots to stop";
         }
         int placed = job.built.cardinality();
         if (placed == 0) return "All blocks already match";
@@ -261,10 +270,6 @@ public final class ScrollPage extends HeldItemPage {
         }
         if (scan != null) view.text("#Notice", "Surveying   " + scan.percent() + "%   ·   Close to stop");
         view.visible("#Paste", plan != null && creative());
-        if (paste != null) {
-            notice = advance(paste);
-            view.text("#Notice", notice);
-        }
     }
 
     @Override protected void show(@Nonnull View view) {

@@ -224,27 +224,32 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 && Blocks.type(world, x + 7, y + 1, z + 3) == BlockType.EMPTY,
                 "a forged creative print click in adventure cannot place a free block");
             Player.setGameMode(actor, GameMode.Creative, store);
-            Blocks.place(world, x + 7, y + 1, z + 8, "Rock_Basalt", RotationTuple.NONE);
+            Blocks.place(world, x + 7, y + 1, z + 8, "Furniture_Crude_Chest_Small", RotationTuple.NONE);
             player.click("Direct");
         });
         test.later(52, () -> {
             test.expect(player.seen().contains("#Paste") && player.text("Notice").contains("Blocked")
                 && Blocks.type(world, x + 7, y + 1, z + 3) == BlockType.EMPTY,
-                "creative printing checks the entire site before the first placement · " + player.text("Notice"));
+                "creative printing protects a container before the first placement · " + player.text("Notice"));
             Blocks.place(world, x + 7, y + 1, z + 8, "air", RotationTuple.NONE);
+            Blocks.place(world, x + 7, y + 1, z + 8, "Rock_Basalt", RotationTuple.NONE);
         });
-        test.later(57, () -> player.click("Direct"));
+        test.later(57, () -> {
+            player.click("Direct");
+            player.click("Close");
+        });
         test.later(62, () -> {
-            test.expect(player.text("Notice").startsWith("Placed 6") && !ItemStack.isEmpty(hotbar.getInventory().getItemStack((short) 0)),
-                "one authorized creative click places the pinned layout without consuming the drawing · " + player.text("Notice"));
+            test.expect(!player.hasPage() && !ItemStack.isEmpty(hotbar.getInventory().getItemStack((short) 0)),
+                "closing the page leaves the creative placement and drawing intact");
             for (int i = 0; i < STRIP.size(); i++) {
                 var printed = Blocks.type(world, x + 7, y + 1, z + 8 - i);
                 test.expect(printed != null && STRIP.get(i).equals(printed.getId()), "creative print honors rotated cell " + i);
                 Blocks.place(world, x + 7, y + 1, z + 8 - i, "air", RotationTuple.NONE);
             }
             if (mode != GameMode.Creative) Player.setGameMode(actor, mode, store);
-            player.click("Follow");
+            test.expect(WorkshopUse.primary(world, player.ref()), "reopen the creative drawing after replacing the terrain");
         });
+        test.later(65, () -> player.click("Follow"));
         test.later(67, () -> {
             test.expect("Following aim".equals(player.text("Position"))
                 && player.blueprint != null && player.blueprint.position.z() == z + 2, "follow resumes at the near face with turned dimensions");

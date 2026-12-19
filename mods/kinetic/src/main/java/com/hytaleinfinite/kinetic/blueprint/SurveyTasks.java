@@ -15,6 +15,17 @@ final class SurveyTasks implements Resource<EntityStore> {
     private record Task(SurveyScan scan, BooleanSupplier current, Consumer<BlueprintPlan.Survey> finish) {}
     private final LinkedHashMap<PlayerRef, Task> active = new LinkedHashMap<>();
 
+    private record Paste(BooleanSupplier current, BooleanSupplier step) {}
+    private final LinkedHashMap<PlayerRef, Paste> printing = new LinkedHashMap<>();
+
+    static boolean print(World world, PlayerRef player, BooleanSupplier current, BooleanSupplier step) {
+        var tasks = world.getEntityStore().getStore().getResource(type).printing;
+        var previous = tasks.get(player);
+        if (previous != null && previous.current.getAsBoolean()) return false;
+        tasks.put(player, new Paste(current, step));
+        return true;
+    }
+
     @Override public SurveyTasks clone() { return new SurveyTasks(); }
 
     static boolean begin(World world, PlayerRef player, SurveyScan scan, BooleanSupplier current,
@@ -28,6 +39,9 @@ final class SurveyTasks implements Resource<EntityStore> {
 
     void tick(World world) {
         // Check every hand even if its turn has not arrived. Swapping away cancels the selection.
+        printing.entrySet().removeIf(e -> !e.getValue().current.getAsBoolean());
+        var paste = printing.pollFirstEntry();
+        if (paste != null && paste.getValue().step.getAsBoolean()) printing.putIfAbsent(paste.getKey(), paste.getValue());
         active.entrySet().removeIf(e -> BlueprintPreview.owner(world, e.getKey()) == null || !e.getValue().current.getAsBoolean());
         var entry = active.pollFirstEntry();
         if (entry == null) return;
