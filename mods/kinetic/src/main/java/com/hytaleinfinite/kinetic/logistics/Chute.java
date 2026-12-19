@@ -19,7 +19,7 @@ import javax.annotation.Nullable;
 /** "KineticChute" hands each load to the selected outlet. See {@link Chutes}. */
 public final class Chute implements Component<ChunkStore>, ItemPorts {
     public static final String ID = "KineticChute";
-    /** The most items an ordinary chute carries at once. */
+    /** Maximum pull from an inventory. An incoming load can fill a whole stack. */
     public static final int CARRIES = 16;
     public enum Cover { OPEN, WINDOW, STEEL }
 
@@ -161,6 +161,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         return items == null ? List.of() : List.of(items);
     }
 
+    /** Space in the current pull, independent of the stack handed in by another outlet. */
     int room() {
         return items == null ? amount() : gathering() ? amount() - items.getQuantity() : 0;
     }
@@ -177,7 +178,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         if (ItemStack.isEmpty(stack) || powered() || blocked || room() == 0 || !matches(stack)) return 0;
         int limit = stack.getItem().getMaxStack();
         if (exact() && (amount() > limit || !internal && stack.getQuantity() < room())) return 0;
-        int count = Math.min(Math.min(room(), limit), stack.getQuantity());
+        int count = Math.min(smart ? Math.min(room(), limit) : limit, stack.getQuantity());
         if (!simulate && count > 0) take(stack.withQuantity(count));
         return count;
     }

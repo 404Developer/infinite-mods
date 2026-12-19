@@ -224,7 +224,8 @@ public final class Chutes {
         if (chute == null) return null;
         if (kind == SignalReadings.Kind.ACTIVITY) return new SignalReadings.Reading(kind, chute.falling() ? 1 : 0, 1);
         if (kind != SignalReadings.Kind.ITEMS) return null;
-        return new SignalReadings.Reading(kind, chute.isEmpty() ? 0 : chute.items().getQuantity(), chute.amount());
+        int capacity = chute.smart() || chute.isEmpty() ? chute.amount() : chute.items().getItem().getMaxStack();
+        return new SignalReadings.Reading(kind, chute.isEmpty() ? 0 : chute.items().getQuantity(), capacity);
     }
 
     /** What the probe says of a chute. */

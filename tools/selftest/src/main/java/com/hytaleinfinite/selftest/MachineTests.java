@@ -261,10 +261,13 @@ final class MachineTests {
         Chute empty = Chute.CODEC.decode(Chute.CODEC.encode(new Chute(), new ExtraInfo()), new ExtraInfo());
         test.expect(empty != null && empty.isEmpty(), "an empty chute saved and loaded is empty");
         Chute chute = new Chute();
-        chute.port(Direction.UP).insert(new ItemStack(STICK, 9), false);
+        var load = new ItemStack(STICK, 40);
+        test.expect(chute.port(Direction.UP).insert(load, true) == 40 && chute.isEmpty()
+            && chute.port(Direction.UP).insert(load, false) == 40 && chute.amount() == 16,
+            "a basic chute accepts an offered stack and keeps its sixteen-item draw setting");
         Chute loaded = Chute.CODEC.decode(Chute.CODEC.encode(chute, new ExtraInfo()), new ExtraInfo());
-        test.expect(loaded != null && total(loaded.contents(), STICK) == 9, "a chute saved and loaded still carries its items");
-        test.expect(total(((Chute) chute.clone()).contents(), STICK) == 9, "and so does a copy of it");
+        test.expect(loaded != null && total(loaded.contents(), STICK) == 40, "a chute saved and loaded still carries its items");
+        test.expect(total(((Chute) chute.clone()).contents(), STICK) == 40, "and so does a copy of it");
 
         Millstone mill = new Millstone();
         int in = mill.port(null).insert(new ItemStack(WHEAT, 12), false);
@@ -314,7 +317,7 @@ final class MachineTests {
             insert(fillerX, oy + 1, large[1], STICK, 7);
             test.expect(inChest(large[0], oy + 1, large[1], STICK) == 7, "what goes into a large chest's second half is in the chest");
         }
-        test.expect(insert(broken[0], oy, broken[1], STICK, 40) == Chute.CARRIES, "a chute takes up to 16 of a thing at once");
+        test.expect(insert(broken[0], oy, broken[1], STICK, 40) == 40, "a chute takes the whole offered stack");
         test.expect(insert(broken[0], oy, broken[1], STICK, 1) == 0, "and no more until those are gone");
         insert(brokenMill[0], oy, brokenMill[1], WHEAT, 7);
         DroppedItems.drop(world, dropped[0] + 0.5, oy + 1.1, dropped[1] + 0.5, new ItemStack(WHEAT, 4));
@@ -373,7 +376,7 @@ final class MachineTests {
     }
 
     private void checkScattered() {
-        test.expect(lying(broken, oy - 3, STICK) == 16, "a broken chute drops what it carried (" + lying(broken, oy - 3, STICK) + ")");
+        test.expect(lying(broken, oy - 3, STICK) == 40, "a broken chute drops what it carried (" + lying(broken, oy - 3, STICK) + ")");
         test.expect(lying(brokenMill, oy - 3, WHEAT) == 7, "and a broken millstone what it held (" + lying(brokenMill, oy - 3, WHEAT) + ")");
     }
 
