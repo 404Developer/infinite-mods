@@ -185,6 +185,7 @@ public final class FreightSystem {
         if (station.powered == stop && station.priority == priority) return;
         station.priority = priority;
         station.powered = stop;
+        if (!stop) station.repeatDelay = 0;
         if (station.powered) {
             if (station.kind() == PACKAGER && !linked(world, BlockPos.pack(x, y, z))
                 || station.kind() == REQUESTER && station.sample() != null || station.relay()) station.queued = true;
@@ -207,6 +208,10 @@ public final class FreightSystem {
         if ((station.powered || station.priority != 0) && !SignalInputs.hasDriver()) {
             station.priority = 0;
             station.powered = false;
+            changed(world, pos);
+        }
+        if (station.repeatDelay > 0) {
+            station.repeatDelay = station.powered ? station.repeatDelay - 1 : 0;
             changed(world, pos);
         }
         if (!station.paused()) {
@@ -251,6 +256,9 @@ public final class FreightSystem {
         // world that owns the supply confirms the withdrawal or releases the reservation.
         if (station.reserving) return;
         if (station.kind() == PACKAGER && (station.powered || station.queued) && station.cargo.isEmpty()) {
+            // A button can outlast a stroke. Delay held repeats only, never a new edge,
+            // an outgoing parcel, or a retry that has not consumed stock yet.
+            if (!station.queued && station.repeatDelay > 0) return;
             if (linked(world, pos)) {
                 if (station.queued) {
                     station.queued = false;
@@ -272,6 +280,7 @@ public final class FreightSystem {
                     station.blocked = "Check rear supply";
                 } else {
                     pack(world, pos, station, source);
+                    if (station.powered && station.activity > 0) station.repeatDelay = 2 * world.getTps();
                 }
             }
             if (station.kind() == PACKAGER && station.cargo.isEmpty()) station.retry = RETRY;

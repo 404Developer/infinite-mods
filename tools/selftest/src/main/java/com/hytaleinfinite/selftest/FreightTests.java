@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.signals.LeverInteraction;
 import com.hytaleinfinite.circuitry.transport.ItemFilter;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightAccess;
@@ -105,10 +106,18 @@ final class FreightTests {
                 station(i, 12, PACKAGER);
             }
             station(9, 12, REQUESTER);
+            station(13, 12, PACKAGER);
+            put(13, 13, ItemVault.BLOCK);
+            put(13, 11, ItemVault.BLOCK);
+            test.place(x + 14, y, z + 12, "Rock_Stone", Direction.UP);
+            test.place(x + 14, y + 1, z + 12, "Signals_Button", Direction.UP);
             test.place(x + 6, y + 2, z + 12, FreightSystem.BLOCKS.get(LINK), Direction.UP);
             put(6, 11, ItemVault.BLOCK);
         });
         test.step(224, () -> {
+            supply(13, 13, Parcel.seal(List.of(batch(1)), 8));
+            supply(13, 13, Parcel.seal(List.of(batch(2)), 8));
+            test.expect(LeverInteraction.use(world, x + 14, y + 1, z + 12), "press a real button beside the packager");
             var owner = new java.util.UUID(39, 176);
             var request = at(9, 12);
             supply(2, 13, batch(3));
@@ -137,6 +146,11 @@ final class FreightTests {
             }
         });
         test.step(265, () -> {
+            var firstParcel = take(13, 11);
+            test.expect(Parcel.box(firstParcel) && take(13, 11) == null && at(13, 12).contents().isEmpty()
+                && !at(13, 12).powered() && Parcel.box(port(13, 13).extract(1, Parcel::box, true)),
+                "one button pulse with an open output seals just one of two ready parcels");
+            test.expect(LeverInteraction.use(world, x + 14, y + 1, z + 12), "press the button a second time");
             var press = reload(at(2, 12));
             test.expect(press.activity() == 0 && queued(press) && press.contents().size() == 1
                     && Parcel.contents(press.contents().getFirst()).equals(List.of(batch(3))),
@@ -158,6 +172,11 @@ final class FreightTests {
             Blocks.place(world, x + 6, y + 2, z + 12, "air", Direction.UP);
             for (int i : new int[]{2, 6}) for (int k = 11; k <= 13; k++) put(i, k, "air");
             put(9, 12, "air");
+            test.expect(Parcel.box(take(13, 11)) && take(13, 11) == null && take(13, 13) == null,
+                "a new rising edge seals the second parcel without waiting for a held-signal repeat");
+            put(14, 12, "air");
+            for (int k = 11; k <= 13; k++) put(13, k, "air");
+            test.place(x + 14, y, z + 12, "air", Direction.UP);
         });
         return 336;
     }
@@ -620,8 +639,8 @@ final class FreightTests {
     }
 
     private void resume() {
-        // Allow the eight-tick empty-store retry and the full 24-tick packing stroke.
-        test.later(9, () -> test.expect(take(13, 14) == null && Parcel.contents(take(15, 13)).equals(List.of(new ItemStack(IRON, 4)))
+        // A held input waits for its repeat interval and the subsequent packing stroke.
+        test.later(34, () -> test.expect(take(13, 14) == null && Parcel.contents(take(15, 13)).equals(List.of(new ItemStack(IRON, 4)))
             && take(15, 13) == null, "a maintained signal sends the next shipment once after restocking"));
         test.expect(at(2, 11).elapsed() == frozen && DroppedItems.within(world, new Vector3d(x + 1, y + 2, z + 10),
             new Vector3d(x + 14, y + 6, z + 13)).isEmpty(), "a paused flight neither advances nor drops a collectable duplicate");

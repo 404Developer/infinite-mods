@@ -88,6 +88,9 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("Hold the result of the last request until the next attempt or order change.").add()
         .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (f, v) -> f.powered = v, f -> f.powered)
         .documentation("The last signal level, including across reloads.").add()
+        .append(new KeyedCodec<>("RepeatDelay", Codec.INTEGER),
+            (f, v) -> f.repeatDelay = Math.clamp(v, 0, 1200), f -> f.repeatDelay > 0 ? f.repeatDelay : null)
+        .documentation("Ticks before a held packing signal may repeat. A separate edge is still queued.").add()
         .append(new KeyedCodec<>("Queued", Codec.BOOLEAN), (f, v) -> f.queued = v, f -> f.queued)
         .documentation("One unprocessed press or rising edge.").add()
         .append(new KeyedCodec<>("Activity", Codec.INTEGER), (f, v) -> f.activity = Math.clamp(v, 0, STROKE), f -> f.activity)
@@ -138,6 +141,7 @@ public final class Freight implements Component<ChunkStore> {
     boolean lastSuccess;
     boolean powered;
     boolean queued;
+    int repeatDelay;
     int activity;
     boolean incoming;
     private final List<StockCategory> categories = new ArrayList<>();
@@ -530,6 +534,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.powered = powered;
         copy.relay = relay;
         copy.queued = queued;
+        copy.repeatDelay = repeatDelay;
         copy.activity = activity;
         copy.incoming = incoming;
         copy.cargo.addAll(cargo);
