@@ -47,14 +47,7 @@ record TubePort(World world, long pos, @Nullable Direction side) implements Item
         }
         int taken;
         if (tube.store()) {
-            boolean emptyHopper = tube.kind == Kind.HOPPER && tube.inventory().isEmpty();
-            taken = ContainerPort.of(tube.inventory()).insert(stack, simulate);
-            if (emptyHopper && !simulate && taken > 0) {
-                // A chain must not carry one item through every hopper in the same step.
-                tube.receivedAt = SignalNetwork.of(world).stepCount();
-                tube.cooldown = Tube.INTERVAL;
-                tube.retry = 0;
-            }
+            return stock(world, pos, tube, stack, simulate);
         } else {
             if (tube.cargo != null) {
                 return 0;
@@ -75,6 +68,43 @@ record TubePort(World world, long pos, @Nullable Direction side) implements Item
             Tubes.changed(world, pos);
         }
         return taken;
+    }
+
+    private static int stock(World world, long pos, Tube store, ItemStack stack, boolean simulate) {
+        boolean emptyHopper = store.kind == Kind.HOPPER && store.inventory().isEmpty();
+        int taken = ContainerPort.of(store.inventory()).insert(stack, simulate);
+        if (taken > 0 && !simulate) {
+            if (emptyHopper) {
+                // A chain must not carry one item through every hopper in the same step.
+                store.receivedAt = SignalNetwork.of(world).stepCount();
+                store.cooldown = Tube.INTERVAL;
+                store.retry = 0;
+            }
+            Tubes.changed(world, pos);
+        }
+        return taken;
+    }
+
+    /**
+     * A hopper or dropper as another one sees it, open on every side. A lock stops it from moving
+     * items on, not from being filled or emptied. Tubes and machines use the ports above.
+     */
+    record Open(World world, long pos, Tube store) implements ItemPort {
+        @Override public boolean canInsert() { return true; }
+        @Override public boolean canExtract() { return true; }
+
+        @Override
+        public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            return ItemStack.isEmpty(stack) ? 0 : stock(world, pos, store, stack, simulate);
+        }
+
+        @Override
+        @Nullable
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            ItemStack item = ContainerPort.of(store.inventory()).extract(max, filter, simulate);
+            if (item != null && !simulate) Tubes.changed(world, pos);
+            return item;
+        }
     }
 
     @Override

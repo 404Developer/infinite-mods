@@ -29,8 +29,7 @@ final class HopperDrops extends RefSystem<EntityStore> {
         // Reject items already taken, thrown away or moved through another block.
         if (!p.isFinite() || Math.abs(p.x - x(pos) - .5) > .47 || Math.abs(p.z - z(pos) - .5) > .47
                 || p.y < y(pos) || p.y > y(pos) + 1.62) return;
-        var port = TubePort.lookup(world, x(pos), y(pos), z(pos), Direction.UP);
-        if (port != null && DroppedItems.collect(world, ref, port) > 0) {
+        if (DroppedItems.collect(world, ref, new TubePort.Open(world, pos, hopper)) > 0) {
             hopper.receivedAt = SignalNetwork.of(world).stepCount();
             hopper.cooldown = Tube.INTERVAL;
             hopper.retry = 0;
@@ -40,7 +39,7 @@ final class HopperDrops extends RefSystem<EntityStore> {
 
     private static boolean available(World world, long pos, Tube hopper) {
         return hopper.kind == Tube.Kind.HOPPER && !hopper.locked() && hopper.cooldown == 0
-            && hopper.output(world, pos) == Direction.DOWN && Blocks.isClear(Blocks.type(world, x(pos), y(pos) + 1, z(pos)));
+            && hopper.output(world, pos) != Direction.UP && Blocks.isClear(Blocks.type(world, x(pos), y(pos) + 1, z(pos)));
     }
 
     @Override public Query<EntityStore> getQuery() { return ItemComponent.getComponentType(); }

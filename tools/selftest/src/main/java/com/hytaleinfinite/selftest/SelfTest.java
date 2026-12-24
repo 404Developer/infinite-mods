@@ -89,6 +89,7 @@ final class SelfTest {
     private static final int INTERFACES = RECIPE_TRIALS + 64;
     private static final int SIGNALS = INTERFACES + 64;
     private static final int CIRCUITS = SIGNALS + 32;
+    private static final int DEVICES = CIRCUITS + 64;
 
     private record Yard(int x, int[] heights) {}
 
@@ -108,7 +109,7 @@ final class SelfTest {
         new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}),
         new Yard(RECIPE_TRIALS, new int[]{43, 68, 104, 148, 180, 212, 232, 264, 296}),
         new Yard(INTERFACES, new int[]{264, 296}), new Yard(SIGNALS, new int[]{200, 232, 264, 296}),
-        new Yard(CIRCUITS, new int[]{200, 232, 264, 296}));
+        new Yard(CIRCUITS, new int[]{200, 232, 264, 296}), new Yard(DEVICES, new int[]{200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -151,7 +152,7 @@ final class SelfTest {
         // The wiring suites are short. Generate only the ground they stand on.
         var wiring = switch (System.getProperty("infinite.test", "full")) {
             case "signals" -> List.of(SIGNALS, WORKS, FACTORY);
-            case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS);
+            case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS, DEVICES);
             case "signalsWiring" -> List.of(OX, WORKS, BOARDING_TESTS, ROUTE_TESTS);
             case "signalsGates" -> List.of(OX);
             case "signalsRandom" -> List.of(CIRCUITS, CIRCUITS + 32);
@@ -1435,6 +1436,7 @@ final class SelfTest {
         last = Math.max(last, parity.schedule());
         screens.visit(parity::use);
         last = Math.max(last, new RandomCircuitTests(this, world, CIRCUITS, OZ, 0).schedule(1));
+        last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
         scheduleOrigin = 0;
         return start + last;
     }
@@ -1459,6 +1461,7 @@ final class SelfTest {
         last = Math.max(last, new SensorsTests(this, world, LAB + 2, 146, OZ + 2).schedule());
         last = Math.max(last, new PistonTravelTests(this, world, LAB + 2, 290, OZ + 2).schedule());
         last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
+        last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
         step(last + 5, this::finish);
     }
 

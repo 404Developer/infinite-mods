@@ -81,7 +81,9 @@ final class TubeDevices {
         Direction out = hopper.output(world, pos);
         boolean moved = send(world, pos, hopper.inventory(), out, false);
         hopper.blocked = !moved && !hopper.inventory().isEmpty();
-        boolean filled = fill(world, pos, hopper, out.opposite());
+        // From above whichever way it points, and then from straight behind.
+        boolean filled = out != Direction.UP && fill(world, pos, hopper, Direction.UP)
+            || out != Direction.DOWN && fill(world, pos, hopper, out.opposite());
         if (moved || filled) {
             hopper.cooldown = Tube.INTERVAL;
             Tubes.changed(world, pos);
@@ -111,19 +113,24 @@ final class TubeDevices {
     /** Pull one from a real port. A hopper may also catch loose stacks crossing its clear mouth. */
     private static boolean fill(World world, long pos, Tube device, Direction rear) {
         long input = offset(pos, rear);
-        if (Tube.at(world, input) != null) {
-            return false;
-        }
         ContainerPort storage = ContainerPort.of(device.inventory());
+        boolean above = device.kind == Kind.HOPPER && rear == Direction.UP;
+        Tube other = Tube.at(world, input);
+        if (other != null) {
+            // An open hopper pointing down keeps its own pace. So does a tube. Leave an item that
+            // arrived on this very step, or the order of the two hoppers would matter.
+            return above && other.store() && other.receivedAt != SignalNetwork.of(world).stepCount()
+                && (other.kind != Kind.HOPPER || other.locked() || other.output(world, input) != Direction.DOWN)
+                && draw(world, pos, storage, new TubePort.Open(world, input, other));
+        }
         ItemPort source = TubeRoutes.port(world, input, rear.opposite());
-        if (source != null && source.canExtract()) {
-            ItemStack item = source.outputsOnly().extract(1, s -> storage.insert(s.withQuantity(1), true) == 1, false);
-            if (!ItemStack.isEmpty(item)) {
-                if (storage.insert(item, false) == 0) {
-                    DroppedItems.scatter(world, x(pos), y(pos), z(pos), java.util.List.of(item));
-                }
-                return true;
-            }
+        if (source != null && source.canExtract() && draw(world, pos, storage, source.outputsOnly())) {
+            return true;
+        }
+        if (above) {
+            // The bottom of a dispenser gives converted containers first, then whatever it holds.
+            ItemPort stock = Dispenser.port(world, x(input), y(input), z(input), null);
+            if (stock != null) return draw(world, pos, storage, stock);
         }
         if (device.kind != Kind.HOPPER || !Blocks.isClear(Blocks.type(world, x(input), y(input), z(input)))) {
             return false;
@@ -132,6 +139,15 @@ final class TubeDevices {
             .add(.65 * rear.dx, .65 * rear.dy, .65 * rear.dz);
         return DroppedItems.collect(world, new Vector3d(mouth).sub(.47, .47, .47),
             new Vector3d(mouth).add(.47, .47, .47), storage) > 0;
+    }
+
+    private static boolean draw(World world, long pos, ContainerPort storage, ItemPort source) {
+        ItemStack item = source.extract(1, s -> storage.insert(s.withQuantity(1), true) == 1, false);
+        if (ItemStack.isEmpty(item)) return false;
+        if (storage.insert(item, false) == 0) {
+            DroppedItems.scatter(world, x(pos), y(pos), z(pos), java.util.List.of(item));
+        }
+        return true;
     }
 
     /** A movement pulse uses the carried inventory only. The rear intake is for installed signal pulses. */
@@ -190,7 +206,9 @@ final class TubeDevices {
             return false;
         }
         long destination = offset(pos, out);
-        ItemPort target = TubeRoutes.port(world, destination, out.opposite());
+        Tube next = Tube.at(world, destination);
+        ItemPort target = next != null && next.store() ? new TubePort.Open(world, destination, next)
+            : TubeRoutes.port(world, destination, out.opposite());
         boolean air = dropper && target == null
             && Blocks.isClear(Blocks.type(world, x(destination), y(destination), z(destination)));
         for (short slot = 0; slot < stock.getCapacity(); slot++) {

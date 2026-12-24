@@ -244,7 +244,8 @@ public final class Tubes {
             lines.add("Wrench an end to close or reopen it");
         } else {
             Direction out = tube.output(world, pos);
-            lines.add("In " + name(out.opposite()) + " · Out " + name(out));
+            boolean sideways = tube.kind == Kind.HOPPER && out.dy == 0;
+            lines.add("In " + (sideways ? "up and " : "") + name(out.opposite()) + " · Out " + name(out));
             lines.add(switch (tube.kind) {
                 case FILTER -> tube.sample == null ? "All items · F sets an example" : "Allow " + Format.items(tube.sample) + " · F empty to clear";
                 case LOADER -> "Automatic · F sends one item";

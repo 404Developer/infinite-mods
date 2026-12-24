@@ -4,7 +4,6 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
@@ -14,17 +13,12 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
-import com.hytaleinfinite.api.signal.SignalInputs;
-import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.signals.ControlInteraction;
-import com.hytaleinfinite.signals.LeverInteraction;
 import com.hytaleinfinite.signals.SensorInteraction;
-import com.hytaleinfinite.signals.SignalLogic;
 import com.hytaleinfinite.signals.SignalNetwork;
-import com.hytaleinfinite.signals.SignalPlacement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -72,60 +66,7 @@ final class SignalParityTests {
         return last;
     }
 
-    /** One copy of a rig. Local +ahead is east before turning, and left is seen from above. */
-    private final class Rig {
-        final int ox, oy, oz;
-        final Direction front;
-
-        Rig(int i, int y, int k, Direction front) {
-            ox = x + i;
-            oy = y;
-            oz = z + k;
-            this.front = front;
-        }
-
-        int x(int ahead, int left) { return ox + ahead * front.dx + left * front.dz; }
-        int z(int ahead, int left) { return oz + ahead * front.dz - left * front.dx; }
-
-        /** A direction given for the copy that faces east. */
-        Direction turn(Direction d) {
-            return d.dy != 0 ? d : Direction.of(d.dx * front.dx - d.dz * front.dz, 0, d.dx * front.dz + d.dz * front.dx);
-        }
-
-        void put(int a, int h, int l, String id, Direction normal) {
-            test.place(x(a, l), oy + h, z(a, l), id, turn(normal));
-        }
-
-        void put(int a, int h, int l, String id) { put(a, h, l, id, UP); }
-
-        /** Floor part with a stone below it. */
-        void floor(int a, int h, int l, String id) {
-            put(a, h - 1, l, STONE);
-            put(a, h, l, id);
-        }
-
-        void aim(int a, int h, int l, String id, Direction to) {
-            var d = turn(to);
-            if (!Blocks.place(world, x(a, l), oy + h, z(a, l), id, SignalPlacement.along(d.dx, d.dz))) {
-                test.fail("could not aim " + id + " " + d);
-            }
-        }
-
-        void use(int a, int h, int l) {
-            if (!LeverInteraction.use(world, x(a, l), oy + h, z(a, l))) test.fail("no switch at " + where(a, h, l));
-        }
-
-        int level(int a, int h, int l) { return signals.strength(x(a, l), oy + h, z(a, l)); }
-        int input(int a, int h, int l) { return SignalInputs.level(world, x(a, l), oy + h, z(a, l)); }
-        long pos(int a, int h, int l) { return BlockPos.pack(x(a, l), oy + h, z(a, l)); }
-        Vector3d middle(int a, double h, int l) { return new Vector3d(x(a, l) + .5, oy + h, z(a, l) + .5); }
-        String where(int a, int h, int l) { return x(a, l) + " " + (oy + h) + " " + z(a, l) + " facing " + front; }
-
-        boolean is(int a, int h, int l, String id) {
-            var type = Blocks.withoutState(Blocks.type(world, x(a, l), oy + h, z(a, l)));
-            return type != null && id.equals(type.getId());
-        }
-    }
+    private Rig rig(int i, int y, int k, Direction front) { return new Rig(test, world, x + i, y, z + k, front); }
 
     // --- Switches on a wall ---------------------------------------------------------------------
 
@@ -144,12 +85,12 @@ final class SignalParityTests {
             for (var front : TURNS) {
                 int n = mounts.size();
                 String control = n % 2 == 0 ? LEVER : BUTTON;
-                mounts.add(new Mount(new Rig(4 + n % 4 * 7, 196 + n / 16 * 6, 4 + n / 4 % 4 * 7, front), control, receiver));
+                mounts.add(new Mount(rig(4 + n % 4 * 7, 196 + n / 16 * 6, 4 + n / 4 % 4 * 7, front), control, receiver));
             }
         }
         // The same rule on the other planes: a floor switch at the foot of a wall run.
-        var corner = new Rig(4, 214, 4, EAST);
-        var ceiling = new Rig(12, 214, 4, EAST);
+        var corner = rig(4, 214, 4, EAST);
+        var ceiling = rig(12, 214, 4, EAST);
         test.step(4, () -> {
             for (var m : mounts) {
                 m.rig.put(0, 0, 0, STONE);
@@ -213,9 +154,9 @@ final class SignalParityTests {
     // --- Torches --------------------------------------------------------------------------------
 
     private int hangingTorches() {
-        var saved = new Rig(4, 272, 4, EAST);
-        var glass = new Rig(10, 272, 4, EAST);
-        var wall = new Rig(16, 272, 4, EAST);
+        var saved = rig(4, 272, 4, EAST);
+        var glass = rig(10, 272, 4, EAST);
+        var wall = rig(16, 272, 4, EAST);
         test.step(4, () -> {
             for (var rig : List.of(saved, glass, wall)) {
                 for (int a = -2; a <= 2; a++) for (int l = -2; l <= 2; l++) rig.put(a, -2, l, STONE);
@@ -243,7 +184,7 @@ final class SignalParityTests {
 
     /** Aim at the underside, a side and the top of a block with a torch in hand. */
     void use(PretendPlayer visitor, Runnable then) {
-        var rig = new Rig(24, 272, 4, EAST);
+        var rig = rig(24, 272, 4, EAST);
         for (int a = -2; a <= 2; a++) for (int l = -2; l <= 2; l++) rig.put(a, -2, l, STONE);
         rig.put(0, 1, 0, STONE);
         visitor.stand(rig.ox + 1.5, 271, rig.oz + .5);
@@ -295,8 +236,8 @@ final class SignalParityTests {
         test.step(4, () -> {
             for (int n = 0; n < kinds.length; n++) {
                 for (int t = 0; t < 2; t++) {
-                    var rig = new Rig(4 + t * 13, 230, 4 + n * 5, t == 0 ? EAST : SOUTH);
-                    if (t == 1) rig = new Rig(17 + n * 3, 230, n == 4 ? 12 : 3 + n % 2 * 9, SOUTH);
+                    var rig = rig(4 + t * 13, 230, 4 + n * 5, t == 0 ? EAST : SOUTH);
+                    if (t == 1) rig = rig(17 + n * 3, 230, n == 4 ? 12 : 3 + n % 2 * 9, SOUTH);
                     build(rig, kinds[n]);
                     traces.add(new Trace(kinds[n], rig, 0));
                 }
@@ -374,8 +315,8 @@ final class SignalParityTests {
     // --- Independent circuits -------------------------------------------------------------------
 
     private int separateCircuits() {
-        var busy = new Rig(4, 278, 4, EAST);
-        var quiet = new Rig(4, 278, 20, EAST);
+        var busy = rig(4, 278, 4, EAST);
+        var quiet = rig(4, 278, 20, EAST);
         long[] before = new long[2];
         test.step(4, () -> {
             for (var rig : List.of(busy, quiet)) {
@@ -405,7 +346,7 @@ final class SignalParityTests {
 
     private int bends() {
         var rigs = new ArrayList<Rig>();
-        for (int n = 0; n < 4; n++) rigs.add(new Rig(8 + n % 2 * 14, 238, 8 + n / 2 * 14, TURNS[n]));
+        for (int n = 0; n < 4; n++) rigs.add(rig(8 + n % 2 * 14, 238, 8 + n / 2 * 14, TURNS[n]));
         test.step(4, () -> {
             for (var rig : rigs) {
                 rig.floor(0, 0, 0, LEVER);
@@ -455,8 +396,8 @@ final class SignalParityTests {
         var rigs = new ArrayList<Rig>();
         var pools = new ArrayList<Rig>();
         for (int n = 0; n < 4; n++) {
-            rigs.add(new Rig(8 + n % 2 * 14, 260, 8 + n / 2 * 14, TURNS[n]));
-            pools.add(new Rig(4 + n * 7, 266, 4, TURNS[n]));
+            rigs.add(rig(8 + n % 2 * 14, 260, 8 + n / 2 * 14, TURNS[n]));
+            pools.add(rig(4 + n * 7, 266, 4, TURNS[n]));
         }
         int[][] peak = new int[2][4];
         test.step(4, () -> {
@@ -515,7 +456,7 @@ final class SignalParityTests {
 
     private int pads() {
         long[] first = new long[12], last = new long[12];
-        var rig = new Rig(3, 268, 12, EAST);
+        var rig = rig(3, 268, 12, EAST);
         test.step(4, () -> {
             for (int n = 0; n < 12; n++) {
                 rig.put(2 * (n % 6), -1, 3 * (n / 6), STONE);
@@ -567,8 +508,8 @@ final class SignalParityTests {
         var down = new ArrayList<Rig>();
         for (int s = 0; s < 2; s++) {
             for (int n = 0; n < 4; n++) {
-                up.add(new Rig(4 + n * 7, 244 + s * 5, 5, TURNS[n]));
-                down.add(new Rig(4 + n * 7, 244 + s * 5, 18, TURNS[n]));
+                up.add(rig(4 + n * 7, 244 + s * 5, 5, TURNS[n]));
+                down.add(rig(4 + n * 7, 244 + s * 5, 18, TURNS[n]));
             }
         }
         test.step(4, () -> {
@@ -665,7 +606,7 @@ final class SignalParityTests {
             // Sixteen to a layer, each kind once in every direction.
             for (int n = 0; n < 4; n++) {
                 int cell = k % 4 * 4 + n;
-                doors.add(new Doorway(new Rig(4 + cell % 4 * 8, 290 + k / 4 * 7, 4 + cell / 4 * 8, TURNS[n]), kinds[k][0], kinds[k][1]));
+                doors.add(new Doorway(rig(4 + cell % 4 * 8, 290 + k / 4 * 7, 4 + cell / 4 * 8, TURNS[n]), kinds[k][0], kinds[k][1]));
             }
         }
         Runnable levers = () -> doors.forEach(Doorway::lever);
@@ -735,7 +676,7 @@ final class SignalParityTests {
     private int explosives() {
         String[] ids = {"Throwable_Explosive_Barrel", "Debug_Explosive"};
         var rigs = new ArrayList<Rig>();
-        for (int n = 0; n < 8; n++) rigs.add(new Rig(4 + n % 4 * 8, 283, 6 + n / 4 * 12, TURNS[n % 4]));
+        for (int n = 0; n < 8; n++) rigs.add(rig(4 + n % 4 * 8, 283, 6 + n / 4 * 12, TURNS[n % 4]));
         boolean[] early = new boolean[8], lit = new boolean[8];
         test.step(4, () -> {
             for (int n = 0; n < 8; n++) {
