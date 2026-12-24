@@ -264,7 +264,7 @@ public final class Pistons {
         } else {
             lines.add("Last stroke · " + piston.lastMoved() + " / " + PistonLoad.LIMIT + " blocks");
             if (STICKY.equals(id)) {
-                lines.add(out && piston.gripping() ? "Ready to pull" : "Pulse gate pushes only · hold power to pull back");
+                lines.add(out && piston.gripping() ? "Ready to pull" : "Short pulse · the next one pulls it back");
             }
         }
     }

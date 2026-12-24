@@ -50,12 +50,13 @@ public final class SignalPiston implements Component<ChunkStore> {
     }
 
     public int remaining() { return remaining; }
-    public boolean gripping() { return hold >= GRIP; }
+    /** A short pulse lets go of what this stroke has pushed. A head that came out empty always pulls. */
+    public boolean gripping() { return hold >= GRIP || lastMoved == 0; }
     public boolean queued() { return queued; }
     public boolean detached() { return detached; }
     public int lastMoved() { return lastMoved; }
 
-    /** One signal sample. Two-step pulses from a pulse gate or observer release without pulling. */
+    /** One signal sample. Two-step pulses from a pulse gate or observer push a block, and the next one fetches it. */
     boolean advance(boolean extended, boolean powered) {
         boolean changed = remaining > 0;
         if (remaining > 0) {

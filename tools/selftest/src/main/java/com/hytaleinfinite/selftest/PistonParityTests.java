@@ -166,7 +166,34 @@ final class PistonParityTests {
                 if (bird != null && bird.isValid()) bird.getStore().removeEntity(bird, RemoveReason.REMOVE);
             }
         });
-        return 45;
+        return Math.max(45, pulses(cases.size() / 4 + 1));
+    }
+
+    /** A pulse gate gives two steps of power, as short as an observer's. */
+    private int pulses(int layer) {
+        var rigs = new ArrayList<Rig>();
+        for (int n = 0; n < 4; n++) rigs.add(new Rig(test, world, x + 4 + n * 8, y + layer * 6, z + 4, TURNS[n]));
+        test.step(4, () -> {
+            for (var rig : rigs) {
+                rig.put(-2, -1, 0, STONE);
+                rig.aim(-2, 0, 0, "Signals_Pulse_Gate", EAST);
+                rig.put(-1, 0, 0, STICKY, EAST);
+                rig.put(0, 0, 0, STONE);
+            }
+        });
+        for (int pulse = 0; pulse < 4; pulse++) {
+            int start = 20 + pulse * 32, at = pulse % 2 == 0 ? 1 : 0;
+            String what = pulse % 2 == 0 ? "a short pulse leaves the stone out, pulse " : "the next one pulls it back, pulse ";
+            int count = pulse + 1;
+            test.step(start, () -> { for (var rig : rigs) rig.put(-3, 0, 0, POWER); });
+            test.step(start + 16, () -> { for (var rig : rigs) rig.put(-3, 0, 0, "air"); });
+            test.step(start + 30, () -> {
+                var wrong = new ArrayList<Direction>();
+                for (var rig : rigs) if (!rig.is(at, 0, 0, STONE) || !rig.is(1 - at, 0, 0, AIR)) wrong.add(rig.front);
+                test.expect(wrong.isEmpty(), what + count + (wrong.isEmpty() ? "" : " · not facing " + wrong + " · " + picture(rigs.getFirst())));
+            });
+        }
+        return 147;
     }
 
     private interface Step { void run(Case c, Rig rig); }
