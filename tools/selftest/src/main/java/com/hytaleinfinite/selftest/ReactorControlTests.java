@@ -34,11 +34,6 @@ record ReactorControlTests(SelfTest test, World world, int x, int y, int z, Pret
         test.later(15, () -> {
             test.expect(!plant.extended() && plant.safety(), "the operator restores ordinary reactor reach in one click");
             test.when(() -> !plant.assembling(), 5 * world.getTps(), () -> {
-                var screen = InstrumentSnapshot.read(FissionPage.open(InstrumentSnapshot.viewer(),
-                    world, new Vector3i(x+1, y+1, z)));
-                test.expect(screen.controls().contains("#Run") && screen.controls().contains("#Safety")
-                        && !screen.controls().contains("#Replay") && !screen.labels().containsKey("#ReplayText"),
-                    "the controller offers operating controls only");
                 // An old client may still send the removed preview action.
                 player.click("Replay");
                 test.later(4, () -> {

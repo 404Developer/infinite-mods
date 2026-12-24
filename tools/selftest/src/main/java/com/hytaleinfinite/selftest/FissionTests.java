@@ -399,8 +399,12 @@ final class FissionTests {
             "the loaded machine produces exactly 57,600 E per step");
         screens.checkFeed("an operating fission controller", FissionPage.open(InstrumentSnapshot.viewer(),
             world, new Vector3i(x+1, y+1, z)), true);
-        var labels = InstrumentSnapshot.read(FissionPage.open(InstrumentSnapshot.viewer(), world,
-            new Vector3i(x+1, y+1, z))).labels();
+        var screen = InstrumentSnapshot.read(FissionPage.open(InstrumentSnapshot.viewer(), world,
+            new Vector3i(x+1, y+1, z)));
+        var labels = screen.labels();
+        test.expect(screen.controls().contains("#Run") && screen.controls().contains("#Safety")
+                && !screen.controls().contains("#Replay") && !labels.containsKey("#ReplayText"),
+            "the controller offers operating controls only");
         test.expect("+276 heat/step".equals(labels.get("#HeatMade"))
                 && "Pulses 4 own + 1 received".equals(labels.get("#Pulse"))
                 && "3,200 E/step · 5 high".equals(labels.get("#ColumnPower"))
