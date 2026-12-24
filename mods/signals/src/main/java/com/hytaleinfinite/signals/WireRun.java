@@ -23,6 +23,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** One directed run. Its geometry is fixed until an end moves. It occupies no terrain cells. */
 final class WireRun {
     static final int RANGE = 32;
+    /** From hook to hook, with forty blocks between them. */
+    static final int LINE = 41;
 
     enum Path { CLEAR, BLOCKED, UNLOADED }
     record Ends(long from, long to, boolean hook) {}
@@ -40,14 +42,15 @@ final class WireRun {
     boolean clear;
     boolean lit;
 
-    static boolean inRange(long a, long b) {
+    static boolean inRange(long a, long b, boolean hook) {
         double dx = x(a) - x(b), dy = y(a) - y(b), dz = z(a) - z(b);
-        return a != b && dx * dx + dy * dy + dz * dz <= RANGE * RANGE;
+        int reach = hook ? LINE : RANGE;
+        return a != b && dx * dx + dy * dy + dz * dz <= reach * reach;
     }
 
     /** Check the same crossed cells as path(), even if the span is currently obstructed. */
     static boolean crosses(long a, long b, long cell) {
-        if (!inRange(a, b) || x(cell) < Math.min(x(a), x(b)) || x(cell) > Math.max(x(a), x(b))
+        if (!inRange(a, b, true) || x(cell) < Math.min(x(a), x(b)) || x(cell) > Math.max(x(a), x(b))
                 || y(cell) < Math.min(y(a), y(b)) || y(cell) > Math.max(y(a), y(b))
                 || z(cell) < Math.min(z(a), z(b)) || z(cell) > Math.max(z(a), z(b))) return false;
         if (cell == a || cell == b) return true;

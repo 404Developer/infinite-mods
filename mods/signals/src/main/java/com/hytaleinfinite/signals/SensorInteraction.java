@@ -74,8 +74,8 @@ public final class SensorInteraction extends BlockInteraction {
                 remove(world, first, start.pos, pos, first.has(pos, true));
                 return "removed";
             }
-            if (!WireRun.inRange(start.pos, pos)) {
-                return "range";
+            if (!WireRun.inRange(start.pos, pos, hook)) {
+                return hook ? "length" : "range";
             }
             if (hook && !WireRun.straight(start.pos, pos)) {
                 return "align";
@@ -254,7 +254,7 @@ public final class SensorInteraction extends BlockInteraction {
         }
         if (kind.terminal()) {
             if (s.connections() == 0) {
-                lines.add(kind == Kind.HOOK ? "Use a spool on two aligned hooks" : "Use a spool to run wire up to 32 blocks");
+                lines.add(kind == Kind.HOOK ? "Use a spool on two aligned hooks with up to 40 blocks between them" : "Use a spool to run wire up to 32 blocks");
             }
             for (long from : s.sources) {
                 lines.add((kind == Kind.HOOK ? "Hook at " : "From ") + BlockPos.toString(from));
@@ -271,7 +271,7 @@ public final class SensorInteraction extends BlockInteraction {
                 lines.add("Delay " + (s.delay() * 50) + " ms · F to change");
                 lines.add((s.boost ? "Boost to 15" : "Preserve strength") + " · Wrench to switch");
             }
-            case HOOK -> lines.add("Half-second release · Wrench to cut");
+            case HOOK -> lines.add("Half-second release · Trips when broken · Wrench to cut");
             case LIGHT -> lines.add("One level per item or visitor · Full at 15");
             case HEAVY -> lines.add("One level per ten, rounded up · Full at 150");
             case VIBRATION -> {

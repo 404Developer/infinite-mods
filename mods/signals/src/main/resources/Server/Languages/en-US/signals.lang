@@ -223,6 +223,7 @@ sense.invalid = Use the spool on a wire post, relay or tripwire hook.
 sense.missing = The first terminal changed or unloaded. Select it again.
 sense.mixed = Pair two hooks, or join posts and relays together.
 sense.range = Too far apart. The longest run is 32 blocks.
+sense.length = Too far apart. A line can have up to 40 blocks between its hooks.
 sense.align = Tripwire hooks need a straight, level line along one axis.
 sense.full = A hook holds one line. A wire terminal holds four connections. Repeat a link to remove it.
 sense.blocked = A block is in the way. Clear the run or add a post to turn the wire.

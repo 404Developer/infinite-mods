@@ -141,7 +141,7 @@ public final class Sensors {
      * have no WireRun yet. Never sample a sensor or change a link here. */
     static boolean clear(World world, long cell) {
         if (!world.isInThread() || tracker == null) return false;
-        return !tracker.anyWithin(world, cell, WireRun.RANGE, end -> {
+        return !tracker.anyWithin(world, cell, WireRun.LINE, end -> {
             var sensor = SignalSensor.at(world, end);
             if (sensor == null) return true;
             for (long from : sensor.sources) if (WireRun.crosses(from, end, cell)) return true;
@@ -305,7 +305,7 @@ public final class Sensors {
     private static Node validate(World world, Long2ObjectOpenHashMap<Node> indexed, Node node, long pos, boolean outgoing) {
         Node other = indexed.get(pos);
         boolean hook = node.kind == Kind.HOOK;
-        if (WireRun.inRange(node.pos, pos) && (!hook || WireRun.straight(node.pos, pos))) {
+        if (WireRun.inRange(node.pos, pos, hook) && (!hook || WireRun.straight(node.pos, pos))) {
             if (other == null) {
                 var block = Blocks.type(world, x(pos), y(pos), z(pos));
                 if (block == null || Blocks.template(block, SignalSensor.type) != null) {
@@ -327,6 +327,7 @@ public final class Sensors {
         var ends = new WireRun.Ends(source.pos, target.pos, hook);
         WireRun run = runs.computeIfAbsent(ends, WireRun::new);
         var path = run.path(world);
+        boolean strung = run.clear;
         run.seen = sampled;
         run.clear = path == WireRun.Path.CLEAR;
         SignalSensor a = source.sensor, b = target.sensor;
@@ -337,6 +338,17 @@ public final class Sensors {
         } else if (path == WireRun.Path.BLOCKED) {
             a.blocked++;
             b.blocked++;
+            if (hook) {
+                // Whatever breaks a line trips it once. A wrench or a spool cuts it without a pulse.
+                source.connectedInput = target.connectedInput = true;
+                if (source.held || target.held) return;
+                if (strung) {
+                    a.pulse(15, 10);
+                } else {
+                    a.release();
+                }
+                b.pulse(a.level, a.hold);
+            }
         } else {
             target.connectedInput = true;
             if (hook) {
