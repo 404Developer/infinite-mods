@@ -62,6 +62,8 @@ public final class SignalLogic implements Component<ChunkStore> {
         .documentation("This piece has a backing and detaches if the backing is removed.").add()
         .append(new KeyedCodec<>("Observation", Observation.CODEC), (s, v) -> s.eye = v, s -> s.eye)
         .documentation("The last settled target seen by an observer, retained during a circuit pause.").add()
+        .append(new KeyedCodec<>("Light", Codec.INTEGER), (s, n) -> s.light = Math.clamp(n, 0, DaylightSensor.FULL), s -> s.light < 0 ? null : s.light)
+        .documentation("Sky light last measured by a daylight sensor.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, 0, 81), s -> s.remaining)
         .documentation("Steps to the next switch, timer pulse or plate check.").add().build();
 
@@ -73,7 +75,8 @@ public final class SignalLogic implements Component<ChunkStore> {
     private boolean subtract;
     private boolean inverted;
     private boolean refreshSky = true;
-    private boolean shaded;
+    private int light = -1;
+    private DaylightSensor.Sky sky = DaylightSensor.Sky.CLEAR;
     private boolean locked;
     private boolean pulseInput;
     private boolean muted;
@@ -202,8 +205,9 @@ public final class SignalLogic implements Component<ChunkStore> {
         if (!sample && !refreshSky) {
             return false;
         }
-        shaded = DaylightSensor.covered(world, x, y, z);
-        int next = DaylightSensor.strength(DaylightSensor.time(world), shaded, inverted);
+        light = DaylightSensor.light(world, x, y, z, light);
+        sky = DaylightSensor.sky(world, x, y, z);
+        int next = DaylightSensor.strength(DaylightSensor.time(world), light, sky, inverted);
         boolean changed = refreshSky || output != next;
         refreshSky = false;
         output = next;
@@ -569,7 +573,8 @@ public final class SignalLogic implements Component<ChunkStore> {
             lines.add(pulseInput ? "Input high" : output > 0 ? "Off in " + seconds(remaining) : "Ready");
         }
         if (kind == Kind.DAYLIGHT) {
-            lines.add((inverted ? "Inverted" : "Daylight") + (shaded ? " · covered" : " · open sky"));
+            lines.add((inverted ? "Inverted" : "Daylight") + (light <= 0 ? " · covered"
+                : (light == DaylightSensor.FULL ? " · open sky" : " · shaded, light " + light + " / 15") + sky.label));
         }
         if (kind == Kind.OBSERVER && remaining > 0) {
             lines.add((output == 0 ? "Pulse starts in " : "Pulse ends in ") + remaining
@@ -623,6 +628,7 @@ public final class SignalLogic implements Component<ChunkStore> {
         copy.delay = delay;
         copy.subtract = subtract;
         copy.inverted = inverted;
+        copy.light = light;
         copy.locked = locked;
         copy.pulseInput = pulseInput;
         copy.muted = muted;

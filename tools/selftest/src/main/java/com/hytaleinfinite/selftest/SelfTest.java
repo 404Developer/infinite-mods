@@ -1443,6 +1443,7 @@ final class SelfTest {
         last = Math.max(last, new PistonParityTests(this, world, FLIGHTS, 196, OZ).moves());
         last = Math.max(last, new FlyingMachineTests(this, world, FLIGHTS, 240, OZ).schedule());
         last = Math.max(last, new ComparatorSideTests(this, world, FLIGHTS, 267, OZ).schedule());
+        last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());
         var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
         last = Math.max(last, dispensers.schedule());
         screens.visit(dispensers::use);
@@ -1475,6 +1476,7 @@ final class SelfTest {
         last = Math.max(last, new PistonParityTests(this, world, FLIGHTS, 196, OZ).moves());
         last = Math.max(last, new FlyingMachineTests(this, world, FLIGHTS, 240, OZ).schedule());
         last = Math.max(last, new ComparatorSideTests(this, world, FLIGHTS, 267, OZ).schedule());
+        last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());
         var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
         last = Math.max(last, dispensers.schedule());
         visitAfter(last, List.of(dispensers::use));

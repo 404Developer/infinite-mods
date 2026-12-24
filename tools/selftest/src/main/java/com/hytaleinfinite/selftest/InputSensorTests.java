@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.signals.DaylightSensor;
+import com.hytaleinfinite.signals.DaylightSensor.Sky;
 import com.hytaleinfinite.signals.LeverInteraction;
 import com.hytaleinfinite.signals.SignalLogic;
 import com.hytaleinfinite.signals.SignalNetwork;
@@ -207,20 +208,17 @@ final class InputSensorTests {
         var sensor = SignalLogic.at(world, cx, y, cz);
         int power = signals.strength(cx, y, cz);
         String picture = inverted ? "Inverted" + power : power == 0 ? Blocks.DEFAULT_STATE : "Level" + power;
-        String mode = (inverted ? "Inverted" : "Daylight") + (covered ? " · covered" : " · open sky");
+        // A single block overhead leaves the light from all around it.
+        String mode = (inverted ? "Inverted" : "Daylight") + (covered ? " · shaded, light 14 / 15" : " · open sky");
         test.expect(sensor.inverted() == inverted && sensor.output() == power && Inspector.inspect(world, cx, y, cz).contains(mode)
             && picture.equals(Blocks.state(world, cx, y, cz))
             && signals.strength(cx + 1, y, cz) == power && signals.strength(cx, y - 2, cz) == 0,
             "daylight " + mode + " sends weak power to adjacent wire and shows " + picture);
-        if (covered) {
-            test.expect(power == (inverted ? 15 : 0), "a solid roof blocks all sunlight");
-        } else {
-            var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType());
-            int now = time.getGameDateTime().toLocalTime().toSecondOfDay();
-            // The one-second sample can be just across a level boundary.
-            test.expect(Math.abs(power - DaylightSensor.strength(now, false, inverted)) <= 1,
-                "the unshaded sensor follows the game clock");
-        }
+        var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType());
+        int now = time.getGameDateTime().toLocalTime().toSecondOfDay();
+        // The one-second sample can be just across a level boundary.
+        test.expect(Math.abs(power - DaylightSensor.strength(now, covered ? 14 : 15, Sky.CLEAR, inverted)) <= 1,
+            "the sensor follows the game clock");
         saved(sensor, 10, power, 0);
     }
 
@@ -229,15 +227,15 @@ final class InputSensorTests {
         int day = WorldTimeResource.DAYTIME_SECONDS;
         int noon = rise + day / 2;
         int midnight = noon + WorldTimeResource.SECONDS_PER_DAY / 2;
-        test.expect(DaylightSensor.strength(noon, false, false) == 15 && DaylightSensor.strength(noon, false, true) == 0
-            && DaylightSensor.strength(midnight, false, false) == 0 && DaylightSensor.strength(midnight, false, true) == 11,
+        test.expect(DaylightSensor.strength(noon, 15, Sky.CLEAR, false) == 15 && DaylightSensor.strength(noon, 15, Sky.CLEAR, true) == 0
+            && DaylightSensor.strength(midnight, 15, Sky.CLEAR, false) == 0 && DaylightSensor.strength(midnight, 15, Sky.CLEAR, true) == 11,
             "clear noon and midnight distinguish sunlight and inverted skylight");
-        test.expect(DaylightSensor.strength(noon, true, false) == 0 && DaylightSensor.strength(noon, true, true) == 15
-            && DaylightSensor.strength(midnight, true, false) == 0 && DaylightSensor.strength(midnight, true, true) == 15,
+        test.expect(DaylightSensor.strength(noon, 0, Sky.CLEAR, false) == 0 && DaylightSensor.strength(noon, 0, Sky.CLEAR, true) == 15
+            && DaylightSensor.strength(midnight, 0, Sky.CLEAR, false) == 0 && DaylightSensor.strength(midnight, 0, Sky.CLEAR, true) == 15,
             "covering the sensor works at any hour");
         int levels = 0;
         for (int second = 0; second < WorldTimeResource.SECONDS_PER_DAY; second += 30) {
-            int value = DaylightSensor.strength(second, false, false);
+            int value = DaylightSensor.strength(second, 15, Sky.CLEAR, false);
             levels |= 1 << value;
         }
         test.expect(levels == 0xffff, "the day passes through every signal strength");
