@@ -7092,10 +7092,10 @@ def signal_lever(on: bool) -> Model:
     return Model(parts)
 
 
-def signal_button(down: bool) -> Model:
-    """A low, chamfered porcelain key. The short centre dash is the only indicator."""
+def signal_button(down: bool, cap=None) -> Model:
+    """A low, chamfered key, of porcelain unless told otherwise. The short centre dash is the only indicator."""
     parts = sh.slab("Plate", sh.rounded(12, 10, (1,)), 0, 2, switch_plate(False))
-    cap = {"*": solid(px.CERAMIC, 2), "top": solid(px.CERAMIC, 4)}
+    cap = cap or {"*": solid(px.CERAMIC, 2), "top": solid(px.CERAMIC, 4)}
     outline = sh.rounded(10, 7, (1,))
     outline[3:7, 3] = False
     key = sh.slab("Key", outline, 0, 2, cap)
@@ -7204,7 +7204,7 @@ def signal_lamp(live: bool) -> Model:
                       shading="fullbright" if live else "standard")])
 
 
-def build_switch(name: str):
+def build_switch(name: str, button=signal_button):
     """Use the same two poses for switches at rest and at the end of each movement."""
     lever = name == "Lever"
     folder = "Blocks/Infinite/Signals"
@@ -7228,9 +7228,9 @@ def build_switch(name: str):
             texture = "Lever_On" if on else "Lever"
             hint = "turnOff" if on else "turnOn"
         else:
-            body = signal_button(on)
-            pose = "Button_Down" if on else "Button"
-            texture = f"Button_{action}"
+            body = button(on)
+            pose = f"{name}_Down" if on else name
+            texture = f"{name}_{action}"
             hint = "pressed" if on else "press"
         motion, poses = switch_motion(lever, on)
         arms = cable_ends(width, depth, cable_skin(5 if on else 2))
@@ -7259,7 +7259,7 @@ def build_switch(name: str):
                 save_png(render_icon(variant, yaw=-52 if lever else -32, pitch=34), icons / f"{item}.png")
                 # A dropped or carried switch needs its own texture alongside the item model.
                 # Pack the switch without the placed cable ends, then tilt the finished part.
-                held = signal_lever(False) if lever else signal_button(False)
+                held = signal_lever(False) if lever else button(False)
                 held.pack()
                 write_report(name + "_Held", held, px.SIGNALS)
                 held.nodes = [Node("Display", (0, 8, 0), rot=quat("x", 26), children=held.nodes)]
@@ -7315,6 +7315,8 @@ def build_signals():
     build_channels()
     build_signal_tubes()
     build_fixtures()
+    from wooden_controls import build_wooden_controls
+    build_wooden_controls()
     build_soldering()
     build_signal_motion()
     build_surface_wire()
@@ -8337,9 +8339,9 @@ def pressure_pad(face, w, h, where, seed):
     return img
 
 
-def signal_plate(down):
+def signal_plate(down, pad=None):
     parts = sh.slab("Base", sh.rounded(28, 28), 0, 2, solid(px.CARBON, 2))
-    cap = sh.slab("Pad", sh.rounded(24, 24), 0, 2, pressure_pad())
+    cap = sh.slab("Pad", sh.rounded(24, 24), 0, 2, pad or pressure_pad())
     for side in (-1, 1):
         cap.append(Box("Status", (0, 1, side * 12.5), size=(12, 2, 1),
                        paint=solid(px.CABLE_RED, 4 if down else 1), shading="fullbright"))
@@ -8488,6 +8490,39 @@ def logic_item(name, kind, model, bounds, rest, states, ingredients, hint=None, 
     write_json(files / f"{item}.json", data)
 
 
+def plate_states(name, factory, width, moving):
+    """Every wiring variant of a plate or torch, at rest and in motion."""
+    base = "Blocks/Infinite/Signals/"
+    out = SIGNALS / "Common" / base
+    states = {}
+    for on in (False, True):
+        action = "On" if on else "Off"
+        pose = name + "_" + action
+        arms = cable_ends(width, width, cable_skin(5 if on else 2))
+        whole = Model(factory(on).nodes + [box for arm in arms for box in arm])
+        whole.pack()
+        motion, poses = switch_motion(False, on) if moving else (None, [])
+        write_report(pose, whole, px.SIGNALS, poses)
+        save_png(whole.texture, out / f"{pose}.png")
+        if motion:
+            write_json(out / f"{pose}.blockyanim", motion)
+        for mask in range(16):
+            suffix = f"_{mask}" if mask else ""
+            variant = wire_variant(whole, arms, [], mask, 0)
+            write_small_json(out / f"{pose + suffix}.blockymodel", variant.to_json())
+            state = {"CustomModel": base + pose + suffix + ".blockymodel",
+                     "CustomModelTexture": [{"Texture": base + pose + ".png", "Weight": 1}]}
+            if on and not moving:
+                state["Light"] = {"Color": "#A12"}
+            if moving:
+                states[action + suffix] = dict(state, CustomModelAnimation=base + pose + ".blockyanim", Looping=False)
+            if mask or on:
+                states[("High" if on else "Low") + suffix] = state
+            else:
+                rest = state
+    return rest, states
+
+
 def build_logic():
     seed = _made[0]
     base = "Blocks/Infinite/Signals/"
@@ -8502,34 +8537,8 @@ def build_logic():
                 "CustomModelTexture": [{"Texture": base + texture + ".png", "Weight": 1}]}
 
     for plate, name in ((False, "Torch"), (True, "Pressure_Plate")):
-        states = {}
-        width = 28 if plate else 12
         factory = signal_plate if plate else signal_torch
-        for on in (False, True):
-            action = "On" if on else "Off"
-            pose = name + "_" + action
-            arms = cable_ends(width, width, cable_skin(5 if on else 2))
-            whole = Model(factory(on).nodes + [box for arm in arms for box in arm])
-            whole.pack()
-            motion, poses = switch_motion(False, on) if plate else (None, [])
-            write_report(pose, whole, px.SIGNALS, poses)
-            save_png(whole.texture, out / f"{pose}.png")
-            if motion:
-                write_json(out / f"{pose}.blockyanim", motion)
-            for mask in range(16):
-                suffix = f"_{mask}" if mask else ""
-                filename = pose + suffix
-                variant = wire_variant(whole, arms, [], mask, 0)
-                write_small_json(out / f"{filename}.blockymodel", variant.to_json())
-                state = look(filename, pose)
-                if on and not plate:
-                    state["Light"] = {"Color": "#A12"}
-                if plate:
-                    states[action + suffix] = dict(state, CustomModelAnimation=base + pose + ".blockyanim", Looping=False)
-                if mask or on:
-                    states[("High" if on else "Low") + suffix] = state
-                else:
-                    rest = state
+        rest, states = plate_states(name, factory, 28 if plate else 12, plate)
         bounds = [((-14, 0, -14), (14, 4, 14))] if plate else [((-6, 0, -6), (6, 3, 6)), ((-4, 3, -4), (4, 19, 4))]
         logic_item(name, 3 if plate else 0, factory(False), bounds, rest, states,
                    [iron, red] if plate else [("Ingredient_Stick", 1), red], rotation=None if plate else "Pipe")

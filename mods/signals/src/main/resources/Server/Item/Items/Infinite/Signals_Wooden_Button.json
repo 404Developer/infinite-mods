@@ -1,0 +1,157 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Wooden_Button.name",
+    "Description": "signals.items.Signals_Wooden_Button.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Wooden_Button.png",
+  "Model": "Items/Infinite/Signals/Wooden_Button_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Wooden_Button_Held.png",
+  "Scale": 1.35,
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 2
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Wooden_Button.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "Pipe",
+    "HitboxType": "Signals_Wooden_Button",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#947C5E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalTimer": {},
+        "InfiniteSignalPart": {
+          "Button": true,
+          "Wooden": true
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.press",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "Off": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Off_1": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_1": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_2": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_2": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_3": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_3": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_4": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_4": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_5": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_5": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_6": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_6": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_7": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_7": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_8": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_8": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_9": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_9": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_10": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_10": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_11": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_11": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_12": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_12": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_13": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_13": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_14": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_14": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_15": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_Off.blockyanim", "Looping": false},
+        "Low_15": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "High": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_1": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_1": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_2": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_2": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_3": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_3": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_4": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_4": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_5": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_5": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_6": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_6": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_7": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_7": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_8": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_8": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_9": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_9": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_10": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_10": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_11": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_11": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_12": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_12": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_13": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_13": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_14": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_14": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_15": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Wooden_Button_On.blockyanim", "Looping": false},
+        "High_15": {"CustomModel": "Blocks/Infinite/Signals/Wooden_Button_Down_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wooden_Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"}
+      }
+    }
+  }
+}

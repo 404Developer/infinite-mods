@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
 public final class SignalTimer implements Component<ChunkStore> {
     static final String ID = "InfiniteSignalTimer";
     static final int PULSE = 20;
+    static final int WOODEN = 30;
     static final int AFTERGLOW = 4;
     static ComponentType<ChunkStore, SignalTimer> type;
     public static final BuilderCodec<SignalTimer> CODEC = BuilderCodec.builder(SignalTimer.class, SignalTimer::new)
@@ -26,7 +27,7 @@ public final class SignalTimer implements Component<ChunkStore> {
         .documentation("Whether the fixture last received power, including before a reload.").add()
         .append(new KeyedCodec<>("Faces", Codec.INTEGER), (t, n) -> t.faces = validFaces(n) ? n : 0, t -> t.faces)
         .documentation("Last settled input on each face, held while a circuit is unloaded.").add()
-        .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (t, n) -> t.remaining = Math.clamp(n, 0, PULSE + 1), t -> t.remaining)
+        .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (t, n) -> t.remaining = Math.clamp(n, 0, WOODEN + 1), t -> t.remaining)
         .documentation("Remaining steps of a button pulse or a lamp's turn-off delay.").add().build();
 
     int remaining;
@@ -92,13 +93,15 @@ public final class SignalTimer implements Component<ChunkStore> {
         return inputHigh || before > 0 ? AFTERGLOW : Math.min(AFTERGLOW, remaining);
     }
 
-    record Travel(boolean button) implements SignalFittings.Switch {
-        @Override public int pulse() { return button ? PULSE + 1 : 0; }
+    /** A lever has no pulse of its own. */
+    record Travel(int steps) implements SignalFittings.Switch {
+        @Override public int pulse() { return steps == 0 ? 0 : steps + 1; }
 
         @Override public int read(World world, long position) {
             int x = BlockPos.x(position), y = BlockPos.y(position), z = BlockPos.z(position);
             var part = SignalPart.of(Blocks.type(world, x, y, z));
-            if (part == null || (button ? !part.button : !part.lever)) return -1;
+            boolean button = steps > 0;
+            if (part == null || (button ? !part.button || part.pulse() != steps : !part.lever)) return -1;
             if (!button) return SwitchAppearance.powered(Blocks.state(world, x, y, z)) ? 1 : 0;
             var timer = at(world, x, y, z);
             return timer == null ? -1 : Math.clamp(timer.remaining, 0, pulse());
@@ -110,7 +113,7 @@ public final class SignalTimer implements Component<ChunkStore> {
             String state = Blocks.state(world, x, y, z);
             if (SwitchAppearance.powered(state) != (value > 0)
                 && !Blocks.setState(world, x, y, z, SwitchAppearance.move(state, value > 0))) return false;
-            if (button) {
+            if (steps > 0) {
                 var timer = at(world, x, y, z);
                 if (timer == null) return false;
                 timer.remaining = value;
@@ -130,13 +133,14 @@ public final class SignalTimer implements Component<ChunkStore> {
             || !Blocks.setState(world, x, y, z, SwitchAppearance.move(state, true))) {
             return false;
         }
-        // The next boundary samples the press. Release exactly PULSE boundaries after that.
+        // The next boundary samples the press. Release exactly one pulse of boundaries after that.
         SignalTimer button = at(world, x, y, z);
-        if (button == null) {
+        SignalPart part = SignalPart.of(Blocks.type(world, x, y, z));
+        if (button == null || part == null) {
             Blocks.setState(world, x, y, z, SwitchAppearance.move(state, false));
             return false;
         }
-        button.remaining = PULSE + 1;
+        button.remaining = part.pulse() + 1;
         BlockEntities.markChanged(world, x, y, z);
         long pos = BlockPos.pack(x, y, z);
         SignalNetwork network = SignalNetwork.of(world);

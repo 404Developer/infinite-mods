@@ -86,7 +86,7 @@ enum SignalStock {
             case "Signals_Vibration_Sensor" -> VIBRATION;
             case "Signals_Wire_Post", "Signals_Wire_Relay" -> LINK;
             case "Signals_Surface_Wire" -> SURFACE;
-            case "Signals_Pressure_Plate" -> PLATE;
+            case "Signals_Pressure_Plate", "Signals_Wooden_Pressure_Plate" -> PLATE;
             case "Signals_Light_Weighted_Pressure_Plate", "Signals_Heavy_Weighted_Pressure_Plate" -> WEIGHTED;
             case "Signals_Gate", "Signals_Trapdoor" -> GATE;
             case "Signals_Dropper" -> DROPPER;

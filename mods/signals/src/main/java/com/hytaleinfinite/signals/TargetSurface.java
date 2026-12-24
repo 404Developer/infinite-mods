@@ -22,6 +22,20 @@ record TargetSurface(Vector3d from, Vector3d to, double north, double south, dou
             bounds == null ? 0 : bounds.max.x, bounds == null ? 0 : -bounds.min.x, contact);
     }
 
+    /** How far a body reaches from its own position on each axis, on whichever side it is longer. */
+    static Vector3d reach(@Nullable Box bounds) {
+        double least = 1.0 / 32;
+        if (bounds == null) return new Vector3d(least, least, least);
+        return new Vector3d(Math.clamp(Math.max(bounds.max.x, -bounds.min.x), least, .5),
+            Math.clamp(Math.max(bounds.max.y, -bounds.min.y), least, .5),
+            Math.clamp(Math.max(bounds.max.z, -bounds.min.z), least, .5));
+    }
+
+    Vector3d reach() {
+        double least = 1.0 / 32;
+        return new Vector3d(Math.clamp(Math.max(west, east), least, .5), least, Math.clamp(Math.max(north, south), least, .5));
+    }
+
     record Contact(long pos, Vector3d point, Vector3d normal) {
         @Nullable
         static Contact read(@Nullable StandardPhysicsProvider physics) {

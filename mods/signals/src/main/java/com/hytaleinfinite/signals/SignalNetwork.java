@@ -342,8 +342,12 @@ public final class SignalNetwork {
             if (--timer.remaining > 0) {
                 continue;
             }
-            it.remove();
             SignalPart part = SignalPart.of(Blocks.type(world, x, y, z));
+            if (part != null && part.wooden && TargetContacts.resting(world, pos)) {
+                timer.remaining = part.pulse();
+                continue;
+            }
+            it.remove();
             if (part != null && part.button) {
                 Blocks.setState(world, x, y, z, SwitchAppearance.move(Blocks.state(world, x, y, z), false));
                 LeverInteraction.sound(world, x, y, z, "Release");
@@ -1224,7 +1228,9 @@ public final class SignalNetwork {
                 PlateContacts.sample(world, pressed);
                 sampledFeet = true;
             }
-            if (logic.advance(plate && pressed.contains(part.pos))) {
+            boolean loaded = plate && (pressed.contains(part.pos)
+                || logic.wooden && logic.remaining() <= 1 && PlateContacts.loaded(world, part.pos));
+            if (logic.advance(loaded)) {
                 int x = BlockPos.x(part.pos), y = BlockPos.y(part.pos), z = BlockPos.z(part.pos);
                 BlockEntities.markChanged(world, x, y, z);
                 // Latch and bundle outputs can change without a change in scalar strength.
@@ -1864,6 +1870,8 @@ public final class SignalNetwork {
             lines.add("Wrench an end to disconnect or reconnect it.");
         } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
+            var control = SignalPart.of(Blocks.type(world, x, y, z));
+            if (control != null && control.button) lines.add(control.wooden ? "Pulse 1.5 s · Arrows press it too" : "Pulse 1 s");
         }
         if (part != null && part.plainWire()) {
             if (part.surface == null || part.surface.planes.length < Direction.ALL.length) {

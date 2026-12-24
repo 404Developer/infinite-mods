@@ -36,7 +36,7 @@ final class RandomCircuitTests {
 
     /** One part, for the copy that faces east. Plates are aimed, everything else has a mounting face. */
     private record Part(int ahead, int left, int h, String id, Direction way, boolean plate) {
-        boolean control() { return id.equals("Signals_Lever") || id.equals("Signals_Button"); }
+        boolean control() { return id.equals("Signals_Lever") || id.endsWith("_Button"); }
     }
 
     /** What to press, and when. */
@@ -115,7 +115,7 @@ final class RandomCircuitTests {
             } else if (pick < 72) parts.add(new Part(a, l, h, "Signals_Torch", mount, false));
             else if (pick < 80) parts.add(new Part(a, l, h, "Signals_Lamp", UP, false));
             else if (pick < 88) parts.add(new Part(a, l, h, "Signals_Lever", mount, false));
-            else if (pick < 90) parts.add(new Part(a, l, h, "Signals_Button", mount, false));
+            else if (pick < 90) parts.add(new Part(a, l, h, pick % 2 == 0 ? "Signals_Button" : "Signals_Wooden_Button", mount, false));
         }
         var score = new ArrayList<Press>();
         for (int step = 1; step < STEPS; step++) {

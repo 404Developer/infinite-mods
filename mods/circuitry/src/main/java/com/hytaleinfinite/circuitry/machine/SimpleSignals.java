@@ -15,8 +15,10 @@ import com.hytaleinfinite.circuitry.machine.FieldWork.Cell;
 final class SimpleSignals {
     private SimpleSignals() {}
 
+    private static boolean button(String id) { return id.equals("Signals_Button") || id.equals("Signals_Wooden_Button"); }
+
     static boolean control(String id) {
-        return id.equals("Signals_Lever") || id.equals("Signals_Button");
+        return id.equals("Signals_Lever") || button(id);
     }
 
     /** Every entry has exactly one paid item, one supporting face and one saved part.
@@ -40,7 +42,7 @@ final class SimpleSignals {
     static boolean candidate(String id) {
         return switch (id) {
             case "Signals_Lamp", "Signals_Display", "Signals_Note_Block", "Signals_Bell",
-                 "Signals_Lever", "Signals_Button" -> true;
+                 "Signals_Lever", "Signals_Button", "Signals_Wooden_Button" -> true;
             default -> secured(id);
         };
     }
@@ -55,7 +57,7 @@ final class SimpleSignals {
                 || stock != SignalStock.DOOR && !FieldWork.single(block)) return false;
         var schema = block.getBlockEntity().getArchetype();
         var registry = ChunkStore.REGISTRY.getData();
-        boolean lever = id.equals("Signals_Lever"), button = id.equals("Signals_Button");
+        boolean lever = id.equals("Signals_Lever"), button = button(id);
         if (schema.count() != (button || stock == SignalStock.SURFACE ? 2 : 1)) return false;
         if (stock != null) return stock.supported(block);
         if (wire(id)) {

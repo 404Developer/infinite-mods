@@ -32,6 +32,8 @@ public final class SignalLogic implements Component<ChunkStore> {
     public static final BuilderCodec<SignalLogic> CODEC = BuilderCodec.builder(SignalLogic.class, SignalLogic::new)
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (s, n) -> s.kind = KINDS[Math.clamp(n, 0, KINDS.length - 1)], s -> s.kind.ordinal())
         .documentation("The type of logic block or sensor.").add()
+        .append(new KeyedCodec<>("Wooden", Codec.BOOLEAN), (s, v) -> s.wooden = v, s -> s.wooden)
+        .documentation("A plate that items and arrows press too.").add()
         .append(new KeyedCodec<>("Delay", Codec.INTEGER), (s, n) -> s.delay = Math.clamp(n, 1, 4), s -> s.delay)
         .documentation("Repeater delay in tenths of a second or timing plate setting from one to four.").add()
         .append(new KeyedCodec<>("Subtract", Codec.BOOLEAN), (s, v) -> s.subtract = v, s -> s.subtract)
@@ -68,6 +70,7 @@ public final class SignalLogic implements Component<ChunkStore> {
         .documentation("Steps to the next switch, timer pulse or plate check.").add().build();
 
     Kind kind = Kind.TORCH;
+    boolean wooden;
     int boundary;
     boolean mounted;
     @Nullable private Observation eye;
@@ -622,6 +625,7 @@ public final class SignalLogic implements Component<ChunkStore> {
     public SignalLogic clone() {
         SignalLogic copy = new SignalLogic();
         copy.kind = kind;
+        copy.wooden = wooden;
         copy.boundary = boundary;
         copy.mounted = mounted;
         copy.eye = eye == null ? null : eye.copy();

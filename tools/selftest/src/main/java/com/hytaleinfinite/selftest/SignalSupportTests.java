@@ -137,6 +137,8 @@ final class SignalSupportTests {
         for (Direction side : ALL) {
             fit(WIRE, side);
         }
+        fit("Signals_Wooden_Button", SOUTH);
+        fit("Signals_Wooden_Pressure_Plate", UP);
         for (String id : List.of(POST, "Signals_Wire_Relay", "Signals_Tripwire_Hook", LIGHT, HEAVY,
                 "Signals_Vibration_Sensor", "Signals_Trapped_Reader")) {
             fit(id, UP);
@@ -240,7 +242,7 @@ final class SignalSupportTests {
             int i = x + piece.x + d.dx, h = y + piece.y + d.dy, j = z + piece.z + d.dz;
             var base = Blocks.withoutState(Blocks.type(world, i, h, j));
             test.expect(base != null && piece.item.equals(base.getId()), "supported " + piece.item + " on " + d);
-            if (piece.item.equals("Signals_Button")) {
+            if (piece.item.equals("Signals_Button") || piece.item.equals("Signals_Wooden_Button")) {
                 use(i - x, h - y, j - z);
             }
             if (SignalPlacement.turn(world, i, h, j)) {

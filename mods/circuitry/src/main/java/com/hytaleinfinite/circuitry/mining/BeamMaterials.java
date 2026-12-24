@@ -42,7 +42,7 @@ public final class BeamMaterials {
         var type = Blocks.withoutState(BlockType.getAssetMap().getAsset(id));
         if (type == null || type.isUnknown()) return false;
         String base = type.getId();
-        if (PressurePlate.IDS.contains(base) || base.equals("Signals_Pressure_Plate")
+        if (PressurePlate.IDS.contains(base) || base.equals("Signals_Pressure_Plate") || base.equals("Signals_Wooden_Pressure_Plate")
                 || base.equals("Signals_Light_Weighted_Pressure_Plate") || base.equals("Signals_Heavy_Weighted_Pressure_Plate")) {
             return true;
         }

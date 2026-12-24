@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Stick",
+      "Quantity": 6
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Wooden_Pressure_Plate",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Wooden_Pressure_Plate",
+      "Quantity": 3
+    }
+  ],
+  "OutputQuantity": 3,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Controls"
+      ]
+    }
+  ]
+}

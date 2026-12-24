@@ -27,6 +27,9 @@ public final class SignalPart implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Button", Codec.BOOLEAN), (s, v) -> s.button = v, s -> s.button)
         .documentation("A button sends one timed pulse per press.")
         .add()
+        .append(new KeyedCodec<>("Wooden", Codec.BOOLEAN), (s, v) -> s.wooden = v, s -> s.wooden)
+        .documentation("A button that arrows press too, with a longer pulse.")
+        .add()
         .append(new KeyedCodec<>("Crossing", Codec.BOOLEAN), (s, v) -> s.crossing = v, s -> s.crossing)
         .documentation("Two isolated conductors running through opposite pairs of ports.").add()
         .append(new KeyedCodec<>("Junction", Codec.BOOLEAN), (s, v) -> s.junction = v, s -> s.junction)
@@ -51,6 +54,7 @@ public final class SignalPart implements Component<ChunkStore> {
     static ComponentType<ChunkStore, SignalPart> type;
     boolean lever;
     boolean button;
+    boolean wooden;
     boolean crossing;
     boolean junction;
     int channel;
@@ -108,6 +112,9 @@ public final class SignalPart implements Component<ChunkStore> {
         return lever || button;
     }
 
+    /** Steps for which one press lasts. */
+    int pulse() { return wooden ? SignalTimer.WOODEN : SignalTimer.PULSE; }
+
     @Nullable
     static SignalPart of(@Nullable BlockType block) {
         return Blocks.template(block, type);
@@ -118,6 +125,7 @@ public final class SignalPart implements Component<ChunkStore> {
         SignalPart copy = new SignalPart();
         copy.lever = lever;
         copy.button = button;
+        copy.wooden = wooden;
         copy.crossing = crossing;
         copy.junction = junction;
         copy.channel = channel;

@@ -63,9 +63,11 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         });
         MachineControls.register("Signals_Lever", LeverInteraction::use);
         MachineControls.register("Signals_Button", LeverInteraction::use);
+        MachineControls.register("Signals_Wooden_Button", LeverInteraction::use);
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
-        SignalFittings.registerSwitch("Signals_Lever", new SignalTimer.Travel(false));
-        SignalFittings.registerSwitch("Signals_Button", new SignalTimer.Travel(true));
+        SignalFittings.registerSwitch("Signals_Lever", new SignalTimer.Travel(0));
+        SignalFittings.registerSwitch("Signals_Button", new SignalTimer.Travel(SignalTimer.PULSE));
+        SignalFittings.registerSwitch("Signals_Wooden_Button", new SignalTimer.Travel(SignalTimer.WOODEN));
         // These three have no user settings or stock. A new position samples its own neighbours.
         BlockMotion.registerRebuildable("Signals_Lamp");
         BlockMotion.registerRebuildable("Signals_Constant");

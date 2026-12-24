@@ -24,12 +24,17 @@ import com.hypixel.hytale.server.core.modules.projectile.system.StandardPhysicsT
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.Blocks;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
 import javax.annotation.Nonnull;
+import org.joml.Intersectiond;
+import org.joml.Vector2d;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -90,9 +95,18 @@ public final class TargetContacts implements Resource<EntityStore> {
 
     /** Consume snapshots on the world thread before the existing click and drop pulse is resolved. */
     static void resolve(World world, long[] positions) {
-        var events = world.getEntityStore().getStore().getResource(type).pending;
+        var contacts = world.getEntityStore().getStore().getResource(type);
+        var events = contacts.pending;
+        // One lying still sends no more events, and may have been there before the button was.
+        contacts.bodies(world, (at, reach) -> press(world, at, at, reach));
         if (events.isEmpty()) return;
         try {
+            for (var event : events) {
+                var motion = event.motion;
+                if (motion.from().isFinite() && motion.to().isFinite() && motion.from().distanceSquared(motion.to()) <= 32 * 32) {
+                    press(world, motion.from(), motion.to(), motion.reach());
+                }
+            }
             if (positions.length == 0) return;
             for (var event : events) {
                 var track = event.track;
@@ -114,6 +128,64 @@ public final class TargetContacts implements Resource<EntityStore> {
         } finally {
             events.clear();
         }
+    }
+
+    private void bodies(World world, BiConsumer<Vector3d, Vector3d> each) {
+        var store = world.getEntityStore().getStore();
+        for (var ref : live.keySet()) {
+            if (ref == null || !ref.isValid() || ref.getStore() != store) continue;
+            var transform = store.getComponent(ref, TransformComponent.getComponentType());
+            if (transform == null || !transform.getPosition().isFinite()) continue;
+            var bounds = store.getComponent(ref, BoundingBox.getComponentType());
+            var box = bounds == null ? null : bounds.getBoundingBox();
+            each.accept(new Vector3d(transform.getPosition()), TargetSurface.reach(box));
+        }
+    }
+
+    /** Press every wooden button a projectile has touched on its way. Which comes first makes no difference. */
+    private static void press(World world, Vector3d from, Vector3d to, Vector3d reach) {
+        var seen = new LongOpenHashSet();
+        int parts = Math.max(1, (int) Math.ceil(from.distance(to) * 4));
+        for (int i = 0; i <= parts; i++) {
+            var at = new Vector3d(from).lerp(to, (double) i / parts);
+            for (int a = (int) Math.floor(at.x - reach.x); a <= Math.floor(at.x + reach.x); a++)
+                for (int b = (int) Math.floor(at.y - reach.y); b <= Math.floor(at.y + reach.y); b++)
+                    for (int c = (int) Math.floor(at.z - reach.z); c <= Math.floor(at.z + reach.z); c++) {
+                        if (!seen.add(pack(a, b, c))) continue;
+                        var part = SignalPart.of(Blocks.type(world, a, b, c));
+                        if (part != null && part.wooden && crosses(world, a, b, c, from, to, reach)) SignalTimer.press(world, a, b, c);
+                    }
+        }
+    }
+
+    /** Does a body of this size touch the block's own shape on the way? */
+    private static boolean crosses(World world, int a, int b, int c, Vector3d from, Vector3d to, Vector3d reach) {
+        for (var box : Blocks.boxes(world, a, b, c)) {
+            var low = new Vector3d(a, b, c).add(box.min.x, box.min.y, box.min.z).sub(reach);
+            var high = new Vector3d(a, b, c).add(box.max.x, box.max.y, box.max.z).add(reach);
+            boolean met = from.equals(to) ? from.x >= low.x && from.x <= high.x && from.y >= low.y && from.y <= high.y
+                && from.z >= low.z && from.z <= high.z
+                : Intersectiond.intersectLineSegmentAab(from, to, low, high, new Vector2d()) != Intersectiond.OUTSIDE;
+            if (met) return true;
+        }
+        return false;
+    }
+
+    /** Whether a projectile is still in contact with this block. */
+    static boolean resting(World world, long pos) {
+        boolean[] found = {false};
+        world.getEntityStore().getStore().getResource(type).bodies(world, (at, reach) ->
+            found[0] |= crosses(world, x(pos), y(pos), z(pos), at, at, reach));
+        return found[0];
+    }
+
+    /** Whether any part of a projectile is in a box. */
+    static boolean within(World world, Vector3d min, Vector3d max) {
+        boolean[] found = {false};
+        world.getEntityStore().getStore().getResource(type).bodies(world, (at, reach) ->
+            found[0] |= at.x + reach.x > min.x && at.x - reach.x < max.x && at.y + reach.y > min.y && at.y - reach.y < max.y
+                && at.z + reach.z > min.z && at.z - reach.z < max.z);
+        return found[0];
     }
 
     /** Capture both ends even for a projectile created and removed between two world ticks. */
