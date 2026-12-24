@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Sands",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Biomass",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Dirt",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Dirt",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 2
+}

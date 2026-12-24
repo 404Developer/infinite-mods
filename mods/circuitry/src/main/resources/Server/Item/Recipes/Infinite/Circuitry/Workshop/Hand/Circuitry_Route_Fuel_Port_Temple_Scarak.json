@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Item_Pipe",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Item_Filter",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Reactor_Wall",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Furniture_Temple_Scarak_Chest_Small",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Reactor_Fuel_Port",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Reactor_Fuel_Port",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

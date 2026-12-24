@@ -105,6 +105,42 @@ $C = "../../Common.ui";
   Text: "";
 };
 
+@Program = Button {
+  @Left = 77;
+  @Top = 118;
+  @Width = 94;
+
+  Anchor: (Left: @Left, Top: @Top, Width: @Width, Height: 22);
+  Style: (
+    Default: (Background: "Circuitry_Item_Filter/Key.png"),
+    Hovered: (Background: "Circuitry_Item_Filter/KeyHovered.png"),
+    Pressed: (Background: "Circuitry_Item_Filter/KeyPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  Label #ProgramText {
+    Style: (FontSize: 13, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+  }
+};
+
+@InputMode = Button {
+  Anchor: (Left: 76, Top: 254, Width: 133, Height: 22);
+  Style: (
+    Default: (Background: "Circuitry_Item_Filter/Key.png"),
+    Hovered: (Background: "Circuitry_Item_Filter/KeyHovered.png"),
+    Pressed: (Background: "Circuitry_Item_Filter/KeyPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  Label #InputModeText {
+    Style: (FontSize: 13, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+  }
+};
+
+@InputStatus = Label {
+  Anchor: (Left: 221, Top: 250, Width: 303, Height: 30);
+  Style: (FontSize: 14, TextColor: #a9c4c6, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+  Text: "";
+};
+
 // A verified frame assembly lights one lamp per whole grade in the left vent bay.
 @GradeLamp = Group {
   @Left = 0;
@@ -248,7 +284,62 @@ $C = "../../Common.ui";
   }
 };
 
+@LimitMode = Button {
+  @Left = 368;
+  @Top = 244;
+  @Width = 150;
+  @Height = 18;
+  Anchor: (Left: @Left, Top: @Top, Width: @Width, Height: @Height);
+  TooltipText: %circuitry.customUI.battery.limitTip;
+  Style: (
+    Default: (Background: #1b5b60),
+    Hovered: (Background: #267b7d),
+    Pressed: (Background: #0c454a),
+    Sounds: $C.@ButtonSounds
+  );
+  Label #LimitLabel {
+    Anchor: (Left: 3, Right: 3);
+    Style: (FontSize: 13, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+};
+
+// A live tank gauge remains visible under the transparent collection control.
+@Collect = Button {
+  @Left = 0;
+  @Top = 0;
+  @Width = 100;
+  @Height = 30;
+  Anchor: (Left: @Left, Top: @Top, Width: @Width, Height: @Height);
+  TooltipText: %circuitry.customUI.transfer.collect;
+  Style: (
+    Default: (Background: #000000(0)),
+    Hovered: (Background: #8afaff(0.16)),
+    Pressed: (Background: #8afaff(0.30)),
+    Sounds: $C.@ButtonSounds
+  );
+};
+
 // The button that closes the screen.
+// Available on the right of the nameplate on machines without a slot readout.
+@NameplateButton = Button {
+  @Text = "";
+  @Left = 432;
+  @Top = 46;
+  Anchor: (Left: @Left, Top: @Top, Width: 102, Height: 28);
+  Style: (
+    Default: (Background: #1b5b60),
+    Hovered: (Background: #267b7d),
+    Pressed: (Background: #0c454a),
+    Sounds: $C.@ButtonSounds
+  );
+  Label #Caption {
+    Anchor: (Left: 4, Top: 2, Width: 94, Height: 24);
+    Style: (FontSize: 14, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true);
+    Text: @Text;
+  }
+};
+
 @Close = Button {
   Anchor: (Left: 550, Top: 46, Width: 30, Height: 30);
   Style: (

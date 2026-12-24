@@ -65,6 +65,8 @@ public final class SignalSensor implements Component<ChunkStore> {
     long count;
     int blocked;
     int sleeping;
+    // A reloaded or replaced listener must complete its own first live sample.
+    long observed = Long.MIN_VALUE;
 
     @Nullable
     public static SignalSensor at(World world, int x, int y, int z) {

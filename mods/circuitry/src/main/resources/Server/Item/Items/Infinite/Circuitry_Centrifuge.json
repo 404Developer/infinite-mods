@@ -80,6 +80,7 @@
       "Components": {
         "CircuitryMachine": {
           "Recipes": "Circuitry_Centrifuge",
+          "MinimumTime": 0.5,
           "InputSlots": 1,
           "OutputSlots": 2,
           "EnergyPerTick": 64,

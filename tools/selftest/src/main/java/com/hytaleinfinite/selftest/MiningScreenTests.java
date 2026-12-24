@@ -19,7 +19,7 @@ record MiningScreenTests(SelfTest test, World world, ScreenTests screens, int x,
 
     private void inspect(int dx, boolean drill) {
         Vector3i pos = new Vector3i(x + dx, y + 1, z + 5);
-        Vector3i rear = new Vector3i(pos).add(0, 0, -1);
+        Vector3i framePos = new Vector3i(pos).add(0, 0, drill ? -1 : 1);
         var viewer = InstrumentSnapshot.viewer();
         var machine = MiningMachines.at(world, pos.x, pos.y, pos.z);
         MiningPage page = drill ? MiningPage.drill(viewer, world, pos) : MiningPage.laser(viewer, world, pos);
@@ -31,8 +31,8 @@ record MiningScreenTests(SelfTest test, World world, ScreenTests screens, int x,
         MiningPage wrong = drill ? MiningPage.laser(viewer, world, pos) : MiningPage.drill(viewer, world, pos);
         test.expect(wrong == null, name + " rejects the other machine's tray layout");
         var other = InstrumentSnapshot.viewer();
-        MiningPage frame = drill ? MiningPage.drill(other, world, rear) : MiningPage.laser(other, world, rear);
-        if (!test.expect(frame != null, name + " opens from the rear frame")) {
+        MiningPage frame = drill ? MiningPage.drill(other, world, framePos) : MiningPage.laser(other, world, framePos);
+        if (!test.expect(frame != null, name + " opens from the fitted frame")) {
             return;
         }
         var view = InstrumentSnapshot.read(frame);

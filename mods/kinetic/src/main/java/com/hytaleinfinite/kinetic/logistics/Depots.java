@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.logistics;
 
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -13,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,9 +41,20 @@ public final class Depots {
     }
 
     public static void registerStorage() {
-        BlockMotion.registerStorage("Kinetic_Depot", 1 + Depot.MADE_SLOTS, (world, x, y, z) -> {
-            var depot = at(world, x, y, z);
-            return depot == null ? null : depot.cargo();
+        BlockMotion.registerStorage("Kinetic_Depot", 1 + Depot.MADE_SLOTS, new BlockMotion.StockStorage() {
+            @Override public boolean detached(World world, long pos) { return Bonds.detached(world, pos); }
+
+            @Override public boolean available(World world, int x, int y, int z) {
+                var depot = at(world, x, y, z);
+                return depot != null && depot.available() && !isUnderMachine(world, x, y, z);
+            }
+
+            @Override public boolean collectsDrops() { return true; }
+
+            @Override public ItemContainer slots(World world, int x, int y, int z) {
+                var depot = at(world, x, y, z);
+                return depot == null ? null : depot.cargo();
+            }
         });
     }
 

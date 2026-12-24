@@ -4024,6 +4024,32 @@ def build_controls() -> None:
     _made[0] = made
 
 
+def drive_controls():
+    """Only a click with no assisted endpoint falls through to a client placement gesture."""
+    folder = KINETIC / "Server/Item"
+    action = "Kinetic_Place_Drive"
+    modes = {mode + "Interactions": "Creative_Place_" + mode
+             for mode in ("Replace", "Retype", "Extrude", "SurfaceDraw")}
+    select = dict(Type="PlaceModeSelect", DefaultInteractions=action, FastPlaceInteractions=action, **modes)
+    write_json(folder / f"RootInteractions/Infinite/{action}.json", {
+        "Cooldown": dict(Id="BlockInteraction", Cooldown=.278, ClickBypass=True),
+        "Settings": dict(Creative=dict(AllowSkipChainOnClick=True)),
+        "Interactions": [dict(Type="UseBlock", Failed=select)],
+    })
+    write_json(folder / f"Interactions/Infinite/{action}.json", {
+        "Type": "KineticPlaceDrive", "Failed": "Place_Drag",
+        "Next": dict(Type="Simple", RunTime=.125,
+                     Effects=dict(WaitForAnimationToFinish=False, ItemAnimationId="Build")),
+    })
+    # The encased versions inherit both settings from these definitions.
+    for part in ("Shaft", "Cogwheel", "Large_Cogwheel"):
+        path = folder / f"Items/Infinite/Kinetic_{part}.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.setdefault("Interactions", {})["Secondary"] = action
+        data["BlockType"].setdefault("PlacementSettings", {})["BlockPreviewVisibility"] = "AlwaysHidden"
+        write_json(path, data)
+
+
 def build_kinetic():
     from assembly import build_assembly
     from vault import build_vault
@@ -4113,6 +4139,7 @@ def build_kinetic():
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Large_Cogwheel", large_item)
+    drive_controls()
 
     gearbox_anim = "Blocks/Infinite/Kinetic/Gearbox_Spin.blockyanim"
     write_json(KINETIC / "Common" / gearbox_anim, anim.turns(GEARBOX_TURNS))
@@ -5467,6 +5494,136 @@ def build_workshop() -> None:
     machine_screen.workshop_screens(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
+def build_nuggets() -> None:
+    """Pocket-sized metal blanks with a raised rim and a square maker's stamp."""
+    folder = CIRCUITRY / "Common/Items/Infinite"
+    for metal_name in ORES:
+        _made[0] = 8920
+        ramp = px.METALS[metal_name]
+        parts = sh.slab("Blank", sh.rounded(14, 12, (3, 1)), 0, 3, metal(ramp, 1))
+        parts += sh.slab("Rim", sh.rounded(12, 10, (2, 1)), 3, 5, metal(ramp, 2))
+        parts += sh.slab("Seal", sh.rounded(8, 6, (1,)), 5, 6, metal(ramp, 0))
+        parts.append(Box("Stamp", (0, 6.5, 0), size=(4, 1, 4), paint=metal(ramp, 3)))
+        model = Model(parts)
+        model.pack()
+        write_report(f"Nugget_{metal_name}", model, (ramp,))
+        model.save(folder / "Nugget.blockymodel", folder / f"Nugget_{metal_name}.png")
+        save_png(render_icon(model, margin=.18), CIRCUITRY / f"Common/Icons/ItemsGenerated/Circuitry_Nugget_{metal_name}.png")
+
+
+def build_reagents() -> None:
+    """Small workshop materials shown in the player hand, trays and catalogue."""
+    folder = CIRCUITRY / "Common/Items/Infinite"
+    _made[0] = 8980
+    clay = px.Ramp("Clay", ["#51212A", "#98483A", "#D97A4B", "#F7A651", "#FFE29B"], 2)
+    parts = []
+    for i, (x, y, z) in enumerate(((-5, 0, -4), (4, 0, -4), (0, 0, 4), (0, 6, -1))):
+        parts += sh.slab(f"Pellet_{i}", sh.rounded(8, 8, (2, 1)), y, y + 5, metal(clay, 2), centre=(x, z))
+        parts += sh.slab(f"Edge_{i}", sh.rounded(6, 6, (1,)), y + 5, y + 6, metal(clay, 3), centre=(x, z))
+        parts.append(Box(f"Bore_{i}", (x, y + 6.5, z), size=(2, 1, 2), paint=metal(clay, 0)))
+    model = Model(parts)
+    model.pack()
+    write_report("Catalyst_Bead", model, (clay,))
+    model.save(folder / "Catalyst_Bead.blockymodel", folder / "Catalyst_Bead.png")
+    save_png(render_icon(model, margin=.13), CIRCUITRY / "Common/Icons/ItemsGenerated/Circuitry_Catalyst_Bead.png")
+
+    _made[0] = 8981
+    rim = px.Ramp("Mount", ["#181934", "#343F64", "#526782", "#95B3B9", "#C3F1E9"], 2)
+    light = px.Ramp("Focus", ["#492360", "#8647BA", "#CC69DE", "#FFB2E8", "#FFF5EF"], 2)
+    pins = px.METALS["Gold"]
+    parts = sh.slab("Foot", sh.rounded(16, 16, (4, 2, 1)), 0, 3, metal(rim, 1))
+    parts += sh.slab("Socket", sh.rounded(12, 12, (2, 1)), 3, 5, metal(pins, 2))
+    for i, (x, z) in enumerate(((0, -7), (7, 0), (0, 7), (-7, 0))):
+        parts.append(Box(f"Jaw_{i}", (x, 7.5, z), size=(3, 9, 3), paint=metal(rim, 2)))
+        parts.append(Box(f"Contact_{i}", (x, 13, z), size=(3, 2, 3), paint=metal(pins, 3)))
+        parts.append(Box(f"Tip_{i}", (x, 15, z), size=(2, 2, 2), paint=metal(rim, 3)))
+    for i, side in enumerate((2, 4, 6, 8, 6, 4, 2)):
+        parts.append(Box(f"Focus_{i}", (0, 6 + i * 2, 0), size=(side, 2, side),
+                         paint=metal(light, min(4, 1 + i // 2))))
+    model = Model(parts)
+    model.pack()
+    write_report("Phase_Anchor", model, (rim, light, pins))
+    model.save(folder / "Phase_Anchor.blockymodel", folder / "Phase_Anchor.png")
+    save_png(render_icon(model, margin=.12), CIRCUITRY / "Common/Icons/ItemsGenerated/Circuitry_Phase_Anchor.png")
+
+    def write_part(name, pieces, *colours):
+        form = Model(pieces)
+        form.pack()
+        write_report(name, form, colours)
+        form.save(folder / (name + ".blockymodel"), folder / (name + ".png"))
+        save_png(render_icon(form, margin=.12), CIRCUITRY / f"Common/Icons/ItemsGenerated/Circuitry_{name}.png")
+
+    _made[0] = 8982
+    straw = px.Ramp("Straw", ["#5A3522", "#A56627", "#D69733", "#FFCB56", "#FFF393"], 2)
+    binding = px.Ramp("Binding", ["#163331", "#26534A", "#348673", "#7CC683", "#C3E584"], 2)
+    parts = []
+    for n, x in enumerate((-4, 0, 4)):
+        for j, z in enumerate((-4, 0, 4)):
+            neck = 12 + (2 * n + j) % 3
+            stem = f"Wheat_{n}_{j}"
+            parts.append(Box(stem, (x, neck / 2, z), size=(3, neck, 3), paint=metal(straw, 1 + (n + j) % 2)))
+            parts.append(Box(stem + "_Ear", (x, neck + 3, z), size=(4, 6, 4), paint=metal(straw, 2 + j % 2)))
+            parts.append(Box(stem + "_Awn", (x, neck + 7, z), size=(2, 2, 2), paint=metal(straw, 3)))
+    for i, side in enumerate((-6, 6)):
+        parts.append(Box(f"Wrap_{i}", (side, 8, 0), size=(1, 4, 11), paint=metal(binding, 2)))
+        parts.append(Box(f"Tie_{i}", (0, 8, side), size=(13, 4, 1), paint=metal(binding, 2)))
+    parts.append(Box("Knot", (2, 8, 7.5), size=(4, 3, 2), paint=metal(binding, 3)))
+    write_part("Packed_Wheat", parts, straw, binding)
+
+    _made[0] = 8983
+    resin = px.Ramp("RawResin", ["#264236", "#586935", "#99A339", "#D7D956", "#FCF7AB"], 2)
+    parts = sh.slab("Pool", sh.rounded(18, 16, (4, 2, 1)), 0, 4, metal(resin, 1))
+    for i, (x, z, size, height) in enumerate(((-3, 2, 8, 7), (4, -3, 6, 4), (4, 4, 6, 3), (-3, -5, 4, 3))):
+        pieces = sh.slab(f"Lump_{i}", sh.rounded(size, size, (1,)), 4, 4 + height,
+                         metal(resin, 2 + i % 2), centre=(x, z))
+        parts += pieces
+        parts.append(Box(f"Shine_{i}", (x - 1, height + 4.5, z), size=(2, 1, 2), paint=metal(resin, 4)))
+    write_part("Raw_Resin", parts, resin)
+
+    _made[0] = 8984
+    stone = px.Ramp("RawSilicon", ["#222641", "#404361", "#65678D", "#929FC5", "#D1E1FF"], 2)
+    parts = sh.slab("Ore", sh.rounded(16, 14, (3, 1)), 0, 5, metal(stone, 1))
+    parts += sh.slab("Cleft", sh.rounded(12, 12, (3, 1)), 5, 8, metal(stone, 3), centre=(-1, 0))
+    for i, (x, z, width, depth, height) in enumerate(((-3, -1, 6, 8, 7), (2, 1, 4, 6, 4), (-2, 4, 4, 2, 2))):
+        parts.append(Box(f"Shard_{i}", (x, 8 + height / 2, z), size=(width, height, depth), paint=metal(stone, 2)))
+        parts.append(Box(f"Plane_{i}", (x, 8.5 + height, z), size=(width - 2, 1, depth), paint=metal(stone, 4)))
+    write_part("Raw_Silicon", parts, stone)
+
+    _made[0] = 8985
+    coals = px.Ramp("Embers", ["#361725", "#842337", "#DB3921", "#FF9729", "#FFF36A"], 2)
+    parts = [Box("Filament", (0, 12, 0), size=(4, 24, 4), paint=metal(coals, 4))]
+    for n in range(4):
+        for side in (-1, 1):
+            parts.append(Box(f"Track_{n}_{side}", (side * 3, 3 + n * 6, 0),
+                             size=(2, 5, 6), paint=metal(coals, 1 + n % 2)))
+            parts.append(Box(f"Rail_{n}_{side}", (0, 3 + n * 6, side * 3),
+                             size=(4, 5, 2), paint=metal(coals, 2 + n % 2)))
+    write_part("Ember_Rod", parts, coals)
+
+    _made[0] = 8986
+    parts = sh.slab("Base", sh.rounded(10, 10, (3, 1)), 0, 3, metal(coals, 0))
+    parts += sh.slab("Charge", sh.rounded(14, 14, (4, 2, 1)), 3, 11, metal(coals, 2))
+    parts += sh.slab("Band", sh.rounded(16, 16, (4, 2, 1)), 6, 8, metal(pins, 2))
+    parts += sh.slab("Lid", sh.rounded(10, 10, (3, 1)), 11, 13, metal(coals, 1))
+    for i, (x, z) in enumerate(((0, -7), (7, 0), (0, 7), (-7, 0))):
+        parts.append(Box(f"Coal_{i}", (x, 7, z), size=(3, 4, 3), paint=metal(coals, 4)))
+    parts.append(Box("Wick", (0, 15, 0), size=(4, 4, 4), paint=metal(coals, 3)))
+    parts.append(Box("Flame", (1, 18, 0), size=(2, 2, 2), paint=metal(coals, 4)))
+    write_part("Ember_Charge", parts, coals, pins)
+
+    _made[0] = 8987
+    parts = sh.slab("Handle", sh.rounded(12, 8, (2, 1)), 0, 11, metal(rim, 1))
+    for j in range(3):
+        parts += sh.slab(f"Grip_{j}", sh.rounded(14, 10, (3, 1)), 2 + j * 3, 3 + j * 3, metal(rim, 2))
+    parts.append(Box("Lock", (0, 13, 0), size=(14, 4, 8), paint=metal(pins, 2)))
+    parts.append(Box("Striker", (-4, 17, 0), size=(4, 5, 6), paint=metal(rim, 3)))
+    parts.append(Box("Roller", (-4, 19, 0), size=(6, 4, 4), paint=metal(rim, 1)))
+    parts.append(Box("Valve", (4, 16, 0), size=(6, 2, 6), paint=metal(coals, 1)))
+    parts.append(Box("Pilot", (4, 19, 0), size=(4, 4, 4), paint=metal(coals, 3)))
+    parts.append(Box("Spark", (4, 22, 0), size=(2, 2, 2), paint=metal(coals, 4)))
+    write_part("Igniter", parts, coals, pins, rim)
+
+
 def build_concentrates() -> None:
     """Compact faceted cakes and broken-off pieces in the ten metals' own colours."""
     folder = CIRCUITRY / "Common/Items/Infinite"
@@ -5527,6 +5684,29 @@ def dust_model(kind: str, ramp) -> Model:
         y += thick
     parts += [box_at(f"Grain_{k}", (x, 0, z), (x + size, 1, z + size), paint) for k, (x, z, size) in enumerate(STRAYS[kind])]
     return Model(parts)
+
+
+def build_alloy_dusts() -> None:
+    """Use the same metals and bright inclusions as the cast stock."""
+    from factory_parts import BANDS
+    folder = CIRCUITRY / "Common/Items/Infinite"
+    for name in ("Steel", "Spring_Steel", "Tool_Steel", "Carbide", "Cerametal", "Arc_Alloy", "Electrum",
+                 "Mirror_Alloy", "Rose_Gold", "Silvered_Adamantite", "Starsteel"):
+        base, glint = BANDS[name]
+        ramp = px.Ramp(name, [*base.hex[:3], *glint.hex[-2:]], 2)
+        _made[0] = DUST_SEEDS
+        model = dust_model("Dust", ramp)
+        model.pack()
+        write_report(f"Dust_{name}", model, (ramp,))
+        save_png(model.texture, folder / f"Dust_{name}.png")
+        save_png(render_icon(model, margin=MARGINS["Dust"]), CIRCUITRY / f"Common/Icons/ItemsGenerated/Circuitry_Dust_{name}.png")
+    _made[0] = DUST_SEEDS
+    quartz = px.Ramp("Quartz", ["#395066", "#71929E", "#AAD4D6", "#DAF8F3", "#FFFEEF"], 2)
+    model = dust_model("Dust", quartz)
+    model.pack()
+    write_report("Quartz_Dust", model, (quartz,))
+    save_png(model.texture, folder / "Quartz_Dust.png")
+    save_png(render_icon(model, margin=MARGINS["Dust"]), CIRCUITRY / "Common/Icons/ItemsGenerated/Circuitry_Quartz_Dust.png")
 
 
 def build_dusts() -> None:
@@ -6648,6 +6828,16 @@ def build_machines() -> None:
     machine_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
+def build_reserve_bindings():
+    """Bind the spare's matching action after generating the handheld and placed models."""
+    for suffix in ("Battery", "High_Capacity_Battery", "Fluid_Tank", "Portable_Tank", "Portable_Tank_Large"):
+        path = CIRCUITRY / f"Server/Item/Items/Infinite/Circuitry_{suffix}.json"
+        data = json.loads(path.read_bytes())
+        data.setdefault("Interactions", {})["Ability1"] = {
+            "RequireNewClick": True, "Interactions": [{"Type": "CircuitryMatchReserve"}]}
+        write_json(path, data)
+
+
 def build_circuitry():
     print("Circuitry")
     _made[0] = CIRCUITRY_SEEDS
@@ -6669,6 +6859,11 @@ def build_circuitry():
     build_cable()
     build_machines()
     build_dusts()
+    build_nuggets()
+    build_reagents()
+    import sky_creature
+    sky_creature.build()
+    build_alloy_dusts()
     build_workshop()
     build_refinery()
     build_transport()
@@ -6696,7 +6891,9 @@ def build_circuitry():
 def build_generator_towers():
     from fluid_generators import build_fluid_generators
     from oil_processing import build_oil_processing
+    from world_liquids import build_world_liquids
     from industrial_lights import build_industrial_lights
+    from compost import build_compost
     from infinite_art import crop_picker_screen, processing_screen, steam_screen, field_screen
     from steam_devices import build_steam_devices
     from field_devices import build_field_devices
@@ -6714,6 +6911,14 @@ def build_generator_towers():
     from line_effects import build_line_effects
     from part_shapes import build_part_shapes
     from augmentations import build_augmentations
+    from arcane_research import build_arcane_station
+    import factory_parts
+    import field_gantry
+    from fission import build_fission
+    from infinite_art import fission_screen
+    from field_instruments import generate as build_field_instruments
+    from flight_gear import build_flight_gear
+    from soul_work import generate as build_soul_work
     from forge import build_forge
     from industrial_storage import build_industrial_storage
     from powered_suit import build_powered_suit
@@ -6733,18 +6938,22 @@ def build_generator_towers():
     from infinite_art.upgrade_lab_screen import build_upgrade_lab_screen
     from infinite_art.forge_screen import build_forge_screen
     from infinite_art.case_screen import build_case_screen
-    from infinite_art import mining_screen, charger_screen, drone_screen
+    from infinite_art import mining_screen, charger_screen, drone_screen, transmission_screen
 
     build_fluid_generators()
     fuel_generator_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
     crop_picker_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Harvest_Module")
     build_oil_processing()
+    build_world_liquids()
     build_steam_devices()
     build_field_devices()
     build_industry_parts()
     build_factory()
     build_circuitry_fittings()
+    import factory_links
+    factory_links.build()
     build_industrial_lights()
+    build_compost()
     build_core_parts()
     build_equipment()
     build_mining()
@@ -6753,12 +6962,16 @@ def build_generator_towers():
     build_quarry_flight()
     build_transmission()
     build_line_effects()
+    from conduits import build as build_conduits
+    build_conduits()
     build_augmentations()
     build_forge()
     build_industrial_storage()
     build_powered_suit()
     build_production_addons()
     build_module_splices()
+    from advanced_workshop import build_workshop
+    build_workshop()
     build_supports()
     build_industrial_ducts()
     build_crystal_plant()
@@ -6773,9 +6986,24 @@ def build_generator_towers():
     build_plant_screens()
     build_accelerator_screens()
     build_arcane_screen()
-    for screen in (processing_screen, steam_screen, field_screen, mining_screen, charger_screen, drone_screen):
+    for screen in (processing_screen, steam_screen, field_screen, mining_screen, charger_screen, drone_screen, transmission_screen):
         screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
     advanced_refining.build()
+    build_arcane_station()
+    build_flight_gear()
+    build_field_instruments()
+    # Reads the generated Rune Loom page and base item definitions.
+    build_soul_work()
+    factory_parts.build()
+    field_gantry.build()
+    build_reserve_bindings()
+    seed = _made[0]
+    try:
+        build_fission()
+        fission_screen.panel()
+        fission_screen.terminals()
+    finally:
+        _made[0] = seed
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -7521,6 +7749,10 @@ def refinery_materials():
             *[Box(f"Flute_{i}", (x, 10, 0), size=(3, 1, 8), paint=metal(ramp, 2)) for i, x in enumerate((-5, 5))],
         ]
         item("Ingot_" + name, "Alloy", Model(billet), (ramp,))
+        if name == "Steel":
+            (products.parent / "ResourceTypes").mkdir(exist_ok=True)
+            (products.parent / "ResourceTypes/Circuitry_Steel_Bars.png").write_bytes(
+                (products / "Circuitry_Ingot_Steel.png").read_bytes())
     _made[0] = DUST_SEEDS
     dust = dust_model("Dust", FRAME)
     dust.pack()
@@ -7708,6 +7940,11 @@ def pipe_shapes(pulling=False):
     return {"Type": "Patterned", "RuleSetId": "Circuitry_Item_Pipe", "TemplatedShapes": shapes}
 
 
+def direct_control(block, hint):
+    block["InteractionHint"] = "circuitry.interactionHints." + hint
+    block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "CircuitryDirectControl"}]}}
+
+
 def build_transport():
     folder = "Blocks/Infinite/Circuitry/Transport"
     out = CIRCUITRY / "Common" / folder
@@ -7760,6 +7997,8 @@ def build_transport():
             action = {"Type": "OpenCustomUI", "Page": {"Id": key}}
             block["InteractionHint"] = f"circuitry.interactionHints.{hint}"
             block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
+        elif name in ("Item_Pipe", "Item_Splitter"):
+            direct_control(block, "pipeEnd" if name == "Item_Pipe" else "splitter")
         write_json(items / f"{key}.json", data)
         if states:
             edit_item_of_many_states(CIRCUITRY, key, lambda b: b.update(State={"Definitions": states}))

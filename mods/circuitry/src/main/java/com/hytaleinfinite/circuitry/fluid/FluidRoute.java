@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
+import com.hytaleinfinite.circuitry.transport.Transport;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -24,8 +25,8 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 /** One extracting pipe and the outlets it shares with the rest of its network. Never cache live ports. */
 record FluidRoute(long pos, int pull, List<Outlet> outlets) {
     private record Outlet(long pos, Direction side) {
-        FluidPort resolve(World world) {
-            return FluidLookup.find(world, x(pos), y(pos), z(pos), side);
+        List<FluidPort> resolve(World world) {
+            return FluidLookup.findAll(world, x(pos), y(pos), z(pos), side);
         }
     }
 
@@ -72,23 +73,28 @@ record FluidRoute(long pos, int pull, List<Outlet> outlets) {
                             queue.enqueue(other);
                         }
                     } else {
+                        if (Transport.attached(world, pos, other)) {
+                            mask |= FluidPipe.bit(d);
+                            continue;
+                        }
                         var block = Blocks.type(world, x(other), y(other), z(other));
                         if (block == null || Blocks.isClear(block)) {
                             continue;
                         }
                         PortableTank tank = PortableTank.at(world, x(other), y(other), z(other));
-                        FluidPort port = FluidLookup.find(world, x(other), y(other), z(other), d.opposite());
-                        if (port == null) {
+                        var ports = FluidLookup.findAll(world, x(other), y(other), z(other), d.opposite());
+                        if (ports.isEmpty()) {
                             if (tank != null) {
                                 pipe.follow(d, tank.valve());
                             }
                             continue;
                         }
-                        pipe.followPort(d, tank == null ? null : tank.valve(), port.canExtract());
+                        pipe.followPort(d, tank == null ? null : tank.valve(),
+                            ports.stream().anyMatch(FluidPort::canExtract));
                         if (pipe.pulls(d)) {
                             pull |= FluidPipe.bit(d);
                             sources.add(Blocks.base(world, x(other), y(other), z(other)));
-                        } else if (port.canInsert()) {
+                        } else if (ports.stream().anyMatch(FluidPort::canInsert)) {
                             outlets.add(new Outlet(other, d.opposite()));
                         }
                     }
@@ -150,20 +156,27 @@ record FluidRoute(long pos, int pull, List<Outlet> outlets) {
                 if ((pull & FluidPipe.bit(d)) == 0) {
                     continue;
                 }
-                FluidPort from = FluidLookup.find(world, x(pos) + d.dx, y(pos) + d.dy, z(pos) + d.dz, d.opposite());
-                if (from == null || !from.canExtract() || from.amount() == 0) {
-                    continue;
-                }
-                int left = FluidPipe.LIMIT;
-                for (int i = 0; i < count && left > 0 && from.amount() > 0; i++) {
-                    FluidPort to = outlets.get((first + i) % count).resolve(world);
-                    if (to != null) {
-                        left -= FluidLookup.move(from, to, left);
+                var sources = FluidLookup.findAll(world, x(pos) + d.dx, y(pos) + d.dy, z(pos) + d.dz, d.opposite());
+                boolean boost = Transport.boostFluid(world, pos, pipe, true);
+                int limit = boost ? FluidPipe.LIMIT * 100 : FluidPipe.LIMIT;
+                int left = limit;
+                // One face shares its whole pull budget even when it exposes multiple tanks.
+                for (var from : sources) {
+                    if (left == 0) break;
+                    if (!from.canExtract() || from.amount() == 0) continue;
+                    for (int i = 0; i < count && left > 0 && from.amount() > 0; i++) {
+                        for (var to : outlets.get((first + i) % count).resolve(world)) {
+                            left -= FluidLookup.move(from, to, left);
+                            if (left == 0 || from.amount() == 0) break;
+                        }
                     }
                 }
-                moved |= left < FluidPipe.LIMIT;
+                if (left < limit) {
+                    moved = true;
+                    if (boost) Transport.boostFluid(world, pos, pipe, false);
+                }
             }
         }
-        pipe.attempted(step, moved);
+        pipe.attempted(step, moved, Transport.boostFluid(world, pos, pipe, true));
     }
 }

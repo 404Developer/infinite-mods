@@ -1,0 +1,164 @@
+{
+  "Model": "Items/Infinite/Circuitry/Compost_Bin_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Compost_Bin_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Compost_Bin.name",
+    "Description": "circuitry.items.Circuitry_Compost_Bin.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Compost_Bin.png",
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Scale": 0.56,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#368572",
+    "HitboxType": "Circuitry_Compost_Bin",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryCompostBin": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.compost",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryCompostUse"
+          }
+        ]
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_0.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_0.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "Stage1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage4": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage5": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage6": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage7": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage8": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Compost/Compost_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Compost/Compost_8.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

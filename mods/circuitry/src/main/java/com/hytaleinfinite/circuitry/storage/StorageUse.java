@@ -2,9 +2,11 @@ package com.hytaleinfinite.circuitry.storage;
 
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -14,16 +16,28 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.fluid.TankExchange;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.equipment.ChargeStation;
+import com.hytaleinfinite.circuitry.equipment.ChargeStations;
+import com.hytaleinfinite.circuitry.fluid.FluidPump;
+import com.hytaleinfinite.circuitry.fluid.FluidTank;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
+import java.util.Objects;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -66,6 +80,10 @@ public final class StorageUse extends BlockInteraction {
             return new Hand(items, slot, held);
         }
 
+        boolean same(@Nullable Hand current) {
+            return current != null && items == current.items && slot == current.slot && held == current.held;
+        }
+
         void refresh(@Nullable InteractionContext context) {
             if (context != null && context.getHeldItemContainer() == items && context.getHeldItemSlot() == slot) {
                 context.setHeldItem(items.getItemStack(slot));
@@ -81,30 +99,123 @@ public final class StorageUse extends BlockInteraction {
     }
 
     public static boolean use(World world, Ref<EntityStore> ref, Vector3i block, boolean crouch) {
-        return use(world, ref.getStore(), ref, block, crouch, null);
+        return ref != null && ref.isValid() && use(world, ref.getStore(), ref, block, crouch, null);
+    }
+
+    private static final ThreadLocal<Boolean> CHECKING = new ThreadLocal<>();
+
+    /** Use and standing on a pad share one guard. A policy must not recursively resolve another transfer. */
+    public static boolean permitted(World world, PlayerRef player, int x, int y, int z, BlockType type,
+                                    @Nullable ItemStack held, String action) {
+        if (CHECKING.get() != null) return false;
+        if (!MachinePermissions.registered()) return true;
+        var host = Blocks.withoutState(type);
+        if (host == null || host.isUnknown()) return false;
+        CHECKING.set(true);
+        try {
+            return MachinePermissions.check(new MachinePermissions.Contact(world, player.getUuid(), x, y, z,
+                Direction.DOWN, MachinePermissions.Kind.USE, host.getId(), type,
+                ItemStack.isEmpty(held) ? ItemStack.EMPTY : held, action)) != MachinePermissions.Decision.DENY;
+        } finally {
+            CHECKING.remove();
+        }
+    }
+
+    @Nullable private static Component<ChunkStore> target(World world, Vector3i pos, String id) {
+        return switch (id) {
+            case ChargeStations.ID -> ChargeStations.at(world, pos.x, pos.y, pos.z);
+            case "Circuitry_Fluid_Pump" -> FluidPump.at(world, pos.x, pos.y, pos.z);
+            case FluidTank.BLOCK -> FluidTank.at(world, pos.x, pos.y, pos.z);
+            default -> IndustrialStorage.at(world, pos.x, pos.y, pos.z);
+        };
+    }
+
+    private record Liquid(String id, int amount, int capacity, boolean in, boolean out) {}
+    private record Stock(ItemStack sample, int count, boolean locked, boolean overflow, SideMode flow) {}
+
+    @Nullable private static Object contents(Component<ChunkStore> target) {
+        if (target instanceof FluidPorts ports) {
+            var tank = ports.fluidPort(null);
+            return tank == null ? null : new Liquid(tank.fluid(), tank.amount(), tank.capacity(), tank.canInsert(), tank.canExtract());
+        }
+        if (target instanceof BulkStore store) {
+            return new Stock(store.sample(), store.count(), store.locked(), store.overflow(), store.mode);
+        }
+        return target instanceof StorageBlock<?> block ? block.mode : null;
+    }
+
+    /** A claim may change while the hand is being checked. Re-resolve both sides before doing any work. */
+    @Nullable private static Component<ChunkStore> checked(World world, ComponentAccessor<EntityStore> entities,
+            Ref<EntityStore> ref, Vector3i pos, @Nullable InteractionContext context, PlayerRef player,
+            Hand hand, boolean wrench) {
+        if (!ref.equals(ChargeStations.live(world, player))) return null;
+        var type = Blocks.type(world, pos.x, pos.y, pos.z);
+        var host = Blocks.withoutState(type);
+        if (host == null || host.isUnknown()) return null;
+        var target = target(world, pos, host.getId());
+        if (target == null || wrench && !(target instanceof StorageBlock<?>)) return null;
+        var before = contents(target);
+        if (!permitted(world, player, pos.x, pos.y, pos.z, type, hand.held, wrench ? "Wrench" : "")
+                || !ref.equals(ChargeStations.live(world, player)) || player != nearby(world, entities, ref, pos)
+                || type != Blocks.type(world, pos.x, pos.y, pos.z) || target != target(world, pos, host.getId())
+                || !hand.same(Hand.active(entities, ref, context)) || !Objects.equals(before, contents(target))) return null;
+        return target;
     }
 
     private static boolean use(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> ref,
                                Vector3i pos, boolean crouch, @Nullable InteractionContext context) {
+        pos = new Vector3i(pos);
         PlayerRef player = nearby(world, entities, ref, pos);
         if (player == null) return false;
-        var unit = IndustrialStorage.at(world, pos.x, pos.y, pos.z);
-        if (unit == null) return false;
-        if (unit instanceof CarryCase) {
+        var hand = Hand.active(entities, ref, context);
+        if (hand == null) return false;
+        var target = checked(world, entities, ref, pos, context, player, hand, false);
+        if (target == null || context != null && crouch != crouching(entities, ref)) return false;
+        if (target instanceof FluidPump pump) {
+            var tank = pump.fluidPort(null);
+            if (container(hand.held)) {
+                var inventory = InventoryComponent.getCombined(entities, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+                if (!exchange(tank, hand, inventory)) {
+                    player.sendMessage(Message.translation("circuitry.storage.blocked"));
+                    return false;
+                }
+                hand.refresh(context);
+                changed(world, pos, true);
+            }
+            player.sendMessage(Message.raw(FluidTank.describe(tank)));
+            return true;
+        }
+        if (target instanceof ChargeStation station) {
+            if (!crouch && container(hand.held)) {
+                var inventory = InventoryComponent.getCombined(entities, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+                if (exchange(station.fluidPort(null), hand, inventory)) {
+                    hand.refresh(context);
+                    changed(world, pos, true);
+                    player.sendMessage(Message.raw(FluidTank.describe(station.inlet())));
+                    return true;
+                }
+            }
+            return BlockScreen.open(ChargeStations.ID, ref, ref.getStore(), world, pos);
+        }
+        if (target instanceof CarryCase) {
             return BlockScreen.open(CarryCase.ITEM, ref, ref.getStore(), world, pos);
         }
-        Hand hand = Hand.active(entities, ref, context);
-        if (hand == null) return false;
+        var unit = target instanceof StorageBlock<?> storage ? storage : null;
+        var fixed = target instanceof FluidTank tank ? tank : null;
         ItemStack held = hand.held;
-        if (unit instanceof PortableTank tank) {
-            if (!FluidContainers.empty(held) && FluidContainers.fluid(held).isEmpty()) {
-                player.sendMessage(Message.raw(tank.describe()));
+        if (fixed != null || unit instanceof PortableTank) {
+            FluidPort tank = fixed != null ? fixed.fluidPort(null) : (PortableTank) unit;
+            if (fixed != null && !crouch && ItemStack.isEmpty(held)) {
+                return BlockScreen.open(FluidTank.BLOCK, ref, ref.getStore(), world, pos);
+            }
+            if (!container(held)) {
+                player.sendMessage(Message.raw(fixed == null ? unit.describe() : fixed.describe()));
                 return true;
             }
             var inventory = InventoryComponent.getCombined(entities, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
             if (!exchange(tank, hand, inventory)) {
                 player.sendMessage(Message.translation("circuitry.storage.blocked"));
-                player.sendMessage(Message.raw(tank.describe()));
+                player.sendMessage(Message.raw(fixed == null ? unit.describe() : fixed.describe()));
                 return false;
             }
         } else if (unit instanceof BulkStore store) {
@@ -128,9 +239,13 @@ public final class StorageUse extends BlockInteraction {
             }
         }
         hand.refresh(context);
-        changed(world, pos, unit instanceof PortableTank);
-        player.sendMessage(Message.raw(unit.describe()));
+        changed(world, pos, fixed != null || unit instanceof PortableTank);
+        player.sendMessage(Message.raw(fixed == null ? unit.describe() : fixed.describe()));
         return true;
+    }
+
+    private static boolean container(@Nullable ItemStack held) {
+        return TankExchange.reservoir(held) || LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null;
     }
 
     private static boolean withdraw(ItemPort hatch, Hand hand) {
@@ -144,14 +259,19 @@ public final class StorageUse extends BlockInteraction {
     }
 
     /** Reserve space for the return before opening the valve. One canister must transfer in full. */
-    static boolean exchange(PortableTank tank, Hand hand, ItemContainer inventory) {
+    static boolean exchange(FluidPort tank, Hand hand, ItemContainer inventory) {
         return FluidContainers.exchange(tank, hand.items, hand.slot, hand.held, inventory);
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> ref, Vector3i pos) {
+        pos = new Vector3i(pos);
         var player = nearby(world, entities, ref, pos);
         if (player == null) return false;
-        String status = adjust(world, pos.x, pos.y, pos.z, crouching(entities, ref));
+        var hand = Hand.active(entities, ref, null);
+        boolean crouch = crouching(entities, ref);
+        if (hand == null || checked(world, entities, ref, pos, null, player, hand, true) == null
+                || crouch != crouching(entities, ref)) return false;
+        String status = adjust(world, pos.x, pos.y, pos.z, crouch);
         if (status == null) return false;
         player.sendMessage(Message.raw(status));
         return true;

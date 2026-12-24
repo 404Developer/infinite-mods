@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic;
 
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
@@ -36,10 +37,12 @@ import com.hytaleinfinite.kinetic.fluid.FillingStations;
 import com.hytaleinfinite.kinetic.fluid.FluidValves;
 import com.hytaleinfinite.kinetic.fluid.HosePulleys;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.bearing.MaskUpdates;
 import com.hytaleinfinite.kinetic.fan.FanNozzles;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
@@ -50,7 +53,6 @@ import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
 import com.hytaleinfinite.kinetic.elevator.CabinFrames;
 import com.hytaleinfinite.kinetic.elevator.CabinGlue;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
-import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.StockMarketSystem;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -195,6 +197,7 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
         Chutes.setup();
+        Chutes.registerStock(chuteType);
         getCodecRegistry(Interaction.CODEC).register(ChuteUse.ID, ChuteUse.class, ChuteUse.CODEC);
         com.hytaleinfinite.api.ui.BlockScreen.register(FeedPage.ID, FeedPage::open);
         ItemLookup.registerComponent(chuteType);
@@ -256,6 +259,8 @@ public final class KineticPlugin extends JavaPlugin {
         FanNozzles.setup(this);
         burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
         ItemLookup.registerComponent(burnerType);
+        IdleStock.register(burnerType, false, burner -> burner.left() == 0 && burner.headwear().isEmpty()
+            && !burner.fixed(), "Kinetic_Burner");
         CarriedProduction.setup(mixerType, pressType, basinType, millstoneType, crankType);
         CarriedComponent.register("Kinetic_Sequenced_Gearshift", sequencerType);
         CarriedProduction.transport(fanType, chuteType);
@@ -424,6 +429,8 @@ public final class KineticPlugin extends JavaPlugin {
         Elevators.start(this);
         WorkshopKit.start(this);
         Blueprints.start(this);
+        getEntityStoreRegistry().registerSystem(new MaskUpdates());
+        MaskUpdates.start();
         Bearings.start(this);
         FanNozzles.start(this);
         Gadgets.start(this);
@@ -458,6 +465,7 @@ public final class KineticPlugin extends JavaPlugin {
         Deployers.shutdown();
         com.hytaleinfinite.kinetic.rail.CartWorks.shutdown();
         RailSeatTargets.shutdown();
+        MaskUpdates.shutdown();
         com.hytaleinfinite.kinetic.power.DriveRatings.shutdown();
         com.hytaleinfinite.kinetic.workshop.DivingVision.shutdown();
         com.hytaleinfinite.kinetic.workshop.SoundCaptions.shutdown();

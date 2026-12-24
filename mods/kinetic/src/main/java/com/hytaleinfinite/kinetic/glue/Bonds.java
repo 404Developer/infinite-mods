@@ -18,12 +18,14 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.BondGraph.Cell;
 import com.hytaleinfinite.kinetic.motion.MotionSettings;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.List;
 import java.util.Set;
@@ -55,6 +57,19 @@ public final class Bonds implements Resource<ChunkStore> {
 
     public static void setup(KineticPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerResource(Bonds.class, ID, CODEC);
+        BlockMotion.registerLoadCheck(Bonds::partOfLoad);
+    }
+
+    /** Unlike a glue selection this check also applies to fillers and other non-selectable cells. */
+    private static boolean partOfLoad(World world, long pos) {
+        Bonds bonds = of(world);
+        if (bonds == null || bonds.graph.attached(pos)) return true;
+        var network = KineticNetworks.of(world);
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        // A rotor's swept area excludes the cells occupied by its own sails.
+        return network.isCarried(x, y, z) || network.carrying(x, y, z) != null || network.isSwept(x, y, z)
+            || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
+            || GantryDisplays.sceneryMoving(world, pos) || GantryDisplays.mounted(world, pos);
     }
 
     public static void start() {
@@ -90,6 +105,11 @@ public final class Bonds implements Resource<ChunkStore> {
         /** State changes keep the original material. A filler or unknown block cannot stand in for an owner. */
         @Override @Nullable
         public Cell read(long pos, boolean editing) {
+            return read(pos, editing, false);
+        }
+
+        @Nullable
+        private Cell read(long pos, boolean editing, boolean track) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             if (y < 0) return Cell.INVALID_CELL;
             int cx = ChunkUtil.chunkCoordinate(x), cy = ChunkUtil.chunkCoordinate(y), cz = ChunkUtil.chunkCoordinate(z);
@@ -113,8 +133,8 @@ public final class Bonds implements Resource<ChunkStore> {
             String id = base.getId();
             if (editing) {
                 String state = block.isState() ? block.getCurrentInteractionState() : null;
-                if (Railways.TRACK.contains(id) || Railways.STANDARD_TRACK.contains(id)
-                    || Railways.WIDE_TRACK.contains(id) || DRIVE_PARTS.contains(id)
+                if (!track && (Railways.TRACK.contains(id) || Railways.STANDARD_TRACK.contains(id)
+                        || Railways.WIDE_TRACK.contains(id)) || DRIVE_PARTS.contains(id)
                         || state != null && state.startsWith("Sliding") && !GantryDisplays.mounted(world, pos)
                         || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
                         || GantryDisplays.sceneryMoving(world, pos)
@@ -127,6 +147,29 @@ public final class Bonds implements Resource<ChunkStore> {
             }
             return new Cell(id, true);
         }
+    }
+
+    /** An automatic installation or recovery needs a site free of bonds and moving loads. */
+    public static boolean detached(World world, long pos) {
+        return detached(world, pos, false);
+    }
+
+    /** A rail is never a glue selection. Check its health, motion and every bond anyway
+     * before returning it as stock, without making it selectable by a player or a mover. */
+    public static boolean detachedTrack(World world, long pos) {
+        return Rail.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != null && detached(world, pos, true);
+    }
+
+    private static boolean detached(World world, long pos, boolean track) {
+        if (GantryDisplays.mounted(world, pos)) return false;
+        if (Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == BlockType.EMPTY)
+            return !Bearings.swinging(world, pos) && !GantryDisplays.hidden(world, pos)
+                && !GantryDisplays.sceneryMoving(world, pos);
+        if (of(world) == null) return false;
+        Cell cell = new LoadedView(world).read(pos, true, track);
+        if (cell == null || !cell.selectable()) return false;
+        for (var face : Direction.ALL) if (linked(world, pos, BlockPos.offset(pos, face))) return false;
+        return true;
     }
 
     public static boolean selectable(World world, long pos) {

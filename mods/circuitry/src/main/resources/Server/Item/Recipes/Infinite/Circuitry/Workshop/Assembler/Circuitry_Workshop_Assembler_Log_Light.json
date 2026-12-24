@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 3
+    },
+    {
+      "ResourceTypeId": "Wood_Trunk",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Industrial_Light",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Industrial_Light",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

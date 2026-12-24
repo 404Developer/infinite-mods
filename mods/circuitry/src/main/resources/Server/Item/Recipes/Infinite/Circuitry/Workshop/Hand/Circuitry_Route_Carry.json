@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Battery_Cell",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Silicon",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Cobalt",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_High_Capacity_Battery",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_High_Capacity_Battery",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -111,7 +111,7 @@ final class ToolSafety {
         return BlockMotion.movable(world, pos);
     }
 
-    private static boolean moving(World world, long pos) {
+    static boolean moving(World world, long pos) {
         var net = KineticNetworks.of(world);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         return net.isCarried(x, y, z) || net.carrying(x, y, z) != null || net.isSwept(x, y, z)

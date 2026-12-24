@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Sandstone_Stalactite_Large",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Sandstone_Stalactite_Small",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Sandstone_Stalactite_Small",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 3
+}

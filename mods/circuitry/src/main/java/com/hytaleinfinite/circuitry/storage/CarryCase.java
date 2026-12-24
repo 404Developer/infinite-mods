@@ -116,7 +116,7 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
     }
 
     @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-        return canExtract() ? access.extract(max, filter, simulate) : null;
+        return canExtract() ? access.extract(max, item -> canExtract() && filter.test(item) && canExtract(), simulate) : null;
     }
 
     /** Refresh on live menu updates. Leases cover disconnects and abrupt page changes. */

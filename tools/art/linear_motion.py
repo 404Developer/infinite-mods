@@ -505,6 +505,10 @@ def sliding_items(name, body, item, *, loaded=None):
     states = item["BlockType"].setdefault("State", {"Definitions": {}})["Definitions"]
     assert ("Full" in states) == (loaded is not None), name
     states["Sliding"] = {"DrawType": "Empty"}
+    if name == "Adhesive_Block":
+        # Keep a docked container usable through its invisible full-block support.
+        states["SlidingStorage"] = {"DrawType": "Empty", "InteractionHint": "server.interactionHints.openDoor",
+                                    "Interactions": {"Use": "Open_Container"}}
     # The held model moves its grip and can rescale the mesh. Only reuse its atlas.
     folder = "Items/Infinite/Kinetic/Sliding"
     textures = {"": item["Texture"]}
@@ -596,6 +600,9 @@ def emit(name, body, hit, craft=None, *, mechanism=None, rack_part=False, gantry
     if name == "Linear_Chassis":
         block["InteractionHint"] = "kinetic.interactionHints.chassis"
         block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_Chassis"}]}}
+    if name == "Gantry_Shaft":
+        item["Interactions"] = {"Secondary": "Kinetic_Place_Drive"}
+        block["PlacementSettings"] = {"BlockPreviewVisibility": "AlwaysHidden"}
     if rack_part or gantry_load:
         sliding_items(name, body, item)
     if components:

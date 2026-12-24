@@ -53,6 +53,7 @@ public final class Reactors {
     private Reactors() {}
 
     public static void setup(JavaPlugin plugin) {
+        FissionPlants.setup(plugin);
         ReactorDisplays.setup(plugin);
         var registry = plugin.getChunkStoreRegistry();
         type = registry.registerComponent(CrystalReactor.class, CrystalReactor.ID, CrystalReactor.CODEC);
@@ -107,6 +108,7 @@ public final class Reactors {
     }
 
     public static void start(JavaPlugin plugin) {
+        FissionPlants.start(plugin);
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new KeepEnergy<>(type, REACTOR, CrystalReactor::setEnergy) {});
         registry.registerSystem(new KeepEnergy<>(reclaimerType, RECLAIMER, CellReclaimer::setEnergy) {});
@@ -192,12 +194,11 @@ public final class Reactors {
         }
         boolean changed = reactor.tick(height, quality / height, SignalInputs.level(world, x, y, z) > 0);
         if (reactor.available() > 0) {
-            long sent = height == 1 ? EnergyLookup.pushToNeighbours(world, x, y, z, reactor.available())
-                : export(world, x, y, z, height, reactor.available());
-            if (sent > 0) {
-                reactor.extract(sent, false);
-                changed = true;
-            }
+            long sent = height == 1 ? EnergyLookup.distribute(world, x, y, z, reactor.available(), reactor,
+                () -> at(world, x, y, z) == reactor && Assemblies.isReady(world, x, y, z))
+                : export(world, x, y, z, height, reactor);
+            if (at(world, x, y, z) != reactor) return;
+            changed |= sent > 0;
         }
         if (changed) BlockEntities.markChanged(world, x, y, z);
         Blocks.setState(world, x, y, z, state(reactor));
@@ -205,7 +206,15 @@ public final class Reactors {
     }
 
     /** Split a single transfer budget across all levels, counting each receiving machine once. */
-    private static long export(World world, int x, int y, int z, int height, long available) {
+    private static long export(World world, int x, int y, int z, int height, CrystalReactor reactor) {
+        long available = reactor.available();
+        var payment = EnergyLookup.payment(reactor, () -> {
+            if (at(world, x, y, z) != reactor) return false;
+            for (int level = 0; level < height; level++) {
+                if (!Assemblies.isReady(world, x, y + level, z)) return false;
+            }
+            return true;
+        });
         var own = new LongOpenHashSet();
         for (int i = 0; i < height; i++) {
             long p = BlockPos.pack(x, y + i, z);
@@ -224,7 +233,7 @@ public final class Reactors {
                 if (Blocks.isClear(Blocks.type(world, nx, ny, nz))) continue;
                 var target = EnergyLookup.find(world, nx, ny, nz, face.opposite());
                 if (target != null && target.canInsert() && seen.add(Blocks.base(world, nx, ny, nz))) {
-                    receivers.add(target);
+                    receivers.add(EnergyLookup.outlet(world, x, y, z, face, mode, target, payment));
                 }
             }
         }

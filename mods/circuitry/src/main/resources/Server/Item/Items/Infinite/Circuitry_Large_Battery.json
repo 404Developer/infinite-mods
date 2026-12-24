@@ -86,9 +86,9 @@
           "Energy": {
             "Down": "Import",
             "Up": "Import",
-            "North": "Import",
+            "North": "Export",
             "South": "Import",
-            "West": "Export",
+            "West": "Import",
             "East": "Import"
           }
         },
@@ -99,10 +99,12 @@
           },
           "Layers": [
             [
-              "*F"
+              "*",
+              "F"
             ],
             [
-              "CC"
+              "C",
+              "C"
             ]
           ],
           "FitTime": 1.5,

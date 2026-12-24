@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Starsteel",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Circuitry_Ultimate_Cable",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Core_Prism",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Core_Prism",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

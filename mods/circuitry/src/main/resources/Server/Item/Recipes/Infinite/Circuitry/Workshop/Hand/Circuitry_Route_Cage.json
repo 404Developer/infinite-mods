@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Deco_Iron_Bars",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Cage_Frame",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Cage_Frame",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 2
+}

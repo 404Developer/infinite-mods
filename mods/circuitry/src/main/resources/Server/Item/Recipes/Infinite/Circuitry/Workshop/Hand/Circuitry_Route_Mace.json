@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Power_Pack",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Carbide",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Quantum_Core",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Storm_Mace",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Storm_Mace",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -25,6 +25,20 @@ public final class SignalInputs {
         void changed(World world, int x, int y, int z, int previous, int level);
     }
 
+    /** An upright two-cell receiver shares one reading. Only its own loaded upper filler may contribute. */
+    public record Tall(Receiver base) implements Receiver {
+        @Override public void changed(World world, int x, int y, int z, int previous, int level) {
+            base.changed(world, x, y, z, previous, level);
+        }
+
+        public boolean hasTop(World world, long origin) {
+            int x = BlockPos.x(origin), y = BlockPos.y(origin), z = BlockPos.z(origin);
+            return receiver(Blocks.type(world, x, y, z)) == this
+                && receiver(Blocks.type(world, x, y + 1, z)) == this
+                && Blocks.origin(world, x, y + 1, z) == origin;
+        }
+    }
+
     /** A control reads its own ports on the next sample. Its model points along local +Z. */
     public record Directional(boolean includeSides) implements Receiver {
         public boolean accepts(Direction front, Direction face) {

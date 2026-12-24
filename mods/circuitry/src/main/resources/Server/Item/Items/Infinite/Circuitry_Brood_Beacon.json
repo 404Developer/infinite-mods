@@ -1,0 +1,121 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Brood_Beacon.name",
+    "Description": "circuitry.items.Circuitry_Brood_Beacon.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Brood_Beacon.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Hatchery",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Mob_Container",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Phase_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Brood_Beacon.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Brood_Beacon.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Brood_Beacon",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitrySouls": {
+          "Kind": "BEACON"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Brood_Beacon_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Brood_Beacon_On.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Brood_Beacon",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "CircuitrySouls"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "Model": "Items/Infinite/Circuitry/Brood_Beacon_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Brood_Beacon_Held.png",
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Centrifuge",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Power_Switch",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Quantum_Research",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Quantum_Research",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -37,6 +37,10 @@ public final class OreGeneration {
     public record Cell(int index, String id) {}
 
     public static List<Cell> plan(long seed, int sx, int sy, int sz, IntPredicate bareRock) {
+        return plan(seed, sx, sy, sz, bareRock, i -> false);
+    }
+
+    static List<Cell> plan(long seed, int sx, int sy, int sz, IntPredicate bareRock, IntPredicate clear) {
         int floor = sy * SIZE;
         if (sy < 0 || sy > QuarryPlan.FLOOR / SIZE) {
             return List.of();
@@ -83,18 +87,24 @@ public final class OreGeneration {
                     continue;
                 }
                 String metal = band.metal(random);
+                // A second draw keeps the original four metals common near the surface.
+                int rare = random.nextInt(100);
+                if (band == DEEP && rare < 35) metal = Deposits.GENERATED.get(4 + rare / 5);
+                else if (band == MIDDLE && rare < 12) metal = Deposits.GENERATED.get(4 + rare / 6);
+                boolean oil = rare >= 91 && band != HIGH;
                 boolean node = random.nextInt(band.coreOdds) == 0;
                 // Keep the centre ore intact even with a core, so a pick always uncovers a rich seam.
-                result.add(new Cell(center, Deposits.SEAM + metal));
+                result.add(new Cell(center, oil ? "Circuitry_Oil_Sand" : Deposits.SEAM + metal));
                 used.set(center);
                 int core = node ? arms.getLast() : -1;
                 for (int i : arms) {
-                    result.add(new Cell(i, (i == core ? Deposits.NODE : Deposits.SEAM) + metal));
+                    result.add(new Cell(i, oil ? "Circuitry_Oil_Sand" : (i == core ? Deposits.NODE : Deposits.SEAM) + metal));
                     used.set(i);
                 }
                 break;
             }
         }
+        ResourceBeds.add(seed, sx, sy, sz, bareRock, clear, used, result);
         return List.copyOf(result);
     }
 }

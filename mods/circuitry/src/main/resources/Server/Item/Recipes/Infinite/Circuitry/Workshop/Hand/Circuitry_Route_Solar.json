@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Fuel_Generator",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Power_Switch",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Power_Pack",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Prism_Dust",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Solar_Panel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Solar_Panel",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

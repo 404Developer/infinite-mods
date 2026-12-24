@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Uranium_Gem.name",
+    "Description": "circuitry.items.Circuitry_Uranium_Gem.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Uranium_Gem.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Uranium_Gem_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Uranium_Gem_Held.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

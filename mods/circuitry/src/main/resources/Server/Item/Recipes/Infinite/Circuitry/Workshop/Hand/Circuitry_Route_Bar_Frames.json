@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Deco_Iron_Bars",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Bar_Cobalt",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Machine_Frame",
+    "Quantity": 16
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Machine_Frame",
+      "Quantity": 16
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 16
+}

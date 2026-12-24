@@ -70,12 +70,13 @@ public final class QuantumResearch extends FieldDevice {
 
     boolean tick(int tps, float quality, boolean signal) {
         boolean changed = begin();
-        status = quality <= 0 ? Status.BUILD : check(signal);
+        double due = due(tps);
+        status = quality <= 0 ? Status.BUILD : check(signal, due);
         if (!working()) {
             return changed;
         }
         double speed = 1 + Math.clamp(quality - 1, 0, 6) * .2;
-        if (advance(speed / Math.max(1, tps), process().duration())
+        if (advance(speed / Math.max(1, tps), process().duration(), due)
                 && tier < DISCOVERIES.size() && process() == DISCOVERIES.get(tier)) {
             tier++;
         }

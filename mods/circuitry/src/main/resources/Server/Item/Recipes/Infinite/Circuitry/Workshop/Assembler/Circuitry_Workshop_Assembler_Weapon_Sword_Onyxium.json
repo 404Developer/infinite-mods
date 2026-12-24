@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Onyxium",
+      "Quantity": 6
+    },
+    {
+      "ItemId": "Ingredient_Leather_Heavy",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Carbide",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Weapon_Sword_Onyxium",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Weapon_Sword_Onyxium",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 4.8
+}

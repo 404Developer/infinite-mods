@@ -60,6 +60,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     ToolSettings settings = ToolSettings.DEFAULT;
     long until;
     private String action = Blocks.DEFAULT_STATE;
+    private boolean longDock;
     String status = "";
     long started;
     long next;
@@ -74,6 +75,12 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     // These timers belong to the tool, independent of a visit to an indexed position.
     long nextAxial;
     private long nextThrow;
+
+    boolean idle(long tick) {
+        return until <= tick && nextThrow <= tick && link == null && loading == null && arm == null
+            && travel == null && !done && !reversed && transferred == 0 && target.isEmpty()
+            && material.isEmpty() && workedAt == Long.MIN_VALUE && approved.isEmpty();
+    }
 
     /** An installed hand and its moving head share the same cooldown. */
     public boolean canThrow(long tick) { return tick >= nextThrow; }
@@ -128,15 +135,28 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         return tick < until ? action : Blocks.DEFAULT_STATE;
     }
 
+    /** The comparator reads the same phase for either gap. Only the sleeve travel differs. */
+    public String animation(long tick) {
+        String phase = action(tick);
+        return longDock && tick < until ? phase + "Far" : phase;
+    }
+
+    void dock(String phase, long expires, boolean far) {
+        show(phase, expires);
+        longDock = far;
+    }
+
     String pose(long tick) {
         // Placed sockets already have extended geometry and play their own opening stroke.
         String clip = action(tick);
-        return "Extending".equals(clip) ? "Linked" : clip;
+        if ("Extending".equals(clip) || "Linked".equals(clip)) return longDock ? "LinkedFar" : "Linked";
+        return clip;
     }
 
     // A dock or a stroke can begin on the last tick of travel, before the renderer uncovers us.
     void show(String state, long expires) {
         action = state;
+        longDock = false;
         until = expires;
     }
 
@@ -170,6 +190,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         if (link != null) link.close();
         started = next = last = seen = until = 0;
         action = Blocks.DEFAULT_STATE;
+        longDock = false;
         transferred = 0;
         loading = null;
         done = false;

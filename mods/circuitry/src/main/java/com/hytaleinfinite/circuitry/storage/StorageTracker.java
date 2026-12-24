@@ -10,7 +10,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -43,15 +43,19 @@ abstract class StorageTracker<T extends StorageBlock<T>> extends BlockTracker {
         unit.dirty = true;
         if (reason != AddReason.SPAWN) return;
         var pos = BlockEntities.position(ref, buffer);
-        if (pos == null || StorageTransfer.moving(buffer.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z))) return;
-        var request = placements.take(buffer.getExternalData().getWorld(), pos);
-        if (request == null || !unit.pristine() || !unit.item().equals(request.stack().getItemId())) return;
-        T contents = IndustrialStorage.read(request.stack(), codec);
-        if (contents != null && request.commit(pos)) {
+        if (pos == null) return;
+        var world = buffer.getExternalData().getWorld();
+        long target = BlockPos.pack(pos.x, pos.y, pos.z);
+        if (StorageTransfer.moving(world, target)) return;
+        var request = placements.take(world, pos);
+        if (!IndustrialStorage.install(world, target, unit, codec)) {
+            if (request == null || !unit.pristine() || !unit.item().equals(request.stack().getItemId())) return;
+            T contents = IndustrialStorage.read(request.stack(), codec);
+            if (contents == null || !request.commit(pos)) return;
             unit.copyFrom(contents);
-            var state = buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
-            if (state != null) state.markNeedsSaving();
         }
+        var state = buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
+        if (state != null) state.markNeedsSaving();
     }
 
     @Override
@@ -66,7 +70,7 @@ abstract class StorageTracker<T extends StorageBlock<T>> extends BlockTracker {
         if (pos == null || StorageTransfer.moving(buffer.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z))) return;
         var drop = unit.packed();
         var world = buffer.getExternalData().getWorld();
-        world.execute(() -> DroppedItems.scatter(world, pos.x, pos.y, pos.z, List.of(drop)));
+        ScatterOnBreak.release(world, pos, List.of(drop));
     }
 
     void tick(World world) {

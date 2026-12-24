@@ -4,13 +4,16 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -24,6 +27,7 @@ import com.hytaleinfinite.circuitry.fluid.FluidAttachment;
 import com.hytaleinfinite.circuitry.fluid.FluidPipe;
 import com.hytaleinfinite.circuitry.fluid.FluidPump;
 import com.hytaleinfinite.circuitry.fluid.FluidTank;
+import com.hytaleinfinite.circuitry.storage.StorageUse;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.signals.LeverInteraction;
 import org.joml.Vector3i;
@@ -65,7 +69,9 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
         test.step(start + 450, this::dry);
         test.step(start + 470, this::branch);
         test.step(start + 500, this::shared);
-        return start + 501;
+        test.step(start + 516, this::boost);
+        test.step(start + 538, this::boosted);
+        return start + 539;
     }
 
     private static boolean water(FluidPort port, int amount) {
@@ -133,8 +139,9 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     private void charge() {
         for (Direction side : Direction.ALL) {
             FluidPort port = FluidLookup.find(world, x, y, z, side);
-            test.expect(water(port, 0) && port.capacity() == 16_000 && !port.canInsert() && port.canExtract()
-                && port.insert("Water", 1, false) == 0, "the pump exposes only an outlet on " + side);
+            test.expect(water(port, 0) && port.capacity() == 16_000 && port.canInsert() && port.canExtract()
+                && port.insert("Water", 1, true) == 1 && port.amount() == 0 && port.insert("Water", 1, false) == 1
+                && pump().extract("Water", 1, false) == 1, "the pump shares one reservoir in both directions on " + side);
         }
         test.expect(water(tank(), 0) && tank().capacity() == 256_000 && tank().canInsert() && tank().canExtract(),
             "a placed tank holds 256 buckets");
@@ -188,6 +195,7 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
         var mode = BlockSides.energy(world, x, y, z, EAST);
         test.expect(use(0, NORTH) == null && inlet.pulls(WEST)
             && "circuitry.routing.closed".equals(use(0, EAST)) && !inlet.open(WEST) && inlet.open(EAST)
+            && "circuitry.fluidRouting.deliver".equals(use(0, EAST)) && inlet.open(WEST) && !inlet.pulls(WEST)
             && "circuitry.fluidRouting.pull".equals(use(0, EAST)) && inlet.pulls(WEST)
             && BlockSides.energy(world, x, y, z, EAST) == mode,
             "the pump can close and restore its extraction ring without affecting power or the next joint");
@@ -294,7 +302,7 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
 
     private void interrupted() {
         test.expect(rotor().getAmount() == 0 && water(attachment(), 1_000) && trays().extract(1, s -> true, true) == null,
-            "running out of power after eight ticks spends no water and produces no crystals");
+            "running out of power after twelve ticks spends no water and produces no crystals");
         recharge();
     }
 
@@ -313,8 +321,8 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void wet() {
-        test.expect(water(attachment(), 0) && rotor().getAmount() == 10_000 - (113 - 8) * 64,
-            "the interrupted wet job consumes one bucket and exactly 113 ticks of power in total");
+        test.expect(water(attachment(), 0) && rotor().getAmount() == 10_000 - (75 * 64 - 512),
+            "the interrupted wet job consumes one bucket and exactly 4,800 E in total");
         state(5, "Linked");
         take(CRYSTAL, 2);
         test.expect(trays().extract(1, s -> true, true) == null, "wet separation leaves no secondary dust");
@@ -323,7 +331,7 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void dry() {
-        test.expect(water(attachment(), 0) && rotor().getAmount() == 10_000 - 75 * 64,
+        test.expect(water(attachment(), 0) && rotor().getAmount() == 10_000 - 50 * 64,
             "without water the same centrifuge falls back to the 75-tick dry job");
         take(CRYSTAL, 1);
         take(DUST, 3);
@@ -334,8 +342,9 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
         test.expect("circuitry.routing.closed".equals(use(4, WEST))
             && "circuitry.fluidRouting.deliver".equals(use(4, WEST)), "a tank cycles from extraction through off to delivery");
         test.place(x + 2, y, z + 1, TANK, UP);
-        test.expect(pump().extract("Water", 14_000, false) == 14_000 && "circuitry.fluidRouting.pull".equals(
-            TransportTests.wrenchFromAbove(world, x + 1, y, z, WEST, .1)), "reopening an output-only pump resumes extraction");
+        test.expect(pump().extract("Water", 14_000, false) == 14_000 && "circuitry.fluidRouting.deliver".equals(
+            TransportTests.wrenchFromAbove(world, x + 1, y, z, WEST, .1)) && "circuitry.fluidRouting.pull".equals(
+            TransportTests.wrenchFromAbove(world, x + 1, y, z, WEST, .1)), "a closed pump cycles through delivery back to extraction");
     }
 
     private void shared() {
@@ -343,5 +352,49 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
         FluidPort branch = FluidLookup.find(world, x + 2, y, z + 1, NORTH);
         test.expect(water(pump(), 0) && water(tank(), 1_000) && water(branch, 1_000) && water(attachment(), 0),
             "both tanks get two turns and the unmarked line sends nothing on to the attachment");
+        test.place(x + 2, y + 1, z, "Circuitry_Pipe_Booster", DOWN);
+    }
+
+    private void boost() {
+        var booster = EnergyLookup.find(world, x + 2, y + 1, z, UP);
+        test.expect(booster != null && booster.insert(96, false) == 96 && tank().insert("Water", 99_000, false) == 99_000
+            && "circuitry.fluidRouting.pull".equals(use(2, EAST)), "power a booster against a fluid extraction joint");
+    }
+
+    private void boosted() {
+        var booster = EnergyLookup.find(world, x + 2, y + 1, z, UP);
+        var branch = FluidLookup.find(world, x + 2, y, z + 1, NORTH);
+        test.expect(water(branch, 101_000) && water(tank(), 0) && booster.getAmount() == 32,
+            "two successful pulls move 100 buckets for 64 E and the empty source costs nothing, received "
+                + branch.amount() + " mB with " + booster.getAmount() + " E left");
+        Blocks.place(world, x + 2, y + 1, z, "air", UP);
+    }
+
+    void handFill(PretendPlayer visitor) {
+        var ref = visitor.ref().getReference();
+        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        short slot = bar.getActiveSlot();
+        var hand = bar.getInventory();
+        var before = hand.getItemStack(slot);
+        var pos = new Vector3i(x + 3, y + 1, z);
+        visitor.stand(x + 3.5, y + 1, z + 2.5);
+        hand.setItemStackForSlot(slot, new ItemStack(FluidContainers.WATER), false);
+        test.expect(water(upper(), 0) && StorageUse.use(world, ref, pos, false)
+            && water(upper(), 1000) && FluidContainers.empty(hand.getItemStack(slot))
+            && StorageUse.use(world, ref, pos, false) && water(upper(), 0)
+            && "Water".equals(FluidContainers.fluid(hand.getItemStack(slot))),
+            "the stationary tank can fill and return a canister before the next gravity drain");
+        hand.setItemStackForSlot(slot, new ItemStack(LiquidMeasure.WATER), false);
+        test.expect(StorageUse.use(world, ref, pos, false) && water(upper(), 1000)
+            && LiquidMeasure.empty(hand.getItemStack(slot)) && StorageUse.use(world, ref, pos, false)
+            && water(upper(), 0) && LiquidMeasure.WATER.equals(hand.getItemStack(slot).getItemId()),
+            "a regular water bucket also transfers exactly one bucket both ways");
+        hand.setItemStackForSlot(slot, FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), "MosshornMilk"), false);
+        test.expect(StorageUse.use(world, ref, pos, false) && upper().amount() == 1_000
+            && "MosshornMilk".equals(upper().fluid()) && FluidContainers.empty(hand.getItemStack(slot))
+            && StorageUse.use(world, ref, pos, false) && upper().amount() == 0
+            && "MosshornMilk".equals(FluidContainers.fluid(hand.getItemStack(slot))),
+            "the stationary tank accepts and returns a labelled Mosshorn Milk sample");
+        hand.setItemStackForSlot(slot, before, false);
     }
 }

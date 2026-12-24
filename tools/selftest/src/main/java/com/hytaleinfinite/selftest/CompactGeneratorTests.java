@@ -19,7 +19,9 @@ import com.hytaleinfinite.circuitry.machine.CompactGenerator;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
+import com.hytaleinfinite.circuitry.ui.FuelGeneratorPage;
 import com.hytaleinfinite.signals.LeverInteraction;
+import org.joml.Vector3i;
 
 /** One pair runs out of fuel. A second pair fills, loses its frames, resumes and powers batteries. */
 record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
@@ -60,7 +62,14 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
         test.step(done + 1, this::dismantled);
         test.step(deadline - 2, this::dismantled);
         test.step(deadline + 3, this::dismantled);
-        return deadline + 4;
+        test.step(deadline + 4, () -> {
+            put(BIO, 1, FRAME);
+            put(LAVA, 1, FRAME);
+        });
+        int restart = deadline + assembly + 40;
+        test.step(restart, this::longFuel);
+        test.step(restart + 2 * world.getTps(), this::savedLongFuel);
+        return restart + 2 * world.getTps() + 1;
     }
 
     private void clear() {
@@ -142,6 +151,13 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void release() {
+        var charge = CompactGenerator.CODEC.encode(at(BIO), new ExtraInfo()).asDocument();
+        double resin = CompactGenerator.burnTime(new ItemStack("Circuitry_Plant_Resin"));
+        charge.put("Duration", new org.bson.BsonDouble(resin));
+        charge.put("Burning", new org.bson.BsonDouble(resin - 12.25));
+        var restored = CompactGenerator.CODEC.decode(charge, new ExtraInfo());
+        test.expect(resin == 300 && restored.burning() == 287.75 && restored.burningShare() == 287.75 / 300,
+            "a partially consumed resin charge keeps its full duration and remaining burn after reload");
         test.expect(at(LAVA).fluidAmount() == 99 && at(LAVA).getAmount() == 0 && !at(LAVA).generating(),
             "an incomplete 100 mB charge stays in the inlet");
         var tank = FluidLookup.find(world, x + LAVA, y + 2, z + ROW, Direction.UP);
@@ -171,7 +187,7 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
             var g = at(dx);
             double burn = g.burning();
             double duration = g.lava() ? 6 : 15;
-            test.expect(g.getAmount() == CAPACITY && Math.abs(duration - 9.0 / world.getTps() - burn) < 1e-6,
+            test.expect(g.getAmount() == CAPACITY && Math.abs(duration - 1025.0 / (128 * 20) - burn) < 1e-6,
                 "generator " + dx + " fills the last unit and stops spending fuel");
             var saved = CompactGenerator.CODEC.decode(CompactGenerator.CODEC.encode(g, new ExtraInfo()), new ExtraInfo());
             if (!test.expect(saved != null, "decode saved generator " + dx)) {
@@ -213,10 +229,10 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
         for (int dx : new int[] {BIO, LAVA}) {
             var g = at(dx);
             var active = SignalReadings.read(world, x + dx, y + 1, z + ROW, SignalReadings.Kind.ACTIVITY);
-            test.expect(g.madePerTick() == 128 && active != null && active.level() == 15
+            test.expect(g.madePerTick() == 85.3f && active != null && active.level() == 15
                 && Generators.BURNING.equals(Blocks.state(world, x + dx, y, z + ROW))
-                && Inspector.inspect(world, x + dx, y + 1, z + ROW).stream().anyMatch(line -> line.contains("128 E")),
-                "the frame, Probe and running model agree on generator " + dx + " making 128 E per tick");
+                && Inspector.inspect(world, x + dx, y + 1, z + ROW).stream().anyMatch(line -> line.contains("85.3 E")),
+                "the frame, Probe and running model agree on generator " + dx + " making 2,560 E per second");
         }
         test.expect(at(BIO).fuel().isEmpty() && at(LAVA).fluidAmount() == 0, "each running burner consumed one charge");
     }
@@ -227,8 +243,8 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
             double duration = g.lava() ? 6 : 15;
             test.expect(Assemblies.isReady(world, x + dx, y, z + ROW)
                 && Blocks.base(world, x + dx, y + 1, z + ROW) == BlockPos.pack(x + dx, y, z + ROW)
-                && g.getAmount() == CAPACITY && Math.abs(duration - 17.0 / world.getTps() - g.burning()) < 1e-6,
-                "rebuilding generator " + dx + " resumes the original charge for exactly eight ticks");
+                && g.getAmount() == CAPACITY && Math.abs(duration - 2049.0 / (128 * 20) - g.burning()) < 1e-6,
+                "rebuilding generator " + dx + " resumes the original charge for exactly 1,024 E");
             put(dx + 1, 1, "Circuitry_Battery");
         }
         test.place(x + FULL_BIO, y, z + ROW + 1, "Signals_Lever", Direction.UP);
@@ -273,11 +289,52 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
     private void spent() {
         for (int dx : new int[] {BIO, LAVA}) {
             var g = at(dx);
-            long expected = (dx == BIO ? 15L : 6L) * world.getTps() * 128;
+            long expected = (dx == BIO ? 15L : 6L) * 20 * 128;
             test.expect(g.getAmount() == expected && g.burning() == 0 && !g.generating()
                 && Assembly.BUILT.equals(Blocks.state(world, x + dx, y, z + ROW)),
                 "generator " + dx + " stops after one charge with exactly " + expected + " E");
             put(dx, 1, "air");
+        }
+    }
+
+    private void longFuel() {
+        // Leave room for exactly one second of production.
+        for (int dx : new int[] {BIO, LAVA}) at(dx).setEnergy(CAPACITY - 20 * 128);
+        var crops = ItemLookup.find(world, x + BIO, y, z + ROW, Direction.NORTH);
+        var lava = FluidLookup.find(world, x + LAVA, y + 1, z + ROW, Direction.UP);
+        var soul = new ItemStack("Circuitry_Unholy_Intelligence");
+        test.expect(soul.isValid() && crops != null && crops.insert(soul, false) == 1,
+            "the Bio Generator accepts Unholy Intelligence through its item port");
+        test.expect(lava != null && lava.insert("SheolFire", 100, false) == 100 && lava.insert("Lava", 1, false) == 0,
+            "the Lava Generator accepts Sheol Fire without mixing it with lava");
+    }
+
+    private void savedLongFuel() {
+        var hot = at(LAVA);
+        var resumed = CompactGenerator.CODEC.decode(CompactGenerator.CODEC.encode(hot, new ExtraInfo()), new ExtraInfo());
+        var screen = FuelGeneratorPage.openLava(InstrumentSnapshot.viewer(), world, new Vector3i(x + LAVA, y, z + ROW));
+        var labels = InstrumentSnapshot.read(screen).labels();
+        test.expect(resumed.fluidAmount() == 0 && resumed.doseSeconds() == 40 && "Sheol Fire".equals(resumed.fuelName())
+                && "Sheol Fire".equals(labels.get("#FuelLabel")) && labels.get("#Dose").contains("40")
+                && "0 / 4,000 mB".equals(labels.get("#TankAmount")),
+            "the last dose keeps its Sheol Fire name and 40 s rate on screen and after reload, got "
+                + labels.get("#FuelLabel") + " and " + labels.get("#Dose"));
+        test.expect(hot.fluidPort(Direction.UP).insert("SheolFire", 100, false) == 100,
+            "queue another Sheol Fire charge behind a paused burn");
+        for (int dx : new int[] {BIO, LAVA}) {
+            var g = at(dx);
+            var saved = CompactGenerator.CODEC.decode(CompactGenerator.CODEC.encode(g, new ExtraInfo()), new ExtraInfo());
+            double seconds = dx == BIO ? 3000 : 40;
+            var states = new CompactGenerator[] {g, saved, g.clone()};
+            for (int i = 0; i < states.length; i++) {
+                var copy = states[i];
+                test.expect(copy.getAmount() == CAPACITY && Math.abs(copy.burning() - (seconds - 1)) < 1e-6
+                        && Math.abs(copy.burningShare() - (seconds - 1) / seconds) < 1e-6
+                        && (dx == BIO ? copy.fuel().isEmpty() : copy.fluidAmount() == 100 && copy.doseSeconds() == 40
+                            && "SheolFire".equals(copy.fluidPort(Direction.UP).fluid()) && Math.abs(copy.fuelLeft() - 79) < 1e-6),
+                    switch (i) { case 0 -> "live"; case 1 -> "reloaded"; default -> "cloned"; }
+                        + " generator " + dx + " retains the " + (int) seconds + " s fuel and queued stock");
+            }
         }
     }
 
@@ -294,7 +351,7 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
     private void dismantled() {
         for (int dx : new int[] {BIO, LAVA}) {
             loose(dx);
-            test.expect(at(dx).getAmount() == (dx == BIO ? 15L : 6L) * world.getTps() * 128,
+            test.expect(at(dx).getAmount() == (dx == BIO ? 15L : 6L) * 20 * 128,
                 "removing the frame preserves the energy stored in generator " + dx);
         }
     }

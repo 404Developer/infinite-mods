@@ -34,6 +34,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -41,6 +42,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -65,7 +67,6 @@ public final class MechanicalPumps {
     private long[] order = new long[0];
     private boolean reorder;
     private final Cooling.Contacts contacts = new Cooling.Contacts();
-    private int fraction;
     private int recheck;
     private int priority;
 
@@ -97,8 +98,17 @@ public final class MechanicalPumps {
         MechanicalPump.type = registry.registerComponent(MechanicalPump.class, MechanicalPump.ID, MechanicalPump.CODEC);
         FluidPipe.type = registry.registerComponent(FluidPipe.class, FluidPipe.ID, FluidPipe.CODEC);
         CarriedComponent.register(MechanicalPump.BLOCK, MechanicalPump.type);
-        for (String id : java.util.List.of(FluidPipe.BLOCK, FluidPipe.GLASS, FluidPipe.FILTERED, FluidPipe.ENCASED, FluidPipe.INDUSTRIAL))
+        var stock = new IdleStock<>(FluidPipe.type) {
+            @Override protected String emptyState(String id, FluidPipe pipe) { return pipe.jointState(RotationTuple.NONE, 0); }
+            @Override protected void bind(FluidPipe pipe, UUID builder) { pipe.bind(builder); }
+            @Override protected boolean idle(World world, long pos, FluidPipe pipe) {
+                return pipe.buffered() == 0 && pipe.cover() == FluidPipe.Cover.NONE;
+            }
+        };
+        for (String id : java.util.List.of(FluidPipe.BLOCK, FluidPipe.GLASS, FluidPipe.FILTERED, FluidPipe.ENCASED, FluidPipe.INDUSTRIAL)) {
             CarriedComponent.register(id, FluidPipe.type, FluidPipe::turnSockets);
+            stock.register(id);
+        }
         PipeConnections.register(FluidPipe.type, PipeConnections.Kind.FLUID, (world, x, y, z, face) -> {
             var pipe = FluidPipe.at(world, x, y, z);
             return pipe != null && pipe.open(face);
@@ -434,9 +444,10 @@ public final class MechanicalPumps {
             Arrays.sort(order);
             reorder = false;
         }
-        fraction += 20;
-        while (fraction >= rate) {
-            fraction -= rate;
+        // Match BoilerRoom's steps even when the pump network wakes partway through a second.
+        // A fresh-feed boiler can accept only one water bill between two firing steps.
+        int steps = WorldTicks.steps(world.getTick(), rate, 20);
+        for (int step = 0; step < steps; step++) {
             traffic.clear();
             flowing.clear();
             if (order.length > 0) {

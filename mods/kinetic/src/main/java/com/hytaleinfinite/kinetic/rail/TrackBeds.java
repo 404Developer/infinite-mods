@@ -40,6 +40,26 @@ public final class TrackBeds {
         return check(world, List.of(new TrackLaying.Piece(pos, blockId, rotation, null, null))) == null;
     }
 
+    /** Only detached roots are stock. Include diagonal connections and grade transitions
+     * even when a neighbouring block has not yet installed its component. */
+    @Nullable
+    static Bed isolated(World world, long pos, String id, RotationTuple turn) {
+        var proposed = bed(pos, TYPES.get(id), turn, null);
+        if (proposed == null) return null;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -1; dy <= 1; dy++) {
+            long other = offset(pos, dx, dy, dz);
+            if (other == pos) continue;
+            var block = Blocks.withoutState(Blocks.type(world, x(other), y(other), z(other)));
+            if (block == null || block.isUnknown() || isTrack(block.getId()) || "Rail".equals(block.getId())
+                    || Railways.at(world, other) != null) return null;
+        }
+        // Check nearby broad and curved beds on recovery too. Only the primary cell
+        // is hypothetical, so compare the exact same geometry in either direction.
+        var view = new TrackBeds(world);
+        view.cells.put(pos, proposed);
+        return view.check(proposed) == null ? proposed : null;
+    }
+
     private final World world;
     private final Long2ObjectOpenHashMap<Bed> cells = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<TrackFootprint> shapes = new Long2ObjectOpenHashMap<>();

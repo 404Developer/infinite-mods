@@ -30,7 +30,99 @@
       }
     },
     "VariantRotation": "NESW",
-    "HitboxType": "Circuitry_Violet_Girder"
+    "HitboxType": "Circuitry_Violet_Girder",
+    "State": {
+      "Definitions": {
+        "Block": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Girder_Block.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Violet_Girder_Block.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Girder_Block",
+          "VariantRotation": "NESW"
+        },
+        "Corner": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Girder_Corner.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Violet_Girder_Corner.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Girder_Corner",
+          "VariantRotation": "NESW"
+        },
+        "T": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Girder_T.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Violet_Girder_T.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Girder_T",
+          "VariantRotation": "NESW"
+        },
+        "Cross": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Girder_Cross.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Violet_Girder_Cross.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Girder_Cross",
+          "VariantRotation": "NESW"
+        },
+        "End": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Girder_End.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Violet_Girder_End.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Girder_End",
+          "VariantRotation": "NESW"
+        }
+      }
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Patterned",
+      "RuleSetId": "Circuitry_FactorySupports",
+      "TemplatedShapes": {
+        "Straight": {
+          "State": "Block"
+        },
+        "Corner": {
+          "State": "Corner"
+        },
+        "T_Junction": {
+          "State": "T"
+        },
+        "Cross_Junction": {
+          "State": "Cross"
+        },
+        "End": {
+          "State": "End"
+        },
+        "Pier": {
+          "State": "default"
+        },
+        "Middle": {
+          "State": "default"
+        },
+        "Head": {
+          "State": "default"
+        },
+        "Foot": {
+          "State": "default"
+        }
+      }
+    }
   },
   "IconProperties": {
     "Scale": 0.59,
@@ -64,6 +156,11 @@
           "Workbench_Tinkering"
         ]
       }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "FactorySupports"
     ]
   }
 }

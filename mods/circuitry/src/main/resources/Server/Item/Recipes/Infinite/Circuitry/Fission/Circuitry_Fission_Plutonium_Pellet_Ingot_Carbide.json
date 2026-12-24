@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Dust_Plutonium",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Carbide",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Plutonium_Pellet",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Plutonium_Pellet",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

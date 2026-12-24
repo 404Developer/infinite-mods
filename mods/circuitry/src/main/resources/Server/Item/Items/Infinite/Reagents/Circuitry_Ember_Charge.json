@@ -1,0 +1,41 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Ember_Charge.name",
+    "Description": "circuitry.items.Circuitry_Ember_Charge.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Ember_Charge.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Ember_Charge.blockymodel",
+  "Texture": "Items/Infinite/Ember_Charge.png",
+  "PlayerAnimationsId": "Item",
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Gems",
+  "MaxStack": 100,
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryIgnite"
+        }
+      ]
+    }
+  }
+}

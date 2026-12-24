@@ -123,7 +123,8 @@ final class HosePool {
                 || !WorldLiquids.source(fluid) && world.getTick() < verifyAt);
         }
         Cell last = pool.getLast();
-        if (!WorldLiquids.source(Fluids.fluid(world, x(last.pos), y(last.pos), z(last.pos)))) return false;
+        if (!WorldLiquids.source(Fluids.fluid(world, x(last.pos), y(last.pos), z(last.pos)))
+                || !Fluids.writeReady(world, x(last.pos), y(last.pos), z(last.pos), null)) return false;
         for (Cell c = last; c != null; c = c.via) {
             if (!matches(world, c.pos)) {
                 return false;

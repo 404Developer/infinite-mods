@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Guide_Backdrop"
+    }
+  ],
+  "IsImportant": true,
+  "BoundingRadius": 2,
+  "CullDistance": 8
+}

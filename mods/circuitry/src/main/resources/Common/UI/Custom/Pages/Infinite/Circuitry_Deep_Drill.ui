@@ -134,10 +134,11 @@ $C.@PageOverlay {
         Text: "";
       }
       Label #Stored {
-        Anchor: (Left: 76, Top: 218, Width: 228, Height: 22);
+        Anchor: (Left: 76, Top: 218, Width: 112, Height: 22);
         Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Program #Ports { @Left = 192; @Top = 218; @Width = 112; TooltipText: %circuitry.customUI.mining.ports; }
       Label #Mode {
         Anchor: (Left: 20, Top: 376, Width: 164, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);

@@ -127,6 +127,43 @@ $C.@PageOverlay {
       $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 458; }
       $M.@Pockets #Storage { @Top = 444; @Height = 236; }
       $M.@Pockets #Hotbar { @Top = 688; @Height = 56; }
+      $M.@NameplateButton #Wear {}
+      Group #Equipment {
+        LayoutMode: Full;
+        Visible: false;
+        Anchor: (Left: 68, Top: 284, Width: 464, Height: 84);
+        Background: #123137;
+        $M.@MachineSlot #HeadGear { @Left = 14; @Top = 0; }
+        Label #HeadGearLabel {
+          Anchor: (Left: 0, Top: 60, Width: 88, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.charger.headgear;
+        }
+        $M.@MachineSlot #ChestGear { @Left = 108; @Top = 0; }
+        Label #ChestGearLabel {
+          Anchor: (Left: 94, Top: 60, Width: 88, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.charger.chestgear;
+        }
+        $M.@MachineSlot #HandGear { @Left = 202; @Top = 0; }
+        Label #HandGearLabel {
+          Anchor: (Left: 188, Top: 60, Width: 88, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.charger.handgear;
+        }
+        $M.@MachineSlot #LegGear { @Left = 296; @Top = 0; }
+        Label #LegGearLabel {
+          Anchor: (Left: 282, Top: 60, Width: 88, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.charger.leggear;
+        }
+        $M.@MachineSlot #Offhand { @Left = 390; @Top = 0; }
+        Label #OffhandLabel {
+          Anchor: (Left: 376, Top: 60, Width: 88, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.charger.offhand;
+        }
+      }
       $M.@MachineSlot #Input { @Left = 86; @Top = 148; }
       $M.@MachineSlot #Output { @Left = 234; @Top = 148; }
       Label #Insert {
@@ -220,10 +257,11 @@ $C.@PageOverlay {
         Visible: false;
       }
       Label #Pad {
-        Anchor: (Left: 48, Top: 408, Width: 350, Height: 24);
+        Anchor: (Left: 48, Top: 408, Width: 232, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@NameplateButton #PassSingles { @Left = 288; @Top = 406; }
       Label #Limit {
         Anchor: (Left: 400, Top: 408, Width: 178, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);

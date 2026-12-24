@@ -216,7 +216,8 @@ $C.@PageOverlay {
         @Top = 214;
       }
 
-      $M.@Status #Status {}
+      $M.@InputMode #InputMode { TooltipText: %circuitry.customUI.foundry.inputHint; }
+      $M.@InputStatus #Status {}
 
       $M.@Side #TopSide {
         @Name = %circuitry.customUI.sides.top;

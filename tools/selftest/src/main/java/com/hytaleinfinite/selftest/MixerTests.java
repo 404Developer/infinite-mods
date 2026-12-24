@@ -204,6 +204,7 @@ final class MixerTests {
     // --- what doesn't need the machines -----------------------------------------------------------
 
     private void checkData() {
+        WorkbenchStockTests.mixer(test);
         List<CraftingRecipe> recipes = MachineRecipes.of(MIXER);
         List<String> missing = new ArrayList<>();
         for (CraftingRecipe recipe : recipes) {

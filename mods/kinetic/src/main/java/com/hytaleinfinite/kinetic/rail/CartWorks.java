@@ -121,7 +121,7 @@ public final class CartWorks {
         Inspector.register(CartWorks::inspect);
     }
 
-    /** Maximum distance between parked car centres before the hook pulls the far car alongside. */
+    /** Maximum distance between the nearest rail cells occupied by two parked frames before the hook pulls the far car alongside. */
     public static int couplingRange(int gauge) {
         return switch (gauge) {
             case Rail.COMPACT, Rail.STANDARD, Rail.WIDE -> 5;
@@ -398,7 +398,7 @@ public final class CartWorks {
         boolean end = car.index == 0 || car.index == car.length - 1;
         if (car.parked && end) {
             lines.add(cart(car) ? "Join Workshop Carts up to " + cartCouplingRange() + " blocks apart · crouch-wrench"
-                : "Couple up to 5 blocks away · Use a glued deck to keep a gap");
+                : "Up to 4 empty rails between frames · Use a glued deck to keep a gap");
         }
         if (!rolling(car)) return;
         boolean bogie = isBogie(car.frame.getItemId());

@@ -1,0 +1,70 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Storm_Mace.name",
+    "Description": "circuitry.items.Circuitry_Storm_Mace.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Storm_Mace.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Storm_Mace_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Storm_Mace_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": false,
+      "Interactions": [
+        {
+          "Type": "CircuitryFieldTool"
+        },
+        {
+          "Type": "Simple",
+          "RunTime": 0.25
+        }
+      ]
+    }
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Power_Pack",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Arc_Alloy",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Carbide",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

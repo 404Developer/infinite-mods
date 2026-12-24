@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Gold",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Ingot_Electrum",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

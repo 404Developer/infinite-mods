@@ -774,6 +774,14 @@
           "Type": "CircuitryTankPour"
         }
       ]
+    },
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryMatchReserve"
+        }
+      ]
     }
   },
   "Model": "Items/Infinite/Circuitry/Portable_Tank_Large_Held.blockymodel",

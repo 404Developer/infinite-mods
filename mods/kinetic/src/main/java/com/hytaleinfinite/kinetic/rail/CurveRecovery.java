@@ -19,6 +19,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.BlockBreaks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -55,7 +56,9 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
         if (rail.occupied()) {
             var actor = chunk.getReferenceTo(index);
             event.setCancelled(true);
-            brokenTrack(world, actor, pos, rail);
+            // A permission check can observe a new arrival. Veto the cut without
+            // scheduling a manual derailment or paying the player for an untouched rail.
+            if (!BlockBreaks.consulting(event)) brokenTrack(world, actor, pos, rail);
             return;
         }
         if (rail.flex() == null || rail.post != 0 || rail.flex().crossing()) return;
@@ -65,7 +68,7 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
         if (player == null) return;
         // Reissue one cancellable event per part on the world thread, including this first end.
         event.setCancelled(true);
-        request(world, player.getReference(), pos, rail);
+        if (!BlockBreaks.consulting(event)) request(world, player.getReference(), pos, rail);
     }
 
     private static boolean near(Ref<EntityStore> actor, World world, long pos, Rail selected) {

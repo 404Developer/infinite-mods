@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Crystal_Pink_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Crystal_Pink",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Crystal_Pink",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}

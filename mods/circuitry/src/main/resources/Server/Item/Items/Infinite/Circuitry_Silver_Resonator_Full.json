@@ -1,0 +1,34 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Silver_Resonator.name",
+    "Description": "circuitry.items.Circuitry_Silver_Resonator.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Silver_Resonator_Full.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Silver_Resonator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Silver_Resonator_Full_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Prospect"
+        }
+      ]
+    }
+  },
+  "Variant": true
+}

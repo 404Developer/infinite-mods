@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Quartz_Dust",
+      "Quantity": 2
+    },
+    {
+      "ResourceTypeId": "Sands",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Raw_Silicon",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Raw_Silicon",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 3
+}

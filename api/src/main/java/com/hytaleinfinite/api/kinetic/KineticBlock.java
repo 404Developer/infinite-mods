@@ -7,13 +7,16 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -152,6 +155,35 @@ public final class KineticBlock implements Component<ChunkStore> {
         STRESS
     }
 
+    /** A plain drive can also belong to a moving load or a glued structure outside
+     * the rotation network. The mod providing the drive must check that state. */
+    @FunctionalInterface
+    public interface StockSite {
+        boolean clear(World world, long pos);
+    }
+
+    /** Opt in a complete single-cell machine with additional state. A plain stock drive
+     * never grants permission to discard another component from its block. */
+    public interface StockMachine extends StockSite {
+        boolean supports(@Nonnull BlockType template);
+        boolean pristine(@Nonnull World world, long pos, @Nonnull UUID builder);
+        void installed(@Nonnull World world, long pos, @Nonnull UUID builder);
+        default boolean collectsDrops() { return false; }
+        default boolean suspended() { return false; }
+        default boolean pairsAcrossGap() { return false; }
+        default boolean idleState(@Nonnull String state) { return false; }
+    }
+
+    private static final Map<String, StockSite> STOCK = new HashMap<>();
+
+    /** Opt in only drives that can be rebuilt from an untouched item. Called at setup. */
+    public static void registerStock(String id, StockSite site) {
+        if (STOCK.putIfAbsent(id, java.util.Objects.requireNonNull(site)) != null)
+            throw new IllegalArgumentException("Stock drive already registered for " + id);
+    }
+
+    @Nullable public static StockSite stock(String id) { return STOCK.get(id); }
+
     private static ComponentType<ChunkStore, KineticBlock> type;
 
     private KineticShape shape = KineticShape.SHAFT;
@@ -245,7 +277,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         return shape;
     }
 
-    boolean alignToShaft() { return alignToShaft; }
+    public boolean alignToShaft() { return alignToShaft; }
 
     boolean crank() { return crank; }
 

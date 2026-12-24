@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.motion;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
@@ -64,6 +65,21 @@ public final class LinearDrive implements Component<ChunkStore> {
     int placed = FREE;
     boolean atLimit;
     public boolean placed() { return placed != FREE; }
+
+    public boolean idleStock() {
+        return !placed() && cargo == null && passage == null && path == null && !dismantled
+            && !waitingForMasks && resumeLoad == 0 && drums == 1 && servicing == 0 && issue == null && !gantryOutput;
+    }
+
+    /** A freshly mounted piston samples its direction and initializes an empty rack. */
+    public boolean factoryRack(World world, long pos, LinearDrive template) {
+        var expected = template.clone();
+        if (stock == 0) {
+            expected.stock = 0;
+            expected.rackFace = LinearMotion.facing(world, pos).ordinal();
+        }
+        return CODEC.encode(expected, new ExtraInfo()).equals(CODEC.encode(this, new ExtraInfo()));
+    }
     public StopMode stopMode() { return stopMode; }
 
     boolean canPlace() {

@@ -4,7 +4,6 @@ import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
-import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import java.util.Locale;
@@ -13,7 +12,7 @@ import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
 /** The nameplate lights up only for assemblies with a verified set of graded parts. */
-abstract class CorePage extends BlockScreen {
+abstract class CorePage extends PhysicalPage {
     private static final int GRADES = Cores.MAX_BONUS_SLOTS + 1;
 
     CorePage(PlayerRef player, World world, Vector3i block, String layout) {

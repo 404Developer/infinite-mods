@@ -1,0 +1,86 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Pulse_Railgun.name",
+    "Description": "circuitry.items.Circuitry_Pulse_Railgun.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Pulse_Railgun.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Pulse_Railgun_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Pulse_Railgun_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryFieldTool",
+          "Next": {
+            "Type": "CircuitryToolHold",
+            "AllowIndefiniteHold": true,
+            "DisplayProgress": false,
+            "CancelOnOtherClick": true,
+            "OnItemChangeBehavior": "Ignore",
+            "Next": {
+              "0": {
+                "Type": "Simple"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryFieldTool"
+        }
+      ]
+    }
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Superconductor",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Power_Pack",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Phase_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Starsteel",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

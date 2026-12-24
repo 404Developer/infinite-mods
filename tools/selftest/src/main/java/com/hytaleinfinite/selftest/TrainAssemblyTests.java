@@ -384,12 +384,14 @@ final class TrainAssemblyTests {
 
     private void freight() {
         // The adjacent pair at 0 and 1 carries the rear of a deck that spans cells 1 through 8.
-        park(path[7], 11);
+        park(path[8], 11);
         park(path[1], 12);
         park(path[0], 13);
-        test.expect(CartWorks.couple(world, path[7]) == NO_ROOM,
-            "the six-cell spacing needs a deck even on the wide freight line");
-        wrench(path[7], true, LINE);
+        test.expect(CartWorks.couple(world, path[8]) == NO_ROOM,
+            "five empty rails exceed the reach of a long and a short frame");
+        wrench(path[8], true, LINE);
+        recover(path[8], 11, false);
+        park(path[7], 11);
         wrench(path[1], true, COUPLED);
         long deck = path[6];
         for (int i = 0; i < 48; i++) put(cell(deck, i), material(i));
@@ -526,8 +528,10 @@ final class TrainAssemblyTests {
             && rail(path[7]).length() == 1 && rail(path[1]).length() == 2 && rail(path[1]).index() == 1,
             "set-down releases the spaced pivots and preserves the original adjacent pair");
         for (int i = 2; i <= 6; i++) test.expect(!rail(path[i]).occupied(), "release freight deck cell " + i);
-        wrench(path[7], true, LINE);
-        wrench(path[1], true, UNLINKED);
+        // Use the west end to split. The east end now has a valid mate within pulling range.
+        test.expect(!rail(path[7]).coupled() && rail(path[7]).buddy() == 0,
+            "the loose front end stays parked until deliberately pulled");
+        wrench(path[0], true, UNLINKED);
         test.expect(!rail(path[0]).coupled() && !rail(path[1]).coupled() && !rail(path[7]).coupled(),
             "cut the remaining adjacent joint without reconnecting a distant frame");
         recover(path[0], 13, true);

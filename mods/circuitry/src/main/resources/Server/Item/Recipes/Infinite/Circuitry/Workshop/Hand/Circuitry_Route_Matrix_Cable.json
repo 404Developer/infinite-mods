@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Crystal_Purple_Block",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Power_Pack",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Ultimate_Cable",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Prism_Matrix",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Prism_Matrix",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

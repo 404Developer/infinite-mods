@@ -2,10 +2,13 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -398,6 +401,26 @@ final class ChainConveyorTests {
         ChainUse.load(world, from, holding(parcel(8)), SLOT);
     }
 
+    /** The tray projects six pixels along model +X. A dropped item reverses its two horizontal axes. */
+    private boolean trayPointsOut(Vector3d point, double dx, double dz) {
+        if (point == null) return false;
+        var found = new java.util.ArrayList<Vector3d>();
+        var transforms = TransformComponent.getComponentType();
+        var items = ItemComponent.getComponentType();
+        world.getEntityStore().getStore().forEachChunk(Query.and(transforms, items), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var pose = chunk.getComponent(i, transforms);
+                if (pose.getPosition().distanceSquared(point) > 1e-6) continue;
+                var item = chunk.getComponent(i, items).getItemStack();
+                if (ItemStack.isEmpty(item)) continue;
+                String id = item.getItemId();
+                if (ChainDisplays.HOOK.equals(id) || ChainDisplays.LARGE.equals(id) || ChainDisplays.LOAD.equals(id))
+                    found.add(pose.getRotation().transform(new Vector3d(-1, 0, 0)));
+            }
+        });
+        return found.size() == 1 && found.getFirst().dot(new Vector3d(dx, 0, dz).normalize()) > .9999;
+    }
+
     private void climb() {
         var point = ChainDisplays.hook(world, x + 19, y + 3, z + 4);
         var current = wheel(19, 4);
@@ -405,6 +428,8 @@ final class ChainConveyorTests {
         test.expect(down != null && point != null && Math.abs(point.x + down.x - (x * 2 + 45)) < .001
                 && Math.abs(point.z + down.z - (z * 2 + 17)) < .001 && tray(19, 4).cargo() == null,
             "a nearer catch-all leaves addressed mail for the uphill stop and two opposite strands run together");
+        test.expect(trayPointsOut(point, -8, 6) && trayPointsOut(down, 8, -6),
+            "both trays hang outside the two strands of a sloping conveyor");
         double u = current.distance() / Math.sqrt(136);
         test.expect(point != null && u > 0 && u < 1 && Math.abs(point.y - (y + 3.63 + 6 * u)) < .001
             && Math.abs(point.x - (x + 19.5 + 6 * u - .25)) < .001
@@ -452,6 +477,8 @@ final class ChainConveyorTests {
         test.expect(point != null && waiting != null && point.distance(waiting) > .02
                 && numbered(5).equals(ChainNode.at(world, x + 25, y + 9, z + 12).cargo()),
             "an unmatched hand-loaded hook circles on its powered wheel without consuming the parcel");
+        test.expect(point != null && trayPointsOut(point, point.x - x - 25.5, point.z - z - 12.5),
+            "a waiting tray faces away from the spindle all around the wheel");
     }
 
     private KineticNetworks.Node shaft(int i, int h, int j) {
@@ -512,6 +539,7 @@ final class ChainConveyorTests {
             && shown.stream().filter(s -> ChainDisplays.LINK.equals(s.getItemId())).count() == 2
             && shown.stream().anyMatch(s -> ChainDisplays.LARGE.equals(s.getItemId())),
             "six visible sections, two moving links and a large hanging box depict the run");
+        test.expect(trayPointsOut(point, 0, 1), "the large parcel clears a shaft under the wheel");
         test.expect(SignalReadings.read(world, x + 4, y + 3, z + 8, SignalReadings.Kind.ITEMS).level() == 1
             && Inspector.inspect(world, x + 4, y + 3, z + 8).stream().anyMatch(s -> s.contains("Address Dock Two")),
             "the Probe and item reading describe the actual travelling load");

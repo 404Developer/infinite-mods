@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Hay_Bundle",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Biomass",
+    "Quantity": 16
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Biomass",
+      "Quantity": 16
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

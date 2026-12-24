@@ -26,6 +26,8 @@ import static com.hytaleinfinite.selftest.EquipmentTests.tooltip;
 /** Exercise the tools on the visitor's active hand with the real world clock and eye ray. */
 record HeldToolTests(SelfTest test, World world, PretendPlayer player, InventoryComponent.Hotbar bar,
                      short slot, Vector3i face) {
+    private static final long SAW_FULL = 8_040; // First Full reading on the 12,000 E cell.
+
     private ItemStack hand() {
         return bar.getInventory().getItemStack(slot);
     }
@@ -108,12 +110,13 @@ record HeldToolTests(SelfTest test, World world, PretendPlayer player, Inventory
         }
         test.later(cut, () -> {
             test.expect(emptyWarnings() == warnings + 1, "an empty held tool gives one reminder across repeated attempts");
-            hold(item(FORESTRY, 6_700));
-            test.expect(target() == null && stroke() && Equipment.energy(hand()) == 6_695
+            hold(item(FORESTRY, SAW_FULL));
+            test.expect((FORESTRY.id() + "_Full").equals(hand().getItemId())
+                    && target() == null && stroke() && Equipment.energy(hand()) == SAW_FULL - 5
                     && (FORESTRY.id() + "_Half").equals(hand().getItemId()) && tooltip(hand(), "single"),
                 "the forestry motor starts in air, spends 5 E and refreshes its lamp and description");
         });
-        test.later(cut + saw, () -> test.expect(stroke() && Equipment.energy(hand()) == 6_690 && tooltip(hand(), "single"),
+        test.later(cut + saw, () -> test.expect(stroke() && Equipment.energy(hand()) == SAW_FULL - 10 && tooltip(hand(), "single"),
             "a second forestry stroke has its own cadence and cost"));
         test.later(cut + 2 * saw, this::wood);
         test.later(cut + 3 * saw, () -> {
@@ -136,10 +139,10 @@ record HeldToolTests(SelfTest test, World world, PretendPlayer player, Inventory
         int first = beat(kind, 1);
         int stop = beat(kind, drill ? 5 : 3);
         test.later(start, () -> {
-            hold(drill ? Equipment.toggle(item(kind, 3_402)) : item(kind, 6_705));
+            hold(drill ? Equipment.toggle(item(kind, 3_402)) : item(kind, SAW_FULL + 5));
             var motor = ToolHold.press(world, player.ref());
             if (!test.expect(motor != null && ToolHold.periodTicks(world, kind) == first
-                    && Equipment.energy(hand()) == (drill ? 3_400 : 6_700)
+                    && Equipment.energy(hand()) == (drill ? 3_400 : SAW_FULL)
                     && motor.update(world, player.ref(), true) && ToolHold.press(world, player.ref()) == null,
                     kind + " starts once, pays one air stroke and refuses a second press on the same tick")) {
                 return;
@@ -173,14 +176,15 @@ record HeldToolTests(SelfTest test, World world, PretendPlayer player, Inventory
             var quote = EquipmentWork.preview(world, hand(), face);
             test.expect(face.equals(target()) && quote.blocks() == 1 && quote.cost() > 0,
                 "the running forestry tool acquires newly placed timber without another press");
-            expected = 6_695 - quote.cost();
+            expected = SAW_FULL - 5 - quote.cost();
         } else if (drill) {
             expected = 3_400 + (tick >= refill ? 3_304 : 0) - 2L * (4 * tick / world.getTps());
         } else {
-            expected = tick < beat(kind, 1) ? 6_700 : tick < contact ? 6_695 : Equipment.energy(hand());
+            expected = tick < beat(kind, 1) ? SAW_FULL : tick < contact ? SAW_FULL - 5 : Equipment.energy(hand());
         }
         boolean running = motor.update(world, player.ref(), true) && motor.update(world, player.ref(), true);
-        String band = expected >= 6_700 ? "_Full" : expected >= 3_400 ? "_Half" : "_Low";
+        String band = expected * 100 >= 67 * kind.capacity() ? "_Full"
+            : expected * 100 >= 34 * kind.capacity() ? "_Half" : "_Low";
         if (!running || Equipment.energy(hand()) != expected || !(kind.id() + band).equals(hand().getItemId())
                 || !tooltip(hand(), drill ? "seam" : "single")) {
             test.fail(kind + " held tick " + tick + " expected " + expected + " E in " + band
@@ -381,7 +385,7 @@ record HeldToolTests(SelfTest test, World world, PretendPlayer player, Inventory
         var job = EquipmentWork.preview(world, hand(), face);
         test.expect(face.equals(target()) && job.blocks() == 1 && job.cost() > 0 && stroke()
                 && Blocks.type(world, face.x, face.y, face.z) == BlockType.EMPTY
-                && Equipment.energy(hand()) == 6_690 - job.cost(),
+                && Equipment.energy(hand()) == SAW_FULL - 10 - job.cost(),
             "a held forestry tool reaching timber pays exactly the live harvest quote without an air surcharge");
     }
 

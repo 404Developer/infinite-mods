@@ -6,7 +6,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
 import com.hytaleinfinite.circuitry.machine.HarvestCrops;
 import com.hytaleinfinite.circuitry.machine.HarvestCrops.Crop;
@@ -19,7 +18,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Each visitor browses independently. Only the exact choice on the fitted module is shared. */
-public final class CropPickerPage extends BlockScreen {
+public final class CropPickerPage extends PhysicalPage {
     public static final String ID = "Circuitry_Harvest_Module";
     public static final int PAGE_SIZE = 12;
     private static final int MAX_QUERY = 64;

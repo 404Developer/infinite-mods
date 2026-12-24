@@ -12,10 +12,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.WorldCache;
-import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -89,6 +88,8 @@ public final class EnergyNetworks {
     /** What the cables taken out since the last tick held, by where they were. */
     private final Long2LongOpenHashMap takenOut = new Long2LongOpenHashMap();
     private long tick;
+    // A policy may edit an outlet between the cable preview and its final receipt.
+    private long sideRevision;
     private long walks;
 
     private EnergyNetworks(World world) {
@@ -110,8 +111,8 @@ public final class EnergyNetworks {
         private final LongArrayList holders = new LongArrayList();
         /** What they hold between them. */
         private long energy;
-        /** Where the blocks with energy its cables touch have their places, and the sides they touch. */
-        private final Long2IntLinkedOpenHashMap ends = new Long2IntLinkedOpenHashMap();
+        /** One endpoint per machine, retaining the physical connections to all of its parts. */
+        private final Long2ObjectLinkedOpenHashMap<Contact> ends = new Long2ObjectLinkedOpenHashMap<>();
         private boolean tooLarge;
         /** Whether something in it has changed since it was worked out. */
         private boolean stale;
@@ -124,6 +125,7 @@ public final class EnergyNetworks {
         /** Those of them that share what they hold. */
         private final List<Target> sharers = new ArrayList<>();
         private long targetsAt = -1;
+        private long targetRevision;
 
         /** What those hold between them, and can hold, as of the last tick. */
         private long shared;
@@ -191,6 +193,40 @@ public final class EnergyNetworks {
     /** A block that takes energy, and where it is. */
     private record Target(long pos, EnergyStorage storage) {}
 
+    private record Contact(long block, Direction side, Contact next, int faces) {
+        Contact(long block, Direction side, Contact next) {
+            this(block, side, next, EnergyCable.bit(side) | (next == null ? 0 : next.faces));
+        }
+    }
+
+    /** Split a single machine's share over its inlets. Capacity and extraction remain common. */
+    private record Inputs(EnergyStorage main, List<EnergyStorage> inlets) implements EnergyStorage {
+        @Override public long getAmount() { return main.getAmount(); }
+        @Override public long getCapacity() { return main.getCapacity(); }
+        @Override public boolean canExtract() { return main.canExtract(); }
+        @Override public long extract(long amount, boolean simulate) { return main.extract(amount, simulate); }
+
+        @Override public long receive(long amount, Delivery payment) {
+            long left = amount;
+            for (var inlet : inlets) {
+                if (left <= 0) break;
+                left -= inlet.receive(left, payment);
+            }
+            return amount - left;
+        }
+
+        @Override public long insert(long amount, boolean simulate) {
+            // Simulated inserts don't reduce the shared space for the next inlet.
+            long available = Math.min(amount, Math.max(0, getCapacity() - getAmount()));
+            long inserted = 0;
+            for (var inlet : inlets) {
+                if (inserted >= available) break;
+                inserted += inlet.insert(available - inserted, simulate);
+            }
+            return inserted;
+        }
+    }
+
     /** Who energy is for: blocks that use it; those that store it, too; or those that share what they store as well. */
     private enum For {
         USERS,
@@ -211,7 +247,17 @@ public final class EnergyNetworks {
 
         @Override
         public long insert(long amount, boolean simulate) {
-            return canInsert() ? networks.insert(pos, side, amount, simulate, owner != null) : 0;
+            return canInsert() ? networks.insert(pos, side, amount, simulate, owner != null, null) : 0;
+        }
+
+        @Override
+        public long receive(long amount, Delivery payment) {
+            var start = networks.cable(pos);
+            if (start == null || owner != null && owner != start) return 0;
+            long version = networks.sideRevision;
+            return networks.insert(pos, side, amount, false, owner != null,
+                (n, deposit) -> version == networks.sideRevision && networks.cable(pos) == start
+                    ? payment.deliver(n, deposit) : 0);
         }
 
         @Override
@@ -277,6 +323,7 @@ public final class EnergyNetworks {
      * assemblies. Follow only the loaded layers that explicitly delegate to this controller.
      * workOut will check every fitted cell, including arms that are currently withdrawn. */
     public void refreshSides(int x, int y, int z) {
+        sideRevision++;
         refresh(x, y, z);
         if (EnergyLookup.resolver(Blocks.type(world, x, y, z)) == null) {
             return;
@@ -481,7 +528,7 @@ public final class EnergyNetworks {
                     }
                 } else if (EnergyLookup.connects(world, BlockPos.x(next), BlockPos.y(next), BlockPos.z(next), d.opposite())) {
                     long end = base(next);
-                    network.ends.put(end, network.ends.get(end) | EnergyCable.bit(d.opposite()));
+                    network.ends.put(end, new Contact(next, d.opposite(), network.ends.get(end)));
                 }
             }
         }
@@ -504,10 +551,10 @@ public final class EnergyNetworks {
 
     /** Whether any block that a network touches may share its energy by it, even one that's asleep just now. */
     private boolean hasSharers(Network network) {
-        for (Long2IntMap.Entry end : network.ends.long2IntEntrySet()) {
+        for (var end : network.ends.long2ObjectEntrySet()) {
             long pos = end.getLongKey();
             for (Direction side : Direction.ALL) {
-                if ((end.getIntValue() & EnergyCable.bit(side)) != 0
+                if ((end.getValue().faces & EnergyCable.bit(side)) != 0
                     && BlockSides.energy(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), side) == SideMode.BOTH) {
                     return true;
                 }
@@ -526,9 +573,11 @@ public final class EnergyNetworks {
         return Blocks.base(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
-    /** Which kind of block it is, whatever its state. */
+    /** A network may use several casings of the same electrical tier. */
     private static String kind(BlockType type) {
-        return Blocks.withoutState(type).getId();
+        var cable = EnergyCable.of(type);
+        String block = Blocks.withoutState(type).getId();
+        return cable == null ? block : cable.network(block);
     }
 
     // --- carrying energy ----------------------------------------------------------------------
@@ -537,7 +586,8 @@ public final class EnergyNetworks {
      * Carries energy put into the cable at {@code pos} through {@code side} to what takes it; and, with
      * {@code hold}, holds in the cables what that leaves.
      */
-    private long insert(long pos, @Nullable Direction side, long amount, boolean simulate, boolean hold) {
+    private long insert(long pos, @Nullable Direction side, long amount, boolean simulate, boolean hold,
+                        @Nullable EnergyStorage.Delivery payment) {
         Network network = network(pos);
         if (network == null || network.busy || network.tooLarge) {
             return 0;
@@ -551,12 +601,12 @@ public final class EnergyNetworks {
         try {
             findTargets(network);
             boolean back = takes(network, from);
-            long taken = give(network, from, most, back ? For.USERS : going, simulate);
+            long taken = give(network, from, most, back ? For.USERS : going, simulate, payment);
             if (taken > 0 && !simulate) {
                 network.moved(tick, taken);
                 light(network);
             }
-            return hold && !back ? taken + hold(network, most - taken, simulate) : taken;
+            return hold && !back ? taken + hold(network, most - taken, simulate, payment) : taken;
         } finally {
             network.busy = false;
         }
@@ -566,16 +616,17 @@ public final class EnergyNetworks {
      * Gives energy from the block at {@code from} to the others that a network touches, and returns
      * how much they took.
      */
-    private long give(Network network, long from, long amount, For who, boolean simulate) {
+    private long give(Network network, long from, long amount, For who, boolean simulate,
+                      @Nullable EnergyStorage.Delivery payment) {
         For before = going;
         going = who; // In any cables of another kind it goes on to, too.
         try {
-            long taken = EnergyLookup.share(except(network.users, from), amount, simulate);
+            long taken = EnergyLookup.share(except(network.users, from), amount, simulate, payment);
             if (taken < amount && who != For.USERS) {
-                taken += EnergyLookup.share(except(network.stores, from), amount - taken, simulate);
+                taken += EnergyLookup.share(except(network.stores, from), amount - taken, simulate, payment);
             }
             if (taken < amount && who == For.ALL) {
-                taken += SharedEnergy.insert(except(network.sharers, from), amount - taken, simulate);
+                taken += SharedEnergy.insert(except(network.sharers, from), amount - taken, simulate, payment);
             }
             return taken;
         } finally {
@@ -595,16 +646,16 @@ public final class EnergyNetworks {
         try {
             findTargets(network);
             List<EnergyStorage> sharers = except(network.sharers, NOWHERE);
-            long most = 0;
-            for (EnergyStorage sharer : sharers) {
-                most += sharer.extract(network.maxTransfer, true);
-            }
-            most = Math.min(most, network.maxTransfer);
-            long moved = most <= 0 ? 0 : give(network, NOWHERE, most, For.STORES, false);
-            if (moved > 0) {
-                SharedEnergy.extract(sharers, moved);
-            }
-            if (sharers.size() > 1) {
+            long most = EnergyLookup.combinedOffer(sharers, network.maxTransfer);
+            long moved = most <= 0 ? 0 : give(network, NOWHERE, most, For.STORES, false, (request, deposit) -> {
+                if (network.targetRevision != sideRevision || !isCurrent(network)) return 0;
+                long offered = EnergyLookup.remainingOffer(sharers, request);
+                if (offered <= 0) return 0;
+                long taken = deposit.applyAsLong(offered);
+                if (taken > 0) SharedEnergy.extract(sharers, taken);
+                return taken;
+            });
+            if (sharers.size() > 1 && network.targetRevision == sideRevision && isCurrent(network)) {
                 moved += SharedEnergy.even(sharers, network.maxTransfer - moved);
             }
             if (moved > 0) {
@@ -641,15 +692,16 @@ public final class EnergyNetworks {
 
     /** Finds, once a tick, what takes energy from a network. */
     private void findTargets(Network network) {
-        if (network.targetsAt == tick) {
+        if (network.targetsAt == tick && network.targetRevision == sideRevision) {
             return;
         }
         network.targetsAt = tick;
+        network.targetRevision = sideRevision;
         network.users.clear();
         network.stores.clear();
         network.sharers.clear();
         Set<Network> others = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Long2IntMap.Entry end : network.ends.long2IntEntrySet()) {
+        for (var end : network.ends.long2ObjectEntrySet()) {
             long pos = end.getLongKey();
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
@@ -657,7 +709,7 @@ public final class EnergyNetworks {
             EnergyStorage taker = null;
             boolean shares = false;
             for (Direction side : Direction.ALL) {
-                if ((end.getIntValue() & EnergyCable.bit(side)) == 0) {
+                if ((end.getValue().faces & EnergyCable.bit(side)) == 0) {
                     continue;
                 }
                 EnergyStorage storage = EnergyLookup.find(world, x, y, z, side);
@@ -685,6 +737,21 @@ public final class EnergyNetworks {
                 // Whatever this side does, it's a store if it can give energy out again at all.
                 EnergyStorage whole = EnergyLookup.find(world, x, y, z, null);
                 boolean stores = whole != null && whole.canExtract();
+                var contact = end.getValue();
+                if ((contact.next != null || contact.block != pos) && EnergyLookup.separateInputs(whole)) {
+                    // One cable touching more than one part still has only one insertion budget.
+                    var sources = new LongOpenHashSet();
+                    var inlets = new ArrayList<EnergyStorage>();
+                    for (; contact != null; contact = contact.next) {
+                        long cell = contact.block;
+                        var inlet = EnergyLookup.find(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell), contact.side);
+                        if (inlet != null && inlet.canInsert() && sources.add(BlockPos.offset(cell, contact.side))) {
+                            inlets.add(inlet);
+                        }
+                    }
+                    if (inlets.isEmpty()) continue;
+                    taker = new Inputs(taker, inlets);
+                }
                 (shares ? network.sharers : stores ? network.stores : network.users).add(new Target(pos, taker));
             }
         }
@@ -722,11 +789,10 @@ public final class EnergyNetworks {
      * Holds energy in the cables of a network and, once they're full, in those of other kinds that
      * they touch. Returns how much there was room for.
      */
-    private long hold(Network network, long amount, boolean simulate) {
+    private long hold(Network network, long amount, boolean simulate, @Nullable EnergyStorage.Delivery payment) {
         long held = Math.max(0, Math.min(amount, network.capacity() - network.energy));
         if (held > 0 && !simulate) {
-            setEnergy(network, network.energy + held);
-            light(network);
+            held = payment == null ? deposit(network, held) : payment.deliver(held, n -> deposit(network, n));
         }
         for (Target target : network.users) {
             Network other = held < amount && target.storage instanceof Port port ? network(port.pos) : null;
@@ -734,7 +800,7 @@ public final class EnergyNetworks {
                 other.busy = true;
                 try {
                     findTargets(other);
-                    held += hold(other, Math.min(amount - held, other.maxTransfer), simulate);
+                    held += hold(other, Math.min(amount - held, other.maxTransfer), simulate, payment);
                 } finally {
                     other.busy = false;
                 }
@@ -743,12 +809,18 @@ public final class EnergyNetworks {
         return held;
     }
 
+    private long deposit(Network network, long amount) {
+        setEnergy(network, network.energy + amount);
+        light(network);
+        return amount;
+    }
+
     /** Hands on what the cables of a network hold to the blocks that have room for it now. */
     private void passOn(Network network) {
         network.busy = true;
         try {
             findTargets(network);
-            long taken = give(network, NOWHERE, Math.min(network.energy, network.maxTransfer), For.ALL, false);
+            long taken = give(network, NOWHERE, Math.min(network.energy, network.maxTransfer), For.ALL, false, null);
             if (taken > 0) {
                 setEnergy(network, network.energy - taken);
                 network.moved(tick, taken);

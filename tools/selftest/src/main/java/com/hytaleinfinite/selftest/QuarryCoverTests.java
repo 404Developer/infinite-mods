@@ -38,7 +38,7 @@ import org.joml.Vector3i;
 
 /** One covered shaft, an occupied storage block and two cells beyond the owner's markers. */
 record QuarryCoverTests(SelfTest test, World world, int x, int y, int z) {
-    private static final int X = 8, Y = 8, Z = 5;
+    private static final int X = 8, Y = 8, Z = 4;
     private static final String COBBLE = "Rock_Stone_Cobble";
     private static final String NODE = "Circuitry_Resource_Node_Iron";
     private static final String ORE = "Ore_Iron";
@@ -50,7 +50,7 @@ record QuarryCoverTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, this::clear);
         test.step(5, this::build);
-        test.step(14, () -> put(X, Y, Z - 1, "Circuitry_Machine_Frame"));
+        test.step(14, () -> put(X, Y, Z + 1, "Circuitry_Machine_Frame"));
         int ready = 4 * world.getTps() + 50;
         int fills = Math.ceilDiv(shaftCost(), 1024);
         for (int n = 0; n < fills; n++) {
@@ -150,6 +150,9 @@ record QuarryCoverTests(SelfTest test, World world, int x, int y, int z) {
             then.run();
             return;
         }
+        // The sweep reaches this column between the two layers of the test shaft.
+        test.expect(storage().insert(new ItemStack("Ore_Silver"), false) == 1,
+            "keep a loaded chest over the second deposit while the quarry sweeps");
         var trial = new Trial(visitor, then);
         BreakProbe.active = trial;
         put(X - 1, Y, Z, "Signals_Constant");
@@ -221,9 +224,9 @@ record QuarryCoverTests(SelfTest test, World world, int x, int y, int z) {
             var m = machine();
             var copy = MiningMachine.CODEC.decode(MiningMachine.CODEC.encode(m, new ExtraInfo()), new ExtraInfo());
             test.expect(m.running() && m.status() == MiningMachine.Status.PAUSED && dark() && attempts.isEmpty()
-                && m.getAmount() == shaftCost() && copy.locked() && !copy.running() && copy.getAmount() == shaftCost()
+                && m.getAmount() == shaftCost() && copy.locked() && copy.running() && copy.getAmount() == shaftCost()
                 && !configure(visitor, QuarryWork.Action.DEPTH) && !configure(visitor, QuarryWork.Action.UNLOCK),
-                "a signalled run cannot move its boundary or spend power and its saved copy is disarmed" + reading());
+                "a signalled run cannot move its boundary or spend power and retains the Start for reload" + reading());
             test.expect(Inspector.inspect(world, x + X, y + Y, z + Z).stream().anyMatch(s -> s.contains("Paused")),
                 "the Probe reports the live signal pause");
             put(X - 1, Y, Z, "air");
@@ -264,7 +267,7 @@ record QuarryCoverTests(SelfTest test, World world, int x, int y, int z) {
 
         void unload() {
             var m = machine();
-            var output = ItemLookup.find(world, x + X, y + Y, z + Z - 1, Direction.DOWN);
+            var output = ItemLookup.find(world, x + X, y + Y, z + Z + 1, Direction.DOWN);
             if (!test.expect(output != null && output.canExtract() && !output.canInsert()
                     && output.insert(new ItemStack(COBBLE), false) == 0 && m.running()
                     && m.status() == MiningMachine.Status.FULL && m.getAmount() == shaftCost()
@@ -330,7 +333,9 @@ record QuarryCoverTests(SelfTest test, World world, int x, int y, int z) {
         void protectedChest() {
             var chest = storage();
             var ore = chest == null ? null : chest.extract(64, s -> ORE.equals(s.getItemId()), false);
+            var silver = chest == null ? null : chest.extract(64, s -> "Ore_Silver".equals(s.getItemId()), false);
             test.expect(!machine().running() && machine().status() == MiningMachine.Status.PROTECTED
+                && silver != null && silver.getQuantity() == 1
                 && machine().getAmount() == 1024 && ore != null && ore.getQuantity() == 1 && is(9, 6, 9, NODE)
                 && is(X, 7, 3, STONE) && is(X, 7, 11, COBBLE) && is(X, 6, 11, NODE) && count(COBBLE) == 2,
                 "the chest, its contents, the ore underneath and both outside cells survive" + reading());

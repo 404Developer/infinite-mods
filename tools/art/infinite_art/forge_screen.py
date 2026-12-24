@@ -92,7 +92,12 @@ def chamber(img):
 
 
 def controls(folder):
-    yield from essentials(EXTRA)
+    for row in essentials(EXTRA):
+        if row.startswith("$M.@Status "):
+            yield f"$M.@InputMode #InputMode {{ TooltipText: {WORDS}atomic.inputHint; }}"
+            yield "$M.@InputStatus #Status {}"
+        else:
+            yield row
     for i in range(3):
         yield slot(f"Input{i+1}", 38+i*31, 58)
         yield label(f"Need{i+1}", 12+93*i, 205, 90, 12, 14, AQUA)

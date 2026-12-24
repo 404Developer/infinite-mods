@@ -86,7 +86,7 @@ def cassette(on, keys):
     return Model(out)
 
 
-def splice(name, keys):
+def splice(name, keys, recipe=()):
     count = len(keys)
     slides = pattern(count)
     boxes = [((-11, 6, -8), (11, 9, 8)), ((-8, 6, -11), (8, 9, 11)), ((-10, 6, -10), (10, 9, 10))]
@@ -103,21 +103,44 @@ def splice(name, keys):
         boxes.extend([((x, 9, -8), (x+2, 13, 8)) for x in (-11, 9)])
     if count == 5:
         boxes.append(((-4, 9, -4), (4, 19, 4)))
-    fitting(name, lambda on: cassette(on, keys), anim.machine({}, moves=motions, frames=16*len(slides)+8), boxes)
+    fitting(name, lambda on: cassette(on, keys), anim.machine({}, moves=motions, frames=16*len(slides)+8), boxes, recipe)
 
 
 def interaction(name, hint, page):
     path = power.ITEMS / f"Circuitry_{name}_Module.json"
     item = json.loads(path.read_text(encoding="utf-8"))
     action = {"Type": "OpenCustomUI", "Page": {"Id": f"Circuitry_{page}_Module"}}
+    if name == "Heart":
+        # The component returns only the housing actually supplied to the Splicer.
+        item["BlockType"]["Gathering"]["Breaking"]["DropList"] = "Empty"
+        item["BlockType"]["BlockEntity"]["Components"]["CircuitryModule"]["Heart"] = True
     item["BlockType"]["InteractionHint"] = "circuitry.interactionHints." + hint
     item["BlockType"]["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
     write_json(path, item)
 
 
+def expandable_modules():
+    patterns = [
+        ("Synergy", "Speed", "Efficiency", "Prism", VIOLET, "..#..|.#.#.|#.#.#|.#.#.|..#.."),
+        ("Acceptor", "Capacitor", "Efficiency", "Silicon", DEEP_TEAL, "..#..|..#..|#.#.#|.###.|..#.."),
+        ("Hunter", "Range", "Yield", "Cobalt", AMBER, ".###.|#...#|#.#.#|#...#|.###."),
+        ("Burst", "Speed", "Processing", "Carbon", EMERALD, "...##|..##.|#####|.##..|##..."),
+        ("Quarry", "Range", "Processing", "Steel", AMBER, "#.#.#|#.#.#|#.#.#|.###.|..#.."),
+        ("Extender", "Range", "Efficiency", "Copper", EMERALD, "..#..|..#..|#####|..#..|..#.."),
+        ("Bank", "Capacitor", "Range", "Steel", VIOLET, "#####|#...#|#####|#...#|#####"),
+        ("Heart", "Processing", "Efficiency", "Prism", VIOLET, ".#.#.|#####|#####|.###.|..#.."),
+        ("Specimen", "Harvest", "Efficiency", "Silicon", PEARL, "..#..|.###.|#...#|.###.|..#.."),
+    ]
+    for name, key, partner, core, color, marking in patterns:
+        KEYS[name] = (color, marking.split("|"))
+        parts = ["Circuitry_Capacitor" if k == "Capacitor" else f"Circuitry_{k}_Module" for k in (key, partner)]
+        splice(name, [name, key], [(parts[0], 1), (parts[1], 1), (f"Circuitry_Core_{core}", 1)])
+
+
 def build_module_splices():
     initial = b._made[0]
     try:
+        expandable_modules()
         names = CATALOG["NAMES"]
         for mask, name in names.items():
             if mask not in CATALOG["EXISTING"]:
@@ -129,6 +152,7 @@ def build_module_splices():
         item["Tags"] = {"Infinite": ["FluidPort"]}
         write_json(path, item)
         interaction("Cultivation", "harvestFilter", "Harvest")
+        interaction("Heart", "heart", "Harvest")
         interaction("Control", "controlPanel", "Control")
         module_control_screen.save_all()
     finally:

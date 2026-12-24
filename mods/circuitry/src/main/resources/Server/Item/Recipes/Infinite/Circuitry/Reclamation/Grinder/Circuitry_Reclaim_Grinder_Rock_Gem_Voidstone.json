@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Gem_Voidstone",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Onyxium",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Onyxium",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}

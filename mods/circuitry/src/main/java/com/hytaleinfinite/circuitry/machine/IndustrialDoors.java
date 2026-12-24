@@ -57,7 +57,8 @@ public final class IndustrialDoors {
     public static void setup(JavaPlugin plugin, Query<ChunkStore> fixtures) {
         accessType = plugin.getChunkStoreRegistry().registerComponent(Access.class, "CircuitryDoorAccess", Access.CODEC);
         plugin.getChunkStoreRegistry().registerSystem(new Changes(fixtures));
-        SignalInputs.register(DOOR, (world, x, y, z, before, after) -> rows(world).signal(BlockPos.pack(x, y, z)));
+        SignalInputs.register(DOOR, new SignalInputs.Tall(
+            (world, x, y, z, before, after) -> rows(world).signal(BlockPos.pack(x, y, z))));
         Inspector.register((world, x, y, z, lines) -> {
             long pos = BlockPos.pack(x, y, z);
             Rows rows = WORLDS.get(world);
@@ -77,7 +78,7 @@ public final class IndustrialDoors {
             if (access.remaining > 0) lines.add("Closing in " + (int) Math.ceil(access.remaining) + " s");
             if (rows.obstructed.contains(group.at(0))) lines.add("Waiting for a clear doorway");
             if (access.owner == null && !SignalInputs.hasDriver()) lines.add("No signal provider installed");
-            if (access.owner == null && access.mode == 0 && !open) lines.add("Power any base to open");
+            if (access.owner == null && access.mode == 0 && !open) lines.add("Power either half of any panel to open");
             lines.add("F operates · Wrench changes program · crouch + Wrench secures or releases");
         });
     }
@@ -409,6 +410,13 @@ public final class IndustrialDoors {
     @Nullable
     public static Access access(World world, long pos) {
         return BlockEntities.get(accessType, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    static boolean canPaint(World world, long pos, @Nullable UUID actor) {
+        var rows = WORLDS.get(world);
+        var group = rows == null ? null : rows.groups.get(pos);
+        var panel = group == null ? access(world, pos) : settings(world, group);
+        return panel != null && (panel.owner == null || panel.owner.equals(actor));
     }
 
     /** An owner takes priority over public extensions. Never merge two different owners. */

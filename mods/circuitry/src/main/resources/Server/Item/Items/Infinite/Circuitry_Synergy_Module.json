@@ -1,0 +1,113 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Synergy_Module.name",
+    "Description": "circuitry.items.Circuitry_Synergy_Module.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Synergy_Module.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Speed_Module",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Efficiency_Module",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Core_Prism",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Synergy_Module.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Synergy_Module.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Synergy_Module",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryModule": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Synergy_Module_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Synergy_Module_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Synergy_Module_On.blockyanim",
+          "Looping": true
+        },
+        "Braced": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Synergy_Module_Braced.blockymodel",
+          "HitboxType": "Circuitry_Synergy_Module_Braced",
+          "InteractionHitboxType": "Circuitry_Synergy_Module_Braced"
+        },
+        "BracedOn": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Synergy_Module_On_Braced.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Synergy_Module_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Synergy_Module_On.blockyanim",
+          "Looping": true,
+          "HitboxType": "Circuitry_Synergy_Module_Braced",
+          "InteractionHitboxType": "Circuitry_Synergy_Module_Braced"
+        }
+      }
+    },
+    "VariantRotation": "Pipe",
+    "InteractionHitboxType": "Circuitry_Synergy_Module"
+  },
+  "Model": "Items/Infinite/Circuitry/Synergy_Module_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Synergy_Module_Held.png",
+  "Scale": 1.333333
+}

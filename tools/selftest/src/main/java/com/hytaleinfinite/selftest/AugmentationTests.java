@@ -244,9 +244,12 @@ record AugmentationTests(SelfTest test, World world, int x, int y, int z) {
                 && Assemblies.isReady(world, x + RIGHT, y, row(RIGHT)),
             "stations agree on controller type, trays and completion");
         var socket = ItemLookup.find(world, x + LEFT, y, row(LEFT), UP);
-        test.expect(socket != null && socket.insert(PROSPECTOR.ingredients()[0], true) == 0
-                && socket.insert(new ItemStack(MAGNET.item()), true) == 1 && lab(LEFT).input().isEmpty(),
-            "calibration accepts chips only and leaves simulations empty");
+        var board = PROSPECTOR.ingredients()[0];
+        test.expect(socket != null && socket.insert(board, true) == 1 && !lab(LEFT).takes(0, board)
+                && lab(LEFT).acceptsStock(board) && socket.insert(new ItemStack("Rock_Stone"), true) == 0
+                && socket.insert(new ItemStack(MAGNET.item()), true) == 1 && lab(LEFT).input().isEmpty()
+                && lab(LEFT).stock().isEmpty(),
+            "calibration accepts chips only, stock accepts logic boards and simulations leave both empty");
         var locked = lab(FAST).clone();
         for (var stack : CONDUIT.ingredients()) {
             locked.port(UP).insert(stack, false);
@@ -272,6 +275,11 @@ record AugmentationTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void power() {
+        for (int tps : new int[]{20, 30, 60}) {
+            test.expect(Math.abs(tps * Lab.stepsPerTick(tps, 1) * 128 - 2560) < 1e-8
+                    && Math.abs(tps * Lab.stepsPerTick(tps, 7) * 64 - 2048) < 1e-8,
+                "research and calibration reserve the same energy per second at " + tps + " ticks/s");
+        }
         for (int dx : new int[]{BASIC, FAST}) {
             Lab machine = lab(dx);
             var power = EnergyLookup.find(world, x + dx, y + 1, row(dx), UP);
@@ -447,8 +455,19 @@ record AugmentationTests(SelfTest test, World world, int x, int y, int z) {
                 && saved.equals(AugmentProfile.CODEC.encode(copy, new ExtraInfo())) && new AugmentProfile().count() == 0,
             "the saved character retains all sockets while a new character has none");
         station.input().setItemStackForSlot(FIRST, new ItemStack(PROSPECTOR.item()));
+        station.setEnergy(FIT_COST);
         fit(LEFT, player, PROSPECTOR);
-        test.expect(!station.busy() && !station.input().isEmpty(), "a fourth chip stays in the tray");
+        test.expect(station.busy(), "a fourth chip can be fitted alongside the first three");
+        test.when(() -> !station.busy(), 3 * world.getTps(), () -> {
+            test.expect(Augmentations.count(player) == 4 && station.input().isEmpty(),
+                "a fourth calibration consumes exactly one chip");
+            eject(player, PROSPECTOR);
+            checkRemoval(player, copy, then);
+        });
+    }
+
+    private void checkRemoval(PlayerRef player, AugmentProfile copy, Runnable then) {
+        var station = lab(LEFT);
         station.output().setItemStackForSlot(FIRST, new ItemStack(CONDUIT.item()));
         remove(player, MAGNET);
         test.expect(Augmentations.fitted(player, MAGNET), "an occupied output prevents ejection without losing a chip");
@@ -501,8 +520,9 @@ record AugmentationTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void scan(PretendPlayer visitor, Runnable then) {
-        // The chip refused by the full rack is still waiting. Reuse it after freeing the sockets.
         var player = visitor.ref();
+        lab(LEFT).setEnergy(FIT_COST);
+        lab(LEFT).input().setItemStackForSlot(FIRST, new ItemStack(PROSPECTOR.item()));
         fit(LEFT, player, PROSPECTOR);
         test.when(() -> !lab(LEFT).busy(), 3 * world.getTps(), () -> {
             var ref = player.getReference();
@@ -514,10 +534,20 @@ record AugmentationTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(visitor.messages().stream().filter(s -> s.startsWith("circuitry.augmentation.ore ")).count() == 1,
                     "one crouch reports the nearby ore exactly once");
                 motion.getMovementStates().crouching = false;
-                test.place(x + 19, y, z + 17, "air", UP);
-                eject(player, PROSPECTOR);
-                test.expect(Augmentations.count(player) == 0, "the visitor leaves with all upgrade sockets empty");
-                then.run();
+                test.place(x + 19, y, z + 17, "Circuitry_Uranium_Ore", UP);
+                test.later(world.getTps() * 2, () -> {
+                    visitor.forgetMessages();
+                    motion.getMovementStates().crouching = true;
+                    test.later(world.getTps() / 2 + 6, () -> {
+                        test.expect(visitor.messages().stream().filter(s -> s.startsWith("circuitry.augmentation.ore ")).count() == 1,
+                            "a fresh crouch highlights nearby Circuitry uranium in the Prospector chip");
+                        motion.getMovementStates().crouching = false;
+                        test.place(x + 19, y, z + 17, "air", UP);
+                        eject(player, PROSPECTOR);
+                        test.expect(Augmentations.count(player) == 0, "the visitor leaves with all upgrade sockets empty");
+                        then.run();
+                    });
+                });
             });
         });
     }

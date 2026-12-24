@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Battery",
+    "Quantity": 2,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "SulfuricAcid",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Battery",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

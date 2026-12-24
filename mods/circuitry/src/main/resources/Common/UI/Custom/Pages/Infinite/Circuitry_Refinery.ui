@@ -244,6 +244,7 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Collect #CollectFeed { @Left = 18; @Top = 370; @Width = 134; @Height = 36; }
       Group #Base1 {
         Anchor: (Left: 166, Top: 398, Width: 18, Height: 2);
         Background: "Circuitry_Refinery/Base.png";
@@ -314,6 +315,7 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Collect #CollectBase { @Left = 162; @Top = 370; @Width = 134; @Height = 36; }
       Group #Middle1 {
         Anchor: (Left: 310, Top: 398, Width: 18, Height: 2);
         Background: "Circuitry_Refinery/Middle.png";
@@ -384,6 +386,7 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Collect #CollectMiddle { @Left = 306; @Top = 370; @Width = 134; @Height = 36; }
       Group #Upper1 {
         Anchor: (Left: 454, Top: 398, Width: 18, Height: 2);
         Background: "Circuitry_Refinery/Upper.png";
@@ -454,6 +457,7 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Collect #CollectUpper { @Left = 450; @Top = 370; @Width = 134; @Height = 36; }
       Group #Inventory {
     LayoutMode: Full;
     Anchor: (Left: 0, Top: 408, Width: 600, Height: 326);
@@ -472,10 +476,39 @@ $C.@PageOverlay {
     Visible: false;
     Background: "Circuitry_Refinery/Catalogue.png";
     Label #Select {
-          Anchor: (Left: 22, Top: 8, Width: 360, Height: 32);
+          Anchor: (Left: 22, Top: 8, Width: 224, Height: 32);
           Style: (FontSize: 15, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Start, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
           Text: %circuitry.customUI.processing.select;
         }
+    Button #DeckFlow {
+      Anchor: (Left: 22, Top: 10, Width: 224, Height: 28);
+      Visible: false;
+      Style: (
+        Default: (Background: "Circuitry_Refinery/Key.png"),
+        Hovered: (Background: "Circuitry_Refinery/KeyHovered.png"),
+        Pressed: (Background: "Circuitry_Refinery/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #DeckFlowText {
+          Anchor: (Left: 2, Top: 2, Width: 220, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #fff1b8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.processing.deckOut;
+        }
+    }
+    Button #Pipes {
+      Anchor: (Left: 266, Top: 10, Width: 126, Height: 28);
+      Style: (
+        Default: (Background: "Circuitry_Refinery/Key.png"),
+        Hovered: (Background: "Circuitry_Refinery/KeyHovered.png"),
+        Pressed: (Background: "Circuitry_Refinery/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PipesText {
+          Anchor: (Left: 2, Top: 2, Width: 122, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #fff1b8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.processing.split;
+        }
+    }
     Button #Auto {
       Anchor: (Left: 402, Top: 10, Width: 74, Height: 28);
       Style: (

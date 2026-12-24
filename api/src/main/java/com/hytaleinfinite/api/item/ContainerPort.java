@@ -58,14 +58,14 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
         for (ItemContainer container : outOf) {
             for (short slot = 0; slot < container.getCapacity(); slot++) {
                 ItemStack held = container.getItemStack(slot);
-                if (ItemStack.isEmpty(held) || !filter.test(held)) {
+                if (ItemStack.isEmpty(held) || !filter.test(held) || !held.equals(container.getItemStack(slot))) {
                     continue;
                 }
                 int amount = Math.min(max, held.getQuantity());
                 if (simulate) {
                     return held.withQuantity(amount);
                 }
-                container.removeItemStackFromSlot(slot, amount);
+                if (!container.removeItemStackFromSlot(slot, amount).succeeded()) continue;
                 ItemStack left = container.getItemStack(slot);
                 int taken = held.getQuantity() - (ItemStack.isEmpty(left) ? 0 : left.getQuantity());
                 if (taken > 0) {

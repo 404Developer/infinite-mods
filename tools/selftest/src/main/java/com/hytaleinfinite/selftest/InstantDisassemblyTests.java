@@ -88,15 +88,15 @@ final class InstantDisassemblyTests {
     }
 
     private void interruptedTurbine() {
-        long rear = offset(turbine.base, 0, 0, -1);
+        long outer = offset(turbine.base, -1, 0, 0);
         long top = offset(turbine.base, UP);
         test.step(6, () -> {
-            turbine.parts.put(rear, AIR);
+            turbine.parts.put(outer, AIR);
             turbine.place(true);
         });
         test.step(7, () -> {
             turbine.loose("a saved Fold with a missing frame", false);
-            turbine.replace(rear, COPPER);
+            turbine.replace(outer, COPPER);
         });
         test.step(16, () -> {
             turbine.joined(Assembly.FIT, 0);
@@ -109,18 +109,18 @@ final class InstantDisassemblyTests {
         test.step(27, () -> turbine.joined(Assembly.FIT, 0));
         test.step(62, () -> {
             turbine.joined(Assembly.UNFOLD, 0);
-            turbine.replace(rear, AIR);
+            turbine.replace(outer, AIR);
         });
         test.step(63, () -> turbine.loose("a break during Unfold", false));
         test.step(122, () -> {
             turbine.loose("the cancelled animations reaching their old deadlines", false);
-            turbine.replace(rear, COPPER);
+            turbine.replace(outer, COPPER);
         });
         test.step(129, () -> turbine.joined(Assembly.FIT, 0));
         test.step(164, () -> turbine.joined(Assembly.UNFOLD, 0));
         test.step(224, () -> {
             turbine.joined(Assembly.BUILT, 10f / 3);
-            var rotor = SteamTurbines.at(world, x(rear), y(rear), z(rear));
+            var rotor = SteamTurbines.at(world, x(outer), y(outer), z(outer));
             var inlet = FluidLookup.find(world, x(top), y(top), z(top), UP);
             test.expect(rotor != null && inlet != null && inlet.insert("Steam", 30, false) == 30
                     && rotor.steam().amount() == 30,
@@ -267,7 +267,7 @@ final class InstantDisassemblyTests {
         var machine = machine();
         var output = Containers.stacks(machine.output());
         test.expect(machine.input().isEmpty() && output.size() == 1 && output.getFirst().getQuantity() == 1
-                && "Circuitry_Spliced_Module".equals(output.getFirst().getItemId()) && machine.getAmount() == 50_000 - 96 * 128,
+                && "Circuitry_Spliced_Module".equals(output.getFirst().getItemId()) && machine.getAmount() == 50_000 - 64 * 128,
             "the repaired assembler has exactly one splice and paid for a single 3.2-second cycle");
     }
 

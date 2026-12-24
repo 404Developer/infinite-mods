@@ -9,6 +9,27 @@ ui.itemcategory.logistics = Logistics
 ui.itemcategory.materials = Materials
 ui.itemcategory.tools = Tools
 
+tank.title = Fluid Tank
+tank.creative = Creative Fluid Tank
+tank.empty = Empty
+tank.source = Unlimited supply
+tank.sample = Unlimited supply and disposal
+tank.drain = Drain
+tank.learn = Learn
+tank.learning = Waiting for the first liquid
+tank.sink = Disposes of incoming liquids
+tank.fill = Fill containers
+tank.pour = Empty containers
+tank.return = Collect
+tank.hint = Right-click to move one. The choices below apply to partly filled containers.
+tank.collect = Collect the finished containers to make room for another kind.
+tank.waiting = Waiting for compatible liquid, enough volume or free tank space.
+tank.partialFill = By hand · Top up
+tank.partialDrain = By hand · Empty
+tank.pipesEmpty = Pipes · Empty
+tank.pipesFill = Pipes · Top up
+tank.pipesSplit = Pipes · Top fills, others empty
+
 items.Infinite_Canister.name = Empty Canister
 items.Infinite_Canister.description = Holds 1,000 mB. Right-click a source to collect it, or a solid face to pour. Also works with a Spout and Item Drain.
 items.Infinite_Canister_CrudeOil.name = Crude Oil Canister

@@ -252,7 +252,7 @@ def build_battery():
     data = item(BATTERY, model, FULL, ingredients)
     block = data["BlockType"]
     storage = block["BlockEntity"]["Components"]["CircuitryBattery"]
-    storage.update(Capacity=1_000_000, MaxTransfer=10_000)
+    storage.update(Capacity=1_000_000, MaxTransfer=10_000, Portable=True)
     states = {}
     for level in range(9):
         shown = {f"Row_{side}_{row}": row < level for side, _ in b.SIDE_TAGS for row in range(8)}
@@ -277,6 +277,9 @@ def build_generator(name, factory, component, bounds, ingredients):
     block["BlockEntity"]["Components"] = {component: {}}
     on = {"CustomModelTexture": texture(name + "_On")}
     if name == CREATIVE:
+        block.update(InteractionHint="circuitry.interactionHints.battery",
+                     Interactions={"Use": {"RequireNewClick": True, "Interactions": [
+                         {"Type": "OpenCustomUI", "Page": {"Id": "Circuitry_Creative_Power_Source"}}]}})
         path = name + "_On.blockyanim"
         movement = anim.machine({}, spins={"Spin": ("y", 1)}, strokes={"Float": ((0, 1, 0), 1, 0)}, frames=144)
         write_json(OUT / path, movement)

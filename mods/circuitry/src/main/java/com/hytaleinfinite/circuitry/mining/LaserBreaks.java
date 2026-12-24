@@ -8,9 +8,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
-import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
@@ -22,20 +22,30 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.machine.FieldFixtures;
+import com.hytaleinfinite.circuitry.machine.HarvestCrops;
+import com.hytaleinfinite.circuitry.machine.HarvestLoot;
+import com.hytaleinfinite.circuitry.machine.WorkArea;
+import com.hytaleinfinite.circuitry.machine.WorkBlocks;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** One owner-authorized cell. The caller delivers its reserved product and pays only after removal. */
+/** One owner-authorized cell. Deliver the reserved drops and charge only for committed removals. */
 final class LaserBreaks {
-    private static final int FLAGS = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
-        | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER;
+    private static final int FIXTURE_FLAGS = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK;
+    private static final int FLAGS = FIXTURE_FLAGS | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER;
 
     // Keep the mining list separate from the generator's host rules. Never match a building material by prefix.
     private static final Set<String> ROCK = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Slate", "Rock_Shale",
@@ -58,7 +68,9 @@ final class LaserBreaks {
     static String product(@Nullable String block) {
         if (block == null || block.isEmpty()) return null;
         var metal = Deposits.candidate(block);
-        if (metal != null) return "Ore_" + metal;
+        if (metal != null) return Deposits.product(metal);
+        String refined = BeamMaterials.refine(block);
+        if (refined != null) return refined;
         if (COBBLE_ONLY.contains(block)) return block;
         if (ROCK.contains(block)) return block + COBBLE;
         if (block.endsWith(COBBLE) && ROCK.contains(block.substring(0, block.length() - COBBLE.length()))) return block;
@@ -67,19 +79,38 @@ final class LaserBreaks {
     }
 
     @Nullable
-    static String product(World world, long pos) {
-        var target = inspect(world, pos);
-        return target == null ? null : target.product;
+    static MiningTargets.Preview preview(World world, long pos, MiningMachine machine) {
+        return preview(world, pos, machine, machine.plan.owner);
+    }
+
+    @Nullable
+    static MiningTargets.Preview preview(World world, long pos, MiningMachine machine, @Nullable UUID operator) {
+        var target = inspect(world, pos, machine, operator);
+        if (target != null) return new MiningTargets.Preview(target.product(), target.fits(machine), target.fixture());
+        if (LaserCrops.young(world, pos, machine)) return MiningTargets.Preview.GROWING;
+        return LaserCrops.preview(world, pos, machine);
     }
 
     private record Target(Ref<ChunkStore> ref, BlockSection section, short revision, BlockType type,
-                          int rotation, String product) {}
+                          int rotation, int fluid, int level, HarvestLoot loot, @Nullable FieldFixtures.Fixture fixture) {
+        String product() { return loot.maximum().isEmpty() ? "" : loot.maximum().getFirst().getItemId(); }
 
-    /** Read through loaded sections only. An empty section, a filler and a sleeping inventory are all ineligible. */
+        boolean fits(MiningMachine machine) {
+            // A table wider than all three trays can still run from empty. Deliver any excess at the controller.
+            if (machine.output().isEmpty()) return true;
+            var copy = new SimpleItemContainer(machine.output().getCapacity());
+            Containers.copy(machine.output(), copy);
+            return loot.reserve(ContainerPort.of(copy), machine::voids);
+        }
+    }
+
+    /** A hit on any model cell must identify a single, complete fixture in loaded sections. */
     @Nullable
-    private static Target inspect(World world, long pos) {
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        if (!world.isInThread() || y < 1) return null;
+    private static Target inspect(World world, long pos, MiningMachine machine, @Nullable UUID operator) {
+        if (!world.isInThread() || BlockPos.y(pos) < 1) return null;
+        long origin = Blocks.origin(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        int x = BlockPos.x(origin), y = BlockPos.y(origin), z = BlockPos.z(origin);
+        if (y < 1) return null;
         var ref = Blocks.sectionRef(world, x, y, z);
         if (ref == null) return null;
         var store = ref.getStore();
@@ -88,37 +119,83 @@ final class LaserBreaks {
         if (section == null || section.get(index) == BlockType.EMPTY_ID
                 || section.getFiller(index) != FillerBlockUtil.NO_FILLER) return null;
         var type = BlockType.getAssetMap().getAsset(section.get(index));
-        if (type == null || type.isUnknown() || type.isState() || type.getMaterial() != BlockMaterial.Solid
-                || type.getBlockEntity() != null || type.getBench() != null || type.getFarming() != null) return null;
-        String drop = product(type.getId());
-        if (drop == null) return null;
-        boolean ore = Deposits.candidate(type.getId()) != null;
-        if (!ore && !type.isCubeDrawType()) return null;
+        if (type == null || type.isUnknown() || type.getFarming() != null) return null;
+        var base = Blocks.withoutState(type);
+        if (base == null || base.isUnknown() || base.getFarming() != null || BeamMaterials.TARGET.equals(base.getId())) return null;
+        // A flower loses its farming component at maturity. A Harvest lens must pick it
+        // through the crop path instead of cutting the newly placed flower for petals.
+        if (machine.spareYoung() && HarvestCrops.matches(HarvestCrops.ALL, type)) return null;
+        FieldFixtures.Fixture fixture = null;
+        HarvestLoot loot;
+        if (base.getBlockEntity() != null || base.getBench() != null || type.isState()
+                || type.getMaterial() != BlockMaterial.Solid || !WorkBlocks.ordinary(type) && product(type.getId()) == null
+                || type.hasSupport() && BlockMotion.mount(type, Blocks.rotation(world, x, y, z)) != null) {
+            fixture = FieldFixtures.optical(world, origin, type, operator);
+            if (fixture == null || !fixture.spaces().contains(pos) || !inside(world, machine, pos, fixture)) return null;
+            // Retain the live model and revision for validation. Passive shapes drop the base item.
+            loot = fixture.installed() ? HarvestLoot.inspect(base, false, 0)
+                : machine.specimen() ? HarvestLoot.single(base.getId(), 0) : HarvestLoot.digging(base, 0);
+        } else {
+            if (origin != pos) return null;
+            loot = loot(type, machine);
+        }
+        if (loot == null || loot.maximum().isEmpty() && (fixture == null || fixture.installed())) return null;
         var rules = world.getGameplayConfig().getWorldConfig();
         if (!rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(type)
-                || BlockBreaking.hardness(type) < 0 || Blocks.base(world, x, y, z) != pos
-                || Assemblies.parts(world, pos).length != 0) return null;
-        var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
-        var data = store.getComponent(ref, BlockComponentSection.getComponentType());
-        if (bounds == null || bounds.protrudesUnitBox() || data != null && data.hasBlockComponents(index)
-                || BlockModule.getBlockEntity(world, x, y, z) != null || wet(ref, index)) return null;
-        // Respect ordinary direct drops, including soil variants. Never roll an extra loot table.
-        var breaking = type.getGathering().getBreaking();
-        if (!ore && breaking != null && breaking.getItemId() != null && !breaking.getItemId().isBlank()) {
-            if (breaking.getQuantity() > 1) return null;
-            drop = breaking.getItemId();
+                || BlockBreaking.hardness(type) < 0 || Blocks.base(world, x, y, z) != origin
+                || Assemblies.parts(world, origin).length != 0) return null;
+        if (fixture == null) {
+            var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+            var data = store.getComponent(ref, BlockComponentSection.getComponentType());
+            if (bounds == null || bounds.protrudesUnitBox() || data != null && data.hasBlockComponents(index)
+                    || BlockModule.getBlockEntity(world, x, y, z) != null) return null;
+            if (!independent(world, x, y, z, type) || BlockMotion.occupied(world, pos)
+                    || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
         }
-        var item = Item.getAssetMap().getAsset(drop);
-        if (item == null || !drop.equals(item.getId()) || !independent(world, x, y, z, type)
-                || BlockMotion.occupied(world, pos) || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) {
-            return null;
-        }
-        return new Target(ref, section, section.getLocalChangeCounter(), type, section.getRotationIndex(index), drop);
+        var fluid = store.getComponent(ref, FluidSection.getComponentType());
+        return new Target(ref, section, section.getLocalChangeCounter(), type, section.getRotationIndex(index),
+            fluid == null ? Fluid.EMPTY_ID : fluid.getFluidId(index), fluid == null ? 0 : fluid.getFluidLevel(index), loot, fixture);
     }
 
-    private static boolean wet(Ref<ChunkStore> ref, int index) {
-        var fluids = ref.getStore().getComponent(ref, FluidSection.getComponentType());
-        return fluids != null && fluids.getFluidId(index) != Fluid.EMPTY_ID;
+    private static boolean inside(World world, MiningMachine machine, long contact, FieldFixtures.Fixture fixture) {
+        var run = machine.plan.run;
+        if (run == null) return true; // A Link Tool preview cannot authorize a cut.
+        var area = machine.locked() ? WorkArea.find(world, run.pos(), run.front(), 2, MiningTargets.BORDER) : null;
+        for (long cell : fixture.spaces()) {
+            long dx = BlockPos.x(cell) - BlockPos.x(run.pos()), dy = BlockPos.y(cell) - BlockPos.y(run.pos());
+            long dz = BlockPos.z(cell) - BlockPos.z(run.pos());
+            if (cell == run.pos() || BlockPos.y(cell) < 1) return false;
+            if (area != null) {
+                int below = BlockPos.y(area.first()) - BlockPos.y(cell);
+                if (!area.containsColumn(cell) || below < 0 || below > machine.plan.depth) return false;
+            } else if (dx * dx + dy * dy + dz * dz > MiningTargets.RANGE * MiningTargets.RANGE
+                    || machine.radius() > 0 && !LaserTools.inCube(run.pos(), run.front(), machine, contact, cell)) return false;
+        }
+        return true;
+    }
+
+    private static boolean permitted(World world, MiningMachine machine, MiningTargets.Site site, Target target) {
+        if (target.fixture == null) return true;
+        if (!LaserOperator.supports(world, machine, site)) return false;
+        for (long pos : target.fixture.spaces()) {
+            if (pos != site.pos() && !LaserOperator.allowed(world, machine, pos, MachinePermissions.Kind.BREAK, site.product()))
+                return false;
+        }
+        return true;
+    }
+
+    @Nullable
+    private static HarvestLoot loot(BlockType type, MiningMachine machine) {
+        String id = type.getId();
+        if (!WorkBlocks.ordinary(type) && product(id) == null) return null;
+        if (machine.specimen() && HarvestLoot.specimen(type)) return HarvestLoot.single(id, 0);
+        String refined = BeamMaterials.refine(id);
+        if (refined != null) return new HarvestLoot(
+            java.util.List.of(new ItemStack(refined, 1 + machine.yieldLevel())), null, 0, false);
+        if (id.startsWith("Circuitry_") && product(id) != null) {
+            return HarvestLoot.mined(id, product(id), machine.yieldLevel());
+        }
+        return HarvestLoot.inspect(type, false, machine.yieldLevel());
     }
 
     /** A neighbour's support rules are in its own rotated frame, including diagonal attachments. */
@@ -130,17 +207,20 @@ final class LaserBreaks {
             if (ref == null) return false;
             var section = ref.getStore().getComponent(ref, BlockSection.getComponentType());
             int index = ChunkUtil.indexBlock(nx, ny, nz);
-            if (section == null || d.lengthSquared() == 1 && wet(ref, index)) return false;
+            if (section == null) return false;
             int id = section.get(index);
             if (id == BlockType.EMPTY_ID) continue;
             var next = BlockType.getAssetMap().getAsset(id);
-            if (next == null || next.isUnknown() || BlockMotion.dependsOn(next, section.getRotationIndex(index), face, target)) {
+            if (next == null || next.isUnknown()
+                    || BlockMotion.dependsOn(world, nx, ny, nz, next, section.getRotationIndex(index), face, target)) {
                 return false;
             }
             if (face == BlockFace.DOWN) {
+                // A hanging crystal is supported by its seed, never the other way round.
+                if (BeamMaterials.LARGE.equals(target.getId()) && BeamMaterials.seed(next)) continue;
                 // Even a fixture without a support rule must keep the floor under it.
                 var data = ref.getStore().getComponent(ref, BlockComponentSection.getComponentType());
-                if (product(next.getId()) == null || next.getFallingBlockSettings() != null
+                if (product(next.getId()) == null && !WorkBlocks.ordinary(next) || next.getFallingBlockSettings() != null
                         || next.getBlockEntity() != null || data != null && data.hasBlockComponents(index)
                         || BlockModule.getBlockEntity(world, nx, ny, nz) != null) return false;
             }
@@ -150,34 +230,41 @@ final class LaserBreaks {
 
     /** The owner's event can veto, redirect, replace the target or change the machine. Trust no old survey afterwards. */
     static boolean cut(World world, long controller, MiningMachine machine, MiningTargets.Site site,
-                       PlayerRef owner, BooleanSupplier stillValid) {
+                       PlayerRef owner, List<ItemStack> collected, BooleanSupplier stillValid) {
         if (!world.isInThread() || !machine.running() || machine.plan.run.pos() != controller
                 || !owner.getUuid().equals(machine.plan.owner) || controller == site.pos()) return false;
         var actor = owner.getReference();
         var entities = world.getEntityStore().getStore();
         if (actor == null || !actor.isValid() || actor.getStore() != entities) return false;
         long pos = site.pos();
-        var before = inspect(world, pos);
-        if (before == null || !before.type.getId().equals(site.metal()) || !before.product.equals(site.product())
-                || !machine.canCollect(before.product) || !stillValid.getAsBoolean()) return false;
+        var before = inspect(world, pos, machine, machine.plan.owner);
+        if (site.fixture() != null && (before == null || !site.fixture().same(before.fixture))) return false;
+        if (before == null) return LaserCrops.cut(world, controller, machine, site, owner, collected, stillValid);
+        if (!before.type.getId().equals(site.metal()) || !before.product().equals(site.product())
+                || !before.fits(machine) || !permitted(world, machine, site, before) || !stillValid.getAsBoolean()) return false;
 
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        long origin = before.fixture == null ? pos : before.fixture.spaces().getFirst();
+        int x = BlockPos.x(origin), y = BlockPos.y(origin), z = BlockPos.z(origin);
         var tool = new ItemStack(MiningMachines.LASER);
         var grid = world.getChunkStore();
-        var event = new BreakBlockEvent(grid, tool, new Vector3i(x, y, z), before.type);
-        boolean allowed = QuarryGround.checkBreak(world, pos, () -> {
+        boolean allowed = before.fixture != null ? before.fixture.consult(world, owner, tool) : QuarryGround.checkBreak(world, pos, () -> {
+            var event = new BreakBlockEvent(grid, tool, new Vector3i(x, y, z), before.type);
             entities.invoke(actor, event);
             return !event.isCancelled() && event.getChunkGrid() == grid && new Vector3i(x, y, z).equals(event.getTargetBlock())
                 && event.getBlockType() == before.type && tool.equals(event.getItemInHand());
         });
         if (!allowed || !actor.isValid() || actor != owner.getReference() || actor.getStore() != entities
-                || !owner.getUuid().equals(machine.plan.owner) || !stillValid.getAsBoolean()
-                || !machine.canCollect(before.product) || !before.equals(inspect(world, pos))) return false;
+                || !owner.getUuid().equals(machine.plan.owner) || !permitted(world, machine, site, before) || !stillValid.getAsBoolean()
+                || before.fixture != null && !before.fixture.source().isValid()
+                || !before.fits(machine) || !before.equals(inspect(world, pos, machine, machine.plan.owner))) return false;
 
+        var drops = before.loot.roll();
         // Permission already fired. Keep ordinary neighbour updates, suppress a second break or loose drop.
         if (!BlockOperations.setBlock(grid, before.ref, x, y, z, BlockType.EMPTY_ID, BlockType.EMPTY,
-                RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, FLAGS)) return false;
-        QuarryGround.protect(world, pos);
-        return before.ref.isValid() && before.section.get(x, y, z) == BlockType.EMPTY_ID;
+                RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, before.fixture == null ? FLAGS : FIXTURE_FLAGS)) return false;
+        if (before.fixture == null) QuarryGround.protect(world, pos);
+        else for (long part : before.fixture.spaces()) QuarryGround.protect(world, part);
+        for (var stack : drops) if (!machine.voids(stack.getItemId())) collected.add(stack);
+        return true;
     }
 }

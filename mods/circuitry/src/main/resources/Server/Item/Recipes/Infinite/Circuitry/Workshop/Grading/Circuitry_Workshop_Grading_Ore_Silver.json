@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ore_Silver",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Concentrate_Silver",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Concentrate_Silver",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Concentrate_Small_Silver",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Prism_Dust",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grading"
+    }
+  ],
+  "TimeSeconds": 2.25
+}

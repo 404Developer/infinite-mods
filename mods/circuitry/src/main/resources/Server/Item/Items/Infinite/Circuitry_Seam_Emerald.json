@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Seam_Emerald.name",
+    "Description": "circuitry.items.Circuitry_Seam_Emerald.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Seam_Emerald.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Emerald_0.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Emerald_1.png"
+      },
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Emerald_2.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Emerald_3.png"
+      }
+    ],
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#0AA561",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreIron",
+        "ItemId": "Rock_Gem_Emerald"
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "Emerald"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Seam_Emerald_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Seam_Emerald_Held.png"
+}

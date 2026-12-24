@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Framed_Advanced_Cable",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Advanced_Cable",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Advanced_Cable",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "TimeSeconds": 1
+}

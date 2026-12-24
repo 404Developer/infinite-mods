@@ -20,10 +20,14 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, E
     public static final long POWER = 64;
     public static final BuilderCodec<SolarPanel> CODEC = BuilderCodec.builder(SolarPanel.class, SolarPanel::new)
         .documentation("Makes energy in daylight under an open sky.")
+        .append(new KeyedCodec<>("RemainderE", Codec.DOUBLE), (s, n) -> s.remainderE = PowerClock.remainder(n), s -> s.remainderE)
+        .documentation("Fraction of one energy unit carried into the next working tick.").add()
         .append(new KeyedCodec<>("Energy", Codec.LONG), SolarPanel::setEnergy, SolarPanel::getAmount)
         .documentation("Stored energy.").add().build();
 
     private long energy;
+    private double remainderE;
+    private long ratedPower = POWER;
     private long produced;
     private long delivered;
     private boolean day;
@@ -42,17 +46,29 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, E
     }
 
     public static long production(boolean daylight, boolean covered, long room) {
-        return daylight && !covered ? Math.clamp(room, 0L, POWER) : 0;
+        return production(daylight, covered, room, POWER);
     }
 
-    void collect(boolean daylight, boolean deployed) {
+    private static long production(boolean daylight, boolean covered, long room, long rate) {
+        return daylight && !covered ? Math.clamp(room, 0L, rate) : 0;
+    }
+
+    public long ratedPower() { return ratedPower; }
+
+    /** The fraction needs saving even when a cable immediately takes every whole unit. */
+    boolean collect(boolean daylight, boolean deployed, float quality, int rate) {
+        ratedPower = (long) (POWER * quality);
         day = daylight;
-        produced = production(day && deployed, covered, getCapacity() - energy);
+        double previous = remainderE;
+        double due = remainderE + PowerClock.units(ratedPower, 1.0 / Math.max(1, rate));
+        produced = production(day && deployed, covered, getCapacity() - energy, PowerClock.whole(due));
+        if (produced > 0) remainderE = PowerClock.remainder(due);
         energy += produced;
+        return previous != remainderE;
     }
 
     void sent(long amount) {
-        delivered = extract(amount, false);
+        delivered = amount;
     }
 
     void stop() {
@@ -76,7 +92,8 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, E
         return t * t * (3 - 2 * t);
     }
 
-    void inspect(List<String> lines, String state) {
+    void inspect(List<String> lines, String state, int tps) {
+        lines.add("Solar rating " + com.hytaleinfinite.api.Format.number(PowerClock.average(ratedPower, tps)) + " E per tick");
         if (SolarPanels.OPENING.equals(state)) {
             lines.add("Opening solar wings");
         } else if (SolarPanels.CLOSING.equals(state)) {
@@ -94,7 +111,7 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, E
         if (delivered > 0) {
             lines.add("Sending " + delivered + " E per tick");
         } else if (energy > 0) {
-            lines.add("No demand. Connect to the centre block from below or through a side gap.");
+            lines.add("No demand. Connect to the centre block from below or through the front or rear gap.");
         }
     }
 
@@ -103,7 +120,7 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, E
         if (face.dy != 0) {
             return face == Direction.DOWN;
         }
-        return face.axis() == Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 1, 0, 0)).axis();
+        return face.axis() == Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1)).axis();
     }
 
     @Override
@@ -124,6 +141,7 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, E
     public SolarPanel clone() {
         SolarPanel copy = new SolarPanel();
         copy.energy = energy;
+        copy.remainderE = remainderE;
         return copy;
     }
 }

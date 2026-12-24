@@ -1,5 +1,7 @@
 package com.hytaleinfinite.signals;
 
+import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -8,7 +10,6 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalOutputs.Output;
-import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -41,7 +42,7 @@ public final class Sensors {
     private static final Map<String, Kind> KINDS = new HashMap<>();
     private static final WorldCache<Sensors> WORLDS = new WorldCache<>();
     private static final Output OFF = new Output(0, null);
-    private static BlockTracker tracker;
+    private static SensorTracker tracker;
 
     private final Map<WireRun.Ends, WireRun> runs = new HashMap<>();
     private final Long2ObjectOpenHashMap<Output> outputs = new Long2ObjectOpenHashMap<>();
@@ -64,12 +65,12 @@ public final class Sensors {
             if (kind.wire()) {
                 SignalInputs.registerDirectional(kind.id, false);
             }
-            SignalOutputs.register(kind.id, Sensors::sample);
+            SignalOutputs.register(kind.id, kind == Kind.VIBRATION ? new Listener() : Sensors::sample);
         }
     }
 
     static java.util.function.Consumer<World> systems(JavaPlugin plugin) {
-        tracker = new BlockTracker(SignalSensor.type) {};
+        tracker = new SensorTracker();
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Place());
         plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Break());
@@ -114,6 +115,49 @@ public final class Sensors {
             sensors.advance(world);
         }
         return sensors.outputs.getOrDefault(pack(x, y, z), OFF);
+    }
+
+    /** Revalidate both ends from the live components, including new links which
+     * have no WireRun yet. Never sample a sensor or change a link here. */
+    static boolean clear(World world, long cell) {
+        if (!world.isInThread() || tracker == null) return false;
+        return !tracker.anyWithin(world, cell, WireRun.RANGE, end -> {
+            var sensor = SignalSensor.at(world, end);
+            if (sensor == null) return true;
+            for (long from : sensor.sources) if (WireRun.crosses(from, end, cell)) return true;
+            for (long to : sensor.targets) if (WireRun.crosses(end, to, cell)) return true;
+            return false;
+        });
+    }
+
+    /** Only live, locally complete listeners can certify a paid installation or recovery. */
+    private static final class Listener implements SignalOutputs.Listener {
+        @Override public Output sample(World world, int x, int y, int z) {
+            return Sensors.sample(world, x, y, z);
+        }
+
+        @Override public boolean quiet(World world, int x, int y, int z) {
+            if (!world.isInThread() || tracker == null) return false;
+            int edge = SensorContacts.MARGIN;
+            if (y - edge < ChunkUtil.MIN_Y || y + edge >= ChunkUtil.HEIGHT) return false;
+            long pos = pack(x, y, z);
+            var sensors = WORLDS.get(world);
+            if (Blocks.type(world, x, y, z) != BlockType.EMPTY) {
+                var sensor = SignalSensor.at(world, pos);
+                if (sensors == null || sensor == null || kind(world, pos) != Kind.VIBRATION
+                        || !sensor.mounted || sensor.observed != sensors.sampled || sensor.clocks() != 0
+                        || SignalBoundary.paused(world, x, y, z)) return false;
+            }
+            // A nineteen-cell box crosses at most one section boundary on each axis.
+            // Check the corners and the provider's tracked listeners, never every air cell.
+            for (int dx = -edge; dx <= edge; dx += edge * 2)
+                for (int dy = -edge; dy <= edge; dy += edge * 2)
+                    for (int dz = -edge; dz <= edge; dz += edge * 2)
+                        if (!Controls.awake(world, offset(pos, dx, dy, dz))) return false;
+            if (!SensorContacts.quiet(world, pos, sensors == null ? null : sensors.contacts)) return false;
+            return !tracker.anyWithin(world, pos, SensorContacts.RANGE,
+                other -> other != pos && kind(world, other) == Kind.VIBRATION);
+        }
     }
 
     private static final class Node {
@@ -203,6 +247,7 @@ public final class Sensors {
                 case VIBRATION -> {
                     listening = true;
                     contacts.listen(world, s, node.pos);
+                    s.observed = sampled;
                 }
                 case READER -> SensorContacts.read(world, s, node.pos, node.front);
             }

@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Cobalt",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Wood_Planks",
+      "Quantity": 6
+    },
+    {
+      "ItemId": "Circuitry_Enamel_Window",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Glass_Item_Pipe",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Glass_Item_Pipe",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 6
+}

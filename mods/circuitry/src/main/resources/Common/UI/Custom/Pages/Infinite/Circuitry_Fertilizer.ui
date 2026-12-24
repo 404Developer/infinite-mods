@@ -206,11 +206,8 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
-      Label #Port {
-        Anchor: (Left: 20, Top: 376, Width: 120, Height: 24);
-        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: %circuitry.customUI.field.input;
-      }
+      $M.@Collect #CollectWater { @Left = 194; @Top = 116; @Width = 110; @Height = 98; }
+      $M.@NameplateButton #Ports { @Left = 29; @Top = 374; }
       Label #ProgressLabel {
         Anchor: (Left: 150, Top: 376, Width: 76, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);

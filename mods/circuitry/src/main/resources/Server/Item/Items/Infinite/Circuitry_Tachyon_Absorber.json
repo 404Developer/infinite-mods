@@ -1,0 +1,106 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Tachyon_Absorber.name",
+    "Description": "circuitry.items.Circuitry_Tachyon_Absorber.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Tachyon_Absorber.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Field_Detector",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Phase_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Mirror_Alloy",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Capacitor",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Field/Tachyon_Absorber.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Field/Tachyon_Absorber.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Tachyon_Absorber",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFieldPower": {
+          "Absorber": true
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Charged": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Tachyon_Absorber_Charged.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Tachyon_Absorber_Charged.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#354"
+          }
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Tachyon_Absorber"
+  },
+  "Model": "Items/Infinite/Circuitry/Tachyon_Absorber_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tachyon_Absorber_Held.png",
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  }
+}

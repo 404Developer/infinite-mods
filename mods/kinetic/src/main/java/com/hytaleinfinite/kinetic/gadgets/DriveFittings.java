@@ -60,6 +60,8 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     private static final Set<String> ROWS = Set.of("Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
         "Kinetic_Mobile_Drill", "Kinetic_Mobile_Saw", "Kinetic_Mobile_Deployer", "Kinetic_Mobile_Roller",
         "Kinetic_Mobile_Plough", "Kinetic_Mobile_Harvester");
+    private static final Set<String> GEARS = Set.of("Kinetic_Cogwheel", "Kinetic_Large_Cogwheel",
+        "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel");
     private static final Set<String> BARE = Set.of(SHAFT, "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel");
     private static final Set<String> CASINGS = Set.of("Kinetic_Riveted_Casing", "Kinetic_Steel_Casing",
         "Kinetic_Verdigris_Casing", "Kinetic_Porcelain_Casing", "Kinetic_Gilt_Casing", "Kinetic_Lacquer_Casing");
@@ -111,7 +113,14 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var stack = event.getItemInHand();
         var target = event.getTargetBlock();
         if (event.isCancelled() || KineticPlacement.planned(event) || !event.getChunkGrid().isMainChunkGrid()
-                || target == null || ItemStack.isEmpty(stack) || !material(stack.getItemId())) return;
+                || target == null || ItemStack.isEmpty(stack)) return;
+        if (GEARS.contains(stack.getItemId()) || SHAFTS.contains(stack.getItemId()) || LinearMotion.GANTRY.equals(stack.getItemId())) {
+            // A drag or alternate building mode can still reach native placement directly.
+            var player = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (player != null) BlueprintGhosts.placingDrive(store, player, target);
+            if (GEARS.contains(stack.getItemId())) return;
+        }
+        if (!material(stack.getItemId())) return;
         var world = store.getExternalData().getWorld();
         var viewer = chunk.getComponent(index, PlayerRef.getComponentType());
         var hand = viewer == null ? null : GadgetHand.read(world, viewer);
@@ -131,8 +140,9 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                 event.setCancelled(true);
             } else {
                 // Keep the native placement, charge and permission checks, including creative mode.
+                if (!target.equals(end.at())) Blocks.resend(world, target.x, target.y, target.z);
                 KineticPlacement.align(event, end.at(), end.rotation());
-                if (target.equals(end.at())) return;
+                return;
             }
         } else {
             boolean pipe = FluidPipe.BLOCK.equals(anchor.id());
@@ -145,7 +155,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         Blocks.resend(world, target.x, target.y, target.z);
     }
 
-    private record End(Vector3i at, RotationTuple rotation, @Nullable Direction step, Direction face) {}
+    record End(Vector3i anchor, Vector3i at, RotationTuple rotation, @Nullable Direction step, Direction face) {}
 
     @Nullable
     private static End extension(GadgetHand hand, Vector3i at, ToolPlan.Block anchor) {
@@ -185,7 +195,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                     if (!BlockMotion.clear(world, pos) || !PlacementSupport.valid(world, pos, placed, turn)
                             || KineticPlacement.decide(world, placed, cursor,
                                 turn, null, null, true).refusal() != null) break;
-                    return new End(cursor, turn, step, hit.face());
+                    return new End(at, cursor, turn, step, hit.face());
                 }
                 if (contact || !joins(held, next.id())) break;
                 if ((floor || ladder) && !next.rotation().equals(turn)) break;
@@ -216,14 +226,12 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         if (!ToolPlan.loaded(world, p.x, p.y, p.z) || !BlockMotion.clear(world, pos)
                 || !PlacementSupport.valid(world, pos, held, fit.rotation())) return null;
         // Diagonal meshes do not have a single cardinal arrow. Their model marks the exact spot.
-        return new End(p, fit.rotation(), Direction.of(new Vector3i(p).sub(at)), face);
+        return new End(at, p, fit.rotation(), Direction.of(new Vector3i(p).sub(at)), face);
     }
 
-    /** The same endpoint and rotation used by the placement event. Never reserve or charge a preview. */
     @Nullable
-    public static BlueprintGhosts.Preview preview(World world, PlayerRef player, boolean mark) {
-        var hand = GadgetHand.read(world, player, true);
-        if (hand == null || hand.crouch()) return null;
+    static End fit(GadgetHand hand, boolean drivesOnly) {
+        var world = hand.world();
         var id = hand.tool().getItemId();
         boolean line = extendsLine(id);
         var type = id.startsWith("Kinetic_") && hand.tool().getItem().hasBlockType()
@@ -235,8 +243,21 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
         if (anchor == null || anchor.empty()) return null;
         boolean matched = line && joins(id, anchor.id());
+        if (drivesOnly && !(GEARS.contains(id) && GEARS.contains(anchor.id())
+                || SHAFTS.contains(id) && SHAFTS.contains(anchor.id())
+                || LinearMotion.GANTRY.equals(id) && matched)) return null;
         var end = matched ? extension(hand, at, anchor) : null;
         if (end == null && guided && (!matched || RUNS.contains(id))) end = guided(hand, at, type);
+        return end;
+    }
+
+    /** The same endpoint and rotation used by the placement event. Never reserve or charge a preview. */
+    @Nullable
+    public static BlueprintGhosts.Preview preview(World world, PlayerRef player, boolean mark) {
+        var hand = GadgetHand.read(world, player, true);
+        if (hand == null || hand.crouch()) return null;
+        var id = hand.tool().getItemId();
+        var end = fit(hand, false);
         if (end == null) return null;
         var p = end.at();
         if (mark) {

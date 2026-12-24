@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Bar_Cobalt",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Field_Winding",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 4
+}

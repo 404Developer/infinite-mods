@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Advanced_Cable",
+      "Quantity": 8
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Framed_Advanced_Cable",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Framed_Advanced_Cable",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 8
+}

@@ -38,6 +38,13 @@ def item(name, model, look, states, ingredients, count=1):
         "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#3a4046",
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
     }
+    if name in ("Tank", "Pump"):
+        if name == "Tank":
+            tags.append("ItemPort")
+        block["InteractionHint"] = "circuitry.interactionHints." + ("fluidTank" if name == "Tank" else "pump")
+        block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "CircuitryStorageUse"}]}}
+    elif name == "Pipe":
+        art.direct_control(block, "pipeEnd")
     data = {
         **art.held_item(art.CIRCUITRY, key, model),
         "TranslationProperties": {"Name": f"circuitry.items.{key}.name", "Description": f"circuitry.items.{key}.description"},

@@ -379,7 +379,7 @@ final class SignalTests {
     }
 
     private void finished() {
-        test.expect(furnace().getAmount() == 10_000 - 150 * 32 && furnace().contents().stream()
+        test.expect(furnace().getAmount() == 10_000 - 100 * 32 && furnace().contents().stream()
             .anyMatch(s -> "Ingredient_Bar_Copper".equals(s.getItemId()) && s.getQuantity() == 1), "one smelt costs exactly one job");
     }
 }

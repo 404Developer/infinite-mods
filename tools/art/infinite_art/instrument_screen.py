@@ -79,7 +79,7 @@ def power(generator=False):
         yield f"$M.@Side #{side}Side {{ @Name = {WORDS}sides.{side.lower()}; @Left = {68+78*i}; }}"
 
 
-def poses(folder, body, frames):
+def poses(folder, body, frames, save_frame=save):
     """Bake stationary ends into the faceplate so only the moving rectangle occupies atlas space."""
     frames = np.stack([finish(frame) for frame in frames])
     _, h, w, _ = frames.shape
@@ -97,19 +97,33 @@ def poses(folder, body, frames):
         key = "Top" + str(i or "Idle")
         tile = frame[y0:y1, x0:x1]
         assert np.array_equal(paste(frozen.copy(), tile, x0, y0), frame)
-        save(tile, folder / f"{key}@2x.png")
+        save_frame(tile, folder / f"{key}@2x.png")
         yield picture(key, f"{folder.name}/{key}", offset + x0, y0, x1 - x0, y1 - y0)
 
 
-def write_page(pages, name, title, header, cabinet, controls):
+def write_page(pages, name, title, header, cabinet, controls, save_frame=save):
     """The cabinet begins at the same height below the lid for all five instruments."""
     folder = pages / name
     frames = [header(i) for i in range(FRAMES + 1)]
     rise = len(frames[0]) - machine.LID[0]
     body = paste(clear(300, len(cabinet)+rise), finish(cabinet), 0, rise)
-    tops = "\n    ".join(poses(folder, body, frames))
-    save(body, folder / "Front@2x.png")
+    tops = "\n    ".join(poses(folder, body, frames, save_frame))
+    save_frame(body, folder / "Front@2x.png")
     rows = "\n      ".join(row.replace("\n", "\n  ") for row in controls)
+    button = ""
+    if name in ("Circuitry_Rune_Loom", "Circuitry_Augmentation_Station", "Circuitry_Research_Station"):
+        button = "$M.@NameplateButton #ItemFaces {}\n      "
+    elif name in ("Circuitry_Archive", "Circuitry_Transmission_Pole"):
+        button = "$M.@NameplateButton #OpenHistory { @Text = %circuitry.customUI.history.open; }\n      "
+    elif name == "Circuitry_Block_Breaker":
+        button = ("$M.@NameplateButton #Uproot { Visible: false; }\n      "
+                  "$M.@NameplateButton #Liquids { Visible: false; }\n      ")
+    elif name == "Circuitry_Block_Placer":
+        button = "$M.@NameplateButton #Bridge {}\n      "
+    elif name == "Circuitry_Steam_Turbine":
+        button = "$M.@NameplateButton #Condense {}\n      "
+    elif name == "Circuitry_Mining_Laser":
+        button = "$M.@NameplateButton #RunMode { Visible: false; }\n      "
     layout = f"""// tools/art/infinite_art/instrument_screen.py
 $C = "../../Common.ui";
 $M = "Circuitry_Machine.ui";
@@ -125,7 +139,7 @@ $C.@PageOverlay {{
       LayoutMode: Full;
       {anchor(0, rise, 300, len(cabinet))}
       $M.@Title {{ @Text = {WORDS}{title}.title; }}
-      $M.@Close #Close {{}}
+      {button}$M.@Close #Close {{}}
       {rows}
     }}
   }}

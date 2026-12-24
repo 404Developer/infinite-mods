@@ -18,7 +18,8 @@ import javax.annotation.Nullable;
 
 /** Read a machine without transferring anything or generating the contents of unopened loot chests. */
 public final class SignalReadings {
-    public enum Kind { AUTO, ITEMS, FLUID, ENERGY, ACTIVITY }
+    // Control Notes persist the ordinal. Append new modes after the existing measurements.
+    public enum Kind { AUTO, ITEMS, FLUID, ENERGY, ACTIVITY, PROGRESS }
 
     /** Inventory amounts use filled slot equivalents, so each stack counts against its own limit. */
     public record Reading(Kind kind, double amount, double capacity, int signalOverride) {
@@ -52,7 +53,7 @@ public final class SignalReadings {
 
     private static final Map<String, Provider> PROVIDERS = new HashMap<>();
     private static final Map<String, Kind> PRIMARY = new HashMap<>();
-    private static final Kind[] PREFERENCE = {Kind.ITEMS, Kind.FLUID, Kind.ENERGY, Kind.ACTIVITY};
+    private static final Kind[] PREFERENCE = {Kind.ITEMS, Kind.FLUID, Kind.ENERGY, Kind.ACTIVITY, Kind.PROGRESS};
 
     private SignalReadings() {}
 

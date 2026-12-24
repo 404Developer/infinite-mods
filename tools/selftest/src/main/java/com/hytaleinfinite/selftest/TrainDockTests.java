@@ -128,7 +128,7 @@ final class TrainDockTests {
     }
 
     private final class Trip {
-        private final int lane, gauge;
+        private final int lane, gauge, stationOffset;
         private final Direction side;
         private final boolean loading;
         private final ItemStack frame, parcel;
@@ -145,8 +145,10 @@ final class TrainDockTests {
             gauge = loading ? Rail.STANDARD : Rail.COMPACT;
             frame = new ItemStack(CartWorks.bogie(gauge), 1).withMetadata("DockLane", Codec.INTEGER, lane);
             parcel = new ItemStack("Ingredient_Bar_Copper", 7).withMetadata("Shipment", Codec.INTEGER, lane);
-            box = cell(DOCK, 1, 4);
-            vessel = cell(DOCK, 2, 4);
+            // Exercise both legal distances with real item and fluid transfers.
+            stationOffset = loading ? 4 : 3;
+            box = cell(DOCK, 1, stationOffset + 1);
+            vessel = cell(DOCK, 2, stationOffset + 1);
         }
 
         private long rail(int i) { return pack(ox + i, oy, oz + lane); }
@@ -175,8 +177,8 @@ final class TrainDockTests {
                 test.expect(Blocks.place(world, ox + i, oy, oz + lane, loading && (i == DOCK || i == END) ? platform : track, east), "dock track " + lane + "/" + i);
             }
             put(cell(START + 1, 1, 3), ITEMS, side);
-            put(cell(DOCK, 1, 3), ITEMS, side.opposite());
-            put(cell(DOCK, 2, 3), FLUID, side.opposite());
+            put(cell(DOCK, 1, stationOffset), ITEMS, side.opposite());
+            put(cell(DOCK, 2, stationOffset), FLUID, side.opposite());
             put(box, CHEST, UP);
             put(vessel, TANK, UP);
         }
@@ -512,11 +514,12 @@ final class TrainDockTests {
                     if (props == null || props.size() != parts.size()) continue;
                     var prop = props.get(k);
                     var animation = prop.getStore().getComponent(prop, ActiveAnimationComponent.getComponentType());
-                    if (animation == null || !action.equals(animation.getActiveAnimations()[AnimationSlot.Action.getValue()])
-                            || !action.equals(mountedAction(world, cell(DOCK, part.dy(), 3)))) continue;
+                    String clip = loading && !Blocks.DEFAULT_STATE.equals(action) ? action + "Far" : action;
+                    if (animation == null || !clip.equals(animation.getActiveAnimations()[AnimationSlot.Action.getValue()])
+                            || !clip.equals(mountedAction(world, cell(DOCK, part.dy(), stationOffset)))) continue;
                     if ("Extending".equals(action)) opening++;
                     if ("Linked".equals(action)) {
-                        long station = cell(DOCK, part.dy(), 3);
+                        long station = cell(DOCK, part.dy(), stationOffset);
                         var reading = SignalReadings.read(world, x(station), y(station), z(station), SignalReadings.Kind.AUTO);
                         if (reading == null || reading.level() != 15) fault = "linked port did not drive its comparator";
                         if (ITEMS.equals(part.id()) && ItemLookup.find(world, x(station), y(station), z(station), UP) == null)

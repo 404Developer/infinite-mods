@@ -3,7 +3,7 @@ package com.hytaleinfinite.circuitry.forge;
 import java.util.ArrayList;
 import java.util.List;
 
-/** An ordered three-slot charge, followed by induction heating and a water quench. */
+/** A three-slot charge. The water dose and step counts describe the induction route. */
 public record ForgeRecipe(String id, List<Ingredient> inputs, String product, int count, int energy, int water) {
     static final int STEP_COST = 1024;
     public static final List<ForgeRecipe> ALL = recipes();
@@ -20,6 +20,15 @@ public record ForgeRecipe(String id, List<Ingredient> inputs, String product, in
 
     public String ingredient(int slot) { return inputs.get(slot).item(); }
     public int quantity(int slot) { return inputs.get(slot).count(); }
+    /** A focused beam can seal small precision charges in a single short pulse.
+     * Induction keeps its existing heat, payment and saved step count. */
+    public int opticalCost() {
+        return switch (id) {
+            case "Silicon_Wafer", "Phase_Processor", "Board_Phase", "Uranium_Gem", "Uranium_Gem_Raw" -> 5 * STEP_COST;
+            default -> energy;
+        };
+    }
+
     public int heatingSteps() { return energy / STEP_COST; }
     public int coolingSteps() { return 10 + water / 25; }
     public int steps() { return heatingSteps() + coolingSteps(); }
@@ -63,6 +72,38 @@ public record ForgeRecipe(String id, List<Ingredient> inputs, String product, in
             list.add(make("Dust_" + metal, 2, 20, 125,
                 take("Crystal_" + metal, 1), take("Carbon_Dust", 1), take("Silicon", 1)));
         }
+        list.add(make("Uranium_Gem", 1, 100, 250,
+            take("Dust_Copper", 1), take("Dust_Uranium", 1), take("Dust_Uranium", 1)));
+        list.add(new ForgeRecipe("Uranium_Gem_Raw",
+            List.of(take("Dust_Copper", 1), take("Raw_Uranium", 1), take("Raw_Uranium", 1)),
+            "Circuitry_Uranium_Gem", 1, 100 * STEP_COST, 250));
+        // Additional routes have their own persistent IDs even when two charges make the same product.
+        list.add(make("Reactor_Wall", 1, 100, 375,
+            new Ingredient("Rock_Basalt_Brick", 1), take("Ingot_Silvered_Adamantite", 1), take("Ingot_Silvered_Adamantite", 1)));
+        list.add(new ForgeRecipe("Silvered_Carbon",
+            List.of(new Ingredient("Ingredient_Bar_Silver", 1), take("Carbon_Sheet", 1), take("Carbon_Sheet", 1)),
+            "Circuitry_Ingot_Silvered_Adamantite", 1, 200 * STEP_COST, 500));
+        list.add(new ForgeRecipe("Logic_Phase",
+            List.of(take("Ingot_Silvered_Adamantite", 1), take("Phase_Processor", 1), take("Phase_Processor", 1)),
+            "Circuitry_Logic_Array", 1, 50 * STEP_COST, 250));
+        list.add(make("Phase_Anchor", 1, 60, 375,
+            take("Logic_Array", 1), take("Ingot_Carbide", 1), take("Ingot_Carbide", 1)));
+        list.add(new ForgeRecipe("Anchor_Soul",
+            List.of(take("Unholy_Intelligence", 1), take("Ingot_Carbide", 1), take("Ingot_Carbide", 1)),
+            "Circuitry_Phase_Anchor", 1, 60 * STEP_COST, 375));
+        list.add(new ForgeRecipe("Starsteel_Anchor",
+            List.of(take("Phase_Anchor", 1), take("Prism_Matrix", 1), take("Prism_Matrix", 1)),
+            "Circuitry_Ingot_Starsteel", 1, 240 * STEP_COST, 1000));
+        for (String metal : List.of("Iron", "Copper", "Silver", "Gold", "Thorium", "Cobalt", "Adamantite",
+                "Mithril", "Onyxium", "Prisma")) {
+            list.add(new ForgeRecipe("Prism_" + metal,
+                List.of(take("Crystal_" + metal, 1), take("Prism_Dust", 1), take("Prism_Dust", 1)),
+                "Circuitry_Dust_" + metal, 2, 20 * STEP_COST, 125));
+        }
+        // The bulk Processor recipe shares two inputs. Preserve the order of all saved selections.
+        list.add(new ForgeRecipe("Board_Phase",
+            List.of(take("Logic_Board", 1), take("Silicon_Wafer", 1), take("Silicon_Wafer", 1)),
+            "Circuitry_Phase_Processor", 1, 30 * STEP_COST, 250));
         return List.copyOf(list);
     }
 }

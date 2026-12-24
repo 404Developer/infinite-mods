@@ -55,22 +55,28 @@ public final class Generators {
             }
             if (idle == null) {
                 if (generator.large()) {
-                    generator.modules(null, null);
+                    generator.modules(null);
                     generator.burn(seconds, true, null);
                 }
                 continue;
             }
             SteamBoiler.Jackets boilers = null;
+            boolean disabled = false;
             if (generator.large()) {
                 Direction face = front(world, x, y, z);
-                boilers = SteamTurbines.jackets(world, x, y, z, face, true);
-                generator.modules(MachineModule.mounted(world, x, y, z, face),
-                    MachineModule.mounted(world, x - face.dx * 2, y, z - face.dz * 2, face.opposite()));
+                var rack = UpgradeRack.scan(world, pos, 2, 30);
+                boilers = BoilerRack.jackets(world, pos, face, true, rack);
+                if (at(world, x, y, z) != generator || !Assemblies.isReady(world, x, y, z)) continue;
+                generator.modules(rack);
+                disabled = rack.paused() || SignalInputs.level(world, x, y, z) > 0;
             }
-            boolean changed = generator.burn(seconds, generator.large() && SignalInputs.level(world, x, y, z) > 0, boilers);
-            long given = generator.available() > 0 ? EnergyLookup.pushToNeighbours(world, x, y, z, generator.available()) : 0;
+            boolean changed = generator.unloadContainer();
+            changed |= generator.burn(seconds, disabled, boilers);
+            if (generator.large()) changed |= generator.recharge(seconds);
+            long given = EnergyLookup.distribute(world, x, y, z, generator.available(), generator,
+                () -> at(world, x, y, z) == generator && Assemblies.isReady(world, x, y, z));
+            if (at(world, x, y, z) != generator) continue;
             if (given > 0) {
-                generator.extract(given, false);
                 changed = true;
             }
             if (changed) {
@@ -84,7 +90,7 @@ public final class Generators {
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Generator generator = at(world, x, y, z);
         if (generator != null && Assemblies.isReady(world, x, y, z)) {
-            generator.inspect(lines);
+            generator.inspect(lines, world.getTps());
         }
     }
 }

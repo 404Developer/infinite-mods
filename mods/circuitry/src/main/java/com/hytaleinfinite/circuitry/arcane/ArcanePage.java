@@ -14,11 +14,13 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.circuitry.ui.PhysicalPage;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.arcane.ArcaneMachine.Kind;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
+import com.hytaleinfinite.circuitry.ui.HistoryPage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +30,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A page keeps the identity of the controller. Breaking it or revoking guest access closes existing sessions. */
-public abstract class ArcanePage extends BlockScreen {
+public abstract class ArcanePage extends PhysicalPage {
     private final ArcaneMachine station;
     private final List<Slot> trays;
     private final List<String> buttons;
@@ -42,9 +44,9 @@ public abstract class ArcanePage extends BlockScreen {
         super(player, world, pos, "Pages/Infinite/" + id + ".ui");
         station = machine;
         buttons = switch (machine.kind()) {
-            case RUNE -> List.of("Choice0", "Choice1", "Choice2", "Choice3", "Pipes", "Repeat", "Stop", "Start");
+            case RUNE -> List.of("Choice0", "Choice1", "Choice2", "Choice3", "ItemFaces", "Pipes", "Repeat", "Stop", "Start");
             case HATCH -> List.of("Choice0", "Choice1", "Choice2", "Pipes", "Three", "Stop", "Start");
-            case VAULT -> List.of("Pipes", "Share", "Filter", "Capture", "Return");
+            case VAULT -> List.of("Pipes", "Share", "Filter", "Capture", "Return", "OpenHistory");
         };
         var slots = new ArrayList<Slot>();
         for (short i = 0; i < machine.input().getCapacity(); i++) {
@@ -74,6 +76,8 @@ public abstract class ArcanePage extends BlockScreen {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, Projector.class, ArcaneMachines.HATCHERY,
             (p, b) -> (Projector) placed(p, b, Kind.HATCH));
         BlockScreen.register(ArcaneMachines.ARCHIVE, (p, w, pos) -> open(p, w, pos, Kind.VAULT));
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, Archive.class, ArcaneMachines.GRAND,
+            (p, b) -> (Archive) placed(p, b, Kind.VAULT));
     }
 
     @Nullable
@@ -89,6 +93,8 @@ public abstract class ArcanePage extends BlockScreen {
         if (!world.isInThread()) return null;
         long pos = Blocks.base(world, target.x, target.y, target.z);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        // Opening an unowned table writes its keeper before the page is built.
+        if (!permitted(player, world, x, y, z)) return null;
         var machine = ArcaneMachines.at(world, x, y, z);
         if (machine == null || machine.kind() != expected || !Assemblies.isReady(world, x, y, z)
                 || !near(player, world, x, y, z)) return null;
@@ -135,9 +141,19 @@ public abstract class ArcanePage extends BlockScreen {
     @Override
     protected void click(@Nonnull String button) {
         if (!buttons.contains(button)) return;
+        if ("OpenHistory".equals(button)) {
+            var at = new Vector3i(x, y, z);
+            HistoryPage.open(playerRef, world, at, "archive", station::history, this::isThere,
+                () -> open(playerRef, world, at, Kind.VAULT));
+            return;
+        }
         var user = playerRef.getUuid();
         if (!station.owner(user)) {
             report("guest");
+            return;
+        }
+        if ("ItemFaces".equals(button)) {
+            changeItemFaces(station);
             return;
         }
         until = 0;
@@ -253,6 +269,7 @@ public abstract class ArcanePage extends BlockScreen {
 
     @Override
     protected void showLive(@Nonnull View view) {
+        if (station.kind() == Kind.RUNE) showItemFaces(view, station);
         if (station.kind() == Kind.RUNE) showRune(view);
         int frame = station.working() ? (int) (world.getTick() / 2 % 16) + 1 : 0;
         view.visible("#TopIdle", frame == 0);

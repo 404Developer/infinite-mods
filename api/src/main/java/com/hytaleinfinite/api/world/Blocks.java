@@ -398,7 +398,30 @@ public final class Blocks {
         if (type == null || !type.isState()) {
             return DEFAULT_STATE;
         }
-        return Objects.requireNonNullElse(type.getCurrentInteractionState(), DEFAULT_STATE);
+        String name = Objects.requireNonNullElse(type.getCurrentInteractionState(), DEFAULT_STATE);
+        int split = name.indexOf(FINISH);
+        if (split < 0) return name;
+        String operation = name.substring(0, split);
+        return operation.equals("Default") ? DEFAULT_STATE : operation;
+    }
+
+    private static final String FINISH = "_Finish_";
+
+    /** Cosmetic suffix shared across the operating states of a paintable block. */
+    public static String finish(World world, int x, int y, int z) {
+        var type = type(world, x, y, z);
+        String name = type == null ? null : type.getCurrentInteractionState();
+        int split = name == null ? -1 : name.indexOf(FINISH);
+        return split < 0 ? "" : name.substring(split + FINISH.length());
+    }
+
+    public static String finished(String state, String finish) {
+        if (finish.isEmpty()) return state;
+        return (DEFAULT_STATE.equals(state) ? "Default" : state) + FINISH + finish;
+    }
+
+    public static boolean setFinish(World world, int x, int y, int z, String finish) {
+        return changeState(world, x, y, z, finished(state(world, x, y, z), finish));
     }
 
     /**
@@ -409,6 +432,10 @@ public final class Blocks {
         if (state.equals(state(world, x, y, z))) {
             return true;
         }
+        return changeState(world, x, y, z, finished(state, finish(world, x, y, z)));
+    }
+
+    private static boolean changeState(World world, int x, int y, int z, String state) {
         Ref<ChunkStore> ref = sectionRef(world, x, y, z);
         BlockType type = type(world, x, y, z);
         if (ref == null || type == null || type.getBlockForState(state) == null) {

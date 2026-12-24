@@ -26,6 +26,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.freight.GaugeRoute;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.Arrays;
@@ -59,8 +60,42 @@ public final class Instruments {
 
     private Instruments() {}
 
+    /** A radio address belongs to the sending link, not to the saved receiver.
+     * Detect a live message even on a blank or stopped display or at a vacant site. */
+    public static boolean clearDisplay(World world, long pos, String id) {
+        if (!world.isInThread()) return false;
+        var state = Radio.spectrum(world);
+        var frame = state.latest;
+        long now = world.getTick();
+        if (frame == null || frame.addressedTo(pos, now) || state.pairing.pending(pos, now)) return false;
+        // Fresh boards and tubes listen to channel one. Signs only accept direct messages.
+        return switch (id) {
+            case BOARD -> frame.broadcast(pos, 1).read(1) == null;
+            case TUBE -> frame.tube(pos, 1) == null;
+            case SIGN -> true;
+            default -> false;
+        };
+    }
+
     public static void setup(JavaPlugin plugin) {
         Instrument.type = plugin.getChunkStoreRegistry().registerComponent(Instrument.class, Instrument.ID, Instrument.CODEC);
+        for (String item : List.of(TUBE, LAMP, STAND, OUTFIT, PLACARD, SIGN, BELL, VEIL,
+                OBSERVER, WIRELESS, LINK)) new IdleStock<>(Instrument.type) {
+            @Override public boolean clear(World world, long pos) {
+                return !TUBE.equals(item) && !SIGN.equals(item) || clearDisplay(world, pos, item);
+            }
+            @Override protected String emptyState(String id, Instrument part) {
+                return TUBE.equals(id) ? "Value0" : null;
+            }
+            @Override protected boolean idle(World world, long pos, Instrument part) {
+                return !part.tuned && part.pair == null && part.destination == null && part.outfit.isEmpty()
+                    && !part.receiving && !part.paused && part.throughput == 0 && part.sampleBy <= world.getTick()
+                    && part.displayItem == null && !part.high && !part.latched && part.travel == null
+                    && part.pendingTaps == 0 && !part.selectLamp && part.lampMask == 0 && part.lampLevel == 0
+                    && part.output == 0 && part.holdUntil <= world.getTick() && part.pulseUntil <= world.getTick()
+                    && part.veilReady <= world.getTick() && part.song == 0 && part.elapsed == 0;
+            }
+        }.register(item);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register(Instrument.ID, InstrumentUse.class, InstrumentUse.CODEC);
         interactions.register("KineticRemote", RemoteControl.class, RemoteControl.CODEC);

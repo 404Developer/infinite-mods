@@ -27,7 +27,7 @@ import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** The Infinite Wrench is the only tool that changes pipe ends, joints and splitter ports. */
+/** Wrench settings include shutoffs, joints and valve adjustment in addition to the bare controls. */
 public final class PipeInteraction {
     private PipeInteraction() {}
 
@@ -57,7 +57,7 @@ public final class PipeInteraction {
         return true;
     }
 
-    private static void click(World world, Vector3i block) {
+    static void click(World world, Vector3i block) {
         int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Circuitry_Route", -1);
         if (sound >= 0) {
             SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, block.x + .5, block.y + .5, block.z + .5,
@@ -100,18 +100,11 @@ public final class PipeInteraction {
         ItemSplitter splitter = ItemSplitter.at(world, x, y, z);
         if (splitter != null) {
             Direction face = hit.face();
-            if (face.axis() == 1) {
-                splitter.cycle();
-                Transport.changed(world, pos);
-                return "circuitry.routing." + splitter.mode().name().toLowerCase(Locale.ROOT);
+            if (face.axis() != 1) {
+                String attached = adjustHost(world, x, y, z, face, inReach);
+                if (attached != null) return attached;
             }
-            String attached = adjustHost(world, x, y, z, face, inReach);
-            if (attached != null) {
-                return attached;
-            }
-            splitter.setOutput(face, !splitter.output(face));
-            Transport.changed(world, pos);
-            return splitter.output(face) ? "circuitry.routing.output" : "circuitry.routing.input";
+            return adjustSplitter(world, pos, splitter, face, false);
         }
         ItemPipe pipe = ItemPipe.at(world, x, y, z);
         if (pipe == null) {
@@ -138,6 +131,17 @@ public final class PipeInteraction {
         }
 
         return adjustEnd(world, pos, pipe, side, inventory, inReach);
+    }
+
+    static String adjustSplitter(World world, long pos, ItemSplitter splitter, Direction face, boolean crouching) {
+        if (face.axis() == 1 || crouching) {
+            splitter.cycle();
+            Transport.changed(world, pos);
+            return "circuitry.routing." + splitter.mode().name().toLowerCase(Locale.ROOT);
+        }
+        splitter.setOutput(face, !splitter.output(face));
+        Transport.changed(world, pos);
+        return splitter.output(face) ? "circuitry.routing.output" : "circuitry.routing.input";
     }
 
     /** A machine click selects only the joint on that face, even if the arm is retracted.
@@ -177,7 +181,7 @@ public final class PipeInteraction {
         boolean configurable = other != null && inventory.side().axis() != 1;
         boolean insert = inventory.port().canInsert();
         boolean extract = inventory.port().canExtract();
-        pipe.followPort(side, flow, extract, configurable);
+        pipe.followPort(side, flow, extract, configurable && other.output(inventory.side()));
         if (flow == SideMode.OFF) {
             return "circuitry.routing.sealed";
         }

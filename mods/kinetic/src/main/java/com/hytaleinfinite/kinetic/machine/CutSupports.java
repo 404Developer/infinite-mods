@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.TreePlants;
 import com.hytaleinfinite.kinetic.GroundMaterials;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -38,7 +39,9 @@ public final class CutSupports {
                 // support from several faces, so a touching leaf need not fall with this tree.
                 if (!columns && TreeFelling.leaves(other.getId())) continue;
                 boolean column = columns && face == BlockFace.DOWN && falling(other);
-                if (!column) {
+                boolean fruit = !columns && face == BlockFace.DOWN && TreePlants.crystal(support)
+                    && TreePlants.fruit(world, near, other);
+                if (!column && !fruit) {
                     if (!other.hasSupport() || !BlockMotion.dependsOn(other, Blocks.rotation(world, x, y, z).index(),
                             face, support)) continue;
                     if (!BlockMotion.path(world, near) && !other.getId().startsWith("Plant_Vine")) continue;

@@ -30,7 +30,132 @@
       }
     },
     "VariantRotation": "Pipe",
-    "HitboxType": "Circuitry_Graphite_Pillar"
+    "HitboxType": "Circuitry_Graphite_Pillar",
+    "State": {
+      "Definitions": {
+        "Block": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_Block.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_Block.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_Block",
+          "VariantRotation": "NESW"
+        },
+        "Corner": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_Corner.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_Corner.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_Corner",
+          "VariantRotation": "NESW"
+        },
+        "T": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_T.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_T.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_T",
+          "VariantRotation": "NESW"
+        },
+        "Cross": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_Cross.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_Cross.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_Cross",
+          "VariantRotation": "NESW"
+        },
+        "End": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_End.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_End.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_End",
+          "VariantRotation": "NESW"
+        },
+        "Post": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_Post.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_Post.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_Post",
+          "VariantRotation": "NESW"
+        },
+        "Topper": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_Topper.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_Topper.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_Topper",
+          "VariantRotation": "NESW"
+        },
+        "Foot": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pillar_Foot.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pillar_Foot.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pillar_Foot",
+          "VariantRotation": "NESW"
+        }
+      }
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Patterned",
+      "RuleSetId": "Circuitry_FactorySupports",
+      "TemplatedShapes": {
+        "Straight": {
+          "State": "Block"
+        },
+        "Corner": {
+          "State": "Corner"
+        },
+        "T_Junction": {
+          "State": "T"
+        },
+        "Cross_Junction": {
+          "State": "Cross"
+        },
+        "End": {
+          "State": "End"
+        },
+        "Pier": {
+          "State": "default"
+        },
+        "Middle": {
+          "State": "Post"
+        },
+        "Head": {
+          "State": "Topper"
+        },
+        "Foot": {
+          "State": "Foot"
+        }
+      }
+    }
   },
   "IconProperties": {
     "Scale": 0.59,
@@ -64,6 +189,11 @@
           "Workbench_Tinkering"
         ]
       }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "FactorySupports"
     ]
   }
 }

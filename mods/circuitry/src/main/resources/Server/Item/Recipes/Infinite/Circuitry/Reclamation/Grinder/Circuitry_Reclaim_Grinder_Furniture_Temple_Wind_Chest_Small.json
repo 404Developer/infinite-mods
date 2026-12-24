@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Furniture_Temple_Wind_Chest_Small",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Gem_Diamond",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Gem_Diamond",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 3
+}

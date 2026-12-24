@@ -10,10 +10,12 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
@@ -100,6 +102,7 @@ final class CrushingTests {
     private final Map<Integer, Long> taken = new TreeMap<>();
     private final Map<Integer, Long> out = new TreeMap<>();
     private long watchedUntil;
+    private int crushingKills;
 
     CrushingTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -132,7 +135,10 @@ final class CrushingTests {
         test.step(at + 72, this::checkResting);
         test.step(at + 73, () -> turn(still, -RPM, RPM));
         test.step(at + 77, this::checkStarted);
-        for (int i = 0; i < 6; i++) test.step(at + 86 + 8 * i, this::animal);
+        test.step(at + 86, () -> {
+            turn2(hurt, -RPM, RPM);
+            animal(1);
+        });
         test.step(at + 275, this::drops);
         test.step(at + 210, this::checkCrushed);
         test.step(at + 211, this::loadWheat);
@@ -166,6 +172,12 @@ final class CrushingTests {
         }
         pair(chute, y, z2);
         pair(hurt, y, z2);
+        // Keep the randomly scattered normal and bonus drops on the test floor. A drop
+        // can otherwise roll off the end of the platform before the inventory check.
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (Math.abs(dx) < 3 && Math.abs(dz) < 2) continue;
+            for (int dy = -2; dy < 0; dy++) test.place(hurt + 1 + dx, y + dy, z2 + dz, STONE, Direction.UP);
+        }
         wheel(across, y, z2);
         wheel(across, y + 2, z2);
         test.place(depot + 1, y - 1, z, DEPOT, Direction.UP);
@@ -556,13 +568,36 @@ final class CrushingTests {
         });
     }
 
-    private void animal() {
-        turn2(hurt, -RPM, RPM);
+    private void animal(int number) {
         var store = world.getEntityStore().getStore();
-        var bird = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(hurt + 1.5, y + .15, z2 + .5), new Rotation3f());
-        if (!test.expect(bird != null && bird.first().isValid(), "a creature enters the live crushing gap")) return;
-        var stats = store.getComponent(bird.first(), EntityStatMap.getComponentType());
-        stats.setStatValue(DefaultEntityStatTypes.getHealth(), 1);
+        var point = new Vector3d(hurt + 1.5, y + .65, z2 + .5);
+        var bird = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(point), new Rotation3f());
+        if (!test.expect(bird != null && bird.first().isValid(), "a creature enters the live crushing gap · " + number)) return;
+        var ref = bird.first();
+        var stats = store.getComponent(ref, EntityStatMap.getComponentType());
+        int healthStat = DefaultEntityStatTypes.getHealth();
+        stats.setStatValue(healthStat, 1);
+        // Spawn can precede spatial registration. Hold just this live subject in the open gap
+        // through the wheel's next simulation step. Never move a corpse or supply a hit here.
+        test.when(() -> {
+            if (!ref.isValid() || store.getComponent(ref, DeathComponent.getComponentType()) != null) return true;
+            var body = store.getComponent(ref, TransformComponent.getComponentType());
+            var motion = store.getComponent(ref, Velocity.getComponentType());
+            if (body != null && motion != null && health(stats, healthStat) > 0) {
+                body.setPosition(new Vector3d(point));
+                motion.setZero();
+            }
+            return false;
+        }, Math.max(40, world.getTps()), () -> {
+            var death = ref.isValid() ? store.getComponent(ref, DeathComponent.getComponentType()) : null;
+            var cause = death == null || death.getDeathCause() == null ? null : death.getDeathCause().getId();
+            if (!test.expect(death != null && death.getDeathInfo() != null && Crushers.CAUSE.equals(cause),
+                    "the live crushing gap delivers the killing hit before counting its drops · bird " + number
+                        + " · valid " + ref.isValid() + " · cause " + cause + " · " + probe(hurt, z2))) return;
+            crushingKills++;
+            // A pending subject must never be pushed clear by the next one.
+            if (number < 6) test.later(Math.max(1, world.getTps() / 5), () -> animal(number + 1));
+        });
     }
 
     private void drops() {
@@ -570,8 +605,8 @@ final class CrushingTests {
         var materials = lying(new Vector3d(hurt - 2, y - 3, z2 - 3), new Vector3d(hurt + 5, y + 2, z2 + 3));
         int meat = materials.getOrDefault("Food_Chicken_Raw", 0);
         int hide = materials.getOrDefault("Ingredient_Hide_Light", 0);
-        test.expect(meat >= 12 && meat <= 24 && hide >= 12 && hide <= 24,
-            "six verified crushing kills each add one bounded roll to normal drops · " + materials);
+        test.expect(crushingKills == 6 && meat >= 12 && meat <= 24 && hide >= 12 && hide <= 24,
+            "six verified crushing kills each add one bounded roll to normal drops · " + crushingKills + " kills · " + materials);
     }
 
     private void turn2(int x, float west, float east) {

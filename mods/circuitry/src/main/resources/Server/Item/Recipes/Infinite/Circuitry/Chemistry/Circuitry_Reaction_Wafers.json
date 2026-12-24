@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Silicon_Wafer",
+    "Quantity": 4,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "SiliconWash",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Silicon_Wafer",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 5
+}

@@ -12,17 +12,24 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from recipe_inputs import ingredient
+
 ROOT = Path(__file__).resolve().parents[2]
 KINETIC = ROOT / "mods/kinetic/src/main/resources/Server/Item/Recipes/Infinite/Kinetic"
 CIRCUITRY = ROOT / "mods/circuitry/src/main/resources/Server/Item/Recipes/Infinite/Circuitry"
 
 
-def recipe(machine: str | tuple[str, ...], item: str, count: int, made: list[tuple[str, int]], seconds: float) -> dict:
+def recipe(machine: str | tuple[str, ...], item: str, count: int, made: list[tuple[str, int]], seconds: float,
+           *, fluid: tuple[str, int] | None = None) -> dict:
     """What a machine, or each of several, makes of so many of an item: (what, how many), one or more."""
     out = [{"ItemId": what, "Quantity": many} for what, many in made]
+    primary = out[0]
+    if fluid:
+        # A processing instruction on the recipe preview only. The solids must stack with ordinary items.
+        primary = dict(primary, Metadata={"CircuitryFluid": {"Id": fluid[0], "Amount": fluid[1]}})
     return {
-        "Input": [{"ItemId": item, "Quantity": count}],
-        "PrimaryOutput": out[0],
+        "Input": [ingredient(item, count)],
+        "PrimaryOutput": primary,
         "Output": out,
         "BenchRequirement": [{"Type": "Processing", "Id": one} for one in ((machine,) if isinstance(machine, str) else machine)],
         "TimeSeconds": seconds,
@@ -276,15 +283,20 @@ ORES = {
 }
 
 
+def ore_milling_time(metal: str) -> float:
+    return 3.75 if metal == "Silver" else PULVERIZING_SECONDS
+
+
 def pulverizing() -> dict[str, dict]:
     out = {}
 
-    def pulverize(name, item, count, made):
-        out[f"Pulverizing/{name}"] = recipe(PULVERIZER, item, count, made, PULVERIZING_SECONDS)
+    def pulverize(name, item, count, made, seconds=PULVERIZING_SECONDS):
+        out[f"Pulverizing/{name}"] = recipe(PULVERIZER, item, count, made, seconds)
 
     for metal in ORES:
         dust, small = f"Circuitry_Dust_{metal}", f"Circuitry_Dust_Small_{metal}"
-        pulverize(f"Ores/Circuitry_Pulverizing_Ore_{metal}", f"Ore_{metal}", 1, [(dust, 1), (small, SMALL_DUSTS)])
+        pulverize(f"Ores/Circuitry_Pulverizing_Ore_{metal}", f"Ore_{metal}", 1,
+                  [(dust, 1), (small, SMALL_DUSTS)], ore_milling_time(metal))
         pulverize(f"Bars/Circuitry_Pulverizing_Bar_{metal}", f"Ingredient_Bar_{metal}", 1, [(dust, 1)])
         # It packs its own small dusts, and any that are put in it.
         out[f"Packing/Circuitry_Packing_Dust_{metal}"] = recipe(
@@ -330,13 +342,12 @@ def grinding() -> dict[str, dict]:
         out[f"Pulverizing/Circuitry_Pulverizing_Concentrate_{metal}"] = recipe(
             PULVERIZER, full, 1, [(dust, 1)], PULVERIZING_SECONDS
         )
-        for rock in ORE_BLOCKS.get(metal, ()):
-            block = f"Ore_{metal}_{rock}"
+        for block in [f"Circuitry_Seam_{metal}", *(f"Ore_{metal}_{rock}" for rock in ORE_BLOCKS.get(metal, ()))]:
             out[f"Grinding/Blocks/Circuitry_Grinding_{block}"] = recipe(
                 GRINDER, block, 1, [(f"Ore_{metal}", 2), (f"Ore_{extra}", 1)], GRIND_SECONDS
             )
             out[f"Pulverizing/Blocks/Circuitry_Pulverizing_{block}"] = recipe(
-                PULVERIZER, block, 1, [(f"Ore_{metal}", 2)], PULVERIZING_SECONDS
+                PULVERIZER, block, 1, [(f"Ore_{metal}", 2)], ore_milling_time(metal)
             )
     for name, count, item, made_count, made, _ in MILLING:
         out[f"Grinding/Circuitry_Grinding_{name}"] = recipe(GRINDER, item, count, [(made, made_count)], 3)
@@ -403,22 +414,22 @@ def refining() -> dict[str, dict]:
         "Separating/Circuitry_Separating_Carbon": recipe(spin, powder, 1, [("Circuitry_Carbon_Fibre", 1)], 1.25),
     }
     # Centrifuge liquid output is held by the machine. Recover the container alongside the solids.
-    for label, source, count, solid, amount, seconds in (
-        ("Shale", "Rock_Shale", 1, "Soil_Gravel", 1, 2.5),
-        ("Broken_Shale", "Rock_Shale_Cobble", 1, "Soil_Gravel", 1, 2.5),
-        ("Corn", "Plant_Crop_Corn_Item", 3, "Ingredient_Fibre", 1, 3),
-        ("Hay", "Ingredient_Hay", 1, "Ingredient_Fibre", 3, 4),
-        ("Dough", "Ingredient_Dough", 1, "Ingredient_Fibre", 2, 4),
-        ("Tar", "Infinite_Canister_CrudeOil", 1, "Circuitry_Carbon_Dust", 1, 4),
-        ("Resin", "Infinite_Canister_Naphtha", 1, "Circuitry_Plastic", 1, 4),
-        ("Solids", "Infinite_Canister_HeavyOil", 1, "Circuitry_Carbon_Dust", 2, 5),
-        ("Polymer", "Infinite_Canister_Biofuel", 1, "Circuitry_Plastic", 1, 4),
-        ("Condensate", "Infinite_Canister_Steam", 1, "Ingredient_Salt", 1, 3),
+    for label, source, count, solid, amount, seconds, fluid in (
+        ("Shale", "Rock_Shale", 1, "Soil_Gravel", 1, 2.5, ("CrudeOil", 250)),
+        ("Broken_Shale", "Rock_Shale_Cobble", 1, "Soil_Gravel", 1, 2.5, ("CrudeOil", 250)),
+        ("Corn", "Plant_Crop_Corn_Item", 3, "Ingredient_Fibre", 1, 3, ("Biofuel", 250)),
+        ("Hay", "Ingredient_Hay", 1, "Ingredient_Fibre", 3, 4, ("Biofuel", 750)),
+        ("Dough", "Ingredient_Dough", 1, "Ingredient_Fibre", 2, 4, ("Biofuel", 1000)),
+        ("Tar", "Infinite_Canister_CrudeOil", 1, "Circuitry_Carbon_Dust", 1, 4, ("HeavyOil", 750)),
+        ("Resin", "Infinite_Canister_Naphtha", 1, "Circuitry_Plastic", 1, 4, ("Diesel", 500)),
+        ("Solids", "Infinite_Canister_HeavyOil", 1, "Circuitry_Carbon_Dust", 2, 5, ("Naphtha", 500)),
+        ("Polymer", "Infinite_Canister_Biofuel", 1, "Circuitry_Plastic", 1, 4, ("Water", 500)),
+        ("Condensate", "Infinite_Canister_Steam", 1, "Ingredient_Salt", 1, 3, ("Water", 1000)),
     ):
         made = [(solid, amount)]
         if source.startswith("Infinite_Canister_"):
             made.append(("Infinite_Canister", 1))
-        out[f"Separating/Circuitry_Separation_{label}"] = recipe(spin, source, count, made, seconds)
+        out[f"Separating/Circuitry_Separation_{label}"] = recipe(spin, source, count, made, seconds, fluid=fluid)
     for metal, second in SECONDARY.items():
         crystal = f"Circuitry_Crystal_{metal}"
         out[f"Separating/Circuitry_Separating_{metal}"] = recipe(
@@ -437,17 +448,54 @@ def refining() -> dict[str, dict]:
 
 
 def smelting() -> dict[str, dict]:
-    """A dust smelts to a bar, in the time that its ore does."""
+    """A full dust of each industrial metal smelts in ten seconds."""
     return {
-        f"Smelting/Circuitry_Smelting_Dust_{metal}": recipe("Furnace", f"Circuitry_Dust_{metal}", 1, [(f"Ingredient_Bar_{metal}", 1)], seconds)
+        f"Smelting/Circuitry_Smelting_Dust_{metal}": recipe("Furnace", f"Circuitry_Dust_{metal}", 1, [(f"Ingredient_Bar_{metal}", 1)],
+                                                          10 if metal in ("Iron", "Cobalt", "Silver") else seconds)
         for metal, seconds in ORES.items()
     }
+
+
+def metal_recovery() -> dict[str, dict]:
+    """A bar, a dust and a concentrate each split into nine stackable pieces."""
+    out = {}
+    for metal in ORES:
+        bar, nugget = f"Ingredient_Bar_{metal}", f"Circuitry_Nugget_{metal}"
+        dust, fine = f"Circuitry_Dust_{metal}", f"Circuitry_Dust_Small_{metal}"
+        crystal = f"Circuitry_Crystal_{metal}"
+        out[f"Smelting/Circuitry_Smelting_Crystal_{metal}"] = recipe("Furnace", crystal, 1, [(bar, 1)], 10)
+        out[f"Smelting/Circuitry_Smelting_Nugget_{metal}"] = recipe("Furnace", fine, 1, [(nugget, 1)], 2.5)
+        out[f"Pulverizing/Nuggets/Circuitry_Pulverizing_Nugget_{metal}"] = recipe(
+            PULVERIZER, nugget, 1, [(fine, 1)], PULVERIZING_SECONDS)
+        out[f"Grinding/Nuggets/Circuitry_Grinding_Nugget_{metal}"] = recipe(
+            GRINDER, nugget, 1, [(fine, 1)], GRIND_SECONDS)
+        for kind, whole, small in (
+            ("Bar", bar, nugget),
+            ("Dust", dust, fine),
+            ("Concentrate", f"Circuitry_Concentrate_{metal}", f"Circuitry_Concentrate_Small_{metal}"),
+        ):
+            for action, source, count, product, amount in (
+                ("Pack", small, PACKED, whole, 1), ("Split", whole, 1, small, PACKED)
+            ):
+                job = recipe("Workbench", source, count, [(product, amount)], 0)
+                del job["TimeSeconds"]
+                job["BenchRequirement"] = [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}]
+                job["OutputQuantity"] = amount
+                out[f"Packing/Circuitry_Hand_{action}_{kind}_{metal}"] = job
+    return out
 
 
 def write(folder: Path, recipes: dict[str, dict]) -> None:
     """Writes the recipes, and takes away any from before that aren't among them."""
     wanted = {folder / f"{name}.json" for name in recipes}
     for old in folder.rglob("*.json"):
+        # Crafting Wall recipes are maintained separately.
+        if folder == KINETIC and old.is_relative_to(folder / "CraftingWall"):
+            continue
+        # Conduit and Prism Seed art builders own the recipes for their models.
+        if folder == CIRCUITRY and (old.is_relative_to(folder / "Conduits")
+                                  or old == folder / "Assembling/Circuitry_Assembling_Prism_Seed.json"):
+            continue
         if old not in wanted:
             old.unlink()
     for name, data in recipes.items():
@@ -469,10 +517,19 @@ if __name__ == "__main__":
     from farm_kitchen import farm_kitchen, electric_calcite
     from stationary_production import stationary_production, stationary_pulverizing
     from prism_processing import prism_processing
+    from fission_fuel import fission_fuel
+    from factory_stock import unpack_stock
+    from chemistry import chemistry
+    from workshop_batches import workshop_batches
+    from workshop_routes import workshop_routes
+    from companion import companion
+    from material_recovery import material_recovery
     from splice_jobs import splice_jobs
 
     write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting() | deploying(recipe)
           | basin_work() | saw_cuts(recipe) | fan_processing(recipe) | farm_kitchen() | stationary_production(recipe))
-    write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting() | industry_parts(recipe)
+    write(CIRCUITRY, chemistry(recipe) | workshop_batches(recipe) | workshop_routes(recipe) | companion(recipe)
+          | fission_fuel(recipe) | unpack_stock(recipe) | pulverizing() | grinding() | assembling() | refining() | smelting()
+          | metal_recovery() | material_recovery(recipe) | industry_parts(recipe)
           | core_upgrades(recipe) | fittings(recipe) | quarry_pulverizing(recipe) | advanced_production(recipe)
           | prism_processing(recipe) | splice_jobs(recipe) | electric_calcite() | stationary_pulverizing(recipe))

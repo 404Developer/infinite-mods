@@ -38,7 +38,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         new Plan("Assembler", 3, hit(0, 16, 8), hit(2, 43, 0), hit(-42, 27, 0), gap(-42, 31, 0), gap(-32, 47, 13)),
         new Plan("Centrifuge", 1, hit(0, 14, 10), hit(11, 44, 11), gap(14, 44, 0), hit(0, 62, 0)),
         new Plan("Powered_Furnace", 1, hit(0, 12, 8), hit(0, 46, 9), gap(0, 46, 12), gap(11, 62, 0)),
-        new Plan("Foundry", 3, hit(0, 15, 10), hit(0, 50, -4), hit(12, 43, -26), gap(10, 38, 9), gap(0, 61, -22)),
+        new Plan("Foundry", 3, hit(-10, 15, 0), hit(4, 50, 0), hit(26, 43, 12), gap(-9, 38, 10), gap(22, 61, 0)),
         new Plan("Grinder", 7, hit(0, 16, 10), hit(-41, 40, -20), hit(-12, 54, -14), gap(0, 46, 0), gap(-38, 40, -38)),
         new Plan("Large_Generator", 17, hit(10, 11, 15), hit(32, 29, 13), gap(32, 31, 13), hit(32, 60, 0),
             gap(44, 60, 0), hit(0, 55, -64), gap(12, 55, -64)),
@@ -47,13 +47,13 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         new Plan("Refinery", 9, hit(8, 14, 10), hit(1, 27, 9), gap(1, 30, 9), hit(32, 46, -62), gap(-10, 42, -39)),
         new Plan("Refinery_Chamber", 5, hit(1, 13, -9), hit(0, 13, -76), gap(1, 13, 11), gap(11, 13, -39), hit(11, 24, -39)),
         new Plan("Industrial_Chiller", 1, hit(11, 7, 14), hit(47, 18, 0), hit(8, 20, 11), gap(8, 24, 11), gap(26, 20, -11)),
-        new Plan("Steam_Turbine", 3, hit(1, 12, 14), hit(1, 40, -39), hit(9, 43, -6), gap(0, 43, -1), gap(0, 59, -4)),
-        new Plan("Block_Breaker", 2, hit(0, 6, 0), gap(0, 13, 0), hit(0, 20, -32), hit(0, 21, 40), gap(13, 24, 42)),
-        new Plan("Mining_Laser", 1, hit(0, 6, 0), hit(0, 22, 14), gap(0, 11.5, 14), hit(0, 22, -32), gap(0, 14, -20)),
-        new Plan("Solar_Panel", 15, hit(0, 16, 0), gap(32, 16, 0), hit(34, 2, 31), gap(34, 25, 31),
-            hit(43, 55, 0), gap(43, 40, 0)),
-        new Plan("Drone_Station", 11, hit(0, 10, 5), hit(0, 31, -32), gap(0, 40, -32), hit(-34, 60, 4), hit(36, 60, -42)),
-        new Plan("Large_Battery", 3, hit(0, 16, 15), hit(32, 48, 15), gap(0, 31, 14), gap(32, 33, 14)),
+        new Plan("Steam_Turbine", 3, hit(14, 12, -1), hit(-39, 40, -1), hit(-6, 43, -9), gap(-1, 43, 0), gap(-4, 59, 0)),
+        new Plan("Block_Breaker", 2, hit(0, 6, 0), gap(0, 13, 0), hit(-32, 20, 0), hit(40, 21, 0), gap(42, 24, -13)),
+        new Plan("Mining_Laser", 1, hit(0, 6, 32), hit(0, 22, 46), gap(0, 11.5, 46), hit(0, 22, 0), gap(0, 14, 12)),
+        new Plan("Solar_Panel", 15, hit(0, 16, 0), gap(0, 16, -32), hit(31, 2, -34), gap(31, 25, -34),
+            hit(0, 55, -43), gap(0, 40, -43)),
+        new Plan("Drone_Station", 11, hit(0, 10, 5), hit(0, 31, -32), gap(0, 40, -32), hit(34, 60, 4), hit(-36, 60, -42)),
+        new Plan("Large_Battery", 3, hit(-15, 16, 0), hit(-15, 48, 32), gap(-14, 31, 0), gap(-14, 33, 32)),
         new Plan("Transmission_Pole", 2, hit(0, 8, 14), gap(0, 22, 12), hit(12, 17, 0), gap(12, 20, 0), hit(-32, 22, 0)),
         new Plan("Deep_Drill", 26, hit(0, 23, 0), gap(0, 25, 0), hit(-32, 39, -32), gap(-32, 39, -18), hit(0, 73, -32)),
         new Plan("Research_Station", 3, hit(0, 10, 14), hit(40, 42, 2), hit(17, 42, 0),
@@ -64,14 +64,24 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
             gap(13, 27, 13), gap(24, 26, 26), gap(43, 6, 43)),
         new Plan("Crystal_Reactor", 8, hit(0, 18, -32), gap(15, 16, -32), hit(0, 10, -9), gap(42, 21, 9)),
         new Plan("Prism_Ring", 8, hit(22, 15, -32), gap(-15, 16, -32), hit(0, 10, -9), gap(45, 18, -14)),
-        new Plan("Quantum_Research", 5, hit(0, 6, 12), hit(33, 21, -10), gap(23, 21, 8), gap(34, 16, -38)),
-        new Plan("Archive", 5, hit(0, 30, 1), hit(32, -30, 12), gap(32, 30, 2), gap(45, 18, 14))
+        new Plan("Quantum_Research", 3, hit(16, 2.667, -6.667), hit(38, 17.333, 3.333), gap(31.333, 5.333, 3.333), gap(38.667, 36, 0)),
+        new Plan("Archive", 5, hit(0, 30, 1), hit(32, -30, 12), gap(32, 30, 2), gap(45, 18, 14)),
+        new Plan("Tainted_Refinery", 9, hit(0, 15, -12), hit(-32, 51, 32), hit(-32, 42, 64),
+            gap(12, 60, 12), gap(-18, 56, 5), gap(-42, 53, 64)),
+        new Plan("Module_Splicer", 4, hit(0, 10, 15), hit(-32, 25, 32), hit(32, 26, -3),
+            gap(0, 18, 32), gap(-45, 29, 45), gap(0, 23, 14)),
+        new Plan("Arcane_Research_Station", 3, hit(0, 10, 14), hit(40, 42, 2), hit(17, 42, 0),
+            gap(44, 56, 1), gap(9, 45, 12), gap(27, 28, -12))
     );
+
+    static List<String> names() {
+        return PLANS.stream().map(Plan::name).toList();
+    }
 
     int schedule() {
         // Two floors and two rounds. Stagger the last part placements so the fits start on different ticks.
         int settle = 6 * world.getTps() + 18;
-        int round = settle + PLANS.size() * 2 + 10;
+        int round = 2 * settle + PLANS.size() * 2 + 14;
         test.step(0, this::clear);
         for (int yaw = 0; yaw < 4; yaw++) {
             for (int i = 0; i < PLANS.size(); i++) {
@@ -80,7 +90,8 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
                 test.step(start, machine::place);
                 test.step(start + 4, machine::fit);
                 test.step(start + settle, machine::inspect);
-                test.step(start + settle + 3, machine::loose);
+                test.step(start + settle + 3, machine::repair);
+                test.step(start + 2 * settle + 3, machine::repaired);
             }
         }
         return 2 * round;
@@ -89,7 +100,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
     private void clear() {
         for (int dy : new int[]{8, 7, 6, 3, 2, 1}) {
             for (int dx = 0; dx <= 29; dx++) {
-                for (int dz = 1; dz <= 28; dz++) {
+                for (int dz = 1; dz <= 29; dz++) {
                     var type = Blocks.type(world, x + dx, y + dy, z + dz);
                     if (type != null && type != BlockType.EMPTY) {
                         Blocks.place(world, x + dx, y + dy, z + dz, "air", UP);
@@ -109,6 +120,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         private final List<Cell> parts = new ArrayList<>();
         private Cell removed;
         private Box[] resting;
+        private String ports;
 
         Fixture(int index, int yaw) {
             this.index = index;
@@ -141,6 +153,9 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         void fit() {
             var p = controller.pos;
             var sites = Assemblies.of(world).missing(p.x, p.y, p.z);
+            var bill = AssemblyCard.parts(plan.name, p, controller.facing);
+            test.expect(AssemblyCard.matches(bill, sites) && !Assemblies.isReady(world, p.x, p.y, p.z),
+                label() + " needs exactly the parts on its rotated plan");
             if (!test.expect(sites.size() == plan.parts && sites.stream().allMatch(Assemblies.Missing::clear),
                     label() + " has room for every required part (" + plan.parts + ")")) {
                 return;
@@ -162,6 +177,8 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
                 return;
             }
             check(controller);
+            ports = AssemblyCard.ports(world, owner);
+            test.expect(ports.equals(AssemblyCard.expectedPorts(plan.name)), "outer ports " + label() + " " + ports);
             for (Cell part : parts) {
                 check(part);
             }
@@ -172,7 +189,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
                 walk(-41, 41, 24, 0);
                 walk(-41, 41, 24, -64);
             } else if (plan.name.equals("Drone_Station")) {
-                walk(-41, 10, 32, -32);
+                walk(-10, 41, 32, -32);
             }
 
             // Break a reachable part, leaving the controller and all other parts in place.
@@ -200,7 +217,8 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
             // Only the two upper front and rear rows of the drill are completely open fitted cells.
             int row = (p.x - controller.pos.x) * controller.facing.dx + (p.z - controller.pos.z) * controller.facing.dz;
             boolean open = plan.name.equals("Deep_Drill") && p.y > controller.pos.y && row != -1;
-            boolean menu = visible && !plan.name.equals("Transmission_Pole");
+            boolean pole = plan.name.equals("Transmission_Pole");
+            boolean menu = visible && (!pole || cell == controller);
             var built = base == null ? null : base.getBlockForState(Assembly.BUILT);
             boolean valid = base != null && cell.id.equals(base.getId()) && Blocks.base(world, p.x, p.y, p.z) == owner
                 && Blocks.origin(world, p.x, p.y, p.z) == BlockPos.pack(p.x, p.y, p.z)
@@ -209,7 +227,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
                 && block.getInteractionHitboxTypeIndex() == block.getHitboxTypeIndex()
                 && (cell == controller ? built != null && built.getHitboxTypeIndex() == block.getHitboxTypeIndex()
                     : state.startsWith(Assembly.BUILT) && !state.equals(Assembly.BUILT))
-                && visible != open && menuMatches(block, menu);
+                && visible != open && menuMatches(block, menu, pole ? "transmission" : "machine");
             if (visible) {
                 valid &= Arrays.stream(boxes).allMatch(MachineShapeTests::inside) && targetsTop(p, boxes);
             } else {
@@ -269,12 +287,30 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
                 label() + " leaves a walking lane at " + forward);
         }
 
-        void loose() {
+        void repair() {
             boolean restored = removed != null && Assemblies.parts(world, owner).length == 0;
             for (Cell part : parts) {
                 restored &= independent(part);
             }
             test.expect(restored && independent(controller), label() + " returns independent blocks with their original collision");
+            if (removed == null) return;
+            var p = controller.pos;
+            var missing = Assemblies.of(world).missing(p.x, p.y, p.z);
+            test.expect(missing.size() == 1 && missing.getFirst().clear() && missing.getFirst().accepts(removed.id)
+                    && missing.getFirst().pos() == BlockPos.pack(removed.pos.x, removed.pos.y, removed.pos.z)
+                    && !Assemblies.isReady(world, p.x, p.y, p.z),
+                label() + " identifies only the lost part before repair");
+            put(removed);
+        }
+
+        void repaired() {
+            var p = controller.pos;
+            test.expect(removed != null && Assemblies.isReady(world, p.x, p.y, p.z)
+                    && Assemblies.parts(world, owner).length == plan.parts
+                    && Assemblies.of(world).missing(p.x, p.y, p.z).isEmpty()
+                    && ports.equals(AssemblyCard.ports(world, owner)),
+                label() + " recovers all linked cells and outside ports after repair");
+            if (removed != null) check(removed);
             for (Cell part : parts) {
                 remove(part);
             }
@@ -334,11 +370,11 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
             && box.max.x <= 1.000001 && box.max.y <= 1.000001 && box.max.z <= 1.000001;
     }
 
-    private static boolean menuMatches(BlockType block, boolean expected) {
+    private static boolean menuMatches(BlockType block, boolean expected, String key) {
         String hint = block.getInteractionHint();
         boolean use = block.getInteractions() != null && block.getInteractions().get(InteractionType.Use) != null;
         if (expected) {
-            return use && "circuitry.interactionHints.machine".equals(hint);
+            return use && ("circuitry.interactionHints." + key).equals(hint);
         }
         return !use && (hint == null || hint.isBlank() || hint.equals(BlockType.EMPTY.getInteractionHint()));
     }

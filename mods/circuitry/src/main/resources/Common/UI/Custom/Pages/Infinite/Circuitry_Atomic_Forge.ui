@@ -158,7 +158,8 @@ $C.@PageOverlay {
       Style: (FontSize: 14, RenderBold: true, TextColor: #d3dee3, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
       Text: "";
     }
-      $M.@Status #Status {}
+      $M.@InputMode #InputMode { TooltipText: %circuitry.customUI.atomic.inputHint; }
+      $M.@InputStatus #Status {}
       $M.@Side #TopSide { @Name = %circuitry.customUI.sides.top; @Left = 68; }
       $M.@Side #BottomSide { @Name = %circuitry.customUI.sides.bottom; @Left = 146; }
       $M.@Side #LeftSide { @Name = %circuitry.customUI.sides.left; @Left = 224; }

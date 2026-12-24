@@ -33,6 +33,7 @@ import javax.annotation.Nullable;
 /** The settled input selects a shared block state. The client animates the warning lens. */
 public final class IndustrialLights {
     public static final String PANEL = "Circuitry_Industrial_Light";
+    public static final String HANGING = "Circuitry_Hanging_Light";
     public static final String WARNING = "Circuitry_Warning_Beacon";
     public static final String STATUS = "Circuitry_Status_Beacon";
 
@@ -48,7 +49,7 @@ public final class IndustrialLights {
             BuilderCodec.builder(Lamp.class, Lamp::new).build());
         var fixtures = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);
         plugin.getChunkStoreRegistry().registerSystem(new ResetUnwired(fixtures));
-        for (String id : List.of(PANEL, WARNING, STATUS)) {
+        for (String id : List.of(PANEL, WARNING, STATUS, HANGING)) {
             SignalInputs.register(id, (world, x, y, z, before, after) ->
                 Blocks.setState(world, x, y, z, state(id, after)));
         }
@@ -61,7 +62,7 @@ public final class IndustrialLights {
     }
 
     private static boolean light(@Nullable String id) {
-        return PANEL.equals(id) || WARNING.equals(id) || STATUS.equals(id);
+        return PANEL.equals(id) || WARNING.equals(id) || STATUS.equals(id) || HANGING.equals(id);
     }
 
     /** Wall strips stand upright. On a horizontal mount the strip follows the player's view. */
@@ -83,7 +84,7 @@ public final class IndustrialLights {
             return Blocks.DEFAULT_STATE;
         }
         return switch (id) {
-            case PANEL -> "White";
+            case PANEL, HANGING -> "White";
             case WARNING -> "Flashing";
             case STATUS -> level <= 5 ? "Red" : level <= 10 ? "Amber" : "Green";
             default -> Blocks.DEFAULT_STATE;
@@ -157,16 +158,19 @@ public final class IndustrialLights {
             }
             var item = event.getItemInHand();
             var target = event.getTargetBlock();
-            if (target == null || item == null || !light(item.getBlockKey())) {
+            if (target == null || item == null || !light(item.getBlockKey()) && !HangarDoors.ID.equals(item.getBlockKey())) {
                 return;
             }
             World world = store.getExternalData().getWorld();
+            if (FieldContacts.placing(event)) return;
             var hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
             Direction support = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
             if (support != null) {
                 var head = chunk.getComponent(index, HeadRotation.getComponentType());
                 var look = head == null ? null : head.getDirection();
-                event.setRotation(look == null ? ModulePlacement.rotation(support) : rotation(support, look.x(), look.z()));
+                event.setRotation(look == null ? ModulePlacement.rotation(support)
+                    : HangarDoors.ID.equals(item.getBlockKey()) ? HangarDoors.rotation(support, look.x(), look.y(), look.z())
+                    : rotation(support, look.x(), look.z()));
             }
         }
     }

@@ -111,6 +111,13 @@ public final class LiveMirror implements Resource<EntityStore> {
 
     private record Edit(PlayerRef player, Link link, Vector3i at, String item, PlaceBlockEvent event) {}
 
+    static boolean busy(World world, BlueprintStation station) {
+        var sessions = world.getEntityStore().getStore().getResource(type);
+        return sessions.links.values().stream().anyMatch(link -> link.station == station)
+            || sessions.pending.stream().anyMatch(edit -> edit.link.station == station)
+            || sessions.removals.stream().anyMatch(removal -> removal.link.station == station);
+    }
+
     public static boolean linked(World world, PlayerRef player, BlueprintStation station, boolean diagonal) {
         var link = world.getEntityStore().getStore().getResource(type).links.get(player);
         return link != null && link.station == station && link.diagonal == diagonal;

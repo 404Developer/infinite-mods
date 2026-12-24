@@ -259,32 +259,48 @@ def water_column(face, w, h, seed, live):
     return img
 
 
+def boiler_ports():
+    """The pipe joints stop at the cell boundary. Meet each one on its centreline."""
+    for name, axis, angle, length in (("Outlet", "x", 0, 6), ("Left", "z", 90, 9),
+                                      ("Right", "z", -90, 9), ("Upper", "x", -90, 10),
+                                      ("Lower", "x", 90, 10)):
+        tube = [
+            *rounded(name + "Tube", 0, 0, 7, 7, length, 13, b.metal(FRAME, 1), (1,)),
+            *rounded(name + "Band", 0, 0, 9, 9, 13, 14, b.metal(COPPER, 3), (1,)),
+            *rounded(name + "Joint", 0, 0, 10, 10, 14, 15, b.metal(PEARL, 2), (1,)),
+            Box(name + "Seal", (0, 15.5, 0), size=(8, 1, 8),
+                paint={**b.metal(FRAME, 1), "top": b.metal_top(DEEP_TEAL, 1)}),
+        ]
+        yield Node(name + "Port", (0, 16, 0), rot=quat(axis, angle), children=tube)
+
+
 def boiler(live=False):
-    """A clamped copper boiler. In the mounted frame steam leaves at local -Z."""
+    """Keep the sight glass and moving valve indicators beside the five pipe sockets."""
     copper, dark, teal = b.metal(COPPER, 3), b.metal(FRAME, 1), b.metal(DEEP_TEAL)
     vessel = [
         *rounded("Wall", 0, 0, 16, 12, -8, 8, copper, (4, 2, 1, 1)),
         *rounded("Bottom", 0, 0, 18, 14, -10, -7, b.metal(PEARL, 2), (4, 2, 1, 1)),
         *rounded("Shoulder", 0, 0, 18, 14, 7, 10, b.metal(PEARL, 2), (4, 2, 1, 1)),
         *rounded("Cap", 0, 0, 12, 10, 10, 12, teal, (2, 1)),
-        *rounded("Pipe", 0, 0, 7, 7, 12, 15, dark, (2,)),
-        *rounded("Return", 0, 0, 10, 8, -13, -10, teal, (2,)),
-        Box("Frame", (0, 0, 6), size=(7, 14, 2), paint=dark),
-        Box("Sight", (0, 0, 7.5), size=(5, 12, 1), paint=water_column(live), slides=12,
+        *rounded("Return", 0, 0, 12, 10, -12, -10, teal, (2, 1)),
+        Box("Frame", (-6, 0, 5), size=(4, 14, 4), paint=dark),
+        Box("Sight", (-6, 0, 7.5), size=(3, 12, 1), paint=water_column(live), slides=12,
             shading="fullbright" if live else "standard"),
     ]
     for s in (-1, 1):
         vessel += [
             Box("Rail", (s * 9, 0, 0), size=(2, 17, 4), paint=teal),
-            Box("Guide", (s * 9, 0, 2.5), size=(2, 13, 1), paint=dark),
-            Box("Regulator", (s * 9, 0, 3.5), size=(3, 4, 2), paint=b.amber_cap()),
-            lamp("Level", (s * 9, 0, 5), (2, 2, 1), live),
+            Box("Guide", (s * 9, 0, 3.5), size=(2, 13, 3), paint=dark),
+            Box("Regulator", (s * 9.5, 0, 6), size=(3, 4, 2), paint=b.amber_cap()),
+            lamp("Level", (s * 9, 0, 7.5), (2, 2, 1), live),
         ]
     for p in vessel:
         if p.name in ("Level", "Regulator"):
             p.name += "L" if p.pos[0] < 0 else "R"
-    base = [*mount(), *rounded("Back", 0, 0, 21, 22, 3, 6, b.enamel(), (3, 2, 1))]
-    return identify(Model([*base, Node("Vessel", (0, 11, 0), rot=quat("x", -90), children=vessel)]))
+    base = [*mount(), *rounded("Back", 0, 0, 21, 22, 3, 6, b.enamel(), (3, 2, 1)),
+            *rounded("Collar", 0, 0, 16, 16, 6, 9, teal, (3, 1)),
+            Box("Intake", (0, 10, 0), size=(12, 2, 12), paint=dark)]
+    return identify(Model([*base, Node("Vessel", (0, 16, 0), rot=quat("x", -90), children=vessel), *boiler_ports()]))
 
 
 def boiler_run(model):
@@ -432,10 +448,8 @@ def build_steam_devices():
           ("Circuitry_Ingot_Steel", 4), ("Circuitry_Fluid_Pipe", 4)],
          ["Energy", "FluidPort"], yaw=-51)
     vessel = device(BOILER, boiler, boiler_run)
-    bounds = [((-8, 0, -8), (8, 2, 8)), ((-10, 2, -10), (10, 3, 10)),
-              ((-10.5, 3, -11), (10.5, 6, 11)), ((-10.5, 6, -10), (10.5, 18, 10)),
-              ((-6, 6, -12), (6, 16, -10)), ((-3.5, 7.5, -15), (3.5, 14.5, -12)),
-              ((-5, 7, 10), (5, 15, 13)), ((-2.5, 18, -6), (2.5, 19, 6))]
+    from assembly_shapes.standalone import BOUNDS
+    bounds = BOUNDS["Circuitry_Steam_Boiler"]
     item(BOILER, vessel, {"CircuitrySteamBoiler": {}},
          [("Circuitry_Heating_Coil", 1), ("Circuitry_Fluid_Tank", 1),
           ("Ingredient_Bar_Copper", 3), ("Circuitry_Fluid_Pipe", 2)],

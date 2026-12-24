@@ -163,10 +163,12 @@ public final class WallCrafts {
     private static List<Candidate> matches(List<ItemStack> goods, String product, List<ItemStack> cells, int width) {
         if (goods.isEmpty() || goods.size() > 81) return List.of();
         for (var stack : goods) if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !stack.isValid()) return List.of();
+        boolean plain = goods.stream().allMatch(BenchInputs::plain);
         var matched = new ArrayList<Candidate>();
         int[] slots = new int[goods.size()], seen = new int[goods.size()];
         jobs: for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
             if (!product.isEmpty() && !job.made().getItemId().equals(product)) continue;
+            if (!plain && BenchInputs.crafting(job.recipe)) continue;
             if (!job.rows().isEmpty()) {
                 if (WallLayout.matches(job.rows(), job.units(), cells, width, WallLayout.mirrors(job.recipe))) matched.add(new Candidate(job, null));
                 continue;
@@ -240,8 +242,10 @@ public final class WallCrafts {
         int free = 0;
         for (boolean space : open) if (space) free++;
         if (free < goods.size()) return null;
+        boolean plain = goods.stream().allMatch(BenchInputs::plain);
         for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
             if (!product.isEmpty() && !job.made().getItemId().equals(product)) continue;
+            if (!plain && BenchInputs.crafting(job.recipe)) continue;
             if (job.bulk || requested != null && requested != job) continue;
             var rows = job.rows();
             if (rows.isEmpty() ? product.isEmpty() && free != goods.size()

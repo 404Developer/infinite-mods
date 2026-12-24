@@ -108,7 +108,21 @@
         }
       }
     },
-    "VariantRotation": "Pipe"
+    "VariantRotation": "Pipe",
+    "InteractionHint": "circuitry.interactionHints.inventoryPanel",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Control_Module"
+            }
+          }
+        ]
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Inventory_Module_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Inventory_Module_Held.png",

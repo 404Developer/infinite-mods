@@ -2,7 +2,10 @@ package com.hytaleinfinite.circuitry.ui;
 
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import java.util.ArrayList;
+import java.util.Collection;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -27,8 +30,23 @@ public final class FurnacePage extends MachinePage {
     }
 
     @Override
+    protected Collection<String> buttons() {
+        var buttons = new ArrayList<>(super.buttons());
+        buttons.add("Program");
+        return buttons;
+    }
+
+    @Override
+    protected void click(@Nonnull String button) {
+        if ("Program".equals(button)) {
+            if (block().cycleProgram()) BlockEntities.markChanged(world, x, y, z);
+        } else super.click(button);
+    }
+
+    @Override
     protected void showLive(@Nonnull View view) {
         super.showLive(view);
+        view.text("#ProgramText", words(block().selective() ? "furnace.kenolite" : "furnace.aqua"));
         showLit(view, "#Coil", COIL, (int) Math.ceil(block().progressShare() * COIL));
     }
 }

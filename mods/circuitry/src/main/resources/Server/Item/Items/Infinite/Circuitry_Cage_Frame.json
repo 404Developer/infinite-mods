@@ -1,0 +1,75 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Cage_Frame.name",
+    "Description": "circuitry.items.Circuitry_Cage_Frame.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Cage_Frame.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Cage_Frame.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Cage_Frame.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Cage_Frame",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Cage_Frame"
+  },
+  "Model": "Items/Infinite/Circuitry/Cage_Frame_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Cage_Frame_Held.png",
+  "MaxStack": 64
+}

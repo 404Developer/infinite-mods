@@ -2,6 +2,9 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.conveyor.ChainPlatform;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -83,6 +86,22 @@ final class RailMail {
             }
             return box;
         }
+    }
+
+    /** Even an unnamed stop can take over a mailbox or activate a paused chain tray.
+     * Include sleeping mailboxes and wait for the entire five-block service area. */
+    static boolean isolated(World world, long stop) {
+        var office = PostOffice.of(world);
+        for (var delta : REACH) {
+            long pos = delta.from(stop);
+            var type = Blocks.withoutState(Blocks.type(world, x(pos), y(pos), z(pos)));
+            if (type == null || type.isUnknown() || office.known(pos) || Freight.POSTBOX_ITEM.equals(type.getId())) return false;
+            if (ChainConveyors.STATION.equals(type.getId())) {
+                var tray = ChainNode.at(world, x(pos), y(pos), z(pos));
+                if (tray == null || tray.atTrain()) return false;
+            }
+        }
+        return true;
     }
 
     static List<Counter> counters(World world, long stop) {

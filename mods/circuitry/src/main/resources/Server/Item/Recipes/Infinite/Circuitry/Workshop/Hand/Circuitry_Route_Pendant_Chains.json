@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Deco_Iron_Chains",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Industrial_Light",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Hanging_Light",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Hanging_Light",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

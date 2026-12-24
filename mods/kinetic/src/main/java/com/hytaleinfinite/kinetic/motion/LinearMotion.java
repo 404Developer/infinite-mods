@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -67,6 +68,13 @@ public final class LinearMotion {
         var registry = plugin.getChunkStoreRegistry();
         LinearDrive.type = registry.registerComponent(LinearDrive.class, LinearDrive.ID, LinearDrive.CODEC);
         LinearPart.type = registry.registerComponent(LinearPart.class, LinearPart.ID, LinearPart.CODEC);
+        IdleStock.register(LinearDrive.type, false, drive -> !drive.placed() && !drive.loaded && !drive.held
+            && !drive.powered && !drive.caught && !drive.tripped && !drive.release && drive.issue == null
+            && drive.passage == null && drive.cargo == null && drive.servicing == 0 && !drive.waitingForMasks,
+            CONTACT, STICKER);
+        new IdleStock<>(LinearPart.type) {
+            @Override protected boolean idle(World world, long pos, LinearPart part) { return loosePole(world, pos); }
+        }.register(POLE);
         NestedDrive.setup();
         for (String name : List.of(PISTON, STICKY, PULLEY)) {
             SignalInputs.register(name);

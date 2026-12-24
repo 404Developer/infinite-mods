@@ -1,0 +1,66 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Oil_Resonator.name",
+    "Description": "circuitry.items.Circuitry_Oil_Resonator.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Oil_Resonator.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Oil_Resonator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Oil_Resonator_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Prospect"
+        }
+      ]
+    }
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Prospector",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Cell_Cartridge",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Dust",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

@@ -42,6 +42,10 @@ public final class ItemPipe implements Component<ChunkStore> {
     private int interval;
     private boolean boosted;
 
+    public static ComponentType<ChunkStore, ItemPipe> getComponentType() {
+        return type;
+    }
+
     public static ItemPipe at(World world, int x, int y, int z) {
         return BlockEntities.get(type, world, x, y, z);
     }
@@ -79,11 +83,11 @@ public final class ItemPipe implements Component<ChunkStore> {
     }
 
     /** A saved pull must not block deliveries to a replacement input-only port. */
-    void followPort(Direction face, @Nullable SideMode flow, boolean canExtract, boolean splitter) {
+    void followPort(Direction face, @Nullable SideMode flow, boolean canExtract, boolean splitterOutput) {
         follow(face, flow);
         if (flow == null && !canExtract) {
             fixed |= bit(face);
-        } else if (splitter && canExtract) {
+        } else if (splitterOutput && canExtract) {
             // The splitter owns its output selection, including through a mounted filter.
             exporting |= bit(face);
         }

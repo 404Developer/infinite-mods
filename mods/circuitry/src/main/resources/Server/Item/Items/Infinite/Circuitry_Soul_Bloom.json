@@ -1,0 +1,163 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Soul_Bloom.name",
+    "Description": "circuitry.items.Circuitry_Soul_Bloom.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Soul_Bloom.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Tool_Fertilizer",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Soul_Bloom",
+    "BlockSoundSetId": "Grass",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitrySouls": {
+          "Kind": "BLOOM"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Stage1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage4": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage5": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage6": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Stage7": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Soul_Bloom_7.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Soul_Bloom",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryPickBloom"
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.bloom"
+  },
+  "Model": "Items/Infinite/Circuitry/Soul_Bloom_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Soul_Bloom_Held.png",
+  "MaxStack": 64
+}

@@ -96,6 +96,8 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
         return job == null ? null : job.transfer();
     }
 
+    boolean idle() { return amount() == 0 && !stroke.active() && target == null; }
+
     void tick(World world, int x, int y, int z, @Nullable Worktop top) {
         int tps = world.getTps();
         var next = top == null && !stroke.returning() ? SpoutTarget.find(world, x, y, z, this) : null;

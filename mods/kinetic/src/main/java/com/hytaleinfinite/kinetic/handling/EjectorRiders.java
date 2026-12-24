@@ -26,6 +26,8 @@ import org.joml.Vector3d;
 final class EjectorRiders {
     private static final VelocityConfig STEP = step();
     private final List<Ride> airborne = new ArrayList<>();
+
+    boolean idle() { return airborne.isEmpty(); }
     private double charge;
     private long winding = -1;
     private long ready;

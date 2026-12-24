@@ -208,7 +208,7 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
 
     private void drained() {
         var m = mill(BUFFER);
-        test.expect(ground(m, 1) && m.getAmount() == 23_856 && m.getCapacity() == 25_000 && m.insert(10_000, true) == 256,
+        test.expect(ground(m, 1) && m.getAmount() == 24_656 && m.getCapacity() == 25_000 && m.insert(10_000, true) == 256,
             "the next job spends the surplus and charging resumes at the original limit");
     }
 
@@ -240,11 +240,11 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         var plain = mill(PLAIN);
         var fast = mill(FAST);
         var lean = mill(LEAN);
-        long ticks = (25_000 - plain.getAmount()) / 32;
+        long ticks = Math.round((25_000 - plain.getAmount()) * world.getTps() / (32.0 * 20));
         test.expect(ticks > 0 && fast.progressShare() > plain.progressShare()
-            && fast.getAmount() == 25_000 - ticks * fast.workCost(), "faster progress pays the indicated energy each tick");
+            && fast.getAmount() == 25_000 - ticks * fast.workCost() * 20 / world.getTps(), "faster progress pays the indicated energy each tick");
         test.expect(lean.progressShare() > 0 && lean.getAmount() > plain.getAmount()
-            && lean.getAmount() == 25_000 - ticks * lean.workCost(), "efficiency saves actual energy during the same job");
+            && lean.getAmount() == 25_000 - ticks * lean.workCost() * 20 / world.getTps(), "efficiency saves actual energy during the same job");
         put(LEAN + 1, 0, 3, "air");
     }
 
@@ -270,7 +270,7 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     private void finished() {
         test.expect(ground(mill(PLAIN), 1) && ground(mill(FAST), 1) && ground(mill(LEAN), 1),
             "each upgrade path consumes one ore and delivers exactly the same dust");
-        test.expect(mill(PLAIN).getAmount() == 22_600 && mill(LEAN).getAmount() > mill(PLAIN).getAmount(),
+        test.expect(mill(PLAIN).getAmount() == 23_400 && mill(LEAN).getAmount() > mill(PLAIN).getAmount(),
             "unplugging efficiency keeps the savings earned before removal");
     }
 
@@ -300,7 +300,7 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void shortByOne() {
-        long cost = mill(FAST).workCost();
+        long cost = mill(FAST).nextCost(world.getTps());
         mill(FAST).setEnergy(cost - 1);
         feed(FAST);
         test.later(8, () -> {
@@ -378,19 +378,19 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     private void upperRows() {
         fit(2, 1, 6, "Circuitry_Fluid_Module", Direction.SOUTH);
         fit(6, 1, 8, "Circuitry_Mastery_Module", Direction.NORTH);
-        fit(10, 1, 7, CONTROL, Direction.WEST);
+        fit(8, 1, 7, CONTROL, Direction.EAST);
         fit(11, 1, 7, SPEED, Direction.EAST);
         test.later(8, () -> {
             bracket(2, 6, "Circuitry_Fluid_Module", Direction.NORTH, false);
             bracket(6, 8, "Circuitry_Mastery_Module", Direction.SOUTH, false);
-            bracket(10, 7, CONTROL, Direction.EAST, false);
+            bracket(8, 7, CONTROL, Direction.WEST, false);
             test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 11, y + 1, z + 7)),
                 "the enclosed furnace upper row keeps its direct socket");
-            var module = MachineModule.at(world, x + 10, y + 1, z + 7);
-            test.expect(module != null && module.select(world, x + 10, y + 1, z + 7, ControlMode.LOW),
+            var module = MachineModule.at(world, x + 8, y + 1, z + 7);
+            test.expect(module != null && module.select(world, x + 8, y + 1, z + 7, ControlMode.LOW),
                 "the control on the upper foundry can change mode");
         });
-        test.later(16, () -> bracket(10, 7, CONTROL, Direction.EAST, true));
+        test.later(16, () -> bracket(8, 7, CONTROL, Direction.WEST, true));
     }
 
     private void stacked() {

@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Concentrate_Silver",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Crystal_Silver",
+    "Quantity": 2,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "Water",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Crystal_Silver",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Leaching"
+    }
+  ],
+  "TimeSeconds": 5.6
+}

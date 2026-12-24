@@ -4,10 +4,13 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
@@ -20,6 +23,9 @@ import com.hytaleinfinite.circuitry.duct.ControlStation;
 import com.hytaleinfinite.circuitry.duct.DuctDrive;
 import com.hytaleinfinite.circuitry.duct.FixtureUse;
 import com.hytaleinfinite.circuitry.machine.IndustrialDoors;
+import com.hytaleinfinite.circuitry.transport.ItemFilter;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import java.util.UUID;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -65,6 +71,7 @@ record IndustrialDuctTests(SelfTest test, World world, int x, int y, int z) {
         test.step(205, this::reset);
         test.step(234, this::checkRoutes);
         rangeLimit();
+        exactBatches();
         programs();
         // The earlier door suite counts motor cues world-wide through tick 326.
         int begin = 340;
@@ -157,6 +164,64 @@ record IndustrialDuctTests(SelfTest test, World world, int x, int y, int z) {
     private void supply(int n) {
         var source = ItemLookup.find(world, x + 2, y, z + 4, EAST);
         test.expect(source != null && source.insert(sample(n), false) == n, "stock the duct with tagged bars");
+    }
+
+    private void exactBatches() {
+        test.step(8, () -> {
+            put(10, 4, CHEST, UP);
+            put(11, 4, FAN, EAST);
+            put(12, 4, SECTION, EAST);
+            put(13, 4, COVER, WEST);
+            put(14, 4, "Circuitry_Item_Filter", EAST);
+            put(16, 4, CHEST, UP);
+            test.expect(Blocks.place(world, x + 15, y, z + 4, "Kinetic_Filtered_Funnel", GatePlacement.towards(EAST)),
+                "install a collecting funnel beyond a filtered duct outlet");
+        });
+        test.step(18, () -> {
+            var from = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + 10, y, z + 4).getItemContainer();
+            from.setItemStackForSlot((short) 0, sample(3));
+            from.setItemStackForSlot((short) 1, sample(8));
+            ItemFilter.at(world, x + 14, y, z + 4).remember(sample(1));
+            var gate = BeltGate.at(world, x + 15, y, z + 4);
+            gate.flow(BeltGate.Flow.COLLECT);
+            gate.amount(9);
+            if (!gate.exact()) gate.toggleExact();
+            key(11, 4, UP, false, false, "ALWAYS");
+            int rate = world.getTps();
+            test.later(rate, () -> {
+                var fan = at(world, pos(11, 4));
+                test.expect(!fan.working() && count(16, 4) == 0 && sample(3).equals(from.getItemStack((short) 0))
+                        && sample(8).equals(from.getItemStack((short) 1)),
+                    "an exact nine-item request exceeds the industrial duct's eight-item budget");
+                gate.amount(4);
+                boolean[] veto = {false};
+                var policy = MachinePermissions.register(c -> {
+                    if (c.world() == world && c.kind() == MachinePermissions.Kind.USE && fan.working()
+                            && c.x() == x + 16 && c.y() == y && c.z() == z + 4) {
+                        veto[0] = true;
+                        return MachinePermissions.Decision.DENY;
+                    }
+                    return MachinePermissions.Decision.PASS;
+                });
+                test.later(2 * rate, () -> {
+                    try (policy) {
+                        test.expect(veto[0] && fan.contents().isEmpty() && count(16, 4) == 0
+                                && sample(3).equals(from.getItemStack((short) 0)) && sample(8).equals(from.getItemStack((short) 1)),
+                            "a receiving chest denial during flight cancels a duct's exact batch without taking any stock");
+                    }
+                });
+            });
+            test.later(5 * rate, () -> {
+                test.expect(sample(3).equals(from.getItemStack((short) 0)) && ItemStack.isEmpty(from.getItemStack((short) 1))
+                        && count(16, 4) == 8 && at(world, pos(11, 4)).contents().isEmpty(),
+                    "a released duct skips the short slot and delivers both tagged lots of four");
+                gate.amount(3);
+            });
+            test.later(7 * rate, () -> {
+                test.expect(from.isEmpty() && count(16, 4) == 11, "a shorter duct lot delivers the last tagged stack exactly once");
+                key(11, 4, UP, false, false, "STOP");
+            });
+        });
     }
 
     private void rangeLimit() {
@@ -291,6 +356,23 @@ record IndustrialDuctTests(SelfTest test, World world, int x, int y, int z) {
         test.step(41 + 2 * second, () -> test.expect("Armed".equals(state(10, 10)), "repeat station shows the rest interval"));
         test.step(41 + 4 * second, () -> {
             test.expect(ControlStation.at(world, pos(10, 10)).output() == 5, "repeat station starts its next pulse");
+            station(true, false, "switch4");
+            station(false, false, "switchOn");
+        });
+        test.step(41 + 7 * second, () -> {
+            var station = ControlStation.at(world, pos(10, 10));
+            var encoded = ControlStation.CODEC.encode(station, new ExtraInfo()).asDocument();
+            var copy = ControlStation.CODEC.decode(encoded, new ExtraInfo());
+            double seconds = encoded.getNumber("Remaining").doubleValue();
+            test.expect(station.output() == 5 && copy.output() == 5 && station.clone().output() == 5
+                    && encoded.getNumber("Mode").intValue() == 4 && Math.abs(seconds - 1) <= 1.1 / second,
+                "four-second switch saves one remaining second at the selected strength · " + seconds);
+        });
+        test.step(39 + 8 * second, () -> test.expect(ControlStation.at(world, pos(10, 10)).output() == 5,
+            "four-second switch holds power through the last interval"));
+        test.step(43 + 8 * second, () -> {
+            test.expect(ControlStation.at(world, pos(10, 10)).output() == 0 && Blocks.DEFAULT_STATE.equals(state(10, 10)),
+                "four-second switch returns to idle on its own");
             station(true, false, "switch0");
         });
     }

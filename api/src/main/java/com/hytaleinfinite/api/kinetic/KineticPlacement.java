@@ -82,11 +82,18 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     public static final String SWEPT = "infinite.placement.swept";
 
     private static final ScopedValue<PlaceBlockEvent> PLANNED = ScopedValue.newInstance();
+    private static final ScopedValue<Vector3i> DIRECT = ScopedValue.newInstance();
 
     /** Keep the selected orientation through our placement helpers. The ordinary player event still
      * reaches protection listeners and the kinetic clearance checks, including for a remote printer. */
     public static void planned(Ref<EntityStore> player, PlaceBlockEvent event) {
         ScopedValue.where(PLANNED, event).run(() -> player.getStore().invoke(player, event));
+    }
+
+    /** Native placement creates its own event around the supplied vector. Keep the resolved
+     * position and rotation for that call only, even if a listener places another block nearby. */
+    public static void planned(Vector3i target, Runnable placement) {
+        ScopedValue.where(DIRECT, target).run(placement);
     }
 
     private static final ThreadLocal<WeakReference<PlaceBlockEvent>> ALIGNED = new ThreadLocal<>();
@@ -101,7 +108,8 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
 
     public static boolean planned(PlaceBlockEvent event) {
         var aligned = ALIGNED.get();
-        return PLANNED.isBound() && PLANNED.get() == event || aligned != null && aligned.get() == event;
+        return PLANNED.isBound() && PLANNED.get() == event || aligned != null && aligned.get() == event
+            || DIRECT.isBound() && DIRECT.get() == event.getTargetBlock();
     }
 
     /** How far from the middle of a gear's face, across its axis, its axle reaches. */

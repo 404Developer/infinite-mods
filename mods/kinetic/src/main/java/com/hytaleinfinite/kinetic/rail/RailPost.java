@@ -51,8 +51,10 @@ public final class RailPost implements Component<ChunkStore> {
 
     static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(RailPost.class, "KineticRailPost", CODEC);
+        for (var id : ITEMS) new PostStock(type, id).register(id);
         plugin.getChunkStoreRegistry().registerSystem(new Watch());
         plugin.getEntityStoreRegistry().registerSystem(new Trackside.Placing());
+        plugin.getEntityStoreRegistry().registerSystem(new Trackside.Deaths());
         Inspector.register((world, x, y, z, lines) -> {
             long here = pack(x, y, z);
             var post = at(world, here);

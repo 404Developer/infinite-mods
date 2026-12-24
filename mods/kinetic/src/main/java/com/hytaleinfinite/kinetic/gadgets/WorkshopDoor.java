@@ -19,6 +19,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -119,6 +121,20 @@ public final class WorkshopDoor implements Component<ChunkStore> {
         SignalReadings.register(Gadgets.DOOR, (world, x, y, z, kind) -> kind == SignalReadings.Kind.ACTIVITY
             ? new SignalReadings.Reading(kind, OPEN.equals(phase(Blocks.state(world, x, y, z))) ? 1 : 0, 1) : null);
         Inspector.register(WorkshopDoor::inspect);
+        new IdleStock<>(type) {
+            @Override public boolean clear(World world, long pos) {
+                long top = BlockPos.offset(pos, Direction.UP);
+                // The upper half is a filler. It cannot itself be the owner of a bond.
+                return !ToolSafety.moving(world, pos) && !ToolSafety.moving(world, top)
+                    && !ToolSafety.moving(world, BlockPos.offset(pos, Direction.DOWN))
+                    && Bonds.group(world, top).length == 1;
+            }
+
+            @Override protected boolean idle(World world, long pos, WorkshopDoor door) {
+                return door.mode == 0 && door.hold == 0 && !door.latched && !door.obstructed
+                    && door.travel == 0 && row(world, pos).size() == 1 && canCollect(world, pos);
+            }
+        }.register(Gadgets.DOOR);
     }
 
     static void start(JavaPlugin plugin) {

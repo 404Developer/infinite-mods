@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Furniture_Crude_Chest_Small",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Mob_Container",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Augmentation_Station",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Augmentation_Station",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

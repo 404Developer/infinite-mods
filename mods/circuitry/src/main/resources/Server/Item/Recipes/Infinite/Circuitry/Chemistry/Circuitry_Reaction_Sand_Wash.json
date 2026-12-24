@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Gravel",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Sample",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "SiliconWash",
+        "Amount": 50
+      },
+      "CircuitryInlet": {
+        "Id": "Naphtha",
+        "Amount": 1000
+      },
+      "CircuitryLiquidOnly": true
+    }
+  },
+  "Output": [],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 4
+}

@@ -60,7 +60,16 @@ record LiquidFuelTests(SelfTest test, World world, int x, int y, int z) {
             test.step(next, () -> measure(id, ticks));
             next += ticks + 6;
         }
-        return next + 1;
+        int turboTicks = 16 * world.getTps();
+        test.step(next, () -> measure("Turbofuel", turboTicks));
+        test.step(next + world.getTps(), () -> {
+            var burning = at(RATES);
+            var saved = Generator.CODEC.decode(Generator.CODEC.encode(burning, new ExtraInfo()), new ExtraInfo());
+            test.expect("Turbofuel".equals(saved.burningFluid()) && saved.liquid().amount() == 0
+                    && saved.burning() == burning.burning() && Math.abs(saved.burning() - 15) < 1e-6,
+                "a live Turbofuel charge retains all fifteen remaining seconds on reload");
+        });
+        return next + turboTicks + 4;
     }
 
     private void clear() {
@@ -188,7 +197,7 @@ record LiquidFuelTests(SelfTest test, World world, int x, int y, int z) {
     private void save() {
         var mixed = at(MIXED);
         double left = mixed.burning();
-        test.expect(mixed.isFull() && Math.abs(left - (4.0 - 1.0 / (512 * world.getTps()))) < 1e-6
+        test.expect(mixed.isFull() && Math.abs(left - (4.0 - 1.0 / (512 * 20))) < 1e-6
             && !mixed.fuel().isEmpty() && mixed.liquid().amount() == 200,
             "the one-unit gap spends only one unit of liquid work and leaves the charcoal intact");
         test.expect(port(MIXED).extract("Diesel", 400, false) == 200
@@ -210,7 +219,7 @@ record LiquidFuelTests(SelfTest test, World world, int x, int y, int z) {
         test.later(4 * world.getTps() + 15, () -> test.expect(port(MIXED) != null && at(MIXED).getAmount() > 0
             && at(MIXED).burning() < left && at(MIXED).liquid().amount() == 90, "rebuilding resumes the same charge"));
         test.later(8 * world.getTps() + 24, () -> test.expect(at(MIXED).fuel().isEmpty()
-            && at(MIXED).liquid().amount() == 90 && at(MIXED).getAmount() > 4L * world.getTps() * 512,
+            && at(MIXED).liquid().amount() == 90 && at(MIXED).getAmount() > 4L * 20 * 512,
             "a partial second fuel never blocks the next charcoal"));
     }
 
@@ -244,7 +253,7 @@ record LiquidFuelTests(SelfTest test, World world, int x, int y, int z) {
 
     private void capacitor() {
         var machine = at(FITTED);
-        test.expect(machine.burning() == 0 && machine.getAmount() == 4L * world.getTps() * 512,
+        test.expect(machine.burning() == 0 && machine.getAmount() == 4L * 20 * 512,
             "a faster compensated burn makes exactly the same energy");
         test.place(x + FITTED, y, z + ROW - 3, "air", UP);
         attach(-3, "Circuitry_Capacitor", SOUTH);
@@ -266,7 +275,7 @@ record LiquidFuelTests(SelfTest test, World world, int x, int y, int z) {
         var generator = at(RATES);
         long before = generator.getAmount();
         test.expect(port(RATES).insert(fluid, 100, false) == 100, "load 100 mB of " + fluid);
-        test.later(ticks + 3, () -> test.expect(generator.getAmount() - before == 512L * ticks && generator.burning() == 0
-            && generator.liquid().amount() == 0, fluid + " generates exactly " + 512L * ticks + " E per charge"));
+        test.later(ticks + 3, () -> test.expect(generator.getAmount() - before == 512L * ticks * 20 / world.getTps() && generator.burning() == 0
+            && generator.liquid().amount() == 0, fluid + " generates exactly " + 512L * ticks * 20 / world.getTps() + " E per charge"));
     }
 }

@@ -37,14 +37,14 @@ public final class FilterPage extends BlockScreen {
 
     @Override
     protected boolean isThere() {
-        return ItemFilter.at(world, x, y, z) == filter;
+        return filter != null && filter.canEdit(world, x, y, z, playerRef.getUuid());
     }
 
     @Override @Nonnull
     protected List<Slot> slots() { return samples; }
 
     @Override @Nonnull
-    protected List<String> buttons() { return List.of("Rule", "Data", "Wear", "Clear"); }
+    protected List<String> buttons() { return List.of("Rule", "Data", "Wear", "Direction", "Clear"); }
 
     @Override
     protected boolean sampleClick(@Nullable Slot slot, @Nullable ItemStack carried) {
@@ -62,8 +62,9 @@ public final class FilterPage extends BlockScreen {
         boolean block = filter.blocksListed(), data = filter.matchesData(), wear = filter.matchesWear();
         switch (button) {
             case "Rule" -> filter.configure(!block, data, wear);
-            case "Data" -> filter.configure(block, !data, wear);
+            case "Data" -> filter.cycleData();
             case "Wear" -> filter.configure(block, data, !wear);
+            case "Direction" -> filter.toggleDirection();
             case "Clear" -> filter.samples().clear();
             default -> { return; }
         }
@@ -77,7 +78,8 @@ public final class FilterPage extends BlockScreen {
     @Override
     protected void show(@Nonnull View view) {
         view.text("#RuleText", text(filter.blocksListed() ? "block" : "allow"));
-        view.text("#DataText", text(filter.matchesData() ? "dataYes" : "dataNo"));
+        view.text("#DataText", text(filter.matchesQuality() ? "dataQuality" : filter.matchesData() ? "dataYes" : "dataNo"));
+        view.text("#DirectionText", text(filter.inputOnly() ? "inputOnly" : "bothWays"));
         view.text("#WearText", text(filter.matchesWear() ? "wearYes" : "wearNo"));
         view.text("#Hint", text(filter.blocksListed() ? "blockHint" : "allowHint"));
     }

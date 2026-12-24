@@ -163,6 +163,11 @@ public final class HandlingUnit implements Component<ChunkStore> {
 
     private boolean airborne() { return cargo == null && !flights.isEmpty(); }
     public int inFlight() { return flights.size(); }
+
+    public boolean idleStock(long tick) {
+        return stage == Stage.IDLE && cargo == null && flights.isEmpty() && made.isEmpty()
+            && tick >= claimUntil && tick >= airUntil && openTicks == 0 && (riders == null || riders.idle());
+    }
     @Nullable public ItemStack cargo() { return airborne() ? flights.getFirst().cargo : cargo; }
     @Nullable public HandlingFilter filter() { return filter; }
 

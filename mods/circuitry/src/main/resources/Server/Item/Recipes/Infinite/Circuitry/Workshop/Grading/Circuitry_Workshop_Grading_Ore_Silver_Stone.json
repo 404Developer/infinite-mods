@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ore_Silver_Stone",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Silver",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Silver",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Prism_Dust",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grading"
+    }
+  ],
+  "TimeSeconds": 2.25
+}

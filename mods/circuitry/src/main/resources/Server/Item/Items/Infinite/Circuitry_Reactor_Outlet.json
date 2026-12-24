@@ -1,0 +1,115 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Reactor_Outlet.name",
+    "Description": "circuitry.items.Circuitry_Reactor_Outlet.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Reactor_Outlet.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Advanced_Cable",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Power_Switch",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Outlet.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Outlet.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Reactor_Outlet",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Reactor_Outlet",
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFissionPort": {
+          "Kind": "OUTLET"
+        }
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Fission_Reactor"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "State": {
+      "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Outlet.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Outlet.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Outlet_Unfold.blockyanim",
+          "Looping": false
+        }
+      }
+    }
+  },
+  "MaxStack": 100,
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Reactor_Outlet_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Reactor_Outlet_Held.png"
+}

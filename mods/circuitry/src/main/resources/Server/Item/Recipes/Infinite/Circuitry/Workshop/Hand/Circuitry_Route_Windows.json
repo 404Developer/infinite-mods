@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 4
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Enamel_Window",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Enamel_Window",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 4
+}

@@ -1,6 +1,7 @@
 """Flight station with two labelled trays, a channel selector and a moving four-rotor courier."""
 
 import math
+from textwrap import indent
 
 from . import machine_screen as machine, pixel as px
 from .bank_screen import label
@@ -14,8 +15,9 @@ from .service_screen import (AQUA, GOLD, GREEN, base, beacon, cabinet, caption, 
 from .solar_screen import glass, lamp, plate
 
 NAME = "Circuitry_Drone_Station"
-EXTRA = 21
-KEYS = (("Previous", 11, 20), ("Next", 90, 20), ("CopyFilter", 200, 50), ("ClearFilter", 252, 37))
+EXTRA = 40
+KEYS = (("Previous", 11, 20), ("Next", 90, 20), ("CopyFilter", 200, 50), ("ClearFilter", 252, 37),
+        ("TrayBack", 11, 20), ("TrayNext", 62, 20))
 
 
 def propeller(img, x, y, phase):
@@ -114,7 +116,13 @@ def save_all(pages):
     body = cabinet(panel, EXTRA)
     px.rect(body, DEEP_TEAL, 1, 11, 202, 288, 202)
     paste(body, glass(86, 17), 112, 204)
-    controls = [row.replace(WORDS+"machine.used", WORDS+"drone.rate") for row in essentials(EXTRA)]
+    px.rect(body, DEEP_TEAL, 1, 11, 222, 288, 222)
+    controls = [row.replace(WORDS+"machine.used", WORDS+"drone.rate") for row in essentials(EXTRA)
+                if not row.startswith("$M.@Status")]
+    controls.append(label("Status", 104, 125, 92, 15, 14, "#a9c4c6"))
+    for field, x in (("Faces", 37), ("Dispatch", 197)):
+        contents = [label(field+"Label", 2, 1, 62, 13, 14, "#f0f2f4")]
+        controls.append(button(NAME, field, (x, 125, 66, 15), contents).replace(NAME+"/"+field, NAME+"/CopyFilter"))
     controls.extend([
         caption("Send", "drone.send", 36, 72, 20, GOLD, 13),
         caption("Receive", "drone.receive", 36, 103, 20, GREEN, 13),
@@ -123,18 +131,43 @@ def save_all(pages):
         label("Cargo", 182, 189, 107, 12, 14, GOLD),
         label("Address", 32, 206, 57, 12, 14, AQUA),
         label("Filter", 115, 206, 80, 12, 14, GREEN),
+        label("Tray", 32, 226, 29, 12, 14, AQUA),
+        label("Routes", 84, 226, 67, 12, 12, GOLD),
+        label("LiquidSend", 152, 226, 69, 12, 12, GOLD),
+        label("LiquidTake", 221, 226, 68, 12, 12, GREEN),
     ])
     for i in range(3):
         controls.append(slot(f"Input{i+1}", 60+31*i, 58))
         controls.append(slot(f"Output{i+1}", 60+31*i, 89))
     for field, x, width in KEYS:
-        arrow = {"Previous": -1, "Next": 1}.get(field, 0)
+        arrow = {"Previous": -1, "Next": 1, "TrayBack": -1, "TrayNext": 1}.get(field, 0)
         for look in machine.LOOKS:
             save(key(width, look, arrow), folder / f"{field}{look}@2x.png")
         key_text = "drone.copy" if field == "CopyFilter" else "drone.clear"
         contents = [] if arrow else [caption(field+"Label", key_text, 2, 2, width-4, "#f0f2f4")]
-        control = button(NAME, field, (x, 204, width, 17), contents)
+        control = button(NAME, field, (x, 224 if field.startswith("Tray") else 204, width, 17), contents)
         controls.append("\n".join(line for line in control.splitlines() if line.strip()))
+    controls.extend([
+        "$M.@Collect #CollectSend { @Left = 304; @Top = 452; @Width = 138; @Height = 24; }",
+        "$M.@Collect #CollectTake { @Left = 442; @Top = 452; @Width = 136; @Height = 24; }",
+        "$M.@NameplateButton #Reader {}",
+        """Group #ReaderPanel {
+      Visible: false;
+      Anchor: (Left: 68, Top: 110, Width: 244, Height: 136);
+      Background: #102b36;
+      Group { Anchor: (Left: 8, Top: 4, Width: 64, Height: 64); Background: #926936; }
+      Group { Anchor: (Left: 8, Top: 68, Width: 64, Height: 64); Background: #317062; }
+      $M.@MachineSlot #MarkIn { @Left = 10; @Top = 6; }
+      $M.@MachineSlot #MarkOut { @Left = 10; @Top = 70; }""",
+        *(indent(row, "  ") for row in (
+            caption("MarkTitle", "drone.destination", 40, 5, 78, GOLD, 15),
+            label("MarkStatus", 40, 18, 78, 12, 14, AQUA),
+            "$M.@NameplateButton #TryMark { @Left = 107; @Top = 68; @Text = %circuitry.customUI.drone.retry; }",
+            "$M.@NameplateButton #Relay { @Left = 107; @Top = 68; Visible: false; }",
+            caption("ReturnHint", "drone.takeTool", 40, 51, 78, GREEN),
+        )),
+        "}",
+    ])
     write_page(pages, NAME, "drone", header, body, controls)
 
 

@@ -1,0 +1,46 @@
+{
+  "Model": "Items/Infinite/Circuitry/Paint_Graphite_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Paint_Graphite_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Paint_Graphite.name",
+    "Description": "circuitry.items.Circuitry_Paint_Graphite.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Paint_Graphite.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 32,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Paint"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Plastic",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Dust",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

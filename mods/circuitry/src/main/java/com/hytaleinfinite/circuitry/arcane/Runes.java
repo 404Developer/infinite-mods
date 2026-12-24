@@ -40,7 +40,8 @@ public final class Runes {
 
     public static boolean accepts(@Nullable ItemStack stack) {
         return !ItemStack.isEmpty(stack) && stack.getQuantity() == 1 && stack.getItem().getMaxStack() == 1
-            && (stack.getItem().getArmor() != null || stack.getItemId().startsWith("Tool_") && stack.getItem().getTool() != null)
+            && (stack.getItem().getArmor() != null || stack.getItem().getWeapon() != null
+                || stack.getItemId().startsWith("Tool_") && stack.getItem().getTool() != null)
             && stack.getMaxDurability() > 0 && Double.isFinite(stack.getMaxDurability())
             && stack.getDurability() >= 0 && stack.getDurability() <= stack.getMaxDurability();
     }

@@ -42,6 +42,13 @@ public final class SignalOutputs {
         Output sample(World world, int x, int y, int z);
     }
 
+    /** A sensor may own pending observations outside its saved block component. This
+     * check is read-only. It never takes a new sample, advances time or consumes an event. */
+    public interface Listener extends Source {
+        /** Is this empty site or installed listener quiet, including its observation range? */
+        boolean quiet(World world, int x, int y, int z);
+    }
+
     private static final Map<String, Source> SOURCES = new HashMap<>();
 
     private SignalOutputs() {}

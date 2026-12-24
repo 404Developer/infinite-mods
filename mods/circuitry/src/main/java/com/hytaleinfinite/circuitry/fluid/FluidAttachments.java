@@ -60,16 +60,19 @@ public final class FluidAttachments {
         return null;
     }
 
-    /** Only valid for this tick. A machine with more than one inlet uses the fullest one first. */
+    /** Only valid for this tick. Prefer the current recipe's reagent, then the fullest matching inlet. */
     @Nullable
-    public static Feed find(World world, int x, int y, int z) {
-        Feed best = null;
+    public static Feed find(World world, int x, int y, int z, @Nullable Feed best,
+                            java.util.function.ToIntFunction<FluidAttachment> priority) {
+        int rank = best == null ? -1 : priority.applyAsInt(best.inlet);
         for (Direction side : SIDES) {
             int nx = x + side.dx, nz = z + side.dz;
             FluidAttachment inlet = FluidAttachment.at(world, nx, y, nz);
-            if (inlet != null && (best == null || inlet.amount() > best.inlet.amount())
-                && controller(world, nx, y, nz) == side.opposite()) {
+            if (inlet == null || controller(world, nx, y, nz) != side.opposite()) continue;
+            int score = priority.applyAsInt(inlet);
+            if (best == null || score > rank || score == rank && inlet.amount() > best.inlet.amount()) {
                 best = new Feed(world, nx, y, nz, inlet);
+                rank = score;
             }
         }
         return best;
@@ -77,7 +80,11 @@ public final class FluidAttachments {
 
     public record Feed(World world, int x, int y, int z, FluidAttachment inlet) {
         public boolean spendBucket() {
-            if (!inlet.spendBucket()) {
+            return spend("Water", 1000);
+        }
+
+        public boolean spend(String fluid, int amount) {
+            if (!inlet.spend(fluid, amount)) {
                 return false;
             }
             BlockEntities.markChanged(world, x, y, z);
@@ -90,8 +97,8 @@ public final class FluidAttachments {
         if (inlet != null) {
             Direction side = controller(world, x, y, z);
             lines.add(side == null ? "Place beside the base of a built Centrifuge" : "Feeding Centrifuge to the " + side.name());
-            lines.add("Water " + Format.number(inlet.amount()) + " / " + Format.number(inlet.capacity()) + " mB");
-            lines.add("One concentrate and 1,000 mB of water give two crystals");
+            lines.add((inlet.amount() > 0 ? com.hytaleinfinite.api.fluid.FluidContainers.name(inlet.fluid()) : "Empty") + " " + Format.number(inlet.amount()) + " / " + Format.number(inlet.capacity()) + " mB");
+            lines.add("One concentrate yields two crystals in water or three in sulfuric acid");
         }
     }
 }

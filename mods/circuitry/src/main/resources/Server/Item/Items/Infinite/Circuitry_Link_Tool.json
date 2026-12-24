@@ -52,6 +52,14 @@
   },
   "MaxStack": 1,
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryLinkMark"
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

@@ -1,0 +1,28 @@
+{
+  "MaxFluidLevel": 1,
+  "Opacity": "Transparent",
+  "Textures": [
+    {
+      "Weight": 1,
+      "All": "BlockTextures/Infinite/Circuitry/Fluid_SiliconWash.png"
+    }
+  ],
+  "ParticleColor": "#b9cddd",
+  "BlockParticleSetId": "Water",
+  "BlockSoundSetId": "Water",
+  "FluidFXId": "Water",
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "SiliconWash",
+    "FlowRate": 0.25,
+    "CanDemote": false
+  },
+  "Tags": {
+    "Fluid": [
+      "SiliconWash"
+    ]
+  },
+  "Effect": [
+    "Water"
+  ]
+}

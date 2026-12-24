@@ -9,7 +9,7 @@
       "Quantity": 1
     },
     {
-      "ItemId": "Circuitry_Ingot_Steel",
+      "ResourceTypeId": "Circuitry_Steel_Bars",
       "Quantity": 1
     }
   ],

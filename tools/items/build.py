@@ -57,6 +57,46 @@ def dusts() -> dict[str, dict]:
     return out
 
 
+def nuggets() -> dict[str, dict]:
+    return {
+        f"Circuitry_Nugget_{metal}": material("circuitry", f"Circuitry_Nugget_{metal}", "Circuitry_Nugget",
+                                             "Nugget", f"Nugget_{metal}", "ISS_Items_Ingots")
+        for metal in ORES
+    }
+
+
+ALLOYS = ("Steel", "Spring_Steel", "Tool_Steel", "Carbide", "Cerametal", "Arc_Alloy", "Electrum",
+          "Mirror_Alloy", "Rose_Gold", "Silvered_Adamantite", "Starsteel")
+
+
+def alloy_dusts() -> dict[str, dict]:
+    out = {
+        f"Circuitry_Dust_{alloy}": material("circuitry", f"Circuitry_Dust_{alloy}", "Circuitry_Alloy_Dust",
+                                           "Dust", f"Dust_{alloy}", "ISS_Blocks_Gravel")
+        for alloy in ALLOYS
+    }
+    out["Circuitry_Quartz_Dust"] = material("circuitry", "Circuitry_Quartz_Dust", "Circuitry_Quartz_Dust",
+                                           "Dust", "Quartz_Dust", "ISS_Blocks_Gravel")
+    return out
+
+
+def reagents() -> dict[str, dict]:
+    out = {
+        f"Circuitry_{name}": material("circuitry", f"Circuitry_{name}", f"Circuitry_{name}", name, name, sound)
+        for name, sound in (("Catalyst_Bead", "ISS_Blocks_Gravel"), ("Phase_Anchor", "ISS_Items_Ingots"),
+                            ("Packed_Wheat", "ISS_Items_Foliage"), ("Raw_Resin", "ISS_Items_Foliage"),
+                            ("Raw_Silicon", "ISS_Blocks_Stone"), ("Ember_Rod", "ISS_Items_Gems"),
+                            ("Ember_Charge", "ISS_Items_Gems"), ("Igniter", "ISS_Items_Ingots"))
+    }
+    for id_ in ("Circuitry_Ember_Charge", "Circuitry_Igniter"):
+        tool = out[id_]
+        del tool["Tags"]
+        tool["Categories"] = ["Infinite.Tools"]
+        tool["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "CircuitryIgnite"}]}}
+    out["Circuitry_Igniter"].update(MaxStack=1, MaxDurability=64)
+    return out
+
+
 def refinery() -> dict[str, dict]:
     out = {}
     for metal in ORES:
@@ -151,4 +191,7 @@ if __name__ == "__main__":
     write(KINETIC / "Stripped", stripped())
     write(KINETIC / "Belts", belts())
     write(CIRCUITRY / "Dusts", dusts())
+    write(CIRCUITRY / "Nuggets", nuggets())
+    write(CIRCUITRY / "Reagents", reagents())
+    write(CIRCUITRY / "AlloyDusts", alloy_dusts())
     write(CIRCUITRY / "Refining", refinery())

@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.ui.ThresholdPage;
 import java.util.List;
@@ -25,6 +26,8 @@ public final class ThresholdSwitches {
     public static void setup(JavaPlugin plugin) {
         ThresholdSwitch.type = plugin.getChunkStoreRegistry().registerComponent(
             ThresholdSwitch.class, ThresholdSwitch.ID, ThresholdSwitch.CODEC);
+        IdleStock.register(ThresholdSwitch.type, false, sensor -> !sensor.latched() && !sensor.powered()
+            && sensor.reading() == null, "Kinetic_Threshold_Switch");
         SignalOutputs.register("Kinetic_Threshold_Switch", ThresholdSwitches::sample);
         MountedControl.register("Kinetic_Threshold_Switch", MountedControl.Kind.THRESHOLD);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, ThresholdPage.class, ThresholdPage.ID, ThresholdPage::open);

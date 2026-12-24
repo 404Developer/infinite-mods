@@ -97,12 +97,13 @@ record IndustrialDoorTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(66, () -> span(0, PAIR));
 
-        // A signal alongside the upper filler alone must not drive the base.
+        // The upper panel and the base share one receiver.
         test.step(72, () -> test.place(x + SINGLE.dx, y + 2, z + SINGLE.dz - 1, "Signals_Constant", UP));
         test.step(84, () -> {
-            span(0, SINGLE);
+            span(1, SINGLE);
             test.place(x + SINGLE.dx, y + 2, z + SINGLE.dz - 1, "air", UP);
         });
+        test.step(94, () -> span(0, SINGLE));
 
         test.step(124, () -> power(CORNER[0], true));
         test.step(136, () -> {

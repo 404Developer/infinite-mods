@@ -1,0 +1,12 @@
+{
+  "Type": "KineticPlaceDrive",
+  "Failed": "Place_Drag",
+  "Next": {
+    "Type": "Simple",
+    "RunTime": 0.125,
+    "Effects": {
+      "WaitForAnimationToFinish": false,
+      "ItemAnimationId": "Build"
+    }
+  }
+}

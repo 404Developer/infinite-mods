@@ -21,6 +21,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** One directed run. Its geometry is fixed until an end moves. It occupies no terrain cells. */
 final class WireRun {
+    static final int RANGE = 32;
+
     enum Path { CLEAR, BLOCKED, UNLOADED }
     record Ends(long from, long to, boolean hook) {}
 
@@ -39,7 +41,19 @@ final class WireRun {
 
     static boolean inRange(long a, long b) {
         double dx = x(a) - x(b), dy = y(a) - y(b), dz = z(a) - z(b);
-        return a != b && dx * dx + dy * dy + dz * dz <= 32 * 32;
+        return a != b && dx * dx + dy * dy + dz * dz <= RANGE * RANGE;
+    }
+
+    /** Check the same crossed cells as path(), even if the span is currently obstructed. */
+    static boolean crosses(long a, long b, long cell) {
+        if (!inRange(a, b) || x(cell) < Math.min(x(a), x(b)) || x(cell) > Math.max(x(a), x(b))
+                || y(cell) < Math.min(y(a), y(b)) || y(cell) > Math.max(y(a), y(b))
+                || z(cell) < Math.min(z(a), z(b)) || z(cell) > Math.max(z(a), z(b))) return false;
+        if (cell == a || cell == b) return true;
+        for (long at : cells(a, b, x(b) - x(a), y(b) - y(a), z(b) - z(a))) {
+            if (cell == at) return true;
+        }
+        return false;
     }
 
     static boolean straight(long a, long b) {

@@ -157,6 +157,12 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         return plan == null ? null : SurveyInteraction.finish(new ItemStack(BlueprintPlan.ITEM, 1), plan);
     }
 
+    boolean idle(World world) {
+        return items.isEmpty() && !running && !paused && nextCraft <= world.getTick() && order == null
+            && sheet == null && layout == null && preview == null && returns.isEmpty() && dismantler == null
+            && flight == null && aimed == null && delay == 0 && stroke == 0 && retract <= world.getTick();
+    }
+
     public boolean symmetry() { return symmetry; }
     public String bookmark(int index) { return saved[index]; }
 

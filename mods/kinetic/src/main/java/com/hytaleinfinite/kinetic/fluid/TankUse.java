@@ -18,7 +18,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.fluid.TankExchange;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
@@ -68,7 +70,11 @@ public final class TankUse extends BlockInteraction {
         short slot = bar.getActiveSlot();
         if (slot < 0 || slot >= items.getCapacity()) return false;
         var held = items.getItemStack(slot);
-        if (ItemStack.isEmpty(held) || context != null && (context.getHeldItemContainer() != items
+        if (ItemStack.isEmpty(held)) {
+            return tank != null && tank.creative && (context == null || ItemStack.isEmpty(context.getHeldItem()))
+                && BlockScreen.open(KineticTank.CREATIVE, entity, entity.getStore(), world, at);
+        }
+        if (context != null && (context.getHeldItemContainer() != items
                 || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem()))) return false;
         if (storage instanceof Spout spout && spout.selectSoil(held.getItemId())) {
             BlockEntities.markChanged(world, at.x, at.y, at.z);
@@ -91,11 +97,28 @@ public final class TankUse extends BlockInteraction {
             player.sendMessage(Message.translation("kinetic.pipe.sample").param("fluid", FluidContainers.name(sample)));
             return true;
         }
-        if (tank != null && !sample.isEmpty() && tank.volume.sample(sample)) {
-            player.sendMessage(Message.translation("kinetic.tank.sample").param("fluid", FluidContainers.name(sample)));
-            return true;
-        }
-        if (sample.isEmpty() && !LiquidMeasure.empty(held)) return false;
+        if (tank != null && tank.creative) {
+            // A loose reservoir supplies a sample only if its saved valve allows withdrawal.
+            // Otherwise it may receive the current creative supply through its inlet.
+            if (TankExchange.reservoir(held)) sample = TankExchange.supply(held);
+            else if (sample.isEmpty() && !LiquidMeasure.empty(held)) return false;
+            boolean fill = sample.isEmpty();
+            String liquid = fill ? storage.fluid() : sample;
+            if (!FluidContainers.supported(liquid) || tank.volume != storage
+                    || !tank.volume.permits(player.getUuid(), liquid)
+                    || !entity.isValid() || entity.getStore().getExternalData().getWorld() != world
+                    || entities.getComponent(entity, PlayerRef.getComponentType()) != player
+                    || entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType()) != bar
+                    || entities.getComponent(entity, TransformComponent.getComponentType()) != transform
+                    || transform.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144
+                    || bar.getInventory() != items || bar.getActiveSlot() != slot || !held.equals(items.getItemStack(slot))
+                    || tank.volume != storage || KineticTank.at(world, at.x, at.y, at.z) != tank) return false;
+            if (!fill) {
+                if (!tank.volume.sample(liquid)) return false;
+                player.sendMessage(Message.translation("kinetic.tank.sample").param("fluid", FluidContainers.name(liquid)));
+                return true;
+            }
+        } else if (sample.isEmpty() && !LiquidMeasure.empty(held)) return false;
         var inventory = InventoryComponent.getCombined(entities, entity, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
         if (!FluidContainers.exchange(storage, items, slot, held, inventory)) {
             player.sendMessage(Message.translation("kinetic.tank.blocked"));

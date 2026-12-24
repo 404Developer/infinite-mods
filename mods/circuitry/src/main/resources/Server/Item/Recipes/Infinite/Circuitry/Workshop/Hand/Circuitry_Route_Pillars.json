@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 3
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Enamel_Pillar",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Enamel_Pillar",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 6
+}

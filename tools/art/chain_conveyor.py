@@ -106,6 +106,7 @@ def chainwheel(junction, state, pin=None):
     face = b.gear_face(b.Outline(rim, b.MODEL), 5, 0, rim_w=2)
     rotor = [
         *b.shaft_parts(27, 32),
+        *b.shaft_parts(0, 13, name="LowerAxle"),
         *sh.slab("Crown", rim, 23.5, 27.5,
                  {"top": face, "bottom": face, "*": b.brass_wall(b.MODEL, 23.5, 27.5, tone=2)}),
         *sh.teeth("Tooth", 8, [(9.5, 12.5, 6, 3), (12.5, 14.5, 4, 2)], b.TEETH, y=25.5),
@@ -130,7 +131,7 @@ def chainwheel(junction, state, pin=None):
         *disc("Collar", 12, 30.5, 31.5, BRASS),
         *disc("Catch", 14, 14, 16, BRASS),
         *disc("Cap", 12, 13, 14, enamel),
-        lamp("Readout", (0, 12.5, 0), (7, 1, 7), state, "bottom"),
+        *[lamp("Indicator", (0, 12.5, side * 5), (4, 1, 1), state) for side in (-1, 1)],
     ]
     for i in range(4):
         wing = junction or i % 2 == 0
@@ -158,6 +159,7 @@ def chainwheel(junction, state, pin=None):
 def wheel_bounds(junction):
     # The two rotating rings need room at every angle. Leave the four
     # corners clear outside the teeth, and the hook path open underneath.
+    yield (-4, 0, -4), (4, 13, 4)
     yield (-5.5, 12, -5.5), (5.5, 16, 5.5)
     yield (-7, 14, -7), (7, 18, 7)
     for bottom, top, radius in ((18, 22, 11.25), (23.5, 27.5, 14.75)):
@@ -376,27 +378,33 @@ def hook(kind):
         part("Lower", (0, -2.5, 0), (5, 1, 5), BRASS),
         part("ClevisL", (-2.5, -2.46, 0), (1, 1, 4), STEEL),
         part("ClevisR", (2.5, -2.46, 0), (1, 1, 4), STEEL),
-        part("Shank", (0, -5.5, 0), (2, 5, 2), GRAPHITE),
+        part("Shank", (0, -5, 0), (2, 4, 2), GRAPHITE),
         part("Swivel", (0, -7, 0), (4, 2, 4), BRASS),
+        part("Offset", (4, -7.25, 0), (5, 1, 3), STEEL),
+    ]
+    # The hook follows its strand at radius 10. Bring the tray out another six pixels
+    # so the inner clasp of a reinforced parcel can pass the rotating lower axle.
+    tray = [
         part("Spreader", (0, -9.25, 0), (w + 2, 2, 4), band),
         part("Pin", (0, -8.5, 0), (3, 2, 5), BRASS),
         part("Tray", (0, -10.5 - h, 0), (w + 2, 1, d - 2), band),
     ]
     for sign in (-1, 1):
         x = (w + 1) * sign / 2
-        parts.extend([
+        tray.extend([
             part("Band", (x, -10.5 - h / 2, 0), (1, h - 1, 4), STEEL if loose else BRASS),
             part("Clasp", (x, -10, 0), (2, 3, 3), BRASS),
         ])
     if loose:
-        parts.append(Box("Crate", (0, -10 - h / 2, 0), size=(w, h, d), paint=boards()))
+        tray.append(Box("Crate", (0, -10 - h / 2, 0), size=(w, h, d), paint=boards()))
     else:
-        parts.append(Box("Wrap", (0, -10 - h / 2, 0), size=(w, h, d),
+        tray.append(Box("Wrap", (0, -10 - h / 2, 0), size=(w, h, d),
                          paint={"*": freight.paper(large), "top": freight.paper(large, True)}))
         for i, sign in enumerate((-1, 1)):
             face = "front" if sign == 1 else "back"
-            parts.append(part(f"Waybill{i}", (0 if large else -sign * 3, -10 - h / 2, sign * (d + 1) / 2),
+            tray.append(part(f"Waybill{i}", (0 if large else -sign * 3, -10 - h / 2, sign * (d + 1) / 2),
                               (7, 6, 1), IVORY, **{face: freight.bill()}))
+    parts.append(Node("Carrier", (6, 0, 0), children=tray))
     return Model(parts)
 
 

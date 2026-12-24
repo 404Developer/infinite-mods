@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Copper_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Bar_Copper",
+    "Quantity": 9
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 9
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "TimeSeconds": 1
+}

@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +55,7 @@ public final class FanNozzles {
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(Nozzle.class, "KineticFanNozzle",
             BuilderCodec.builder(Nozzle.class, Nozzle::new).build());
+        IdleStock.register(type, false, nozzle -> nozzle.speed == 0 && nozzle.nearby.isEmpty(), BLOCK);
         Inspector.register(FanNozzles::inspect);
     }
 

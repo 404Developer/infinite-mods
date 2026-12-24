@@ -159,7 +159,7 @@ def tank(creative=False):
 
     item = {
         "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
-        "Categories": ["Infinite.Logistics"], "Tags": {"Infinite": ["FluidPort"]},
+        "Categories": ["Infinite.Logistics"], "Tags": {"Infinite": ["FluidPort", "ItemPort"] if creative else ["FluidPort"]},
         "Icon": f"Icons/ItemsGenerated/{key}.png",
         "IconProperties": {"Scale": 0.6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
         "PlayerAnimationsId": "Block", **b.held_item(ROOT, key, body),
@@ -168,7 +168,7 @@ def tank(creative=False):
             "CustomModel": base + ".blockymodel", "CustomModelTexture": texture(), "HitboxType": key,
             "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal",
             "ParticleColor": "#B21E1E" if creative else "#123D8F",
-            "InteractionHint": "kinetic.interactionHints.tank",
+            "InteractionHint": "kinetic.interactionHints.creativeTank" if creative else "kinetic.interactionHints.tank",
             "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticTankUse"}]}},
             "Gathering": {"Breaking": {"GatherType": "Benches"}},
             "BlockEntity": {"Components": {"KineticTank": {"Creative": creative}}},

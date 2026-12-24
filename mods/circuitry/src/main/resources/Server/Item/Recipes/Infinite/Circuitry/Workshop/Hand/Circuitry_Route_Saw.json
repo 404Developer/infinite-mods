@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Tool_Hatchet_Iron",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Tree_Cutter",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Tree_Cutter",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

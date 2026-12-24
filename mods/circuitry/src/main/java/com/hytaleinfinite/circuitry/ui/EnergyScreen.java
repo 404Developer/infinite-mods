@@ -47,6 +47,13 @@ abstract class EnergyScreen<T extends EnergyStorage> extends CorePage {
     }
 
     private final Finder<T> finder;
+
+    /** Hold the loaded owner of slots and controls. Renewable energy wrappers use their own source check. */
+    static <T> Finder<T> connected(World world, Vector3i pos, Finder<T> lookup) {
+        T original = lookup.at(world, pos.x, pos.y, pos.z);
+        return (w, x, y, z) -> original != null && lookup.at(w, x, y, z) == original ? original : null;
+    }
+
     /** How many digits the display has. */
     private final int digits;
     /** Which way each side on the screen faces, by what its button is called. */
@@ -129,10 +136,11 @@ abstract class EnergyScreen<T extends EnergyStorage> extends CorePage {
     @Override
     protected void click(@Nonnull String button) {
         Direction side = sides.get(button);
-        if (side != null) {
-            BlockSides.nextEnergy(world, x, y, z, side);
-        }
+        if (side != null) changeSide(side);
     }
+
+    protected void changeSide(Direction side) { BlockSides.nextEnergy(world, x, y, z, side); }
+    protected SideMode sideMode(Direction side) { return BlockSides.energy(world, x, y, z, side); }
 
     /** What's joined to a side: the name of the block there, if it has energy. */
     private String joined(Direction side) {
@@ -160,7 +168,7 @@ abstract class EnergyScreen<T extends EnergyStorage> extends CorePage {
         super.show(view);
         view.text("#Capacity", "/ " + Format.number(block().getCapacity()) + " E");
         sides.forEach((button, side) -> {
-            SideMode mode = BlockSides.energy(world, x, y, z, side);
+            SideMode mode = sideMode(side);
             view.visible("#" + button + " #Import", mode == SideMode.IMPORT);
             view.visible("#" + button + " #Export", mode == SideMode.EXPORT);
             view.visible("#" + button + " #Both", mode == SideMode.BOTH);
@@ -172,8 +180,10 @@ abstract class EnergyScreen<T extends EnergyStorage> extends CorePage {
     /** Shows how much energy the block holds. */
     @Override
     protected void showLive(@Nonnull View view) {
-        showDigits(view, block().getAmount());
+        showDigits(view, displayAmount());
     }
+
+    protected long displayAmount() { return block().getAmount(); }
 
     /** Shows a number on the display, its last digit in the last place. */
     private void showDigits(View view, long number) {

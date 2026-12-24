@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Silicon",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Fluid_Pipe",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Fluid_Module",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Fluid_Module",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.WorldCache;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
@@ -61,7 +62,15 @@ public final class ItemVaults extends BlockTracker {
             var vault = ItemVault.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             return vault == null ? null : vault.reading();
         });
-        BlockMotion.registerStorage(ItemVault.BLOCK, ItemVault.SLOTS, new BlockMotion.StorageAccess() {
+        BlockMotion.registerStorage(ItemVault.BLOCK, ItemVault.SLOTS, new BlockMotion.StockStorage() {
+            @Override public boolean detached(World world, long pos) { return Bonds.detached(world, pos); }
+
+
+            @Override public boolean available(World world, int x, int y, int z) {
+                var section = ItemVault.at(world, x, y, z);
+                return section != null && !section.across && section.capacity() == ItemVault.SLOTS;
+            }
+
             @Override
             public ItemContainer slots(World world, int x, int y, int z) {
                 var section = ItemVault.at(world, x, y, z);

@@ -85,6 +85,7 @@ final class SelfTest {
     private static final int TOWER = OX + 832;
     private static final int GROVE = MAIN_LINE + 448;
     private static final int RECIPE_TRIALS = GROVE + 64;
+    private static final int INTERFACES = RECIPE_TRIALS + 64;
 
     private record Yard(int x, int[] heights) {}
 
@@ -102,7 +103,8 @@ final class SelfTest {
         new Yard(MAIN_LINE + 256, new int[]{168, 200, 232, 264}), new Yard(MAIN_LINE + 288, new int[]{168, 200, 232, 264}),
         new Yard(MAIN_LINE + 320, new int[]{232, 264}), new Yard(MAIN_LINE + 352, new int[]{40, 264}),
         new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}),
-        new Yard(RECIPE_TRIALS, new int[]{232}));
+        new Yard(RECIPE_TRIALS, new int[]{43, 68, 104, 148, 180, 212, 232, 264, 296}),
+        new Yard(INTERFACES, new int[]{264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -141,6 +143,7 @@ final class SelfTest {
         if ("tuning".equals(System.getProperty("infinite.test"))) {
             for (int i : new int[]{384, 416, 480, 512}) yards.add(new Yard(MAIN_LINE + i, new int[]{264}));
         }
+        if ("treeCorpus".equals(System.getProperty("infinite.test"))) yards.clear();
         this.world = world;
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
@@ -160,6 +163,8 @@ final class SelfTest {
         screens = "direct".equals(System.getProperty("infinite.test")) ? null : new ScreenTests(this, assemblies, presses, belts, fans, drills, crushers, world, OX + 28, CY, OZ + 4);
     }
 
+    private CollisionTests collisions() { return new CollisionTests(this, world, LAB + 2, 232, OZ + 2); }
+
     void begin() {
         log("starting in world " + world.getName());
         if ("railResume".equals(System.getProperty("infinite.test"))) {
@@ -172,7 +177,11 @@ final class SelfTest {
         boolean gate = System.getProperty("infinite.test", "").startsWith("gate");
         boolean stockWorld = "stockWorld".equals(System.getProperty("infinite.test"));
         boolean printer = System.getProperty("infinite.test", "").startsWith("printer");
-        if (direct || gate || stockWorld || printer || "grid".equals(System.getProperty("infinite.test"))) {
+        boolean rift = "acceleratorResume".equals(System.getProperty("infinite.test"));
+        boolean fission = System.getProperty("infinite.test", "").startsWith("fission");
+        boolean restart = "circuitryFreeze".equals(System.getProperty("infinite.test"))
+            || "circuitryResume".equals(System.getProperty("infinite.test"));
+        if (direct || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
                 var ref = center.getNow(null);
@@ -184,7 +193,12 @@ final class SelfTest {
                 var column = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
                 column.addKeepLoaded();
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
-                if (printer) later(4, () -> new PrinterRestartTests(this, world, OX + 8, DY + 5, OZ + 8)
+                if (restart) later(4, () -> new CircuitryRestartTests(this, world, OX, DY, OZ)
+                    .run("circuitryResume".equals(System.getProperty("infinite.test")), this::finish));
+                else if (fission) later(4, () -> new FissionRestartTests(this, world, OX, DY, OZ)
+                    .run("fissionResume".equals(System.getProperty("infinite.test")), this::finish));
+                else if (rift) later(4, () -> RiftTests.resume(this, world, collisions().freightGate(), this::finish));
+                else if (printer) later(4, () -> new PrinterRestartTests(this, world, OX + 8, DY + 5, OZ + 8)
                     .run("printerResume".equals(System.getProperty("infinite.test")), this::finish));
                 else if (stockWorld) later(4, () -> new WorldStockTests(this, world, OX + 12, DY + 5, OZ + 12).run(this::finish));
                 else if (gate) later(4, () -> new WorldGateTests(this, world, OX + 12, DY + 5, OZ + 12, new java.util.UUID(7, 18)).run(this::finish));
@@ -196,8 +210,11 @@ final class SelfTest {
                     new GridWagonTests(this, world, OX + 6, DY, OZ + 14).run(this::finish)));
             }));
             // The full gate run includes the original transfer, a terminal, a two-hop trip and a mail round.
-            step("gate".equals(System.getProperty("infinite.test")) ? 2600 : 1200, () -> {
-                fail(printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
+            // The resumed rift also scans three full 33³ shells for vetoed and approved pulls.
+            int deadline = rift ? 1200 + 3 * (282 + 3 * world.getTps()) : "gate".equals(System.getProperty("infinite.test")) ? 2600
+                : restart ? 1200 + 24 * world.getTps() : 1200;
+            step(deadline, () -> {
+                fail(rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -215,7 +232,9 @@ final class SelfTest {
     /** Keep every test section loaded before running the first step. */
     private void loadSection(int yard, int index) {
         if (yard == yards.size()) {
-            if ("railFreeze".equals(System.getProperty("infinite.test"))) {
+            if ("treeCorpus".equals(System.getProperty("infinite.test"))) {
+                step(1, () -> new TreeCorpusTests(this, world, OX, 160, OZ).run(this::finish));
+            } else if ("railFreeze".equals(System.getProperty("infinite.test"))) {
                 new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
             } else if ("cab".equals(System.getProperty("infinite.test"))) {
                 var driver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);
@@ -277,6 +296,220 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a timetable editor")) {
                             later(15, () -> timetable.use(visitor, () -> driver.use(visitor, this::finish)));
+                        } else finish();
+                    });
+                });
+            } else if ("automation".equals(System.getProperty("infinite.test"))) {
+                new AutomationTests(this, world, WORKS + 2, 198, OZ + 2).run(this::finish);
+            } else if ("transmission".equals(System.getProperty("infinite.test"))) {
+                new ConduitTests(this, world, WORKS + 2, 198, OZ + 2).schedule();
+                int last = new GridLinkTests(this, world, LAB + 2, 226, OZ + 2).schedule();
+                last = Math.max(last, new MachineShapeTests(this, world, LAB + 2, 18, OZ + 2).schedule());
+                last = Math.max(last, new DroneScreenTests(this, world, screens, LAB + 2, 226, OZ + 2).schedule());
+                var transit = new TransitTests(this, world, WORKS + 2, 266, OZ + 2);
+                last = Math.max(last, transit.schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the zipline rider")) {
+                            visitor.keepUp(true);
+                            later(15, () -> transit.ride(visitor, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if ("accelerator".equals(System.getProperty("infinite.test"))) {
+                var collisions = collisions();
+                int last = collisions.schedule();
+                last = Math.max(last, new AcceleratorTests(this, world, FACTORY + 2, 18, OZ + 2).schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the accelerator operator")) {
+                            visitor.keepUp(true);
+                            later(15, () -> collisions.portals(visitor, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if (productionRate() != 0) {
+                world.setTps(productionRate());
+                expect(world.getTps() == productionRate(), "run production at " + productionRate() + " TPS");
+                step(production() + 15, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect for industrial currents at " + productionRate() + " TPS")) {
+                            visitor.keepUp(true);
+                            var springs = new IndustrialLiquidTests(this, world, RECIPE_TRIALS, 55, OZ);
+                            later(15, () -> springs.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if ("pulverizerGuard".equals(System.getProperty("infinite.test"))) {
+                step(3, () -> new PulverizerGuardTests(this, world, LAB + 8, 241, OZ + 5).run(this::finish));
+            } else if ("industry".equals(System.getProperty("infinite.test"))) {
+                int last = new IndustryTests(this, world, FACTORY + 2, 66, OZ + 2).schedule();
+                var interfaces = new MachineInterfaceTests(this, world, INTERFACES + 4, 258, OZ + 4);
+                last = Math.max(last, interfaces.schedule());
+                last = Math.max(last, new RackCapacityTests(this, world, RECIPE_TRIALS, OZ).schedule());
+                last = Math.max(last, new SplicerRackTests(this, world, RECIPE_TRIALS, 284, OZ).schedule());
+                last = Math.max(last, new PipeFlowTests(this, world, RECIPE_TRIALS, 276, OZ).schedule());
+                last = Math.max(last, production());
+                last = Math.max(last, new SlotModuleTests(this, world, RECIPE_TRIALS, 137, OZ).rotatedRigs());
+                last = Math.max(last, electric.schedule(16));
+                last = Math.max(last, new GeneratorModuleTests(this, world, OX + 1, PIPE_Y + 6, OZ + 16).schedule());
+                last = Math.max(last, new IndustryPartTests(this, world, YARD + 2, 111, OZ + 2).schedule());
+                last = Math.max(last, new ProductionAddonTests(this, world, WORKS + 2, 258, OZ + 2).schedule());
+                last = Math.max(last, new FluidProcessorTests(this, world, OX + 1, 45, OZ + 1).schedule());
+                last = Math.max(last, new CoreTests(this, world, LAB + 2, 162, OZ + 2).schedule());
+                last = Math.max(last, new LiquidFuelTests(this, world, OX + 2, 39, OZ + 2).schedule());
+                last = Math.max(last, new WorkshopTests(this, world, screens, OX + 6, DY - 15, OZ + 7).schedule(20));
+                var workshop = new AdvancedProductionTests(this, world, FACTORY + 2, 82, OZ + 2);
+                last = Math.max(last, workshop.schedule());
+                last = Math.max(last, new UpgradeTests(this, world, OX, NY + 24, OZ).schedule());
+                last = Math.max(last, new AdvancedUpgradeTests(this, world, LAB + 2, 178, OZ + 2).schedule());
+                last = Math.max(last, new CompactGeneratorTests(this, world, OX, NY + 24, OZ).schedule());
+                last = Math.max(last, new ForgeTests(this, world, WORKS + 2, 178, OZ + 2).schedule());
+                last = Math.max(last, new SolarTests(this, world, OX, MY - 6, OZ).schedule());
+                last = Math.max(last, new SteamTurbineTests(this, world, YARD + 2, 141, OZ + 2).schedule());
+                last = Math.max(last, new LongTurbineTests(this, world, MAIN_LINE + 8, 282, OZ + 16).schedule());
+                last = Math.max(last, new SeparationTests(this, world, OX + 2, 34, OZ + 3).schedule());
+                step(last + 5, () -> GaugeRecoveryTests.visit(this, world, OX, OZ, YARD, workshop,
+                    () -> interfaces.visit(() -> new PulverizerGuardTests(this, world, LAB + 8, 241, OZ + 5).run(this::finish))));
+            } else if ("layouts".equals(System.getProperty("infinite.test"))) {
+                int last = new MachineShapeTests(this, world, LAB + 2, 18, OZ + 2).schedule();
+                last = Math.max(last, new InstantDisassemblyTests(this, world, YARD + 2, 194, OZ + 2).schedule());
+                last = Math.max(last, new SteamTurbineTests(this, world, YARD + 2, 141, OZ + 2).schedule());
+                last = Math.max(last, new GridLinkTests(this, world, LAB + 2, 226, OZ + 2).schedule());
+                last = Math.max(last, new DroneScreenTests(this, world, screens, LAB + 2, 226, OZ + 2).schedule());
+                last = Math.max(last, new CoreQualityScreenTests(this, world, LAB + 2, 306, OZ + 2).schedule());
+                last = Math.max(last, new RefineryTests(this, world, screens, OX + 18, DY - 21, OZ + 24).schedule(15));
+                last = Math.max(last, new TransportTests(this, world, screens, OX + 3, DY - 23, OZ + 4).schedule(75));
+                last = Math.max(last, new UpgradeTests(this, world, OX, NY + 24, OZ).schedule());
+                last = Math.max(last, new ProductionAddonTests(this, world, WORKS + 2, 258, OZ + 2).schedule());
+                last = Math.max(last, new ModuleSpliceTests(this, world, FACTORY + 2, 114, OZ + 2).schedule());
+                last = Math.max(last, new CropPickerTests(this, world, MOVING + 2, 194, OZ + 2).schedule());
+                last = Math.max(last, new AcceleratorTests(this, world, FACTORY + 2, 18, OZ + 2).schedule());
+                last = Math.max(last, new QuarryDepthTests(this, world, FACTORY + 2, 178, OZ + 2).schedule());
+                last = Math.max(last, new LaserVoidTests(this, world, ROUTE_TESTS, 10, OZ).schedule());
+                last = Math.max(last, new QuarryCoverTests(this, world, ROUTE_TESTS, 130, OZ).schedule());
+                last = Math.max(last, new QuarryFlightTests(this, world, ROUTE_TESTS, 162, OZ).schedule());
+                last = Math.max(last, new LaserContactTests(this, world, YARD + 2, 210, OZ + 2).schedule());
+                step(last + 5, () -> new AssemblyPracticeTests(this, world, LAB + 16, 20, OZ + 16).visit(this::finish));
+            } else if ("arcana".equals(System.getProperty("infinite.test"))) {
+                var arcane = new ArcaneTests(this, world, FACTORY + 2, 50, OZ + 2);
+                int last = arcane.schedule();
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the soul workshop operator")) {
+                            visitor.keepUp(true);
+                            later(15, () -> arcane.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if ("equipment".equals(System.getProperty("infinite.test"))) {
+                int last = new EquipmentTests(this, world, LAB + 2, 210, OZ + 2).schedule();
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the field equipment operator")) {
+                            visitor.keepUp(true);
+                            later(15, () -> EquipmentTests.use(this, world, visitor, LAB + 2, 210, OZ + 2, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if ("augments".equals(System.getProperty("infinite.test"))) {
+                var chips = new AugmentationTests(this, world, WORKS + 2, 146, OZ + 2);
+                var pages = new UpgradeLabScreenTests(this, world, screens, WORKS + 2, 162, OZ + 2);
+                var implants = new ImplantTests(this, world, screens, WORKS + 2, 162, OZ + 2);
+                var suit = new SuitTests(this, world, WORKS + 2, 242, OZ + 2);
+                int last = Math.max(chips.schedule(), Math.max(pages.schedule(), suit.schedule()));
+                last = Math.max(last, implants.schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (!expect(visitor.hasJoined(), "connect the augmentation test pilot")) {
+                            finish();
+                            return;
+                        }
+                        visitor.keepUp(true);
+                        later(15, () -> pages.use(visitor, () -> chips.use(visitor,
+                            () -> suit.use(visitor, () -> implants.use(visitor, () -> implants.death(visitor, this::finish))))));
+                    });
+                });
+            } else if ("field".equals(System.getProperty("infinite.test")) && Boolean.getBoolean("infinite.fieldRates")) {
+                new FieldRateTests(this, world, YARD + 2, 130, OZ + 2, this::finish).run();
+            } else if ("field".equals(System.getProperty("infinite.test"))) {
+                int last = new FieldMachineTests(this, world, YARD + 3, 130, OZ + 3).schedule();
+                last = Math.max(last, new AzureTreeTests(this, world, YARD + 15, 232, OZ + 15, false).schedule());
+                last = Math.max(last, new AzureTreeTests(this, world, LAB + 15, 232, OZ + 15, true).schedule());
+                last = Math.max(last, new FieldUpgradeTests(this, world, FACTORY + 2, 210, OZ + 2).schedule());
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 8, 165, OZ + 9, 1).schedule());
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 22, 165, OZ + 9, 2).schedule());
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 15, 165, OZ + 23, 3).schedule());
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 15, 200, OZ + 23, 3, 2).schedule());
+                last = Math.max(last, new AdvancedUpgradeTests(this, world, LAB + 2, 178, OZ + 2).schedule());
+                step(last + 5, this::finish);
+            } else if ("construction".equals(System.getProperty("infinite.test"))) {
+                int last = new ConstructionTests(this, world, FACTORY + 2, 274, OZ + 2).schedule();
+                step(last + 5, this::finish);
+            } else if ("reactor".equals(System.getProperty("infinite.test"))) {
+                var fission = new FissionTests(this, world, screens, FACTORY + 2, 242, OZ + 2);
+                fission.schedule();
+                fission.emergency(YARD + 4, 104, OZ + 15);
+                int last = new ReactorTests(this, world, FACTORY + 2, 2, OZ + 2).schedule();
+                last = Math.max(last, new ForgeTests(this, world, WORKS + 2, 178, OZ + 2).schedule());
+                step(Math.max(last, 60 + 34 * world.getTps()) + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the fission plant operator")) {
+                            visitor.keepUp(true);
+                            later(15, () -> fission.controls(visitor, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if ("circuitry".equals(System.getProperty("infinite.test"))) {
+                int last = new FieldMachineTests(this, world, YARD + 3, 130, OZ + 3).schedule();
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 8, 165, OZ + 9, 1).schedule());
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 22, 165, OZ + 9, 2).schedule());
+                last = Math.max(last, new NativeTreeTests(this, world, YARD + 15, 165, OZ + 23, 3).schedule());
+                var fluids = new FluidTests(this, world, OX + 18, OY - 5, OZ + 22);
+                last = Math.max(last, fluids.schedule(32));
+                var power = new PowerTests(this, world, OX + 14, MY - 6, OZ + 18);
+                power.schedule();
+                last = Math.max(last, new LargeBatteryTests(this, world, screens, OX + 5, NY + 18, OZ + 5).schedule());
+                last = Math.max(last, new AdvancedUpgradeTests(this, world, LAB + 2, 178, OZ + 2).schedule());
+                var depth = new QuarryDepthTests(this, world, FACTORY + 2, 178, OZ + 2);
+                var flight = new QuarryFlightTests(this, world, ROUTE_TESTS, 162, OZ);
+                var cover = new QuarryCoverTests(this, world, ROUTE_TESTS, 130, OZ);
+                last = Math.max(last, depth.schedule());
+                last = Math.max(last, flight.schedule());
+                last = Math.max(last, cover.schedule());
+                var mining = new MiningTests(this, world, LAB + 2, 194, OZ + 2);
+                last = Math.max(last, mining.schedule());
+                last = Math.max(last, new EquipmentTests(this, world, LAB + 2, 210, OZ + 2).schedule());
+                last = Math.max(last, new SolarTests(this, world, OX, MY - 6, OZ).schedule());
+                last = Math.max(last, new CompactGeneratorTests(this, world, OX, NY + 24, OZ).schedule());
+                last = Math.max(last, new SeparationTests(this, world, OX + 2, 34, OZ + 3).schedule());
+                last = Math.max(last, new ArcaneTests(this, world, FACTORY + 2, 50, OZ + 2).schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the mining laser owner")) {
+                            visitor.keepUp(true);
+                            later(15, () -> {
+                                fluids.handFill(visitor);
+                                mining.use(visitor, () -> power.use(screens, visitor,
+                                    () -> screens.useLargeBattery(visitor,
+                                        () -> depth.use(visitor, () -> cover.use(visitor, () -> flight.use(visitor, this::finish))))));
+                            });
                         } else finish();
                     });
                 });
@@ -430,7 +663,8 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a tank operator")) {
                             var tanks = new FluidHandTests(this, world, LIFT_TESTS + 4, 260, OZ + 4);
-                            later(15, () -> glass.show(visitor, () -> tanks.use(visitor, this::finish)));
+                            var springs = new IndustrialLiquidTests(this, world, RECIPE_TRIALS, 55, OZ);
+                            later(15, () -> glass.show(visitor, () -> tanks.use(visitor, () -> springs.use(visitor, this::finish))));
                         } else finish();
                     });
                 });
@@ -666,7 +900,10 @@ final class SelfTest {
             return;
         }
         boolean woke = switch (System.getProperty("infinite.test", "full")) {
-            case "grid", "direct", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
+            // Both plants need a nearby player, including the small one beyond the far wall.
+            case "fissionFreeze", "fissionResume" -> wake(OX, new int[]{DY, DY + 32, DY + 64})
+                | wake(OX + 64, new int[]{DY + 64});
+            case "grid", "direct", "acceleratorResume", "circuitryFreeze", "circuitryResume", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };
@@ -692,6 +929,26 @@ final class SelfTest {
                 finish();
             }
         }
+    }
+
+    private static int productionRate() {
+        return switch (System.getProperty("infinite.test", "")) {
+            case "production20" -> 20;
+            case "production60" -> 60;
+            default -> 0;
+        };
+    }
+
+    static boolean productionScreens() {
+        return "industry".equals(System.getProperty("infinite.test")) || productionRate() != 0;
+    }
+
+    private int production() {
+        int last = new ProductionMatrixTests(this, world, RECIPE_TRIALS, OZ).schedule();
+        last = Math.max(last, new LiquidProgramTests(this, world, RECIPE_TRIALS, OZ).schedule());
+        last = Math.max(last, new OreRunTests(this, world, RECIPE_TRIALS, OZ).schedule());
+        last = Math.max(last, new AddonDriveTests(this, world, RECIPE_TRIALS, 55, OZ).schedule());
+        return Math.max(last, new AcceptorTests(this, world, RECIPE_TRIALS, 219, OZ).schedule());
     }
 
     private void schedule() {
@@ -737,7 +994,9 @@ final class SelfTest {
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
-        last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
+        // The first stroke uses elapsed seconds. Observe both halves after the initial
+        // builds, when one long frame can no longer hide the first plate.
+        last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24, 810)));
         last = Math.max(last, Math.max(belts.schedule(30), fans.schedule(32)));
         last = Math.max(last, mixers.schedule(34));
         // Taking sails up and putting them down solves networks again: after the stretches in
@@ -800,6 +1059,12 @@ final class SelfTest {
         last = Math.max(last, new IndustrialAssemblyTests(this, world, OX + 3, 34, OZ + 21).schedule());
         last = Math.max(last, new LiquidFuelTests(this, world, OX + 2, 39, OZ + 2).schedule());
         last = Math.max(last, new FluidProcessorTests(this, world, OX + 1, 45, OZ + 1).schedule());
+        last = Math.max(last, new IndustryTests(this, world, FACTORY + 2, 66, OZ + 2).schedule());
+        last = Math.max(last, new RackCapacityTests(this, world, RECIPE_TRIALS, OZ).schedule());
+        last = Math.max(last, new SplicerRackTests(this, world, RECIPE_TRIALS, 284, OZ).schedule());
+        last = Math.max(last, new PipeFlowTests(this, world, RECIPE_TRIALS, 276, OZ).schedule());
+        last = Math.max(last, production());
+        last = Math.max(last, new SlotModuleTests(this, world, RECIPE_TRIALS, 137, OZ).rotatedRigs());
         last = Math.max(last, new ItemVaultTests(this, world, OX + 2, 51, OZ + 2).schedule());
         screens.glass = new CasedPipeTests(this, world, OX + 2, 58, OZ + 2);
         last = Math.max(last, screens.glass.schedule());
@@ -810,8 +1075,10 @@ final class SelfTest {
         last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());
         last = Math.max(last, new IndustrialDoorTests(this, world, YARD + 2, 123, OZ + 2).schedule());
         last = Math.max(last, new FieldMachineTests(this, world, YARD + 3, 130, OZ + 3).schedule());
+        last = Math.max(last, new FieldUpgradeTests(this, world, FACTORY + 2, 210, OZ + 2).schedule());
         last = Math.max(last, new FieldScreenTests(this, world, screens, YARD + 3, 130, OZ + 3).schedule());
         last = Math.max(last, new SteamTurbineTests(this, world, YARD + 2, 141, OZ + 2).schedule());
+        last = Math.max(last, new LongTurbineTests(this, world, MAIN_LINE + 8, 282, OZ + 16).schedule());
         last = Math.max(last, new SteamScreenTests(this, world, screens, YARD + 2, 141, OZ + 2).schedule());
         last = Math.max(last, new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());
         last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
@@ -836,7 +1103,9 @@ final class SelfTest {
         screens.pulsePages = new PulsePageTests(this, world, OX + 15, MY - 6, OZ + 29);
         // These two tests count world-wide idle solves. Run their measurements after the last
         // fixture (including the six orientations of wire crossings) has stopped switching.
-        last = logic.schedule(last + 5);
+        // A production sweep can finish by removing an entire lane of signal receivers.
+        // Give removal notifications and any delayed control edges time to settle first.
+        last = logic.schedule(last + 2 * world.getTps());
         last = signals.schedule(last + 5);
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
@@ -936,6 +1205,9 @@ final class SelfTest {
         last = Math.max(last, augment.schedule());
         screens.visit(augment::use);
         screens.visit(calibrations::use);
+        var implants = new ImplantTests(this, world, screens, WORKS + 2, 162, OZ + 2);
+        last = Math.max(last, implants.schedule());
+        screens.visit(implants::use);
         last = Math.max(last, new ForgeTests(this, world, WORKS + 2, 178, OZ + 2).schedule());
         var forge = new ForgeScreenTests(this, world, screens, WORKS + 2, 194, OZ + 2);
         last = Math.max(last, forge.schedule());
@@ -944,6 +1216,7 @@ final class SelfTest {
         last = Math.max(last, stores.schedule());
         screens.visit(stores::use);
         screens.visit(new FluidHandTests(this, world, LIFT_TESTS + 4, 260, OZ + 4)::use);
+        screens.visit(new IndustrialLiquidTests(this, world, RECIPE_TRIALS, 55, OZ)::use);
         var storage = new StorageScreenTests(this, world, screens, WORKS + 2, 226, OZ + 2);
         last = Math.max(last, storage.schedule());
         screens.visit(storage::use);
@@ -1040,6 +1313,8 @@ final class SelfTest {
         screens.visit(guide::use);
         screens.visit(new WorkshopAccessTests(this, world, RAIL_YARD + 4, 231, OZ + 4)::use);
         last = Math.max(last, new ReactorTests(this, world, FACTORY + 2, 2, OZ + 2).schedule());
+        last = Math.max(last, new FissionTests(this, world, screens, FACTORY + 2, 242, OZ + 2).schedule());
+        last = Math.max(last, new ConstructionTests(this, world, FACTORY + 2, 274, OZ + 2).schedule());
         last = Math.max(last, new AcceleratorTests(this, world, FACTORY + 2, 18, OZ + 2).schedule());
         var advancedScreens = new AdvancedScreenTests(this, world, screens, FACTORY + 2, 34, OZ + 2);
         last = Math.max(last, advancedScreens.schedule());
@@ -1054,6 +1329,9 @@ final class SelfTest {
         var advancedProduction = new AdvancedProductionTests(this, world, FACTORY + 2, 82, OZ + 2);
         last = Math.max(last, advancedProduction.schedule());
         screens.visit(advancedProduction::use);
+        var interfaces = new MachineInterfaceTests(this, world, INTERFACES + 4, 258, OZ + 4);
+        last = Math.max(last, interfaces.schedule());
+        screens.visit(interfaces::use);
         var ducts = new IndustrialDuctTests(this, world, FACTORY + 2, 98, OZ + 2);
         last = Math.max(last, ducts.schedule());
         screens.visit(ducts::use);

@@ -45,9 +45,9 @@ def currents(x, y, cells, seed):
     return near, second - near, wave + .6 * swirl
 
 
-def liquid(name, x, y):
+def liquid(name, x, y, definition=None):
     """Paint one continuous surface around all four faces of a sight glass."""
-    _, seed, cells, colours = LIQUIDS[name]
+    _, seed, cells, colours = LIQUIDS[name] if definition is None else definition
     centre, ridge, wave = currents(x, y, cells, seed)
     if name == "Steam":
         # Rounded banks of condensate with pale, curling crests.

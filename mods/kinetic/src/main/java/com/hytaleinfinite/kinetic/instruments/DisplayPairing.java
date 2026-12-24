@@ -68,6 +68,14 @@ public final class DisplayPairing {
         placements.put(id, new Attempt(event, pos, mark, source, world.getTick()));
     }
 
+    boolean pending(long pos, long now) {
+        for (var attempt : placements.values()) {
+            if (attempt.mark != null && attempt.mark.target == pos && !attempt.event.isCancelled()
+                && now <= attempt.tick + 2) return true;
+        }
+        return false;
+    }
+
     void tick(World world) {
         long now = world.getTick();
         if (now % 60 == 0 && !selections.isEmpty()) selections.values().removeIf(mark -> mark.expires < now);

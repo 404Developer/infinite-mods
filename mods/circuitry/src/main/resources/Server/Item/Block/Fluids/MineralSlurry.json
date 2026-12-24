@@ -1,0 +1,11 @@
+{
+  "Parent": "MineralSlurry_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "MineralSlurry",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "MineralSlurry_Source"
+  }
+}

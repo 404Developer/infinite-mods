@@ -52,7 +52,7 @@ public final class GardenVessel implements Component<ChunkStore>, FluidPorts {
         return apiary ? tank.output() : tank;
     }
 
-    private static boolean flowers(World world, int x, int y, int z) {
+    static boolean flowers(World world, int x, int y, int z) {
         for (int dy = -1; dy <= 1; dy++) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
             var block = Blocks.withoutState(Blocks.type(world, x + dx, y + dy, z + dz));
             if (block != null && block.getId().startsWith("Plant_Flower_")) return true;

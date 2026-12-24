@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -191,17 +192,23 @@ final class DuctRoute {
         var dst = to.items(w);
         if (dst == null || !dst.canInsert()
                 || src != null && src.storageBase(from.base) == dst.storageBase(to.base)) return null;
+        int limit = wanted == null ? STACK : wanted.amount;
+        int minimum = Math.max(1, dst.minimumInsert());
+        if (limit < minimum) return null;
         ItemStack stock = d.spare;
         if (stock == null) {
             if (src == null || !src.canExtract()) return null;
-            stock = src.extract(STACK, s -> (wanted == null || s.isStackableWith(wanted.item))
-                && dst.insert(s.withQuantity(1), true) > 0, true);
+            // A trip only previews the cargo. At arrival, recheck a complete lot against
+            // the live receiver and skip smaller stacks of the same item on both passes.
+            stock = src.extract(limit, s -> s.getQuantity() >= minimum && (wanted == null || s.isStackableWith(wanted.item))
+                && dst.insert(s.withQuantity(Math.min(s.getQuantity(), limit)), true) >= minimum, true);
         }
         if (ItemStack.isEmpty(stock)) return null;
-        int n = dst.insert(stock.withQuantity(Math.min(stock.getQuantity(), wanted == null ? STACK : wanted.amount)), true);
-        if (n <= 0) return null;
+        int n = dst.insert(stock.withQuantity(Math.min(stock.getQuantity(), limit)), true);
+        if (n < minimum) return null;
         if (wanted == null) return new Offer(stock.withQuantity(1), "", n);
-        if (d.spare == null) d.spare = src.extract(n, s -> s.isStackableWith(wanted.item), false);
+        if (d.spare == null) d.spare = src.extract(n,
+            s -> s.getQuantity() >= n && s.isStackableWith(wanted.item), false);
         if (ItemStack.isEmpty(d.spare)) return null;
         int sent = dst.insert(d.spare.withQuantity(Math.min(n, d.spare.getQuantity())), false);
         int left = d.spare.getQuantity() - sent;
@@ -211,24 +218,41 @@ final class DuctRoute {
 
     private static Offer fluid(World w, DuctDrive d, End from, End to, @Nullable Offer wanted) {
         long a = from.pos, b = to.pos;
-        var src = FluidLookup.find(w, x(a), y(a), z(a), from.face);
-        var dst = FluidLookup.find(w, x(b), y(b), z(b), to.face);
-        if (dst == null || src == dst || !dst.canInsert()
-                || d.remainder == 0 && (src == null || !src.canExtract())) return null;
-        String id = d.remainder > 0 ? d.fluid : src.fluid();
-        if (id.isEmpty() || wanted != null && !id.equals(wanted.fluid)) return null;
-        int available = d.remainder > 0 ? d.remainder : src.extract(id, wanted == null ? MEASURE : wanted.amount, true);
-        int n = available > 0 ? dst.insert(id, available, true) : 0;
-        if (n <= 0) return null;
-        if (wanted == null) return new Offer(null, id, n);
-        if (d.remainder == 0) {
-            d.remainder = src.extract(id, n, false);
-            d.fluid = id;
+        var targets = FluidLookup.findAll(w, x(b), y(b), z(b), to.face);
+        if (targets.isEmpty()) return null;
+        if (d.remainder > 0) return transfer(d, null, targets, wanted);
+        for (var src : FluidLookup.findAll(w, x(a), y(a), z(a), from.face)) {
+            if (!src.canExtract()) continue;
+            var offer = transfer(d, src, targets, wanted);
+            if (offer != null || d.remainder > 0) return offer;
         }
-        int sent = d.remainder > 0 ? dst.insert(id, Math.min(n, d.remainder), false) : 0;
-        d.remainder -= sent;
-        if (d.remainder == 0) d.fluid = "";
-        return sent == 0 ? null : wanted;
+        return null;
+    }
+
+    /** A shared valve can expose several tanks. A paid remainder always goes first. */
+    private static Offer transfer(DuctDrive d, @Nullable FluidPort src, java.util.List<FluidPort> targets,
+                                  @Nullable Offer wanted) {
+        String id = src == null ? d.fluid : src.fluid();
+        if (id.isEmpty() || wanted != null && !id.equals(wanted.fluid)) return null;
+        int limit = wanted == null ? MEASURE : wanted.amount;
+        int available = src == null ? Math.min(limit, d.remainder) : src.extract(id, limit, true);
+        if (available <= 0) return null;
+        for (var dst : targets) {
+            if (!dst.canInsert() || src != null && FluidLookup.identity(src) == FluidLookup.identity(dst)) continue;
+            int n = dst.insert(id, available, true);
+            if (n <= 0) continue;
+            if (wanted == null) return new Offer(null, id, n);
+            if (src != null) {
+                d.remainder = src.extract(id, n, false);
+                if (d.remainder <= 0) return null;
+                d.fluid = id;
+            }
+            int sent = dst.insert(id, Math.min(n, d.remainder), false);
+            d.remainder -= sent;
+            if (d.remainder == 0) d.fluid = "";
+            return sent == 0 ? null : wanted;
+        }
+        return null;
     }
 
     private static Offer power(World w, DuctDrive d, End from, End to, @Nullable Offer wanted) {

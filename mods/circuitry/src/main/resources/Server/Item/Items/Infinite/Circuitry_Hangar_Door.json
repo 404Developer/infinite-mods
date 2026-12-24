@@ -1,0 +1,92 @@
+{
+  "Model": "Items/Infinite/Circuitry/Hangar_Door_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Hangar_Door_Held.png",
+  "Scale": 0.333333,
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Hangar_Door.name",
+    "Description": "circuitry.items.Circuitry_Hangar_Door.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Hangar_Door.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Hangar_Door.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fittings/Hangar_Door.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "Pipe",
+    "HitboxType": "Circuitry_Hangar_Door",
+    "State": {
+      "Definitions": {
+        "Open": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Hangar_Door_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "Material": "Empty",
+          "InteractionHitboxType": "Circuitry_Hangar_Door_Rail",
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Hangar_Door_Open.blockymodel"
+        },
+        "Closed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Hangar_Door_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryHangar": {}
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Industrial_Door",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

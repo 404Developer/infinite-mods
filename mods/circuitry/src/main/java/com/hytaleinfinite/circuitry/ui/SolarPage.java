@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.ui;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.energy.SolarPanel;
@@ -18,8 +19,11 @@ public final class SolarPage extends CorePage {
     private static final int CELLS = 20;
     private static final int FOLDS = 9;
 
+    private final SolarPanel original;
+
     private SolarPage(PlayerRef player, World world, Vector3i block) {
         super(player, world, block, "Pages/Infinite/" + ID + ".ui");
+        original = SolarPanels.at(world, x, y, z);
     }
 
     @Nullable
@@ -30,7 +34,7 @@ public final class SolarPage extends CorePage {
 
     @Override
     protected boolean isThere() {
-        return SolarPanels.at(world, x, y, z) != null && Assemblies.isReady(world, x, y, z);
+        return original != null && SolarPanels.at(world, x, y, z) == original && Assemblies.isReady(world, x, y, z);
     }
 
     @Override @Nonnull
@@ -58,7 +62,7 @@ public final class SolarPage extends CorePage {
         EnergyScreen.showLit(view, "#Cell", CELLS, lit);
         view.visible("#Producing", panel.generating());
         view.visible("#Sending", panel.delivered() > 0);
-        view.text("#Made", panel.produced() + " / " + SolarPanel.POWER + " E/t");
+        view.text("#Made", panel.produced() + " / " + Format.number(PowerClock.average(panel.ratedPower(), world.getTps())) + " E/t");
         view.text("#Out", panel.delivered() + " / " + SolarPanel.MAX_TRANSFER + " E/t");
         view.text("#Phase", solar(switch (state) {
             case "Opening" -> "opening";

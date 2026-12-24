@@ -12,23 +12,23 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.BlockDrops;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import java.util.List;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ObjLongConsumer;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nonnull;
-import org.joml.Vector3d;
+import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /**
@@ -39,16 +39,7 @@ import org.joml.Vector3i;
  * one is enough: {@code new KeepEnergy<>(type, "My_Battery", MyBattery::setEnergy) {}}.
  */
 public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSystem<ChunkStore> {
-    /**
-     * How long a broken block's item, or a block that's placed, may take to turn up, in ticks. It's
-     * less than it takes before a player can pick the item up.
-     */
-    private static final int WAIT = 10;
-    /** How far from the middle of a broken block its item may be by then. */
-    private static final double REACH = 2;
-
     private static final List<KeepEnergy<?>> KEEPERS = new CopyOnWriteArrayList<>();
-    private static final Queue<Awaited> AWAITED = new ConcurrentLinkedQueue<>();
 
     private final ComponentType<ChunkStore, T> type;
     private final Set<String> items;
@@ -84,7 +75,18 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         @Nonnull AddReason reason,
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
-    ) {}
+    ) {
+        var pos = BlockEntities.position(ref, commandBuffer);
+        if (pos == null) return;
+        var item = BlockDrops.placed(store.getExternalData().getWorld(), pos, reason);
+        if (item == null || !items.contains(item.getItemId())) return;
+        T block = commandBuffer.getComponent(ref, type);
+        if (!(block instanceof EnergyStorage storage)) return;
+        long current = storage.getAmount();
+        long room = Math.max(0, restoreCapacity(block, storage) - current);
+        restoreEnergy(block, item, current + Math.min(ItemEnergy.get(item), room));
+        commandBuffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+    }
 
     @Override
     public void onEntityRemove(
@@ -97,24 +99,35 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
             return; // Its chunk unloaded, holding it still; or a builder took it back.
         }
         Vector3i pos = BlockEntities.position(ref, commandBuffer);
-        if (commandBuffer.getComponent(ref, type) instanceof EnergyStorage storage && storage.getAmount() > 0 && pos != null) {
+        T block = commandBuffer.getComponent(ref, type);
+        if (block instanceof EnergyStorage storage && pos != null) {
             World world = commandBuffer.getExternalData().getWorld();
-            if (StorageTransfer.moving(world, BlockPos.pack(pos.x, pos.y, pos.z))) return;
-            AWAITED.add(new Drop(world, pos, items, storage.getAmount(), storage.getCapacity()));
+            long key = BlockPos.pack(pos.x, pos.y, pos.z);
+            BlockDrops.clear(world, key);
+            if (StorageTransfer.moving(world, key) || storage.getAmount() <= 0 && !carriesContents(block)) return;
+            BlockDrops.prepare(world, key, stack -> items.contains(stack.getItemId())
+                && stack.getFromMetadataOrNull(ItemEnergy.KEY) == null && !hasContents(stack), captureEnergy(block, storage));
         }
     }
 
-    /** A player is placing a block. If its item holds energy, the block gets it once it's there. */
+    /** A machine may request a placement decision without handing over an item. Suppress
+     * charging for that event alone, including when a listener changes its target. */
+    public static void preview(PlaceBlockEvent event, Runnable consult) {
+        BlockDrops.preview(event, consult);
+    }
+
+    /** The energy marker may be zero for a block carrying only another store. */
     public static void place(@Nonnull World world, @Nonnull PlaceBlockEvent event) {
-        long energy = ItemEnergy.get(event.getItemInHand());
-        if (energy > 0 && !event.isCancelled() && keeper(world, event.getTargetBlock()) == null) {
-            AWAITED.add(new Placed(world, event, energy));
-        }
+        place(world, event, null);
     }
 
-    /** Each tick: sees to what's been broken or placed in a world. */
-    static void tick(@Nonnull World world) {
-        AWAITED.removeIf(awaited -> awaited.world == world && awaited.tick());
+    private static void place(World world, PlaceBlockEvent event, @Nullable PlayerRef actor) {
+        var item = event.getItemInHand();
+        if (event.isCancelled() || ItemStack.isEmpty(item) || event.getTargetBlock() == null) return;
+        Long energy = item.getFromMetadataOrNull(ItemEnergy.KEY);
+        boolean carries = energy != null && (energy > 0
+            || KEEPERS.stream().anyMatch(k -> k.items.contains(item.getItemId()) && k.hasContents(item)));
+        BlockDrops.placing(world, event, actor, carries && keeper(world, event.getTargetBlock()) == null);
     }
 
     /** What keeps the energy of the block there, or null. */
@@ -132,80 +145,21 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         return storage.getCapacity();
     }
 
-    private void fill(World world, Vector3i pos, long energy) {
-        T block = BlockEntities.get(type, world, pos.x, pos.y, pos.z);
-        if (block instanceof EnergyStorage storage) {
-            setEnergy.accept(block, Math.min(storage.getAmount() + energy, restoreCapacity(block, storage)));
-            BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
-        }
+    /** A shared drop can carry other stores. Mark such items with ItemEnergy.KEY even at zero charge. */
+    protected boolean carriesContents(T block) { return false; }
+
+    /** Recognise the owner's extra payload on placement and avoid claiming the same drop twice. */
+    protected boolean hasContents(ItemStack item) { return false; }
+
+    /** Snapshot any source-specific balances now, before the dropped item entity exists. */
+    protected UnaryOperator<ItemStack> captureEnergy(T block, EnergyStorage storage) {
+        long energy = storage.getAmount(), capacity = storage.getCapacity();
+        return stack -> ItemEnergy.with(stack, energy, capacity);
     }
 
-    /** Something that's due to turn up in a world. */
-    private abstract static class Awaited {
-        final World world;
-        private int ticks;
-
-        Awaited(World world) {
-            this.world = world;
-        }
-
-        /** Whether it's been seen to, or needn't be waited for any longer. */
-        boolean tick() {
-            return ++ticks > WAIT || seen();
-        }
-
-        /** Sees to it if it's there; returns whether it was. */
-        abstract boolean seen();
-    }
-
-    /** The item of a block that was broken. */
-    private static final class Drop extends Awaited {
-        private final Vector3d middle;
-        private final Set<String> items;
-        private final long energy;
-        private final long capacity;
-
-        Drop(World world, Vector3i pos, Set<String> items, long energy, long capacity) {
-            super(world);
-            this.middle = new Vector3d(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5);
-            this.items = items;
-            this.energy = energy;
-            this.capacity = capacity;
-        }
-
-        @Override
-        boolean seen() {
-            return DroppedItems.change(world, middle, REACH, stack ->
-                items.contains(stack.getItemId()) && stack.getQuantity() == 1 && ItemEnergy.get(stack) == 0
-                    ? ItemEnergy.with(stack, energy, capacity)
-                    : null);
-        }
-    }
-
-    /** A block placed from an item that holds energy. */
-    private static final class Placed extends Awaited {
-        private final PlaceBlockEvent event;
-        private final long energy;
-
-        Placed(World world, PlaceBlockEvent event, long energy) {
-            super(world);
-            this.event = event;
-            this.energy = energy;
-        }
-
-        @Override
-        boolean seen() {
-            if (event.isCancelled()) {
-                return true;
-            }
-            Vector3i pos = event.getTargetBlock();
-            KeepEnergy<?> keeper = keeper(world, pos);
-            if (keeper == null) {
-                return false;
-            }
-            keeper.fill(world, pos, energy);
-            return true;
-        }
+    /** The total includes any charge already in the newly placed block. */
+    protected void restoreEnergy(T block, ItemStack source, long total) {
+        setEnergy.accept(block, total);
     }
 
     /** Runs when a player places any block, before it's placed. */
@@ -223,7 +177,7 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                            @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull PlaceBlockEvent event) {
             if (event.getChunkGrid().isMainChunkGrid()) {
-                place(store.getExternalData().getWorld(), event);
+                place(store.getExternalData().getWorld(), event, chunk.getComponent(index, PlayerRef.getComponentType()));
             }
         }
     }

@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 3
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Industrial_Light",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Industrial_Light",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 6
+}

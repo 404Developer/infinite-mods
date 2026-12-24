@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Seam_Gold",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Gold",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Gold",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

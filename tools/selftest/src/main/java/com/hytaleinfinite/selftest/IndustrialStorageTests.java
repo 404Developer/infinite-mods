@@ -507,12 +507,17 @@ final class IndustrialStorageTests {
         short slot = bar.getActiveSlot();
         bar.getInventory().setItemStackForSlot(slot, stack, false);
         var pos = new Vector3i(x + dx, y, z + TOUR);
-        var event = new PlaceBlockEvent(world.getChunkStore(), stack, pos, RotationTuple.NONE);
-        store.invoke(ref, event);
-        test.expect(!event.isCancelled(), "valid storage item passes placement checks at " + dx);
-        if (cancel) event.setCancelled(true);
-        if (!cancel && !creative) bar.getInventory().removeItemStackFromSlot(slot, false);
-        place(dx, 0, TOUR, stack.getItemId());
+        if (cancel) {
+            var event = new PlaceBlockEvent(world.getChunkStore(), stack, pos, RotationTuple.NONE);
+            store.invoke(ref, event);
+            test.expect(!event.isCancelled(), "valid storage item passes placement checks at " + dx);
+            event.setCancelled(true);
+            place(dx, 0, TOUR, stack.getItemId());
+        } else {
+            test.expect(PretendPlayer.placeHeld(ref, pos, RotationTuple.NONE)
+                    && (creative || ItemStack.isEmpty(bar.getInventory().getItemStack(slot))),
+                "native placement accepts the storage item at " + dx);
+        }
     }
 
     private void canisters(Ref<EntityStore> ref, InventoryComponent.Hotbar bar, PortableTank tank) {

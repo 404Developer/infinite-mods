@@ -1,0 +1,200 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Tainted_Refinery.name",
+    "Description": "circuitry.items.Circuitry_Tainted_Refinery.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Tainted_Refinery.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Interactions": {
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryReclaimRefinery"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Refinery",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Core_Prism",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Heating_Coil",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "FluidPort",
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFluidProcessor": {
+          "Chiller": false,
+          "Tainted": true
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "F*",
+              "FF",
+              "F "
+            ],
+            [
+              "FF",
+              "FF",
+              "F "
+            ]
+          ],
+          "UnfoldTime": 1.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Tainted_Refinery"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_Unfold.blockyanim",
+          "Looping": false
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_Fold.blockyanim",
+          "Looping": false
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Light": {
+            "Color": "#479"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Workshop/Tainted_Refinery_On.blockyanim",
+          "Looping": true,
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Tainted_Refinery_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tainted_Refinery_Held.png",
+  "Scale": 0.335079
+}

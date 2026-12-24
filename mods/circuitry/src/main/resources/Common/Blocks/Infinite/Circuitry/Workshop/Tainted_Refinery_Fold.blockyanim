@@ -1,0 +1,195 @@
+{
+  "formatVersion": 1,
+  "duration": 60,
+  "holdLastKeyframe": true,
+  "nodeAnimations": {
+    "Lift": {
+      "position": [
+        {
+          "time": 0,
+          "delta": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 3,
+          "delta": {
+            "x": 0.0,
+            "y": -1.4603,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 6,
+          "delta": {
+            "x": 0.0,
+            "y": -2.8114,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 9,
+          "delta": {
+            "x": 0.0,
+            "y": -4.0556,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 12,
+          "delta": {
+            "x": 0.0,
+            "y": -5.1956,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 15,
+          "delta": {
+            "x": 0.0,
+            "y": -6.2339,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 18,
+          "delta": {
+            "x": 0.0,
+            "y": -7.1735,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 21,
+          "delta": {
+            "x": 0.0,
+            "y": -8.017,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 24,
+          "delta": {
+            "x": 0.0,
+            "y": -8.7677,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 27,
+          "delta": {
+            "x": 0.0,
+            "y": -9.4286,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 29,
+          "delta": {
+            "x": 0.0,
+            "y": -10.0031,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 32,
+          "delta": {
+            "x": 0.0,
+            "y": -10.4948,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 35,
+          "delta": {
+            "x": 0.0,
+            "y": -10.9075,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 38,
+          "delta": {
+            "x": 0.0,
+            "y": -11.2454,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 41,
+          "delta": {
+            "x": 0.0,
+            "y": -11.5128,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 44,
+          "delta": {
+            "x": 0.0,
+            "y": -11.7148,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 47,
+          "delta": {
+            "x": 0.0,
+            "y": -11.857,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50,
+          "delta": {
+            "x": 0.0,
+            "y": -11.946,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 53,
+          "delta": {
+            "x": 0.0,
+            "y": -11.9898,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 56,
+          "delta": {
+            "x": 0.0,
+            "y": -12.0,
+            "z": 0.0
+          },
+          "interpolationType": "linear"
+        }
+      ],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [],
+      "shapeUvOffset": []
+    }
+  }
+}

@@ -274,6 +274,94 @@
           },
           "HitboxType": "Circuitry_Fitted_Large_Battery_454R1",
           "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_454R1"
+        },
+        "BuiltLarge_Battery_455R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_454R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_454R2"
+        },
+        "BuiltLarge_Battery_455R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_454R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_454R3"
+        },
+        "BuiltLarge_Battery_455R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_454R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_454R0"
+        },
+        "BuiltLarge_Battery_455R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_454R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_454R1"
         }
       }
     }

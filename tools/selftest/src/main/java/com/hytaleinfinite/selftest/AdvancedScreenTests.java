@@ -60,7 +60,7 @@ record AdvancedScreenTests(SelfTest test, World world, ScreenTests screens, int 
                 "an open field path still has an alignment display");
             UpgradeLabScreenTests.assemble(test, world, plant(), 8);
             UpgradeLabScreenTests.assemble(test, world, plant().add(0, 1, 0), 8);
-            UpgradeLabScreenTests.assemble(test, world, lab(), 5);
+            UpgradeLabScreenTests.assemble(test, world, lab(), 3);
             for (var part : Accelerators.ring(2, 3)) {
                 if (part.dx() == 0 && part.dz() == 0) continue;
                 var p = loop().add(part.dx(), 0, part.dz());
@@ -149,7 +149,7 @@ record AdvancedScreenTests(SelfTest test, World world, ScreenTests screens, int 
         }
         long cost = Mode.STRIP.ticks() * Mode.STRIP.cost();
         press.setEnergy(cost);
-        visit.give(0, new ItemStack(Reactors.FADED, 1));
+        visit.give(0, new ItemStack(Reactors.FADED, Mode.STRIP.faded()));
         test.later(3, () -> player.click("Phase"));
         test.later(7, () -> {
             test.expect(press.mode() == Mode.PHASE && player.text("InputLabel").startsWith("3 ")
@@ -175,7 +175,7 @@ record AdvancedScreenTests(SelfTest test, World world, ScreenTests screens, int 
                 test.later(4, () -> {
                     test.expect(press.getAmount() == 0 && press.input().isEmpty() && press.output().isEmpty()
                             && visit.count(Reactors.FLAKES) == Mode.STRIP.quantity(),
-                        "one paid cell yields exactly one batch through the output grid");
+                        "one paid batch of cells yields exactly one batch through the output grid");
                     accelerate(player, visit);
                 });
             });

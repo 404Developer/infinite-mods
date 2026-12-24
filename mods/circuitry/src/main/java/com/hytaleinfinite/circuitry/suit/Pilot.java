@@ -22,6 +22,8 @@ import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
+import com.hytaleinfinite.circuitry.augmentation.Augmentations;
+import com.hytaleinfinite.circuitry.augmentation.Implant;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -32,9 +34,6 @@ import static com.hytaleinfinite.circuitry.equipment.Equipment.HELMET;
 
 /** One live wearer. No stored input, movement changes or owed payments survive a departure. */
 final class Pilot {
-    private static final long FLIGHT_COST = 1_024;
-    private static final long PRECISION_COST = 512;
-    private static final long BRAKE_COST = 128;
     private static final VelocityConfig BRAKE = brakeConfig();
     private final Headlamp lamp = new Headlamp();
     private FlightPermit permit;
@@ -44,7 +43,8 @@ final class Pilot {
     private boolean combo;
     private long ground = Long.MIN_VALUE;
     private long thrustDue;
-    private long brakeDue;
+    private Equipment paidPack;
+    private boolean paidTurbo;
     private long reserveUntil;
     private long nextHint;
 
@@ -67,11 +67,14 @@ final class Pilot {
     /** Commit a pulse to the worn slot before producing any movement, light or landing effect. */
     static boolean spend(Ref<EntityStore> ref, ItemContainer armor, Equipment kind, ItemStack stack, long cost) {
         long available = Equipment.energy(stack);
-        if (available <= 0 || Equipment.of(stack) != kind) {
+        if (cost <= 0 || available < cost || Equipment.of(stack) != kind) {
             return false;
         }
+        return pay(ref, armor, kind, stack, Equipment.charged(stack, available - cost));
+    }
+
+    private static boolean pay(Ref<EntityStore> ref, ItemContainer armor, Equipment kind, ItemStack stack, ItemStack next) {
         short slot = SuitMode.slot(kind);
-        var next = Equipment.charged(stack, available - Math.min(cost, available));
         if (!Equipment.replace(armor, slot, stack, next) || !ref.isValid()) {
             return false;
         }
@@ -85,7 +88,7 @@ final class Pilot {
         var user = store.getComponent(ref, Player.getComponentType());
         long tick = world.getTick();
         int rate = Math.max(1, world.getTps());
-        lamp.tick(ref, armor, worn(armor, HELMET), tick, rate);
+        lamp.tick(ref, worn(armor, HELMET), Augmentations.active(player, Implant.NIGHT));
         if (!ref.isValid()) {
             return;
         }
@@ -108,11 +111,27 @@ final class Pilot {
         // The native double-jump toggle also works. Crouch-jump gives a deliberate launch from the ground.
         boolean launch = motion.crouching && motion.jumping && !combo && ground >= tick - rate / 3;
         combo = motion.crouching && motion.jumping;
-        var harness = worn(armor, HARNESS);
-        var mode = SuitMode.of(harness);
+        var chest = Equipment.of(armor.getItemStack(SuitMode.slot(HARNESS)));
+        var harness = chest == null || !chest.jetpack() ? null : worn(armor, chest);
+        boolean free = Augmentations.active(player, Implant.FLIGHT);
+        var mode = free ? SuitMode.FLIGHT : SuitMode.of(harness);
         var manager = store.getComponent(ref, MovementManager.getComponentType());
-        boolean enabled = mode != SuitMode.OFF && Equipment.energy(harness) > 0 && manager != null;
+        // A paid interval belongs to this pilot, jetpack tier and mode. Refills and the last
+        // millibucket cannot change the type or duration of thrust already purchased.
+        boolean paid = !free && harness != null && permit != null && permit.mode == mode
+            && chest == paidPack && tick < thrustDue;
+        boolean fuel = paid ? paidTurbo : !free && harness != null && Equipment.fuel(harness) >= chest.fuelPulse();
+        long cost = harness == null ? 0 : Equipment.operatingCost(harness,
+            chest.electricPulse() / (mode == SuitMode.PRECISION ? 2 : 1));
+        boolean runners = SuitMode.of(worn(armor, Equipment.RUNNERS)) == SuitMode.STRIDE;
+        float factor = (free || harness == null ? 1 : chest.thrust() / 1.5f) * (runners ? 1.2f : 1f) * (fuel ? 2.5f : 1f);
+        boolean enabled = mode != SuitMode.OFF && mode != SuitMode.GLIDE
+            && (free || paid || fuel || harness != null && Equipment.energy(harness) >= cost) && manager != null;
         if (!enabled) {
+            if (flying && harness != null && mode != SuitMode.GLIDE && mode != SuitMode.OFF) {
+                reserveUntil = tick + rate * 4L;
+                hint(player, tick, rate, "empty");
+            }
             revoked = null;
         } else if (permit != null && permit.revoked(manager.getSettings())) {
             // Respect a later explicit denial until the wearer takes the harness off.
@@ -121,9 +140,19 @@ final class Pilot {
         if (permit != null && (!enabled || permit.mode != mode || !permit.owns(manager.getSettings()))) {
             disarm(ref, store, player);
         }
+        if (mode == SuitMode.GLIDE) {
+            if (!motion.onGround && !motion.crouching && (motion.falling || motion.fallingFar || user.getCurrentFallDistance() > 1)) {
+                glide(ref, user, body, armor, chest, harness, motion.jumping, fuel, factor, tick, rate);
+            }
+            return;
+        }
+        if (permit != null && permit.factor != factor) {
+            permit.restore(manager.getSettings(), true);
+            permit = null;
+        }
         if (enabled && permit == null && manager.getSettings() != null
                 && manager.getSettings() != revoked && manager.getSettings().fly == FlyMode.Disabled) {
-            permit = new FlightPermit(manager.getSettings(), mode);
+            permit = new FlightPermit(manager.getSettings(), mode, factor);
             manager.update(player.getPacketHandler());
         }
         if (mode == SuitMode.OFF) {
@@ -136,24 +165,22 @@ final class Pilot {
                 flight = false;
             }
             if (flight || launch) {
-                if (tick >= thrustDue) {
-                    long cost = mode == SuitMode.PRECISION ? PRECISION_COST : FLIGHT_COST;
+                if (!free && !paid) {
                     long before = Equipment.energy(harness);
-                    boolean paid = spend(ref, armor, HARNESS, harness, cost);
+                    boolean accepted = fuel ? burn(ref, armor, chest, harness) : spend(ref, armor, chest, harness, cost);
                     if (!ref.isValid()) {
                         return;
                     }
-                    if (!paid || before <= cost) {
+                    if (!accepted) {
                         if (flying) {
                             reserveUntil = tick + rate * 4L;
                         }
                         disarm(ref, store, player);
-                        if (paid) {
-                            hint(player, tick, rate, "empty");
-                        }
                     } else {
                         thrustDue = tick + Math.max(1, rate / 5);
-                        if (before > 20 * FLIGHT_COST && before - cost <= 20 * FLIGHT_COST) {
+                        paidPack = chest;
+                        paidTurbo = fuel;
+                        if (!fuel && before > 20 * cost && before - cost <= 20 * cost) {
                             hint(player, tick, rate, "low");
                         }
                     }
@@ -187,13 +214,43 @@ final class Pilot {
                 landing = false;
                 reserveUntil = 0;
             } else if (!motion.flying && (motion.falling || motion.fallingFar || user.getCurrentFallDistance() > 2)) {
-                cushion(ref, user, armor, tick, rate);
+                cushion(ref, user, armor, tick);
             }
         }
     }
 
+    private static boolean burn(Ref<EntityStore> ref, ItemContainer armor, Equipment pack, ItemStack stack) {
+        int amount = Equipment.fuel(stack);
+        return amount >= pack.fuelPulse() && pay(ref, armor, pack, stack,
+            Equipment.fuelled(stack, amount - pack.fuelPulse()));
+    }
+
+    /** Wings trade altitude for motion even when both stores are empty. Only a powered impulse uses fuel. */
+    private void glide(Ref<EntityStore> ref, Player user, TransformComponent body, ItemContainer armor, Equipment pack,
+                       ItemStack stack, boolean boost, boolean fuel, float factor, long tick, int rate) {
+        var velocity = ref.getStore().getComponent(ref, Velocity.getComponentType());
+        if (velocity == null || velocity.getClientVelocity() == null) return;
+        var speed = velocity.getClientVelocity();
+        double yaw = body.getRotation().yaw();
+        if (!speed.isFinite() || !Double.isFinite(yaw) || speed.y >= 0) return;
+        boolean jet = boost && tick >= thrustDue && (fuel ? burn(ref, armor, pack, stack)
+            : spend(ref, armor, pack, stack, Equipment.operatingCost(stack, pack.electricPulse())));
+        if (!ref.isValid()) return;
+        if (jet) {
+            thrustDue = tick + Math.max(1, rate / 5);
+            exhaust(ref.getStore(), body);
+        }
+        double lift = Math.clamp((-speed.y - 2) * .3, 0, 4) + (jet ? factor * 1.2 : 0);
+        double push = Math.max(0, Math.min(jet ? 3 * factor : 3.5 / rate,
+            (jet ? 12 * factor : 7) - Math.hypot(speed.x, speed.z)));
+        velocity.addInstruction(new Vector3d(-Math.sin(yaw) * push, lift, -Math.cos(yaw) * push),
+            BRAKE, ChangeVelocityType.Add);
+        user.setCurrentFallDistance(0);
+        landing = true;
+    }
+
     /** The last powered flight pulse includes up to four seconds of landing assistance. */
-    private void cushion(Ref<EntityStore> ref, Player user, ItemContainer armor, long tick, int rate) {
+    private void cushion(Ref<EntityStore> ref, Player user, ItemContainer armor, long tick) {
         var velocity = ref.getStore().getComponent(ref, Velocity.getComponentType());
         double downward = velocity == null || velocity.getClientVelocity() == null ? 0 : -velocity.getClientVelocity().y;
         if (downward < 6 && user.getCurrentFallDistance() < 2.5) {
@@ -201,15 +258,7 @@ final class Pilot {
         }
         if (tick >= reserveUntil) {
             var legs = worn(armor, GREAVES);
-            if (SuitMode.of(legs) != SuitMode.LANDING || Equipment.energy(legs) <= 0) {
-                return;
-            }
-            if (tick >= brakeDue) {
-                if (!spend(ref, armor, GREAVES, legs, BRAKE_COST)) {
-                    return;
-                }
-                brakeDue = tick + Math.max(1, rate / 5);
-            }
+            if (SuitMode.of(legs) != SuitMode.LANDING && SuitMode.of(worn(armor, Equipment.RUNNERS)) != SuitMode.STRIDE) return;
         }
         // Only oppose a fast descent. Keep lateral movement, jump velocity and external boosts intact.
         if (velocity != null && Double.isFinite(downward) && downward > 4) {
@@ -260,6 +309,8 @@ final class Pilot {
         permit = null;
         flying = false;
         thrustDue = 0;
+        paidPack = null;
+        paidTurbo = false;
         var manager = entities.getComponent(ref, MovementManager.getComponentType());
         if (manager == null) {
             return;

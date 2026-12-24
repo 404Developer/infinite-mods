@@ -97,6 +97,7 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 0, Top: 108, Width: 600, Height: 496);
       $M.@Title { @Text = %circuitry.customUI.turbine.title; }
+      $M.@NameplateButton #Condense {}
       $M.@Close #Close {}
       $M.@Digit #Digit1 { @Left = 340; }
       $M.@Digit #Digit2 { @Left = 368; }
@@ -415,8 +416,12 @@ $C.@PageOverlay {
         Background: "Circuitry_Steam_Turbine/Load.png";
         Visible: false;
       }
+      $M.@Collect #CollectSteam { @Left = 74; @Top = 116; @Width = 110; @Height = 120; }
+      $M.@Collect #CollectWater { @Left = 188; @Top = 116; @Width = 110; @Height = 120; }
+      $M.@NameplateButton #Pressure { @Left = 450; @Top = 446; TooltipText: %circuitry.customUI.turbine.pressureTip; }
+      $M.@NameplateButton #WaterPolicy { @Left = 340; @Top = 446; TooltipText: %circuitry.customUI.turbine.waterTip; }
       Label #Ports {
-        Anchor: (Left: 224, Top: 448, Width: 328, Height: 24);
+        Anchor: (Left: 224, Top: 448, Width: 108, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #a9d8d8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: %circuitry.customUI.turbine.ports;
       }

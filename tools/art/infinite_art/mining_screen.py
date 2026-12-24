@@ -255,7 +255,8 @@ def controls(count, extra):
     for i in range(count):
         yield slot("Output"+str(i+1), left+31*i, 76)
     yield label("Target", 45, 59, 99, 12, 16, GOLD)
-    yield label("Stored", 38, 109, 114, 11, 13, AQUA)
+    yield label("Stored", 38, 109, 56, 11, 13, AQUA)
+    yield "$M.@Program #Ports { @Left = 192; @Top = 218; @Width = 112; TooltipText: %circuitry.customUI.mining.ports; }"
     yield label("Mode", 10, 188, 82, 12, 14, AQUA)
     yield label("Cost", 198, 188, 91, 12, 14, GOLD)
 

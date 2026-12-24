@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Bench_WorkBench",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Wood_Planks",
+      "Quantity": 8
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Machine_Frame",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Machine_Frame",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

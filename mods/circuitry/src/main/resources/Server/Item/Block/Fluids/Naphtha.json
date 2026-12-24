@@ -1,0 +1,11 @@
+{
+  "Parent": "Naphtha_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "Naphtha",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "Naphtha_Source"
+  }
+}

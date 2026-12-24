@@ -1,4 +1,5 @@
 $C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
 
 // The front of a battery is one picture, and everything here is put where that has a place for it:
 // tools/art/infinite_art/battery_screen.py, which draws it, says where those are.
@@ -171,7 +172,9 @@ $C = "../../Common.ui";
   Anchor: (Width: 600, Height: 504);
   Background: "Circuitry_Battery/Front.png";
 
-  Label {
+  $M.@NameplateButton #OpenHistory { @Top = 34; @Text = %circuitry.customUI.history.open; }
+
+  Label #PanelTitle {
     Anchor: (Left: 180, Top: 33, Width: 240, Height: 30);
     Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center);
     Text: @Title;
@@ -276,7 +279,7 @@ $C = "../../Common.ui";
     @Text = %circuitry.customUI.battery.howTo;
   }
 
-  @Hint {
+  @Hint #SideHint {
     @Top = 370;
     @Text = %circuitry.customUI.battery.meaning;
   }

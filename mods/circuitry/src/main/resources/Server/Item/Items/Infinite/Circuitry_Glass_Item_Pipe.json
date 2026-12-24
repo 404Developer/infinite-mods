@@ -1,0 +1,220 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Glass_Item_Pipe.name",
+    "Description": "circuitry.items.Circuitry_Glass_Item_Pipe.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Glass_Item_Pipe.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Item_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Enamel_Window",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_48.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Pipe48",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryItemPipe": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.pipeEnd",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryDirectControl"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pipe0": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_0.blockymodel", "HitboxType": "Circuitry_Pipe0"},
+        "Pipe1": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_1.blockymodel", "HitboxType": "Circuitry_Pipe1"},
+        "Pull1": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_1.blockymodel", "HitboxType": "Circuitry_Pipe1", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe2": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_2.blockymodel", "HitboxType": "Circuitry_Pipe2"},
+        "Pull2": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_2.blockymodel", "HitboxType": "Circuitry_Pipe2", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe3": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_3.blockymodel", "HitboxType": "Circuitry_Pipe3"},
+        "Pull3": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_3.blockymodel", "HitboxType": "Circuitry_Pipe3", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe4": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_4.blockymodel", "HitboxType": "Circuitry_Pipe4"},
+        "Pull4": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_4.blockymodel", "HitboxType": "Circuitry_Pipe4", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe5": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_5.blockymodel", "HitboxType": "Circuitry_Pipe5"},
+        "Pull5": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_5.blockymodel", "HitboxType": "Circuitry_Pipe5", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe6": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_6.blockymodel", "HitboxType": "Circuitry_Pipe6"},
+        "Pull6": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_6.blockymodel", "HitboxType": "Circuitry_Pipe6", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe7": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_7.blockymodel", "HitboxType": "Circuitry_Pipe7"},
+        "Pull7": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_7.blockymodel", "HitboxType": "Circuitry_Pipe7", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe8": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_8.blockymodel", "HitboxType": "Circuitry_Pipe8"},
+        "Pull8": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_8.blockymodel", "HitboxType": "Circuitry_Pipe8", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe9": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_9.blockymodel", "HitboxType": "Circuitry_Pipe9"},
+        "Pull9": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_9.blockymodel", "HitboxType": "Circuitry_Pipe9", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe10": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_10.blockymodel", "HitboxType": "Circuitry_Pipe10"},
+        "Pull10": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_10.blockymodel", "HitboxType": "Circuitry_Pipe10", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe11": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_11.blockymodel", "HitboxType": "Circuitry_Pipe11"},
+        "Pull11": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_11.blockymodel", "HitboxType": "Circuitry_Pipe11", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe12": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_12.blockymodel", "HitboxType": "Circuitry_Pipe12"},
+        "Pull12": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_12.blockymodel", "HitboxType": "Circuitry_Pipe12", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe13": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_13.blockymodel", "HitboxType": "Circuitry_Pipe13"},
+        "Pull13": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_13.blockymodel", "HitboxType": "Circuitry_Pipe13", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe14": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_14.blockymodel", "HitboxType": "Circuitry_Pipe14"},
+        "Pull14": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_14.blockymodel", "HitboxType": "Circuitry_Pipe14", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe15": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_15.blockymodel", "HitboxType": "Circuitry_Pipe15"},
+        "Pull15": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_15.blockymodel", "HitboxType": "Circuitry_Pipe15", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe16": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_16.blockymodel", "HitboxType": "Circuitry_Pipe16"},
+        "Pull16": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_16.blockymodel", "HitboxType": "Circuitry_Pipe16", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe17": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_17.blockymodel", "HitboxType": "Circuitry_Pipe17"},
+        "Pull17": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_17.blockymodel", "HitboxType": "Circuitry_Pipe17", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe18": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_18.blockymodel", "HitboxType": "Circuitry_Pipe18"},
+        "Pull18": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_18.blockymodel", "HitboxType": "Circuitry_Pipe18", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe19": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_19.blockymodel", "HitboxType": "Circuitry_Pipe19"},
+        "Pull19": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_19.blockymodel", "HitboxType": "Circuitry_Pipe19", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe20": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_20.blockymodel", "HitboxType": "Circuitry_Pipe20"},
+        "Pull20": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_20.blockymodel", "HitboxType": "Circuitry_Pipe20", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe21": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_21.blockymodel", "HitboxType": "Circuitry_Pipe21"},
+        "Pull21": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_21.blockymodel", "HitboxType": "Circuitry_Pipe21", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe22": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_22.blockymodel", "HitboxType": "Circuitry_Pipe22"},
+        "Pull22": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_22.blockymodel", "HitboxType": "Circuitry_Pipe22", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe23": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_23.blockymodel", "HitboxType": "Circuitry_Pipe23"},
+        "Pull23": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_23.blockymodel", "HitboxType": "Circuitry_Pipe23", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe24": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_24.blockymodel", "HitboxType": "Circuitry_Pipe24"},
+        "Pull24": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_24.blockymodel", "HitboxType": "Circuitry_Pipe24", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe25": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_25.blockymodel", "HitboxType": "Circuitry_Pipe25"},
+        "Pull25": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_25.blockymodel", "HitboxType": "Circuitry_Pipe25", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe26": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_26.blockymodel", "HitboxType": "Circuitry_Pipe26"},
+        "Pull26": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_26.blockymodel", "HitboxType": "Circuitry_Pipe26", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe27": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_27.blockymodel", "HitboxType": "Circuitry_Pipe27"},
+        "Pull27": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_27.blockymodel", "HitboxType": "Circuitry_Pipe27", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe28": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_28.blockymodel", "HitboxType": "Circuitry_Pipe28"},
+        "Pull28": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_28.blockymodel", "HitboxType": "Circuitry_Pipe28", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe29": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_29.blockymodel", "HitboxType": "Circuitry_Pipe29"},
+        "Pull29": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_29.blockymodel", "HitboxType": "Circuitry_Pipe29", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe30": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_30.blockymodel", "HitboxType": "Circuitry_Pipe30"},
+        "Pull30": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_30.blockymodel", "HitboxType": "Circuitry_Pipe30", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe31": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_31.blockymodel", "HitboxType": "Circuitry_Pipe31"},
+        "Pull31": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_31.blockymodel", "HitboxType": "Circuitry_Pipe31", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe32": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_32.blockymodel", "HitboxType": "Circuitry_Pipe32"},
+        "Pull32": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_32.blockymodel", "HitboxType": "Circuitry_Pipe32", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe33": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_33.blockymodel", "HitboxType": "Circuitry_Pipe33"},
+        "Pull33": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_33.blockymodel", "HitboxType": "Circuitry_Pipe33", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe34": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_34.blockymodel", "HitboxType": "Circuitry_Pipe34"},
+        "Pull34": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_34.blockymodel", "HitboxType": "Circuitry_Pipe34", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe35": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_35.blockymodel", "HitboxType": "Circuitry_Pipe35"},
+        "Pull35": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_35.blockymodel", "HitboxType": "Circuitry_Pipe35", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe36": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_36.blockymodel", "HitboxType": "Circuitry_Pipe36"},
+        "Pull36": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_36.blockymodel", "HitboxType": "Circuitry_Pipe36", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe37": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_37.blockymodel", "HitboxType": "Circuitry_Pipe37"},
+        "Pull37": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_37.blockymodel", "HitboxType": "Circuitry_Pipe37", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe38": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_38.blockymodel", "HitboxType": "Circuitry_Pipe38"},
+        "Pull38": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_38.blockymodel", "HitboxType": "Circuitry_Pipe38", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe39": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_39.blockymodel", "HitboxType": "Circuitry_Pipe39"},
+        "Pull39": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_39.blockymodel", "HitboxType": "Circuitry_Pipe39", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe40": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_40.blockymodel", "HitboxType": "Circuitry_Pipe40"},
+        "Pull40": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_40.blockymodel", "HitboxType": "Circuitry_Pipe40", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe41": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_41.blockymodel", "HitboxType": "Circuitry_Pipe41"},
+        "Pull41": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_41.blockymodel", "HitboxType": "Circuitry_Pipe41", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe42": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_42.blockymodel", "HitboxType": "Circuitry_Pipe42"},
+        "Pull42": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_42.blockymodel", "HitboxType": "Circuitry_Pipe42", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe43": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_43.blockymodel", "HitboxType": "Circuitry_Pipe43"},
+        "Pull43": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_43.blockymodel", "HitboxType": "Circuitry_Pipe43", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe44": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_44.blockymodel", "HitboxType": "Circuitry_Pipe44"},
+        "Pull44": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_44.blockymodel", "HitboxType": "Circuitry_Pipe44", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe45": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_45.blockymodel", "HitboxType": "Circuitry_Pipe45"},
+        "Pull45": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_45.blockymodel", "HitboxType": "Circuitry_Pipe45", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe46": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_46.blockymodel", "HitboxType": "Circuitry_Pipe46"},
+        "Pull46": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_46.blockymodel", "HitboxType": "Circuitry_Pipe46", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe47": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_47.blockymodel", "HitboxType": "Circuitry_Pipe47"},
+        "Pull47": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_47.blockymodel", "HitboxType": "Circuitry_Pipe47", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe48": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_48.blockymodel", "HitboxType": "Circuitry_Pipe48"},
+        "Pull48": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_48.blockymodel", "HitboxType": "Circuitry_Pipe48", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe49": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_49.blockymodel", "HitboxType": "Circuitry_Pipe49"},
+        "Pull49": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_49.blockymodel", "HitboxType": "Circuitry_Pipe49", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe50": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_50.blockymodel", "HitboxType": "Circuitry_Pipe50"},
+        "Pull50": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_50.blockymodel", "HitboxType": "Circuitry_Pipe50", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe51": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_51.blockymodel", "HitboxType": "Circuitry_Pipe51"},
+        "Pull51": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_51.blockymodel", "HitboxType": "Circuitry_Pipe51", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe52": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_52.blockymodel", "HitboxType": "Circuitry_Pipe52"},
+        "Pull52": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_52.blockymodel", "HitboxType": "Circuitry_Pipe52", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe53": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_53.blockymodel", "HitboxType": "Circuitry_Pipe53"},
+        "Pull53": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_53.blockymodel", "HitboxType": "Circuitry_Pipe53", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe54": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_54.blockymodel", "HitboxType": "Circuitry_Pipe54"},
+        "Pull54": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_54.blockymodel", "HitboxType": "Circuitry_Pipe54", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe55": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_55.blockymodel", "HitboxType": "Circuitry_Pipe55"},
+        "Pull55": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_55.blockymodel", "HitboxType": "Circuitry_Pipe55", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe56": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_56.blockymodel", "HitboxType": "Circuitry_Pipe56"},
+        "Pull56": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_56.blockymodel", "HitboxType": "Circuitry_Pipe56", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe57": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_57.blockymodel", "HitboxType": "Circuitry_Pipe57"},
+        "Pull57": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_57.blockymodel", "HitboxType": "Circuitry_Pipe57", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe58": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_58.blockymodel", "HitboxType": "Circuitry_Pipe58"},
+        "Pull58": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_58.blockymodel", "HitboxType": "Circuitry_Pipe58", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe59": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_59.blockymodel", "HitboxType": "Circuitry_Pipe59"},
+        "Pull59": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_59.blockymodel", "HitboxType": "Circuitry_Pipe59", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe60": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_60.blockymodel", "HitboxType": "Circuitry_Pipe60"},
+        "Pull60": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_60.blockymodel", "HitboxType": "Circuitry_Pipe60", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe61": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_61.blockymodel", "HitboxType": "Circuitry_Pipe61"},
+        "Pull61": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_61.blockymodel", "HitboxType": "Circuitry_Pipe61", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe62": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_62.blockymodel", "HitboxType": "Circuitry_Pipe62"},
+        "Pull62": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_62.blockymodel", "HitboxType": "Circuitry_Pipe62", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe63": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_63.blockymodel", "HitboxType": "Circuitry_Pipe63"},
+        "Pull63": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Glass_Item_Pipe_63.blockymodel", "HitboxType": "Circuitry_Pipe63", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true}
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Glass_Item_Pipe_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Glass_Item_Pipe_Held.png"
+}

@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Packed_Wheat",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Plant_Crop_Wheat_Item",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Plant_Crop_Wheat_Item",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 4
+}

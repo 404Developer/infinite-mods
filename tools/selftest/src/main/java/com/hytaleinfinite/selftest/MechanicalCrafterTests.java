@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -17,6 +18,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.arcane.MobContainer;
 import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -84,6 +86,7 @@ final class MechanicalCrafterTests {
         test.step(549, this::last);
         test.step(571, this::clear);
         upgradedBench();
+        liveStock();
         products();
         largeRecipe();
         return Math.max(707, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
@@ -184,6 +187,50 @@ final class MechanicalCrafterTests {
             bracket.collect("Deco_Tankard", 1);
             single.clear();
             bracket.clear();
+        });
+    }
+
+    private void liveStock() {
+        var wall = new Rig(14, 3, SOUTH, "XXX", "XXX", "XXX");
+        var cow = new MobContainer.Imprint("Cow", 2, 2, 3).item();
+        var metal = new ItemStack("Circuitry_Ingot_Silvered_Adamantite");
+        test.step(580, wall::build);
+        test.step(585, () -> {
+            wall.route();
+            wall.speed(128);
+            int mid = wall.end;
+            test.expect(MechanicalCrafters.select(world, wall.bx(mid), wall.by(2), wall.bz(mid),
+                new ItemStack("Circuitry_Core_Carbon")), "select a carrier core at the actual wall outlet");
+            for (int i = 0; i < 9; i++) test.expect(wall.port(i % 3, i / 3).insert(i == 0 ? cow : metal, false) == 1,
+                "load a core job with a captured creature on its first face");
+        });
+        test.step(602, () -> test.expect(wall.root().progress() == 0 && cow.equals(wall.face(0, 0).item())
+            && wall.root().status().contains("No matching"), "a powered wall never progresses with an occupied carrier"));
+        test.step(612, () -> test.expect(cow.equals(wall.take(0, 0))
+            && wall.port(0, 0).insert(new ItemStack(cow.getItemId()), false) == 1,
+            "recover the exact imprint and replace it with a clean shell on the same cached wall"));
+        test.step(698, () -> {
+            wall.collect("Circuitry_Core_Carbon", 1);
+            wall.clear();
+        });
+        var resin = new Rig(20, 3, SOUTH, "XX", "XX");
+        test.step(580, resin::build);
+        test.step(585, () -> {
+            resin.route();
+            resin.speed(128);
+            long outlet = BlockPos.pack(resin.bx(1), resin.by(1), resin.bz(1));
+            var sand = new ItemStack("Soil_Sand_Ashen", 3);
+            var solvent = FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), "Naphtha");
+            var marked = solvent.withMetadata("Label", com.hypixel.hytale.codec.Codec.STRING, "reserved");
+            test.expect(!CraftingParcels.load(world, outlet, List.of(sand, marked), "Circuitry_Plant_Resin", false),
+                "a labelled Naphtha canister cannot be spent by an ordinary wall bill");
+            test.expect(CraftingParcels.load(world, outlet, List.of(sand, solvent), "Circuitry_Plant_Resin", false),
+                "a dedicated Naphtha canister can be paid for resin on a real wall");
+        });
+        test.step(660, () -> resin.collect("Circuitry_Plant_Resin", 1));
+        test.step(689, () -> {
+            resin.collect(FluidContainers.EMPTY, 1);
+            resin.clear();
         });
     }
 
@@ -307,6 +354,7 @@ final class MechanicalCrafterTests {
     }
 
     private void supply() {
+        WorkbenchStockTests.wall(test, world, BlockPos.pack(bench.bx(0), bench.by(0), bench.bz(0)));
         var board = new ItemStack("Wood_Tropicalwood_Planks");
         var stick = new ItemStack(STICK);
         String result = "Kinetic_Wooden_Bracket";

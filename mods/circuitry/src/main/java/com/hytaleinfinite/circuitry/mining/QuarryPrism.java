@@ -189,8 +189,10 @@ final class QuarryPrism {
         return MiningRay.clearPath(a, b, cell -> {
             if (cell == controller) return true;
             int x = BlockPos.x(cell), y = BlockPos.y(cell), z = BlockPos.z(cell);
+            // The launch point sits inside the laser's own lens frame.
+            if (Blocks.base(world, x, y, z) == controller) return true;
             var block = Blocks.type(world, x, y, z);
-            return block != null && (block == BlockType.EMPTY || WorkArea.MARKER.equals(block.getId()))
+            return block != null && (block == BlockType.EMPTY || WorkArea.MARKER.equals(Blocks.withoutState(block).getId()))
                 && Fluids.fluid(world, x, y, z) == null;
         });
     }

@@ -64,6 +64,7 @@ final class Deliveries {
             port.target = target;
             port.flight = STROKE + (int) Math.ceil(2 * Math.sqrt(distanceSquared(pos, target)));
             port.elapsed = 0;
+            PostOffice.of(world).route(pos, port);
             changed(world, pos);
             sound(world, pos, "Shift");
             return;
@@ -89,6 +90,7 @@ final class Deliveries {
             // A demolished or re-addressed stop is no longer the destination. Look again from home.
             port.flight = port.elapsed = 0;
             port.target = 0;
+            PostOffice.of(world).route(pos, port);
             port.blocked = "Route changed";
             port.retry = 8;
             changed(world, pos);
@@ -113,6 +115,7 @@ final class Deliveries {
         if (port.elapsed >= port.flight) {
             if (PostOffice.receive(world, target, box, false)) {
                 port.give(0, 1);
+                PostOffice.of(world).route(pos, port);
                 changed(world, pos);
             } else {
                 port.blocked = "Delivery blocked";

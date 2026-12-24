@@ -22,12 +22,12 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** A local operator station. Timed modes save seconds remaining, never wall clock timestamps. */
 public final class ControlStation implements Component<ChunkStore> {
     public static final String ID = "Circuitry_Industrial_Switch";
-    private static final String[] MODES = {"Maintained", "One second", "Five seconds", "Repeat every three seconds"};
+    private static final String[] MODES = {"Maintained", "One second", "Five seconds", "Repeat every three seconds", "Four seconds"};
     private static final int[] LEVELS = {15, 1, 5, 10};
     private static ComponentType<ChunkStore, ControlStation> type;
     public static final BuilderCodec<ControlStation> CODEC = BuilderCodec.builder(ControlStation.class, ControlStation::new)
-        .append(new KeyedCodec<>("Mode", Codec.INTEGER), (s, n) -> s.mode = Math.clamp(n, 0, 3), s -> s.mode)
-        .documentation("Maintained, short pulse, timed or repeat.").add()
+        .append(new KeyedCodec<>("Mode", Codec.INTEGER), (s, n) -> s.mode = Math.clamp(n, 0, MODES.length - 1), s -> s.mode)
+        .documentation("Maintained, one second, five seconds, repeat or four seconds.").add()
         .append(new KeyedCodec<>("Level", Codec.INTEGER), (s, n) -> s.level = Math.clamp(n, 0, 3), s -> s.level)
         .documentation("Index of the output strength.").add()
         .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN), (s, b) -> s.enabled = b, s -> s.enabled)
@@ -126,6 +126,7 @@ public final class ControlStation implements Component<ChunkStore> {
             case 1 -> 1;
             case 2 -> 5;
             case 3 -> 3;
+            case 4 -> 4;
             default -> 0;
         };
         return enabled ? "switchOn" : "switchOff";

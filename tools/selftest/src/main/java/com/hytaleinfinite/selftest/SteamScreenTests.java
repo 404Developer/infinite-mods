@@ -35,8 +35,9 @@ record SteamScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
             && volume(turbine.water()).equals(view.labels().get("#WaterAmount"))
             && Integer.toString(turbine.chainSize()).equals(view.labels().get("#Chain")),
             "the turbine shows the linked steam and water amounts and machine count");
-        test.expect((Format.number(turbine.steamPerTick()) + " mB/t").equals(view.labels().get("#SteamRate"))
-            && (Format.number(turbine.waterPerTick()) + " mB/t").equals(view.labels().get("#WaterRate"))
+        // The page shows a rate even between strokes on worlds running above 20 TPS.
+        test.expect((Format.number(turbine.steamRate()) + " mB/t").equals(view.labels().get("#SteamRate"))
+            && (Format.number(turbine.waterRate()) + " mB/t").equals(view.labels().get("#WaterRate"))
             && view.visible().contains("#Load1") == (turbine.speed() > 0),
             "steam use, water return and the load meter follow this rotor");
     }

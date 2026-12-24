@@ -424,8 +424,7 @@ final class WindmillRotor {
                 if (section == null || block == null || !part.sameBlock(block)
                     || section.getRotationIndex(bx, by, bz) != part.rotation) return false;
                 if (MobileWorkshop.socket(part.id)) {
-                    var state = MobileWorkshop.mountedAction(world, pos);
-                    var extended = block.getBlockForState("Extending".equals(state) ? "Linked" : state);
+                    var extended = block.getBlockForState(MobileWorkshop.displayState(world, pos));
                     if (extended != null) block = extended;
                 }
                 ids[i] = block.getId();

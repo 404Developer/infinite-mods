@@ -6,8 +6,8 @@ from fan_processing import quarry_grinding
 def advanced_production(recipe):
     jobs = {}
 
-    def add(machine, name, seconds, inputs, *products):
-        job = recipe("Circuitry_" + machine, *inputs[0], list(products), seconds)
+    def add(machine, name, seconds, inputs, *products, fluid=None):
+        job = recipe("Circuitry_" + machine, *inputs[0], list(products), seconds, fluid=fluid)
         job["Input"].extend({"ItemId": item, "Quantity": n} for item, n in inputs[1:])
         key = f"Production/{machine}/Circuitry_Production_{name}"
         assert key not in jobs
@@ -22,10 +22,10 @@ def advanced_production(recipe):
             add(machine, f"{machine}_{stone}", duration, [("Rock_" + stone, 1)],
                 ("Soil_Gravel", 1), ("Circuitry_Carbon_Dust", 1))
 
-    # These dry jobs have liquid co-products in PoweredMachine.SEPARATIONS.
-    for crop, count in (("Carrot", 4), ("Pumpkin", 2), ("Potato", 4), ("Tomato", 4)):
-        add("Centrifuge", crop, 3, [(f"Plant_Crop_{crop}_Item", count)], ("Ingredient_Fibre", 1))
-    add("Centrifuge", "Rice", 4, [("Plant_Crop_Rice_Item", 5)], ("Ingredient_Fibre", 2))
+    for crop, count, fluid in (("Carrot", 4, ("Biofuel", 300)), ("Pumpkin", 2, ("Biofuel", 400)),
+                               ("Potato", 4, ("Biofuel", 500)), ("Tomato", 4, ("Water", 500))):
+        add("Centrifuge", crop, 3, [(f"Plant_Crop_{crop}_Item", count)], ("Ingredient_Fibre", 1), fluid=fluid)
+    add("Centrifuge", "Rice", 4, [("Plant_Crop_Rice_Item", 5)], ("Ingredient_Fibre", 2), fluid=("Biofuel", 500))
     add("Washing", "Quartz", 4, [("Soil_Quartzite_Gravel", 2)], ("Circuitry_Silicon", 2), ("Soil_Sand_White", 1))
     add("Washing", "Clay", 3, [("Soil_Mud", 2)], ("Soil_Clay", 1), ("Soil_Sand", 1))
 

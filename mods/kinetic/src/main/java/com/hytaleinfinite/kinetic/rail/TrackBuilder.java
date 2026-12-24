@@ -30,6 +30,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.NotificationUtil;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -79,6 +80,20 @@ public final class TrackBuilder implements Resource<EntityStore> {
     static boolean marked(World world, PlayerRef player, long pos) {
         var mark = world.getEntityStore().getStore().getResource(type).works.get(player);
         return mark != null && mark.includes(world, player, pos);
+    }
+
+    static boolean selected(World world, long pos) {
+        var state = world.getEntityStore().getStore().getResource(type);
+        for (var entry : state.works.entrySet()) {
+            if (entry.getValue().includes(world, entry.getKey(), pos)) return true;
+        }
+        for (var sample : state.materials.values()) if (sample.pos == pos && world.getTick() < sample.until) return true;
+        for (var angle : state.diagonals.values()) if (angle.pos == pos && world.getTick() < angle.until) return true;
+        for (var choice : state.choices.values()) {
+            if ((choice.start == pos || choice.pending != null && choice.pending.pos == pos)
+                    && world.getTick() < choice.expires && choice.anchored(world)) return true;
+        }
+        return false;
     }
 
     private final Map<PlayerRef, Selection> choices = new HashMap<>();
@@ -214,7 +229,10 @@ public final class TrackBuilder implements Resource<EntityStore> {
             boolean valid = dest.y >= 0 && x(pos) == dest.x && y(pos) == dest.y && z(pos) == dest.z;
             int gauge = heldGauge(item);
             var ref = chunk.getReferenceTo(index);
-            boolean manual = gauge >= 0 && !LiveMirror.generating(store);
+            // A permission probe must never extend a real player's selected line or fit a
+            // clamp on their behalf. Still check the requested bed and its rotation below.
+            boolean direct = !LiveMirror.generating(store) && !KineticPlacement.planned(event);
+            boolean manual = gauge >= 0 && direct;
             boolean extend = manual && selected != null && !selected.building && selected.ref.equals(ref)
                 && selected.gauge == gauge && selected.holding();
 
@@ -222,7 +240,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             // Select the actual rail instead. Keep building deferred to the same tick path as F.
             var motion = chunk.getComponent(index, MovementStatesComponent.getComponentType());
             boolean crouch = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
-            if (valid && crouch && !LiveMirror.generating(store) && NativeRail.assembler(item.getItemId()) >= 0
+            if (valid && crouch && direct && NativeRail.assembler(item.getItemId()) >= 0
                 && NativeRail.request(world, ref, player, pos, item)) {
                 event.setCancelled(true);
                 Blocks.resend(world, dest.x, dest.y, dest.z);

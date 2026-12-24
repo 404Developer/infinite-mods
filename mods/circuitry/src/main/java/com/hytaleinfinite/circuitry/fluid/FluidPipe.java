@@ -39,6 +39,10 @@ public final class FluidPipe implements Component<ChunkStore> {
     private long idleSince = -1;
     private int interval;
 
+    public static ComponentType<ChunkStore, FluidPipe> getComponentType() {
+        return type;
+    }
+
     @Nullable
     public static FluidPipe at(World world, int x, int y, int z) {
         return BlockEntities.get(type, world, x, y, z);
@@ -111,11 +115,11 @@ public final class FluidPipe implements Component<ChunkStore> {
         interval = 0;
     }
 
-    void attempted(long step, boolean moved) {
+    void attempted(long step, boolean moved, boolean boosted) {
         if (moved || idleSince < 0) {
             idleSince = step;
         }
-        interval = step - idleSince < 100 ? PERIOD : Math.min(40, 2 * interval);
+        interval = step - idleSince < 100 ? (boosted ? 1 : PERIOD) : Math.min(40, 2 * interval);
         due = step + interval;
     }
 

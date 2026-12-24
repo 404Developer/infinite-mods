@@ -40,7 +40,9 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
 
     final <S extends StorageBlock<S>> ItemStack label(ItemStack shell, Codec<S> codec, S value) {
         var details = Message.join(Message.raw(describe() + "\n"), shell.getItem().getDescriptionTranslationMessage());
-        var display = new ItemDisplayMetadata(shell.getItem().getTranslationMessage(), details);
+        var old = shell.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        var name = old == null || old.getName() == null ? shell.getItem().getTranslationMessage() : old.getName();
+        var display = new ItemDisplayMetadata(name, details);
         return shell.withMetadata(DATA, codec, value).withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
     }
 

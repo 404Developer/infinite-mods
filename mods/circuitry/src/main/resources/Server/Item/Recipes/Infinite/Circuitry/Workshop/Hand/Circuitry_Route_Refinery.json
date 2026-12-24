@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Refinery_Chamber",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Alchemy_Cauldron",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Refinery",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Refinery",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

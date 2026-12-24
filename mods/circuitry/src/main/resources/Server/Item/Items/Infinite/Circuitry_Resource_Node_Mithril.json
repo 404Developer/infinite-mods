@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Resource_Node_Mithril.name",
+    "Description": "circuitry.items.Circuitry_Resource_Node_Mithril.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Resource_Node_Mithril.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ore_Mithril",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Ingredient_Bar_Mithril",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Mining/Resource_Node_Mithril.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Mining/Resource_Node_Mithril.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C2D0DD",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Resource_Node_Mithril_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Resource_Node_Mithril_Held.png"
+}

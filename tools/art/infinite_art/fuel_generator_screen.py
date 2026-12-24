@@ -327,6 +327,12 @@ def controls(name):
     for i, side in enumerate(("Top", "Bottom", "Left", "Right", "Front", "Back")):
         yield f"$M.@Side #{side}Side {{ @Name = {WORDS}sides.{side.lower()}; @Left = {68 + 78*i}; }}"
     yield from upgrade_controls()
+    if lava:
+        yield "$M.@NameplateButton #FuelValve { TooltipText: %circuitry.customUI.lavaGenerator.valveTip; }"
+        yield "$M.@Collect #CollectFuel { @Left = 148; @Top = 116; @Width = 84; @Height = 94; }"
+        yield "$M.@Collect #CollectFuelAmount { @Left = 76; @Top = 214; @Width = 112; @Height = 22; }"
+    yield "$M.@Collect #CollectWater { @Left = 282; @Top = 376; @Width = 138; @Height = 24; }"
+    yield "$M.@Collect #CollectSteam { @Left = 432; @Top = 376; @Width = 138; @Height = 24; }"
     yield "$M.@Pockets #Storage { @Top = 408; @Height = 236; }"
     yield "$M.@Pockets #Hotbar { @Top = 652; @Height = 56; }"
 

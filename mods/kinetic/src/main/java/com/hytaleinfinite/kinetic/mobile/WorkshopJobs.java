@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.api.world.TreePlants;
 import com.hytaleinfinite.kinetic.GroundMaterials;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
@@ -92,9 +93,12 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         var material = block(pos);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var rules = world.getGameplayConfig().getWorldConfig();
+        boolean plant = tree != null && (TreePlants.grown(world, pos, material)
+            || tree.contains(BlockPos.offset(pos, Direction.DOWN)) && TreePlants.fruit(world, pos, material));
         if (!rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(material)
-            || material == BlockType.EMPTY || material.getBlockEntity() != null || material.getBench() != null
-            || BlockModule.getBlockEntity(world, x, y, z) != null || BlockBreaking.hardness(material) < 0
+            || material == BlockType.EMPTY || material.getBench() != null
+            || !plant && (material.getBlockEntity() != null || BlockModule.getBlockEntity(world, x, y, z) != null)
+            || BlockBreaking.hardness(material) < 0
             || !shapeChecked && !BlockMotion.movable(world, pos)
             || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return false;
         for (BlockFace side : BlockFace.VALUES) {

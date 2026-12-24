@@ -24,8 +24,17 @@ PLANS = {
     DRILL: [["FFF", "FFF", "F*F"], ["FFF", "FFF", "FFF"], ["FFF", "FFF", "FFF"]],
     LASER: [["F", "*"]],
 }
-METALS = ("Iron", "Copper", "Gold", "Cobalt")
-RAMPS = (*px.CIRCUITRY, TEAL, *(px.METALS[m] for m in METALS))
+METALS = ("Iron", "Copper", "Gold", "Cobalt", "Silver", "Thorium", "Adamantite", "Mithril", "Onyxium", "Prisma", "Uranium")
+MINERALS = {
+    "Charcoal": ("Ingredient_Charcoal", "Iron", ("#090E19", "#161B24", "#262D38", "#525765", "#A39BA4")),
+    "RedCrystal": ("Ingredient_Crystal_Red", "Copper", ("#4D1129", "#992139", "#ED3141", "#FF7160", "#FFE69F")),
+    "BlueCrystal": ("Ingredient_Crystal_Blue", "Copper", ("#191347", "#222E91", "#2257D5", "#468EF7", "#BFDFFF")),
+    "Emerald": ("Rock_Gem_Emerald", "Gold", ("#062D28", "#096048", "#0AA561", "#4ADC77", "#DEFFB8")),
+    "Diamond": ("Rock_Gem_Diamond", "Gold", ("#345F8F", "#469DCE", "#77D7ED", "#D6F9FF", "#FFFFFF")),
+}
+ORE_COLORS = {**px.METALS, "Uranium": px.EMERALD,
+              **{key: px.Ramp(key, list(shades), 2) for key, (_, _, shades) in MINERALS.items()}}
+RAMPS = (*px.CIRCUITRY, TEAL, *(ORE_COLORS[m] for m in (*METALS, *MINERALS)))
 FIT, RISE, CYCLE = 60, 120, 120
 REST = (0, 0, 0)
 
@@ -569,8 +578,8 @@ def seam(face, w, h, seed, metal):
     edge = np.minimum(dx, dy)
     image = px.image(FRAME, 1 + px.tiles(u, v, seed, tw=4, th=3, p=.66))
     # Ochre, blue and iron facets each have a dark lower edge and an individual glint.
-    ramp = px.METALS[metal]
-    shift = METALS.index(metal)
+    ramp = ORE_COLORS[metal]
+    shift = (*METALS, *MINERALS).index(metal)
     chips = ((8, 7, 4), (17, 5, 2), (21, 10, 4), (13, 13, 3), (7, 18, 3),
              (17, 20, 5), (23, 23, 2), (6, 24, 2), (11, 24, 2), (24, 16, 2))
     for i, (cx, cy, r) in enumerate(chips):
@@ -788,14 +797,19 @@ def install_deposit(metal):
     key = "Circuitry_" + name
     model = deposit(metal)
     save(name, model)
-    recipe = [("Ore_" + metal, 8), ("Ingredient_Bar_" + metal, 4),
+    ore = "Circuitry_Raw_Uranium" if metal == "Uranium" else "Ore_" + metal
+    bar = "Circuitry_Uranium_Pellet" if metal == "Uranium" else "Ingredient_Bar_" + metal
+    if metal in MINERALS:
+        ore, binding, _ = MINERALS[metal]
+        bar = "Ingredient_Bar_" + binding
+    recipe = [(ore, 8), (bar, 4),
               ("Circuitry_Machine_Frame", 1), ("Circuitry_Carbon_Sheet", 1)]
     data = storage.template("Machine_Frame", name, 1, recipe)
     data.update(b.held_item(ROOT, key, model))
     block = data["BlockType"]
     block.pop("BlockEntity")
     block.pop("State")
-    block.update(look(name), ParticleColor=px.METALS[metal].hex[2])
+    block.update(look(name), ParticleColor=ORE_COLORS[metal].hex[2])
     save_png(b.render_icon(model, yaw=-34, pitch=26, margin=.05), COMMON / data["Icon"])
     write_json(ITEMS / f"{key}.json", data)
 
@@ -847,6 +861,17 @@ def build_machine(name, factory, start):
     install_machine(name, idle)
 
 
+def mineral_nodes():
+    """Separate paint seeds keep the metal machines and the five mineral cases reproducible."""
+    seed = b._made[0]
+    try:
+        b._made[0] = 54740
+        for mineral in MINERALS:
+            install_deposit(mineral)
+    finally:
+        b._made[0] = seed
+
+
 def build_mining():
     seed = b._made[0]
     try:
@@ -857,6 +882,7 @@ def build_mining():
             install_deposit(metal)
         build_machine(DRILL, drill, drill_start)
         build_machine(LASER, laser, laser_start)
+        mineral_nodes()
     finally:
         b._made[0] = seed
 

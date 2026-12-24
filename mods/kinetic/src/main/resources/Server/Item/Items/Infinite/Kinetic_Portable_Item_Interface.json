@@ -56,6 +56,19 @@
           "Looping": false,
           "HitboxType": "Kinetic_Portable_Item_Interface_Linked"
         },
+        "LinkedFar": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface_LinkedFar.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface_LinkedFar.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface_Far.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Kinetic_Portable_Item_Interface_Linked"
+        },
         "Sliding": {
           "DrawType": "Empty"
         },

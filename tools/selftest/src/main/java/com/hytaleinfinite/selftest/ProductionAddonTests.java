@@ -86,10 +86,10 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         }
         put(2, -1, 3, STONE);
         put(2, 0, 3, "Signals_Lever");
-        put(4, -1, 18, "Soil_Dirt");
-        put(4, 0, 18, STONE);
-        put(10, -1, 18, "Soil_Dirt_Tilled");
-        put(10, 0, 18, "Plant_Crop_Wheat_Block_Eternal");
+        put(4, -1, 17, "Soil_Dirt");
+        put(4, 0, 17, STONE);
+        put(10, -1, 17, "Soil_Dirt_Tilled");
+        put(10, 0, 17, "Plant_Crop_Wheat_Block_Eternal");
     }
 
     private void assemble() {
@@ -101,7 +101,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
                 }
             }
         }
-        test.expect(Blocks.setState(world, x + 10, y, z + 18, "StageFinal"), "ripen the filtered wheat crop");
+        test.expect(Blocks.setState(world, x + 10, y, z + 17, "StageFinal"), "ripen the filtered wheat crop");
         fit(3, 3, CONTROL, EAST);
         fit(9, 3, RECOVERY, EAST);
         fit(11, 3, TANDEM, WEST);
@@ -142,8 +142,8 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
             feed(4, 3, COPPER, 3);
             var mill = machine(4, 3);
             test.expect(mill.controlModules() == 1 && mill.gated() && mill.status() == Status.PAUSED
-                    && ModulePlacement.support(world, x + 5, y, z + 3, CONTROL, WEST) == null,
-                "one Control Module starts closed on low and excludes a second control");
+                    && ModulePlacement.support(world, x + 5, y, z + 3, CONTROL, WEST) == WEST,
+                "one Control Module starts closed on low and leaves room for a second meter");
             flip();
         });
         test.step(25, () -> {
@@ -175,18 +175,18 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(135, () -> {
             var mill = machine(4, 3);
-            test.expect(mill.gated() && count(mill.input(), COPPER) == 2 && mill.getAmount() == 25_000 - 75 * 32,
+            test.expect(mill.gated() && count(mill.input(), COPPER) == 2 && mill.getAmount() == 25_000 - 50 * 32,
                 "a short pulse permits exactly one full cycle");
             flip();
         });
         test.step(230, () -> {
             var mill = machine(4, 3);
             test.expect(mill.gated() && count(mill.input(), COPPER) == 1 && count(mill.output(), FINES) == 6
-                    && mill.getAmount() == 25_000 - 150 * 32, "a held pulse cannot restart the next item");
+                    && mill.getAmount() == 25_000 - 100 * 32, "a held pulse cannot restart the next item");
             flip();
             mill.input().clear();
             var source = SignalOutputs.source(Blocks.type(world, x + 3, y, z + 3));
-            for (int expected : new int[]{12, 0, 0, 1}) {
+            for (int expected : new int[]{13, 0, 0, 1}) {
                 cycle(3, 3);
                 var out = source.sample(world, x + 3, y, z + 3);
                 test.expect(out.face() == WEST && out.level() == expected,
@@ -220,7 +220,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         test.step(105, () -> {
             var pair = machine(10, 3);
             test.expect(pair.input().isEmpty() && count(pair.output(), "Circuitry_Biomass") == 6
-                    && pair.getAmount() == 25_000 - 75 * 57, "three whole crops become six biomass in one paid cycle");
+                    && pair.getAmount() == 25_000 - 50 * 57, "three whole crops become six biomass in one paid cycle");
             var late = machine(16, 3);
             test.expect(count(late.input(), COPPER) == 1 && count(late.output(), FINES) == 3,
                 "a late splice cannot claim a chamber or yield bonus for earlier work");
@@ -228,7 +228,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         test.step(170, () -> {
             var deposit = machine(22, 3);
             test.expect(deposit.input().isEmpty() && count(deposit.output(), COPPER) == 4 && count(deposit.output(), FINES) == 2
-                    && deposit.getAmount() == 25_000 - 75 * 48, "processing both deposits keeps all ore and their small copper dust");
+                    && deposit.getAmount() == 25_000 - 50 * 48, "processing both deposits keeps all ore and their small copper dust");
         });
     }
 
@@ -243,7 +243,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
             fit(15, 9, FLUID, EAST);
             fit(21, 9, FLUID, EAST);
             test.expect(ModulePlacement.support(world, x + 5, y, z + 3, FLUID, WEST) == null
-                    && ModulePlacement.support(world, x + 5, y, z + 23, RECOVERY, WEST) == null,
+                    && ModulePlacement.support(world, x + 6, y, z + 23, RECOVERY, WEST) == null,
                 "a dry mill rejects the pump and a Foundry rejects a yield splice");
         });
         test.step(210, () -> {
@@ -289,7 +289,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         test.step(360, () -> {
             var wash = machine(4, 9);
             test.expect(count(wash.output(), "Circuitry_Crystal_Copper") == 2 && wash.input().isEmpty()
-                    && wash.feed(world, x + 4, y, z + 9).inlet().amount() == 250 && wash.getAmount() == 10_000 - 113 * 64,
+                    && wash.feed(world, x + 4, y, z + 9).inlet().amount() == 250 && wash.getAmount() == 10_000 - 75 * 64,
                 "the detached wash finishes once from retained water");
             test.expect(fluid(11).amount() == 0 && fluid(12).amount() == 500 && "Biofuel".equals(fluid(12).fluid())
                     && count(machine(10, 9).output(), "Ingredient_Fibre") == 1, "the pump delivers the whole liquid co-product once");
@@ -311,9 +311,9 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
 
     private void harvesting() {
         test.step(120, () -> {
-            fit(5, 16, HARVEST, WEST);
-            fit(9, 16, HARVEST, EAST);
-            fit(11, 16, HARVEST, WEST);
+            fit(6, 16, HARVEST, WEST);
+            fit(8, 16, HARVEST, EAST);
+            fit(12, 16, HARVEST, WEST);
         });
         test.step(125, () -> {
             var breaker = field(4, 16);
@@ -322,8 +322,8 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
                 breaker.output().setItemStackForSlot(i, new ItemStack("Ingredient_Bar_Iron"), false);
             }
             breaker.setEnergy(20_000);
-            filter(9, "Plant_Crop_Carrot_Block");
-            filter(11, "Plant_Crop_Corn_Block");
+            filter(8, "Plant_Crop_Carrot_Block");
+            filter(12, "Plant_Crop_Corn_Block");
             field(10, 16).setEnergy(20_000);
         });
         test.step(160, () -> {
@@ -333,22 +333,22 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
             breaker.output().clear();
             var crop = field(10, 16);
             test.expect(!crop.working() && crop.output().isEmpty() && crop.getAmount() == 20_000
-                    && "StageFinal".equals(Blocks.state(world, x + 10, y, z + 18)),
+                    && "StageFinal".equals(Blocks.state(world, x + 10, y, z + 17)),
                 "the carrot and corn filters leave ripe wheat and charge untouched");
-            filter(11, "Plant_Crop_Wheat_Block");
-            test.expect("Plant_Crop_Carrot_Block".equals(HarvestCrops.selected(world, x + 9, y, z + 16)),
+            filter(12, "Plant_Crop_Wheat_Block");
+            test.expect("Plant_Crop_Carrot_Block".equals(HarvestCrops.selected(world, x + 8, y, z + 16)),
                 "picking wheat leaves the other module on carrots");
         });
         test.step(205, () -> {
             test.expect(field(4, 16).working(), "the intact lift is underway before interruption");
-            put(5, 0, 16, "air");
+            put(6, 0, 16, "air");
         });
         test.step(255, () -> {
             var breaker = field(4, 16);
             test.expect(breaker.getAmount() == 20_000 && breaker.output().isEmpty()
-                    && STONE.equals(Blocks.type(world, x + 4, y, z + 18).getId()),
+                    && STONE.equals(Blocks.type(world, x + 4, y, z + 17).getId()),
                 "removing the fitting before contact cancels the lift without ordinary drops");
-            fit(5, 16, HARVEST, WEST);
+            fit(6, 16, HARVEST, WEST);
             var crop = field(10, 16);
             test.expect(count(crop.output(), "Plant_Crop_Wheat_Item") >= 1 && crop.getAmount() == 20_000 - 5240,
                 "one matching filter restores the normal wheat harvest and its exact cost");
@@ -356,7 +356,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         test.step(450, () -> {
             var breaker = field(4, 16);
             test.expect(breaker.getAmount() == 20_000 - 5240 && count(breaker.output(), STONE) == 1
-                    && Containers.stacks(breaker.output()).size() == 1 && Blocks.type(world, x + 4, y, z + 18) == BlockType.EMPTY,
+                    && Containers.stacks(breaker.output()).size() == 1 && Blocks.type(world, x + 4, y, z + 17) == BlockType.EMPTY,
                 "refitting lifts exactly one original stone and never a second set of fragments");
         });
     }
@@ -393,7 +393,7 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         test.step(315, () -> {
             var foundry = machine(4, 23);
             test.expect(foundry.input().isEmpty() && count(foundry.output(), ROSE) == 2
-                    && foundry.getAmount() == 50_000 - 96 * 128, "cast both powders into two rose gold ingots");
+                    && foundry.getAmount() == 50_000 - 64 * 128, "cast both powders into two rose gold ingots");
             var pair = machine(10, 23);
             test.expect(pair.getAmount() == 50_000 && pair.output().isEmpty(), "a splice waits for the alloy without starting another recipe");
             var gold = ItemLookup.find(world, x + 4, y, z + 23, UP).extract(1, item -> ROSE.equals(item.getItemId()), false);
@@ -401,21 +401,28 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
                 "transfer one actual cast ingot to the paired drive");
             var grinder = machine(16, 16);
             test.expect(grinder.input().isEmpty() && count(grinder.output(), COPPER) == 4
-                    && count(grinder.output(), "Ore_Gold") == 2 && count(grinder.output(), "Circuitry_Concentrate_Small_Copper") == 2,
-                "the recovery grinder keeps both metals and the correct concentrate fines");
+                    && count(grinder.output(), "Ore_Gold") == 4 && count(grinder.output(), "Circuitry_Concentrate_Small_Copper") == 2,
+                "the recovery grinder doubles each secondary metal and keeps the correct concentrate fines");
+            grinder.output().clear();
+            grinder.setEnergy(50_000);
+            feed(16, 16, "Circuitry_Raw_Uranium", 1);
             test.expect(count(machine(22, 23).output(), "Soil_Quartzite_Gravel") == 1,
                 "the quarry grinder retains the rock colour");
         });
         test.step(470, () -> {
+            var grinder = machine(16, 16);
+            test.expect(grinder.input().isEmpty() && count(grinder.output(), "Circuitry_Dust_Uranium") == 2
+                    && count(grinder.output(), "Circuitry_Dust_Small_Plutonium") == 2,
+                "a single raw uranium yields one primary batch and twice the plutonium fines");
             for (int dx : new int[]{10, 16}) {
                 var bench = machine(dx, 23);
                 test.expect(bench.input().isEmpty() && count(bench.output(), dx == 10 ? TANDEM : RECOVERY) == 1
-                        && bench.getAmount() == 50_000 - 144 * 128, "assemble one complete paired module at " + dx);
+                        && bench.getAmount() == 50_000 - 96 * 128, "assemble one complete paired module at " + dx);
             }
             var refinery = FluidProcessors.at(world, x + 22, y, z + 16);
             test.expect(refinery.input().isEmpty() && refinery.inlet().amount() == 0 && count(refinery.output(), "Circuitry_Plant_Resin") == 2
                     && refinery.outlet(0).amount() == 250 && "Naphtha".equals(refinery.outlet(0).fluid())
-                    && refinery.getAmount() == 50_000 - 120 * 64, "advanced refining accounts for both resin and the naphtha fraction");
+                    && refinery.getAmount() == 50_000 - 80 * 64, "advanced refining accounts for both resin and the naphtha fraction");
         });
     }
 }

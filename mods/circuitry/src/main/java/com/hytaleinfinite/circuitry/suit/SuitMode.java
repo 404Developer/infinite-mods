@@ -10,6 +10,8 @@ import javax.annotation.Nullable;
 public enum SuitMode {
     FLIGHT("flight"),
     PRECISION("precision"),
+    GLIDE("glide"),
+    STRIDE("stride"),
     LAMP("lamp"),
     FEED("feed"),
     LANDING("landing"),
@@ -29,9 +31,9 @@ public enum SuitMode {
     public static short slot(Equipment piece) {
         return (short) switch (piece) {
             case HELMET -> ItemArmorSlot.Head.getValue();
-            case HARNESS -> ItemArmorSlot.Chest.getValue();
+            case HARNESS, PULSE, VECTOR, ION, PACK -> ItemArmorSlot.Chest.getValue();
             case GLOVES -> ItemArmorSlot.Hands.getValue();
-            case GREAVES -> ItemArmorSlot.Legs.getValue();
+            case GREAVES, RUNNERS -> ItemArmorSlot.Legs.getValue();
             default -> -1;
         };
     }
@@ -39,7 +41,8 @@ public enum SuitMode {
     private static SuitMode first(Equipment piece) {
         return switch (piece) {
             case HELMET -> LAMP;
-            case HARNESS -> FLIGHT;
+            case HARNESS, PULSE, VECTOR, ION -> FLIGHT;
+            case RUNNERS -> STRIDE;
             case GLOVES -> FEED;
             case GREAVES -> LANDING;
             default -> OFF;
@@ -56,7 +59,8 @@ public enum SuitMode {
         if (value == null || normal.key.equals(value)) {
             return normal;
         }
-        return piece == Equipment.HARNESS && PRECISION.key.equals(value) ? PRECISION : OFF;
+        if (piece.glider() && GLIDE.key.equals(value)) return GLIDE;
+        return piece.jetpack() && PRECISION.key.equals(value) ? PRECISION : OFF;
     }
 
     public static ItemStack cycle(ItemStack stack) {
@@ -67,6 +71,7 @@ public enum SuitMode {
         var next = switch (of(stack)) {
             case OFF -> first(piece);
             case FLIGHT -> PRECISION;
+            case PRECISION -> piece.glider() ? GLIDE : OFF;
             default -> OFF;
         };
         return Equipment.charged(stack.withMetadata(MODE, Codec.STRING, next.key), Equipment.energy(stack));

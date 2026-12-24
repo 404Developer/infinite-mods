@@ -55,7 +55,8 @@ def load(model_path: Path, texture_path: Path) -> Model:
             else:
                 faces = list(shape.get("textureLayout", {}).keys())
             layout = shape.get("textureLayout", {})
-            box = Box(node.get("name", ""), size=tuple(size), double_sided=double or kind == "quad")
+            box = Box(node.get("name", ""), size=tuple(size), double_sided=double or kind == "quad",
+                      shading=shape.get("shadingMode", "standard"))
             for face in faces:
                 if face not in layout:
                     continue
@@ -67,18 +68,17 @@ def load(model_path: Path, texture_path: Path) -> Model:
                 spec = layout[face]
                 mirror = spec.get("mirror", {})
                 angle = int(spec.get("angle", 0)) % 360
-                # Texture order is top-left, top-right, bottom-right, bottom-left; mirroring and
-                # turning the picture change which corner of it lands on which corner of the face.
-                order = [0, 1, 2, 3]
-                if mirror.get("x"):
-                    order = [order[1], order[0], order[3], order[2]]
-                if mirror.get("y"):
-                    order = [order[3], order[2], order[1], order[0]]
+                # The offset anchors the first vertex. Flips change the signed
+                # texture spans, never the winding of the physical surface.
+                fw = -fw if mirror.get("x") else fw
+                fh = -fh if mirror.get("y") else fh
                 turns = angle // 90
-                order = order[turns:] + order[:turns]
                 tw, th = (fh, fw) if turns % 2 else (fw, fh)
-                p = Placed(box, face, int(spec["offset"]["x"]), int(spec["offset"]["y"]), int(round(tw)), int(round(th)), corners[order])
-                if p.w > 0 and p.h > 0:
+                x = spec["offset"]["x"] - (tw if turns in (1, 2) else 0)
+                y = spec["offset"]["y"] - (th if turns in (2, 3) else 0)
+                p = Placed(box, face, int(round(x)), int(round(y)), int(round(tw)), int(round(th)),
+                           np.roll(corners, turns, axis=0))
+                if p.w and p.h:
                     placed.append(p)
         for child in node.get("children", []):
             walk(child, m, origin)

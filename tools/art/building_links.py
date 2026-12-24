@@ -17,27 +17,31 @@ JOINS = {
 RULES = "Kinetic_Workshop_Rails"
 
 
-def rules(rule_id=RULES, kind="Railing", joins=JOINS):
+def rules(rule_id=RULES, kind="Railing", joins=JOINS, root=b.KINETIC):
     tag = "Infinite_" + kind
-    write_json(b.KINETIC / f"Server/TagPatterns/{tag}.json", {"Op": "Equals", "Tag": "Infinite=" + kind})
-    faces = {"E": "East", "W": "West", "N": "North", "S": "South"}
+    write_json(root / f"Server/TagPatterns/{tag}.json", {"Op": "Equals", "Tag": "Infinite=" + kind})
+    faces = {"E": "East", "W": "West", "N": "North", "S": "South", "U": "Up", "D": "Down"}
 
     def tags(sides):
         return {faces[side]: [tag] for side in sides}
 
-    everywhere = tags("EWNS")
+    vertical = "Middle" in joins
+    everywhere = tags("EWNSUD" if vertical else "EWNS")
     shapes = {kind: {"Type": "TagPattern", "TagPattern": tag, "FaceTags": everywhere}}
     for name in joins:
         shapes[name] = {"Type": "Templated", "TemplateId": name, "FaceTags": everywhere}
     patterns = []
-    for name, sides in (("Cross_Junction", "EWNS"), ("T_Junction", "EWS"), ("Corner", "WS"),
-                        ("Straight", "EW"), ("End" if "End" in joins else "Straight", "E"),
-                        ("Pier" if "Pier" in joins else "Straight", "")):
-        match = {"Type": "FaceTag", "FaceTags": tags(sides or "EWNS"), "MatchType": "All" if sides else "Any"}
+    arrangements = [("Cross_Junction", "EWNS"), ("T_Junction", "EWS"), ("Corner", "WS"),
+                    ("Straight", "EW"), ("End" if "End" in joins else "Straight", "E")]
+    if vertical:
+        arrangements.extend([("Middle", "UD"), ("Head", "D"), ("Foot", "U")])
+    arrangements.append(("Pier" if "Pier" in joins else "Straight", ""))
+    for name, sides in arrangements:
+        match = {"Type": "FaceTag", "FaceTags": tags(sides) if sides else everywhere, "MatchType": "All" if sides else "Any"}
         patterns.append({"Rule": match if sides else {"Type": "Not", "Rule": match},
                          "TransformRulesWithOrientation": True, "RotationTransforms": [{"Yaw": "All"}],
                          "Output": {"ShapeId": name}})
-    write_json(b.KINETIC / f"Server/Item/ConnectedBlockRuleSets/{rule_id}.json", {"Shapes": shapes, "Patterns": patterns})
+    write_json(root / f"Server/Item/ConnectedBlockRuleSets/{rule_id}.json", {"Shapes": shapes, "Patterns": patterns})
 
 
 def grille(arms, body, trim, accent):

@@ -101,9 +101,25 @@ public final class FluidContainers {
     /** Exchange one container against a stable tank on its owning thread. With a stack,
      * reserve a second slot for the return before debiting either side. */
     public static boolean exchange(FluidPort tank, ItemContainer items, short slot, ItemStack held, ItemContainer inventory) {
+        return exchange(tank, tank, items, slot, held, inventory);
+    }
+
+    /** A selected gauge always fills the carried item, even a compatible partly filled reservoir. */
+    public static boolean collect(FluidPort source, ItemContainer items, short slot, ItemStack held, ItemContainer inventory) {
+        return exchange(null, source, items, slot, held, inventory);
+    }
+
+    /** Directional machines normally pour into a feed and collect from a separate product tank. */
+    public static boolean exchange(@Nullable FluidPort inlet, FluidPort outlet, ItemContainer items, short slot,
+                                   ItemStack held, ItemContainer inventory) {
         if (ItemStack.isEmpty(held) || slot < 0 || slot >= items.getCapacity()) return false;
-        boolean drain = LiquidMeasure.empty(held);
-        var transfer = drain ? LiquidMeasure.fill(held, tank.fluid()) : LiquidMeasure.drain(held);
+        var reservoir = TankExchange.unpack(held);
+        // Use the same direction as an automatic tray. An inlet-only valve can top
+        // up a partial tank, but it cannot let that tank empty into the block.
+        boolean drain = inlet == null || (reservoir == null ? LiquidMeasure.empty(held)
+            : reservoir.contents().amount() == 0 || !reservoir.contents().canExtract());
+        FluidPort tank = drain ? outlet : inlet;
+        var transfer = TankExchange.preview(tank, held, drain, reservoir);
         if (transfer == null) return false;
         String id = transfer.liquid();
         int volume = transfer.amount();

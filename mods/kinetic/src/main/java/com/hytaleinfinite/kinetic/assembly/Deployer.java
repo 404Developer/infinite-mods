@@ -101,6 +101,10 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
 
     public boolean punching() { return punch; }
 
+    public boolean idleStock() {
+        return !retired && hand == null && returns.isEmpty() && action == null && pending == null && blow == null;
+    }
+
     void switchMode() {
         cancel();
         punch = !punch;

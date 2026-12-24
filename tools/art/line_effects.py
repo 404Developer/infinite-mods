@@ -138,10 +138,13 @@ def controller(name):
         t.save(label, instruments(name == t.TERMINAL, state))
         states.setdefault(state, {}).update(t.look(label, color=color))
     if name == t.POLE:
-        # Only the unbuilt base and the folded-down pole accept assembly use.
+        # The fitted pole forwards Use to the network screen.
         for state, entry in states.items():
-            if state != "Fold":
+            if state in ("Fit", "Unfold"):
                 entry.update(InteractionHint=None, Interactions={"Use": None})
+            elif state != "Fold":
+                entry.pop("Interactions", None)
+                entry["InteractionHint"] = "circuitry.interactionHints.transmission"
     write_json(path, data)
 
 

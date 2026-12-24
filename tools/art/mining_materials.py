@@ -6,7 +6,10 @@ import build as b
 import storage
 from infinite_art import pixel as px
 from infinite_art.model import Box, Model, save_png, write_json
-from infinite_art.pixel import FRAME, METALS, PEARL
+from infinite_art.pixel import FRAME, PEARL
+from mining import MINERALS, ORE_COLORS
+
+METALS = {**ORE_COLORS, "Oil": px.Ramp("Bitumen", ["#151521", "#292739", "#463531", "#90613F", "#B69760"], 2)}
 
 ROOT = b.CIRCUITRY
 COMMON = ROOT / "Common"
@@ -28,7 +31,21 @@ INCLUSIONS = {
     "Cobalt": ((4, 13, 1, 3), (8, 9, 2, 5), (14, 7, 1, 3), (15, 16, 2, 4),
                (21, 13, 2, 5), (26, 8, 1, 3), (24, 23, 2, 4), (28, 20, 1, 2),
                (10, 24, 2, 4), (5, 24, 1, 2), (16, 26, 1, 2)),
+    "Charcoal": ((5, 6, 4, 2), (14, 7, 4, 3), (24, 8, 5, 2), (4, 14, 3, 1), (12, 16, 5, 2),
+                 (21, 17, 3, 2), (27, 18, 2, 2), (9, 24, 5, 2), (20, 25, 4, 2), (27, 26, 2, 1)),
+    "RedCrystal": ((4, 21, 2, 2), (9, 18, 2, 4), (14, 13, 2, 4), (18, 8, 1, 3), (22, 5, 2, 2),
+                   (18, 20, 2, 4), (24, 24, 3, 2), (27, 16, 1, 3), (8, 6, 2, 2), (12, 26, 1, 2)),
+    "BlueCrystal": ((5, 8, 3, 2), (12, 6, 3, 3), (17, 13, 4, 3), (25, 10, 2, 3), (8, 17, 3, 4),
+                    (14, 23, 2, 4), (21, 20, 3, 2), (24, 26, 4, 2), (4, 26, 1, 2)),
+    "Emerald": ((5, 15, 2, 5), (9, 9, 1, 3), (14, 8, 2, 5), (14, 22, 3, 4), (21, 20, 2, 6),
+                (25, 9, 2, 4), (27, 24, 1, 3), (7, 26, 1, 2)),
+    "Diamond": ((6, 7, 3, 3), (15, 11, 4, 4), (24, 6, 2, 2), (25, 17, 3, 3), (19, 24, 3, 3),
+                (9, 21, 4, 4), (5, 14, 1, 1), (27, 27, 2, 2)),
 }
+
+for index, metal in enumerate(("Silver", "Thorium", "Adamantite", "Mithril", "Onyxium", "Prisma", "Uranium", "Oil")):
+    group = INCLUSIONS[("Iron", "Copper", "Gold", "Cobalt")[index % 4]]
+    INCLUSIONS[metal] = [(31 - x, 31 - y if index < 4 else y, w, h) for x, y, w, h in group]
 
 
 def texture(metal, variant):
@@ -62,7 +79,11 @@ def texture(metal, variant):
 
 
 def seam(metal):
-    name = "Seam_" + metal
+    name = "Oil_Sand" if metal == "Oil" else "Seam_" + metal
+    gather = "Ore" + metal if metal in ("Iron", "Copper", "Gold", "Cobalt") else "OreIron"
+    product = {"Uranium": "Circuitry_Raw_Uranium", "Oil": "Circuitry_Oil_Sand"}.get(metal, "Ore_" + metal)
+    if metal in MINERALS:
+        product = MINERALS[metal][0]
     key = "Circuitry_" + name
     data = storage.template("Machine_Frame", name, 1, [])
     del data["Recipe"]
@@ -82,7 +103,7 @@ def seam(metal):
     data["BlockType"] = {
         "Material": "Solid", "DrawType": "Cube", "Textures": variants,
         "BlockSoundSetId": "Ore", "BlockParticleSetId": "Ore", "ParticleColor": METALS[metal].hex[2],
-        "Gathering": {"Breaking": {"GatherType": "Ore" + metal, "ItemId": "Ore_" + metal}},
+        "Gathering": {"Breaking": {"GatherType": gather, "ItemId": product}},
     }
 
     def side(face, w, h):

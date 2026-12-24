@@ -7,20 +7,23 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyRate;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
-import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
+import com.hytaleinfinite.circuitry.transport.ItemFaces;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 
 /** Shared power buffer and trays. Inputs stay visible and recoverable up to the final paid tick. */
-public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorage, ItemPorts {
+public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorage, ItemFaces.Controller {
     public enum Status {
         OFF("Stopped · press Run"), SIGNAL("Turn off the controller signal"), BUILD("Complete the assembly"),
         PATH("Check the field path"), LOCKED("Research needed"), INPUT("Load the listed ingredients"),
@@ -45,7 +48,11 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
 
     static <T extends FieldDevice> BuilderCodec.Builder<T> codec(Class<T> type, Supplier<T> factory) {
         return BuilderCodec.builder(type, factory)
+            .append(new KeyedCodec<>("AllFacesBy", Codec.UUID_STRING),
+                (m, v) -> m.faces = new ItemFaces(v), m -> m.faces.operator()).add()
             .append(new KeyedCodec<>("Energy", Codec.LONG), FieldDevice::setEnergy, FieldDevice::getAmount).add()
+            .append(new KeyedCodec<>("RemainderE", Codec.DOUBLE), (m, n) -> m.remainderE = PowerClock.remainder(n),
+                m -> m.remainderE).add()
             .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN), (m, v) -> m.enabled = v, FieldDevice::enabled).add()
             .append(new KeyedCodec<>("Process", Codec.STRING), FieldDevice::restore, m -> m.process().id).add()
             .append(new KeyedCodec<>("Work", Codec.DOUBLE), (m, v) -> m.work = v, m -> m.work).add()
@@ -54,6 +61,7 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
             .append(new KeyedCodec<>("Output", SimpleItemContainer.CODEC), (m, v) -> Containers.copy(v, m.output()), FieldDevice::output).add();
     }
 
+    ItemFaces faces = new ItemFaces(null);
     private final List<Process> processes;
     private final SimpleItemContainer input;
     private final SimpleItemContainer output = new SimpleItemContainer((short) 1);
@@ -66,6 +74,7 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
     private int selected;
     private ItemStack result;
     private long energy;
+    double remainderE;
     private int received;
     long ticks;
     int batches;
@@ -100,6 +109,8 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
     public int recipeCount() { return processes.size(); }
     public String recipeName() { return process().title; }
     public int cost() { return process().cost; }
+    public double costPerTick(int tps) { return PowerClock.units(cost(), 1.0 / Math.max(1, tps)); }
+    double due(int tps) { return remainderE + costPerTick(tps); }
     public int batches() { return batches; }
     public float inPerTick() { return incoming.perTick(ticks); }
     public float usedPerTick() { return used.perTick(ticks); }
@@ -214,8 +225,20 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
         return accepted;
     }
 
+    @Override public ItemFaces itemFaces() { return faces; }
+    @Override public boolean changeFaces(ItemFaces shown, UUID user) {
+        if (shown != faces || user == null) return false;
+        faces = faces.next(user);
+        return true;
+    }
+    @Override public boolean installed(World world, int x, int y, int z) {
+        return this instanceof QuantumResearch ? Accelerators.research(world, x, y, z) == this
+            : Accelerators.at(world, x, y, z) == this;
+    }
+
     @Override @Nullable public ItemPort port(@Nullable Direction side) {
-        return side == null ? whole : side == Direction.UP ? feed : side == Direction.DOWN ? collect : null;
+        var tray = faces.all() || side == null ? whole : side == Direction.UP ? feed : side == Direction.DOWN ? collect : null;
+        return tray == null ? null : faces.bind(this, tray);
     }
 
     List<ItemStack> contents() {
@@ -232,7 +255,7 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
         return changed;
     }
 
-    Status check(boolean signal) {
+    Status check(boolean signal, double due) {
         if (!enabled) {
             return Status.OFF;
         }
@@ -256,18 +279,20 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
         if (room.insert(result, true) != result.getQuantity()) {
             return Status.FULL;
         }
-        return energy < cost() ? Status.POWER : Status.WORKING;
+        return energy < PowerClock.whole(due) ? Status.POWER : Status.WORKING;
     }
 
     /** Work advances only after all checks. A failed final transfer keeps the last paid position. */
-    boolean advance(double increment, double target) {
+    boolean advance(double increment, double target, double due) {
         boolean done = work + increment >= target - 1e-8;
         if (done && !exchange()) {
             status = Status.FULL;
             return false;
         }
-        energy -= cost();
-        used.add(ticks, cost());
+        long debit = PowerClock.whole(due);
+        remainderE = PowerClock.remainder(due);
+        energy -= debit;
+        used.add(ticks, debit);
         work = done ? 0 : work + increment;
         if (done && batches < Integer.MAX_VALUE) {
             batches++;
@@ -306,7 +331,9 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
     }
 
     void copyTo(FieldDevice copy) {
+        copy.faces = new ItemFaces(faces.operator());
         copy.energy = energy;
+        copy.remainderE = remainderE;
         copy.selected = selected;
         copy.enabled = enabled;
         copy.work = work;

@@ -417,7 +417,7 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 if (socket(name) && clip != null) {
                     var set = nativeModel.getModel().getAnimationSetMap().get(clip);
                     if (set == null || set.getAnimations().length != 1
-                        || set.getAnimations()[0].isLooping() != "Linked".equals(clip)) {
+                        || set.getAnimations()[0].isLooping() != ("Linked".equals(clip) || "LinkedFar".equals(clip))) {
                         return "expected a single stroke followed by a held latch for " + model + " at " + clip;
                     }
                 }

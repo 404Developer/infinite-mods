@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Biomass",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Biofuel",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "Biofuel",
+        "Amount": 100
+      },
+      "CircuitryInlet": {
+        "Id": "Water",
+        "Amount": 250
+      },
+      "CircuitryLiquidOnly": true
+    }
+  },
+  "Output": [],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 0.5
+}

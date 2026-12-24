@@ -1,0 +1,42 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Igniter.name",
+    "Description": "circuitry.items.Circuitry_Igniter.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Igniter.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Igniter.blockymodel",
+  "Texture": "Items/Infinite/Igniter.png",
+  "PlayerAnimationsId": "Item",
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 1,
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryIgnite"
+        }
+      ]
+    }
+  },
+  "MaxDurability": 64
+}

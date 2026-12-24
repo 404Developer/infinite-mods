@@ -183,7 +183,11 @@ record AssemblyShapeTests(SelfTest test, World world, int x, int y, int z) {
         surface("Fertilizer", 13, 14, 0, 13, 17, 0);
         surface("Block_Placer", 0, 14, 15, 0, 6, 15);
         surface("Tree_Cutter", 0, 9, 15, 0, 4, 15);
-        surface("Steam_Boiler", 0, 10, -14, 0, 10, 14);
+        surface("Steam_Boiler", 0, 31.9, 0, 6, 31.9, 0);
+        for (int side : new int[]{-1, 1}) {
+            surface("Steam_Boiler", 0, 16, side * 15.9, 8, 16, side * 15.9);
+            surface("Steam_Boiler", side * 15.9, 16, 0, side * 15.9, 16, 8);
+        }
         surface("Transmission_Terminal", 0, 30, 0, 9, 24, 0);
         for (int yaw = 0; yaw < 4; yaw++) {
             var p = cell(yaw, CONTROLLER);
@@ -218,10 +222,10 @@ record AssemblyShapeTests(SelfTest test, World world, int x, int y, int z) {
         var terminal = Blocks.type(world, x + 18, y + 1, z + 15);
         var controller = Blocks.withoutState(fitted);
         test.expect(Assembly.BUILT.equals(Blocks.state(world, x + 14, y + 1, z + 15))
-            && noPrompt(fitted) && noPrompt(terminal),
-            "finished pole and terminal have no menu prompt or Use action (" + describe(fitted) + ", " + describe(terminal) + ")");
+            && canUse(fitted) && canUse(terminal),
+            "finished pole and terminal open a line readout (" + describe(fitted) + ", " + describe(terminal) + ")");
         test.expect(controller != null && List.of("Linked", "Paused", "Working", "Charged", "ChargedSolo").stream()
-            .allMatch(state -> noPrompt(controller.getBlockForState(state))), "link and power changes keep the pole free of menu prompts");
+            .allMatch(state -> canUse(controller.getBlockForState(state))), "link and power changes preserve the line readout");
         for (int dx : new int[]{13, 15}) {
             Box[] post = Blocks.boxes(world, x + dx, y + 1, z + 15);
             test.expect(Blocks.base(world, x + dx, y + 1, z + 15) == pole
@@ -229,7 +233,7 @@ record AssemblyShapeTests(SelfTest test, World world, int x, int y, int z) {
                 && hit(post, SOUTH, 0, 22, 0) && !hit(post, SOUTH, 13, 22, 0)
                 && noPrompt(Blocks.type(world, x + dx, y + 1, z + 15)), "narrow support without a dead prompt at " + dx);
         }
-        test.expect(canUse(Blocks.type(world, x + 11, y + 1, z + 4)), "the laser's ordinary rear frame still opens its menu");
+        test.expect(canUse(Blocks.type(world, x + 11, y + 1, z + 6)), "the laser's ordinary front frame still opens its menu");
 
         // Simulate parts saved with the generic shape, then allow one full assembly reconciliation.
         var old = cell(1, 26);

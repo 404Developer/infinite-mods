@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 7
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Hangar_Door",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Hangar_Door",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

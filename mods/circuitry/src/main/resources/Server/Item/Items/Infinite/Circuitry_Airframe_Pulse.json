@@ -1,0 +1,97 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Airframe_Pulse.name",
+    "Description": "circuitry.items.Circuitry_Airframe_Pulse.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Airframe_Pulse.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Airframe_Pulse_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Airframe_Pulse_Held.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Lift_Impeller",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Cell_Cartridge",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.13,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.13,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment"
+        }
+      ]
+    }
+  }
+}

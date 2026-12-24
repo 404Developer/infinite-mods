@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Seam_RedCrystal.name",
+    "Description": "circuitry.items.Circuitry_Seam_RedCrystal.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Seam_RedCrystal.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_RedCrystal_0.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_RedCrystal_1.png"
+      },
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_RedCrystal_2.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_RedCrystal_3.png"
+      }
+    ],
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#ED3141",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreIron",
+        "ItemId": "Ingredient_Crystal_Red"
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "RedCrystal"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Seam_RedCrystal_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Seam_RedCrystal_Held.png"
+}

@@ -4,21 +4,17 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.ColorLight;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.DynamicLight;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.circuitry.equipment.Equipment;
 import javax.annotation.Nullable;
 
 /** A helmet may fill an unlit player light, never replace a torch or another plugin's light. */
 final class Headlamp {
-    private static final long COST = 16;
     private static final ColorLight LIGHT = lampColor();
     private ColorLight beam;
     private DynamicLight source;
     private ColorLight prior;
     private boolean added;
-    private long due;
 
     private static ColorLight lampColor() {
         var beam = new ColorLight();
@@ -29,9 +25,9 @@ final class Headlamp {
         return beam;
     }
 
-    void tick(Ref<EntityStore> ref, ItemContainer armor, @Nullable ItemStack helmet, long tick, int rate) {
+    void tick(Ref<EntityStore> ref, @Nullable ItemStack helmet, boolean nightVision) {
         var store = ref.getStore();
-        if (SuitMode.of(helmet) != SuitMode.LAMP || Equipment.energy(helmet) == 0) {
+        if (!nightVision && SuitMode.of(helmet) != SuitMode.LAMP) {
             stop(ref, store);
             return;
         }
@@ -41,15 +37,6 @@ final class Headlamp {
             if (light != null && light.getColorLight().radius != 0) {
                 return;
             }
-        }
-        if (tick >= due) {
-            if (!Pilot.spend(ref, armor, Equipment.HELMET, helmet, COST)) {
-                if (ref.isValid()) {
-                    stop(ref, store);
-                }
-                return;
-            }
-            due = tick + rate;
         }
         if (source == null) {
             // Equipment changes may also have caused the game to set its own light.
@@ -84,6 +71,5 @@ final class Headlamp {
         beam = null;
         source = null;
         prior = null;
-        due = 0;
     }
 }

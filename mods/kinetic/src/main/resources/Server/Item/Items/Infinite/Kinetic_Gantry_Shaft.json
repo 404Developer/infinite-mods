@@ -51,6 +51,9 @@
         }
       }
     },
+    "PlacementSettings": {
+      "BlockPreviewVisibility": "AlwaysHidden"
+    },
     "BlockEntity": {
       "Components": {
         "InfiniteKinetic": {
@@ -93,5 +96,8 @@
         ]
       }
     ]
+  },
+  "Interactions": {
+    "Secondary": "Kinetic_Place_Drive"
   }
 }

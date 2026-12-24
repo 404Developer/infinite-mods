@@ -1,0 +1,11 @@
+{
+  "Parent": "CrudeOil_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "CrudeOil",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "CrudeOil_Source"
+  }
+}

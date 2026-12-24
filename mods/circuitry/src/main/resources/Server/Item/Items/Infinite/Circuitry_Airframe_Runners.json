@@ -1,0 +1,102 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Airframe_Runners.name",
+    "Description": "circuitry.items.Circuitry_Airframe_Runners.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Airframe_Runners.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Airframe_Runners_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Airframe_Runners_Held.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Servo_Joint",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Spring_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Arc_Alloy",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Legs",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Pants",
+      "Shoes",
+      "Overpants"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.095,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.095,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment"
+        }
+      ]
+    }
+  }
+}

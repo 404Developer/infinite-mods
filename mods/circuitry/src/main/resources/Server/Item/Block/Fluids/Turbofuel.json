@@ -1,0 +1,11 @@
+{
+  "Parent": "Turbofuel_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "Turbofuel",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "Turbofuel_Source"
+  }
+}

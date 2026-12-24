@@ -237,6 +237,7 @@ $C.@PageOverlay {
         Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: %circuitry.customUI.panel.cycle;
       }
+      $M.@NameplateButton #ItemFaces {}
       Label #Recipe {
         Anchor: (Left: 28, Top: 168, Width: 238, Height: 26);
         Style: (FontSize: 16, RenderBold: true, TextColor: #decaff, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);

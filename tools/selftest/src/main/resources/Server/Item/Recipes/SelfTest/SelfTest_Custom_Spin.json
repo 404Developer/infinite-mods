@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "SelfTest_Large_Load",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Fibre",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "Water",
+        "Amount": 137
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Centrifuge"
+    }
+  ],
+  "TimeSeconds": 1
+}

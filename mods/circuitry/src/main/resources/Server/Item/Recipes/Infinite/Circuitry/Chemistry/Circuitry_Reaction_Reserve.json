@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Carbon_Lattice",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_High_Capacity_Battery",
+    "Quantity": 8,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "SulfuricAcid",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_High_Capacity_Battery",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 5
+}

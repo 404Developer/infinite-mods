@@ -309,7 +309,12 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
             hotbar.getInventory().clear();
             Blocks.place(world, x, y + 1, z, "air", UP);
             Blocks.place(world, x, y + 2, z, "air", UP);
-            then.run();
+            // The assembly index releases the previous controller on its next world tick.
+            test.later(3, () -> {
+                test.expect(!Assemblies.of(world).isBuilt(x, y + 1, z), "the finished tower released this socket");
+                new AssemblyPracticeTests(test, world, x, y + 1, z).safety(player);
+                then.run();
+            });
         });
     }
 }

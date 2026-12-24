@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Concentrate_Small_Thorium",
+      "Quantity": 9
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Concentrate_Thorium",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Concentrate_Thorium",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

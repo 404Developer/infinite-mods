@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Bench_Alchemy",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Rock_Crystal_Red_Block",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Research_Station",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Research_Station",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

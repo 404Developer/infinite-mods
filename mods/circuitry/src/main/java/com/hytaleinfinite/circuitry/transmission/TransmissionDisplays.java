@@ -33,8 +33,8 @@ final class TransmissionDisplays {
     private static final float BLOCK_SCALE = 2f;
     private static final int ZAP_RANGE = 48;
     private static final int ZAPS_PER_TICK = 2;
-    private record Route(long start, long end, long key) {}
-    private record Segment(Shown cold, Shown live, Vector3d start, Vector3d end) {}
+    record Route(long start, long end, long key) {}
+    record Segment(Shown cold, Shown live, Vector3d start, Vector3d end, int strand) {}
     private final Map<Route, Group> groups = new HashMap<>();
     private int zaps;
 
@@ -45,6 +45,12 @@ final class TransmissionDisplays {
     void begin() {
         zaps = 0;
         groups.values().forEach(group -> group.visible = false);
+    }
+
+    void conductors(java.util.function.BiConsumer<Route, Segment[]> visitor) {
+        groups.forEach((route, group) -> {
+            if (group.fixed != null) visitor.accept(route, group.fixed);
+        });
     }
 
     void finish(World world) {
@@ -250,7 +256,7 @@ final class TransmissionDisplays {
                     segments.add(new Segment(
                         new Shown(new ItemStack(id, 1), middle, angles.yaw(), angles.pitch(), scale),
                         new Shown(new ItemStack(id + "_Live", 1), middle, angles.yaw(), angles.pitch(), scale),
-                        previous, next));
+                        previous, next, side));
                 }
                 previous = next;
             }
@@ -291,6 +297,22 @@ final class TransmissionDisplays {
         double duration = pad.duration();
         var pose = DronePose.at(deck(world, from), facing(world, from), deck(world, to), facing(world, to),
             pad.progress() * duration, duration);
+        showFlight(world, new Route(from, to, pad.active), pad, pose);
+    }
+
+    /** Only the local half of a world crossing is visible. No lookup touches another world's deck. */
+    void crossing(World world, long pos, DroneStation pad) {
+        boolean departure = pad.departing();
+        if (!pad.foreign() || departure && pad.progress() >= .5 || !departure && (!pad.receiving() || pad.progress() < .5)) return;
+        double yaw = facing(world, pos);
+        var pier = deck(world, pos);
+        var sky = new Vector3d(pier).add(8 * Math.sin(yaw), 16, 8 * Math.cos(yaw));
+        double seconds = pad.duration();
+        var pose = DronePose.at(departure ? pier : sky, yaw, departure ? sky : pier, yaw, seconds * pad.progress(), seconds);
+        showFlight(world, new Route(pos, pos, pad.key(pad.selected())), pad, pose);
+    }
+
+    private void showFlight(World world, Route route, DroneStation pad, DronePose pose) {
         var at = pose.pivot();
         double yaw = pose.yaw();
         var parts = new Shown[6];
@@ -304,7 +326,13 @@ final class TransmissionDisplays {
             parts[i + 1] = new Shown(rotor, spindle, angle, BLOCK_SCALE);
         }
         var sling = new Vector3d(at).add(0, -7.5 / 32, 0);
-        parts[5] = new Shown(pad.cargo(), sling, (float) yaw, .5f);
+        var cargo = pad.cargo();
+        if (ItemStack.isEmpty(cargo)) {
+            var canister = new ItemStack(com.hytaleinfinite.api.fluid.FluidContainers.EMPTY);
+            cargo = com.hytaleinfinite.api.fluid.FluidContainers.fill(canister, pad.fluidType());
+            if (ItemStack.isEmpty(cargo)) cargo = canister;
+        }
+        parts[5] = new Shown(cargo, sling, (float) yaw, .5f);
 
         // Never leave a free rotor or cargo sample at the edge of a sleeping section.
         for (var part : parts) {
@@ -312,7 +340,7 @@ final class TransmissionDisplays {
                 return;
             }
         }
-        var group = groups.computeIfAbsent(new Route(from, to, pad.links.key(0)), ignored -> new Group(null));
+        var group = groups.computeIfAbsent(route, ignored -> new Group(null));
         group.visible = true;
         for (int i = 0; i < parts.length; i++) {
             group.show(world, i, parts[i]);

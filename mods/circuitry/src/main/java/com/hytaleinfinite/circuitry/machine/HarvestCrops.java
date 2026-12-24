@@ -144,7 +144,7 @@ public final class HarvestCrops {
     /** Compare exact registered base IDs. A missing pack leaves its old filter closed until it returns. */
     public static boolean matches(@Nullable String id, @Nullable BlockType block) {
         BlockType base = Blocks.withoutState(block);
-        if (base == null || base.isUnknown() || base.getFarming() == null) {
+        if (base == null || base.isUnknown() || base.getFarming() == null && !FieldFlowers.ripe(base)) {
             return false;
         }
         return catalog().matches(id, base.getId());
@@ -214,13 +214,16 @@ public final class HarvestCrops {
 
     /** Farming is also used by traps and sap deposits. Require a crop or plant and a real harvest state. */
     private static boolean compatible(BlockType base) {
-        if (base == null || base.isState() || base.isUnknown() || base.getFarming() == null || base.getState() == null
+        if (base != null && FieldFlowers.ripe(base)) return true;
+        if (base == null || base.isState() || base.isUnknown() || base.getFarming() == null
                 || base.getId() == null || base.getId().isBlank() || base.getId().startsWith("Template_") || ALL.equals(base.getId())
                 || base.getFarming().getStages() == null || base.getFarming().getStages().isEmpty() || !plant(base)
                 || Assembly.of(base) != null || Blocks.template(base, ItemContainerBlock.getComponentType()) != null
                 || Blocks.template(base, FarmingBlock.getComponentType()) == null) {
             return false;
         }
+        if (FieldSeeds.cap(base)) return true;
+        if (base.getState() == null) return false;
         for (String name : base.getState().getStateNames()) {
             BlockType state = base.getBlockForState(name);
             if (state != null && state.isState() && state.getGathering() != null && state.getGathering().isHarvestable()
@@ -273,7 +276,7 @@ public final class HarvestCrops {
             icon = base.getItem();
         }
         String name = readable(id);
-        if (!id.startsWith(PREFIX) && icon != null && icon.getTranslationKey() != null) {
+        if (!id.startsWith(PREFIX) && !FieldFlowers.ripe(base) && icon != null && icon.getTranslationKey() != null) {
             String title = Format.name(icon, I18nModule.DEFAULT_LANGUAGE);
             if (!title.equals(icon.getId())) {
                 name = title;
@@ -285,6 +288,8 @@ public final class HarvestCrops {
     }
 
     private static String readable(String id) {
+        if ("Plant_Flower_Tall_Yellow".equals(id)) return "Sunflower";
+        if ("Plant_Flower_Tall_Purple".equals(id)) return "Lavender";
         String stem = id.startsWith(PREFIX) ? id.substring(PREFIX.length()) : id;
         if (stem.endsWith(BLOCK)) {
             stem = stem.substring(0, stem.length() - BLOCK.length());

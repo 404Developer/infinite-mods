@@ -288,6 +288,19 @@ def sides():
     }}"""
 
 
+def arrow(control, direction, x, y):
+    name = "Limit" + direction
+    return f"""Button #{control}{direction} {{
+      {anchor(x, y, 15, 15)}
+      Style: (
+        Default: (Background: "{NAME}/{name}.png"),
+        Hovered: (Background: "{NAME}/{name}Hovered.png"),
+        Pressed: (Background: "{NAME}/{name}Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }}"""
+
+
 def controls():
     for i in range(FRAMES + 1):
         name = f"Top{i or 'Idle'}"
@@ -298,6 +311,7 @@ def controls():
       $M.@Title {{
         @Text = {WORDS}bank.title;
       }}
+      $M.@NameplateButton #OpenHistory {{ @Text = %circuitry.customUI.history.open; }}
       $M.@Close #Close {{}}
     }}"""
     yield digits()
@@ -309,21 +323,62 @@ def controls():
     for name, y, colour in (("In", 96, "#8aeea8"), ("Out", 108, "#ffc85b")):
         yield label(name + "Label", 184, y, 15, 12, 14, colour, "", WORDS + "battery." + name.lower())
         yield label(name, 199, y, 60, 12, 14, "#e6e8ea", "End")
-    yield label("LimitLabel", 184, 122, 75, 9, 13, "#b7bcc2", text=WORDS + "bank.limit")
+    yield "$M.@LimitMode #LimitMode {}"
     yield label("Limit", 200, 131, 43, 15, 16, "#e6e8ea")
-    for direction, x in (("Down", 184), ("Up", 244)):
-        name = "Limit" + direction
-        yield f"""Button #{name} {{
-      {anchor(x, 131, 15, 15)}
+    yield arrow("Limit", "Down", 184, 131)
+    yield arrow("Limit", "Up", 244, 131)
+    yield """Group #Overview {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 600, Height: 712);
+      Visible: false;"""
+    yield from overview()
+    yield "}"
+    yield """Group #Charging {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 302, Width: 600, Height: 370);
+      Visible: false;
+      Group { Anchor: (Left: 20, Top: 0, Width: 560, Height: 370); Background: #15232f; }
+      $M.@MachineSlot #Socket { @Left = 32; @Top = 4; }
+      $M.@NameplateButton #SocketMode {
+        @Left = 462; @Top = 16;
+        TooltipText: %circuitry.customUI.battery.socketTip;
+      }
+      Label {
+        Anchor: (Left: 108, Top: 8, Width: 348, Height: 24);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, VerticalAlignment: Center, ShrinkTextToFit: true);
+        Text: %circuitry.customUI.bank.chargeEquipment;
+      }
+      Label {
+        Anchor: (Left: 108, Top: 34, Width: 348, Height: 24);
+        Style: (FontSize: 14, TextColor: #d6d8da, VerticalAlignment: Center, ShrinkTextToFit: true);
+        Text: %circuitry.customUI.bank.crystal;
+      }
+      $M.@Pockets #Storage { @Top = 68; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 308; @Height = 56; }
+    }"""
+    yield """Button #ToggleSocket {
+      Anchor: (Left: 50, Top: 678, Width: 126, Height: 28);
       Style: (
-        Default: (Background: "{NAME}/{name}.png"),
-        Hovered: (Background: "{NAME}/{name}Hovered.png"),
-        Pressed: (Background: "{NAME}/{name}Pressed.png"),
+        Default: (Background: #1b5b60),
+        Hovered: (Background: #267b7d),
+        Pressed: (Background: #0c454a),
         Sounds: $C.@ButtonSounds
       );
-    }}"""
+      Label #SwitchLabel {
+        Anchor: (Left: 4, Top: 2, Width: 118, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true);
+        Text: "";
+      }
+    }"""
+    yield label("Hint", 91, H - 17, 184, 14, 14)
 
-    yield label("History", 41, 156, 113, 12, 15, "#d6d8da", "", WORDS + "bank.history")
+
+def overview():
+    yield arrow("Window", "Down", 86, 154)
+    yield arrow("Window", "Up", 136, 154)
+
+    yield label("History", 41, 156, 43, 12, 15, "#d6d8da", "", WORDS + "bank.history")
+    yield label("Window", 102, 156, 33, 12, 14, "#e6e8ea", text="30 s")
     yield label("Net", 154, 156, 104, 12, 16, "#e6e8ea", "End")
     yield label("Upper", 38, 171, 37, 11, 12, "#8aeea8", "End")
     yield label("Zero", 38, 190, 37, 11, 12, "#b7bcc2", "End", "0")
@@ -342,7 +397,6 @@ def controls():
     for bit in range(8):
         yield picture(f"Addon{bit+1}", "Addon", *addon(bit), 16, 12)
     yield sides()
-    yield label("Hint", 26, H - 17, 248, 14, 14, text=WORDS + "bank.howTo")
 
 
 def save_all(pages):
@@ -358,8 +412,12 @@ def save_all(pages):
     for frame in range(FRAMES + 1):
         save(header(frame), folder / f"Top{frame or 'Idle'}@2x.png")
 
+    (pages / f"{NAME}.ui").write_text(layout(), encoding="utf-8", newline="\n")
+
+
+def layout():
     rows = "\n\n    ".join(controls())
-    layout = f"""// tools/art/infinite_art/bank_screen.py
+    return f"""// tools/art/infinite_art/bank_screen.py
 $C = "../../Common.ui";
 $M = "Circuitry_Machine.ui";
 
@@ -376,7 +434,6 @@ $C.@PageOverlay {{
   }}
 }}
 """
-    (pages / f"{NAME}.ui").write_text(layout, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

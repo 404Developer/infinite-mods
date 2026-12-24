@@ -10713,6 +10713,2118 @@
           },
           "HitboxType": "Circuitry_Fitted_Archive_544R3",
           "InteractionHitboxType": "Circuitry_Fitted_Archive_544R3"
+        },
+        "BuiltFoundry_544R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Foundry_544R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry_544R0"
+        },
+        "BuiltFoundry_544R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Foundry_544R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry_544R1"
+        },
+        "BuiltFoundry_544R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Foundry_544R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry_544R2"
+        },
+        "BuiltFoundry_544R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Foundry_544R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry_544R3"
+        },
+        "BuiltSteam_Turbine_344R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_344R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_344R0"
+        },
+        "BuiltSteam_Turbine_344R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_344R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_344R1"
+        },
+        "BuiltSteam_Turbine_344R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_344R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_344R2"
+        },
+        "BuiltSteam_Turbine_344R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_344R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_344R3"
+        },
+        "BuiltSteam_Turbine_354R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_354R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_354R0"
+        },
+        "BuiltSteam_Turbine_354R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_354R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_354R1"
+        },
+        "BuiltSteam_Turbine_354R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_354R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_354R2"
+        },
+        "BuiltSteam_Turbine_354R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Steam_Turbine_354R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Steam_Turbine_354R3"
+        },
+        "BuiltBlock_Breaker_344R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_344R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_344R0"
+        },
+        "BuiltBlock_Breaker_344R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_344R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_344R1"
+        },
+        "BuiltBlock_Breaker_344R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_344R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_344R2"
+        },
+        "BuiltBlock_Breaker_344R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_344R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_344R3"
+        },
+        "BuiltBlock_Breaker_544R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_544R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_544R0"
+        },
+        "BuiltBlock_Breaker_544R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_544R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_544R1"
+        },
+        "BuiltBlock_Breaker_544R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_544R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_544R2"
+        },
+        "BuiltBlock_Breaker_544R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Block_Breaker_544R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Block_Breaker_544R3"
+        },
+        "BuiltMining_Laser_445R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Mining_Laser_445R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Mining_Laser_445R0"
+        },
+        "BuiltMining_Laser_445R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Mining_Laser_445R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Mining_Laser_445R1"
+        },
+        "BuiltMining_Laser_445R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Mining_Laser_445R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Mining_Laser_445R2"
+        },
+        "BuiltMining_Laser_445R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Mining_Laser_445R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Mining_Laser_445R3"
+        },
+        "BuiltDrone_Station_353R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_353R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_353R0"
+        },
+        "BuiltDrone_Station_353R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_353R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_353R1"
+        },
+        "BuiltDrone_Station_353R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_353R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_353R2"
+        },
+        "BuiltDrone_Station_353R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_353R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_353R3"
+        },
+        "BuiltDrone_Station_554R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_554R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_554R0"
+        },
+        "BuiltDrone_Station_554R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_554R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_554R1"
+        },
+        "BuiltDrone_Station_554R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_554R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_554R2"
+        },
+        "BuiltDrone_Station_554R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Drone_Station_554R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station_554R3"
+        },
+        "BuiltLarge_Battery_445R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_445R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_445R0"
+        },
+        "BuiltLarge_Battery_445R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_445R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_445R1"
+        },
+        "BuiltLarge_Battery_445R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_445R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_445R2"
+        },
+        "BuiltLarge_Battery_445R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Large_Battery_445R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery_445R3"
+        },
+        "BuiltQuantum_Research_454R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_454R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_454R0"
+        },
+        "BuiltQuantum_Research_454R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_454R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_454R1"
+        },
+        "BuiltQuantum_Research_454R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_454R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_454R2"
+        },
+        "BuiltQuantum_Research_454R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_454R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_454R3"
+        },
+        "BuiltQuantum_Research_554R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_554R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_554R0"
+        },
+        "BuiltQuantum_Research_554R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_554R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_554R1"
+        },
+        "BuiltQuantum_Research_554R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_554R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_554R2"
+        },
+        "BuiltQuantum_Research_554R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Quantum_Research_554R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Quantum_Research_554R3"
+        },
+        "BuiltModule_Splicer_344R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_344R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_344R0"
+        },
+        "BuiltModule_Splicer_344R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_344R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_344R1"
+        },
+        "BuiltModule_Splicer_344R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_344R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_344R2"
+        },
+        "BuiltModule_Splicer_344R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_344R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_344R3"
+        },
+        "BuiltModule_Splicer_544R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_544R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_544R0"
+        },
+        "BuiltModule_Splicer_544R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_544R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_544R1"
+        },
+        "BuiltModule_Splicer_544R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_544R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_544R2"
+        },
+        "BuiltModule_Splicer_544R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_544R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_544R3"
+        },
+        "BuiltModule_Splicer_345R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R0"
+        },
+        "BuiltModule_Splicer_345R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R1"
+        },
+        "BuiltModule_Splicer_345R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R2"
+        },
+        "BuiltModule_Splicer_345R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R3"
+        },
+        "BuiltModule_Splicer_545R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R0"
+        },
+        "BuiltModule_Splicer_545R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R1"
+        },
+        "BuiltModule_Splicer_545R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R2"
+        },
+        "BuiltModule_Splicer_545R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Module_Splicer_345R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer_345R3"
+        },
+        "BuiltTainted_Refinery_344R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_344R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_344R0"
+        },
+        "BuiltTainted_Refinery_344R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_344R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_344R1"
+        },
+        "BuiltTainted_Refinery_344R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_344R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_344R2"
+        },
+        "BuiltTainted_Refinery_344R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_344R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_344R3"
+        },
+        "BuiltTainted_Refinery_345R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_345R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_345R0"
+        },
+        "BuiltTainted_Refinery_345R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_345R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_345R1"
+        },
+        "BuiltTainted_Refinery_345R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_345R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_345R2"
+        },
+        "BuiltTainted_Refinery_345R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_345R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_345R3"
+        },
+        "BuiltTainted_Refinery_445R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_445R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_445R0"
+        },
+        "BuiltTainted_Refinery_445R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_445R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_445R1"
+        },
+        "BuiltTainted_Refinery_445R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_445R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_445R2"
+        },
+        "BuiltTainted_Refinery_445R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_445R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_445R3"
+        },
+        "BuiltTainted_Refinery_346R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_346R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_346R0"
+        },
+        "BuiltTainted_Refinery_346R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_346R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_346R1"
+        },
+        "BuiltTainted_Refinery_346R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_346R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_346R2"
+        },
+        "BuiltTainted_Refinery_346R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_346R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_346R3"
+        },
+        "BuiltTainted_Refinery_354R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_354R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_354R0"
+        },
+        "BuiltTainted_Refinery_354R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_354R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_354R1"
+        },
+        "BuiltTainted_Refinery_354R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_354R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_354R2"
+        },
+        "BuiltTainted_Refinery_354R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_354R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_354R3"
+        },
+        "BuiltTainted_Refinery_454R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_454R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_454R0"
+        },
+        "BuiltTainted_Refinery_454R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_454R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_454R1"
+        },
+        "BuiltTainted_Refinery_454R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_454R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_454R2"
+        },
+        "BuiltTainted_Refinery_454R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_454R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_454R3"
+        },
+        "BuiltTainted_Refinery_355R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_355R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_355R0"
+        },
+        "BuiltTainted_Refinery_355R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_355R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_355R1"
+        },
+        "BuiltTainted_Refinery_355R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_355R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_355R0"
+        },
+        "BuiltTainted_Refinery_355R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_355R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_355R1"
+        },
+        "BuiltTainted_Refinery_455R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_455R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_455R0"
+        },
+        "BuiltTainted_Refinery_455R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_455R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_455R1"
+        },
+        "BuiltTainted_Refinery_455R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_455R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_455R2"
+        },
+        "BuiltTainted_Refinery_455R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_455R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_455R3"
+        },
+        "BuiltTainted_Refinery_356R0": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_356R0",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_356R0"
+        },
+        "BuiltTainted_Refinery_356R1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_356R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_356R1"
+        },
+        "BuiltTainted_Refinery_356R2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_356R2",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_356R2"
+        },
+        "BuiltTainted_Refinery_356R3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          },
+          "HitboxType": "Circuitry_Fitted_Tainted_Refinery_356R3",
+          "InteractionHitboxType": "Circuitry_Fitted_Tainted_Refinery_356R3"
         }
       }
     }

@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Airframe_Pulse",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Utility_Pack",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Portable_Tank",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Lift_Impeller",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Airframe_Harness",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Airframe_Harness",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

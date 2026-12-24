@@ -97,6 +97,7 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 0, Top: 60, Width: 600, Height: 794);
       $M.@Title { @Text = %circuitry.customUI.lab.fit.title; }
+      $M.@NameplateButton #ItemFaces {}
       $M.@Close #Close {}
       Button #Previous {
         Anchor: (Left: 24, Top: 102, Width: 40, Height: 34);
@@ -305,27 +306,83 @@ $C.@PageOverlay {
           Visible: false;
         }
       }
-      Label #Socket {
-        Anchor: (Left: 26, Top: 210, Width: 130, Height: 24);
-        Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: "";
+      Group #ChipTrays {
+        Anchor: (Left: 0, Top: 204, Width: 600, Height: 102);
+        LayoutMode: Full;
+        Visible: false;
+        Label #Socket {
+          Anchor: (Left: 26, Top: 6, Width: 130, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        $M.@MachineSlot #Input1 { @Left = 60; @Top = 38; }
+        Label #Out {
+          Anchor: (Left: 446, Top: 6, Width: 130, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.lab.output;
+        }
+        $M.@MachineSlot #Output { @Left = 480; @Top = 38; }
+        Label #Lesson {
+          Anchor: (Left: 172, Top: 18, Width: 258, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.lab.lesson;
+        }
+        Label #Unlock {
+          Anchor: (Left: 172, Top: 54, Width: 258, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
       }
-      $M.@MachineSlot #Input1 { @Left = 60; @Top = 242; }
-      Label #Out {
-        Anchor: (Left: 446, Top: 210, Width: 130, Height: 24);
-        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: %circuitry.customUI.lab.output;
-      }
-      $M.@MachineSlot #Output { @Left = 480; @Top = 242; }
-      Label #Lesson {
-        Anchor: (Left: 172, Top: 222, Width: 258, Height: 24);
-        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: %circuitry.customUI.lab.lesson;
-      }
-      Label #Unlock {
-        Anchor: (Left: 172, Top: 258, Width: 258, Height: 24);
-        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: "";
+      Group #StockPanel {
+        Anchor: (Left: 0, Top: 204, Width: 600, Height: 102);
+        LayoutMode: Full;
+        Visible: false;
+        Background: #182633;
+        Label #Material1 {
+          Anchor: (Left: 24, Top: 6, Width: 134, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Label #Material2 {
+          Anchor: (Left: 164, Top: 6, Width: 134, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Label #Material3 {
+          Anchor: (Left: 304, Top: 6, Width: 134, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Label #Material4 {
+          Anchor: (Left: 444, Top: 6, Width: 134, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Label #StockLabel {
+          Anchor: (Left: 22, Top: 54, Width: 88, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.lab.stock;
+        }
+        $M.@MachineSlot #Stock1 { @Left = 114; @Top = 36; }
+        $M.@MachineSlot #Stock2 { @Left = 184; @Top = 36; }
+        $M.@MachineSlot #Stock3 { @Left = 254; @Top = 36; }
+        $M.@MachineSlot #Stock4 { @Left = 324; @Top = 36; }
+        $M.@MachineSlot #Stock5 { @Left = 394; @Top = 36; }
+        Button #Combine {
+          Anchor: (Left: 466, Top: 48, Width: 106, Height: 34);
+          Visible: false;
+          Style: (
+            Default: (Background: "Circuitry_Augmentation_Station/Fit.png"),
+            Hovered: (Background: "Circuitry_Augmentation_Station/FitHovered.png"),
+            Pressed: (Background: "Circuitry_Augmentation_Station/FitPressed.png"),
+            Sounds: $C.@ButtonSounds
+          );
+          Label #CombineText {
+            Anchor: (Left: 2, Top: 4, Width: 102, Height: 24);
+            Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+            Text: %circuitry.customUI.lab.combine;
+          }
+        }
       }
       Label #Capacity {
         Anchor: (Left: 26, Top: 314, Width: 230, Height: 24);

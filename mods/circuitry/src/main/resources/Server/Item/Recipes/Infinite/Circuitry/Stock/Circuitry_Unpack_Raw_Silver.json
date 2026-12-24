@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Raw_Silver_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Silver",
+    "Quantity": 9
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Silver",
+      "Quantity": 9
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "TimeSeconds": 1
+}

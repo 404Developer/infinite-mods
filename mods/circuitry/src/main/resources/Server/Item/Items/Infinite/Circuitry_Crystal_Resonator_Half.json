@@ -1,0 +1,34 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Crystal_Resonator.name",
+    "Description": "circuitry.items.Circuitry_Crystal_Resonator.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Crystal_Resonator_Half.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Crystal_Resonator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Crystal_Resonator_Half_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Prospect"
+        }
+      ]
+    }
+  },
+  "Variant": true
+}

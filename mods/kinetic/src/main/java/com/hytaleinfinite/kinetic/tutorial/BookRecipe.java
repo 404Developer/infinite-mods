@@ -55,7 +55,14 @@ public record BookRecipe(Group group, String id, String station, String note, Li
     }
 
     public record Part(String key, String icon, String name, int quantity, float chance, boolean liquid,
-                       @Nullable MaterialQuantity alternatives) {
+                       @Nullable MaterialQuantity alternatives, @Nullable String sampleFluid) {
+        public Part(String key, String icon, String name, int quantity, float chance, boolean liquid,
+                    @Nullable MaterialQuantity alternatives) {
+            this(key, icon, name, quantity, chance, liquid, alternatives, null);
+        }
+
+        public boolean needsSample() { return "".equals(sampleFluid); }
+
         static final Part EMPTY = new Part("", "", "", 0, 1, false, null);
 
         public String amount() {

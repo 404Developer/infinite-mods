@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -55,6 +56,23 @@ public final class FreightSystem {
         PostOffice.setup(plugin);
         StockDirectory.setup(plugin);
         Freight.type = plugin.getChunkStoreRegistry().registerComponent(Freight.class, Freight.ID, Freight.CODEC);
+        for (String item : BLOCKS) {
+            new IdleStock<>(Freight.type) {
+                @Override public boolean suppliesDrop() { return Freight.POSTBOX_ITEM.equals(item); }
+                @Override protected void bind(Freight station, UUID builder) { station.install(builder, 0); }
+                @Override protected boolean localIdentity(Freight fresh, Freight live) { return fresh.matchGroup(live); }
+                @Override public boolean clear(World world, long pos) {
+                    return !suppliesDrop() || Railways.mailStop(world, pos) == pos
+                        && PostOffice.of(world).availableSite(world, pos);
+                }
+                @Override protected boolean idle(World world, long pos, Freight f) {
+                    return f.canDismantle() && !f.powered && !f.queued() && f.repeatDelay == 0 && f.activity == 0
+                        && !f.incoming && !f.reserving && f.cargo.isEmpty() && f.fragments.isEmpty()
+                        && f.receiptSound == null && f.blocked.isEmpty() && f.program == null
+                        && !linked(world, pos);
+                }
+            }.register(item);
+        }
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register(ParcelUse.ID, ParcelUse.class, ParcelUse.CODEC);
         interactions.register("KineticFreightUse", FreightUse.class, FreightUse.CODEC);

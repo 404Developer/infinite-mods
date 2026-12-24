@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Phase_Anchor",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Plutonium_Pellet",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Ember_Charge",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Nova_Charge",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Nova_Charge",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

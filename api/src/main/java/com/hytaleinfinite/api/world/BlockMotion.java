@@ -31,6 +31,7 @@ import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.signal.WireFaces;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,8 +69,19 @@ public final class BlockMotion {
     private static final Set<String> CULTIVATED = new HashSet<>();
     private static final Set<String> PLANTS = new HashSet<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
-    private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper", "Post", "End",
+    private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper", "Post", "End", "Foot",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
+    private static final Map<String, Set<String>> FINISHED_SHAPES = new HashMap<>();
+
+    /** Register exact cosmetic suffixes on a known set of passive connected shapes at asset setup. */
+    public static void registerShapeFinishes(String id, Set<String> finishes) {
+        var allowed = new HashSet<>(SHAPES);
+        for (String finish : finishes) {
+            allowed.add(Blocks.finished(Blocks.DEFAULT_STATE, finish));
+            for (String shape : SHAPES) allowed.add(Blocks.finished(shape, finish));
+        }
+        FINISHED_SHAPES.put(id, Set.copyOf(allowed));
+    }
 
     private static final Set<String> GLASS_JOINS = glassJoins();
 
@@ -99,6 +111,24 @@ public final class BlockMotion {
     public static void registerSeats(Seats provider) {
         if (seats != null) throw new IllegalStateException("Seat provider already installed");
         seats = provider;
+    }
+
+    /** A load can include ordinary blocks with no component of their own, even while stationary. */
+    @FunctionalInterface
+    public interface LoadCheck {
+        boolean includes(World world, long pos);
+    }
+
+    @Nullable private static LoadCheck loadCheck;
+
+    public static void registerLoadCheck(@Nonnull LoadCheck provider) {
+        if (loadCheck != null) throw new IllegalStateException("Load provider already installed");
+        loadCheck = provider;
+    }
+
+    /** Check the packed cell on the world thread before removing it independently. */
+    public static boolean partOfLoad(World world, long pos) {
+        return loadCheck != null && loadCheck.includes(world, pos);
     }
 
     /**
@@ -249,11 +279,13 @@ public final class BlockMotion {
                 && GLASS_JOINS.contains(type.getCurrentInteractionState());
         }
         if (rule != null && !(rule instanceof StairLikeConnectedBlockRuleSet)
-            && !id.endsWith("_Fence") && !id.endsWith("_Pane") && !id.endsWith("_Wall") && !id.endsWith("_Bars")) return false;
+            && !id.endsWith("_Fence") && !id.endsWith("_Pane") && !id.endsWith("_Wall") && !id.endsWith("_Bars")
+            && !id.endsWith("_Window") && !id.endsWith("_Pillar") && !id.endsWith("_Girder")) return false;
         var states = base.getState();
         if (states == null || states.getStateNames().isEmpty()) return !type.isState();
-        return SHAPES.containsAll(states.getStateNames())
-            && (!type.isState() || type.getCurrentInteractionState() != null && SHAPES.contains(type.getCurrentInteractionState()));
+        var shapes = FINISHED_SHAPES.getOrDefault(id, SHAPES);
+        return shapes.containsAll(states.getStateNames())
+            && (!type.isState() || type.getCurrentInteractionState() != null && shapes.contains(type.getCurrentInteractionState()));
     }
 
     /** The one face holding a small decoration, including its current wall rotation. */
@@ -355,6 +387,23 @@ public final class BlockMotion {
         /** Local configuration that must travel with the slots, independent of the block rotation. */
         default int setting(World world, int x, int y, int z) { return 0; }
         default boolean restore(World world, int x, int y, int z, int setting) { return setting == 0; }
+    }
+
+    /** Explicit opt-in for empty, standard, single-block storage. A moving box may
+     * have a persistent link, shared volume or live lease that ordinary removal would lose. */
+    public interface StockStorage extends StorageAccess {
+        /** Check the site or support for external attachments, including those on ordinary stone. */
+        boolean detached(World world, long pos);
+        /** Additional live checks beyond the empty slots and exact saved component defaults. */
+        boolean available(World world, int x, int y, int z);
+        /** A work surface can also collect loose items crossing the cell above it. */
+        default boolean collectsDrops() { return false; }
+    }
+
+    @Nullable
+    public static StockStorage stockStorage(@Nullable BlockType type) {
+        var storage = registeredStorage(type);
+        return storage != null && storage.access instanceof StockStorage stock ? stock : null;
     }
 
     /** A machine's private feed and returns travel as closed storage, separate from shared cargo. */
@@ -1021,11 +1070,19 @@ public final class BlockMotion {
             if (neighbourType == null || neighbourType.isUnknown()) {
                 return true;
             }
-            if (dependsOn(neighbourType, section.getRotationIndex(x, y, z), face, assembly.get(pos).block().type())) {
+            if (dependsOn(world, x, y, z, neighbourType, section.getRotationIndex(x, y, z), face,
+                    assembly.get(pos).block().type())) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Check a live neighbour, including surface attachments whose paid faces are stored in the world. */
+    public static boolean dependsOn(World world, int x, int y, int z, @Nonnull BlockType neighbour, int rotation,
+                                    @Nonnull BlockFace face, @Nullable BlockType moving) {
+        return dependsOn(neighbour, rotation, face, moving)
+            || WireFaces.backedBy(world, x, y, z, neighbour, rotation, face);
     }
 
     /** Protect attachments, but a tag-only connection cannot depend on an unrelated material. */

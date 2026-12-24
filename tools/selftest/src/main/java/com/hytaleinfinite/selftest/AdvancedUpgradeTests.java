@@ -131,7 +131,7 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
         put(17, -1, 16, STONE);
         put(17, 0, 16, CHEST);
         assemble(23, 12, FieldMachines.BREAKER);
-        border(21, 14, 26, 18);
+        border(21, 13, 26, 18);
         for (int dx : new int[]{22, 23}) {
             put(dx, -1, 16, DIRT);
             put(dx, 0, 16, STONE);
@@ -212,7 +212,6 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(!placer.framed() && placer.status() == FieldMachine.Status.FRAME, "markers wait for an explicit Area selection");
         placer.cycleSize();
         placer.setEnergy(20_000);
-        placer.input().addItemStack(new ItemStack(DIRT, 2));
         var fertilizer = field(4, 21);
         fertilizer.cycleSize();
         fertilizer.setEnergy(20_000);
@@ -230,15 +229,16 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
             var labels = InstrumentSnapshot.read(page).labels();
             test.expect("Extra".equals(labels.get("#SpeedModulesLabel")) && "Yield".equals(labels.get("#EfficiencyModulesLabel"))
                 && "Ports".equals(labels.get("#CapacitorsLabel")) && "4/4 slots".equals(labels.get("#ModuleCapacity"))
-                && "72 E/t".equals(labels.get("#WorkCost")), "one viewer sees the fitted upgrades and actual process cost");
+                && "48 E/t".equals(labels.get("#WorkCost")), "one viewer sees the fitted upgrades and actual process cost");
         }
         test.expect("On".equals(Blocks.state(world, x + 1, y, z + 3))
             && "On".equals(Blocks.state(world, x + 2, y, z + 4)), "spliced and yield modules animate while grinding");
         fit(10, 0, 2, PROCESSING, SOUTH);
         fit(10, 0, 4, YIELD, NORTH);
         var placer = field(3, 12);
-        test.expect(placer.framed() && placer.frameState() == WorkArea.State.TOO_LARGE && placer.getAmount() == 20_000,
-            "an oversized plot waits for the range fitting");
+        test.expect(placer.framed() && placer.frameState() == WorkArea.State.READY && placer.getAmount() == 20_000,
+            "a 17-wide plot works without a range fitting");
+        placer.input().addItemStack(new ItemStack(DIRT, 2));
         fit(4, 0, 12, RANGE, WEST);
     }
 
@@ -262,7 +262,7 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
         put(11, 0, 19, WorkArea.MARKER);
         var fast = machine(2, 3);
         test.expect(count(fast, ORE) == 0 && count(fast, DUST) == 2 && count(fast, SMALL) == 8
-            && fast.getAmount() == 21_400, "two paid copper jobs produce two dust and eight small pieces in one cycle");
+            && fast.getAmount() == 22_600, "two paid copper jobs produce two dust and eight small pieces in one cycle");
         var stale = port(3, 3);
         test.expect(InventoryModule.cycle(world, x + 3, y, z + 3) != null && stale != null && !stale.canInsert()
             && stale.insert(new ItemStack(ORE, 1), false) == 0, "switching slots invalidates a previously resolved port");
@@ -292,7 +292,7 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
     private void fields() {
         var full = machine(6, 3);
         test.expect(count(full, ORE) == 1 && count(full, DUST) == 100 && count(full, SMALL) == 5
-            && full.getAmount() == 21_400 && full.status() == PoweredMachine.Status.FULL,
+            && full.getAmount() == 22_600 && full.status() == PoweredMachine.Status.FULL,
             "one full batch commits when the optional chamber has no output room");
         var placer = field(3, 12);
         test.expect(is(18, 0, 14, DIRT) && placer.getAmount() == 19_600 && placer.input().getItemStack((short) 0).getQuantity() == 1
@@ -301,7 +301,7 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
         put(4, 0, 12, "air");
         var fertilizer = field(4, 21);
         test.expect(fertilizer.framed() && fertilizer.plotWidth() == 5 && fertilizer.plotDepth() == 3
-            && fertilizer.getAmount() == 17_360 && fertilizer.inlet().amount() == 0,
+            && fertilizer.getAmount() == 17_360 && fertilizer.inlet().amount() == 10,
             "a marked fertilizer reaches the last bed for one dose");
         var breaker = field(23, 12);
         breaker.cycleSize();
@@ -311,8 +311,8 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
 
     private void lostRange() {
         var placer = field(3, 12);
-        test.expect(placer.framed() && !placer.extended() && placer.frameState() == WorkArea.State.TOO_LARGE,
-            "removing range immediately suspends the large frame");
+        test.expect(placer.framed() && !placer.extended() && placer.frameState() == WorkArea.State.READY,
+            "a standard frame keeps working when the range fitting is removed");
         put(3, 0, 13, "air");
         put(3, -1, 13, STONE);
     }
@@ -321,14 +321,16 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
         var late = machine(10, 3);
         test.expect(count(late, ORE) == 0 && count(late, DUST) == 2 && count(late, SMALL) == 7,
             "the next full cycle earns its upgrade and consumes only the remaining ore");
-        for (String id : List.of(PROCESSING, YIELD, SPLICED, INVENTORY, RANGE)) {
+        test.expect(ModulePlacement.support(world, x + 21, y, z + 8, INVENTORY, WEST) == WEST,
+            "a generator's side socket can expose its fuel slot");
+        for (String id : List.of(PROCESSING, YIELD, SPLICED, RANGE)) {
             test.expect(ModulePlacement.support(world, x + 21, y, z + 8, id, WEST) == null,
                 "a generator's side socket refuses " + id);
         }
         fit(15, 0, 3, INVENTORY, WEST);
         fit(12, 0, 3, PROCESSING, EAST);
         fit(19, 0, 3, YIELD, WEST);
-        fit(23, 0, 3, PROCESSING, WEST);
+        fit(24, 0, 3, PROCESSING, WEST);
         fit(26, -1, 3, PROCESSING, UP);
         for (int dx : new int[]{2, 6, 10, 14}) {
             fit(dx + 1, 0, 8, PROCESSING, WEST);
@@ -367,10 +369,10 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
 
     private void breaker() {
         var breaker = field(23, 12);
-        test.expect(breaker.framed() && breaker.plotWidth() == 4 && breaker.plotDepth() == 3
+        test.expect(breaker.framed() && breaker.plotWidth() == 4 && breaker.plotDepth() == 4
             && is(22, 0, 16, BlockType.EMPTY_KEY) && is(23, 0, 16, STONE) && is(23, 1, 16, CHEST)
             && breaker.getAmount() == 14_760 && Containers.stacks(breaker.output()).size() == 1,
-            "the framed breaker starts beyond its front core and leaves a chest's supporting stone intact");
+            "the framed breaker starts immediately in front of its controller and leaves a chest's supporting stone intact");
         var placer = field(3, 12);
         test.expect(placer.framed() && placer.status() == FieldMachine.Status.FRAME && is(3, 0, 13, BlockType.EMPTY_KEY)
             && placer.getAmount() == 19_600, "a missing anchor never silently enables a smaller plot");
@@ -379,11 +381,11 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
 
     private void products() {
         var bench = machine(14, 3);
-        test.expect(bench.input().isEmpty() && count(bench, SPLICED) == 1 && bench.getAmount() == 50_000 - 96 * 192,
+        test.expect(bench.input().isEmpty() && count(bench, SPLICED) == 1 && bench.getAmount() == 50_000 - 64 * 192,
             "a single speed and efficiency pair pays for one spliced module even in a two-batch assembler");
         var mill = machine(18, 3);
-        test.expect(count(mill, CAKE) == 1 && count(mill, "Circuitry_Concentrate_Small_Copper") == 4
-            && count(mill, "Circuitry_Concentrate_Small_Gold") == 3, "yield recovers only the first small fraction");
+        test.expect(count(mill, CAKE) == 1 && count(mill, "Circuitry_Concentrate_Small_Copper") == 6
+            && count(mill, "Circuitry_Concentrate_Small_Gold") == 6, "grinder yield doubles both fines without doubling the primary metal");
         var foundry = machine(22, 3);
         test.expect(count(foundry, CRYSTAL) == 1 && count(foundry, BAR) == 3,
             "a partial set of inputs cannot pay for another foundry job");
@@ -401,13 +403,13 @@ record AdvancedUpgradeTests(SelfTest test, World world, int x, int y, int z) {
 
     private void finished() {
         var furnace = machine(26, 3);
-        test.expect(furnace.input().isEmpty() && count(furnace, BAR) == 2 && furnace.getAmount() == 10_000 - 150 * 48,
+        test.expect(furnace.input().isEmpty() && count(furnace, BAR) == 2 && furnace.getAmount() == 10_000 - 100 * 48,
             "the furnace's underside processing module smelts two dust for one upgraded cycle");
         for (int dx : new int[]{2, 14}) {
             var wet = machine(dx, 8);
             int jobs = dx == 2 ? 1 : 2;
             test.expect(count(wet, CAKE) == 2 - jobs && count(wet, CRYSTAL) == 2 * jobs
-                && FluidAttachment.at(world, x + dx - 1, y, z + 8).amount() == 0 && wet.getAmount() == 20_000 - 113 * 96,
+                && FluidAttachment.at(world, x + dx - 1, y, z + 8).amount() == 0 && wet.getAmount() == 20_000 - 75 * 96,
                 "washing consumes exactly one bucket per completed job at " + dx);
         }
     }

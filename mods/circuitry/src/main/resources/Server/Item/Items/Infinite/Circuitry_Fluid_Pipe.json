@@ -275,6 +275,17 @@
         "CircuitryFluidPipe": {}
       }
     },
+    "InteractionHint": "circuitry.interactionHints.pipeEnd",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryDirectControl"
+          }
+        ]
+      }
+    },
     "State": {
       "Definitions": {
         "Pipe0": {"CustomModel": "Blocks/Infinite/Circuitry/Fluids/Pipe0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe0"},

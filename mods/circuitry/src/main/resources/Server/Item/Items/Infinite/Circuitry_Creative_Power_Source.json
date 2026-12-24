@@ -64,6 +64,20 @@
         }
       }
     },
+    "InteractionHint": "circuitry.interactionHints.battery",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Creative_Power_Source"
+            }
+          }
+        ]
+      }
+    },
     "InteractionHitboxType": "Circuitry_Creative_Power_Source"
   },
   "Model": "Items/Infinite/Circuitry/Creative_Power_Source_Held.blockymodel",

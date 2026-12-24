@@ -226,7 +226,17 @@ $C.@PageOverlay {
         @Top = 214;
       }
 
-      $M.@Status #Status {}
+      $M.@InputMode #InputMode { TooltipText: %circuitry.customUI.assembler.inputHint; }
+      $M.@Program #Program {
+        @Left = 215;
+        @Top = 254;
+        @Width = 90;
+        TooltipText: %circuitry.customUI.assembler.programHint;
+      }
+      Label #Status {
+        Anchor: (Left: 310, Top: 250, Width: 214, Height: 30);
+        Style: (FontSize: 14, TextColor: #a9c4c6, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      }
 
       $M.@Side #TopSide {
         @Name = %circuitry.customUI.sides.top;

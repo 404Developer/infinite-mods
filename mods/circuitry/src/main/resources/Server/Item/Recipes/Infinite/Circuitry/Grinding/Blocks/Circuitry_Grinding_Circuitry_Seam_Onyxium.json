@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Seam_Onyxium",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Onyxium",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Onyxium",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ore_Prisma",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}

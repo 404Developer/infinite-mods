@@ -689,7 +689,7 @@ def register_materials():
         model = flakes() if name == "Star_Flakes" else cell(name)
         model.pack()
         b.write_report(key, model, RAMPS)
-        item = json.loads((ITEMS / "Refining/Circuitry_Ingot_Steel.json").read_bytes())
+        item = json.loads((ITEMS / "Refining/Circuitry_Ingot_Electrum.json").read_bytes())
         item["TranslationProperties"] = {tag: f"circuitry.items.{key}.{tag.lower()}" for tag in ("Name", "Description")}
         item["Icon"] = f"Icons/ItemsGenerated/{key}.png"
         item.update(b.held_item(ROOT, key, model))

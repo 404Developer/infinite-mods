@@ -13,6 +13,7 @@ import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -26,6 +27,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.augmentation.Augmentations;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -48,6 +50,7 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         plugin.getCodecRegistry(Interaction.CODEC).register("CircuitryEquipment", EquipmentInteraction.class, CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register("CircuitryToolHold", ToolHoldInteraction.class, ToolHoldInteraction.CODEC);
         timers = plugin.getEntityStoreRegistry().registerResource(Timers.class, Timers::new);
+        WrenchPickup.setup();
         plugin.getEntityStoreRegistry().registerSystem(new ToolHoldInteraction.Driver());
     }
 
@@ -146,6 +149,12 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
     static boolean activate(World world, PlayerRef player, Ref<EntityStore> ref,
                             ComponentAccessor<EntityStore> entities, InteractionType type,
                             @Nullable InteractionContext context) {
+        return activate(world, player, ref, entities, type, context, null);
+    }
+
+    static boolean activate(World world, PlayerRef player, Ref<EntityStore> ref,
+                            ComponentAccessor<EntityStore> entities, InteractionType type,
+                            @Nullable InteractionContext context, @Nullable ToolHold.Manual manual) {
         if (!world.isInThread() || type != InteractionType.Primary && type != InteractionType.Secondary) {
             return false;
         }
@@ -191,7 +200,9 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
             && entities.getComponent(ref, InventoryComponent.Hotbar.getComponentType()) == bar
             && bar.getActiveSlot() == slot && bar.getInventory() == hand && expected.equals(hand.getItemStack(slot));
         if (adjust) {
-            var next = Equipment.toggle(held);
+            var movement = kind.sharingPack() ? entities.getComponent(ref, MovementStatesComponent.getComponentType()) : null;
+            var state = movement == null ? null : movement.getMovementStates();
+            var next = state != null && state.crouching ? Equipment.toggleSharing(held) : Equipment.toggle(held);
             if (!Equipment.replace(hand, slot, held, next) || !stillHeld.test(next)) {
                 return false;
             }
@@ -206,7 +217,7 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
 
         boolean creative = user.getGameMode() == GameMode.Creative;
         long available = Equipment.energy(held);
-        if (!creative && available == 0) {
+        if (!creative && available == 0 && manual == null) {
             clock.hint(world, player, Message.translation("circuitry.equipment.empty"));
             return false;
         }
@@ -215,13 +226,32 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         if (!EquipmentWork.validRay(look.getPosition(), aim)) {
             return false;
         }
-        var target = EquipmentWork.target(world, look.getPosition(), aim);
-        var cuts = EquipmentWork.plan(world, held, target);
+        double reach = EquipmentWork.reach(Augmentations.profile(player));
+        var target = EquipmentWork.target(world, look.getPosition(), aim, reach);
+        var cuts = EquipmentWork.plan(world, held, target, player.getUuid());
+        if (manual != null && manual.started()) {
+            if (creative || cuts.isEmpty() || !manual.matches(cuts.getFirst())) return false;
+            // Only this one cell was worked by hand. Recheck its full permissions and native tool.
+            cuts = java.util.List.of(cuts.getFirst());
+        }
+        if (!creative && available == 0 && cuts.isEmpty()) {
+            clock.hint(world, player, Message.translation("circuitry.equipment.empty"));
+            return false;
+        }
         // A free-spinning motor draws what remains even in Creative. In Creative a real cut is
         // free and an empty tool can still operate. An underfunded harvest never starts halfway.
-        long idle = cuts.isEmpty() ? Math.min(available, idleCost(kind)) : 0;
-        long debit = creative ? idle : idle + EquipmentWork.cost(cuts);
-        if (available < debit) {
+        long idle = cuts.isEmpty() ? Math.min(available, Equipment.operatingCost(held, idleCost(kind))) : 0;
+        long debit = creative ? idle : idle + Equipment.operatingCost(held, EquipmentWork.cost(cuts));
+        if (manual != null && manual.started()) {
+            debit = Math.min(available, debit);
+        } else if (manual != null && available < debit) {
+            var marked = ToolHold.identify(held);
+            if (held != marked && !Equipment.replace(hand, slot, held, marked) || !stillHeld.test(marked)) return false;
+            if (context != null) context.setHeldItem(marked);
+            manual.begin(cuts.getFirst());
+            clock.hint(world, player, Message.translation("circuitry.equipment.manual"));
+            return true;
+        } else if (available < debit) {
             clock.hint(world, player, Message.translation("circuitry.equipment.short").param("energy", Format.number(debit)));
             return false;
         }
@@ -233,6 +263,20 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         if (reserved != held && !Equipment.replace(hand, slot, held, reserved)) {
             return false;
         }
+        // Native fixture drops and removal observers need a writable entity store. A tool interaction
+        // can run inside its command buffer. Recheck this same installation and hand after that pass.
+        if (cuts.size() == 1 && cuts.getFirst().fixture() != null) {
+            var fixture = cuts.getFirst().fixture();
+            var mode = user.getGameMode();
+            if (entities instanceof com.hypixel.hytale.component.CommandBuffer<EntityStore> commands) {
+                if (context != null && reserved != held) context.setHeldItem(reserved);
+                commands.run(after -> fixture.recover(world, player, ref, bar, slot, mode, held, reserved));
+                return true;
+            }
+            boolean removed = fixture.recover(world, player, ref, bar, slot, mode, held, reserved);
+            if (!removed) clock.hint(world, player, Message.translation("circuitry.equipment.protected"));
+            return removed;
+        }
         var result = reserved;
         long completed = idle;
         try {
@@ -243,6 +287,8 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
                 completed += cut.cost();
             }
         } finally {
+            // Price only successful cuts, using the same rounding as the original reservation.
+            if (!cuts.isEmpty()) completed = Equipment.operatingCost(held, completed);
             if (completed < debit || !cuts.isEmpty() && completed == 0 && reserved != held) {
                 result = completed == 0 ? held : Equipment.charged(tool, available - completed);
                 Equipment.replace(hand, slot, reserved, result);

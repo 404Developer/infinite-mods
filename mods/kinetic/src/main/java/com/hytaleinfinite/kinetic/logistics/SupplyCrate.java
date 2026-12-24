@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -53,6 +54,11 @@ public final class SupplyCrate implements Component<ChunkStore> {
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(SupplyCrate.class, "KineticSupplyCrate", CODEC);
+        new IdleStock<>(type) {
+            @Override protected boolean idle(World world, long pos, SupplyCrate box) {
+                return box.sample == null && !box.destroy && !box.listed && box.movingUntil <= world.getTick();
+            }
+        }.register(BLOCK);
         ItemLookup.registerProvider((world, x, y, z, side) -> {
             SupplyCrate crate = at(world, x, y, z);
             return crate == null ? null : new Source(crate, world, x, y, z);

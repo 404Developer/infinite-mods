@@ -95,12 +95,10 @@
           },
           "Layers": [
             [
-              "F",
-              "*"
+              "*F"
             ],
             [
-              "H",
-              "P"
+              "PH"
             ]
           ],
           "UnfoldTime": 4.47,
@@ -212,5 +210,5 @@
   },
   "Model": "Items/Infinite/Circuitry/Foundry_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Foundry_Held.png",
-  "Scale": 0.506329
+  "Scale": 0.507937
 }

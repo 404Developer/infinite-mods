@@ -289,7 +289,8 @@ final class ElevatorTests {
         void check(int h, String why) {
             var drive = lift();
             test.expect(drive != null && drive.stops() == 3 && drive.floor() == (h - LOW) / 3 + 1
-                && drive.height() == y + h && surface(h - 1, 1) && panels() == 9 && moving() == 0,
+                && drive.height() == y + h && surface(h - 1, 1) && panels() == 9
+                && (moving() == 0 || new ElevatorDisplayTests(world, cx, y, cz).parked(y + h)),
                 why + " · " + (drive == null ? "missing" : drive.status() + " at " + drive.height()));
             var source = SignalOutputs.source(Blocks.type(world, cx + 2, y + h + 1, cz));
             var signal = source == null ? null : source.sample(world, cx + 2, y + h + 1, cz);
@@ -1104,7 +1105,7 @@ final class ElevatorTests {
         /** Take two reference steps on the fixed stone landing, then walk onto the deck. */
         private void referenceWalk(ElevatorDisplayTests view, double advance) {
             int from = up ? LOW : MID;
-            if (!view.parked() || advance != 0 || Elevators.riding(walker.ref) || settling > 0 && !visitor.lift().braked()
+            if (!view.parked(y + from) || !travel.track(view, player) || advance != 0 || Elevators.riding(walker.ref) || settling > 0 && !visitor.lift().braked()
                     || !"Open".equals(visitor.state(0, from, 2))) {
                 fault = "car moved during the parked walking check";
                 return;
@@ -1167,7 +1168,7 @@ final class ElevatorTests {
         }
 
         private void disembark(ElevatorDisplayTests view, double feet) {
-            if (Elevators.riding(walker.ref) || !view.parked() || !view.openDeck(feet)
+            if (Elevators.riding(walker.ref) || !view.parked(feet) || !travel.track(view, player) || !view.openDeck(feet)
                     || !"Open".equals(visitor.state(0, floor, 2))) {
                 fault = "landing left the walker attached, a sliding floor or a closed gate";
                 return;

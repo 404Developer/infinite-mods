@@ -103,6 +103,11 @@ final class NativeRail {
         return true;
     }
 
+    @SuppressWarnings("deprecation")
+    static boolean clear(World world, long p) {
+        return !world.getEntityStore().getStore().isProcessing() && carts(world, p).isEmpty();
+    }
+
     private static List<Ref<EntityStore>> carts(World world, long p) {
         List<Ref<EntityStore>> found = new ArrayList<>();
         world.getEntityStore().getStore().forEachChunk(MinecartComponent.getComponentType(), (chunk, buffer) -> {

@@ -1,0 +1,26 @@
+{
+  "Cooldown": {
+    "Id": "BlockInteraction",
+    "Cooldown": 0.278,
+    "ClickBypass": true
+  },
+  "Settings": {
+    "Creative": {
+      "AllowSkipChainOnClick": true
+    }
+  },
+  "Interactions": [
+    {
+      "Type": "UseBlock",
+      "Failed": {
+        "Type": "PlaceModeSelect",
+        "DefaultInteractions": "Kinetic_Place_Drive",
+        "FastPlaceInteractions": "Kinetic_Place_Drive",
+        "ReplaceInteractions": "Creative_Place_Replace",
+        "RetypeInteractions": "Creative_Place_Retype",
+        "ExtrudeInteractions": "Creative_Place_Extrude",
+        "SurfaceDrawInteractions": "Creative_Place_SurfaceDraw"
+      }
+    }
+  ]
+}

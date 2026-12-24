@@ -58,10 +58,24 @@ public final class Fluids {
         return WorldLiquids.source(fluid);
     }
 
+    /** Preview the same palette guard as set before taking a bucket from a remote tank.
+     * Callers still check the target, permissions and the return value of set on commit. */
+    public static boolean writeReady(@Nonnull World world, int x, int y, int z, @Nullable String fluidId) {
+        var ref = Blocks.sectionRef(world, x, y, z);
+        if (ref == null) return false;
+        var store = world.getChunkStore().getStore();
+        var section = store.getComponent(ref, FluidSection.getComponentType());
+        int id = fluidId == null ? Fluid.EMPTY_ID : Fluid.getAssetMap().getIndex(fluidId);
+        if (section == null || id == Integer.MIN_VALUE) return false;
+        if (!spreading(id) && !spreading(section.getFluidId(x, y, z))) return true;
+        var chunk = store.getComponent(ref, ChunkSection.getComponentType());
+        return chunk != null && !chunk.isSaving();
+    }
+
     /**
      * Fills the block with a fluid (by its id, like {@code "Water"}) at a level, or empties it if
-     * the id is null or the level is 0. The fluid stays as it is until something changes beside it.
-     * Returns whether the chunk took it.
+     * the id is null or the level is 0. A spreading fluid wakes its neighbours. Returns false when
+     * a section cannot accept the change, including while a spreading fluid's palette is saving.
      */
     public static boolean set(@Nonnull World world, int x, int y, int z, @Nullable String fluidId, int level) {
         Ref<ChunkStore> ref = Blocks.sectionRef(world, x, y, z);
@@ -76,18 +90,39 @@ public final class Fluids {
                 return false;
             }
         }
-        section.setFluid(x, y, z, id, (byte) (id == Fluid.EMPTY_ID ? 0 : level));
+        int before = section.getFluidId(x, y, z);
         ChunkSection chunk = world.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType());
+        boolean active = spreading(before) || spreading(id);
+        // The asynchronous saver sizes the live fluid palette before acquiring its read lock.
+        // Changing the set of IDs during that window can corrupt the snapshot. Let the bucket
+        // stay with its owner or the current retry after the section is available again.
+        if (active && (chunk == null || chunk.isSaving())) return false;
+        if (section.setFluid(x, y, z, id, (byte) (id == Fluid.EMPTY_ID ? 0 : level)) && active) {
+            wake(world, x, y, z);
+            for (Direction d : Direction.ALL) wake(world, x + d.dx, y + d.dy, z + d.dz);
+        }
         if (chunk != null) {
             chunk.markNeedsSaving();
         }
         return true;
     }
 
+    private static boolean spreading(int id) {
+        Fluid f = id == Fluid.EMPTY_ID ? null : Fluid.getAssetMap().getAsset(id);
+        return f != null && f.getTicker() instanceof WorldLiquids.Spreading;
+    }
+
+    private static void wake(World world, int x, int y, int z) {
+        Fluid f = fluid(world, x, y, z);
+        if (f == null || !(f.getTicker() instanceof WorldLiquids.Spreading)) return;
+        var blocks = Blocks.section(world, x, y, z);
+        if (blocks != null) blocks.setTicking(x, y, z, true);
+    }
+
     /**
-     * Which way the fluid in the block flows, as a vector of whole numbers: straight down where it
-     * falls (where more of it stands above), otherwise along the ground from where it's higher to
-     * where it's lower, by how much. Sources and still pools give zero, as does an empty block.
+     * Direction of flow in whole units. Steam currents rise. Falling liquids point down where more
+     * of the same liquid stands above them. A surface current points from higher to lower pressure.
+     * Sources, still pools and empty blocks give zero.
      */
     @Nonnull
     public static Vector3i flow(@Nonnull World world, int x, int y, int z) {
@@ -95,6 +130,9 @@ public final class Fluids {
         Fluid fluid = fluid(world, x, y, z);
         if (fluid == null || isSource(fluid)) {
             return flow;
+        }
+        if (fluid.getTicker() instanceof WorldLiquids.Spreading motion && motion.rises(fluid)) {
+            return flow.set(0, 1, 0);
         }
         if (sameKind(fluid, fluid(world, x, y + 1, z))) {
             return flow.set(0, -1, 0);

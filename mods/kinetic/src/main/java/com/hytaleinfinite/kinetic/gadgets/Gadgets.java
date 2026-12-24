@@ -51,6 +51,7 @@ public final class Gadgets {
     public static void setup(JavaPlugin plugin) {
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var registry = plugin.getCodecRegistry(Interaction.CODEC);
+        registry.register("KineticPlaceDrive", DrivePlacement.class, DrivePlacement.CODEC);
         registry.register("KineticGadgetAdjust", Adjust.class, Adjust.CODEC);
         registry.register("KineticGadgetUse", Use.class, Use.CODEC);
         registry.register("KineticCanvas", Canvas.class, Canvas.CODEC);
@@ -88,6 +89,7 @@ public final class Gadgets {
     public static void start(JavaPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new DriveFittings());
         WorkshopDoor.start(plugin);
+        MusicBoxStock.start();
         WorldTicks.register(Gadgets::tick);
     }
 

@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Onyxium",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Leather_Heavy",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Insulated_Sleeve",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Armor_Onyxium_Hands",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Armor_Onyxium_Hands",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 4.8
+}

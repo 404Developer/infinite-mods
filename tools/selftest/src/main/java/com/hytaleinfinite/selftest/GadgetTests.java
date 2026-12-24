@@ -6,13 +6,22 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.BlockPreviewVisibility;
+import com.hypixel.hytale.protocol.BlockRotation;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.PlaceModeSelectInteraction;
+import com.hypixel.hytale.protocol.SimpleInteraction;
+import com.hypixel.hytale.protocol.UseBlockInteraction;
+import com.hypixel.hytale.protocol.WaitForDataFrom;
+import com.hypixel.hytale.protocol.packets.world.ServerSetBlock;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
@@ -22,9 +31,16 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.interaction.BlockPlaceUtils;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -55,6 +71,7 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.gadgets.DriveFittings;
+import com.hytaleinfinite.kinetic.gadgets.DrivePlacement;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WrenchPage;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
@@ -764,6 +781,35 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
             test.place(at.x, at.y, at.z, "Kinetic_Cogwheel", Direction.SOUTH);
             slot(bar, hand, new ItemStack("Kinetic_Large_Cogwheel", 3));
+            for (String id : List.of(SHAFT, "Kinetic_Encased_Shaft", "Kinetic_Gantry_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel",
+                    "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel")) {
+                var settings = BlockType.getAssetMap().getAsset(id).toPacket().placementSettings;
+                test.expect(settings != null && settings.previewVisibility == BlockPreviewVisibility.AlwaysHidden,
+                    "only the drive helper draws the preview · " + id);
+                var root = RootInteraction.getAssetMap().getAsset(Item.getAssetMap().getAsset(id)
+                    .getInteractions().get(InteractionType.Secondary));
+                var actions = Interaction.getAssetMap();
+                test.expect(root != null && root.getInteractionIds().length == 1
+                        && actions.getAsset(root.getInteractionIds()[0]).toPacket() instanceof UseBlockInteraction use
+                        && actions.getAsset(use.failed).toPacket() instanceof PlaceModeSelectInteraction modes
+                        && modes.fastPlaceInteractions == modes.defaultInteractions
+                        && actions.getAsset(modes.defaultInteractions) instanceof DrivePlacement snap
+                        && snap.toPacket() instanceof SimpleInteraction gate && gate.waitForDataFrom == WaitForDataFrom.Server
+                        && gate.getClass() == SimpleInteraction.class
+                        && gate.failed == actions.getIndex("Place_Drag")
+                        && actions.getAsset(gate.next).toPacket().getClass() == SimpleInteraction.class,
+                    "normal and fast clicks wait for the server before any client placement · " + id);
+            }
+            var cursor = new Vector3i(at).add(south);
+            var corrected = new java.util.concurrent.atomic.AtomicBoolean();
+            var watch = PacketAdapters.registerOutbound((PlayerPacketWatcher) (player, packet) -> {
+                if (player == visitor.ref() && packet instanceof ServerSetBlock cell
+                        && cursor.equals(cell.x, cell.y, cell.z) && cell.blockId == BlockType.EMPTY_ID) corrected.set(true);
+            });
+            test.later(3, () -> {
+                PacketAdapters.deregisterOutbound(watch);
+                test.expect(corrected.get(), "a redirected gear click clears the original cursor cell for the builder");
+            });
             var gear = place.apply(at, .86);
             var ghost = DriveFittings.preview(world, visitor.ref(), true);
             test.expect(!gear.isCancelled() && ghost != null && ghost.rotation().equals(gear.getRotation())
@@ -771,7 +817,46 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     && ghost.x() == at.x + 1 && Math.abs(ghost.y() - at.y) == 1 && ghost.z() == at.z
                     && bar.getItemStack(hand).getQuantity() == 3,
                 "preview the same diagonal gear mesh as the placement event · " + ghost + " · " + gear.getTargetBlock());
+            // Aim at the front face, not the block above. Exercise native prediction and placement
+            // with the same mutable target vector the client interaction passes to the event.
+            var small = new ItemStack("Kinetic_Cogwheel", 3);
+            slot(bar, hand, small);
+            visitor.stand(at.x + .5, at.y - 1.25, at.z + 4.4);
+            head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                new Vector3d(at.x + .5, at.y + .86, at.z + .5)));
+            var up = DriveFittings.preview(world, visitor.ref(), false);
+            var aimed = new Vector3i(cursor);
+            var rotation = Blocks.rotation(world, at.x, at.y, at.z);
+            var face = new BlockRotation(rotation.yaw().toPacket(), rotation.pitch().toPacket(), rotation.roll().toPacket());
+            boolean placed = BlockPlaceUtils.placeBlock(ref, small, small.getBlockKey(), bar, south, aimed, face, (byte) hand,
+                false, Blocks.sectionRef(world, cursor.x, cursor.y, cursor.z), world.getChunkStore().getStore(),
+                ref.getStore(), false, false, false);
+            test.expect(placed && aimed.equals(at.x, at.y + 1, at.z) && up != null && aimed.equals(up.x(), up.y(), up.z())
+                    && small.getBlockKey().equals(Blocks.withoutState(Blocks.type(world, aimed.x, aimed.y, aimed.z)).getId())
+                    && Blocks.isClear(Blocks.type(world, cursor.x, cursor.y, cursor.z)),
+                "the upper rim places one real gear above the axle and leaves the cursor cell clear · " + aimed);
+            test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
             test.place(at.x, at.y, at.z, "air", Direction.UP);
+            for (var part : List.of("Kinetic_Cogwheel", "Kinetic_Encased_Cogwheel", SHAFT, "Kinetic_Gantry_Shaft")) {
+                var axis = part.endsWith("_Shaft") ? Direction.UP : Direction.SOUTH;
+                test.place(at.x, at.y, at.z, part, axis);
+                slot(bar, hand, new ItemStack(part, 3));
+                head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                    new Vector3d(at.x + .5, at.y + .86, at.z + .5)));
+                stance(motion, true);
+                test.expect(!assistedClick(ref) && bar.getItemStack(hand).getQuantity() == 3,
+                    "a crouched click leaves manual placement in charge · " + part);
+                stance(motion, false);
+                var fit = DriveFittings.preview(world, visitor.ref(), false);
+                test.expect(fit != null && new Vector3i(at).add(0, 1, 0).equals(fit.x(), fit.y(), fit.z())
+                        && assistedClick(ref) && bar.getItemStack(hand).getQuantity() == 2
+                        && part.equals(Blocks.withoutState(Blocks.type(world, fit.x(), fit.y(), fit.z())).getId())
+                        && fit.rotation().equals(Blocks.rotation(world, fit.x(), fit.y(), fit.z()))
+                        && Blocks.isClear(Blocks.type(world, cursor.x, cursor.y, cursor.z)),
+                    "an assisted click spends one part at the preview and leaves the cursor empty · " + part + " · " + fit);
+                test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
+                test.place(at.x, at.y, at.z, "air", Direction.UP);
+            }
             for (var finish : List.of("Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain")) {
                 for (String shape : List.of("Ladder", "Scaffold")) {
                     String id = "Kinetic_" + finish + "_" + shape;
@@ -880,6 +965,19 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             for (int i : new int[]{-1, 1}) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
             colours(visitor, bar, hand, at, motion, click, () -> wrenchParts(visitor, at, motion, head, click, restore));
         });
+    }
+
+    private boolean assistedClick(Ref<EntityStore> ref) {
+        boolean[] consumed = {false};
+        ref.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                if (!chunk.getReferenceTo(i).equals(ref)) continue;
+                var manager = chunk.getComponent(i, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, ref, InteractionType.Secondary, buffer);
+                consumed[0] = DrivePlacement.place(buffer, context);
+            }
+        });
+        return consumed[0];
     }
 
     private void colours(PretendPlayer visitor, ItemContainer bar, short slot, Vector3i at, MovementStatesComponent motion,

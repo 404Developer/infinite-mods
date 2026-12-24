@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Furniture_Desert_Chest_Small",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Logic_Board",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Inventory_Module",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Inventory_Module",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -1,0 +1,140 @@
+$C = "../../Common.ui";
+
+@Level = Group {
+  @Left = 0;
+  Anchor: (Left: @Left, Top: 106, Width: 63, Height: 7);
+  Background: #61dccb;
+  Visible: false;
+};
+
+@Bay = Group {
+  @Left = 0;
+  @Color = #99d2e5;
+  @Label = "";
+  Anchor: (Left: @Left, Top: 132, Width: 172, Height: 114);
+  LayoutMode: Full;
+  Background: #1e3547;
+  Group { Anchor: (Left: 0, Top: 0, Width: 172, Height: 3); Background: @Color; }
+  Label {
+    Anchor: (Left: 4, Top: 7, Width: 164, Height: 28);
+    Style: (FontSize: 15, RenderBold: true, TextColor: @Color, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Label;
+  }
+};
+
+@Tray = ItemGrid {
+  @Left = 0;
+  Anchor: (Left: @Left, Top: 172, Width: 64, Height: 64);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 64, SlotIconSize: 56, SlotSpacing: 0, SlotBackground: "../../Common/IngredientSlot.png");
+};
+
+@Pockets = ItemGrid {
+  @Top = 0;
+  @Height = 0;
+  Anchor: (Left: 32, Top: @Top, Width: 536, Height: @Height);
+  SlotsPerRow: 9;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 56, SlotIconSize: 48, SlotSpacing: 4, SlotBackground: "../../Common/IngredientSlot.png");
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 674);
+    Background: #102130;
+    Group { Anchor: (Left: 0, Top: 0, Width: 600, Height: 60); Background: #1b3443; }
+    Group { Anchor: (Left: 0, Top: 0, Width: 600, Height: 4); Background: #e8b467; }
+    Label #Title {
+      Anchor: (Left: 32, Top: 8, Width: 480, Height: 44);
+      Style: (FontName: "Secondary", FontSize: 23, RenderBold: true, TextColor: #ffdda7, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Close {
+      Anchor: (Left: 536, Top: 16, Width: 32, Height: 32);
+      Style: (
+        Default: (Background: #6a3840),
+        Hovered: (Background: #a54a4d),
+        Pressed: (Background: #462328),
+        Sounds: $C.@ButtonsCancel
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 32, Height: 32);
+        Style: (FontSize: 21, RenderBold: true, TextColor: #fff0dd, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "×";
+      }
+    }
+    Label #Liquid {
+      Anchor: (Left: 32, Top: 66, Width: 260, Height: 34);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #9df2dd, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+      Text: "";
+    }
+    Label #Volume {
+      Anchor: (Left: 292, Top: 66, Width: 276, Height: 34);
+      Style: (FontSize: 16, TextColor: #e3f2ff, HorizontalAlignment: End, VerticalAlignment: Center);
+      Text: "";
+    }
+    Group { Anchor: (Left: 32, Top: 106, Width: 536, Height: 7); Background: #274352; }
+    @Level #Level1 { @Left = 32; }
+    @Level #Level2 { @Left = 100; }
+    @Level #Level3 { @Left = 167; }
+    @Level #Level4 { @Left = 235; }
+    @Level #Level5 { @Left = 302; }
+    @Level #Level6 { @Left = 370; }
+    @Level #Level7 { @Left = 437; }
+    @Level #Level8 { @Left = 505; }
+
+    @Bay { @Left = 32; @Color = #82cdfc; @Label = %infinite.tank.fill; }
+    @Bay { @Left = 214; @Color = #80e6cc; @Label = %infinite.tank.pour; }
+    @Bay { @Left = 396; @Color = #f8ce88; @Label = %infinite.tank.return; }
+    @Tray #Fill { @Left = 86; }
+    @Tray #Drain { @Left = 268; }
+    @Tray #Return { @Left = 450; }
+    Label #Hint {
+      Anchor: (Left: 32, Top: 252, Width: 536, Height: 32);
+      Style: (FontSize: 15, TextColor: #ddedf4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+    Button #Partial {
+      Visible: false;
+      Anchor: (Left: 32, Top: 292, Width: 262, Height: 36);
+      Style: (
+        Default: (Background: #214657),
+        Hovered: (Background: #31677a),
+        Pressed: (Background: #162f42),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Mode {
+        Anchor: (Left: 0, Top: 0, Width: 262, Height: 36);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #b5eef1, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+    Button #Pipes {
+      Visible: false;
+      Anchor: (Left: 306, Top: 292, Width: 262, Height: 36);
+      Style: (
+        Default: (Background: #214657),
+        Hovered: (Background: #31677a),
+        Pressed: (Background: #162f42),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PipeMode {
+        Anchor: (Left: 0, Top: 0, Width: 262, Height: 36);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #b5eef1, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+        Text: "";
+      }
+    }
+    @Pockets #Storage { @Top = 348; @Height = 236; }
+    Group { Anchor: (Left: 32, Top: 591, Width: 536, Height: 2); Background: #bf905f; }
+    @Pockets #Hotbar { @Top = 600; @Height = 56; }
+  }
+}

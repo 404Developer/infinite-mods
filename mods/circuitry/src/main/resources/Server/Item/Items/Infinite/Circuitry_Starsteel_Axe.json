@@ -1,0 +1,79 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Starsteel_Axe.name",
+    "Description": "circuitry.items.Circuitry_Starsteel_Axe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Starsteel_Axe.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Starsteel_Axe_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Starsteel_Axe_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Hatchet",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": false,
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.1,
+          "Effects": {
+            "ItemAnimationId": "Chop",
+            "WorldSoundEventId": "SFX_Tool_T1_Swing",
+            "LocalSoundEventId": "SFX_Hatchet_T1_Swing_RL_Local"
+          }
+        },
+        {
+          "Type": "CircuitryFieldTool"
+        },
+        {
+          "Type": "Simple",
+          "RunTime": 0.3
+        }
+      ]
+    }
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Carbon_Lattice",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Phase_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Starsteel",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Servo_Joint",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

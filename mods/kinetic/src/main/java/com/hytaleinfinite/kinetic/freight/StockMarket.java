@@ -52,6 +52,8 @@ public final class StockMarket implements Component<ChunkStore> {
             .append(new KeyedCodec<>("Builder", Codec.STRING),
                 (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
             .documentation("Builder of the stock gauge or sale counter.").add()
+            .append(new KeyedCodec<>("UnusedGroup", Codec.BOOLEAN), (m, v) -> m.unusedGroup = v, m -> m.unusedGroup)
+            .documentation("True until the first copy, connection or manual pairing of this installation.").add()
             .append(new KeyedCodec<>("NewStockGroup", Codec.BOOLEAN), (m, v) -> m.newGroup = v, m -> m.newGroup)
             .documentation("Allocate a separate network when a blank station enters the world.").add()
             .append(new KeyedCodec<>("StockGroup", Codec.STRING),
@@ -181,11 +183,26 @@ public final class StockMarket implements Component<ChunkStore> {
     @Nullable UUID builder;
     @Nullable UUID group;
     private boolean newGroup;
+    boolean unusedGroup;
 
     // Component templates can be cloned repeatedly. Allocate only on the live block.
     void initializeGroup() {
-        if (newGroup && group == null && (kind == GAUGE)) group = UUID.randomUUID();
+        if (newGroup && group == null && (kind == GAUGE)) {
+            group = UUID.randomUUID();
+            unusedGroup = true;
+        }
         newGroup = false;
+    }
+
+    /** Compare against the as-placed form, allowing only the private, never shared network key. */
+    boolean matchGroup(StockMarket actual) {
+        if (newGroup) {
+            if (!actual.unusedGroup || actual.group == null || actual.newGroup) return false;
+            newGroup = false;
+            unusedGroup = true;
+            group = actual.group;
+        }
+        return true;
     }
     long register;
     @Nullable UUID registerWorld;
@@ -412,6 +429,7 @@ public final class StockMarket implements Component<ChunkStore> {
 
     public boolean leaveGroup(UUID player) {
         if (kind != GAUGE || group == null || !controlsAccess(player) || pending > 0) return false;
+        unusedGroup = false;
         group = null;
         current = retry = 0;
         switched = pulse = false;
@@ -558,6 +576,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.network = network;
         m.group = group;
         m.newGroup = newGroup;
+        m.unusedGroup = unusedGroup;
         m.address = address;
         m.mailName = mailName;
         m.target = target;

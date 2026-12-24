@@ -69,14 +69,14 @@ final class RefineryTests {
     }
 
     private void place(Vector3i p, int dy, int dz, String id) {
-        test.place(p.x, p.y + dy, p.z + dz, id, Direction.UP);
+        test.place(p.x + (p == cast ? -dz : 0), p.y + dy, p.z + (p == cast ? 0 : dz), id, Direction.UP);
     }
 
     private void clear() {
         for (Vector3i p : List.of(cast, spin)) {
             for (int dy = 0; dy < 2; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    Blocks.place(world, p.x, p.y + dy, p.z + dz, "air", Direction.UP);
+                    Blocks.place(world, p.x + (p == cast ? -dz : 0), p.y + dy, p.z + (p == cast ? 0 : dz), "air", Direction.UP);
                 }
             }
         }
@@ -168,13 +168,13 @@ final class RefineryTests {
     }
 
     private void alloys() {
-        test.expect(at(cast).getAmount() == 50_000 - 24 * 128 && count(cast, "Circuitry_Ingot_Steel") == 1, "steel takes 24 ticks, with carbon first");
+        test.expect(at(cast).getAmount() == 50_000 - 16 * 128 && count(cast, "Circuitry_Ingot_Steel") == 1, "steel takes 24 ticks, with carbon first");
         take(cast, "Circuitry_Ingot_Steel");
         insert(cast, GOLD, 1);
         insert(cast, "Ingredient_Crystal_Red", 1);
         test.expect(count(spin, POWDER) == 1, "the 38-tick spin is still running");
         test.later(5, () -> {
-            test.expect(at(spin).getAmount() == 10_000 - 38 * 64, "one carbon separation costs 38 ticks");
+            test.expect(at(spin).getAmount() == 10_000 - 25 * 64, "one 1.25-second carbon separation costs 1,600 E");
             take(spin, "Circuitry_Carbon_Fibre");
             at(spin).setEnergy(10_000);
             insert(spin, CAKE, 2);
@@ -200,7 +200,7 @@ final class RefineryTests {
     }
 
     private void disassemble() {
-        test.expect(at(cast).getAmount() == 50_000 - (24 + 75) * 128, "electrum used one long pour");
+        test.expect(at(cast).getAmount() == 50_000 - (16 + 50) * 128, "electrum used one long pour");
         take(cast, "Circuitry_Ingot_Electrum");
         test.expect(state(spin).equals("WorkingLong") && count(spin, CRYSTAL) == 1 && count(spin, DUST) == 3 && count(spin, CAKE) == 1,
             "the first job filled both trays before the second started");
@@ -226,7 +226,7 @@ final class RefineryTests {
     }
 
     private void transfer() {
-        test.expect(at(spin).getAmount() == 10_000 - 150 * 64 && count(spin, DUST) == 6 && count(spin, CRYSTAL) == 2,
+        test.expect(at(spin).getAmount() == 10_000 - 100 * 64 && count(spin, DUST) == 6 && count(spin, CRYSTAL) == 2,
             "two concentrates yield two matching crystals and six small dusts for exactly two jobs");
         ItemStack pair = port(spin).extract(2, stack -> CRYSTAL.equals(stack.getItemId()), false);
         at(cast).setEnergy(1280);
@@ -234,14 +234,14 @@ final class RefineryTests {
     }
 
     private void noEnergy() {
-        test.expect(at(cast).status() == PoweredMachine.Status.NO_ENERGY && Math.abs(at(cast).progressShare() - 10f / 75) < .001f,
+        test.expect(at(cast).status() == PoweredMachine.Status.NO_ENERGY && Math.abs(at(cast).progressShare() - 15f / 75) < .001f,
             "casting stops at the exact amount of work paid for");
         screens.refinery(cast, spin);
         at(cast).setEnergy(50_000);
     }
 
     private void finished() {
-        test.expect(count(cast, "Ingredient_Bar_Copper") == 3 && count(cast, CRYSTAL) == 0 && at(cast).getAmount() == 50_000 - 65 * 128,
+        test.expect(count(cast, "Ingredient_Bar_Copper") == 3 && count(cast, CRYSTAL) == 0 && at(cast).getAmount() == 50_000 - 40 * 128,
             "a pair of crystals makes exactly three bars, including after a power cut");
         screens.refinery(cast, spin);
     }

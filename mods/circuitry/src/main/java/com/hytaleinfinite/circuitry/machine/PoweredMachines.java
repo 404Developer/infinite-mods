@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.fluid.FluidTransport;
 import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -57,6 +58,9 @@ public final class PoweredMachines {
             if (machine == null || idle == null) {
                 continue;
             }
+            if (machine.isCentrifuge() && machine.plumbingChanged()) {
+                for (long space : Blocks.spaces(world, x, y, z)) FluidTransport.portsChanged(world, space);
+            }
             boolean direct = SignalInputs.level(world, x, y, z) > 0;
             if (machine.gated() || direct) {
                 machine.pause(direct);
@@ -64,11 +68,17 @@ public final class PoweredMachines {
                 var feed = machine.isCentrifuge() && !machine.input().isEmpty() ? machine.feed(world, x, y, z) : null;
                 machine.work(seconds, feed);
             }
+            if (machine.splicer() && machine.rackSignal != null) {
+                SplicerRack.pulse(world, pos, machine, direct);
+                if (at(world, x, y, z) != machine) continue;
+            }
+            boolean changed = machine.recharge(seconds);
             machine.finishControl(world);
-            if (machine.status() == PoweredMachine.Status.WORKING) {
+            if (changed || machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
             }
             Blocks.setState(world, x, y, z, machine.isLit() ? machine.workingState() : idle);
+            if (machine.rollers != null) machine.rollers.tick(world, pos, machine);
         }
     }
 
@@ -76,10 +86,15 @@ public final class PoweredMachines {
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         PoweredMachine machine = at(world, x, y, z);
         if (machine != null && Assemblies.isReady(world, x, y, z)) {
-            machine.inspect(lines);
+            machine.inspect(lines, world.getTps());
+            if (machine.pulverizer()) {
+                lines.add(RollerGuard.exposed(world, BlockPos.pack(x, y, z), machine)
+                    ? "Rollers exposed · standing on top during grinding hurts"
+                    : "Rollers guarded · the builder can open the guard on the machine screen");
+            }
             if (machine.isCentrifuge()) {
                 var feed = machine.feed(world, x, y, z);
-                String water = feed == null ? "No attachment" : Format.number(feed.inlet().amount()) + " mB of water";
+                String water = feed == null ? "No attachment" : Format.number(feed.inlet().amount()) + " mB of " + feed.inlet().fluid();
                 lines.add((machine.washOnly() ? "Wash only" : "Auto") + " · " + water);
             }
         }

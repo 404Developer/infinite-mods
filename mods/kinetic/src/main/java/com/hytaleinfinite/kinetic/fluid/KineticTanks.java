@@ -15,7 +15,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.TankPage;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -47,6 +49,7 @@ public final class KineticTanks extends BlockTracker {
 
     static final class Changes {
         final LongOpenHashSet draw = new LongOpenHashSet();
+        final List<KineticTank> creative = new ArrayList<>();
         final Set<TankVolume> boilers = Collections.newSetFromMap(new WeakHashMap<>());
         boolean rebuild;
         boolean incompatible;
@@ -62,6 +65,8 @@ public final class KineticTanks extends BlockTracker {
         KineticTank.type = plugin.getChunkStoreRegistry().registerComponent(
             KineticTank.class, KineticTank.ID, KineticTank.CODEC);
         FluidLookup.registerComponent(KineticTank.type);
+        TankPage.register(KineticTank.CREATIVE, KineticTank.type, true);
+        CreativeVessel.register(plugin);
         TankUse.register(plugin);
         Inspector.register(KineticTanks::inspect);
         WrenchInteraction.register((world, buffer, player, pos) -> {
@@ -71,10 +76,11 @@ public final class KineticTanks extends BlockTracker {
             }
             var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
             var states = movement == null ? null : movement.getMovementStates();
-            if (!wrench(world, pos.x, pos.y, pos.z, states != null && states.crouching)) {
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (tank.volume == null || tank.volume.capacity() == 0
+                || !tank.volume.wrench(states != null && states.crouching, ref == null ? null : ref.getUuid())) {
                 return false;
             }
-            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
             if (tank.creative && ref != null) {
                 ref.sendMessage(Message.raw("Creative Fluid Tank · " + FluidContainers.name(tank.mode())));
             }
@@ -86,7 +92,7 @@ public final class KineticTanks extends BlockTracker {
         KineticTanks tanks = new KineticTanks();
         plugin.getChunkStoreRegistry().registerSystem(tanks);
         BlockMotion.registerFitting("Kinetic_Fluid_Tank", tanks::capture);
-        BlockMotion.registerFitting("Kinetic_Creative_Fluid_Tank", tanks::capture);
+        BlockMotion.registerFitting(KineticTank.CREATIVE, tanks::capture);
         WorldTicks.register(tanks::tick);
     }
 
@@ -102,6 +108,9 @@ public final class KineticTanks extends BlockTracker {
             placed.sample = saved.sample;
             placed.covered = saved.covered;
             placed.share.set(saved.share.fluid(), saved.share.amount());
+            if (placed.creative && (placed.trays != null || saved.trays != null)) {
+                placed.exchange().restore(saved.trays);
+            }
             // A sliding column may keep an identical block in the middle of the move.
             // Break its old port even if no block change event was needed at that cell.
             TankVolume.reset(placed, edits);
@@ -120,8 +129,7 @@ public final class KineticTanks extends BlockTracker {
         if (tank == null || tank.volume == null || tank.volume.capacity() == 0) {
             return false;
         }
-        tank.volume.wrench(alternate);
-        return true;
+        return tank.volume.wrench(alternate, null);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -131,9 +139,15 @@ public final class KineticTanks extends BlockTracker {
         }
         TankVolume volume = tank.volume;
         if (tank.creative) {
-            lines.add(volume.canExtract() ? "Unlimited " + FluidContainers.name(volume.fluid()) : "Drain · accepts any fluid");
-            lines.add(tank.sample.isEmpty() ? "Use a filled canister to set a supply that also drains."
-                : "Sampled supply · also drains all incoming fluids");
+            if (tank.awaitingSample()) {
+                lines.add("Learn · waiting for a pipe or container to deliver a liquid");
+                lines.add("The first delivery sets the supply. Later deliveries are discarded.");
+            } else {
+                lines.add(volume.canExtract() ? "Unlimited " + FluidContainers.name(volume.fluid()) : "Drain · accepts any fluid");
+                lines.add(!volume.canExtract() ? "Crouch and wrench here to learn the next delivery."
+                    : tank.sample.isEmpty() ? "Use a filled canister to set a supply that also drains."
+                    : "Sampled supply · also drains all incoming fluids");
+            }
             lines.add("Use the Infinite Wrench to cycle fluids. Crouch to switch groups.");
         } else {
             String id = volume.amount() == 0 ? "Empty" : FluidContainers.name(volume.fluid());
@@ -164,12 +178,14 @@ public final class KineticTanks extends BlockTracker {
             return;
         }
         tank.position = BlockPos.pack(pos.x, pos.y, pos.z);
-        if (!tank.creative && tank.storedAmount() == 0) {
+        tank.info = buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
+        if (tank.creative) {
+            if (CreativeVessel.restore(buffer.getExternalData().getWorld(), tank, reason)) tank.info.markNeedsSaving(buffer);
+        } else if (tank.storedAmount() == 0) {
             var world = buffer.getExternalData().getWorld();
             var stored = KineticTank.stored(TankPlacement.claim(world, tank.position, KineticTank.BLOCK));
             if (stored != null) tank.restoreShare(stored);
         }
-        tank.info = buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
         Changes edits = changes.computeIfAbsent(buffer.getExternalData().getWorld(), ignored -> new Changes());
         edits.rebuild = true;
         // Neighbouring pipes may look for a port before the first tick.
@@ -184,6 +200,10 @@ public final class KineticTanks extends BlockTracker {
         if (tank != null && tank.volume != null) {
             boolean broken = reason == RemoveReason.REMOVE
                 && !StorageTransfer.moving(buffer.getExternalData().getWorld(), tank.position);
+            if (broken && tank.creative && tank.trays != null) {
+                var at = BlockEntities.position(ref, buffer);
+                if (at != null) ScatterOnBreak.release(buffer.getExternalData().getWorld(), at, tank.trays.contents());
+            }
             tank.volume.detach(tank, broken, buffer);
             tank.info = null;
             Changes edits = changes.get(buffer.getExternalData().getWorld());
@@ -201,6 +221,15 @@ public final class KineticTanks extends BlockTracker {
             edits.rebuild = false;
             edits.incompatible = false;
             connect(world, edits);
+        }
+        if (!edits.creative.isEmpty()) {
+            int steps = WorldTicks.steps(world.getTick(), world.getTps(), 20);
+            for (var tank : edits.creative) {
+                if (tank.trays == null || tank.volume == null) continue;
+                for (int i = 0; i < steps && tank.trays.step(tank.volume); i++) {
+                    tank.info.markNeedsSaving();
+                }
+            }
         }
         if (!edits.boilers.isEmpty()) {
             // Allow one complete firing interval even on worlds ticking faster than the boiler.
@@ -221,6 +250,7 @@ public final class KineticTanks extends BlockTracker {
 
     // A stable origin and width selection make loading order irrelevant to the final shape.
     private void connect(World world, Changes edits) {
+        edits.creative.clear();
         long[] positions = positions(world);
         LongArrays.quickSort(positions, (a, b) -> {
             int dy = Integer.compare(y(a), y(b));
@@ -239,6 +269,7 @@ public final class KineticTanks extends BlockTracker {
                 if (tank.info == null) continue;
                 tank.position = pos;
             }
+            if (tank.creative) edits.creative.add(tank);
             free.put(pos, tank);
         }
         for (long pos : positions) {

@@ -1,0 +1,41 @@
+{
+  "Categories": [
+    "Blocks.Ores"
+  ],
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "Uranium"
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "All": "BlockTextures/Infinite/Circuitry/Uranium_Ore.png",
+        "Weight": 1
+      }
+    ],
+    "Material": "Solid",
+    "Group": "Stone",
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#25d48a",
+    "PhysicalMaterialId": "Stone",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreCopper",
+        "ItemId": "Circuitry_Raw_Uranium"
+      }
+    }
+  },
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Uranium_Ore.name",
+    "Description": "circuitry.items.Circuitry_Uranium_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Uranium_Ore.png"
+}

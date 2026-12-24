@@ -18,6 +18,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,9 +67,41 @@ public final class PostOffice implements Resource<ChunkStore> {
             for (var tray : v) p.trays.put(tray.pos, tray);
         }, p -> p.trays.values().toArray(Tray[]::new))
         .documentation("Postbox directory and delivery buffers for this world.").add()
+        .append(new KeyedCodec<>("Flights", Codec.LONG_ARRAY), (p, pairs) -> {
+            for (int i = 1; i < pairs.length; i += 2) p.flights.put(pairs[i - 1], pairs[i]);
+        }, PostOffice::routes).documentation("Delivery ports and their target postboxes, including sleeping senders.").add()
         .build();
 
     private final Long2ObjectOpenHashMap<Tray> trays = new Long2ObjectOpenHashMap<>();
+    private final Long2LongOpenHashMap flights = new Long2LongOpenHashMap();
+
+    private long[] routes() {
+        var pairs = new long[flights.size() * 2];
+        int n = 0;
+        for (var route : flights.long2LongEntrySet()) {
+            pairs[n++] = route.getLongKey();
+            pairs[n++] = route.getLongValue();
+        }
+        return pairs;
+    }
+
+    void route(long origin, Freight port) {
+        if (port.flight > 0) flights.put(origin, port.target);
+        else flights.remove(origin);
+    }
+
+    /** A flight retains its parcel at the sender. Do not detach the destination during a trip. */
+    boolean availableSite(World world, long pos) {
+        if (waiting(pos) != 0) return false;
+        for (var entry : flights.long2LongEntrySet()) {
+            if (entry.getLongValue() != pos) continue;
+            long origin = entry.getLongKey();
+            if (!FreightSystem.loaded(world, origin)) return false;
+            var port = FreightSystem.at(world, origin);
+            if (port != null && port.flight > 0 && port.target == pos) return false;
+        }
+        return true;
+    }
 
     static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerResource(PostOffice.class, "KineticPostOffice", CODEC);
@@ -78,6 +111,7 @@ public final class PostOffice implements Resource<ChunkStore> {
 
     @Override public PostOffice clone() {
         var copy = new PostOffice();
+        copy.flights.putAll(flights);
         for (var tray : trays.values()) {
             var next = new Tray();
             next.pos = tray.pos;
@@ -183,6 +217,10 @@ public final class PostOffice implements Resource<ChunkStore> {
             var station = buffer.getComponent(ref, Freight.type);
             if (station == null) return;
             station.initializeGroup();
+            if (station.kind() == Freight.PORT) {
+                var at = BlockEntities.position(ref, buffer);
+                if (at != null) buffer.getResource(PostOffice.type).route(pack(at.x, at.y, at.z), station);
+            }
             if (station.kind() == POSTBOX) {
                 var at = BlockEntities.position(ref, buffer);
                 if (at != null) buffer.getResource(PostOffice.type).record(pack(at.x, at.y, at.z), station);
@@ -194,6 +232,15 @@ public final class PostOffice implements Resource<ChunkStore> {
                                   @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
             super.onEntityRemove(ref, reason, store, buffer);
             var f = buffer.getComponent(ref, Freight.type);
+            if (f != null && f.kind() == Freight.PORT) {
+                var at = BlockEntities.position(ref, buffer);
+                if (at == null) return;
+                long origin = pack(at.x, at.y, at.z);
+                var office = buffer.getResource(PostOffice.type);
+                if (reason == RemoveReason.REMOVE) office.flights.remove(origin);
+                else office.route(origin, f);
+                return;
+            }
             if (f == null || f.kind() != POSTBOX && f.kind() != Freight.LINK) return;
             var at = BlockEntities.position(ref, buffer);
             if (at == null) return;

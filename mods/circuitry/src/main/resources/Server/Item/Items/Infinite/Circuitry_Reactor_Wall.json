@@ -1,0 +1,89 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Reactor_Wall.name",
+    "Description": "circuitry.items.Circuitry_Reactor_Wall.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Reactor_Wall.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Rock_Stone",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Wall.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Wall.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Reactor_Wall",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Reactor_Wall",
+    "State": {
+      "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Wall_Unfold.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Wall_Unfold.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Wall_Unfold.blockyanim",
+          "Looping": false
+        }
+      }
+    }
+  },
+  "MaxStack": 100,
+  "Model": "Items/Infinite/Circuitry/Reactor_Wall_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Reactor_Wall_Held.png"
+}

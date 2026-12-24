@@ -1,0 +1,80 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Field_Rift.name",
+    "Description": "circuitry.items.Circuitry_Field_Rift.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Field_Rift.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Rift.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Field/Field_Rift.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Field_Rift",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFieldRift": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Astral": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Rift_Astral.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Rift_Astral.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#516"
+          }
+        },
+        "Collapsed": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Rift_Collapsed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Rift_Collapsed.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#024"
+          }
+        }
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Field_Rift",
+    "Light": {
+      "Color": "#831"
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Field_Rift_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Field_Rift_Held.png"
+}

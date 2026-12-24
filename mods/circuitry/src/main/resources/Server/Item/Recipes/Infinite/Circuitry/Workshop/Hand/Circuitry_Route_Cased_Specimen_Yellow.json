@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Cloth_Block_Wool_Yellow",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Tool_Pickaxe_Adamantite",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Specimen_Module",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Specimen_Module",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

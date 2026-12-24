@@ -14,7 +14,11 @@ import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -46,8 +50,23 @@ public final class TankPour extends BlockInteraction {
         var hand = StorageUse.Hand.active(entities, ref, context);
         var tank = hand == null ? null : PortableTank.unpack(hand.held());
         if (tank == null) return false;
-        var port = FluidLookup.find(world, pos.x, pos.y, pos.z, side);
-        int moved = port == null ? 0 : exchange(hand, tank, port, pour);
+        if (MachinePermissions.registered()) {
+            long cell = BlockPos.pack(pos.x, pos.y, pos.z);
+            long base = Blocks.base(world, pos.x, pos.y, pos.z);
+            if (!allowed(world, player.getUuid(), cell, side, hand.held())
+                    || cell != base && !allowed(world, player.getUuid(), base, side, hand.held())) return false;
+        }
+        int moved = 0;
+        for (var port : FluidLookup.findAll(world, pos.x, pos.y, pos.z, side)) {
+            // A failed slot replacement can alter the temporary tank. Only fall through
+            // to another reservoir while selecting the port, before committing the hand.
+            var from = pour ? tank : port;
+            var to = pour ? port : tank;
+            if (!from.canExtract() || !to.canInsert() || from.amount() == 0
+                    || to.insert(from.fluid(), from.amount(), true) <= 0) continue;
+            moved = exchange(hand, tank, port, pour);
+            break;
+        }
         hand.refresh(context);
         if (moved <= 0) {
             player.sendMessage(Message.translation("circuitry.storage.blocked"));
@@ -56,6 +75,13 @@ public final class TankPour extends BlockInteraction {
         IndustrialStorage.sound(world, pos.x, pos.y, pos.z, "Storage_Fluid");
         player.sendMessage(Message.raw(tank.describe()));
         return true;
+    }
+
+    private static boolean allowed(World world, UUID player, long at, Direction side, ItemStack tank) {
+        int x = BlockPos.x(at), y = BlockPos.y(at), z = BlockPos.z(at);
+        var type = Blocks.type(world, x, y, z);
+        return type != null && MachinePermissions.check(new MachinePermissions.Contact(world, player, x, y, z,
+            side.opposite(), MachinePermissions.Kind.USE, ID, type, tank, "")) != MachinePermissions.Decision.DENY;
     }
 
     /** Commit the hand first. A rejected replacement must never debit the block. */

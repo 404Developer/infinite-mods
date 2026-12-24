@@ -470,8 +470,8 @@ final class TrainWorkshopTests {
             }
             long stored = generator ? Generators.at(world, x(supply), y(supply), z(supply)).getAmount()
                 : Batteries.at(world, x(supply), y(supply), z(supply)).getAmount();
-            long total = stored + machine.getAmount() + (closed ? 0 : 2400);
-            test.expect(total == (generator ? 7680 : 8192), "account for production, work and storage on "
+            long total = stored + machine.getAmount() + (closed ? 0 : 1600);
+            test.expect(total == (generator ? 5120 : 8192), "account for production, work and storage on "
                 + lane + " with " + total + " E");
             Bonds.release(world, center);
         });

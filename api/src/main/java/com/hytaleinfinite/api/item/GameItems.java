@@ -27,12 +27,14 @@ final class GameItems {
             // Loot that's still to be rolled, when a player first opens it, stays out of reach.
             String loot = chest.getDroplist();
             ItemContainer container = loot == null || loot.isBlank() ? chest.getItemContainer() : null;
-            return container == null ? null : ContainerPort.of(container);
+            return container == null ? null : new ItemLookup.Saved(ContainerPort.of(container),
+                world, x, y, z, ItemContainerBlock.getComponentType(), chest);
         }
         ProcessingBenchBlock bench = BlockModule.getComponent(ProcessingBenchBlock.getComponentType(), world, x, y, z);
         if (bench != null) {
             ItemPort port = bench(bench, side);
-            return port == null ? null : new BenchPort(port, world, x, y, z);
+            return port == null ? null : new ItemLookup.Saved(new BenchPort(port, world, x, y, z),
+                world, x, y, z, ProcessingBenchBlock.getComponentType(), bench);
         }
         return null;
     }

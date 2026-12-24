@@ -72,6 +72,14 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
         void send(World world, long pos, Direction out, int level) {
             long target = offset(pos, out);
             var receiver = ports.get(target);
+            if (receiver == null) {
+                long below = offset(target, Direction.DOWN);
+                var lower = ports.get(below);
+                if (lower != null && lower.receiver instanceof SignalInputs.Tall tall && tall.hasTop(world, below)) {
+                    target = below;
+                    receiver = lower;
+                }
+            }
             if (receiver != null) receiver.accept(world, target, out.opposite(), level);
         }
 

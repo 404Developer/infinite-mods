@@ -115,7 +115,9 @@ public final class SignalTimer implements Component<ChunkStore> {
                 if (timer == null) return false;
                 timer.remaining = value;
                 BlockEntities.markChanged(world, x, y, z);
-                if (value > 0) rejoin(world, position);
+                // Restoring zero also cancels a previous pulse. Otherwise the next
+                // boundary would decrement it to -1 and replay the release.
+                SignalNetwork.of(world).track(position, timer);
             }
             SignalNetwork.of(world).changed(position);
             return true;

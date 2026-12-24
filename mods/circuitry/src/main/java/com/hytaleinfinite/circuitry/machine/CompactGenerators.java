@@ -44,7 +44,7 @@ public final class CompactGenerators {
         Inspector.register((world, x, y, z, lines) -> {
             var generator = at(world, x, y, z);
             if (generator != null && Assemblies.isReady(world, x, y, z)) {
-                generator.inspect(lines);
+                generator.inspect(lines, world.getTps());
                 lines.add("Two module sockets on the " + socketFace(world, x, y, z).name().toLowerCase(Locale.ROOT) + " side");
             }
         });
@@ -57,10 +57,13 @@ public final class CompactGenerators {
                 }
                 return switch (kind) {
                     case ACTIVITY -> new SignalReadings.Reading(kind, generator.generating() ? 1 : 0, 1);
-                    case ITEMS -> generator.lava() ? null : SignalReadings.inventory(generator.fuel());
+                    case PROGRESS -> MachineReadings.burnProgress(generator.burningShare());
+                    case ITEMS -> generator.lava() ? new SignalReadings.Reading(kind,
+                        SignalReadings.filledSlots(generator.fuel(), 1) + SignalReadings.filledSlots(generator.returns(), 1), 2)
+                        : SignalReadings.inventory(generator.fuel());
                     default -> null;
                 };
-            });
+            }, id.equals(LAVA) ? SignalReadings.Kind.FLUID : SignalReadings.Kind.ITEMS);
         }
     }
 
@@ -99,19 +102,24 @@ public final class CompactGenerators {
             }
             String idle = Assemblies.idleState(world, x, y, z);
             if (idle == null) {
-                generator.modules(null, null);
+                generator.modules(null);
                 generator.tick(seconds, true, null);
                 continue;
             }
             Direction face = socketFace(world, x, y, z);
-            generator.modules(MachineModule.mounted(world, x, y, z, face), MachineModule.mounted(world, x, y + 1, z, face));
-            boolean disabled = SignalInputs.level(world, x, y, z) > 0;
+            var rack = UpgradeRack.scan(world, pos, 2, 30);
+            var boilers = BoilerRack.jackets(world, pos, face, false, rack);
+            if (at(world, x, y, z) != generator || !Assemblies.isReady(world, x, y, z)) continue;
+            generator.modules(rack);
+            boolean disabled = rack.paused() || SignalInputs.level(world, x, y, z) > 0;
             boolean changed = generator.unloadCanister();
-            changed |= generator.tick(seconds, disabled, SteamTurbines.jackets(world, x, y, z, face, false));
+            changed |= generator.tick(seconds, disabled, boilers);
+            changed |= generator.recharge(seconds);
             if (!disabled && generator.available() > 0) {
-                long sent = EnergyLookup.pushToNeighbours(world, x, y, z, generator.available());
+                long sent = EnergyLookup.distribute(world, x, y, z, generator.available(), generator,
+                    () -> at(world, x, y, z) == generator && Assemblies.isReady(world, x, y, z));
+                if (at(world, x, y, z) != generator) continue;
                 if (sent > 0) {
-                    generator.extract(sent, false);
                     changed = true;
                 }
             }

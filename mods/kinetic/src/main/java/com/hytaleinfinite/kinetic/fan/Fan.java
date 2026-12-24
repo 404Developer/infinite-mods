@@ -63,6 +63,10 @@ public final class Fan implements Component<ChunkStore> {
 
     public Fan() {}
 
+    public boolean idleStock() {
+        return stream == null && caught.isEmpty() && open.isEmpty() && contacts.isEmpty();
+    }
+
     /** Forgets its stream, as it stops. */
     void still() {
         stream = null;

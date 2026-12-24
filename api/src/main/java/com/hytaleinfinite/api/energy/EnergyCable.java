@@ -43,6 +43,8 @@ public final class EnergyCable implements Component<ChunkStore> {
 
     public static final BuilderCodec<EnergyCable> CODEC = BuilderCodec.builder(EnergyCable.class, EnergyCable::new)
         .documentation("Makes a block a cable, carrying energy between the blocks round it and the rest of its network.")
+        .append(new KeyedCodec<>("Network", Codec.STRING), (c, v) -> c.network = v, c -> c.network)
+        .documentation("The equivalent bare cable for a framed or enclosed version of the same tier.").add()
         .append(new KeyedCodec<>("MaxTransfer", Codec.LONG), (c, v) -> c.maxTransfer = v, c -> c.maxTransfer)
         .documentation("Most energy a block can put in at once.")
         .add()
@@ -93,6 +95,7 @@ public final class EnergyCable implements Component<ChunkStore> {
 
     private long maxTransfer = 25_000;
     private long capacity = 200;
+    private String network = "";
     private long energy;
 
     public EnergyCable() {}
@@ -120,6 +123,13 @@ public final class EnergyCable implements Component<ChunkStore> {
     /** Most energy each cable holds. */
     public long capacity() {
         return capacity;
+    }
+
+    /** An alternative casing must share both limits with the bare wire. */
+    String network(String placed) {
+        if (network.isEmpty() || network.equals(placed)) return placed;
+        var bare = of(BlockType.getAssetMap().getAsset(network));
+        return bare != null && bare.capacity == capacity && bare.maxTransfer == maxTransfer ? network : placed;
     }
 
     /** Energy this one holds. */
@@ -190,6 +200,7 @@ public final class EnergyCable implements Component<ChunkStore> {
         EnergyCable copy = new EnergyCable();
         copy.maxTransfer = maxTransfer;
         copy.capacity = capacity;
+        copy.network = network;
         copy.energy = energy;
         return copy;
     }

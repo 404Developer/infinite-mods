@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Resource_Node_Uranium.name",
+    "Description": "circuitry.items.Circuitry_Resource_Node_Uranium.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Resource_Node_Uranium.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Raw_Uranium",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Circuitry_Uranium_Pellet",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Mining/Resource_Node_Uranium.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Mining/Resource_Node_Uranium.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#25D48A",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Resource_Node_Uranium_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Resource_Node_Uranium_Held.png"
+}

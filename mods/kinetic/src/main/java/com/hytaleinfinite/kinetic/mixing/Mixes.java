@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.crafting.BenchInputs;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -180,6 +181,7 @@ public final class Mixes {
                 if (kinds(ingredients) < 2) {
                     continue; // one kind of thing, pressed together: not mixing
                 }
+                if (labelled(ingredients)) continue;
                 MachineRecipes.Heat heat = brewed || MachineRecipes.burnsFuel(recipe) ? MachineRecipes.Heat.HEATED : MachineRecipes.Heat.NONE;
                 var item = new Mix(recipe, ingredients, heat, 1, size(ingredients));
                 mixes.add(item);
@@ -205,8 +207,8 @@ public final class Mixes {
         for (var recipe : recipes) {
             if (included.contains(recipe.getId()) || MachineRecipes.burnsFuel(recipe)) continue;
             var input = MachineRecipes.ingredients(recipe);
-            if (input.isEmpty() || input.stream().anyMatch(p -> p.getQuantity() <= 0 || p.getQuantity() > 999
-                || p.getMetadata() != null && !p.getMetadata().isEmpty())) continue;
+            if (input.isEmpty() || labelled(input)
+                || input.stream().anyMatch(p -> p.getQuantity() <= 0 || p.getQuantity() > 999)) continue;
             int cost = size(input), distinct = kinds(input);
             if (cost < 2 || distinct > Basin.SLOTS || press != (distinct == 1 && (cost == 4 || cost == 9))) continue;
             var output = recipe.getOutputs();
@@ -222,6 +224,10 @@ public final class Mixes {
         }
         automatic.sort(Comparator.comparingInt(Mix::size).reversed());
         mixes.addAll(automatic);
+    }
+
+    private static boolean labelled(List<MaterialQuantity> input) {
+        return input.stream().anyMatch(p -> p.getMetadata() != null && !p.getMetadata().isEmpty());
     }
 
     /** Replace the bottle with one bucket of water or base potion. Preserve the original bottled job. */
@@ -328,7 +334,7 @@ public final class Mixes {
             if (mix.automatic()) break;
             if (!heat.suffices(mix.heat()) || !basin.selects(mix) || mix.ingredients().isEmpty()) continue;
             if (!mix.take().isEmpty() && mix.take().stream().noneMatch(l -> basin.fluids.available(l.id()) > 0)) continue;
-            if (MachineRecipes.take(mix.ingredients(), inputs) != null) return true;
+            if (take(mix, inputs) != null) return true;
         }
         return false;
     }
@@ -341,6 +347,20 @@ public final class Mixes {
     /** A mixer can wait with its head down for heat if the same batch is still here. */
     static boolean ready(Mix mix, Basin basin) {
         return plan(mix, basin, basin.batch()) != null;
+    }
+
+    /** Reassign a bench bill if the first matching stack carries data. Keep the basin's slot indices. */
+    @Nullable
+    private static int[] take(Mix mix, List<ItemStack> inputs) {
+        var selected = MachineRecipes.take(mix.ingredients(), inputs);
+        if (selected == null || !BenchInputs.crafting(mix.recipe())) return selected;
+        for (int i = 0; i < selected.length; i++) {
+            if (selected[i] == 0 || BenchInputs.plain(inputs.get(i))) continue;
+            var plain = new ArrayList<>(inputs);
+            plain.replaceAll(stack -> BenchInputs.plain(stack) ? stack : ItemStack.EMPTY);
+            return MachineRecipes.take(mix.ingredients(), plain);
+        }
+        return selected;
     }
 
     /** One preflight for recipe selection, progress, and the final transaction. */
@@ -361,7 +381,7 @@ public final class Mixes {
             }
             if (needed > 0) return null;
         }
-        int[] taken = MachineRecipes.take(mix.ingredients(), inputs);
+        int[] taken = take(mix, inputs);
         return taken != null && basin.hasRoomFor(mix.made(), taken) ? taken : null;
     }
 
@@ -397,7 +417,7 @@ public final class Mixes {
         String missing = null;
         for (Mix mix : recipes) {
             if (mix.automatic() && missing != null) break;
-            if (!basin.selects(mix) || MachineRecipes.take(mix.ingredients(), inputs) == null) {
+            if (!basin.selects(mix) || take(mix, inputs) == null) {
                 continue;
             }
             if (!basin.fluids.has(mix.take())) {

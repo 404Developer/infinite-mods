@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.TreeGrowth;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Fluids;
@@ -56,7 +57,6 @@ public final class FarmSupplies {
 
     public static void setup(JavaPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticFarmUse", FarmUse.class, FarmUse.CODEC);
-        TreeGrowth.setup(plugin);
         Inspector.register(FarmSupplies::inspect);
     }
 

@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Airframe_Vector",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Utility_Pack",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Portable_Tank",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Lift_Impeller",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Airframe_Ion",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Airframe_Ion",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

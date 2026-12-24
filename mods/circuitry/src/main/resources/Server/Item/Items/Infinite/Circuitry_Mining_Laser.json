@@ -81,8 +81,8 @@
           },
           "Layers": [
             [
-              "F",
-              "*"
+              "*",
+              "F"
             ]
           ],
           "FitTime": 1.0,
@@ -185,7 +185,7 @@
   },
   "Model": "Items/Infinite/Circuitry/Mining_Laser_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Mining_Laser_Held.png",
-  "Scale": 0.503127,
+  "Scale": 0.516129,
   "Tags": {
     "Infinite": [
       "Energy",

@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Phase_Anchor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Prism_Matrix",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Deep_Drill",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Deep_Drill",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

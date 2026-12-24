@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Biomass_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Raw_Resin",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "Water",
+        "Amount": 250
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Raw_Resin",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Leaching"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

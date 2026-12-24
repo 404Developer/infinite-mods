@@ -707,6 +707,9 @@ def gates():
             states["Open"] = look
         else:
             closed, skin = body, look
+    states["Sliding"] = {"DrawType": "Empty"}
+    states["SlidingOpen"] = {"DrawType": "Empty", "HitboxType": states["Open"]["HitboxType"],
+                             "InteractionHitboxType": states["Open"]["InteractionHitboxType"]}
     emit("Gate", closed, skin, states, recipe(2, Kinetic_Plate_Iron=2, Kinetic_Cogwheel=1, Ingredient_Bar_Bronze=1),
          yaw=-23, pitch=13)
 
@@ -792,7 +795,7 @@ def landings():
         if floor:
             display(name, bodies[""], item)
             if name == "Controls":
-                for state in lights:
+                for state in (*lights, "On"):
                     display(name + "_" + state, bodies[state], item, moving=True)
 
 

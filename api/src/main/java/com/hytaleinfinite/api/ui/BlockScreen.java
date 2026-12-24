@@ -108,6 +108,9 @@ public abstract class BlockScreen extends CustomUIPage {
     /** Whether the block is still there. */
     protected abstract boolean isThere();
 
+    /** Recheck access before the initial view and each input, without polling policies on display updates. */
+    protected boolean permitInput() { return true; }
+
     /** The names of its buttons, apart from {@value #CLOSE}. */
     @Nonnull
     protected abstract Collection<String> buttons();
@@ -158,6 +161,12 @@ public abstract class BlockScreen extends CustomUIPage {
     @Nonnull
     protected List<Slot> slots() {
         return List.of();
+    }
+
+    /** A screen can route clicks on the player's own inventory elsewhere. Return true to consume
+     * the click. Current means the player acknowledged the view and its source stack still matches. */
+    protected boolean carriedClick(@Nonnull ItemContainer items, short slot, boolean right, boolean current) {
+        return false;
     }
 
     /** A screen with sample slots can handle a click without transferring any items.
@@ -234,6 +243,11 @@ public abstract class BlockScreen extends CustomUIPage {
         ui.append(layout);
         shown.clear();
         grids.clear();
+        if (!permitInput()) {
+            // The page manager finishes installing a new page after build returns.
+            world.execute(this::shut);
+            return;
+        }
         if (isThere()) {
             View view = new View(ui);
             show(view);
@@ -310,6 +324,8 @@ public abstract class BlockScreen extends CustomUIPage {
         if (CLOSE.equals(click.button)) {
             closeButton();
             shut();
+        } else if (!permitInput()) {
+            shut();
         } else if (!isThere()) {
             return;
         } else if (click.enter != null || click.exit != null) {
@@ -318,7 +334,7 @@ public abstract class BlockScreen extends CustomUIPage {
         } else if (click.grid != null) {
             if (previewGrids().contains(click.grid)) {
                 if (current && click.slot >= 0) previewClick(click.grid, click.slot, click.right);
-            } else click(click.grid, click.slot, click.right ? 1 : Integer.MAX_VALUE);
+            } else click(click.grid, click.slot, click.right, current);
         } else if (click.value != null) {
             if (click.button != null && textFields().contains(click.button)) {
                 input(click.button, click.value);
@@ -329,15 +345,17 @@ public abstract class BlockScreen extends CustomUIPage {
     }
 
     /** A click on a slot: moves up to {@code most} of what's in it from the player to the block, or the other way. */
-    private void click(String grid, int index, int most) {
+    private void click(String grid, int index, boolean right, boolean current) {
+        int most = right ? 1 : Integer.MAX_VALUE;
         List<Slot> slots = slots();
         boolean moved = false;
         if (grid.equals(STORAGE) || grid.equals(HOTBAR)) {
             ItemContainer carried = carried(grid);
             if (carried != null && index >= 0 && index < carried.getCapacity()) {
-                if (sampleClick(null, carried.getItemStack((short) index))) {
-                    return;
-                }
+                var shownGrid = grids.get("#" + grid);
+                var stack = carried.getItemStack((short) index);
+                if (carriedClick(carried, (short) index, right, current && shownGrid != null && shownGrid.matches(index, stack))
+                        || sampleClick(null, stack)) return;
                 moved = putIn(slots, carried, (short) index, most);
             }
         } else {
@@ -479,6 +497,19 @@ public abstract class BlockScreen extends CustomUIPage {
         if (isOpen()) {
             close();
         }
+    }
+
+    /** An automated dismantler must leave a machine in place while its screen is in use. */
+    public static boolean viewedAt(World world, int x, int y, int z) {
+        for (var screen : OPEN) {
+            if (screen.world == world && screen.x == x && screen.y == y && screen.z == z && screen.stillViewing()) return true;
+        }
+        return false;
+    }
+
+    /** World-thread check before committing a delayed action that originated on this page. */
+    protected final boolean stillViewing() {
+        return !dismissed && OPEN.contains(this) && isOpen();
     }
 
     /** Whether its player still has it open, in this world. */

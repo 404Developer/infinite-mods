@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Alchemy_Cauldron",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Rock_Ice",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Industrial_Chiller",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Industrial_Chiller",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

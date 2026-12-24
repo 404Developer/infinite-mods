@@ -13,32 +13,39 @@ import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
-/** Energy goes in on any face. Pipes can draw the collected fluid even while pumping is paused. */
+/** A pipe on any face can fill or drain the same reservoir, even while the motor is paused. */
 public final class FluidPump implements Component<ChunkStore>, EnergyStorage, FluidPorts {
     static final String ID = "CircuitryFluidPump";
     static final int COST = 512;
     private static final int BUCKET = 1_000;
     static ComponentType<ChunkStore, FluidPump> type;
     public static final BuilderCodec<FluidPump> CODEC = BuilderCodec.builder(FluidPump.class, FluidPump::new)
-        .documentation("Collects renewable water or drains connected lava sources.")
+        .documentation("Collects renewable water or drains connected finite sources.")
+        .append(new KeyedCodec<>("Builder", Codec.UUID_STRING), (p, id) -> p.builder = id, p -> p.builder)
+        .documentation("Placer for protection checks. Older pumps are unbound.").add()
         .append(new KeyedCodec<>("Energy", Codec.LONG), FluidPump::setEnergy, FluidPump::getAmount)
         .documentation("Stored energy.").add()
         .append(new KeyedCodec<>("Water", Codec.INTEGER), (p, n) -> p.restore("Water", n), p -> p.amountOf("Water"))
         .documentation("Collected water in millibuckets.").add()
         .append(new KeyedCodec<>("Lava", Codec.INTEGER), (p, n) -> p.restore("Lava", n), p -> p.amountOf("Lava"))
         .documentation("Collected lava in millibuckets.").add()
+        .append(new KeyedCodec<>("Contents", FluidStore.CODEC), (p, t) -> p.tank.set(t.fluid(), t.amount()), p -> p.tank)
+        .documentation("Stored pump contents including finite sources.").add()
         .build();
 
     private final FluidStore tank = new FluidStore(16 * BUCKET);
     private long energy;
+    @Nullable UUID builder;
     boolean pumping;
+    boolean denied;
     /** The hose is a projection through air. It has no blocks or persistent state. */
     int extension;
     long nextSleeve;
     /** Rebuilt from loaded fluid cells after a reload. Only the collected liquid is permanent. */
-    @Nullable LavaIntake intake;
+    @Nullable FiniteIntake intake;
     /** End of the current animation, in world ticks. */
     long runningUntil;
 
@@ -87,7 +94,7 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
 
     @Override
     public FluidPort fluidPort(@Nullable Direction side) {
-        return tank.output();
+        return tank;
     }
 
     @Override
@@ -107,6 +114,7 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
     @Override
     public FluidPump clone() {
         FluidPump copy = new FluidPump();
+        copy.builder = builder;
         copy.energy = energy;
         copy.tank.set(tank.fluid(), tank.amount());
         return copy;

@@ -271,6 +271,11 @@ $C.@PageOverlay {
         Style: (FontSize: 14, RenderBold: true, TextColor: #ffc85b, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@NameplateButton #FuelValve { TooltipText: %circuitry.customUI.lavaGenerator.valveTip; }
+      $M.@Collect #CollectFuel { @Left = 148; @Top = 116; @Width = 84; @Height = 94; }
+      $M.@Collect #CollectFuelAmount { @Left = 76; @Top = 214; @Width = 112; @Height = 22; }
+      $M.@Collect #CollectWater { @Left = 282; @Top = 376; @Width = 138; @Height = 24; }
+      $M.@Collect #CollectSteam { @Left = 432; @Top = 376; @Width = 138; @Height = 24; }
       $M.@Pockets #Storage { @Top = 408; @Height = 236; }
       $M.@Pockets #Hotbar { @Top = 652; @Height = 56; }
     }

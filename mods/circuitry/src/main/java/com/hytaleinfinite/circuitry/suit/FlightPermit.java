@@ -11,14 +11,16 @@ final class FlightPermit {
     private final float grantedHorizontal;
     private final float grantedVertical;
     final SuitMode mode;
+    final float factor;
 
-    FlightPermit(MovementSettings settings, SuitMode mode) {
+    FlightPermit(MovementSettings settings, SuitMode mode, float factor) {
         this.settings = settings;
         this.mode = mode;
+        this.factor = factor;
         horizontal = settings.horizontalFlySpeed;
         vertical = settings.verticalFlySpeed;
-        grantedHorizontal = limit(horizontal, mode == SuitMode.PRECISION ? 4f : 10f);
-        grantedVertical = limit(vertical, mode == SuitMode.PRECISION ? 2.5f : 6f);
+        grantedHorizontal = limit(horizontal, mode == SuitMode.PRECISION ? 4f : 10f) * factor;
+        grantedVertical = limit(vertical, mode == SuitMode.PRECISION ? 2.5f : 6f) * factor;
         settings.horizontalFlySpeed = grantedHorizontal;
         settings.verticalFlySpeed = grantedVertical;
         settings.fly = FlyMode.Allowed;

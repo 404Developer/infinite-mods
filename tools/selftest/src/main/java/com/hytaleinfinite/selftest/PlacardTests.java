@@ -22,6 +22,12 @@ import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 record PlacardTests(SelfTest test, World world, Vector3i at) {
+    private void floor(String id) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            Blocks.place(world, at.x + dx, at.y - 1, at.z + dz, id, Direction.UP);
+        }
+    }
+
     void schedule() {
         int x = at.x, y = at.y, z = at.z;
         var bar = new SimpleItemContainer((short) 4);
@@ -77,6 +83,8 @@ record PlacardTests(SelfTest test, World world, Vector3i at) {
             test.expect(ItemPlacard.use(world, at, false, bar, (short) 0) == Action.NO
                 && ItemPlacard.use(world, at, false, bar, (short) 1) == Action.YES, "the mounted card checks the presented item");
         });
+        // These two fixtures sit above open air. Catch the real drops even on long simulation ticks.
+        test.step(90, () -> floor("Rock_Stone"));
         test.step(91, () -> {
             test.expect("On".equals(Blocks.state(world, x, y, z)) && SignalInputs.level(world, x - 2, y, z) == 15,
                 "filtered key lights the lamp and the hidden receiver");
@@ -85,7 +93,8 @@ record PlacardTests(SelfTest test, World world, Vector3i at) {
         test.step(97, () -> {
             var out = ContainerPort.of(new SimpleItemContainer((short) 3));
             int count = DroppedItems.collect(world, new Vector3d(x - 2, y - 5, z - 2), new Vector3d(x + 3, y + 4, z + 3), out);
-            test.expect(count == 1 && rule.equals(out.extract(1, item -> true, false)), "broken placard returns the one configured filter");
+            test.expect(count == 1 && rule.equals(out.extract(1, item -> true, false)),
+                "broken placard returns the one configured filter · caught " + count);
             test.expect(SignalInputs.level(world, x - 2, y, z) == 0, "taking down the placard clears its support");
             for (int i : new int[]{-2, -1, 1}) Blocks.place(world, x + i, y, z, "air", Direction.UP);
             test.place(x, y, z, Instruments.OUTFIT, Direction.UP);
@@ -122,7 +131,8 @@ record PlacardTests(SelfTest test, World world, Vector3i at) {
             var out = ContainerPort.of(new SimpleItemContainer((short) 4));
             int count = DroppedItems.collect(world, new Vector3d(x - 2, y - 5, z - 2), new Vector3d(x + 3, y + 4, z + 3), out);
             test.expect(count == 3 && armor.subList(1, 4).stream().allMatch(item -> item.equals(out.extract(1, item::equals, false))),
-                "breaking the rack returns all remaining armor exactly once");
+                "breaking the rack returns all remaining armor exactly once · caught " + count);
+            floor("air");
         });
     }
 }

@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Deco_Bone_Full",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Bone_Fragment",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Bone_Fragment",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

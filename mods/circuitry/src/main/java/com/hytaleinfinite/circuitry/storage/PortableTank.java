@@ -84,7 +84,10 @@ public final class PortableTank extends StorageBlock<PortableTank> implements Fl
     @Override String item() { return size == REINFORCED ? LARGE : SMALL; }
     @Override boolean validContents() { return validTank; }
     @Override boolean pristine() { return amount() == 0 && mode == SideMode.BOTH; }
-    @Override ItemStack write(ItemStack shell) { return label(shell, CODEC, this); }
+    @Override public ItemStack write(ItemStack shell) {
+        if (!item().equals(shell.getItemId()) || shell.getQuantity() != 1) throw new IllegalArgumentException("Wrong tank shell");
+        return label(shell, CODEC, this);
+    }
     @Override String describe() {
         String name = amount() > 0 ? FluidContainers.name(fluid()) : "Empty";
         return name + " · " + Format.number(amount()) + " / " + Format.number(size) + " mB · " + flowText();

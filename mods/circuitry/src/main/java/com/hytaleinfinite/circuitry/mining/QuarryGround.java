@@ -162,7 +162,10 @@ public final class QuarryGround implements Component<ChunkStore> {
             }
         }
         return new Profile(cells, hosts.isEmpty() ? List.of() : OreGeneration.plan(seed, sx, sy, sz,
-            i -> cells.get(i) && hosts.contains(blocks.get(i))));
+            i -> cells.get(i) && hosts.contains(blocks.get(i)),
+            i -> blocks.get(i) == BlockType.EMPTY_ID && blocks.getFiller(i) == FillerBlockUtil.NO_FILLER
+                && (fluids == null || fluids.getFluidId(i) == Fluid.EMPTY_ID)
+                && (components == null || !components.hasBlockComponents(i))));
     }
 
     public static boolean natural(World world, long pos) {
@@ -185,7 +188,7 @@ public final class QuarryGround implements Component<ChunkStore> {
      * An extra write at that cell invalidates the cut, even if the old material was put back.
      * Keep the survey bit until an actual edit. Nested permission requests cannot mine twice.
      */
-    static boolean checkBreak(World world, long pos, BooleanSupplier permission) {
+    public static boolean checkBreak(World world, long pos, BooleanSupplier permission) {
         if (CHECK.isBound()) return false;
         var check = new BreakCheck(world, pos);
         boolean allowed = false;
@@ -197,7 +200,7 @@ public final class QuarryGround implements Component<ChunkStore> {
         }
     }
 
-    static void protect(World world, long pos) {
+    public static void protect(World world, long pos) {
         if (CHECK.isBound()) {
             var check = CHECK.get();
             if (check.world == world && check.pos == pos && ++check.notices == 1) return;

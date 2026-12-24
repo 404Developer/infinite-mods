@@ -148,7 +148,11 @@ def controls():
         yield label(field, x, 203, 59, 14, 18, "#8aeea8" if i % 2 == 0 else "#ffcf79")
     for i in range(LOAD_STEPS):
         yield picture(f"Load{i+1}", ID + "/Load", 27 + 4*i, 227, 3, 5)
-    yield label("Ports", 112, 224, 164, 12, 14, "#a9d8d8", text=WORDS + "turbine.ports")
+    for field, x, _, _ in TUBES:
+        yield f"$M.@Collect #Collect{field} {{ @Left = {2*(x-5)}; @Top = 116; @Width = 110; @Height = 120; }}"
+    yield "$M.@NameplateButton #Pressure { @Left = 450; @Top = 446; TooltipText: %circuitry.customUI.turbine.pressureTip; }"
+    yield "$M.@NameplateButton #WaterPolicy { @Left = 340; @Top = 446; TooltipText: %circuitry.customUI.turbine.waterTip; }"
+    yield label("Ports", 112, 224, 54, 12, 14, "#a9d8d8", text=WORDS + "turbine.ports")
 
 
 def save_all(pages):

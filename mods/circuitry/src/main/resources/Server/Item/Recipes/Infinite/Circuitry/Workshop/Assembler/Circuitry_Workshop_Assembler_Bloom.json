@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Flower_Orchid_Poisoned",
+      "Quantity": 3
+    },
+    {
+      "ResourceTypeId": "Flowers",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Soul_Bloom",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Soul_Bloom",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

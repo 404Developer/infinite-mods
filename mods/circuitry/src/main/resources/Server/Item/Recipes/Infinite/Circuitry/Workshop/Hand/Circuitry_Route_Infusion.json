@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Arc_Alloy",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Soul_Crucible",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Deco_Book_Pile_Small",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Rune_Infuser",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Rune_Infuser",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

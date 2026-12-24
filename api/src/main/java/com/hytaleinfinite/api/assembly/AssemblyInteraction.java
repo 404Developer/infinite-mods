@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -87,9 +88,8 @@ public final class AssemblyInteraction extends BlockInteraction {
         assemblies.showTo(player, pos);
         List<Assemblies.Missing> missing = assemblies.missing(machine.x, machine.y, machine.z);
         String part = AssemblyOutlines.blockOf(held);
-        List<Assemblies.Missing> fitting = missing.stream().filter(m -> m.accepts(part)).toList();
-        if (part != null && held != null && !fitting.isEmpty()) {
-            String problem = putIn(world, commandBuffer, entity, context, held, part, fitting);
+        if (part != null && held != null && missing.stream().anyMatch(m -> m.accepts(part))) {
+            String problem = putIn(world, commandBuffer, entity, context, held, part, machine, missing);
             if (problem != null) {
                 player.sendMessage(Message.translation(MESSAGES + problem));
             }
@@ -114,10 +114,19 @@ public final class AssemblyInteraction extends BlockInteraction {
         InteractionContext context,
         ItemStack held,
         String part,
+        Vector3i machine,
         List<Assemblies.Missing> places
     ) {
+        int mx = machine.x, my = machine.y, mz = machine.z;
+        var controller = BlockModule.getBlockEntity(world, mx, my, mz);
+        var type = Blocks.type(world, mx, my, mz);
+        var rotation = Blocks.rotation(world, mx, my, mz);
+        if (controller == null || !controller.isValid() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) {
+            return "inTheWay";
+        }
         String problem = null;
         for (Assemblies.Missing place : places) {
+            if (!place.accepts(part)) continue;
             int x = BlockPos.x(place.pos());
             int y = BlockPos.y(place.pos());
             int z = BlockPos.z(place.pos());
@@ -130,11 +139,22 @@ public final class AssemblyInteraction extends BlockInteraction {
                 continue;
             }
             // As if they'd placed it themselves, so that whatever keeps them from that keeps them from this.
+            var original = Blocks.type(world, x, y, z);
             PlaceBlockEvent event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(x, y, z), RotationTuple.NONE);
             commandBuffer.invoke(entity, event);
+            // A listener can replace even an identical controller, move a player, or finish a
+            // different socket. Never spend the held part on a different plan than was shown.
+            if (!controller.isValid() || !controller.equals(BlockModule.getBlockEntity(world, mx, my, mz))
+                    || type != Blocks.type(world, mx, my, mz) || !rotation.equals(Blocks.rotation(world, mx, my, mz))
+                    || !places.equals(Assemblies.of(world).missing(mx, my, mz)) || original != Blocks.type(world, x, y, z)
+                    || !entity.isValid() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return "changed";
+            if (isStoodIn(world, commandBuffer, x, y, z)) return "standing";
+            var hand = context.getHeldItemContainer();
+            if (hand == null || !held.equals(hand.getItemStack(context.getHeldItemSlot()))) return "changed";
             // A compatible part keeps its own identity through placement, folding and harvesting.
             if (event.isCancelled() || event.getTargetBlock() == null || !event.getTargetBlock().equals(x, y, z)
-                    || !Blocks.isClear(Blocks.type(world, x, y, z)) || !Blocks.place(world, x, y, z, part, Direction.UP)) {
+                    || event.getRotation() == null || Blocks.rotate(event.getRotation(), 0, 1, 0).y != 1
+                    || !Blocks.place(world, x, y, z, part, event.getRotation())) {
                 problem = problem == null ? "inTheWay" : problem;
                 continue;
             }

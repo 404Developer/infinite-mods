@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Plant_Resin",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Plastic",
+    "Quantity": 4,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "MineralSlurry",
+        "Amount": 250
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 2
+}

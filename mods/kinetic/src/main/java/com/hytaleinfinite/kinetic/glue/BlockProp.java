@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.lang.ref.WeakReference;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -72,6 +73,15 @@ public final class BlockProp {
         if (ref != null) {
             var model = store.getComponent(ref, BlockEntity.getComponentType());
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
+            // Opening a gate or changing a cargo indicator is still the same physical part.
+            if (model != null && !block.equals(model.getBlockTypeKey())) {
+                var types = BlockType.getAssetMap();
+                var old = types.getAsset(model.getBlockTypeKey());
+                var next = types.getAsset(block);
+                if (old != null && next != null && !next.isUnknown() && Blocks.withoutState(old) == Blocks.withoutState(next)) {
+                    model.setBlockTypeKey(block, ref, store);
+                }
+            }
             // Native blocks keep rotation on their transform. The store removes a
             // head component on spawn, so it cannot be used to validate a live prop.
             if (model != null && block.equals(model.getBlockTypeKey()) && transform != null) {

@@ -4,6 +4,7 @@ import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hytaleinfinite.kinetic.crafting.BenchInputs;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -30,8 +31,7 @@ final class BoardSupplies {
         reserved = new int[cost.size()][n];
         for (short i = 0; i < n; i++) {
             var stack = items.getItemStack(i);
-            if (ItemStack.isEmpty(stack) || !stack.isValid() || stack.getQuantity() > stack.getItem().getMaxStack()
-                    || !stack.equals(new ItemStack(stack.getItemId(), stack.getQuantity()))) continue;
+            if (!BenchInputs.plain(stack)) continue;
             before[i] = stack;
             spare[i] = stack.getQuantity();
             for (int row = 0; row < cost.size(); row++) {

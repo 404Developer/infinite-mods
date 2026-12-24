@@ -1,0 +1,220 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Item_Pipe_Duct.name",
+    "Description": "circuitry.items.Circuitry_Item_Pipe_Duct.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Item_Pipe_Duct.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Item_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Duct_Section",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Conduit_Case",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryItemPipe": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.pipeEnd",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryDirectControl"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pipe0": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pipe1": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull1": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe2": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull2": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe3": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull3": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe4": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull4": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe5": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull5": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe6": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull6": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe7": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull7": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe8": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull8": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe9": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull9": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe10": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull10": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe11": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull11": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe12": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull12": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe13": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull13": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe14": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull14": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe15": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull15": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe16": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull16": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe17": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull17": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe18": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull18": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe19": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull19": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe20": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull20": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe21": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull21": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe22": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull22": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe23": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull23": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe24": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull24": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe25": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull25": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe26": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull26": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe27": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull27": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe28": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull28": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe29": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull29": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe30": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull30": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe31": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull31": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe32": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull32": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe33": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull33": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe34": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull34": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe35": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull35": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe36": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull36": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe37": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull37": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe38": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull38": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe39": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull39": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe40": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull40": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe41": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull41": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe42": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull42": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe43": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull43": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe44": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull44": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe45": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull45": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe46": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull46": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe47": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull47": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe48": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull48": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe49": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull49": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe50": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull50": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe51": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull51": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe52": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull52": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe53": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull53": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe54": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull54": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe55": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull55": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe56": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull56": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe57": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull57": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe58": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull58": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe59": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull59": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe60": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull60": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe61": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull61": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe62": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull62": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe63": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel"},
+        "Pull63": {"CustomModel": "Blocks/Infinite/Circuitry/Conduits/Duct_Item_Pipe_63.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true}
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Item_Pipe_Duct_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Item_Pipe_Duct_Held.png"
+}

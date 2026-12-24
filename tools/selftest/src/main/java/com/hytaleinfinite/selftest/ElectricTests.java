@@ -114,6 +114,10 @@ final class ElectricTests {
         test.step(0, this::clear);
         test.step(from, this::build);
         test.step(from + 1, this::checkSaving);
+        test.step(from + 1, this::checkSolidFuels);
+        for (int rate : new int[]{20, 30, 60}) {
+            test.step(from + rate / 10, () -> fullBurn(rate));
+        }
         test.step(from + 1, this::checkRecipes);
         int filled = from + UNFOLDS;
         test.step(filled, this::checkSpaces);
@@ -146,6 +150,54 @@ final class ElectricTests {
         test.step(filled + 2 * STICK_TICKS, () -> test.when(this::isBurnt, LATE, this::checkBurnt));
         test.step(filled + 2 * BAR_TICKS, () -> test.when(this::isDelivered, LATE, this::checkPowered));
         return filled + 2 * BAR_TICKS + LATE + 1;
+    }
+
+    /** Check the installed furnace fuel table, including fuels added by other loaded mods. */
+    private void checkSolidFuels() {
+        int fuels = 0;
+        var failures = new ArrayList<String>();
+        for (var entry : Item.getAssetMap().getAssetMap().entrySet()) {
+            var item = entry.getValue();
+            var resources = item.getResourceTypes();
+            if (resources == null || item.getFuelQuality() <= 0) continue;
+            boolean fuel = false;
+            for (var resource : resources) {
+                if ("Fuel".equals(resource.id)) fuel = true;
+            }
+            if (!fuel) continue;
+            fuels++;
+            var stack = new ItemStack(entry.getKey());
+            var generator = new Generator();
+            var port = generator.port(Direction.UP);
+            if (port.insert(stack, true) != 1 || !generator.fuel().isEmpty() || port.insert(stack, false) != 1
+                || generator.fuelLeft() != item.getFuelQuality() || Generator.burnTime(stack) != item.getFuelQuality()) {
+                failures.add(entry.getKey());
+            }
+        }
+        test.expect(fuels > 0 && failures.isEmpty(), "all " + fuels
+            + " installed furnace fuels fill one basic slot for their configured seconds, mismatches " + failures);
+        var live = generator(0, BURN);
+        test.expect(live.fuelSlots() == 1 && live.getCapacity() == 100_000 && live.outputLimit() == 512
+            && !live.large() && live.port(null).insert(new ItemStack(com.hytaleinfinite.api.fluid.FluidContainers.LAVA), true) == 0,
+            "the basic 100,000 E / 512 E solid generator has one fuel slot and rejects lava containers");
+    }
+
+    /** Use a detached burn to exercise all 3,000 seconds without slowing the world clock. */
+    private void fullBurn(int rate) {
+        var charge = Generator.CODEC.encode(new Generator(), new ExtraInfo()).asDocument();
+        charge.put("Burning", new org.bson.BsonDouble(3000));
+        charge.put("BurnTime", new org.bson.BsonDouble(3000));
+        var burner = Generator.CODEC.decode(charge, new ExtraInfo());
+        long collected = 0;
+        for (int tick = 0; tick < 3000 * rate; tick++) {
+            burner.advance(1f / rate, false);
+            collected += burner.extract(512, false);
+            if (tick == 1500 * rate + 1) {
+                burner = Generator.CODEC.decode(Generator.CODEC.encode(burner, new ExtraInfo()), new ExtraInfo());
+            }
+        }
+        test.expect(collected == 3000L * 20 * MADE && burner.burning() == 0 && burner.getAmount() == 0,
+            "a 3000-second burn spanning reload pays the exact last unit at " + rate + " TPS (" + collected + " E)");
     }
 
     /** Takes away everything the last run left: the world is kept. */
@@ -248,7 +300,12 @@ final class ElectricTests {
             }
             CraftingRecipe ore = MachineRecipes.find("Furnace", new ItemStack("Ore_" + metal, 1));
             CraftingRecipe smelted = MachineRecipes.find("Furnace", new ItemStack(dust, 1));
-            if (!makes("Furnace", dust, 1, bar + " 1") || ore == null || smelted == null || ore.getTimeSeconds() != smelted.getTimeSeconds()) {
+            float seconds = switch (metal) {
+                case "Iron", "Cobalt", "Silver" -> 10;
+                default -> ore == null ? 0 : ore.getTimeSeconds();
+            };
+            if (!makes("Furnace", dust, 1, bar + " 1") || ore == null || smelted == null
+                    || smelted.getTimeSeconds() != seconds) {
                 wrong.add("smelted " + metal);
             }
         }
@@ -314,7 +371,7 @@ final class ElectricTests {
         EnergyStorage in = EnergyLookup.find(world, ox, oy + 1, oz + SMELT, Direction.WEST);
         test.expect(in != null && in.canInsert() && !in.canExtract() && in.insert(1000, false) == 256 && in.extract(100, false) == 0,
             "it takes 256 E at once, at its upper half too, and gives none");
-        furnace(0, SMELT).setEnergy((long) USED * BAR_TICKS);
+        furnace(0, SMELT).setEnergy((long) USED * 100);
 
         port(4, 0, SMELT, Direction.UP).insert(new ItemStack(ORE, 2), false);
         furnace(4, SMELT).output().setItemStackForSlot((short) 0, new ItemStack(BRICK, 1), false);
@@ -338,7 +395,7 @@ final class ElectricTests {
 
         test.expect(port(0, 0, GRIND, Direction.UP).insert(new ItemStack(ORE, 2), false) == 2 && port(0, 0, GRIND, Direction.UP).insert(new ItemStack(BRICK, 1), false) == 0,
             "a pulverizer takes ore, and no brick");
-        pulverizer(0).setEnergy((long) USED * GRIND_TICKS);
+        pulverizer(0).setEnergy((long) USED * 50);
         port(4, 0, GRIND, Direction.EAST).insert(new ItemStack(ORE, 1), false);
         pulverizer(4).output().setItemStackForSlot((short) 0, new ItemStack(DUST, 4), false);
         pulverizer(4).output().setItemStackForSlot((short) 1, new ItemStack(SMALL_DUST, 6), false);
@@ -368,7 +425,7 @@ final class ElectricTests {
         Generator full = generator(4, BURN);
         burning = full.burning();
         test.expect(full.getAmount() == 100_000 && full.isFull(), "a generator fills up (" + full.getAmount() + ")");
-        test.expect(Math.abs(burning - (STICK_TICKS - 2) / 30.0) < 1e-3, "and stops burning, two ticks into its stick (" + burning + " s left)");
+        test.expect(Math.abs(burning - (4 - 100.0 / (MADE * 20))) < 1e-3, "and stops burning, after exactly 100 E (" + burning + " s left)");
         test.expect(Inspector.inspect(world, ox + 4, oy, oz + BURN).contains("Full, so it burns nothing"), "and the probe says why " + Inspector.inspect(world, ox + 4, oy, oz + BURN));
 
         PoweredMachine furnace = furnace(4, SMELT);
@@ -387,16 +444,16 @@ final class ElectricTests {
     private void checkMaking() {
         Generator generator = generator(0, BURN);
         long now = generator.getAmount();
-        test.expect(now - made == 30 * MADE, "a generator makes 64 E each tick (" + (now - made) / 30.0 + ")");
+        test.expect(now - made == 20 * MADE, "a generator makes 1,280 E a second (" + (now - made) / 30.0 + ")");
         test.expect(total(generator.contents(), STICK) == 1 && Math.abs(generator.burning() - (STICK_TICKS - 31) / 30.0) < 0.05,
             "with one of its sticks burning, and the other left (" + generator.burning() + " s left)");
-        test.expect(generator.madePerTick() == MADE, "and says that it does (" + generator.madePerTick() + ")");
+        test.expect(generator.madePerTick() == 42.7f, "and says that it does (" + generator.madePerTick() + ")");
         List<String> lines = Inspector.inspect(world, ox, oy, oz + BURN);
-        test.expect(lines.contains("Making: 64 E per tick, for 3 s more"), "so does the probe " + lines);
+        test.expect(lines.contains("Making: 42.7 E per tick, for 3 s more"), "so does the probe " + lines);
 
         PoweredMachine furnace = furnace(0, SMELT);
         test.expect(furnace.status() == Status.WORKING && Math.abs(furnace.progressShare() - 30f / BAR_TICKS) < 0.02, "a furnace gets on with its ore (" + furnace.progressShare() + ")");
-        test.expect(furnace.usedPerTick() == USED, "for 32 E each tick (" + furnace.usedPerTick() + ")");
+        test.expect(furnace.usedPerTick() == 21.3f, "for 640 E a second (" + furnace.usedPerTick() + ")");
         lines = Inspector.inspect(world, ox, oy, oz + SMELT);
         test.expect(lines.stream().anyMatch(l -> l.startsWith("Working on: 3 ")), "and the probe says so " + lines);
 
@@ -442,7 +499,7 @@ final class ElectricTests {
     }
 
     private void checkNotGround() {
-        test.expect(total(pulverizer(0).contents(), DUST) == 0 && pulverizer(0).usedPerTick() == USED, "just short of two and a half seconds in, a pulverizer has no dust yet " + pulverizer(0).contents());
+        test.expect(total(pulverizer(0).contents(), DUST) == 0 && pulverizer(0).usedPerTick() == 21.3f, "just short of two and a half seconds in, a pulverizer has no dust yet " + pulverizer(0).contents());
     }
 
     private void checkGround() {
@@ -450,7 +507,7 @@ final class ElectricTests {
         ItemStack first = pulverizer.output().getItemStack((short) 0);
         ItemStack second = pulverizer.output().getItemStack((short) 1);
         test.expect(isOf(first, DUST, 1) && isOf(second, SMALL_DUST, 3) && total(pulverizer.contents(), ORE) == 1 && pulverizer.getAmount() == 0,
-            "two and a half seconds in it has one dust and three small ones, for 2,400 E (" + first + ", " + second + ", " + pulverizer.getAmount() + " E left)");
+            "two and a half seconds in it has one dust and three small ones, for 1,600 E (" + first + ", " + second + ", " + pulverizer.getAmount() + " E left)");
         PoweredMachine packing = pulverizer(4);
         test.expect(isOf(packing.output().getItemStack((short) 0), DUST, 6) && ItemStack.isEmpty(packing.output().getItemStack((short) 1)),
             "nine small dusts it has made are packed into a whole one " + packing.contents());
@@ -476,7 +533,7 @@ final class ElectricTests {
     private void checkSmelted() {
         PoweredMachine furnace = furnace(0, SMELT);
         test.expect(total(furnace.contents(), BAR) == 1 && total(furnace.contents(), ORE) == 2, "five seconds in it has, twice as fast as the game's own " + furnace.contents());
-        test.expect(furnace.getAmount() == 0, "for 4,800 E (" + furnace.getAmount() + " left)");
+        test.expect(furnace.getAmount() == 0, "for 3,200 E (" + furnace.getAmount() + " left)");
         ItemStack out = port(0, 1, SMELT, Direction.EAST).extract(64, s -> true, false);
         test.expect(out != null && out.getItemId().equals(BAR) && out.getQuantity() == 1, "the bar comes out of any side of it (" + out + ")");
     }
@@ -494,7 +551,7 @@ final class ElectricTests {
 
     private void checkBurnt() {
         long amount = generator(0, BURN).getAmount();
-        test.expect(isBurnt() && amount == 2L * STICK_TICKS * MADE, "two sticks make 15,360 E (" + amount + ")");
+        test.expect(isBurnt() && amount == 8L * 20 * MADE, "two sticks make 10,240 E (" + amount + ")");
         test.later(40, this::checkOut);
     }
 
@@ -508,12 +565,12 @@ final class ElectricTests {
     }
 
     private void checkPowered() {
-        // A charcoal burns for six seconds: 11,520 E, of which two bars take 9,600.
+        // A charcoal burns for six seconds: 7,680 E, of which two bars take 6,400.
         PoweredMachine furnace = furnace(2, POWER);
         EnergyNetworks.Network network = EnergyNetworks.of(world).network(ox + 1, oy, oz + POWER);
         long left = generator(0, POWER).getAmount() + (network == null ? 0 : network.energy()) + furnace.getAmount();
         test.expect(total(furnace.contents(), BAR) == 2 && total(furnace.contents(), ORE) == 0, "a generator with one charcoal powers a furnace for two bars of copper " + furnace.contents());
-        test.expect(left == 6 * 30 * MADE - 2L * BAR_TICKS * USED, "and all the energy's accounted for (" + left + " left)");
+        test.expect(left == 6 * 20 * MADE - 2L * 100 * USED, "and all the energy's accounted for (" + left + " left)");
 
         test.expect(inChest(2, -2, CARRY, BAR) == 2 && inChest(2, 3, CARRY, BRICK) == 1 && inChest(2, 3, CARRY, ORE) == 0,
             "chutes feed a furnace from above and empty it from below, and leave what it can't smelt (" + inChest(2, -2, CARRY, BAR) + " bars, furnace "

@@ -1,0 +1,184 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Arcane_Research_Station.name",
+    "Description": "circuitry.items.Circuitry_Arcane_Research_Station.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Arcane_Research_Station.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Optic_Lens",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Prism_Cell",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Research_Station_Base",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryLab": {
+          "Research": true,
+          "Arcane": true
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "*F"
+            ],
+            [
+              "FF"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Screen": "Circuitry_Arcane_Research_Station",
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Lab/Research_Station_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Lab/Research_Station_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Research_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Research_Station"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lab/Arcane_Research_Station_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Lab/Research_Station_On.blockyanim",
+          "Looping": true,
+          "AmbientSoundEventId": "SFX_Circuitry_Research_Station",
+          "Light": {
+            "Color": "#727"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Spectrum",
+              "TargetNodeName": "Glints"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Research_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Research_Station"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Research_Station_Base",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Arcane_Research_Station_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Arcane_Research_Station_Held.png",
+  "Scale": 0.507937,
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  }
+}

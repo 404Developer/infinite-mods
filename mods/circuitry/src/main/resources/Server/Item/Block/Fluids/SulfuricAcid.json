@@ -1,0 +1,11 @@
+{
+  "Parent": "SulfuricAcid_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "SulfuricAcid",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "SulfuricAcid_Source"
+  }
+}

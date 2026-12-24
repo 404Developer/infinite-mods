@@ -97,6 +97,8 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
       $M.@Title { @Text = %circuitry.customUI.breaker.title; }
+      $M.@NameplateButton #Uproot { Visible: false; }
+      $M.@NameplateButton #Liquids { Visible: false; }
       $M.@Close #Close {}
       $M.@Digit #Digit1 { @Left = 340; }
       $M.@Digit #Digit2 { @Left = 368; }
@@ -158,11 +160,7 @@ $C.@PageOverlay {
           Text: "";
         }
       }
-      Label #Port {
-        Anchor: (Left: 20, Top: 376, Width: 120, Height: 24);
-        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: %circuitry.customUI.field.output;
-      }
+      $M.@NameplateButton #Ports { @Left = 29; @Top = 374; }
       Label #ProgressLabel {
         Anchor: (Left: 150, Top: 376, Width: 76, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);

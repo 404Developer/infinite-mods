@@ -288,6 +288,8 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         } else if (!supported(id) || BlockMotion.occupied(world, target)) {
             return 0;
         }
+        if (complete && !Fluids.writeReady(world, BlockPos.x(target), BlockPos.y(target), BlockPos.z(target),
+                WorldLiquids.sourceId(id))) return 0;
         if (!simulate) {
             if (!complete) {
                 return buffer.insert(id, accepted, false);

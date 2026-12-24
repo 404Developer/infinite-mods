@@ -15,6 +15,7 @@ import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.glue.MovingHull;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import java.util.List;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -26,13 +27,47 @@ import org.joml.Vector3d;
 
 /** World-thread views of swinging doors. The bearing alone owns the mask and the real blocks. */
 public final class DoorDisplays {
-    private record View(BlockProp[] parts, MovingHull hull) {
-        View(int size) {
-            this(new BlockProp[size], new MovingHull());
-            Arrays.setAll(parts, i -> new BlockProp());
+    private static final class View {
+        final MovingHull hull = new MovingHull();
+        final ParkedBlocks covers = new ParkedBlocks();
+        BlockProp[] parts = new BlockProp[0];
+        long[] cells = new long[0];
+        boolean parked;
+        long checkAt;
+
+        // Selection order can change when a one-shot program picks up the same blocks again.
+        // A display belongs to the block in its last committed cell, independent of that order.
+        void select(World world, long[] selected) {
+            if (Arrays.equals(cells, selected)) return;
+            var old = new Long2ObjectOpenHashMap<BlockProp>(cells.length);
+            for (int i = 0; i < cells.length; i++) old.put(cells[i], parts[i]);
+            cells = selected.clone();
+            parts = new BlockProp[cells.length];
+            for (int i = 0; i < cells.length; i++) {
+                var prior = old.remove(cells[i]);
+                parts[i] = prior == null ? new BlockProp() : prior;
+            }
+            for (var spare : old.values()) spare.remove(world);
+        }
+
+        void rest(World world, LongOpenHashSet claimed) {
+            if (!parked) hull.remove(world);
+            for (int i = 0; i < cells.length; i++) {
+                long cell = cells[i];
+                var part = parts[i];
+                // Adjacent spindles can reach the same block. Only one may display it.
+                if (claimed.contains(cell) || GantryDisplays.mounted(world, cell) || !covers.park(world, cell, part)) {
+                    part.remove(world);
+                } else {
+                    claimed.add(cell);
+                }
+            }
+            covers.finish(world);
+            parked = true;
         }
 
         void remove(World world) {
+            covers.remove(world);
             for (var part : parts) part.remove(world);
             hull.remove(world);
         }
@@ -55,12 +90,12 @@ public final class DoorDisplays {
             return false;
         }
         var doors = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
-        var view = doors.get(pivot);
-        if (view == null || view.parts.length != cells.length) {
-            if (view != null) view.remove(world);
-            view = new View(cells.length);
-            doors.put(pivot, view);
+        var view = doors.computeIfAbsent(pivot, ignored -> new View());
+        if (view.parked) {
+            view.covers.remove(world);
+            view.parked = false;
         }
+        view.select(world, cells);
         var parts = view.parts;
         String[] shown = ids;
 
@@ -120,11 +155,63 @@ public final class DoorDisplays {
         }
     }
 
-    /** At the end of the bearing tick, retire any views whose controller disappeared or unloaded. */
-    public static void keep(World world, long[] activePivots) {
+    static void landed(World world, long pivot, long[] from, long[] to) {
         var doors = WORLDS.get(world);
-        if (doors == null) return;
+        var view = doors == null ? null : doors.get(pivot);
+        if (view != null && Arrays.equals(view.cells, from)) view.cells = to.clone();
+    }
+
+    private static boolean radial(World world, long hub) {
+        var type = Blocks.type(world, BlockPos.x(hub), BlockPos.y(hub), BlockPos.z(hub));
+        return type != null && Bearings.CHASSIS.equals(Blocks.withoutState(type).getId()) && ParkedBlocks.nearby(world, hub);
+    }
+
+    /** Releasing the bearing by hand can interrupt an arc between two whole-cell poses. */
+    @SuppressWarnings("deprecation") // The hull must come out outside the entity processing pass.
+    static void stop(World world, long pivot) {
+        var doors = WORLDS.get(world);
+        var view = doors == null ? null : doors.get(pivot);
+        if (view == null || view.parked) return;
+        if (!radial(world, BlockPos.offset(pivot, BearingLoad.face(world, pivot)))) {
+            clear(world, pivot);
+        } else if (world.getEntityStore().getStore().isProcessing()) {
+            world.execute(() -> {
+                if (doors.get(pivot) == view && !view.parked) view.rest(world, new LongOpenHashSet());
+            });
+        } else {
+            view.rest(world, new LongOpenHashSet());
+        }
+    }
+
+    /** A radial assembly can wait for the next pulse without losing its models. The moving
+     * hull and sweep reservation still end immediately. No passenger or tool runs at rest. */
+    static void keep(World world, long[] activePivots, long[] bearings) {
+        var doors = WORLDS.get(world);
         var active = new LongOpenHashSet(activePivots);
+        var claimed = new LongOpenHashSet();
+        if (doors != null) for (long pivot : activePivots) {
+            var view = doors.get(pivot);
+            if (view != null) for (long cell : view.cells) claimed.add(cell);
+        }
+        if (!world.getPlayerRefs().isEmpty()) for (long pivot : bearings) {
+            if (active.contains(pivot)) continue;
+            var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
+            if (bearing == null || bearing.kind() != Bearing.Kind.MECHANICAL) continue;
+            var axis = BearingLoad.face(world, pivot);
+            long hub = BlockPos.offset(pivot, axis);
+            if (!radial(world, hub)) continue;
+            if (doors == null) doors = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+            var view = doors.computeIfAbsent(pivot, ignored -> new View());
+            if (!view.parked || world.getTick() >= view.checkAt) {
+                var cells = bearing.restingCells(world, pivot, axis);
+                // Even a blocked selection can keep the hub in place.
+                view.select(world, cells == null ? new long[]{hub} : cells);
+                view.checkAt = world.getTick() + Math.max(1, world.getTps() / 3);
+            }
+            view.rest(world, claimed);
+            active.add(pivot);
+        }
+        if (doors == null) return;
         var it = doors.long2ObjectEntrySet().fastIterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -142,11 +229,11 @@ public final class DoorDisplays {
         return view == null ? List.of() : view.hull.entities(world);
     }
 
-    /** Live props in this door only. A parked door has none. */
+    /** Moving props only. At a landing the real blocks handle all interactions. */
     public static int count(World world, long pivot) {
         var doors = WORLDS.get(world);
         var view = doors == null ? null : doors.get(pivot);
-        var parts = view == null ? null : view.parts;
+        var parts = view == null || view.parked ? null : view.parts;
         if (parts == null) return 0;
         int count = 0;
         for (var part : parts) {
@@ -160,7 +247,7 @@ public final class DoorDisplays {
     public static Ref<EntityStore> at(World world, long pivot, int index) {
         var doors = WORLDS.get(world);
         var view = doors == null ? null : doors.get(pivot);
-        var parts = view == null ? null : view.parts;
+        var parts = view == null || view.parked ? null : view.parts;
         return parts == null || index < 0 || index >= parts.length ? null : parts[index].live(world);
     }
 }

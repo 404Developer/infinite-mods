@@ -45,7 +45,8 @@ public final class TrainDock {
         long peer = offset(gap, face);
         if (!loaded(world, head.pos()) || !loaded(world, gap) || !loaded(world, peer)) return arm.travel != null;
         if (frame.contains(gap) || !BlockMotion.clear(world, gap)) return disconnect(arm);
-        if (!head.name().equals(id(world, peer)) && !frame.contains(peer) && BlockMotion.clear(world, peer)) {
+        boolean far = !head.name().equals(id(world, peer)) && !frame.contains(peer) && BlockMotion.clear(world, peer);
+        if (far) {
             peer = offset(peer, face);
             if (!loaded(world, peer)) return arm.travel != null;
         }
@@ -92,8 +93,8 @@ public final class TrainDock {
         }
 
         String action = tick < arm.started + extend ? "Extending" : "Linked";
-        arm.show(action, tick + 2);
-        station.show(action, tick + 2);
+        arm.dock(action, tick + 2, far);
+        station.dock(action, tick + 2, far);
         if ("Linked".equals(action)) DockLink.connect(world, head, peer, station, cargo);
         if (tick >= arm.next) {
             arm.next = tick + Math.max(1, tps / 15);

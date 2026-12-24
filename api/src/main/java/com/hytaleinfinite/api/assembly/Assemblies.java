@@ -7,6 +7,7 @@ import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -20,6 +21,7 @@ import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -224,7 +226,12 @@ public final class Assemblies {
             long at = spot.at(pos, rotation);
             BlockType there = type(at);
             if (there != null && gradeAt(there, at, spot.part(), pos) < 0) {
-                missing.add(new Missing(at, spot.part(), Blocks.isClear(there)));
+                // An empty collision model may still carry an active crop or belong to a
+                // multi-cell fixture. Its contents and supporting block remain with its owner.
+                int ax = BlockPos.x(at), ay = BlockPos.y(at), az = BlockPos.z(at);
+                boolean clear = Blocks.isClear(there) && Blocks.origin(world, ax, ay, az) == at
+                    && BlockModule.getBlockEntity(world, ax, ay, az) == null;
+                missing.add(new Missing(at, spot.part(), clear));
             }
         }
         return missing;
@@ -345,6 +352,7 @@ public final class Assemblies {
         }
         boolean whole = true;
         boolean certain = true;
+        List<Blueprint.Spot> extensions = null;
         int sum = 0;
         int graded = 0;
         String current = state(pos);
@@ -376,6 +384,12 @@ public final class Assemblies {
             }
             int grade = gradeAt(there, at, spot.part(), pos);
             if (grade < 0) {
+                if (there == BlockType.EMPTY && AssemblyPart.integral(BlockType.getAssetMap().getAsset(spot.part()))
+                        && !builtIn.containsKey(at) && !BlockMotion.occupied(world, at)) {
+                    if (extensions == null) extensions = new ArrayList<>();
+                    extensions.add(spot);
+                    continue;
+                }
                 if (!replace(there, at, spot.part(), pos)) {
                     whole = false;
                     break;
@@ -386,6 +400,9 @@ public final class Assemblies {
                 sum += grade;
                 graded++;
             }
+        }
+        if (whole && extensions != null) {
+            whole = certain && extend(pos, rotation, extensions);
         }
         if (!whole || (!shown && !certain)) {
             boolean saved = machine.parts == null && !Blocks.DEFAULT_STATE.equals(current);
@@ -613,9 +630,32 @@ public final class Assemblies {
         return false;
     }
 
+    /** Install only after the entire plan has been checked, and roll back a partial placement. */
+    private boolean extend(long pos, RotationTuple rotation, List<Blueprint.Spot> extensions) {
+        int placed = 0;
+        for (var spot : extensions) {
+            long at = spot.at(pos, rotation);
+            if (type(at) != BlockType.EMPTY || !Blocks.place(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at),
+                    spot.part(), Direction.UP)) {
+                for (int i = 0; i < placed; i++) {
+                    long undo = extensions.get(i).at(pos, rotation);
+                    if (AssemblyPart.integral(type(undo))) withdraw(undo);
+                }
+                return false;
+            }
+            placed++;
+        }
+        return true;
+    }
+
+    private void withdraw(long part) {
+        Blocks.place(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part), "air", Direction.UP);
+    }
+
     private void show(long part) {
         if (AssemblyPart.of(type(part)) != null && AssemblyPart.isBuiltState(state(part))) {
-            setState(part, Blocks.DEFAULT_STATE);
+            if (AssemblyPart.integral(type(part))) withdraw(part);
+            else setState(part, Blocks.DEFAULT_STATE);
         }
     }
 

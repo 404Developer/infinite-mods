@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Seam_Diamond.name",
+    "Description": "circuitry.items.Circuitry_Seam_Diamond.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Seam_Diamond.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Diamond_0.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Diamond_1.png"
+      },
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Diamond_2.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Diamond_3.png"
+      }
+    ],
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#77D7ED",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreIron",
+        "ItemId": "Rock_Gem_Diamond"
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "Diamond"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Seam_Diamond_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Seam_Diamond_Held.png"
+}

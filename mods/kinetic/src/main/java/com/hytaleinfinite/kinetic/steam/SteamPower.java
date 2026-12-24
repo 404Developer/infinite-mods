@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Engine;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Gauge;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
@@ -41,6 +42,9 @@ public final class SteamPower {
         Whistle.type = chunks.registerComponent(Whistle.class, "KineticSteamWhistle", Whistle.CODEC);
         MountedControl.register(WHISTLE, MountedControl.Kind.WHISTLE);
         Gauge.type = chunks.registerComponent(Gauge.class, "KineticBoilerGauge", Gauge.CODEC);
+        IdleStock.register(Gauge.type, false, part -> part.detached() && part.vessel == null && part.load == null, GAUGE);
+        IdleStock.register(Whistle.type, false, part -> part.detached() && part.vessel == null && part.load == null
+            && part.length == 0 && !part.triggered && !part.blowing && part.soundDelay == 0, WHISTLE);
         SignalInputs.register(ENGINE);
         SignalInputs.register(WHISTLE, (world, x, y, z, previous, level) -> {
             // A short pulse can rise and fall between two firing steps.

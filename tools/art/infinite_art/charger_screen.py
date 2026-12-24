@@ -82,6 +82,21 @@ def panel(img):
             px.rect(img, EMERALD, 3-i, p, 89+dy, p+2, 89+dy)
 
 
+def equipment():
+    controls = []
+    for i, field in enumerate(("HeadGear", "ChestGear", "HandGear", "LegGear", "Offhand")):
+        controls.append(slot(field, 7 + i*47, 0))
+        controls.append(caption(field+"Label", "charger."+field.lower(), i*47, 30, 44, AQUA))
+    rows = "\n      ".join(row.replace("\n", "\n  ") for row in controls)
+    return f"""Group #Equipment {{
+      LayoutMode: Full;
+      Visible: false;
+      Anchor: (Left: 68, Top: 284, Width: 464, Height: 84);
+      Background: #123137;
+      {rows}
+    }}"""
+
+
 def save_all(pages):
     folder = pages / NAME
     body = cabinet(panel, EXTRA)
@@ -90,6 +105,8 @@ def save_all(pages):
     save(lamp(8, 7, EMERALD), folder / "Occupied@2x.png")
     controls = [
         *essentials(EXTRA),
+        "$M.@NameplateButton #Wear {}",
+        equipment(),
         slot("Input", 43, 74), slot("Output", 117, 74),
         caption("Insert", "charger.input", 38, 59, 40, GOLD),
         caption("Collect", "charger.output", 112, 59, 40, GREEN),
@@ -97,7 +114,8 @@ def save_all(pages):
         label("ItemEnergy", 11, 189, 133, 12, 15, GREEN),
         label("Fluid", 145, 189, 144, 12, 14, AQUA),
         picture("Occupied", NAME+"/Occupied", 13, 207, 8, 7),
-        label("Pad", 24, 204, 175, 12, 14, AQUA),
+        label("Pad", 24, 204, 116, 12, 14, AQUA),
+        "$M.@NameplateButton #PassSingles { @Left = 288; @Top = 406; }",
         label("Limit", 200, 204, 89, 12, 14, GOLD),
     ]
     write_page(pages, NAME, "charger", header, body, controls)

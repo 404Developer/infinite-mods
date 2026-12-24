@@ -17,11 +17,32 @@ final class Deposits {
 
     static final String NODE = "Circuitry_Resource_Node_";
     static final String SEAM = "Circuitry_Seam_";
-    static final List<String> GENERATED = List.of("Iron", "Copper", "Gold", "Cobalt");
-    static final List<String> METALS = List.of("Iron", "Copper", "Gold", "Cobalt", "Silver", "Thorium", "Adamantite", "Mithril");
+    static final List<String> GENERATED = List.of("Iron", "Copper", "Gold", "Cobalt", "Silver", "Thorium",
+        "Adamantite", "Mithril", "Onyxium", "Prisma", "Uranium",
+        "Charcoal", "RedCrystal", "BlueCrystal", "Emerald", "Diamond");
     private static final Map<String, String> ORES = ores();
 
     private Deposits() {}
+
+    static String product(String metal) {
+        return switch (metal) {
+            case "Uranium" -> "Circuitry_Raw_Uranium";
+            case "Charcoal" -> "Ingredient_Charcoal";
+            case "RedCrystal" -> "Ingredient_Crystal_Red";
+            case "BlueCrystal" -> "Ingredient_Crystal_Blue";
+            case "Emerald" -> "Rock_Gem_Emerald";
+            case "Diamond" -> "Rock_Gem_Diamond";
+            default -> "Ore_" + metal;
+        };
+    }
+
+    static String label(String resource) {
+        return switch (resource) {
+            case "RedCrystal" -> "Red Crystal";
+            case "BlueCrystal" -> "Blue Crystal";
+            default -> resource;
+        };
+    }
 
     private static Map<String, String> ores() {
         var ores = new HashMap<String, String>();
@@ -29,7 +50,8 @@ final class Deposits {
             ores.put(NODE + metal, metal);
             ores.put(SEAM + metal, metal);
         }
-        for (String metal : METALS) {
+        ores.put("Circuitry_Uranium_Ore", "Uranium");
+        for (String metal : List.of("Iron", "Silver", "Copper", "Gold", "Cobalt", "Thorium", "Adamantite", "Mithril")) {
             String rocks = switch (metal) {
                 case "Iron", "Silver" -> "Basalt Sandstone Shale Slate Stone Volcanic";
                 case "Copper" -> "Sandstone Shale Stone";

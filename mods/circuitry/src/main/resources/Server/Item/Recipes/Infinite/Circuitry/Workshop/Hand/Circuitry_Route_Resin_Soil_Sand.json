@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Sands",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Infinite_Canister_Naphtha",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Plant_Resin",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Plant_Resin",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

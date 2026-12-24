@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -38,9 +39,14 @@ public final class ArcaneMachines {
     public static final String LOOM = "Circuitry_Rune_Loom";
     public static final String HATCHERY = "Circuitry_Hatchery";
     public static final String ARCHIVE = "Circuitry_Archive";
-    public static final int CAPTURE_COST = 5_000;
-    static final Set<String> BLOCKS = Set.of(LOOM, HATCHERY, ARCHIVE);
-    static final Set<String> STONES = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Marble");
+    public static final String GRAND = "Circuitry_Grand_Archive";
+    public static final int CAPTURE_COST = 0;
+    static final Set<String> BLOCKS = Set.of(LOOM, HATCHERY, ARCHIVE, GRAND);
+    static final java.util.Map<String, Long> STONES = java.util.Map.of(
+        "Rock_Stone", 60_000_000L, "Rock_Basalt", 65_000_000L, "Rock_Marble", 75_000_000L,
+        "Rock_Quartzite", 100_000_000L, "Rock_Crystal_Purple_Block", 150_000_000L,
+        "Rock_Crystal_Cyan_Block", 200_000_000L, "Rock_Crystal_Void_Block", 250_000_000L,
+        "Rock_Crystal_Red_Block", 60_000_000L, "Circuitry_Prism_Dust_Block", 75_000_000L);
     private static ComponentType<ChunkStore, ArcaneMachine> type;
 
     private ArcaneMachines() {}
@@ -65,12 +71,20 @@ public final class ArcaneMachines {
         }
         ArcaneAccess.setup(plugin);
         ArcanePage.setup(plugin);
+        SoulMachines.setup(plugin);
+        SoulPage.setup(plugin);
     }
 
     public static void start(JavaPlugin plugin) {
+        SoulMachines.start(plugin);
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new BlockConfigSync<>(type) {});
-        registry.registerSystem(new KeepEnergy<>(type, BLOCKS, ArcaneMachine::setEnergy) {});
+        registry.registerSystem(new KeepEnergy<>(type, BLOCKS, ArcaneMachine::setEnergy) {
+            @Override
+            protected long restoreCapacity(ArcaneMachine block, EnergyStorage storage) {
+                return block.portableCapacity();
+            }
+        });
         registry.registerSystem(new ScatterOnBreak<>(type, ArcaneMachine::contents, true) {});
         var tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
@@ -88,23 +102,32 @@ public final class ArcaneMachines {
         return type == null || Blocks.sectionRef(world, x, y, z) == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    public static long laser(World world, int x, int y, int z, long amount, boolean simulate) {
+        if (!world.isInThread() || amount <= 0) return 0;
+        long base = Blocks.base(world, x, y, z);
+        var machine = at(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
+        return machine == null ? 0 : machine.illuminate(amount, simulate);
+    }
+
     private static void tick(World world, long pos) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var machine = at(world, x, y, z);
         if (machine == null) return;
         String idle = Assemblies.idleState(world, x, y, z);
         boolean vault = machine.kind() == Kind.VAULT;
+        if (vault) machine.sample(world.getTps());
         machine.begin(vault && idle != null ? Cores.quality(world, x, y, z) : 1,
             idle == null || SignalInputs.level(world, x, y, z) > 0);
         if (idle == null) {
-            machine.offer = "";
+            machine.offer = null;
             return;
         }
         if (vault) {
-            if (!machine.offer.isEmpty() && !offered(world, x, y, z, machine)) machine.offer = "";
-            long given = EnergyLookup.pushToNeighbours(world, x, y, z, machine.extract(5000, true));
+            if (machine.offer != null && !offered(world, x, y, z, machine)) machine.offer = null;
+            long given = EnergyLookup.distribute(world, x, y, z, machine.extract(machine.throughput(), true), machine,
+                () -> at(world, x, y, z) == machine && Assemblies.isReady(world, x, y, z));
+            if (at(world, x, y, z) != machine) return;
             if (given > 0) {
-                machine.extract(given, false);
                 BlockEntities.markChanged(world, x, y, z);
             }
         } else if (machine.step(() -> Habitat.hatch(world, machine, x, y, z))) {
@@ -119,44 +142,65 @@ public final class ArcaneMachines {
         Blocks.setState(world, x, y, z, machine.working() ? "Working" : idle);
     }
 
+    private static int lid(World world, int x, int y, int z) {
+        var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+        return y + (block != null && GRAND.equals(block.getId()) ? 2 : 1);
+    }
+
     /** Called after a successful placement on the lid, never by a client-supplied page action. */
     public static boolean offer(World world, int x, int y, int z, UUID user) {
+        if (!world.isInThread()) return false;
         var machine = at(world, x, y, z);
-        if (machine == null || machine.kind() != Kind.VAULT || !machine.owner(user)
+        if (machine == null || machine.kind() != Kind.VAULT || !machine.owner(user) || machine.transferring
                 || !machine.captured().isEmpty() || !Assemblies.isReady(world, x, y, z)) return false;
-        var block = Blocks.type(world, x, y + 1, z);
-        if (block == null || !STONES.contains(block.getId())) return false;
-        machine.offer = block.getId();
-        machine.expiry = world.getTick() + 60L * world.getTps();
+        var block = Blocks.type(world, x, lid(world, x, y, z), z);
+        if (block == null || !STONES.containsKey(block.getId())) return false;
+        machine.offer = new ArcaneMachine.Offer(block.getId(), world.getTick() + 60L * world.getTps());
         return true;
     }
 
     private static boolean offered(World world, int x, int y, int z, ArcaneMachine machine) {
-        var block = Blocks.type(world, x, y + 1, z);
-        return !machine.offer.isEmpty() && world.getTick() <= machine.expiry && block != null && machine.offer.equals(block.getId())
+        var block = Blocks.type(world, x, lid(world, x, y, z), z);
+        var offer = machine.offer;
+        return offer != null && world.getTick() <= offer.expiry() && block != null && offer.item().equals(block.getId())
             && block.getBlockEntity() == null && !block.isState() && block.getItem() != null
-            && machine.offer.equals(block.getItem().getId());
+            && offer.item().equals(block.getItem().getId());
     }
 
     /** Only take a loose, freshly offered stone. Leave all other terrain, fixtures and block entities alone. */
     public static boolean capture(World world, int x, int y, int z, UUID user) {
+        if (!world.isInThread()) return false;
         var machine = at(world, x, y, z);
-        if (machine == null || machine.kind() != Kind.VAULT || !machine.owner(user)
-                || !machine.captured().isEmpty() || !Assemblies.isReady(world, x, y, z)
-                || machine.getAmount() < CAPTURE_COST || SignalInputs.level(world, x, y, z) != 0
+        if (machine == null || machine.transferring || !machine.owner(user)) return false;
+        int top = lid(world, x, y, z);
+        var offer = machine.offer;
+        if (offer == null || !ready(world, x, y, z, machine, top)) return false;
+        machine.transferring = true;
+        try {
+            if (!ArchiveAccess.approve(world, x, y, z, top, user) || machine != at(world, x, y, z)
+                    || machine.offer != offer || !machine.owner(user) || !ready(world, x, y, z, machine, top)
+                    || !Blocks.place(world, x, top, z, "air", Direction.UP)) return false;
+            machine.capture(offer.item());
+            BlockEntities.markChanged(world, x, y, z);
+            ChargeStations.sound(world, "Transfer", x + .5, y + 1, z + .5, .4f, .72f);
+            return true;
+        } finally {
+            machine.transferring = false;
+        }
+    }
+
+    private static boolean ready(World world, int x, int y, int z, ArcaneMachine machine, int top) {
+        if (machine.kind() != Kind.VAULT || !machine.captured().isEmpty() || !Assemblies.isReady(world, x, y, z)
+                || top != lid(world, x, y, z) || SignalInputs.level(world, x, y, z) != 0
                 || !offered(world, x, y, z, machine)) return false;
-        long pos = BlockPos.pack(x, y + 1, z);
-        if (!BlockMotion.movable(world, pos) || BlockMotion.occupied(world, pos)) return false;
+        long pos = BlockPos.pack(x, top, z);
+        if (!BlockMotion.movable(world, pos) || !BlockMotion.intact(world, pos) || BlockMotion.occupied(world, pos)
+                || !Blocks.finish(world, x, top, z).isEmpty()) return false;
         for (var face : Direction.ALL) {
             if (face != Direction.DOWN && !BlockMotion.clear(world, BlockPos.offset(pos, face.dx, face.dy, face.dz))) {
                 return false;
             }
         }
-        String stone = machine.offer;
-        if (!Blocks.place(world, x, y + 1, z, "air", Direction.UP)) return false;
-        machine.capture(stone);
-        BlockEntities.markChanged(world, x, y, z);
-        ChargeStations.sound(world, "Transfer", x + .5, y + 1, z + .5, .4f, .72f);
         return true;
     }
 
@@ -167,16 +211,18 @@ public final class ArcaneMachines {
             case RUNE -> "F · Fit tools or armour and Rune Crystals. Recover returns one crystal per rank.";
             case HATCH -> "F · Project friendly animals. Leave two clear cells above and stay within 16 blocks.";
             case VAULT -> machine.captured().isEmpty()
-                ? "F · Claim the safe, place Stone on the clear lid and capture it within a minute."
-                : "Stone held · " + Format.number(machine.fittedCapacity()) + " E capacity from cores and incoming power.";
+                ? "F · Capture stone, a crystal block or a Prism Dust Block on the lid within a minute. No power needed."
+                : "Pattern held · Lasers increase capacity";
         });
         String ports = !machine.pipes() ? "Pipes closed · owner can enable with F"
+            : machine.itemFaces().all() ? "Pipes open · all faces"
             : machine.kind() == Kind.HATCH ? "Pipes open · feed crystals above or beside"
             : "Pipes open · feed above or beside, collect below";
         lines.add(ports + " · Signal pauses work");
         if (machine.kind() == Kind.HATCH) {
             lines.add(machine.species() + " · 1 crystal and 12,000 E each · Six nearby creatures stop hatching");
         } else if (machine.kind() == Kind.VAULT) {
+            lines.add(Format.number(machine.fittedCapacity()) + " E · " + Format.number(machine.throughput()) + " E/t each way");
             lines.add((machine.shared() ? "Shared" : "Private") + " · 8 E per piped item · Wrench sets power sides");
         }
         if (machine.kind() != Kind.VAULT && machine.remaining() > 0) {

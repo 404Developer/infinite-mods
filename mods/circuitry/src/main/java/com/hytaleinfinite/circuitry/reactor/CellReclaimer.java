@@ -25,7 +25,8 @@ public final class CellReclaimer implements Component<ChunkStore>, EnergyStorage
     public enum Status { IDLE, WORKING, PAUSED, NO_CELL, NO_ADDITIVE, FULL, NO_POWER }
 
     public enum Mode {
-        STRIP(1, "", Reactors.FLAKES, 2, 40, 128),
+        // One batch can supply at most nine other empty cells through phase treatment.
+        STRIP(9, "", Reactors.FLAKES, 1, 40, 128),
         RECHARGE(1, "Circuitry_Prism_Dust", Reactors.CELL, 1, 60, 256),
         RESONATE(1, "Circuitry_Prism_Wafer", Reactors.RESONANT, 1, 100, 512),
         PHASE(3, "Circuitry_Phase_Crystal", Reactors.RESONANT, 3, 120, 768);

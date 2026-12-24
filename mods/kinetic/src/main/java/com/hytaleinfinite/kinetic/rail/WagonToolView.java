@@ -42,7 +42,7 @@ final class WagonToolView {
     }
 
     String action(@Nullable MobileTool tool, long tick, boolean travelling) {
-        String state = tool == null ? Blocks.DEFAULT_STATE : tool.action(tick);
+        String state = tool == null ? Blocks.DEFAULT_STATE : tool.animation(tick);
         if (!travelling) return state;
         // A sleeve must retract before the train leaves the stationary interface.
         if (socket) return Blocks.DEFAULT_STATE;

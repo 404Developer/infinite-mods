@@ -6,7 +6,7 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 600, Height: 846);
+    Anchor: (Width: 600, Height: 884);
     Background: "Circuitry_Drone_Station/Front.png";
     Group #TopIdle {
       Anchor: (Left: 156, Top: 2, Width: 286, Height: 92);
@@ -95,7 +95,7 @@ $C.@PageOverlay {
     }
     Group {
       LayoutMode: Full;
-      Anchor: (Left: 0, Top: 60, Width: 600, Height: 786);
+      Anchor: (Left: 0, Top: 60, Width: 600, Height: 824);
       $M.@Title { @Text = %circuitry.customUI.drone.title; }
       $M.@Close #Close {}
       $M.@Digit #Digit1 { @Left = 340; }
@@ -118,15 +118,47 @@ $C.@PageOverlay {
         Style: (FontSize: 14, RenderBold: true, TextColor: #d3dee3, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
-      $M.@Status #Status {}
       $M.@Side #TopSide { @Name = %circuitry.customUI.sides.top; @Left = 68; }
       $M.@Side #BottomSide { @Name = %circuitry.customUI.sides.bottom; @Left = 146; }
       $M.@Side #LeftSide { @Name = %circuitry.customUI.sides.left; @Left = 224; }
       $M.@Side #RightSide { @Name = %circuitry.customUI.sides.right; @Left = 302; }
       $M.@Side #FrontSide { @Name = %circuitry.customUI.sides.front; @Left = 380; }
       $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 458; }
-      $M.@Pockets #Storage { @Top = 450; @Height = 236; }
-      $M.@Pockets #Hotbar { @Top = 694; @Height = 56; }
+      $M.@Pockets #Storage { @Top = 488; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 732; @Height = 56; }
+      Label #Status {
+        Anchor: (Left: 208, Top: 250, Width: 184, Height: 30);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #a9c4c6, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Faces {
+        Anchor: (Left: 74, Top: 250, Width: 132, Height: 30);
+        Style: (
+          Default: (Background: "Circuitry_Drone_Station/CopyFilter.png"),
+          Hovered: (Background: "Circuitry_Drone_Station/CopyFilterHovered.png"),
+          Pressed: (Background: "Circuitry_Drone_Station/CopyFilterPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #FacesLabel {
+          Anchor: (Left: 4, Top: 2, Width: 124, Height: 26);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Dispatch {
+        Anchor: (Left: 394, Top: 250, Width: 132, Height: 30);
+        Style: (
+          Default: (Background: "Circuitry_Drone_Station/CopyFilter.png"),
+          Hovered: (Background: "Circuitry_Drone_Station/CopyFilterHovered.png"),
+          Pressed: (Background: "Circuitry_Drone_Station/CopyFilterPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #DispatchLabel {
+          Anchor: (Left: 4, Top: 2, Width: 124, Height: 26);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
       Label #Send {
         Anchor: (Left: 72, Top: 144, Width: 40, Height: 24);
         Style: (FontSize: 13, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
@@ -222,6 +254,26 @@ $C.@PageOverlay {
         Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      Label #Tray {
+        Anchor: (Left: 64, Top: 452, Width: 58, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Routes {
+        Anchor: (Left: 168, Top: 452, Width: 134, Height: 24);
+        Style: (FontSize: 12, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #LiquidSend {
+        Anchor: (Left: 304, Top: 452, Width: 138, Height: 24);
+        Style: (FontSize: 12, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #LiquidTake {
+        Anchor: (Left: 442, Top: 452, Width: 136, Height: 24);
+        Style: (FontSize: 12, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
       $M.@MachineSlot #Input1 { @Left = 120; @Top = 116; }
       $M.@MachineSlot #Output1 { @Left = 120; @Top = 178; }
       $M.@MachineSlot #Input2 { @Left = 182; @Top = 116; }
@@ -272,6 +324,53 @@ $C.@PageOverlay {
           Anchor: (Left: 4, Top: 4, Width: 66, Height: 24);
           Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
           Text: %circuitry.customUI.drone.clear;
+        }
+      }
+      Button #TrayBack {
+        Anchor: (Left: 22, Top: 448, Width: 40, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Drone_Station/TrayBack.png"),
+          Hovered: (Background: "Circuitry_Drone_Station/TrayBackHovered.png"),
+          Pressed: (Background: "Circuitry_Drone_Station/TrayBackPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+      Button #TrayNext {
+        Anchor: (Left: 124, Top: 448, Width: 40, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Drone_Station/TrayNext.png"),
+          Hovered: (Background: "Circuitry_Drone_Station/TrayNextHovered.png"),
+          Pressed: (Background: "Circuitry_Drone_Station/TrayNextPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+      $M.@Collect #CollectSend { @Left = 304; @Top = 452; @Width = 138; @Height = 24; }
+      $M.@Collect #CollectTake { @Left = 442; @Top = 452; @Width = 136; @Height = 24; }
+      $M.@NameplateButton #Reader {}
+      Group #ReaderPanel {
+        Visible: false;
+        Anchor: (Left: 68, Top: 110, Width: 244, Height: 136);
+        Background: #102b36;
+        Group { Anchor: (Left: 8, Top: 4, Width: 64, Height: 64); Background: #926936; }
+        Group { Anchor: (Left: 8, Top: 68, Width: 64, Height: 64); Background: #317062; }
+        $M.@MachineSlot #MarkIn { @Left = 10; @Top = 6; }
+        $M.@MachineSlot #MarkOut { @Left = 10; @Top = 70; }
+        Label #MarkTitle {
+          Anchor: (Left: 80, Top: 10, Width: 156, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.drone.destination;
+        }
+        Label #MarkStatus {
+          Anchor: (Left: 80, Top: 36, Width: 156, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        $M.@NameplateButton #TryMark { @Left = 107; @Top = 68; @Text = %circuitry.customUI.drone.retry; }
+        $M.@NameplateButton #Relay { @Left = 107; @Top = 68; Visible: false; }
+        Label #ReturnHint {
+          Anchor: (Left: 80, Top: 102, Width: 156, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.drone.takeTool;
         }
       }
     }

@@ -63,7 +63,7 @@ final class RailScenes {
     }
 
     static void drawbar(GuideScene s) {
-        s.cue("Park the cars within five rails on level, straight track.",
+        s.cue("Leave up to four clear rails between frame ends on a level straight.",
             "Crouch and wrench the parked car. The other rolls up until the hooks meet.",
             "Dismount. Crouch and wrench the drawbar to separate the two parked cars.");
         line(s, 0, TRACK);
@@ -171,10 +171,11 @@ final class RailScenes {
         String id = s.part(fluid ? 2 : 0);
         double end = fluid ? 2 : 1;
         boolean joined = t >= .25 && t <= .75;
+        String sleeve = !joined ? "" : end == 2 ? "LinkedFar" : "Linked";
         s.state("storage", fluid ? "Kinetic_Mobile_Tank" : s.part(1), -2, .85, z, 0, 0,
             s.step > 0 && (fluid ? t >= .5 : t < .5) ? "Full" : "");
-        s.state("car", id, -1, .85, z, QUARTER, QUARTER, joined ? "Linked" : "");
-        s.state("station", id, end, .85, 0, -QUARTER, QUARTER, joined ? "Linked" : "");
+        s.state("car", id, -1, .85, z, QUARTER, QUARTER, sleeve);
+        s.state("station", id, end, .85, 0, -QUARTER, QUARTER, sleeve);
         s.still("supply", fluid ? "Kinetic_Fluid_Tank" : "Kinetic_Item_Vault", end + 1, .85, 0);
         if (s.step > 0 && joined) {
             double u = (t - .25) * 2;

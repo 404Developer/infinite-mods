@@ -292,11 +292,11 @@ def catalogue_key(look):
     return paste(key, plate(35, 12, DEEP_TEAL, tint, 1), 1, 1)
 
 
-def key(name, x, y, text="", *, hidden=False):
-    caption = label(name+"Text", 1, 1, 35, 12, 14, "#fff1b8", text=text)
+def key(name, x, y, text="", *, hidden=False, width=37):
+    caption = label(name+"Text", 1, 1, width-2, 12, 14, "#fff1b8", text=text)
     visible = "\n  Visible: false;" if hidden else ""
     return f"""Button #{name} {{
-  {anchor(x, y, 37, 14)}{visible}
+  {anchor(x, y, width, 14)}{visible}
   Style: (
     Default: (Background: "{REFINERY}/Key.png"),
     Hovered: (Background: "{REFINERY}/KeyHovered.png"),
@@ -321,7 +321,7 @@ def catalogue_face():
     return finish(panel)
 
 
-def catalogue_rows(pulverizer):
+def catalogue_rows(pulverizer, refinery=False):
     if pulverizer:
         yield f"""TextField #Search {{
   {anchor(9, 4, 229, 16)}
@@ -342,7 +342,10 @@ def catalogue_rows(pulverizer):
 }}"""
         yield label("Matches", 240, 4, 39, 16, 16, "#89e2dd")
     else:
-        yield label("Select", 11, 4, 180, 16, 15, "#d6d8da", "Start", WORDS+"processing.select")
+        yield label("Select", 11, 4, 112, 16, 15, "#d6d8da", "Start", WORDS+"processing.select")
+        if refinery:
+            yield key("DeckFlow", 11, 5, WORDS+"processing.deckOut", hidden=True, width=112)
+        yield key("Pipes", 133, 5, WORDS+"processing.split", width=63)
         yield key("Auto", 201, 5, WORDS+"centrifuge.auto")
         yield key("Advanced", 243, 5, WORDS+"processing.prism", hidden=True)
         yield key("Recover", 243, 5, WORDS+"processing.recover", hidden=True)
@@ -376,8 +379,8 @@ def catalogue_rows(pulverizer):
 }}"""
 
 
-def inventory(pulverizer=False):
-    rows = indent("\n".join(catalogue_rows(pulverizer)), "  ")
+def inventory(pulverizer=False, *, refinery=False):
+    rows = indent("\n".join(catalogue_rows(pulverizer, refinery)), "  ")
     hint = "" if pulverizer else "\n  " + label("CanisterHint", 16, 151, 268, 11, 13, "#a7e9ea")
     return f"""Group #Inventory {{
   LayoutMode: Full;
@@ -403,7 +406,9 @@ def pulverizer_layout(pages):
     begin, end = "// Begin processing_screen.py", "// End processing_screen.py"
     before, rest = current.split(begin)
     _, after = rest.split(end)
-    lines = (label("Status", 38, 125, 185, 14, 14, "#a9c4c6"), key("Plans", 225, 125), inventory(True))
+    lines = (label("Status", 38, 125, 102, 14, 14, "#a9c4c6"), key("Rollers", 142, 125, width=42),
+             key("Alloys", 186, 125),
+             key("Plans", 225, 125), inventory(True))
     layout = before + begin + "\n" + indent("\n".join(lines), "      ") + "\n      " + end + after
     if template != path or current != layout:
         path.write_text(layout, encoding="utf-8", newline="\n")
@@ -430,9 +435,12 @@ def instruments(name):
         for i, (field, _, colour) in enumerate(FRACTIONS):
             yield from levels(field, f"{name}/{field}", 11 + i*72, STRIP_Y+14)
             yield from tank_labels(field + "Name", field + "Amount", 21 + i*72, 54, colour)
+            yield f"$M.@Collect #Collect{field} {{ @Left = {18+i*144}; @Top = 370; @Width = 134; @Height = 36; }}"
     else:
         yield from levels("Feed", f"{name}/Feed", 43, 101, 24, 2)
         yield from tank_labels("FeedName", "FeedAmount", 11, 82, "#89e2dd")
+        yield "$M.@Collect #CollectFeed { @Left = 22; @Top = 370; @Width = 164; @Height = 36; }"
+        yield "$M.@Collect #CollectFeedLevel { @Left = 80; @Top = 152; @Width = 60; @Height = 58; }"
         yield from module(102)
         for field, key, x, width, colour in (("SpeedFactor", "generator.rate", 173, 48, "#89e2dd"),
                                             ("Transfer", "generator.transfer", 227, 63, "#ffcf79")):
@@ -475,7 +483,7 @@ def controls(name):
     for i, side in enumerate(("Top", "Bottom", "Left", "Right", "Front", "Back")):
         yield f"$M.@Side #{side}Side {{ @Name = {WORDS}sides.{side.lower()}; @Left = {68 + 78*i}; }}"
     yield from instruments(name)
-    yield inventory()
+    yield inventory(refinery=name == REFINERY)
 
 
 def generator_controls():
@@ -490,6 +498,9 @@ def generator_controls():
     for field, top, colour in (("Rate", STRIP_Y+1, "#8aeea8"), ("Transfer", STRIP_Y+9, "#ffcf79")):
         yield label(field + "Label", 87, top, 23, 8, 13, text=WORDS + "generator." + field.lower())
         yield label(field, 111, top, 41, 8, 13, colour)
+    yield "$M.@Collect #CollectFuel { @Left = 18; @Top = 370; @Width = 146; @Height = 36; }"
+    yield "$M.@Collect #CollectWater { @Left = 174; @Top = 370; @Width = 130; @Height = 18; }"
+    yield "$M.@Collect #CollectSteam { @Left = 174; @Top = 388; @Width = 130; @Height = 18; }"
     for i, x in enumerate((160, 229), 1):
         yield from module(x, str(i))
     for i in range(STEPS):

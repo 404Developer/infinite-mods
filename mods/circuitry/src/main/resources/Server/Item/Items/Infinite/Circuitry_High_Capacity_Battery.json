@@ -20,6 +20,16 @@
     ]
   },
   "PlayerAnimationsId": "Block",
+  "Interactions": {
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryMatchReserve"
+        }
+      ]
+    }
+  },
   "Recipe": {
     "Input": [
       {
@@ -80,7 +90,8 @@
       "Components": {
         "CircuitryBattery": {
           "Capacity": 1000000,
-          "MaxTransfer": 10000
+          "MaxTransfer": 10000,
+          "Portable": true
         },
         "InfiniteSides": {
           "Energy": {

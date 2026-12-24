@@ -57,9 +57,9 @@ def bounds(item):
     yield band(0, 20, 24, 28, -9, 9)
     yield band(0, 19, 24, 28, -11, 11)
     yield band(0, 18, 24, 28, -12, 12)
-    yield band(0, 16, 28, 32, -13, 13)
+    yield band(0, 16, 28, 31, -13, 13)
     yield band(0, 15, 28, 32, -15, 15)
-    yield band(0, 14, 28, 32, -16, 16)
+    yield band(0, 14, 28, 31, -16, 16)
 
 
 def standalone(loom):

@@ -182,7 +182,9 @@ final class RecipeBrowser {
         }
         var craft = CraftOrder.draft(entry, bar);
         if (craft == null) {
-            hint = "Choose a recipe with one to nine shippable ingredients. A hotbar sample can select the material.";
+            hint = entry.inputs().stream().anyMatch(Part::needsSample)
+                ? "This canister label cannot be ordered. Supply the named sample at the workbench."
+                : "Choose a recipe with one to nine shippable ingredients. A hotbar sample can select the material.";
             return;
         }
         var written = craft.write(held, false);

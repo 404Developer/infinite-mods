@@ -83,7 +83,9 @@ final class CouplerPath {
      * housing alone fills the joint. Only extend rods into a gap beyond the housing. */
     boolean buffers(Shown[] parts, int gauge, Vector3d[] centers, int occupied, double progress,
                     double extension, double latched) {
-        if (pitches != 1 || !(length >= 0 && length <= 4 + 1e-6)) return false;
+        // At full reach the four clear rails are joined by the inset at each long buffer.
+        double reach = CartWorks.couplingRange(gauge) - 1 + occupied * 2 / 32.0;
+        if (pitches != 1 || !(length >= 0 && length <= reach + 1e-6)) return false;
         Arrays.fill(parts, null);
         boolean pulling = progress < 1;
         double tip = middle * (pulling ? smooth(progress / .2) : extension);

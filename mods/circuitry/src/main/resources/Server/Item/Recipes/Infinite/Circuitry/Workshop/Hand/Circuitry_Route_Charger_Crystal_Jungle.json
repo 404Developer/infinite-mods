@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ItemId": "Furniture_Jungle_Chest_Small",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Cable",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Rock_Crystal_Red_Block",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Piston",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Charge_Station",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Charge_Station",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -44,14 +45,23 @@ public final class SteamBoiler implements Component<ChunkStore>, FluidPorts {
     private int pending;
     private int produced;
     private boolean changed;
+    boolean checking;
     private boolean paused;
+    BoilerRack rack;
     private Direction support;
+    private long linked;
+    private FluidPort intake, discharge;
 
     public FluidPort water() { return inlet; }
+    FluidPort waterReturn() { return new FeedReturn(feed.output(), () -> heat > 0 ? 1 : 0); }
     public FluidPort steam() { return outlet; }
+    FluidPort steamFill() {
+        // Heat already paid toward the next mB still owns one space in the jacket.
+        return new ProductFill(product, id -> !"Steam".equals(id) ? -1 : heat > 0 ? 1 : 0);
+    }
     public int madePerTick() { return produced; }
     public boolean working() { return produced > 0; }
-    public boolean attached() { return support != null; }
+    public boolean attached() { return rack != null; }
     public boolean paused() { return paused; }
 
     @Override @Nullable
@@ -59,13 +69,32 @@ public final class SteamBoiler implements Component<ChunkStore>, FluidPorts {
         if (!attached() || side == support) {
             return null;
         }
-        // The outward tap stays accessible when another boiler sits directly above this one.
-        return side == Direction.UP || side == support.opposite() ? outlet : inlet;
+        return side == Direction.UP || side == support.opposite() ? discharge : intake;
     }
 
-    void connect(@Nullable Direction support, boolean paused) {
-        this.support = support;
-        this.paused = paused;
+    @Override public List<FluidPort> fluidPorts(@Nullable Direction side) {
+        if (!attached() || side == support) return List.of();
+        return side == Direction.UP || side == support.opposite()
+            ? List.of(discharge, intake) : List.of(intake, discharge);
+    }
+
+    void connect(BoilerRack current, BoilerRack.Seat seat) {
+        linked = current.world().getTick();
+        paused = current.paused(seat);
+        if (rack == current) return;
+        rack = current;
+        support = seat.support();
+        intake = current.port(seat, false);
+        discharge = current.port(seat, true);
+    }
+
+    void verify(long tick) {
+        // Both generator families run before the boiler phase, including immediately after a load.
+        if (rack == null || linked == tick) return;
+        rack = null;
+        support = null;
+        intake = discharge = null;
+        paused = false;
     }
 
     boolean update() {
@@ -95,18 +124,23 @@ public final class SteamBoiler implements Component<ChunkStore>, FluidPorts {
         pending += made;
     }
 
-    /** The two sockets share one fuel budget. Either can take over if the other one is blocked. */
-    record Jackets(SteamBoiler first, @Nullable SteamBoiler second) {
+    /** Divide one burn fairly. A dry or full jacket gives its unused part to another jacket. */
+    record Jackets(int count, List<BoilerRack.Seat> active) {
         int room() {
-            return first.room() + (second == null ? 0 : second.room());
+            int sum = 0;
+            for (var seat : active) sum += seat.jacket().room();
+            return sum;
         }
 
         void boil(long amount) {
-            int total = Math.toIntExact(amount);
-            int share = second == null ? 0 : Math.min(second.room(), Math.max(total / 2, total - first.room()));
-            first.accept(total - share);
-            if (second != null) {
-                second.accept(share);
+            int left = Math.toIntExact(amount), capacity = room(), count = active.size();
+            for (var seat : active) {
+                var jacket = seat.jacket();
+                int room = jacket.room();
+                capacity -= room;
+                int share = Math.min(room, Math.max(Math.ceilDiv(left, count--), left - capacity));
+                jacket.accept(share);
+                left -= share;
             }
         }
     }

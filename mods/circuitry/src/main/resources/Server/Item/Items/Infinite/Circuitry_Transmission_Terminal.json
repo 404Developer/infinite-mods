@@ -154,7 +154,21 @@
         }
       }
     },
-    "InteractionHitboxType": "Circuitry_Transmission_Terminal"
+    "InteractionHitboxType": "Circuitry_Transmission_Terminal",
+    "InteractionHint": "circuitry.interactionHints.transmission",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Transmission_Terminal"
+            }
+          }
+        ]
+      }
+    }
   },
   "Tags": {
     "Infinite": [

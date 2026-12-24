@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.IndustrialDoors;
 import com.hytaleinfinite.circuitry.machine.ModulePlacement;
+import com.hytaleinfinite.circuitry.machine.FieldContacts;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -108,6 +109,7 @@ public final class FixtureUse extends BlockInteraction {
             var pos = event.getTargetBlock();
             if (stack == null || pos == null || !duct(stack.getBlockKey()) && !ControlStation.ID.equals(stack.getBlockKey())) return;
             var w = store.getExternalData().getWorld();
+            if (FieldContacts.placing(event)) return;
             var hit = KineticPlacement.clicked(w, buffer, chunk.getReferenceTo(index), pos);
             Direction support = hit == null ? null : Direction.of(hit.x - pos.x, hit.y - pos.y, hit.z - pos.z);
             if (support != null) event.setRotation(ModulePlacement.rotation(support));

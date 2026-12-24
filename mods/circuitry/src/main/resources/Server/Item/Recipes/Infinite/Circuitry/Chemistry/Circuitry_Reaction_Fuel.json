@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Prism_Dust",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Carbon_Dust",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "Turbofuel",
+        "Amount": 1000
+      },
+      "CircuitryInlet": {
+        "Id": "Diesel",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Carbon_Dust",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

@@ -1,5 +1,6 @@
 package com.hytaleinfinite.circuitry.fluid;
 
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
@@ -15,12 +16,15 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
+import com.hytaleinfinite.circuitry.machine.PlacedBlockTracker;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
-/** Water is renewable. Each bucket of lava consumes one connected source. */
+/** Water is renewable. Each other bucket consumes one matching, connected source. */
 public final class Pumps {
-    private static final String PUMP = "Circuitry_Fluid_Pump";
+    static final String PUMP = "Circuitry_Fluid_Pump";
     private static final int STROKES_PER_SECOND = 4;
     private static final int LOWER_PER_SECOND = 18;
 
@@ -38,28 +42,35 @@ public final class Pumps {
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new KeepEnergy<>(FluidPump.type, PUMP, FluidPump::setEnergy) {});
-        BlockTracker pumps = new BlockTracker(FluidPump.type) {};
+        BlockTracker pumps = new PlacedBlockTracker<>(FluidPump.type, Set.of(PUMP)) {
+            @Override protected void installed(FluidPump pump, ItemStack stack, UUID builder) {
+                if (pump.builder == null) pump.builder = builder;
+            }
+        };
         registry.registerSystem(pumps);
         WorldTicks.register(world -> tick(world, pumps));
     }
 
-    private static boolean pump(World world, long source, FluidPump pump, String fluid, int strokes) {
+    private static boolean pump(World world, long controller, long source, FluidPump pump, PumpIntake tip, int strokes) {
         boolean collected = false;
+        String fluid = tip.fluid();
+        if (!pump.canCollect(fluid)) return false;
+        var access = new PumpAccess(world, pump.builder, tip);
         for (int i = 0; i < strokes && pump.canCollect(fluid); i++) {
-            if ("Lava".equals(fluid)) {
-                if (pump.intake == null) {
-                    pump.intake = new LavaIntake(source);
-                }
-                if (!pump.intake.ready(world)) {
+            if (!FiniteIntake.available(access, source)) {
+                pump.denied = true;
+                pump.intake = null;
+                break;
+            }
+            if (tip.end() == PumpIntake.End.WATER) {
+                if (!access.consult(check -> check.test(source)) || !FiniteIntake.available(access, source)
+                        || !access.current(controller, pump)) {
+                    pump.denied = true;
                     break;
                 }
-                if (!pump.intake.drain(world)) {
-                    pump.intake = null;
-                    break;
-                }
-                if (pump.intake.empty()) {
-                    pump.intake = null;
-                }
+            } else {
+                if (pump.intake == null) pump.intake = new FiniteIntake(source, access);
+                if (!pump.intake.drain(access, controller, pump)) break;
             }
             pump.collect(fluid);
             collected = true;
@@ -96,11 +107,12 @@ public final class Pumps {
             String fluid = tip.fluid();
             boolean enabled = powered && !fluid.isEmpty();
             long source = BlockPos.offset(pos, 0, -pump.extension - 1, 0);
-            // A closer source can be a different pool even when both contain lava.
-            if (pump.intake != null && (tip.end() != PumpIntake.End.LAVA || !pump.intake.startsAt(source))) {
+            // A closer source may reach a different pool, even if both contain the same liquid.
+            if (pump.intake != null && !pump.intake.startsAt(source, tip)) {
                 pump.intake = null;
             }
-            pump.pumping = enabled && pump(world, source, pump, fluid, strokes);
+            pump.denied = false;
+            pump.pumping = enabled && pump(world, pos, source, pump, tip, strokes);
             if (!enabled) {
                 pump.runningUntil = 0;
             } else if (pump.pumping) {
@@ -129,9 +141,9 @@ public final class Pumps {
         int depth = tip.length() + 1;
         String below = depth == 1 ? "directly below" : depth + " blocks below";
         lines.add(switch (tip.end()) {
-            case WATER, LAVA -> source + " source " + below;
+            case WATER, LAVA, OIL, SOURCE -> source + " source " + below;
             case BLOCKED -> "Intake blocked " + below + ". Clear the shaft.";
-            case FLOWING -> "Needs a still water or lava source " + below;
+            case FLOWING -> source.isEmpty() ? "Needs a still fluid source " + below : "Flowing " + source + " " + below;
             case FLOOR -> "No source above the bottom of the world";
             case UNLOADED -> "Waiting for the shaft to load " + below;
             case LOWERING -> tip.length() == 0 ? "Intake retracted"
@@ -147,10 +159,14 @@ public final class Pumps {
             lines.add("Needs " + FluidPump.COST + " E per bucket");
         } else if (tip.end() == PumpIntake.End.LOWERING) {
             lines.add("Lowering intake through air");
-        } else if (tip.end() == PumpIntake.End.LAVA && pump.intake != null && pump.intake.searching()) {
-            lines.add("Finding connected lava sources");
+        } else if (pump.denied) {
+            lines.add("Access to this source is denied");
+        } else if (pump.intake != null && pump.intake.searching()) {
+            lines.add("Finding connected " + source + " sources");
+        } else if (tip.end() == PumpIntake.End.FLOWING && !source.isEmpty() && !pump.isPumping()) {
+            lines.add("Needs a connected " + source + " source");
         } else if (!source.isEmpty()) {
-            lines.add(("Lava".equals(source) ? "Draining lava" : "Pumping water") + " up to "
+            lines.add(("Water".equals(source) ? "Pumping water" : "Draining " + source) + " up to "
                 + STROKES_PER_SECOND + " buckets per second");
         }
     }

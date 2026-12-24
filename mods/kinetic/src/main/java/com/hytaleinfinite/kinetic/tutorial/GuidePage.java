@@ -309,8 +309,8 @@ final class GuidePage extends BlockScreen {
         if (!enabled) goals = fromGoals = false;
         boolean reading = !goals && !recipes && projection == null;
         view.visible("#LessonPanel", reading);
-        view.visible("#GuideHeading", !enabled);
-        view.visible("#GuideShort", enabled);
+        view.visible("#GuideHeading", reading && !enabled);
+        view.visible("#GuideShort", reading && enabled);
         view.visible("#Goals", reading && enabled);
         view.visible("#ModelOpen", reading && GuideProjection.enabled(lesson));
         view.visible("#JournalPanel", goals);

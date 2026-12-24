@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.signal.SignalFittings;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -40,6 +42,7 @@ public final class MotionControl extends BlockInteraction {
 
     static void setup(KineticPlugin plugin) {
         BlockMotion.registerRebuildable(CONTROL);
+        IdleStock.register(SignalFittings.getComponentType(), false, panel -> true, CONTROL);
         SignalInputs.register(CONTROL);
         plugin.getCodecRegistry(Interaction.CODEC).register(CONTROL, MotionControl.class, CODEC);
     }

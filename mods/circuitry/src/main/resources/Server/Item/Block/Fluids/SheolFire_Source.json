@@ -1,0 +1,31 @@
+{
+  "MaxFluidLevel": 1,
+  "Opacity": "Transparent",
+  "Textures": [
+    {
+      "Weight": 1,
+      "All": "BlockTextures/Infinite/Circuitry/Fluid_SheolFire.png"
+    }
+  ],
+  "ParticleColor": "#ff2444",
+  "BlockParticleSetId": "Lava",
+  "BlockSoundSetId": "Lava",
+  "FluidFXId": "Lava",
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "SheolFire",
+    "FlowRate": 0.25,
+    "CanDemote": false
+  },
+  "Tags": {
+    "Fluid": [
+      "SheolFire"
+    ]
+  },
+  "Effect": [
+    "Lava"
+  ],
+  "Light": {
+    "Color": "#f72"
+  }
+}

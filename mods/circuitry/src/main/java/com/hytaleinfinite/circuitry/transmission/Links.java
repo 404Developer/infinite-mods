@@ -11,6 +11,8 @@ final class Links {
     private final int limit;
     private long[] pairs = {};
 
+    Links() { this(Integer.MAX_VALUE); }
+
     Links(int limit) {
         this.limit = limit;
     }
@@ -57,6 +59,14 @@ final class Links {
     }
 
     long[] save() { return pairs.clone(); }
+
+    boolean matches(Links other) { return other != null && Arrays.equals(pairs, other.pairs); }
+
+    Links copy() {
+        var result = new Links(limit);
+        result.pairs = save();
+        return result;
+    }
 
     void restore(long[] saved) {
         pairs = new long[0];

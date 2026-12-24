@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Raw_Silicon.name",
+    "Description": "circuitry.items.Circuitry_Raw_Silicon.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Raw_Silicon.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Raw_Silicon.blockymodel",
+  "Texture": "Items/Infinite/Raw_Silicon.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Blocks_Stone",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

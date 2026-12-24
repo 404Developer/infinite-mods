@@ -92,7 +92,8 @@ public final class MachineReader implements Component<ChunkStore> {
         // Reserve four bars for a completely full store. Even a single item lights the first.
         double fraction = reading.fraction();
         int bars = fraction <= 0 ? 0 : 1 + (int) (fraction * 3);
-        return label(reading.kind()) + bars;
+        // Both live measurements use the four activity lamps, with separate selectable readouts.
+        return label(reading.kind() == Kind.PROGRESS ? Kind.ACTIVITY : reading.kind()) + bars;
     }
 
     static String label(Kind kind) {
@@ -102,6 +103,7 @@ public final class MachineReader implements Component<ChunkStore> {
             case ENERGY -> "Energy";
             case FLUID -> "Fluid";
             case ACTIVITY -> "Activity";
+            case PROGRESS -> "Progress";
         };
     }
 

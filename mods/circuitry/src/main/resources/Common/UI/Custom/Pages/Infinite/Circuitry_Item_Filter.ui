@@ -20,7 +20,7 @@ $M = "Circuitry_Machine.ui";
 
 @Key = Button {
   @Left = 0;
-  Anchor: (Left: @Left, Top: 310, Width: 108, Height: 44);
+  Anchor: (Left: @Left, Top: 310, Width: 86, Height: 44);
   Style: (
     Default: (Background: "Circuitry_Item_Filter/Key.png"),
     Hovered: (Background: "Circuitry_Item_Filter/KeyHovered.png"),
@@ -148,27 +148,33 @@ $C.@PageOverlay {
     }
 
     @Key #Rule {
-      @Left = 78;
+      @Left = 77;
       Label #RuleText {
-        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
     }
     @Key #Data {
-      @Left = 190;
+      @Left = 167;
       Label #DataText {
-        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
     }
     @Key #Wear {
-      @Left = 302;
+      @Left = 257;
       Label #WearText {
-        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+    @Key #Direction {
+      @Left = 347;
+      Label #DirectionText {
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
     }
     @Key #Clear {
-      @Left = 414;
+      @Left = 437;
       Label #ClearText {
-        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
         Text: %circuitry.filter.clear;
       }
     }

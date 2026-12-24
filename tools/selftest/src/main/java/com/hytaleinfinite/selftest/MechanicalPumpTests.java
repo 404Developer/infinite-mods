@@ -250,10 +250,11 @@ final class MechanicalPumpTests {
             for (int i = 3; i <= 7; i++) for (int j = 0; j <= 4; j++) test.place(x + i, y, z + j, "air", UP);
             clear();
         });
-        return exhaust(start + 95);
+        int vented = exhaust(start + 95, "SelfTest_Coolant", false);
+        return exhaust(vented + 5, "Steam", true);
     }
 
-    private int exhaust(int start) {
+    private int exhaust(int start, String liquid, boolean hasSpring) {
         int tx = x + 6, ty = y + 1, tz = z + 2;
         test.step(start, () -> {
             test.expect(KineticSettings.current().spillUnplaceableFluids()
@@ -263,9 +264,10 @@ final class MechanicalPumpTests {
                 "new settings allow discharge and existing settings keep their prior outlet behaviour");
             openLine();
             test.place(tx, ty, tz, "Rock_Stone", UP);
+            if (hasSpring) test.place(tx, ty + 2, tz, "Rock_Stone", UP);
         });
         test.step(start + 7, () -> {
-            test.expect(source().insert("Steam", 1500, false) == 1500, "feed steam to an obstructed outlet");
+            test.expect(source().insert(liquid, 1500, false) == 1500, "feed " + liquid + " to an obstructed outlet");
             motor(-256);
         });
         int opened = start + 25;
@@ -283,17 +285,22 @@ final class MechanicalPumpTests {
             int tank = source().amount(), held = mouth().buffered();
             var fluid = Fluids.fluid(world, tx, ty, tz);
             boolean warning = Inspector.inspect(world, tx - 1, ty, tz).stream().anyMatch(line -> line.contains("lost in full buckets"));
-            test.expect(tank == 0 && held == 500 && fluid == null && warning,
-                "discharge one whole bucket without creating a source and keep the remaining half at the mouth"
+            boolean paid = hasSpring ? tank == 500 && held == 0 && Fluids.isSource(fluid)
+                && (liquid + "_Source").equals(fluid.getId()) : tank == 0 && held == 500 && fluid == null;
+            test.expect(paid && warning,
+                (hasSpring ? "a real steam source stops the pump with half a bucket left in storage"
+                    : "discharge one unplaceable bucket and keep the remaining half at the mouth")
                     + " · tank " + tank + " · pipe " + held + " · fluid " + fluid + " · warning " + warning);
             MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
         });
-        test.step(discharged + 25, () -> {
-            test.expect(source().amount() == 500 && source().fluid().equals("Steam") && mouth().buffered() == 0,
-                "reverse to recover the undischarged steam exactly once");
+        int recovered = discharged + (hasSpring ? 2 * tps : 25);
+        test.step(recovered, () -> {
+            test.expect(source().amount() == (hasSpring ? 1500 : 500) && source().fluid().equals(liquid)
+                    && mouth().buffered() == 0 && Fluids.fluid(world, tx, ty, tz) == null,
+                "reverse to recover the remaining " + liquid + " exactly once");
             restorePit();
         });
-        return discharged + 27;
+        return recovered + 2;
     }
 
     private MechanicalPump barePump() {

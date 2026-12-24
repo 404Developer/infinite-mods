@@ -3,7 +3,6 @@ package com.hytaleinfinite.kinetic.fluid;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
-import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
@@ -15,8 +14,9 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
-import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.TankExchange;
+import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -29,8 +29,9 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** One section saves only its share of the liquid, even if part of a tank is unloaded. */
-public final class KineticTank implements Component<ChunkStore>, FluidPorts {
+public final class KineticTank implements TankExchange.Host {
     public static final String BLOCK = "Kinetic_Fluid_Tank";
+    public static final String CREATIVE = "Kinetic_Creative_Fluid_Tank";
     static final String ID = "KineticTank";
     static ComponentType<ChunkStore, KineticTank> type;
     /** Default volume for callers compiled against earlier builds. */
@@ -61,8 +62,10 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
 
     // Keep the first three saved positions and the original wrench sequence.
     private static final List<String> MODES = List.of("Water", "Lava", "Drain",
-        "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam");
+        "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam", "Learn");
+    static final int DRAIN = 2;
     private static final int BASIC = 3;
+    private static final int LEARN = 9;
     public static final BuilderCodec<KineticTank> CODEC = BuilderCodec.builder(KineticTank.class, KineticTank::new)
         .documentation("One section of a mechanical or creative fluid tank.")
         .append(new KeyedCodec<>("Creative", Codec.BOOLEAN), (t, v) -> t.creative = v, t -> t.creative)
@@ -76,11 +79,14 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         .documentation("Whether the shutters cover the windows.").add()
         .append(new KeyedCodec<>("Contents", FluidStore.CODEC), (t, v) -> t.share.set(v.fluid(), v.amount()), t -> t.share)
         .documentation("This section's share of the liquid.").add()
+        .append(new KeyedCodec<>("Exchange", TankExchange.CODEC), (t, v) -> t.trays = v, t -> t.trays)
+        .documentation("This creative section's container queues.").add()
         .build();
 
     private static final KeyedCodec<KineticTank> SEALED = new KeyedCodec<>("KineticTankSection", CODEC);
 
     boolean creative;
+    @Nullable TankExchange trays;
     boolean covered;
     int selection;
     String sample = "";
@@ -102,6 +108,21 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     @Override
     public FluidPort fluidPort(@Nullable Direction side) {
         return volume;
+    }
+
+    @Override public boolean isolatedEmptySection() {
+        return info != null && volume != null && volume.isolatedEmpty(this) && share.amount() == 0
+            && (trays == null || !trays.configured() && trays.contents().isEmpty());
+    }
+
+    @Nullable @Override public TankExchange exchange() {
+        if (!creative) return null;
+        if (trays == null) trays = new TankExchange();
+        return trays;
+    }
+
+    @Nullable @Override public ItemPort port(@Nullable Direction side) {
+        return volume == null ? null : TankExchange.Host.super.port(side);
     }
 
     /** Expose one port per complete tank. Never tap another section left on the ground. */
@@ -189,6 +210,10 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         return share.amount();
     }
 
+    @Override public boolean awaitingSample() {
+        return creative && selection == LEARN && sample.isEmpty();
+    }
+
     String mode() {
         return sample.isEmpty() ? MODES.get(selection) : sample;
     }
@@ -199,16 +224,16 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
             selection = alternate ? BASIC : 0;
             return;
         }
-        if (alternate) {
-            selection = selection < BASIC ? BASIC : 0;
-        } else {
-            selection = selection < BASIC ? (selection + 1) % BASIC
-                : selection + 1 < MODES.size() ? selection + 1 : BASIC;
-        }
+        if (selection == LEARN) selection = alternate ? BASIC : 0;
+        else if (alternate && selection == DRAIN) selection = LEARN;
+        else if (alternate) selection = selection < BASIC ? BASIC : 0;
+        else selection = selection < BASIC ? (selection + 1) % BASIC
+            : selection + 1 < LEARN ? selection + 1 : BASIC;
     }
 
     String state() {
         if (creative) {
+            if (awaitingSample()) return "Drain";
             if (sample.isEmpty()) return selection == 0 ? Blocks.DEFAULT_STATE : mode();
             return "Water".equals(sample) ? Blocks.DEFAULT_STATE : FluidContainers.skin(sample);
         }
@@ -230,6 +255,7 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         copy.creative = creative;
         copy.selection = selection;
         copy.sample = sample;
+        if (trays != null) copy.trays = trays.copy();
         copy.covered = covered;
         copy.share.set(share.fluid(), share.amount());
         return copy;

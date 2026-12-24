@@ -1,0 +1,116 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Linear_Motor.name",
+    "Description": "circuitry.items.Circuitry_Linear_Motor.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Linear_Motor.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Field_Channel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Capacitor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Field/Linear_Motor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Field/Linear_Motor.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Linear_Motor",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFieldPower": {
+          "Absorber": false
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Charged": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Linear_Motor_Charged.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Linear_Motor_Charged.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#354"
+          }
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Linear_Motor"
+  },
+  "Model": "Items/Infinite/Circuitry/Linear_Motor_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Linear_Motor_Held.png",
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  }
+}

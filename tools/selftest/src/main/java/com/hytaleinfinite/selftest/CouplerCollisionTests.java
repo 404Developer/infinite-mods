@@ -171,7 +171,7 @@ final class CouplerCollisionTests {
             test.step(186, () -> raised(END));
             test.step(209, this::retired);
             if (gauge != Rail.COMPACT) {
-                broadPair(START, true, true);
+                broadPair(START + 2, true, true);
                 broadPair(SHORT, gauge == Rail.STANDARD, gauge == Rail.WIDE);
             }
         }
@@ -479,13 +479,26 @@ final class CouplerCollisionTests {
 
         /** Reuse the two empty sidings for long pairs and both orientations of a mixed pair. */
         void broadPair(int front, boolean longFront, boolean longRear) {
-            int from = front - 5;
             int rear = front - 1 - (longFront ? 1 : 0) - (longRear ? 1 : 0);
+            int from = rear - 4; // Four unoccupied rails between the frame ends.
             double leftTip = rear + .5 + (longRear ? 46 : 16) / 32.0;
             double rightTip = front + .5 - (longFront ? 46 : 16) / 32.0;
             var center = new Vector3d(x + (leftTip + rightTip) / 2, pin, row + .5);
             var closed = new HashSet<Ref<EntityStore>>();
             String pair = label + (longFront && longRear ? "long pair" : "mixed pair");
+            if (longFront && longRear) {
+                test.step(211, () -> {
+                    stock(front, front, true, true);
+                    stock(from - 1, from - 1, true, true);
+                });
+                test.step(214, () -> {
+                    test.expect(CartWorks.couple(world, pack(x + front, y, row)) == NO_ROOM
+                            && CartWorks.couple(world, pack(x + from - 1, y, row)) == NO_ROOM,
+                        pair + " cannot engage across five empty rails from either end");
+                    stock(from - 1, from - 1, false, true);
+                    stock(front, front, false, true);
+                });
+            }
             test.step(216, () -> {
                 stock(front, front, true, longFront);
                 stock(from, from, true, longRear);
@@ -547,7 +560,7 @@ final class CouplerCollisionTests {
                 boxes.add(box);
             }
             var parts = hardware().stream()
-                .filter(p -> (pose(p.ref).getPosition().x < x + REMOTE) == (front == START)).toList();
+                .filter(p -> (pose(p.ref).getPosition().x < x + REMOTE) == (front < REMOTE)).toList();
             return parts.size() == 1 && lock.equals(parts.getFirst().id)
                 && pose(parts.getFirst().ref).getPosition().equals(center, EPS) && matchLock(boxes, center);
         }

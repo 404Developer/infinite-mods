@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Enamel_Window",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Ultimate_Cable",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Field_Channel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Field_Channel",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

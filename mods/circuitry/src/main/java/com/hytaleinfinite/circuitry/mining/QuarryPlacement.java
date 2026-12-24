@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.machine.FieldContacts;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
@@ -32,7 +33,7 @@ final class QuarryPlacement extends EntityEventSystem<EntityStore, PlaceBlockEve
         var item = event.getItemInHand();
         boolean laser = item != null && MiningMachines.LASER.equals(item.getBlockKey());
         var requested = new Vector3i(event.getTargetBlock());
-        world.execute(() -> {
+        FieldContacts.afterPlacement(world, event, () -> {
             var at = event.getTargetBlock();
             if (event.isCancelled() || at == null) {
                 return;

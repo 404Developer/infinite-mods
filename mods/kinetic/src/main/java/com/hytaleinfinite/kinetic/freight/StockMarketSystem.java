@@ -6,6 +6,8 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
+import java.util.UUID;
 import javax.annotation.Nonnull;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -50,6 +52,23 @@ public final class StockMarketSystem {
 
     public static void setup(JavaPlugin plugin) {
         StockMarket.type = plugin.getChunkStoreRegistry().registerComponent(StockMarket.class, StockMarket.ID, StockMarket.CODEC);
+        for (String item : BLOCKS) {
+            new IdleStock<>(StockMarket.type) {
+                @Override public boolean suppliesDrop() { return MarketCloth.ID.equals(item); }
+                @Override protected void bind(StockMarket station, UUID builder) {
+                    if (station.kind() == GAUGE && station.builder == null) station.builder = builder;
+                    if (station.kind() == TABLE) MarketClothPlacement.claim(station, builder);
+                }
+                @Override protected boolean localIdentity(StockMarket fresh, StockMarket live) {
+                    return fresh.matchGroup(live);
+                }
+                @Override protected boolean idle(World world, long pos, StockMarket m) {
+                    return m.canDismantle() && !m.powered && !m.pulse && m.order == null && m.deliveries.isEmpty()
+                        && m.activity == 0 && m.restockTicks == 0 && m.current == 0 && !m.incomplete
+                        && m.blocked.isEmpty() && m.panelId == null && m.routes.isEmpty() && m.receipt.isEmpty();
+                }
+            }.register(item);
+        }
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticShoppingListUse", ShoppingListUse.class, ShoppingListUse.CODEC);
         ItemLookup.registerProvider(ParcelFilter::find);
         ItemLookup.registerProvider(PaymentOutlet::find);

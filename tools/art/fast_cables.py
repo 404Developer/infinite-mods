@@ -128,5 +128,5 @@ def build_tier(tier, metal, rate, previous, ingot, extra):
 if __name__ == "__main__":
     build_tier("Advanced", px.TEAL, 100_000, "Circuitry_Cable", "Circuitry_Ingot_Steel", "Ingredient_Crystal_Cyan")
     build_tier(
-        "Ultimate", px.AMBER, 400_000, "Circuitry_Advanced_Cable", "Circuitry_Ingot_Electrum", "Circuitry_Carbon_Fibre"
+        "Ultimate", px.AMBER, 4_194_304, "Circuitry_Advanced_Cable", "Circuitry_Ingot_Electrum", "Circuitry_Carbon_Fibre"
     )

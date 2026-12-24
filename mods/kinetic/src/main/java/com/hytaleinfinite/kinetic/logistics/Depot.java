@@ -73,6 +73,10 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     /** How far what lies on it has got with being treated where it lies. */
     private Treated treated = new Treated();
 
+    boolean available() {
+        return claimed == 0 && justMade == null;
+    }
+
     public Depot() {}
 
     private Depot(Depot other) {

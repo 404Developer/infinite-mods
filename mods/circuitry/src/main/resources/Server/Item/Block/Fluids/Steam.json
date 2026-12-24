@@ -1,0 +1,11 @@
+{
+  "Parent": "Steam_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "Steam",
+    "FlowRate": 0.15,
+    "CanDemote": true,
+    "SupportedBy": "Steam_Source"
+  }
+}

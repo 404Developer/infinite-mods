@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Mushroom_Cap_Poison",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Plant_Fruit_Poison",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Raw_Resin",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Infinite_Canister",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Weed_Killer",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Weed_Killer",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

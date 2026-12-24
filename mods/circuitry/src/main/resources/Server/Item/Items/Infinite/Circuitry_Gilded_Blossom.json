@@ -1,0 +1,36 @@
+{
+  "Model": "Items/Infinite/Circuitry/Gilded_Blossom_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Gilded_Blossom_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Gilded_Blossom.name",
+    "Description": "circuitry.items.Circuitry_Gilded_Blossom.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Gilded_Blossom.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 16,
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -10
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryBlossomUse"
+        }
+      ]
+    }
+  }
+}

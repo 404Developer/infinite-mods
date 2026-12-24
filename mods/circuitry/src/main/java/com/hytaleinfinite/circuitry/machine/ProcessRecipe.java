@@ -10,6 +10,7 @@ public record ProcessRecipe(String id, String inputFluid, int inputAmount, Strin
         public Product(String fluid, int amount) { this(fluid, amount, 0); }
     }
 
+    static final String BEAD = "Circuitry_Catalyst_Bead";
     private static final String DUST = "Circuitry_Prism_Dust";
     private static final String GEL = "Circuitry_Prism_Gel";
     private static final String WAFER = "Circuitry_Prism_Wafer";
@@ -50,10 +51,13 @@ public record ProcessRecipe(String id, String inputFluid, int inputAmount, Strin
     }
 
     public static final String AUTO = "auto";
-    public static final List<ProcessRecipe> REFINERY = List.of(
+    public static final List<ProcessRecipe> REFINERY = refinery();
+
+    private static List<ProcessRecipe> refinery() {
+        var recipes = new java.util.ArrayList<>(List.of(
         new ProcessRecipe("oil", "CrudeOil", 1000, "", "", 0, 2.5,
             List.of(new Product("HeavyOil", 500), new Product("Naphtha", 250, 1), new Product("Diesel", 250, 2))),
-        new ProcessRecipe("catalyst", "CrudeOil", 1000, "Soil_Clay", "", 0, 6.4,
+        new ProcessRecipe("catalyst", "CrudeOil", 1000, "Soil_Clay", "", 0, 4,
             List.of(new Product("Diesel", 500), new Product("Naphtha", 500, 1), new Product("Steam", 500, 2))),
         new ProcessRecipe("cracking", "HeavyOil", 1000, "Soil_Sand", "", 0, 2.5,
             List.of(new Product("Diesel", 1000), new Product("Naphtha", 250, 1), new Product("Steam", 250, 2))),
@@ -75,8 +79,31 @@ public record ProcessRecipe(String id, String inputFluid, int inputAmount, Strin
             List.of(new Product("HeavyOil", 500))),
         SUSPEND, FOCUS, WEAVE,
         cascade("wafer", List.of(SUSPEND, FOCUS)),
-        cascade("matrix", List.of(SUSPEND, FOCUS, WEAVE))
-    );
+        cascade("matrix", List.of(SUSPEND, FOCUS, WEAVE)),
+        new ProcessRecipe("fractionate", "CrudeOil", 1000, "", "", 0, 2.5,
+            List.of(new Product("HeavyOil", 500), new Product("Naphtha", 250, 1), new Product("SulfuricAcid", 250, 2))),
+        new ProcessRecipe("acid", "CrudeOil", 1000, "Soil_Clay", "", 0, 4,
+            List.of(new Product("Diesel", 500), new Product("Naphtha", 500, 1), new Product("SulfuricAcid", 500, 2))),
+        new ProcessRecipe("acidCrack", "HeavyOil", 1000, "Soil_Sand", "", 0, 2.5,
+            List.of(new Product("Diesel", 1000), new Product("Naphtha", 250, 1), new Product("SulfuricAcid", 250, 2))),
+        new ProcessRecipe("fire", "Lava", 1000, "", "", 0, 2.5,
+            List.of(new Product("Steam", 4000), new Product("SulfuricAcid", 100, 1), new Product("SheolFire", 200, 2))),
+        new ProcessRecipe("strange", "Lava", 1000, MATRIX, "", 0, 4,
+            List.of(new Product("SulfuricAcid", 1000), new Product("SheolFire", 250, 1), new Product("StrangeMatter", 100, 2))),
+        new ProcessRecipe("exotic", "Lava", 1000, "Circuitry_Exotic_Matter", "", 0, 4,
+            List.of(new Product("SulfuricAcid", 1000), new Product("SheolFire", 250, 1), new Product("StrangeMatter", 100, 2))),
+        new ProcessRecipe("silica", "SiliconWash", 1000, "Soil_Sand", "Circuitry_Silicon", 4, 5, List.of()),
+        new ProcessRecipe("wafers", "SiliconWash", 1000, "Circuitry_Carbon_Fibre", "Circuitry_Silicon_Wafer", 4, 5, List.of()),
+        new ProcessRecipe("quartz", "MineralSlurry", 250, "Circuitry_Catalyst_Bead", "Circuitry_Quartz_Dust", 1, 5, List.of()),
+        new ProcessRecipe("minerals", "MineralSlurry", 250, "Soil_Clay", DUST, 1, 5, List.of())
+        ));
+        for (String metal : List.of("Iron", "Copper", "Silver", "Gold", "Thorium", "Cobalt", "Adamantite", "Mithril",
+                "Onyxium", "Prisma")) {
+            recipes.add(new ProcessRecipe("extract" + metal, "SheolFire", 250, "Ore_" + metal,
+                "Circuitry_Concentrate_" + metal, 2, metal.equals("Silver") ? 3.75 : 2.5, List.of(new Product("Lava", 100))));
+        }
+        return List.copyOf(recipes);
+    }
 
     public static final List<ProcessRecipe> CHILLER = List.of(
         new ProcessRecipe("ice", "Water", 1000, "", "Rock_Ice", 3, 10, List.of()),

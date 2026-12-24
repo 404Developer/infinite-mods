@@ -15,7 +15,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A shared case can have several viewers. Moving the case invalidates its old pages. */
-public final class StoragePage extends BlockScreen {
+public final class StoragePage extends PhysicalPage {
     public static final String ID = CarryCase.ITEM;
     private final CarryCase box;
     private final List<Slot> trays;

@@ -79,8 +79,8 @@ public final class Bearings {
             drive(world, positions, swinging);
         } finally {
             long[] active = swinging.toLongArray();
-            DoorDisplays.keep(world, active);
             MASKS.keep(world, active);
+            DoorDisplays.keep(world, active, positions);
         }
     }
 
@@ -204,11 +204,11 @@ public final class Bearings {
     }
 
     private static void clearSwing(World world, long pivot) {
-        DoorDisplays.clear(world, pivot);
+        DoorDisplays.stop(world, pivot);
         MASKS.clear(world, pivot);
         long upper = BlockPos.offset(pivot, BearingLoad.face(world, pivot));
         if (Bearing.at(world, BlockPos.x(upper), BlockPos.y(upper), BlockPos.z(upper)) == null) {
-            DoorDisplays.clear(world, upper);
+            DoorDisplays.stop(world, upper);
             MASKS.clear(world, upper);
         }
     }

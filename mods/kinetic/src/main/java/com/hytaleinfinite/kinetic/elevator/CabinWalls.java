@@ -26,7 +26,6 @@ final class CabinWalls {
         final MovingHull hull = new MovingHull();
         long[] cells;
         BlockMasks.Frame mask;
-        long refreshAt;
 
         void remove(World world) {
             if (mask != null) mask.restore(world);
@@ -61,9 +60,8 @@ final class CabinWalls {
             if (frame.mask != null) frame.mask.restore(world);
             frame.cells = sources;
             frame.mask = new BlockMasks.Frame(sources, true);
-            frame.refreshAt = world.getTick() + 1;
         }
-        frame.mask.hide(world, world.getTick() == frame.refreshAt);
+        frame.mask.hide(world);
         active.add(deck.pulley());
     }
 

@@ -2,6 +2,8 @@ package com.hytaleinfinite.kinetic.blueprint;
 
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -15,9 +17,12 @@ import com.hypixel.hytale.protocol.packets.interface_.BlockChange;
 import com.hypixel.hytale.protocol.packets.interface_.FluidChange;
 import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
+import com.hypixel.hytale.protocol.packets.world.ServerSetBlock;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.gadgets.DriveFittings;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +43,28 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
     private static final int WHITE = 0xffffff;
     private final Map<PlayerRef, BlueprintPreview> requests = new HashMap<>();
     private final Map<PlayerRef, Projection> visible = new HashMap<>();
+    private final Map<PlayerRef, LongOpenHashSet> driveClicks = new HashMap<>();
+
+    /** A gear mesh or the end of a shaft can be several cells from the cursor. */
+    public static void placingDrive(Store<EntityStore> store, PlayerRef builder, Vector3i cursor) {
+        store.getResource(type).driveClicks.computeIfAbsent(builder, ignored -> new LongOpenHashSet())
+            .add(BlockPos.pack(cursor.x, cursor.y, cursor.z));
+    }
+
+    /** Resolve after placement and permission checks. A second click can already have filled this cell. */
+    private static void correct(World world, PlayerRef viewer, LongOpenHashSet cells) {
+        var chunks = world.getChunkStore();
+        var it = cells.iterator();
+        while (it.hasNext()) {
+            long pos = it.nextLong();
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            if (!viewer.getChunkTracker().isLoaded(chunks, ChunkUtil.chunkCoordinate(x),
+                    ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) continue;
+            var section = Blocks.section(world, x, y, z);
+            if (section != null) viewer.getPacketHandler().writeNoCache(new ServerSetBlock(chunks.getNetworkId(),
+                x, y, z, section.get(x, y, z), (short) section.getFiller(x, y, z), (byte) section.getRotationIndex(x, y, z)));
+        }
+    }
 
     @Override public BlueprintGhosts clone() { return new BlueprintGhosts(); }
 
@@ -172,6 +199,17 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
             if (!viewer.isValid()) continue;
             var job = requests.get(viewer);
             var before = visible.get(viewer);
+            var clicks = driveClicks.get(viewer);
+            if (clicks != null) {
+                // Consume the old helper immediately, before its next scheduled aim sample.
+                if (before != null && before.tool != null) {
+                    viewer.getPacketHandler().writeNoCache(new HideTriggerVolumePastePrefabPreview());
+                    visible.remove(viewer);
+                    before = null;
+                }
+                correct(world, viewer, clicks);
+                if (job == null) continue;
+            }
             if (job == null && before == null && world.getTick() % 5 != 0) continue;
             var next = before == null ? new Projection() : before;
             if (enabled && next.refresh(world, viewer, job)) {
@@ -181,6 +219,7 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                 viewer.getPacketHandler().writeNoCache(new HideTriggerVolumePastePrefabPreview());
             }
         }
+        driveClicks.clear();
         requests.clear();
         visible.keySet().removeIf(viewer -> !viewer.isValid() || !world.getPlayerRefs().contains(viewer));
     }

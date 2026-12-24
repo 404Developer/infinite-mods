@@ -16,8 +16,10 @@ import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.WorldCache;
+import com.hytaleinfinite.kinetic.bearing.ParkedBlocks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +41,8 @@ public final class CabinFrames {
     // support instead owns a single slot at its physical position until it can recover.
     private record Slot(long owner, int bit) {}
     private static final WorldCache<Map<Slot, BlockProp>> TILES = new WorldCache<>();
+    private static final WorldCache<Map<Long, ParkedBlocks>> PARKED = new WorldCache<>();
+    private final LongOpenHashSet resting = new LongOpenHashSet();
     private final LongOpenHashSet walls = new LongOpenHashSet();
     private final Set<Slot> shown = new HashSet<>();
     private final LongOpenHashSet hidden = new LongOpenHashSet();
@@ -113,6 +117,64 @@ public final class CabinFrames {
         return true;
     }
 
+    /** Docked blocks keep native use, collision and storage. Do not run carried tools, seats,
+     * or contacts here. The moving phase reuses these same slots on the next trip. */
+    private void parkTile(ElevatorDeck deck, ParkedBlocks covers, int slot, long pos) {
+        World world = deck.world();
+        var key = new Slot(deck.pulley(), slot);
+        var parts = TILES.computeIfAbsent(world, ignored -> new HashMap<>());
+        var tile = parts.computeIfAbsent(key, ignored -> new BlockProp());
+        if (covers.park(world, pos, tile)) shown.add(key);
+    }
+
+    @Nullable
+    ParkedBlocks park(ElevatorDeck deck) {
+        var world = deck.world();
+        if (!ParkedBlocks.nearby(world, deck.center())) return null;
+        var controls = ElevatorStop.at(world, deck.center());
+        if (controls == null) return null;
+        long pulley = deck.pulley();
+        resting.add(pulley);
+        var parked = PARKED.computeIfAbsent(world, ignored -> new HashMap<>());
+        var covers = parked.computeIfAbsent(pulley, ignored -> new ParkedBlocks());
+        var columns = deck.floor().columns();
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
+            long pos = ElevatorDeck.panel(deck.center(), bit);
+            if (bit != 4 && !Elevators.PLATFORM.equals(Elevators.id(world, pos))) {
+                parkTile(deck, covers, CabinCells.slot(bit, 0), pos);
+            }
+        }
+
+        var cells = new BitSet();
+        if (ElevatorCabin.scan(deck, controls.glue, cells) != null) return covers;
+        ItemDisplays.Shown[] pieces = null;
+        for (int slot = cells.nextSetBit(9); slot >= 0; slot = cells.nextSetBit(slot + 1)) {
+            int layer = CabinCells.layer(slot);
+            if (layer == 0) continue;
+            long pos = BlockPos.offset(ElevatorDeck.panel(deck.center(), CabinCells.column(slot)), 0, layer, 0);
+            var model = MODELS.get(Elevators.id(world, pos));
+            if (model == null) {
+                parkTile(deck, covers, slot, pos);
+                continue;
+            }
+            if ("Sliding".equals(Elevators.state(world, pos))) Elevators.showState(world, pos, Blocks.DEFAULT_STATE);
+            if (ParkedBlocks.skin(world, pos) < 0) continue;
+            if (pieces == null) pieces = new ItemDisplays.Shown[Math.max(27, cells.length() - 9)];
+            pieces[slot - 9] = placed(model, pos, BlockPos.y(pos) + .5);
+        }
+        if (pieces != null) {
+            moving.add(pulley);
+            FRAMES.show(world, pulley, pieces);
+            for (int i = 0; i < pieces.length; i++) {
+                if (pieces[i] == null) continue;
+                int slot = i + 9;
+                long pos = BlockPos.offset(ElevatorDeck.panel(deck.center(), CabinCells.column(slot)), 0, CabinCells.layer(slot), 0);
+                covers.add(world, pos, ParkedBlocks.skin(world, pos), FRAMES.live(world, pulley, i));
+            }
+        }
+        return covers;
+    }
+
     void show(ElevatorDeck deck, Elevator lift, LongOpenHashSet masked) {
         if (lift.bonded < 0 || lift.bonded == 0 && lift.extension.isEmpty()) return;
         World world = deck.world();
@@ -168,6 +230,18 @@ public final class CabinFrames {
 
     void finish(World world) {
         CabinWalls.finish(world, walls);
+        var parked = PARKED.get(world);
+        if (parked != null) {
+            parked.entrySet().removeIf(entry -> {
+                if (resting.contains(entry.getKey().longValue())) {
+                    entry.getValue().finish(world);
+                    return false;
+                }
+                entry.getValue().remove(world);
+                return true;
+            });
+            if (parked.isEmpty()) PARKED.remove(world);
+        }
         var last = PREVIOUS.put(world, hidden);
         if (last != null) {
             for (long pos : last) {

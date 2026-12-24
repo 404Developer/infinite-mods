@@ -53,7 +53,7 @@ final class CircuitryScenes {
         s.cue("Use the controller to locate the missing frames.",
             "Fit the Control Module to a machine face. Choose a gate or meter.",
             "A Throughput Module adds Speed and Processing. Leave space for both products.");
-        if (s.step == 0) assembly(s, "lab", "Circuitry_Quantum_Research", 0, 0, .5, 0);
+        if (s.step == 0) assembly(s, "lab", "Circuitry_Quantum_Research", -.5, -.5, 0, 0);
         else {
             s.still("processor", "Circuitry_Pulverizer", 0, 0, 0);
             s.state("module", s.part(s.step), 1 + s.approach(), 0, 0, 0, -QUARTER, s.cycle(3) < .5 ? "" : "On");
@@ -65,19 +65,20 @@ final class CircuitryScenes {
 
     static void quarry(GuideScene s) {
         s.cue("Leave the deposit exposed below. Fit all 26 parts around the drill controller.",
-            "Place a frame behind the laser. Keep the straight line clear.",
-            "Mark a rectangle at laser height, touching its front. Lock and check the depth.");
+            "Fit a frame in front of the laser. Keep the beam path clear.",
+            "Run a continuous border against the front frame. Lock it and check the depth.");
         if (s.step == 0) {
             assembly(s, "drill", s.part(0), 0, -1, 1, 0);
             s.still("deposit", "Circuitry_Seam_Iron", 0, -2, 0);
         } else {
-            assembly(s, "laser", s.part(1), 0, 0, -1, 0);
+            assembly(s, "laser", s.part(1), 0, 0, -2, 0);
             if (s.step == 1) {
                 for (int i = 0; i <= 2; i++) if (s.cycle(5) * 3 < i + 1)
                     s.still("rock" + i, "Rock_Stone", 0, 0, i);
             } else {
-                for (int x : new int[]{-2, 2}) for (int z : new int[]{0, 2})
-                    s.still("marker" + x + z, s.part(2), x, s.approach() * .6, z);
+                for (int x = -2; x <= 2; x++) for (int z = 0; z <= 2; z++) {
+                    if (Math.abs(x) == 2 || z != 1) s.still("marker" + x + z, s.part(2), x, s.approach() * .6, z);
+                }
             }
         }
     }
@@ -143,7 +144,7 @@ final class CircuitryScenes {
 
     static void ring(GuideScene s) {
         s.cue("Align a ring directly above the reactor.", "Each new layer has a Prism Rod in the middle.",
-            "Fit seven frames on each tier. Check the capacity before adding fuel.");
+            "Fit seven frames on each tier. All tiers draw from the same fuel slot.");
         assembly(s, "base", REACTOR, 0, -.5, 1, 0);
         if (s.step < 2) {
             s.still("top", s.part(0), 0, .5 + s.approach(), 1);
@@ -153,8 +154,8 @@ final class CircuitryScenes {
 
     static void reclaim(GuideScene s) {
         s.cue("Set aside Faded Cells from the reactor output.",
-            "Power the reclaimer and select Strip before adding a Faded Cell.",
-            "Phase takes three Faded Cells and a Phase Crystal for three Resonant Cells.");
+            "Select Recover flakes. Feed nine Faded Cells to the powered reclaimer.",
+            "Phase batch takes three Faded Cells and a Phase Crystal for three Resonant Cells.");
         double t = s.cycle(5);
         if (s.step == 0) {
             s.still("reactor", REACTOR, -1, 0, 0);
@@ -163,9 +164,10 @@ final class CircuitryScenes {
         }
         s.state("reclaim", s.part(1), 0, 0, 0, 0, 0, t > .2 && t < .65 ? "Working" : "");
         s.still("port", CABLE, 0, -1, 0);
-        for (int i = 0; i < (s.step == 2 ? 3 : 1); i++) {
+        int count = s.step == 2 ? 3 : t < .5 ? 9 : 1;
+        for (int i = 0; i < count; i++) {
             String id = t < .5 ? s.part(0) : s.step == 2 ? s.part(2) : "Circuitry_Star_Flakes";
-            s.loose("cell" + i, id, -1.8 + t * 3.6, i * .5, .65);
+            s.loose("cell" + i, id, -1.8 + t * 3.6 - i / 3 * .55, i % 3 * .55, .65);
         }
         if (s.step == 2 && t < .5) s.loose("crystal", "Circuitry_Phase_Crystal", 0, 1.5 - t * 2, 0);
     }
@@ -207,10 +209,10 @@ final class CircuitryScenes {
     }
 
     static void quantum(GuideScene s) {
-        s.cue("Centre the station in front. Add two side frames and three behind it.",
+        s.cue("Fit a frame on the right of the controller. Place one above each bottom block.",
             "Combine two Exotic Matter with one Prism Wafer for two Echo Shards.",
             "Combine an Echo Shard and a Phase Crystal to make a Quantum Core.");
-        assembly(s, "lab", s.part(0), 0, 0, .5, 0);
+        assembly(s, "lab", s.part(0), -.5, -.5, 0, 0);
         double t = s.cycle(5);
         if (s.step == 0) return;
         if (t < .55) {

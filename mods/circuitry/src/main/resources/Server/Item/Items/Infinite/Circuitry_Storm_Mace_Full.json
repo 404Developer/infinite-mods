@@ -1,0 +1,38 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Storm_Mace.name",
+    "Description": "circuitry.items.Circuitry_Storm_Mace.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Storm_Mace_Full.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Storm_Mace_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Storm_Mace_Full_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": false,
+      "Interactions": [
+        {
+          "Type": "CircuitryFieldTool"
+        },
+        {
+          "Type": "Simple",
+          "RunTime": 0.25
+        }
+      ]
+    }
+  },
+  "Variant": true
+}

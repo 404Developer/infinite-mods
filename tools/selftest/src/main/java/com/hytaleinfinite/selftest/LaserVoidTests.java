@@ -22,7 +22,7 @@ record LaserVoidTests(SelfTest test, World world, int x, int y, int z) {
 
     int schedule() {
         test.step(5, () -> {
-            put(8, 8, 5, MiningMachines.LASER);
+            put(8, 8, 4, MiningMachines.LASER);
             for (int dx = 6; dx <= 10; dx++) {
                 for (int dz = 6; dz <= 10; dz++) {
                     if (dx == 6 || dx == 10 || dz == 6 || dz == 10) put(dx, 8, dz, WorkArea.MARKER);
@@ -31,7 +31,7 @@ record LaserVoidTests(SelfTest test, World world, int x, int y, int z) {
             put(8, 6, 8, ORE);
             put(8, 7, 8, COBBLE);
         });
-        test.step(14, () -> put(8, 8, 4, "Circuitry_Machine_Frame"));
+        test.step(14, () -> put(8, 8, 5, "Circuitry_Machine_Frame"));
         int ready = 4 * world.getTps() + 50;
         test.step(ready, this::limits);
         return ready + 1;
@@ -42,7 +42,7 @@ record LaserVoidTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private MiningMachine laser() {
-        return MiningMachines.at(world, x + 8, y + 8, z + 5);
+        return MiningMachines.at(world, x + 8, y + 8, z + 4);
     }
 
     private boolean at(int dy, String id) {
@@ -70,7 +70,7 @@ record LaserVoidTests(SelfTest test, World world, int x, int y, int z) {
 
     void use(PretendPlayer visitor, Runnable then) {
         var machine = laser();
-        var pos = new Vector3i(x + 8, y + 8, z + 5);
+        var pos = new Vector3i(x + 8, y + 8, z + 4);
         visitor.stand(pos.x + .5, pos.y, z + 3.5);
         var page = MiningPage.laser(visitor.ref(), world, pos);
         if (!test.expect(machine != null && page != null, "the operator opens the disposal test laser")) {

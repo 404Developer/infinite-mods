@@ -688,6 +688,19 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    /** The hub spins in place. The visitor should track exactly one model through each stop. */
+    private int wheelHub(PretendPlayer player) {
+        int found = -1;
+        for (int number : player.displayNumbers(Bearings.CHASSIS)) {
+            var p = player.position(number);
+            if (p == null || Math.abs(p.x - x - 11.5) > .001 || Math.abs(p.y - y - 2.5) > .001
+                    || Math.abs(p.z - z - 14.5) > .001) continue;
+            if (found >= 0) return -1;
+            found = number;
+        }
+        return found;
+    }
+
     private void wheelRide(PretendPlayer player, TransformComponent pose, Runnable then) {
         int h = y + 2;
         for (int i = 9; i <= 13; i++) for (int j = 10; j <= 18; j++) for (int k = h; k <= h + 6; k++) {
@@ -702,7 +715,9 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 11, h, z + 11, Bearings.MECHANICAL, EAST);
         // The roof clears the starting and ending positions. Only a passenger, mid-swing, hits it.
         test.place(x + 12, h + 4, z + 12, STONE, UP);
+        int[] hub = {-1};
         test.later(6, () -> {
+            hub[0] = wheelHub(player);
             test.expect(KineticSource.set(world, x + 9, h, z + 14, 30)
                 && Bearings.toggle(world, x + 11, h, z + 11)
                 && "Quarter turn".equals(Bearings.cycle(world, x + 10, h, z + 14))
@@ -712,6 +727,8 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             var rotor = Bearing.at(world, x + 10, h, z + 14);
             test.expect(rotor.state() == Bearing.State.BLOCKED && pose.getPosition().distance(x + 12.5, h + 1, z + 11.5) < .05,
                 "stop before a rider hits the middle of the vertical arc · " + rotor.state());
+            test.expect(hub[0] >= 0 && hub[0] == wheelHub(player),
+                "the radial chassis keeps its parked model through a blocked start");
             test.place(x + 12, h + 4, z + 12, "air", UP);
         });
         test.later(78, () -> {
@@ -719,6 +736,8 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 && STONE.equals(Blocks.type(world, x + 12, h + 3, z + 14).getId()),
                 "the standing passenger arrives on the upright floor · " + pose.getPosition()
                     + " · " + Bearing.at(world, x + 10, h, z + 14).state());
+            test.expect(hub[0] >= 0 && hub[0] == wheelHub(player),
+                "the radial chassis keeps that model through the swing and release");
             new ToolContactTests(test, world, x + 8, y + 1, z + 13).use(player, then);
         });
     }
@@ -762,7 +781,8 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                         "the passenger remains aboard through the server position acknowledgement");
                     new MovingSeatTests(test, world, x + 20, y + 3, z + 22).use(player, () -> {
                         player.stand(x + 12.5, y + 3, z + 11.5);
-                        test.later(4, () -> wheelRide(player, pose, then));
+                        test.later(4, () -> new MaskUpdateTests(test, world, x + 6, y + 2, z + 12)
+                            .use(player, () -> wheelRide(player, pose, then)));
                     });
                 });
             });

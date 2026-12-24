@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -29,9 +30,7 @@ import org.joml.Vector3d;
 /** All work for one boiler settles together on the owning world's thread. */
 record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gauges) {
     void tick(World world) {
-        int rate = Math.max(1, world.getTps());
-        int tick = Math.floorMod(world.getTick(), rate);
-        int steps = (tick + 1) * Boiler.STEPS / rate - tick * Boiler.STEPS / rate;
+        int steps = WorldTicks.steps(world.getTick(), world.getTps(), Boiler.STEPS);
         for (int step = 0; step < steps; step++) {
             Map<FluidPort, List<Fitting>> groups = new IdentityHashMap<>();
             collect(world, engines, Engine.type, groups);

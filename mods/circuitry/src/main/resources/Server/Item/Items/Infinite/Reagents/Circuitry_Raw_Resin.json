@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Raw_Resin.name",
+    "Description": "circuitry.items.Circuitry_Raw_Resin.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Raw_Resin.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Raw_Resin.blockymodel",
+  "Texture": "Items/Infinite/Raw_Resin.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Foliage",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

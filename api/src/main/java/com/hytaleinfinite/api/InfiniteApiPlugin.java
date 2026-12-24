@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.command.InfiniteCommand;
 import com.hytaleinfinite.api.energy.Energy;
 import com.hytaleinfinite.api.fluid.CanisterUse;
 import com.hytaleinfinite.api.inspect.InspectInteraction;
+import com.hytaleinfinite.api.item.BlockDrops;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.Kinetics;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
@@ -18,6 +19,7 @@ import com.hytaleinfinite.api.tick.WorldTickSystem;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockBreaks;
 import com.hytaleinfinite.api.world.BlockFrames;
+import com.hytaleinfinite.api.world.TreeGrowth;
 import javax.annotation.Nonnull;
 
 /**
@@ -39,6 +41,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         SignalFittings.setup(this);
         SignalInputs.setup(this);
         Assemblies.setup(this);
+        TreeGrowth.setup(this);
         ItemLookup.setup(this);
         MachineRecipes.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CanisterUse.ID, CanisterUse.class, CanisterUse.CODEC);
@@ -50,6 +53,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
     protected void start() {
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
         getEntityStoreRegistry().registerSystem(new BlockBreaks());
+        BlockDrops.start(this);
         BlockScreen.start();
         SignalInputs.start();
         Kinetics.start(this);

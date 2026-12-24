@@ -60,19 +60,21 @@ record IndustryPartTests(SelfTest test, World world, int x, int y, int z) {
         build(next++, GRINDER).mill("Plant_Crop_Corn_Item", 1);
         build(next++, CENTRIFUGE).wash(MASS, 4, "Ingredient_Fibre", 1, false);
         build(next++, CENTRIFUGE).wash(BRIQUETTE, 4, RESIN, 4, false);
-        build(next, CENTRIFUGE).wash(RESIN, 2, "Circuitry_Plastic", 2, true);
+        build(next, CENTRIFUGE).wash(RESIN, 2, "Circuitry_Plastic", 4, true);
         return 491;
     }
 
     private void materials() {
         for (String bench : List.of(PULVERIZER, GRINDER)) {
             var recipes = MachineRecipes.of(bench).stream().filter(r -> r.getId().startsWith("Circuitry_Industry_")).toList();
-            test.expect(recipes.size() == 15, bench + " grinds all thirteen crops, fibre and hay");
+            int plantFeeds = PULVERIZER.equals(bench) ? 341 : 342;
+            test.expect(recipes.size() == 15 + plantFeeds, bench + " grinds all thirteen crops, fibre, hay and "
+                + plantFeeds + " other plant and food inputs");
             for (var recipe : recipes) {
                 String input = recipe.getInput()[0].getItemId();
                 var result = recipe.getPrimaryOutput();
                 test.expect(recipe.equals(MachineRecipes.find(bench, new ItemStack(input, 1)))
-                    && MASS.equals(result.getItemId()) && result.getQuantity() == (input.equals("Ingredient_Hay") ? 16 : 1),
+                    && MASS.equals(result.getItemId()) && result.getQuantity() == (input.equals("Ingredient_Hay") || input.equals("Plant_Hay_Bundle") ? 16 : 1),
                     bench + " selects the biomass recipe for " + input);
             }
             var wheat = MachineRecipes.find(bench, new ItemStack("Plant_Crop_Wheat_Item", 5));
@@ -142,7 +144,7 @@ record IndustryPartTests(SelfTest test, World world, int x, int y, int z) {
                 at().setEnergy(at().getCapacity());
                 feed(material, 1);
             });
-            test.step(340, () -> collect(MASS, count));
+            test.step(250 + world.getTps() * 3 + 12, () -> collect(MASS, count));
         }
 
         void batch(Job job, int start, int end) {
@@ -155,13 +157,16 @@ record IndustryPartTests(SelfTest test, World world, int x, int y, int z) {
             test.step(start, () -> {
                 at().setEnergy(50_000);
                 for (var input : MachineRecipes.ingredients(recipe.get()).reversed()) {
-                    feed(input.getItemId() == null ? "Wood_Softwood_Planks" : input.getItemId(), input.getQuantity());
+                    String id = input.getItemId();
+                    if (WorkshopBatchTests.STEEL.equals(input.getResourceTypeId())) id = WorkshopBatchTests.BARS.getFirst();
+                    if ("Wood_Planks".equals(input.getResourceTypeId())) id = "Wood_Softwood_Planks";
+                    feed(id, input.getQuantity());
                 }
             });
             test.step(end, () -> {
                 collect("Circuitry_" + job.product(), job.count());
                 long ticks = Math.round(recipe.get().getTimeSeconds() * world.getTps());
-                test.expect(at().getAmount() == 50_000 - ticks * 128, "one cycle of energy for " + job.product());
+                test.expect(at().getAmount() == 50_000 - ticks * 128 * 20 / world.getTps(), "one cycle of energy for " + job.product());
             });
         }
 
@@ -182,13 +187,14 @@ record IndustryPartTests(SelfTest test, World world, int x, int y, int z) {
             });
             test.step(300, () -> test.expect(at().washing() && at().progressShare() > 0
                 && FluidLookup.find(world, a + 1, y, b, UP).amount() == 1000, "reserve a full bucket until " + product + " is ready"));
-            // The six second plastic run needs 11,520 E and a centrifuge holds only 10,000 E.
-            if (product.equals("Circuitry_Plastic")) {
-                test.step(360, () -> at().setEnergy(at().getAmount() + 2000));
-            }
             test.step(455, () -> {
                 collect(product, made);
                 test.expect(FluidLookup.find(world, a + 1, y, b, UP).amount() == 0, "spend exactly one bucket for " + product);
+                if (material.equals(RESIN) || material.equals(BRIQUETTE)) {
+                    long budget = material.equals(RESIN) ? 4 * 1280 : 3200;
+                    test.expect(at().input().isEmpty() && at().getAmount() == 10_000 - budget,
+                        "the bulk " + product + " wash produces four without exceeding the energy of individual doses");
+                }
                 if (material.equals(MASS)) {
                     var outlet = FluidLookup.find(world, a, y, b, UP);
                     test.expect(outlet != null && outlet.amount() == 400 && outlet.extract("Biofuel", 400, false) == 400

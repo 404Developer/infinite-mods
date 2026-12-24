@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Clay",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Sands",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Catalyst_Bead",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Catalyst_Bead",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 8
+}

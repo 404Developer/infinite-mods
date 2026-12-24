@@ -1052,9 +1052,11 @@ public final class SignalNetwork {
             }
             int faces = 0;
             int strongest = 0;
+            boolean upper = machine.receiver instanceof SignalInputs.Tall tall && tall.hasTop(world, pos);
             for (Direction face : Direction.ALL) {
                 if (machine.accepts(face)) {
                     int level = readFace(world, pos, face);
+                    if (upper) level = Math.max(level, readFace(world, BlockPos.offset(pos, Direction.UP), face));
                     faces |= level << faceShift(face);
                     strongest = Math.max(strongest, level);
                 }
@@ -1248,6 +1250,13 @@ public final class SignalNetwork {
             Part occupied = parts.get(pos);
             Part other = inPlane(occupied, part.normal);
             Machine machine = machines.get(pos);
+            if (machine == null) {
+                long base = BlockPos.offset(pos, Direction.DOWN);
+                var lower = machines.get(base);
+                if (lower != null && lower.receiver instanceof SignalInputs.Tall tall && tall.hasTop(world, base)) {
+                    machine = lower;
+                }
+            }
             boolean visible = machine != null ? machine.accepts(side.opposite()) : mounts.contains(pos);
             if (occupied == null) {
                 Part below = parts.get(BlockPos.offset(pos, part.normal.opposite()));

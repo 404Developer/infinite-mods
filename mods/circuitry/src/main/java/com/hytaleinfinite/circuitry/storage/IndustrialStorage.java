@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.storage;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
@@ -22,6 +23,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.circuitry.ui.StoragePage;
 import java.util.List;
 import java.util.Set;
@@ -118,13 +121,71 @@ public final class IndustrialStorage {
         }
     }
 
-    static boolean valid(ItemStack stack) {
+    /** The Placer accepts only complete, round-trippable storage items, including their labels and payloads. */
+    public static boolean placeable(ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !isStorage(stack.getItemId())) return false;
+        if (!StorageBlock.hasData(stack)) return stack.equals(new ItemStack(stack.getItemId()));
+        var saved = unpack(stack);
+        return saved != null && stack.equals(saved.packed());
+    }
+
+    @Nullable
+    private static StorageBlock<?> unpack(ItemStack stack) {
         return switch (stack.getItemId()) {
-            case PortableTank.SMALL, PortableTank.LARGE -> read(stack, PortableTank.CODEC) != null;
-            case CarryCase.ITEM -> read(stack, CarryCase.CODEC) != null;
-            case BulkStore.SMALL, BulkStore.LARGE -> read(stack, BulkStore.CODEC) != null;
-            default -> false;
+            case PortableTank.SMALL, PortableTank.LARGE -> read(stack, PortableTank.CODEC);
+            case CarryCase.ITEM -> read(stack, CarryCase.CODEC);
+            case BulkStore.SMALL, BulkStore.LARGE -> read(stack, BulkStore.CODEC);
+            default -> null;
         };
+    }
+
+    private static final ScopedValue<Install> INSTALL = ScopedValue.newInstance();
+
+    private static final class Install {
+        final World world;
+        final long target;
+        final ItemStack stack;
+        boolean accepted;
+
+        Install(World world, long target, ItemStack stack) {
+            this.world = world;
+            this.target = target;
+            this.stack = stack;
+        }
+    }
+
+    /** The Placer has already debited the item. Hand it to exactly one newly created component. */
+    static <T extends StorageBlock<T>> boolean install(World world, long target, T unit, Codec<T> codec) {
+        if (!INSTALL.isBound()) return false;
+        var request = INSTALL.get();
+        if (request.world != world || request.target != target || request.accepted
+                || !unit.item().equals(request.stack.getItemId()) || !unit.pristine()) return false;
+        if (StorageBlock.hasData(request.stack)) {
+            T saved = read(request.stack, codec);
+            if (saved == null) return false;
+            unit.copyFrom(saved);
+        }
+        request.accepted = true;
+        return true;
+    }
+
+    public static boolean place(World world, int x, int y, int z, ItemStack stack) {
+        if (!world.isInThread() || !placeable(stack) || Blocks.type(world, x, y, z) != BlockType.EMPTY) return false;
+        long target = BlockPos.pack(x, y, z);
+        var request = new Install(world, target, stack);
+        boolean placed = ScopedValue.where(INSTALL, request).call(
+            () -> Blocks.place(world, x, y, z, stack.getItemId(), Direction.UP));
+        if (request.accepted) return true;
+        // Never consume a packed item for a shell that did not take its contents.
+        var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (placed && block != null && stack.getItemId().equals(block.getId())) {
+            StorageTransfer.during(world, pos -> pos == target, () -> Blocks.place(world, x, y, z, "air", Direction.UP));
+        }
+        return false;
+    }
+
+    static boolean valid(ItemStack stack) {
+        return unpack(stack) != null;
     }
 
     @Nullable

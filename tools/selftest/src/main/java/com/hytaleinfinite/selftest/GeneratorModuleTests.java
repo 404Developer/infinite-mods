@@ -196,7 +196,7 @@ record GeneratorModuleTests(SelfTest test, World world, int x, int y, int z) {
             && count(pickup.extract(16, FluidContainers::empty, false), EMPTY) == 4 && cans(stack, 1, 0),
             "four empties stack for collection through the frame and the fifth stays sealed");
         var bio = at(2, 2);
-        test.expect(bio.generating() && bio.getAmount() % 192 == 0 && bio.burningShare() > .98
+        test.expect(bio.generating() && bio.getAmount() % 128 == 0 && bio.burningShare() > .98
             && count(bio.fuel().getItemStack((short) 0), FLOUR) == 1 && "On".equals(Blocks.state(world, x + 3, y + 1, z + 2)),
             "one flour powers the upgraded generator and lights the upper module");
         var saved = saved(bio);
@@ -276,7 +276,7 @@ record GeneratorModuleTests(SelfTest test, World world, int x, int y, int z) {
             "the smaller reserve blocks ignition until enough energy has gone out");
         var fast = at(6, 6);
         var lean = at(10, 6);
-        long plain = 6L * world.getTps() * 128;
+        long plain = 6L * 20 * 128;
         test.expect(fast.getAmount() == Math.round(plain / 1.2) && !fast.generating() && fast.burning() == 0,
             "one speed module burns a single lava charge faster with the expected yield");
         test.expect(lean.getAmount() == Math.round(plain * 1.2) && !lean.generating() && lean.burning() == 0,

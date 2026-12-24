@@ -1,0 +1,121 @@
+// tools/art/infinite_art/instrument_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 804);
+    Background: "Circuitry_Fission_Feed/Front.png";
+    Group #TopIdle {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/TopIdle.png";
+      Visible: false;
+    }
+    Group #Top1 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top1.png";
+      Visible: false;
+    }
+    Group #Top2 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top2.png";
+      Visible: false;
+    }
+    Group #Top3 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top3.png";
+      Visible: false;
+    }
+    Group #Top4 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top4.png";
+      Visible: false;
+    }
+    Group #Top5 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top5.png";
+      Visible: false;
+    }
+    Group #Top6 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top6.png";
+      Visible: false;
+    }
+    Group #Top7 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top7.png";
+      Visible: false;
+    }
+    Group #Top8 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top8.png";
+      Visible: false;
+    }
+    Group #Top9 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top9.png";
+      Visible: false;
+    }
+    Group #Top10 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top10.png";
+      Visible: false;
+    }
+    Group #Top11 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top11.png";
+      Visible: false;
+    }
+    Group #Top12 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top12.png";
+      Visible: false;
+    }
+    Group #Top13 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top13.png";
+      Visible: false;
+    }
+    Group #Top14 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top14.png";
+      Visible: false;
+    }
+    Group #Top15 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top15.png";
+      Visible: false;
+    }
+    Group #Top16 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top16.png";
+      Visible: false;
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 60, Width: 600, Height: 744);
+      $M.@Title { @Text = %circuitry.customUI.fissionFeed.title; }
+      $M.@Close #Close {}
+      Label #Status {
+        Anchor: (Left: 28, Top: 102, Width: 544, Height: 34);
+        Style: (FontSize: 19, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Hint {
+        Anchor: (Left: 28, Top: 302, Width: 544, Height: 46);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Info {
+        Anchor: (Left: 28, Top: 376, Width: 544, Height: 28);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@MachineSlot #Input { @Left = 270; @Top = 188; }
+      $M.@Pockets #Storage { @Top = 408; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 652; @Height = 56; }
+    }
+  }
+}

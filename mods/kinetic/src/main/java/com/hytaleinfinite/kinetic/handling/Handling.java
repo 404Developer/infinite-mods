@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
@@ -64,6 +65,9 @@ public final class Handling extends BlockTracker {
     public static void setup(JavaPlugin plugin) {
         HandlingUnit.type = plugin.getChunkStoreRegistry().registerComponent(
             HandlingUnit.class, HandlingUnit.ID, HandlingUnit.CODEC);
+        IdleStock.register(HandlingUnit.type, false, h -> h.stage == IDLE && h.openTicks == 0
+            && h.cargo() == null && h.made.isEmpty() && h.inFlight() == 0 && !h.finished
+            && h.riders == null && h.claimUntil == 0 && h.airUntil == 0, HATCH);
         HandlingUse.register(plugin);
         WrenchInteraction.register(HandlingUse::wrench);
         ItemLookup.registerProvider(Handling::port);

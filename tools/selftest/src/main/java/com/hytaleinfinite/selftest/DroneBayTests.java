@@ -10,19 +10,26 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.ItemEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.machine.ControlMode;
+import com.hytaleinfinite.circuitry.machine.MachineModule;
+import com.hytaleinfinite.circuitry.machine.ModulePlacement;
 import com.hytaleinfinite.circuitry.transmission.DroneStation;
 import com.hytaleinfinite.circuitry.transmission.DroneStation.Status;
+import com.hytaleinfinite.circuitry.transmission.LinkTool;
 import com.hytaleinfinite.circuitry.transmission.Transmission;
 import com.hytaleinfinite.signals.LeverInteraction;
 import java.util.List;
+import java.util.UUID;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -36,6 +43,8 @@ final class DroneBayTests {
     private final int x, y, z;
     private final Lane lane;
     private List<ItemStack> shipment;
+    private ItemPort cachedQueue;
+    private ItemPort incoming;
     private int droneId, rotorId;
     private float blade, pausedAt, heading;
     private Vector3d held;
@@ -88,7 +97,7 @@ final class DroneBayTests {
         test.step(landing + 20, this::returned);
         int parked = landing + 20 + stowTicks(world);
         test.step(parked, this::parked);
-        return parked + 2;
+        return new DroneSlotTests(test, world, x + 4, y, z).schedule(parked + 3);
     }
 
     private long pos(int dx) { return BlockPos.pack(x + dx, y, z); }
@@ -115,6 +124,10 @@ final class DroneBayTests {
         test.expect(both("Stowing") && frame(4) == 0 && frame(22) == 0 && a().linked() && b().linked()
             && a().status() == Status.STOWING && b().status() == Status.STOWING && lane.clearFlight(BATTERY),
             "both link lights switch on at the click, with no second aircraft");
+        deniedLink();
+        test.expect(Blocks.place(world, x + 4, y - 1, z, "Circuitry_Inventory_Module", ModulePlacement.rotation(UP))
+                && Blocks.place(world, x + 22, y, z + 1, "Circuitry_Inventory_Module", ModulePlacement.rotation(NORTH)),
+            "attach real cargo connections at both ends of the paired route");
         test.expect(BlockSides.nextEnergy(world, x + 4, y, z - 1, WEST) == SideMode.OFF
             && EnergyLookup.find(world, x + 4, y, z, WEST) == null
             && BlockSides.nextEnergy(world, x + 4, y, z, WEST) == SideMode.IMPORT, "energy wrench applies across the deck");
@@ -133,11 +146,41 @@ final class DroneBayTests {
         shipment = List.of(charged, metal, stone);
         test.expect(top.insert(metal, false) == 8 && top.insert(stone, false) == 5
             && a().contents().equals(shipment), "queue two more stacks behind a charged battery");
+        var queued = SignalReadings.read(world, x + 4, y, z, SignalReadings.Kind.ITEMS);
+        test.expect(queued != null && queued.level() > 0 && queued.capacity() == 2 * DroneStation.SLOTS
+                && queued.amount() == SignalReadings.inventory(a().input()).amount(),
+            "the cargo reader sees three queued stacks across both trays, got " + queued);
         a().address(7);
         b().address(7);
     }
 
+    private void deniedLink() {
+        var user = new UUID(16, 91);
+        long frame = BlockPos.pack(x + 4, y, z - 1);
+        test.expect(LinkTool.use(world, user, frame, false) == LinkTool.Result.SELECTED,
+            "select a fitted frame before a claim changes");
+        var claim = MachinePermissions.register(contact -> contact.world() == world && contact.x() == x + 4
+                && contact.y() == y && contact.z() == z && contact.kind() == MachinePermissions.Kind.USE
+            ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS);
+        try {
+            test.expect(LinkTool.use(world, user, pos(22), false) == LinkTool.Result.BLOCKED
+                    && LinkTool.use(world, user, frame, false) == LinkTool.Result.BLOCKED
+                    && LinkTool.use(world, user, pos(4), true) == LinkTool.Result.BLOCKED && a().linked() && b().linked(),
+                "a denied controller blocks new and retained frame selections and leaves the linked pair intact");
+        } finally {
+            claim.close();
+        }
+    }
+
     private void stowing() {
+        cachedQueue = ItemLookup.find(world, x + 4, y - 1, z, DOWN);
+        var receiving = MachineModule.at(world, x + 22, y, z + 1);
+        test.expect(receiving != null && receiving.route(world, x + 22, y, z + 1, DroneStation.SLOTS, false),
+            "choose the first delivery slot for an external unloader");
+        incoming = ItemLookup.find(world, x + 22, y, z + 1, SOUTH);
+        test.expect(cachedQueue != null && ItemEnergy.get(cachedQueue.extract(1, s -> true, true)) == 451
+                && incoming != null && incoming.extract(1, s -> true, true) == null,
+            "a retained pipe can inspect the dispatch battery before launch but cannot claim it at the arrival pad");
         test.expect(both("Stowing") && a().stowProgress() > 0 && !a().stowed() && frame(4) == 96 * a().stowProgress()
             && frame(4) == frame(22) && a().doorOpen() == 1 && b().doorOpen() == 1 && lane.clearFlight(BATTERY),
             "both parked aircraft lower through the open hatches in sync");
@@ -190,12 +233,26 @@ final class DroneBayTests {
     }
 
     private void takeoff() {
+        test.expect(SignalReadings.read(world, x + 4, y, z, SignalReadings.Kind.ITEMS).level() == 0
+                && SignalReadings.read(world, x + 22, y, z, SignalReadings.Kind.ITEMS).level() == 0,
+            "neither reader counts freight in flight or its mirrored display");
         test.expect(a().status() == Status.FLYING && b().status() == Status.RECEIVING && paid() && b().contents().isEmpty(),
             "both ends see the same paid flight and only one holds its items");
         test.expect(!a().port(UP).canInsert() && !a().takes(new ItemStack(STONE))
             && a().port(DOWN).extract(1, stack -> true, true) == null, "a travelling stack cannot be extracted or overwritten");
         var document = DroneStation.CODEC.encode(a(), new ExtraInfo()).asDocument();
         var saved = DroneStation.CODEC.decode(document, new ExtraInfo());
+        for (var port : List.of(cachedQueue, saved.slotPort((short) 0, true), a().clone().slotPort((short) 14, true))) {
+            test.expect(!port.canInsert() && !port.canExtract() && port.insert(new ItemStack(STONE), false) == 0
+                    && port.extract(1, s -> true, false) == null,
+                "live, saved and cloned departure slots stay reserved during flight");
+        }
+        var delivery = incoming;
+        var independent = b().slotPort((short) 0, true);
+        test.expect(!delivery.canInsert() && delivery.insert(new ItemStack(STONE), false) == 0
+                && delivery.extract(1, s -> true, false) == null && independent.insert(new ItemStack(STONE), false) == 1
+                && new ItemStack(STONE).equals(independent.extract(1, s -> true, false)) && b().contents().isEmpty(),
+            "an incoming flight exposes neither the manifest nor a writable landing slot, leaving the dispatch queue free");
         test.expect(saved.linked() && saved.stowed() && saved.address() == 7 && saved.progress() == a().progress()
             && saved.doorOpen() == a().doorOpen() && saved.distance() == 18 && saved.getAmount() == 4_776
             && saved.cargoCount() == 14 && ItemEnergy.get(saved.cargo()) == 451 && saved.contents().equals(shipment)
@@ -248,6 +305,8 @@ final class DroneBayTests {
             && at(body).y > firstY && angle(body) == heading,
             "the same aircraft rises straight through a fully open door before turning");
         test.expect(LeverInteraction.use(world, x + 4, y, z + 1), "hold a drone in flight");
+        test.expect(Blocks.place(world, x + 22, y - 1, z, "Circuitry_Control_Module", ModulePlacement.rotation(UP)),
+            "fit an independent control to the receiver while the sender is held");
     }
 
     private void hold() {
@@ -260,6 +319,10 @@ final class DroneBayTests {
             held = new Vector3d(at(body));
             blade = angle(rotor);
         }
+        var receiver = MachineModule.at(world, x + 22, y - 1, z);
+        test.expect(receiver != null && receiver.select(world, x + 22, y - 1, z, ControlMode.HIGH),
+            "require a high signal on the receiving control");
+        test.expect(LeverInteraction.use(world, x + 4, y, z + 1), "release the sender while the receiver is held");
     }
 
     private boolean frozen() {
@@ -270,9 +333,12 @@ final class DroneBayTests {
     }
 
     private void release() {
-        test.expect(frozen(), "the held aircraft, blades, manifest and battery remain unchanged");
+        test.expect(frozen() && a().status() == Status.PAUSED && b().status() == Status.PAUSED,
+            "receiver control holds the aircraft, blades, manifest and battery after the sender releases");
         b().address(6);
-        test.expect(LeverInteraction.use(world, x + 4, y, z + 1), "let the drone fly again");
+        var receiver = MachineModule.at(world, x + 22, y - 1, z);
+        test.expect(receiver != null && receiver.select(world, x + 22, y - 1, z, ControlMode.LOW),
+            "let the drone fly again under the receiving module's low signal setting");
     }
 
     private void obstruct() {
@@ -284,7 +350,9 @@ final class DroneBayTests {
     private void resume() {
         test.expect(a().status() == Status.FULL && frozen() && b().contents().size() == 1,
             "a mid-flight obstruction never partially delivers");
-        b().output().clear();
+        test.expect(new ItemStack(STONE).equals(b().slotPort((short) 1, false).extract(1, s -> true, false)),
+            "selected collection clears just the obstruction while the reserved shipment waits");
+        test.place(x + 22, y - 1, z, "air", UP);
     }
 
     private void clearRoof() {
@@ -339,29 +407,42 @@ final class DroneBayTests {
             && frame(4) == -1 && frame(22) == -1 && a().doorOpen() == 0 && b().doorOpen() == 0,
             "the whole payload lands once and every temporary part disappears");
         var port = ItemLookup.find(world, x + 22, y, z, DOWN);
-        test.expect(SignalReadings.read(world, x + 22, y, z, SignalReadings.Kind.ITEMS).level() > 0
+        var deliveries = SignalReadings.read(world, x + 22, y, z, SignalReadings.Kind.ITEMS);
+        test.expect(deliveries.level() > 0 && deliveries.capacity() == 2 * DroneStation.SLOTS
+                && deliveries.amount() == SignalReadings.inventory(b().output()).amount(),
+            "the two-tray reader counts landed deliveries, got " + deliveries);
+        test.expect(deliveries.level() > 0
             && ItemEnergy.get(port.extract(1, s -> true, true)) == 451
-            && ItemEnergy.get(port.extract(1, s -> true, false)) == 451, "an automated unload retains the battery's exact charge");
+            && ItemEnergy.get(incoming.extract(1, s -> true, false)) == 451
+            && incoming.extract(1, s -> true, false) == null,
+            "the retained automated unloader gets the battery once with its exact charge");
+        test.place(x + 4, y - 1, z, "air", UP);
         var metal = port.extract(64, s -> IRON.equals(s.getItemId()), false);
         var stone = port.extract(64, s -> STONE.equals(s.getItemId()), false);
         test.expect(metal != null && metal.getQuantity() == 8 && stone != null && stone.getQuantity() == 5
             && b().contents().isEmpty(), "arrival preserves each item type and quantity");
-        test.expect(b().insert(3_000, false) == 3_000 && b().port(UP).insert(new ItemStack(IRON, 2), false) == 2,
-            "load the reverse route at the receiving pad");
+        var receiving = MachineModule.at(world, x + 22, y, z + 1);
+        test.expect(receiving != null && receiving.route(world, x + 22, y, z + 1, 14, false) && !incoming.canExtract(),
+            "switch the unloader to the last dispatch position, revoking the old port");
+        cachedQueue = ItemLookup.find(world, x + 22, y, z + 1, SOUTH);
+        test.expect(b().insert(3_000, false) == 3_000 && cachedQueue.insert(new ItemStack(IRON, 2), false) == 2,
+            "load the reverse route through just the last dispatch slot");
     }
 
     private void reverse() {
         test.expect(b().carrying() && a().status() == Status.RECEIVING && b().getAmount() == 1_776
             && "Receiving".equals(Blocks.state(world, x + 4, y, z)) && "Working".equals(Blocks.state(world, x + 22, y, z))
             && lane.oneFlight(IRON), "traffic can reverse without another link");
-        test.expect(Transmission.link(world, pos(4), pos(22)), "repeat the pair to stop delivery");
+        b().filter(STONE);
+        test.expect(!cachedQueue.canInsert() && cachedQueue.insert(new ItemStack(STONE), false) == 0
+                && Transmission.link(world, pos(4), pos(22)), "stop delivery after changing the filter in flight");
         test.expect(both("Retrieving") && frame(4) == 96 && frame(22) == 96,
             "disconnecting immediately extinguishes the link lights and reverses both hangars");
     }
 
     private void returned() {
         test.expect(!a().linked() && !b().linked() && b().contents().size() == 1
-            && new ItemStack(IRON, 2).equals(b().input().getItemStack((short) 0)) && a().contents().isEmpty()
+            && new ItemStack(IRON, 2).equals(cachedQueue.extract(2, s -> true, true)) && a().contents().isEmpty()
             && lane.clearFlight(IRON) && b().getAmount() == 1_776, "manual disconnection recovers the reverse shipment");
         var saved = DroneStation.CODEC.decode(DroneStation.CODEC.encode(b(), new ExtraInfo()), new ExtraInfo());
         test.expect(both("Retrieving") && frame(4) == frame(22) && frame(4) > 0 && frame(4) < 96
@@ -370,17 +451,23 @@ final class DroneBayTests {
     }
 
     private void parked() {
+        test.place(x + 4, y, z + 1, "air", UP);
         test.expect(both("Built") && a().status() == Status.UNLINKED && b().status() == Status.UNLINKED
             && frame(4) == -1 && frame(22) == -1 && lane.clearFlight(IRON)
-            && new ItemStack(IRON, 2).equals(b().input().getItemStack((short) 0)) && b().contents().size() == 1,
+            && new ItemStack(IRON, 2).equals(b().input().getItemStack((short) 14)) && b().contents().size() == 1,
             "both stations finish parked and the returned cargo stays in the input");
-        b().input().clear();
+        test.expect(new ItemStack(IRON, 2).equals(cachedQueue.extract(2, s -> true, false))
+                && cachedQueue.extract(1, s -> true, false) == null && b().contents().isEmpty(),
+            "a late filter never strands or duplicates the returned stack");
+        b().filter("");
         var inlet = ItemLookup.find(world, x + 22, y, z, UP);
         var outlet = ItemLookup.find(world, x + 22, y, z, DOWN);
         b().output().setItemStackForSlot((short) 1, new ItemStack(STONE), false);
         test.expect(inlet != null && inlet.canInsert() && outlet != null && outlet.extract(1, s -> true, true) != null,
             "the cached drone ports see a live input and a waiting delivery");
         breakController(test, world, pos(22), 11);
+        test.expect(!cachedQueue.canInsert() && cachedQueue.insert(new ItemStack(IRON), false) == 0,
+            "a module on a destroyed controller cannot accept an orphan stack");
         test.expect(inlet != null && !inlet.canInsert() && inlet.insert(new ItemStack(IRON), false) == 0
             && outlet != null && !outlet.canExtract() && outlet.extract(1, s -> true, false) == null,
             "cached drone ports cannot insert or reclaim scattered cargo after the station is broken");

@@ -281,6 +281,18 @@ final class BearingLoad {
         return new BearingLoad(selected);
     }
 
+    @Nullable
+    long[] cells(World world, long pivot, Direction axis, int turn) {
+        var frame = AxialRotation.about(axis);
+        var result = new long[size()];
+        for (int i = 0; i < result.length; i++) {
+            var piece = pieces.get(i);
+            result[i] = piece.at(frame, pivot, turn);
+            if (!piece.block.equals(block(world, result[i]))) return null;
+        }
+        return result;
+    }
+
     long cell(long pivot, Direction axis, int index) {
         return pieces.get(index).at(AxialRotation.about(axis), pivot, 0);
     }
@@ -674,6 +686,7 @@ final class BearingLoad {
                     : BlockMotion.carry(world, moves, frame.axis(), step, platforms, swept);
                 if (!moved) return blocked(world, pivot, "Cannot place the rotating load");
                 Bonds.relocate(world, from, to);
+                DoorDisplays.landed(world, pivot, from, to);
             }
             touched.addAll(swept);
             return commit ? Result.MOVED : Result.CLEAR;

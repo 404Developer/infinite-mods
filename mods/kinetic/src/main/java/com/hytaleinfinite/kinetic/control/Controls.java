@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.control.ControlLogic.Kind;
@@ -33,8 +34,16 @@ public final class Controls {
     public static void setup(KineticPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticLatch", LatchUse.class, LatchUse.CODEC);
         Control.type = plugin.getChunkStoreRegistry().registerComponent(Control.class, Control.ID, Control.CODEC);
+        var stock = new IdleStock<>(Control.type) {
+            @Override protected boolean idle(World world, long pos, Control control) {
+                Kind kind = kind(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+                return kind != null && kind != Kind.TIMER && control.logic.output(kind) == 0;
+            }
+        };
         for (Kind kind : Kind.values()) {
             KINDS.put(kind.block, kind);
+            // An isolated oscillator may be installed. Its saved phase always vetoes idle recovery above.
+            stock.register(kind.block);
             MountedControl.register(kind.block, MountedControl.Kind.SWITCH);
             if (kind == Kind.POWERED_LATCH || kind == Kind.TOGGLE_LATCH)
                 MachineControls.register(kind.block, Controls::flip);

@@ -74,6 +74,11 @@ $C.@PageOverlay {
         @Text = %circuitry.customUI.centrifuge.title;
       }
 
+      $M.@Program #Program {
+        @Width = 72;
+        TooltipText: %circuitry.customUI.centrifuge.programHint;
+      }
+
       $M.@MachineSlot #Input {
         @Left = 80;
         @Top = 148;
@@ -239,6 +244,8 @@ $C.@PageOverlay {
         Style: (FontSize: 13, TextColor: #68dffc, HorizontalAlignment: End, VerticalAlignment: Center);
       }
 
+      $M.@Collect #CollectProduct { @Left = 168; @Top = 250; @Width = 234; @Height = 30; }
+      $M.@Collect #CollectFeed { @Left = 402; @Top = 250; @Width = 118; @Height = 30; }
       $M.@Side #TopSide {
         @Name = %circuitry.customUI.sides.top;
         @Left = 68;

@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Quartz_Dust",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand_White",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "SiliconWash",
+        "Amount": 1000
+      },
+      "CircuitryInlet": {
+        "Id": "Naphtha",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand_White",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

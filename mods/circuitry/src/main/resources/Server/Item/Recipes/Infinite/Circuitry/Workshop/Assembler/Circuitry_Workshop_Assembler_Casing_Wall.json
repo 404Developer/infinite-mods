@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Cobalt",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Reactor_Wall",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Reactor_Wall",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

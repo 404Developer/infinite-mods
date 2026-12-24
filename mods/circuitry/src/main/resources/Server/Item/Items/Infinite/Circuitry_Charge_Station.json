@@ -110,10 +110,7 @@
         "RequireNewClick": true,
         "Interactions": [
           {
-            "Type": "OpenCustomUI",
-            "Page": {
-              "Id": "Circuitry_Charge_Station"
-            }
+            "Type": "CircuitryStorageUse"
           }
         ]
       }

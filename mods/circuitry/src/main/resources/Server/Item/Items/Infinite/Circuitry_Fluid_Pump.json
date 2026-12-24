@@ -93,6 +93,17 @@
         }
       }
     },
+    "InteractionHint": "circuitry.interactionHints.pump",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryStorageUse"
+          }
+        ]
+      }
+    },
     "State": {
       "Definitions": {
         "Running": {

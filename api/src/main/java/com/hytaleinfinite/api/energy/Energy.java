@@ -28,7 +28,6 @@ public final class Energy {
         plugin.getChunkStoreRegistry().registerSystem(new CableSystem());
         plugin.getEntityStoreRegistry().registerSystem(new KeepEnergy.PlacingSystem());
         WorldTicks.register(world -> EnergyNetworks.of(world).tick());
-        WorldTicks.register(KeepEnergy::tick);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {

@@ -71,6 +71,17 @@
         "CircuitryFieldDetector": {}
       }
     },
+    "InteractionHint": "circuitry.interactionHints.fieldChannel",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryDirectControl"
+          }
+        ]
+      }
+    },
     "State": {
       "Definitions": {
         "Pulse": {
@@ -81,6 +92,56 @@
               "Weight": 1
             }
           ],
+          "Light": {
+            "Color": "#156"
+          }
+        },
+        "Left": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Channel_Left.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Channel_Left.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Field_Channel_Left",
+          "InteractionHitboxType": "Circuitry_Field_Channel_Left"
+        },
+        "LeftPulse": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Channel_LeftPulse.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Channel_LeftPulse.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Field_Channel_Left",
+          "InteractionHitboxType": "Circuitry_Field_Channel_Left",
+          "Light": {
+            "Color": "#156"
+          }
+        },
+        "Right": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Channel_Right.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Channel_Right.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Field_Channel_Right",
+          "InteractionHitboxType": "Circuitry_Field_Channel_Right"
+        },
+        "RightPulse": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Channel_RightPulse.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Channel_RightPulse.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Field_Channel_Right",
+          "InteractionHitboxType": "Circuitry_Field_Channel_Right",
           "Light": {
             "Color": "#156"
           }

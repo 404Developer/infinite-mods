@@ -135,7 +135,7 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
         screens.checkFeed("a drone in transit", page, true);
         var view = InstrumentSnapshot.read(page);
         test.expect(view.power() && view.header(true) && view.controls().containsAll(Set.of(
-                "#Previous", "#Next", "#CopyFilter", "#ClearFilter", "#Storage", "#Hotbar",
+                "#Previous", "#Next", "#CopyFilter", "#ClearFilter", "#Storage", "#Hotbar", "#Faces", "#Dispatch",
                 "#Input1", "#Input2", "#Input3", "#Output1", "#Output2", "#Output3")),
             "both ends bind channel, filter, six trays and six power faces");
         test.expect(view.labels().getOrDefault("#Cargo", "").contains("7")
@@ -185,10 +185,17 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
         player.open(page);
         test.later(3, () -> {
             test.expect(player.slots("Output1").equals(List.of("7 " + STICK)), "the player sees the delivered items");
+            player.click("Faces");
+            player.click("Dispatch");
             player.click("Previous");
             player.click("Storage", 2, true);
         });
         test.later(6, () -> {
+            test.expect(pad.allFaces() && pad.direct() && "All faces".equals(player.text("FacesLabel"))
+                    && "Direct dispatch".equals(player.text("DispatchLabel")),
+                "the two cargo controls change the station and display the new settings");
+            player.click("Faces");
+            player.click("Dispatch");
             test.expect(pad.address() == 16 && player.text("Address").contains("16")
                     && player.slots("Input1").equals(List.of("1 " + STICK)) && count(inventory, STICK) == 2,
                 "channel one wraps to sixteen and a right click loads one item");
@@ -196,6 +203,7 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
             player.click("Next");
         });
         test.later(9, () -> {
+            test.expect(!pad.allFaces() && !pad.direct(), "restore split faces and paired flights without changing the trays");
             test.expect(pad.address() == 1 && STICK.equals(pad.filter()) && count(pad.input(), STICK) == 1
                     && !player.text("Filter").isBlank(), "copying the outbound item type does not consume its stack");
             var second = DronePage.open(InstrumentSnapshot.viewer(), world, new Vector3i(dest, y, row));
@@ -241,23 +249,33 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
             test.expect(count(inventory, BANK) == 1, "the laser's collection trays remain output-only");
             player.click(BlockScreen.CLOSE);
         });
-        test.later(36, () -> player.open(charger));
+        test.later(36, () -> {
+            player.stand(x + CHARGER + .5, y + 1, row + 1.5);
+            player.open(charger);
+        });
         test.later(39, () -> {
+            test.expect(player.slots("Storage").size() > 3 && ("1 " + BANK).equals(player.slots("Storage").get(3))
+                    && player.slots("Input").equals(List.of("")), "the charger opens on the bank in storage and an empty socket");
             player.click("Storage", 2, false);
+        });
+        test.later(43, () -> {
+            test.expect(player.hasPage() && player.slots("Input").equals(List.of("")) && count(inventory, STICK) == 10
+                    && count(inventory, BANK) == 1, "ordinary sticks cannot occupy a service socket");
             player.click("Storage", 3, false);
         });
-        test.later(42, () -> {
+        test.later(46, () -> {
             test.expect(player.slots("Input").equals(List.of("1 " + BANK)) && count(inventory, BANK) == 0
                     && player.text("ItemEnergy").contains("1,000,000"),
-                "the charger accepts an empty power bank and shows its separate seven-digit capacity");
+                "the charger accepts an empty power bank and shows its separate seven-digit capacity · "
+                    + player.slots("Input") + " · " + count(inventory, BANK) + " · " + player.text("ItemEnergy"));
             player.click("Input", 0, false);
         });
-        test.later(45, () -> {
+        test.later(49, () -> {
             test.expect(player.slots("Input").equals(List.of("")) && count(inventory, BANK) + count(hotbar, BANK) == 1,
                 "the player gets the exact bank back from the unpowered charger");
             player.click(BlockScreen.CLOSE);
         });
-        test.later(48, () -> {
+        test.later(52, () -> {
             test.expect(!player.hasPage(), "the last station closes with its fitted close button");
             inventory.clear();
             hotbar.clear();

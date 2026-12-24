@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Onyxium",
+      "Quantity": 12
+    },
+    {
+      "ItemId": "Ingredient_Leather_Heavy",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Optic_Lens",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Armor_Onyxium_Head",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Armor_Onyxium_Head",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 4.8
+}

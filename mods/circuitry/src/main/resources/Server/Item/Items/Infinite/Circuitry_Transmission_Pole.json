@@ -92,10 +92,11 @@
               "F*F"
             ]
           ],
-          "FitTime": 1.0,
-          "UnfoldTime": 3.0,
+          "FitTime": 1,
+          "UnfoldTime": 3,
           "Sound": "SFX_Circuitry_Unfold_Large",
-          "Particles": "Circuitry_Unfold_Steam"
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Transmission_Pole"
         }
       }
     },
@@ -139,10 +140,7 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": null,
-          "Interactions": {
-            "Use": null
-          },
+          "InteractionHint": "circuitry.interactionHints.transmission",
           "HitboxType": "Circuitry_Fitted_Transmission_Pole",
           "InteractionHitboxType": "Circuitry_Fitted_Transmission_Pole"
         },
@@ -169,10 +167,7 @@
           "Light": {
             "Color": "#431"
           },
-          "InteractionHint": null,
-          "Interactions": {
-            "Use": null
-          },
+          "InteractionHint": "circuitry.interactionHints.transmission",
           "HitboxType": "Circuitry_Fitted_Transmission_Pole",
           "InteractionHitboxType": "Circuitry_Fitted_Transmission_Pole"
         },
@@ -195,10 +190,7 @@
               "TargetNodeName": "Heart"
             }
           ],
-          "InteractionHint": null,
-          "Interactions": {
-            "Use": null
-          },
+          "InteractionHint": "circuitry.interactionHints.transmission",
           "HitboxType": "Circuitry_Fitted_Transmission_Pole",
           "InteractionHitboxType": "Circuitry_Fitted_Transmission_Pole"
         },
@@ -210,12 +202,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": null,
+          "InteractionHint": "circuitry.interactionHints.transmission",
           "Light": {
             "Color": "#521"
-          },
-          "Interactions": {
-            "Use": null
           },
           "HitboxType": "Circuitry_Fitted_Transmission_Pole",
           "InteractionHitboxType": "Circuitry_Fitted_Transmission_Pole"
@@ -231,10 +220,7 @@
           "Light": {
             "Color": "#168"
           },
-          "InteractionHint": null,
-          "Interactions": {
-            "Use": null
-          },
+          "InteractionHint": "circuitry.interactionHints.transmission",
           "HitboxType": "Circuitry_Fitted_Transmission_Pole",
           "InteractionHitboxType": "Circuitry_Fitted_Transmission_Pole"
         },
@@ -249,10 +235,7 @@
           "Light": {
             "Color": "#168"
           },
-          "InteractionHint": null,
-          "Interactions": {
-            "Use": null
-          },
+          "InteractionHint": "circuitry.interactionHints.transmission",
           "HitboxType": "Circuitry_Fitted_Transmission_Pole",
           "InteractionHitboxType": "Circuitry_Fitted_Transmission_Pole"
         }

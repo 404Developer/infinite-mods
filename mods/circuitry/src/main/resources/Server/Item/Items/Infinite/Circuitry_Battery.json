@@ -20,6 +20,16 @@
     ]
   },
   "PlayerAnimationsId": "Block",
+  "Interactions": {
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryMatchReserve"
+        }
+      ]
+    }
+  },
   "Recipe": {
     "Input": [
       {

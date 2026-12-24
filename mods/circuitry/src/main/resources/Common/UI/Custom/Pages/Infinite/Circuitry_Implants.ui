@@ -1,0 +1,162 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+@Switch = Button {
+  @Y = 0;
+  Anchor: (Left: 26, Top: @Y, Width: 154, Height: 28);
+  Visible: false;
+  Style: (
+    Default: (Background: "Circuitry_Field_Accelerator/Key93.png"),
+    Hovered: (Background: "Circuitry_Field_Accelerator/Key93Hovered.png"),
+    Pressed: (Background: "Circuitry_Field_Accelerator/Key93Pressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  Group #Active {
+    Anchor: (Left: 5, Top: 6, Width: 4, Height: 16);
+    Background: #78edc5;
+    Visible: false;
+  }
+  Label #Caption {
+    Anchor: (Left: 10, Top: 0, Width: 138, Height: 28);
+    Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+    Text: "";
+  }
+};
+
+@Detail = Label {
+  @Y = 0;
+  Anchor: (Left: 190, Top: @Y, Width: 328, Height: 28);
+  Style: (FontSize: 14, TextColor: #cae0e1, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+  Text: "";
+};
+
+@Combine = Button {
+  @Y = 0;
+  Anchor: (Left: 524, Top: @Y, Width: 93, Height: 28);
+  Visible: false;
+  Style: (
+    Default: (Background: "Circuitry_Field_Accelerator/Key93Amber.png"),
+    Hovered: (Background: "Circuitry_Field_Accelerator/Key93AmberHovered.png"),
+    Pressed: (Background: "Circuitry_Field_Accelerator/Key93AmberPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  Label #Action {
+    Style: (FontSize: 13, RenderBold: true, TextColor: #fff2db, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: %circuitry.customUI.lab.combine;
+  }
+};
+
+@Passive = Label {
+  @Y = 0;
+  Anchor: (Left: 664, Top: @Y, Width: 179, Height: 24);
+  Style: (FontSize: 14, TextColor: #cde9df, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+  Text: "";
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 864, Height: 696);
+    Background: #325158;
+    Group { Anchor: (Left: 3, Top: 3, Width: 858, Height: 690); Background: #11252c; }
+    Group { Anchor: (Left: 18, Top: 4, Width: 268, Height: 84); Background: "Circuitry_Augmentation_Station/TopIdle.png"; }
+    Label {
+      Anchor: (Left: 306, Top: 24, Width: 306, Height: 42);
+      Style: (FontSize: 25, RenderBold: true, TextColor: #edf6ef, VerticalAlignment: Center);
+      Text: %circuitry.customUI.implants.title;
+    }
+    Label #Count {
+      Anchor: (Left: 644, Top: 26, Width: 140, Height: 40);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #ffcc88, HorizontalAlignment: End, VerticalAlignment: Center);
+      Text: "";
+    }
+    Group { LayoutMode: Full; Anchor: (Left: 264, Top: -16, Width: 600, Height: 80); $M.@Close #Close {} }
+    Group { Anchor: (Left: 14, Top: 92, Width: 616, Height: 554); Background: #0c1c22; }
+    Group { Anchor: (Left: 642, Top: 92, Width: 208, Height: 554); Background: #172f36; }
+    Label {
+      Anchor: (Left: 30, Top: 94, Width: 300, Height: 31);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #85dacc, VerticalAlignment: Center);
+      Text: %circuitry.customUI.implants.switches;
+    }
+    Label {
+      Anchor: (Left: 664, Top: 94, Width: 179, Height: 31);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #85dacc, VerticalAlignment: Center);
+      Text: %circuitry.customUI.implants.passive;
+    }
+    @Switch #Switch1 { @Y = 127; }
+    @Detail #Detail1 { @Y = 127; }
+    @Combine #Combine1 { @Y = 127; }
+    @Switch #Switch2 { @Y = 159; }
+    @Detail #Detail2 { @Y = 159; }
+    @Combine #Combine2 { @Y = 159; }
+    @Switch #Switch3 { @Y = 191; }
+    @Detail #Detail3 { @Y = 191; }
+    @Combine #Combine3 { @Y = 191; }
+    @Switch #Switch4 { @Y = 223; }
+    @Detail #Detail4 { @Y = 223; }
+    @Combine #Combine4 { @Y = 223; }
+    @Switch #Switch5 { @Y = 255; }
+    @Detail #Detail5 { @Y = 255; }
+    @Combine #Combine5 { @Y = 255; }
+    @Switch #Switch6 { @Y = 287; }
+    @Detail #Detail6 { @Y = 287; }
+    @Combine #Combine6 { @Y = 287; }
+    @Switch #Switch7 { @Y = 319; }
+    @Detail #Detail7 { @Y = 319; }
+    @Combine #Combine7 { @Y = 319; }
+    @Switch #Switch8 { @Y = 351; }
+    @Detail #Detail8 { @Y = 351; }
+    @Combine #Combine8 { @Y = 351; }
+    @Switch #Switch9 { @Y = 383; }
+    @Detail #Detail9 { @Y = 383; }
+    @Combine #Combine9 { @Y = 383; }
+    @Switch #Switch10 { @Y = 415; }
+    @Detail #Detail10 { @Y = 415; }
+    @Combine #Combine10 { @Y = 415; }
+    @Switch #Switch11 { @Y = 447; }
+    @Detail #Detail11 { @Y = 447; }
+    @Combine #Combine11 { @Y = 447; }
+    @Switch #Switch12 { @Y = 479; }
+    @Detail #Detail12 { @Y = 479; }
+    @Combine #Combine12 { @Y = 479; }
+    @Switch #Switch13 { @Y = 511; }
+    @Detail #Detail13 { @Y = 511; }
+    @Combine #Combine13 { @Y = 511; }
+    @Switch #Switch14 { @Y = 543; }
+    @Detail #Detail14 { @Y = 543; }
+    @Combine #Combine14 { @Y = 543; }
+    @Switch #Switch15 { @Y = 575; }
+    @Detail #Detail15 { @Y = 575; }
+    @Combine #Combine15 { @Y = 575; }
+    @Switch #Switch16 { @Y = 607; }
+    @Detail #Detail16 { @Y = 607; }
+    @Combine #Combine16 { @Y = 607; }
+    @Passive #Passive1 { @Y = 128; }
+    @Passive #Passive2 { @Y = 152; }
+    @Passive #Passive3 { @Y = 176; }
+    @Passive #Passive4 { @Y = 200; }
+    @Passive #Passive5 { @Y = 224; }
+    @Passive #Passive6 { @Y = 248; }
+    @Passive #Passive7 { @Y = 272; }
+    @Passive #Passive8 { @Y = 296; }
+    @Passive #Passive9 { @Y = 320; }
+    @Passive #Passive10 { @Y = 344; }
+    @Passive #Passive11 { @Y = 368; }
+    @Passive #Passive12 { @Y = 392; }
+    @Passive #Passive13 { @Y = 416; }
+    @Passive #Passive14 { @Y = 440; }
+    @Passive #Passive15 { @Y = 464; }
+    @Passive #Passive16 { @Y = 488; }
+    @Passive #Passive17 { @Y = 512; }
+    @Passive #Passive18 { @Y = 536; }
+    @Passive #Passive19 { @Y = 560; }
+    @Passive #Passive20 { @Y = 584; }
+    @Passive #Passive21 { @Y = 608; }
+    Label #Hint {
+      Anchor: (Left: 22, Top: 650, Width: 820, Height: 36);
+      Style: (FontSize: 15, TextColor: #ffcf86, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+  }
+}

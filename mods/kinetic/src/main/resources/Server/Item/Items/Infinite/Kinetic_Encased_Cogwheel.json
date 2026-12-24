@@ -70,6 +70,9 @@
         "GatherType": "Benches"
       }
     },
+    "PlacementSettings": {
+      "BlockPreviewVisibility": "AlwaysHidden"
+    },
     "BlockEntity": {
       "Components": {
         "InfiniteKinetic": {
@@ -145,6 +148,9 @@
         }
       }
     }
+  },
+  "Interactions": {
+    "Secondary": "Kinetic_Place_Drive"
   },
   "Model": "Items/Infinite/Kinetic/Encased_Cogwheel_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Encased_Cogwheel_Held.png",

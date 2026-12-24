@@ -132,6 +132,11 @@ final class BondGraph {
         return Direction.of(BlockPos.x(b) - BlockPos.x(a), BlockPos.y(b) - BlockPos.y(a), BlockPos.z(b) - BlockPos.z(a));
     }
 
+    /** A read-only safety check. Leave stale face cleanup to the regular sweep. */
+    boolean attached(long pos) {
+        return nodes.containsKey(pos);
+    }
+
     boolean has(long a, long b) {
         Node first = nodes.get(a);
         Node second = nodes.get(b);

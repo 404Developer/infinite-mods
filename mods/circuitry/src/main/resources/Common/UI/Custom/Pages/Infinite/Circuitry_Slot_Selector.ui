@@ -1,0 +1,520 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+// One absolute button per tray position. Preview grids have no transfer bindings.
+@Choice = Button {
+  @Left = 0;
+  @Width = 74;
+  @Name = "";
+  Anchor: (Left: @Left, Top: 0, Width: @Width, Height: 44);
+  Style: (
+    Default: (Background: "Circuitry_Control_Module/Gate.png"),
+    Hovered: (Background: "Circuitry_Control_Module/GateHovered.png"),
+    Pressed: (Background: "Circuitry_Control_Module/GatePressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  Label {
+    Anchor: (Left: 5, Top: 0, Right: 5, Height: 35);
+    Style: (FontSize: 14, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: @Name;
+  }
+};
+
+@ChoiceLight = Group {
+  @Left = 0;
+  Anchor: (Left: @Left, Top: 32, Width: 32, Height: 5);
+  Background: #8aeea8;
+  Visible: false;
+};
+
+@Preview = ItemGrid {
+  Anchor: (Left: 2, Top: 2, Width: 46, Height: 46);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 46, SlotIconSize: 38, SlotSpacing: 0, SlotBackground: "Circuitry_Machine/MachineSlot.png");
+};
+
+@Number = Label {
+  @Value = "";
+  Anchor: (Left: 1, Top: 1, Width: 19, Height: 16);
+  Background: #18282e;
+  Style: (FontSize: 12, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+  Text: @Value;
+};
+
+@Selected = Group {
+  Anchor: (Left: 0, Top: 0, Width: 50, Height: 50);
+  Background: "Circuitry_Control_Module/Chosen.png";
+  Visible: false;
+};
+
+@Pick = Button {
+  Anchor: (Left: 0, Top: 0, Width: 50, Height: 50);
+  Style: (
+    Default: (Background: "Circuitry_Control_Module/Pick.png"),
+    Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+    Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 564);
+    Background: "Circuitry_Control_Module/Front.png";
+    Label #Title {
+      Anchor: (Left: 180, Top: 45, Width: 240, Height: 30);
+      Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    $M.@Close #Close {}
+    Label #Direction {
+      Anchor: (Left: 36, Top: 110, Width: 104, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Mode {
+      Anchor: (Left: 142, Top: 110, Width: 190, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Used {
+      Anchor: (Left: 390, Top: 110, Width: 172, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Level {
+      Anchor: (Left: 420, Top: 142, Width: 130, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Group #Bar1 {
+      Anchor: (Left: 48, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar2 {
+      Anchor: (Left: 72, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar3 {
+      Anchor: (Left: 96, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar4 {
+      Anchor: (Left: 120, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar5 {
+      Anchor: (Left: 144, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar6 {
+      Anchor: (Left: 168, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar7 {
+      Anchor: (Left: 192, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar8 {
+      Anchor: (Left: 216, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar9 {
+      Anchor: (Left: 240, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar10 {
+      Anchor: (Left: 264, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar11 {
+      Anchor: (Left: 288, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar12 {
+      Anchor: (Left: 312, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar13 {
+      Anchor: (Left: 336, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar14 {
+      Anchor: (Left: 360, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar15 {
+      Anchor: (Left: 384, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group {
+      Anchor: (Left: 20, Top: 178, Width: 560, Height: 286);
+      Background: #13383a;
+    }
+    Group {
+      Anchor: (Left: 298, Top: 238, Width: 4, Height: 210);
+      Background: #226064;
+    }
+    Group #ControlBar {
+      LayoutMode: Full;
+      Anchor: (Left: 29, Top: 184, Width: 542, Height: 44);
+      Visible: false;
+      @Choice #High { @Left = 0; @Name = %circuitry.customUI.controlPanel.High; }
+      @ChoiceLight #ChosenHigh { @Left = 21; }
+      @Choice #Low { @Left = 78; @Name = %circuitry.customUI.controlPanel.Low; }
+      @ChoiceLight #ChosenLow { @Left = 99; }
+      @Choice #Charge { @Left = 156; @Name = %circuitry.customUI.controlPanel.Charge; }
+      @ChoiceLight #ChosenCharge { @Left = 177; }
+      @Choice #Progress { @Left = 234; @Name = %circuitry.customUI.controlPanel.Progress; }
+      @ChoiceLight #ChosenProgress { @Left = 255; }
+      @Choice #Active { @Left = 312; @Name = %circuitry.customUI.controlPanel.Active; }
+      @ChoiceLight #ChosenActive { @Left = 333; }
+      @Choice #Stock { @Left = 390; @Name = %circuitry.customUI.controlPanel.Stock; }
+      @ChoiceLight #ChosenStock { @Left = 411; }
+      @Choice #Liquid { @Left = 468; @Name = %circuitry.customUI.slotPanel.Liquid; Visible: false; }
+      @ChoiceLight #ChosenLiquid { @Left = 489; }
+    }
+    Group #InventoryBar {
+      LayoutMode: Full;
+      Anchor: (Left: 29, Top: 184, Width: 542, Height: 44);
+      Visible: false;
+      @Choice #Standard { @Left = 2; @Width = 265; @Name = %circuitry.customUI.slotPanel.standard; }
+      @ChoiceLight #ChosenStandard { @Left = 119; }
+      @Choice #Exchange { @Left = 275; @Width = 265; @Name = %circuitry.customUI.slotPanel.exchange; }
+      @ChoiceLight #ChosenExchange { @Left = 391; }
+    }
+    Label #Locked {
+      Anchor: (Left: 40, Top: 185, Width: 520, Height: 42);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Visible: false;
+      Text: %circuitry.customUI.slotPanel.fixed;
+    }
+    Label #InputTitle {
+      Anchor: (Left: 29, Top: 234, Width: 266, Height: 31);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #OutputTitle {
+      Anchor: (Left: 305, Top: 234, Width: 266, Height: 31);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Group #CardInput1 {
+      LayoutMode: Full;
+      Anchor: (Left: 29, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput1 {}
+      @Number { @Value = "1"; }
+      @Selected #ChosenInput1 {}
+      @Pick #Input1 {}
+    }
+    Group #CardInput2 {
+      LayoutMode: Full;
+      Anchor: (Left: 83, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput2 {}
+      @Number { @Value = "2"; }
+      @Selected #ChosenInput2 {}
+      @Pick #Input2 {}
+    }
+    Group #CardInput3 {
+      LayoutMode: Full;
+      Anchor: (Left: 137, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput3 {}
+      @Number { @Value = "3"; }
+      @Selected #ChosenInput3 {}
+      @Pick #Input3 {}
+    }
+    Group #CardInput4 {
+      LayoutMode: Full;
+      Anchor: (Left: 191, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput4 {}
+      @Number { @Value = "4"; }
+      @Selected #ChosenInput4 {}
+      @Pick #Input4 {}
+    }
+    Group #CardInput5 {
+      LayoutMode: Full;
+      Anchor: (Left: 245, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput5 {}
+      @Number { @Value = "5"; }
+      @Selected #ChosenInput5 {}
+      @Pick #Input5 {}
+    }
+    Group #CardInput6 {
+      LayoutMode: Full;
+      Anchor: (Left: 29, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput6 {}
+      @Number { @Value = "6"; }
+      @Selected #ChosenInput6 {}
+      @Pick #Input6 {}
+    }
+    Group #CardInput7 {
+      LayoutMode: Full;
+      Anchor: (Left: 83, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput7 {}
+      @Number { @Value = "7"; }
+      @Selected #ChosenInput7 {}
+      @Pick #Input7 {}
+    }
+    Group #CardInput8 {
+      LayoutMode: Full;
+      Anchor: (Left: 137, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput8 {}
+      @Number { @Value = "8"; }
+      @Selected #ChosenInput8 {}
+      @Pick #Input8 {}
+    }
+    Group #CardInput9 {
+      LayoutMode: Full;
+      Anchor: (Left: 191, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput9 {}
+      @Number { @Value = "9"; }
+      @Selected #ChosenInput9 {}
+      @Pick #Input9 {}
+    }
+    Group #CardInput10 {
+      LayoutMode: Full;
+      Anchor: (Left: 245, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput10 {}
+      @Number { @Value = "10"; }
+      @Selected #ChosenInput10 {}
+      @Pick #Input10 {}
+    }
+    Group #CardInput11 {
+      LayoutMode: Full;
+      Anchor: (Left: 29, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput11 {}
+      @Number { @Value = "11"; }
+      @Selected #ChosenInput11 {}
+      @Pick #Input11 {}
+    }
+    Group #CardInput12 {
+      LayoutMode: Full;
+      Anchor: (Left: 83, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput12 {}
+      @Number { @Value = "12"; }
+      @Selected #ChosenInput12 {}
+      @Pick #Input12 {}
+    }
+    Group #CardInput13 {
+      LayoutMode: Full;
+      Anchor: (Left: 137, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput13 {}
+      @Number { @Value = "13"; }
+      @Selected #ChosenInput13 {}
+      @Pick #Input13 {}
+    }
+    Group #CardInput14 {
+      LayoutMode: Full;
+      Anchor: (Left: 191, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput14 {}
+      @Number { @Value = "14"; }
+      @Selected #ChosenInput14 {}
+      @Pick #Input14 {}
+    }
+    Group #CardInput15 {
+      LayoutMode: Full;
+      Anchor: (Left: 245, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewInput15 {}
+      @Number { @Value = "15"; }
+      @Selected #ChosenInput15 {}
+      @Pick #Input15 {}
+    }
+    Group #CardOutput1 {
+      LayoutMode: Full;
+      Anchor: (Left: 305, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput1 {}
+      @Number { @Value = "1"; }
+      @Selected #ChosenOutput1 {}
+      @Pick #Output1 {}
+    }
+    Group #CardOutput2 {
+      LayoutMode: Full;
+      Anchor: (Left: 359, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput2 {}
+      @Number { @Value = "2"; }
+      @Selected #ChosenOutput2 {}
+      @Pick #Output2 {}
+    }
+    Group #CardOutput3 {
+      LayoutMode: Full;
+      Anchor: (Left: 413, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput3 {}
+      @Number { @Value = "3"; }
+      @Selected #ChosenOutput3 {}
+      @Pick #Output3 {}
+    }
+    Group #CardOutput4 {
+      LayoutMode: Full;
+      Anchor: (Left: 467, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput4 {}
+      @Number { @Value = "4"; }
+      @Selected #ChosenOutput4 {}
+      @Pick #Output4 {}
+    }
+    Group #CardOutput5 {
+      LayoutMode: Full;
+      Anchor: (Left: 521, Top: 270, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput5 {}
+      @Number { @Value = "5"; }
+      @Selected #ChosenOutput5 {}
+      @Pick #Output5 {}
+    }
+    Group #CardOutput6 {
+      LayoutMode: Full;
+      Anchor: (Left: 305, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput6 {}
+      @Number { @Value = "6"; }
+      @Selected #ChosenOutput6 {}
+      @Pick #Output6 {}
+    }
+    Group #CardOutput7 {
+      LayoutMode: Full;
+      Anchor: (Left: 359, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput7 {}
+      @Number { @Value = "7"; }
+      @Selected #ChosenOutput7 {}
+      @Pick #Output7 {}
+    }
+    Group #CardOutput8 {
+      LayoutMode: Full;
+      Anchor: (Left: 413, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput8 {}
+      @Number { @Value = "8"; }
+      @Selected #ChosenOutput8 {}
+      @Pick #Output8 {}
+    }
+    Group #CardOutput9 {
+      LayoutMode: Full;
+      Anchor: (Left: 467, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput9 {}
+      @Number { @Value = "9"; }
+      @Selected #ChosenOutput9 {}
+      @Pick #Output9 {}
+    }
+    Group #CardOutput10 {
+      LayoutMode: Full;
+      Anchor: (Left: 521, Top: 333, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput10 {}
+      @Number { @Value = "10"; }
+      @Selected #ChosenOutput10 {}
+      @Pick #Output10 {}
+    }
+    Group #CardOutput11 {
+      LayoutMode: Full;
+      Anchor: (Left: 305, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput11 {}
+      @Number { @Value = "11"; }
+      @Selected #ChosenOutput11 {}
+      @Pick #Output11 {}
+    }
+    Group #CardOutput12 {
+      LayoutMode: Full;
+      Anchor: (Left: 359, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput12 {}
+      @Number { @Value = "12"; }
+      @Selected #ChosenOutput12 {}
+      @Pick #Output12 {}
+    }
+    Group #CardOutput13 {
+      LayoutMode: Full;
+      Anchor: (Left: 413, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput13 {}
+      @Number { @Value = "13"; }
+      @Selected #ChosenOutput13 {}
+      @Pick #Output13 {}
+    }
+    Group #CardOutput14 {
+      LayoutMode: Full;
+      Anchor: (Left: 467, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput14 {}
+      @Number { @Value = "14"; }
+      @Selected #ChosenOutput14 {}
+      @Pick #Output14 {}
+    }
+    Group #CardOutput15 {
+      LayoutMode: Full;
+      Anchor: (Left: 521, Top: 396, Width: 50, Height: 50);
+      Visible: false;
+      @Preview #PreviewOutput15 {}
+      @Number { @Value = "15"; }
+      @Selected #ChosenOutput15 {}
+      @Pick #Output15 {}
+    }
+    Group #Summary {
+      LayoutMode: Full;
+      Anchor: (Left: 30, Top: 338, Width: 540, Height: 112);
+      Background: #10292c;
+      Visible: false;
+    Label #Reading {
+      Anchor: (Left: 10, Top: 12, Width: 520, Height: 44);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Access {
+      Anchor: (Left: 10, Top: 58, Width: 520, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    }
+    Label #Detail {
+      Anchor: (Left: 34, Top: 474, Width: 532, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Hint {
+      Anchor: (Left: 34, Top: 500, Width: 532, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.hint;
+    }
+  }
+}

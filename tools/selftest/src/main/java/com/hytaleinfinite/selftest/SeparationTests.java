@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -30,7 +31,9 @@ record SeparationTests(SelfTest test, World world, int x, int y, int z) {
         new Run("Infinite_Canister_Naphtha", 1, "Circuitry_Plastic", 1, "Diesel", 500),
         new Run("Infinite_Canister_HeavyOil", 1, "Circuitry_Carbon_Dust", 2, "Naphtha", 500),
         new Run("Infinite_Canister_Biofuel", 1, "Circuitry_Plastic", 1, "Water", 500),
-        new Run("Infinite_Canister_Steam", 1, "Ingredient_Salt", 1, "Water", 1000)
+        new Run("Infinite_Canister_Steam", 1, "Ingredient_Salt", 1, "Water", 1000),
+        // This recipe lives in a different pack, with its own name and a distinctive volume.
+        new Run("SelfTest_Large_Load", 1, "Ingredient_Fibre", 1, "Water", 137)
     );
     private static final String[] LIQUIDS = {"CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam"};
 
@@ -130,7 +133,7 @@ record SeparationTests(SelfTest test, World world, int x, int y, int z) {
             var port = FluidLookup.find(world, a, y + 1, z, EAST);
             var result = ItemLookup.find(world, a, y, z, DOWN);
             var solid = result.extract(64, item -> run.solid().equals(item.getItemId()), false);
-            test.expect(solid != null && solid.getQuantity() == run.qty() && port != null && !port.canInsert()
+            test.expect(solid != null && solid.equals(new ItemStack(run.solid(), run.qty())) && port != null && !port.canInsert()
                 && port.amount() == run.amount() && port.fluid().equals(run.fluid())
                 && copies.outlet().equals(machine.outlet()), "separation of " + run.material() + " gives " + run.fluid()
                 + " and " + run.solid() + " with saved output, got " + machine.outlet());
@@ -157,5 +160,17 @@ record SeparationTests(SelfTest test, World world, int x, int y, int z) {
         FluidPort port = FluidLookup.find(world, x, y, z, SOUTH);
         test.expect(port.amount() == 1000 && port.fluid().equals("Biofuel"),
             "a centrifuge resumes once its last product is collected");
+        var rotor = PoweredMachines.at(world, x, y, z);
+        var bag = new SimpleItemContainer((short) 2);
+        var water = new ItemStack(FluidContainers.WATER);
+        bag.setItemStackForSlot((short) 0, water);
+        test.expect(rotor.exchange(bag, (short) 0, water, false)
+            && rotor.feed(world, x, y, z).inlet().amount() == 1000 && port.amount() == 1000,
+            "a hand-filled wash inlet accepts water without a module or a change to the biofuel outlet");
+        GaugeRecoveryTests.centrifuge(test, rotor, rotor.feed(world, x, y, z).inlet(), port);
+        var empty = bag.getItemStack((short) 0);
+        test.expect(FluidContainers.empty(empty) && rotor.exchange(bag, (short) 0, empty, true)
+            && "Biofuel".equals(FluidContainers.fluid(bag.getItemStack((short) 0))) && port.amount() == 0
+            && !rotor.exchange(bag, (short) 0, empty, true), "a returned canister collects a full bucket of product once");
     }
 }

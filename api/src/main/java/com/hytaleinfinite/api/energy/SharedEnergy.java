@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.energy;
 
 import java.util.List;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * What blocks that share their energy hold between them, as if it were all in one: it goes in and
@@ -15,6 +16,10 @@ final class SharedEnergy {
 
     /** Puts in up to {@code amount}, and returns how much there was room for. */
     static long insert(@Nonnull List<EnergyStorage> blocks, long amount, boolean simulate) {
+        return insert(blocks, amount, simulate, null);
+    }
+
+    static long insert(List<EnergyStorage> blocks, long amount, boolean simulate, @Nullable EnergyStorage.Delivery payment) {
         long left = amount;
         if (simulate) {
             for (EnergyStorage block : blocks) {
@@ -25,11 +30,11 @@ final class SharedEnergy {
         double level = level(blocks, amount);
         for (EnergyStorage block : blocks) {
             long lacks = Math.min(left, -over(block, level));
-            left -= lacks > 0 ? block.insert(lacks, false) : 0;
+            if (lacks > 0) left -= payment == null ? block.insert(lacks, false) : block.receive(lacks, payment);
         }
         // What's left by rounding, and what some had no room for.
         for (EnergyStorage block : blocks) {
-            left -= left > 0 ? block.insert(left, false) : 0;
+            if (left > 0) left -= payment == null ? block.insert(left, false) : block.receive(left, payment);
         }
         return amount - left;
     }

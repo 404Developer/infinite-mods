@@ -30,7 +30,132 @@
       }
     },
     "VariantRotation": "NESW",
-    "HitboxType": "Circuitry_Graphite_Pane"
+    "HitboxType": "Circuitry_Graphite_Pane",
+    "State": {
+      "Definitions": {
+        "Block": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_Block.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_Block.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_Block",
+          "VariantRotation": "NESW"
+        },
+        "Corner": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_Corner.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_Corner.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_Corner",
+          "VariantRotation": "NESW"
+        },
+        "T": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_T.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_T.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_T",
+          "VariantRotation": "NESW"
+        },
+        "Cross": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_Cross.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_Cross.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_Cross",
+          "VariantRotation": "NESW"
+        },
+        "End": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_End.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_End.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_End",
+          "VariantRotation": "NESW"
+        },
+        "Post": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_Post.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_Post.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_Post",
+          "VariantRotation": "NESW"
+        },
+        "Topper": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_Topper.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_Topper.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_Topper",
+          "VariantRotation": "NESW"
+        },
+        "Foot": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Pane_Foot.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Graphite_Pane_Foot.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Pane_Foot",
+          "VariantRotation": "NESW"
+        }
+      }
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Patterned",
+      "RuleSetId": "Circuitry_FactoryGlass",
+      "TemplatedShapes": {
+        "Straight": {
+          "State": "Block"
+        },
+        "Corner": {
+          "State": "Corner"
+        },
+        "T_Junction": {
+          "State": "T"
+        },
+        "Cross_Junction": {
+          "State": "Cross"
+        },
+        "End": {
+          "State": "End"
+        },
+        "Pier": {
+          "State": "default"
+        },
+        "Middle": {
+          "State": "Post"
+        },
+        "Head": {
+          "State": "Topper"
+        },
+        "Foot": {
+          "State": "Foot"
+        }
+      }
+    }
   },
   "IconProperties": {
     "Scale": 0.59,
@@ -60,6 +185,11 @@
           "Workbench_Tinkering"
         ]
       }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "FactoryGlass"
     ]
   }
 }

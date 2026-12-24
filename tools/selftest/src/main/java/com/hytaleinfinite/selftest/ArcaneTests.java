@@ -15,6 +15,8 @@ import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.interaction.MachinePermissions.Decision;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -50,6 +52,7 @@ final class ArcaneTests {
     private static final String CORE = "Circuitry_Core_Copper";
     private static final int L = 4, H = 11, A = 18, BENCH = 5, UI = 17;
     private final UUID owner = UUID.randomUUID();
+    private final SoulTests souls;
     private final UUID other = UUID.randomUUID();
     private final SelfTest test;
     private final World world;
@@ -57,6 +60,7 @@ final class ArcaneTests {
     private long core;
 
     ArcaneTests(SelfTest test, World world, int x, int y, int z) {
+        this.souls = new SoulTests(test, world, x, y + 1, z);
         this.test = test;
         this.world = world;
         this.x = x;
@@ -82,7 +86,7 @@ final class ArcaneTests {
         test.step(ready + 54, this::unplug);
         test.step(ready + 64, this::rebuild);
         test.step(ready * 2 + 65, this::release);
-        return ready * 2 + 66;
+        return Math.max(ready * 2 + 66, souls.schedule());
     }
 
     private ArcaneMachine at(int dx) { return ArcaneMachines.at(world, x + dx, y, z + BENCH); }
@@ -306,7 +310,8 @@ final class ArcaneTests {
     private void secure() {
         var vault = at(A);
         if (!test.expect(vault != null && vault.kind() == Kind.VAULT && vault.quality() == 2
-                && vault.fittedCapacity() == 100_000, "five copper cores verified, lid empty")) return;
+                && vault.fittedCapacity() == 100_000_000 && vault.insert(Long.MAX_VALUE, true) == 100_000_000,
+                "five copper cores double the starter capacity and transfer with an empty lid")) return;
         vault.claim(owner);
         vault.setEnergy(20_000);
         vault.input().setItemStackForSlot((short) 0, new ItemStack(IRON, 2), false);
@@ -325,12 +330,31 @@ final class ArcaneTests {
     private void captureBlock() {
         test.expect(!capture(world, x + A, y, z + BENCH, owner) && !offer(world, x + A, y, z + BENCH, other)
                 && offer(world, x + A, y, z + BENCH, owner) && !capture(world, x + A, y, z + BENCH, other)
-                && capture(world, x + A, y, z + BENCH, owner) && !capture(world, x + A, y, z + BENCH, owner)
-                && Blocks.isClear(Blocks.type(world, x + A, y + 1, z + BENCH)) && at(A).getAmount() == 14_960,
-            "only the owner can capture a freshly offered real stone, once");
+                && !capture(world, x + A, y, z + BENCH, owner) && at(A).captured().isEmpty() && at(A).getAmount() == 19_960,
+            "a guest and an absent owner without a grant cannot take the lid stone");
+        try (var permission = MachinePermissions.register(contact -> owner.equals(contact.builder())
+                && contact.world() == world && contact.x() == x + A && contact.z() == z + BENCH
+                ? Decision.ALLOW : Decision.PASS)) {
+            test.expect(capture(world, x + A, y, z + BENCH, owner) && !capture(world, x + A, y, z + BENCH, owner)
+                    && Blocks.isClear(Blocks.type(world, x + A, y + 1, z + BENCH)) && at(A).getAmount() == 19_960,
+                "a granted capture takes the freshly offered stone once and keeps all stored energy");
+        }
         var saved = reload(at(A));
         test.expect(STONE.equals(saved.captured()) && saved.owner(owner) && saved.shared() && IRON.equals(saved.pattern())
                 && saved.input().getItemStack((short) 0).getQuantity() == 7, "captured block, inventory and filter survive reload");
+        test.expect(at(A).fittedCapacity() == 120_000_000, "a captured stone adds ten million E before the core bonus");
+        var data = ArcaneMachine.CODEC.encode(saved, new ExtraInfo()).asDocument();
+        var samples = List.of("", STONE, "Rock_Basalt", "Rock_Marble", "Rock_Quartzite", "Rock_Crystal_Purple_Block",
+            "Rock_Crystal_Cyan_Block", "Rock_Crystal_Void_Block", "Rock_Crystal_Red_Block", "Circuitry_Prism_Dust_Block");
+        long[] ratings = {50, 60, 65, 75, 100, 150, 200, 250, 60, 75};
+        for (int i = 0; i < ratings.length; i++) {
+            data.put("Capture", new BsonString(samples.get(i)));
+            var copy = ArcaneMachine.CODEC.decode(data, new ExtraInfo());
+            long rating = ratings[i] * 1_000_000L;
+            test.expect(copy.getAmount() == 19_960 && copy.fittedCapacity() == rating
+                && copy.insert(Long.MAX_VALUE, false) == rating - 19_960 && copy.extract(Long.MAX_VALUE, false) == rating,
+                "archive storage and both transfer limits immediately reflect the restored sample " + samples.get(i));
+        }
     }
 
     private void charge() {
@@ -340,15 +364,17 @@ final class ArcaneTests {
 
     private void boosted() {
         var vault = at(A);
-        test.expect(vault.fittedCapacity() > 2_000_000 && vault.getAmount() == 74_960 && !vault.release(other),
+        test.expect(vault.fittedCapacity() > 120_000_000 && vault.getAmount() == 79_960 && !vault.release(other),
             "measured incoming power raises the graded capacity without free energy");
+        vault.setEnergy(vault.fittedCapacity());
     }
 
     private void unplug() {
         var vault = at(A);
-        test.expect(vault.fittedCapacity() == 2_000_000 && vault.extract(500, true) == 500
-                && vault.extract(500, false) == 500 && vault.getAmount() == 74_460,
-            "removing input returns to graded capacity while export conserves energy");
+        long full = vault.getAmount();
+        test.expect(full > 120_000_000 && vault.fittedCapacity() == full && vault.extract(500, true) == 500
+                && vault.extract(500, false) == 500 && vault.getAmount() == full - 500,
+            "a full boosted Archive keeps its charged capacity as incoming power falls to zero");
         test.place(BlockPos.x(core), BlockPos.y(core), BlockPos.z(core), "air", UP);
     }
 
@@ -360,8 +386,11 @@ final class ArcaneTests {
 
     private void release() {
         var vault = at(A);
+        test.expect(vault.insert(1000, true) == 500 && vault.insert(1000, false) == 500,
+            "a small withdrawal can be replenished above the base rating after rebuilding");
         test.expect(Assemblies.isReady(world, x + A, y, z + BENCH) && vault.release(owner) && !vault.release(owner)
-                && vault.captured().isEmpty() && STONE.equals(vault.output().getItemStack((short) 0).getItemId()),
+                && vault.captured().isEmpty() && vault.fittedCapacity() == 100_000_000
+                && STONE.equals(vault.output().getItemStack((short) 0).getItemId()),
             "a rebuilt safe returns exactly one stone to the protected tray");
     }
 
@@ -369,11 +398,11 @@ final class ArcaneTests {
         var ref = player.ref().getReference();
         var start = new Vector3d(ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition());
         player.keepUp(true);
-        visit(player, 0, () -> {
+        visit(player, 0, () -> souls.use(player, () -> new SkyTests(test, world, x + 8, 296, z + 7, player, () -> {
             player.stand(start.x, start.y, start.z);
             clear();
             then.run();
-        });
+        }).run()));
     }
 
     private void visit(PretendPlayer player, int index, Runnable done) {
@@ -397,7 +426,7 @@ final class ArcaneTests {
             var station = ArcaneMachines.at(world, pos.x, pos.y, pos.z);
             test.expect(station.owner(player.ref().getUuid()) && station.pipes(), "owner can enable pipes on " + kind);
             Runnable next = () -> {
-                player.dismiss();
+                if (player.hasPage()) player.dismiss();
                 test.later(3, () -> {
                     if (index < 2) visit(player, index + 1, done);
                     else done.run();
@@ -405,9 +434,83 @@ final class ArcaneTests {
             };
             if (kind == Kind.HATCH) {
                 hatch(player, station, pos, next);
+            } else if (kind == Kind.VAULT) {
+                capturePanel(player, station, pos, () -> history(player, station, pos, next));
             } else {
                 next.run();
             }
+        });
+    }
+
+    private void capturePanel(PretendPlayer player, ArcaneMachine station, Vector3i pos, Runnable next) {
+        var actor = player.ref().getUuid();
+        var lid = new Vector3i(pos).add(0, 1, 0);
+        var red = "Rock_Crystal_Red_Block";
+        var prism = "Circuitry_Prism_Dust_Block";
+        test.place(lid.x, lid.y, lid.z, red, UP);
+        test.expect(station.getAmount() == 0 && station.cost() == 0 && offer(world, pos.x, pos.y, pos.z, actor),
+            "an unpowered Archive recognizes a loose red crystal block");
+        try (var guard = BreakGuard.protect(world, lid)) {
+            test.expect(!capture(world, pos.x, pos.y, pos.z, actor) && guard.denied() == 1 && actor.equals(guard.actor())
+                    && station.captured().isEmpty() && red.equals(Blocks.type(world, lid.x, lid.y, lid.z).getId()),
+                "a live native break cancellation keeps the lid and owner's offer intact");
+        }
+        try (var policy = MachinePermissions.register(contact -> actor.equals(contact.builder())
+                && contact.world() == world && lid.equals(contact.x(), contact.y(), contact.z())
+                && contact.kind() == MachinePermissions.Kind.BREAK ? Decision.DENY : Decision.PASS)) {
+            test.expect(!capture(world, pos.x, pos.y, pos.z, actor) && station.captured().isEmpty()
+                    && red.equals(Blocks.type(world, lid.x, lid.y, lid.z).getId()), "a protected lid cannot be captured");
+        }
+        try (var change = BreakGuard.observe(world, lid, () -> test.place(lid.x, lid.y, lid.z, prism, UP))) {
+            test.expect(!capture(world, pos.x, pos.y, pos.z, actor) && actor.equals(change.actor())
+                    && station.captured().isEmpty() && prism.equals(Blocks.type(world, lid.x, lid.y, lid.z).getId()),
+                "replacement during a live break event voids the original capture");
+        }
+        test.expect(!capture(world, pos.x, pos.y, pos.z, actor) && offer(world, pos.x, pos.y, pos.z, actor),
+            "a different lid block needs a fresh owner offer");
+        player.click("Capture");
+        test.later(3, () -> {
+            test.expect(station.getAmount() == 0 && station.fittedCapacity() == 75_000_000 && prism.equals(station.captured())
+                    && Blocks.isClear(Blocks.type(world, lid.x, lid.y, lid.z)) && station.output().isEmpty(),
+                "the Archive button accepts a single prism block without any external energy");
+            player.click("Return");
+        });
+        test.later(6, () -> {
+            var returned = station.output().getItemStack((short) 0);
+            test.expect(new ItemStack(prism).equals(returned) && station.captured().isEmpty() && !station.release(actor)
+                    && station.getAmount() == 0 && station.fittedCapacity() == 50_000_000,
+                "the Archive returns just the original prism, with no duplicate or stored charge");
+            next.run();
+        });
+    }
+
+    private void history(PretendPlayer player, ArcaneMachine station, Vector3i pos, Runnable next) {
+        var before = station.history().sample(0, station.history().size());
+        test.expect(station.insert(30_000, true) == 30_000 && station.insert(10_000, false) == 10_000
+                && station.insert(20_000, false) == 20_000 && station.extract(12_000, false) == 12_000,
+            "archive history fixture transfers independently in both directions");
+        player.click("OpenHistory");
+        test.later(1, () -> {
+            var reading = station.history().reading();
+            test.expect(reading.inserts() == 2 && reading.input() == 30_000 && reading.output() == 12_000,
+                "the Archive counts completed deposits and debits but excludes the preview");
+        });
+        test.later(4, () -> {
+            test.expect(player.hasPage() && "Archive history".equals(player.text("Heading"))
+                    && "30,000".equals(player.text("PeakIn")) && "12,000".equals(player.text("PeakOut")),
+                "archive history opens for its owner with independent one-second peaks");
+            player.click("Span2");
+        });
+        test.later(world.getTps() + 6, () -> {
+            var total = station.history().sample(0, station.history().size());
+            test.expect(total.received() - before.received() == 30_000 && total.sent() - before.sent() == 12_000
+                && total.stored() == station.getAmount() && player.seen().contains("#Span2 #Active"),
+                "archive records both movements and selects the five-minute graph");
+            player.stand(pos.x + 24.5, pos.y, pos.z + .5);
+        });
+        test.later(world.getTps() + 12, () -> {
+            test.expect(!player.hasPage(), "walking away closes the protected archive history");
+            next.run();
         });
     }
 

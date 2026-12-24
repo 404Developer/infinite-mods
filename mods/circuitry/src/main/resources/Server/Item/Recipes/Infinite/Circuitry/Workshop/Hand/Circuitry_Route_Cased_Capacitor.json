@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Arc_Alloy",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Capacitor",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Capacitor",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

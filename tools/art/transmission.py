@@ -129,6 +129,20 @@ def conductor(face, w, h, seed):
     return img
 
 
+def zipline():
+    """Paired rollers and an insulated grip. The native passenger pivot is at the rider's feet."""
+    b._made[0] = SEED + 39
+    parts = [Box("Grip", (0, 61, 0), size=(23, 2, 3), paint=b.metal(DEEP_TEAL)),
+             Box("Bridge", (0, 72, 0), size=(9, 2, 13), paint=b.metal(PEARL))]
+    for side in (-1, 1):
+        parts.extend([
+            Box("Jaw", (side * 3.5, 66, 0), size=(2, 10, 12), paint=b.metal(AMBER)),
+            Box("Roller", (0, 70, 4 * side), size=(5, 2, 3), paint=b.metal(FRAME)),
+            Box("End", (side * 10, 61, 0), size=(2, 4, 5), paint=b.metal(AMBER)),
+        ])
+    display("Zipline_Handle", POLE, Model(parts))
+
+
 def spans():
     """Share a one-block UV strip along Z, without stretching it across a long span."""
     paint = {"*": conductor(), "front": b.plain(FRAME, 1), "back": b.plain(FRAME, 1)}
@@ -176,7 +190,8 @@ def linker():
         ("Circuitry_Ingot_Electrum", 1), ("Circuitry_Ingot_Steel", 2)])
     del data["BlockType"]
     data.update(Categories=["Infinite.Tools"], MaxStack=1, PlayerAnimationsId="Item",
-                Interactions={"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "CircuitryLink"}]}},
+                Interactions={"Primary": {"RequireNewClick": True, "Interactions": [{"Type": "CircuitryLinkMark"}]},
+                              "Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "CircuitryLink"}]}},
                 Model=CARRY + TOOL + ".blockymodel", Texture=CARRY + TOOL + ".png")
     data["IconProperties"].update(Scale=.8, Translation=[0, -4])
     data["Recipe"]["BenchRequirement"][0]["Categories"] = ["Workbench_Tools"]
@@ -918,6 +933,9 @@ def machine(name):
     if terminal:
         states = {}
         block.pop("State")
+        block["InteractionHint"] = "circuitry.interactionHints.transmission"
+        block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [
+            {"Type": "OpenCustomUI", "Page": {"Id": key}}]}}
         block["HitboxType"] = hitbox(name, [
             ((-15, 0, -15), (15, 10, 15)), ((-7, 3, 14), (7, 8, 16)),
             ((-9, 10, -9), (9, 16, 9)), ((-7, 16, -7), (7, 22, 7)),
@@ -930,8 +948,7 @@ def machine(name):
             "FitTime": FIT / 60, "UnfoldTime": (FIT + RISE) / 60,
             "Sound": "SFX_Circuitry_Unfold_Large", "Particles": "Circuitry_Unfold_Steam",
         }
-        if station_block:
-            components["InfiniteAssembly"]["Screen"] = key
+        components["InfiniteAssembly"]["Screen"] = key
         block["InteractionHint"] = "circuitry.interactionHints.unbuilt"
         block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Infinite_Assembly"}]}}
     variants = ("Linked", "Working", "Paused")
@@ -1124,6 +1141,7 @@ def build_transmission():
     try:
         b._made[0] = SEED
         linker()
+        zipline()
         spans()
         flight()
         arrival()

@@ -7,12 +7,12 @@
   ],
   "PrimaryOutput": {
     "ItemId": "Circuitry_Plastic",
-    "Quantity": 2
+    "Quantity": 4
   },
   "Output": [
     {
       "ItemId": "Circuitry_Plastic",
-      "Quantity": 2
+      "Quantity": 4
     }
   ],
   "BenchRequirement": [
@@ -21,5 +21,5 @@
       "Id": "Circuitry_Washing"
     }
   ],
-  "TimeSeconds": 6
+  "TimeSeconds": 4
 }

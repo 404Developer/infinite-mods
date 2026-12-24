@@ -1,0 +1,468 @@
+{
+  "Shapes": {
+    "FactorySupports": {
+      "Type": "TagPattern",
+      "TagPattern": "Infinite_FactorySupports",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Straight": {
+      "Type": "Templated",
+      "TemplateId": "Straight",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Corner": {
+      "Type": "Templated",
+      "TemplateId": "Corner",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "T_Junction": {
+      "Type": "Templated",
+      "TemplateId": "T_Junction",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Cross_Junction": {
+      "Type": "Templated",
+      "TemplateId": "Cross_Junction",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "End": {
+      "Type": "Templated",
+      "TemplateId": "End",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Pier": {
+      "Type": "Templated",
+      "TemplateId": "Pier",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Middle": {
+      "Type": "Templated",
+      "TemplateId": "Middle",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Head": {
+      "Type": "Templated",
+      "TemplateId": "Head",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    },
+    "Foot": {
+      "Type": "Templated",
+      "TemplateId": "Foot",
+      "FaceTags": {
+        "East": [
+          "Infinite_FactorySupports"
+        ],
+        "West": [
+          "Infinite_FactorySupports"
+        ],
+        "North": [
+          "Infinite_FactorySupports"
+        ],
+        "South": [
+          "Infinite_FactorySupports"
+        ],
+        "Up": [
+          "Infinite_FactorySupports"
+        ],
+        "Down": [
+          "Infinite_FactorySupports"
+        ]
+      }
+    }
+  },
+  "Patterns": [
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_FactorySupports"
+          ],
+          "West": [
+            "Infinite_FactorySupports"
+          ],
+          "North": [
+            "Infinite_FactorySupports"
+          ],
+          "South": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Cross_Junction"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_FactorySupports"
+          ],
+          "West": [
+            "Infinite_FactorySupports"
+          ],
+          "South": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "T_Junction"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "West": [
+            "Infinite_FactorySupports"
+          ],
+          "South": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Corner"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_FactorySupports"
+          ],
+          "West": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Straight"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "End"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_FactorySupports"
+          ],
+          "Down": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Middle"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Head"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_FactorySupports"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Foot"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "Not",
+        "Rule": {
+          "Type": "FaceTag",
+          "FaceTags": {
+            "East": [
+              "Infinite_FactorySupports"
+            ],
+            "West": [
+              "Infinite_FactorySupports"
+            ],
+            "North": [
+              "Infinite_FactorySupports"
+            ],
+            "South": [
+              "Infinite_FactorySupports"
+            ],
+            "Up": [
+              "Infinite_FactorySupports"
+            ],
+            "Down": [
+              "Infinite_FactorySupports"
+            ]
+          },
+          "MatchType": "Any"
+        }
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Pier"
+      }
+    }
+  ]
+}

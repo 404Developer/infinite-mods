@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Fluid_Pipe",
+      "Quantity": 4
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Rock_Stone",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Fluid_Pipe_Duct",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Fluid_Pipe_Duct",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 4
+}

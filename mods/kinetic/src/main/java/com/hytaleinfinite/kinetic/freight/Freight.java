@@ -60,6 +60,8 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Builder", Codec.STRING),
             (f, v) -> f.builder = v.isEmpty() ? null : UUID.fromString(v), f -> f.builder == null ? "" : f.builder.toString())
         .documentation("Placer allowed to configure this stock station.").add()
+        .append(new KeyedCodec<>("UnusedGroup", Codec.BOOLEAN), (f, v) -> f.unusedGroup = v, f -> f.unusedGroup)
+        .documentation("True until the first copy, connection or manual pairing of this installation.").add()
         .append(new KeyedCodec<>("NewStockGroup", Codec.BOOLEAN), (f, v) -> f.newGroup = v, f -> f.newGroup)
         .documentation("Allocate a separate network when a blank station enters the world.").add()
         .append(new KeyedCodec<>("StockGroup", Codec.STRING),
@@ -148,11 +150,26 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable StockProgram program;
     @Nullable UUID group;
     private boolean newGroup;
+    boolean unusedGroup;
 
     // Component templates can be cloned repeatedly. Allocate only on the live block.
     void initializeGroup() {
-        if (newGroup && group == null && (kind == LINK || kind == REQUESTER)) group = UUID.randomUUID();
+        if (newGroup && group == null && (kind == LINK || kind == REQUESTER)) {
+            group = UUID.randomUUID();
+            unusedGroup = true;
+        }
         newGroup = false;
+    }
+
+    /** Compare against the as-placed form, allowing only the private, never shared network key. */
+    boolean matchGroup(Freight actual) {
+        if (newGroup) {
+            if (!actual.unusedGroup || actual.group == null || actual.newGroup) return false;
+            newGroup = false;
+            unusedGroup = true;
+            group = actual.group;
+        }
+        return true;
     }
     int priority;
     private boolean outlet;
@@ -243,6 +260,7 @@ public final class Freight implements Component<ChunkStore> {
         if (!configurable(player) || queued() || reserving || kind != LINK && (kind != REQUESTER || group == null)) return false;
         if (builder == null) builder = player;
         StockProgram.stop(this, "pairing");
+        unusedGroup = false;
         group = group == null ? UUID.randomUUID() : null;
         blocked = "";
         return true;
@@ -285,6 +303,7 @@ public final class Freight implements Component<ChunkStore> {
     boolean install(UUID placedBy, int channel) {
         if (builder != null || owner != null || kind != LINK && kind != REQUESTER && kind != PACKAGER) return false;
         builder = placedBy;
+        if (channel != 0) unusedGroup = false;
         if (channel != 0) network = Math.abs(channel);
         if (channel < 0) owner = placedBy;
         return true;
@@ -625,6 +644,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.network = network;
         copy.group = group;
         copy.newGroup = newGroup;
+        copy.unusedGroup = unusedGroup;
         copy.owner = owner;
         copy.builder = builder;
         copy.program = program == null ? null : program.copy();

@@ -7,7 +7,13 @@
   ],
   "PrimaryOutput": {
     "ItemId": "Circuitry_Plastic",
-    "Quantity": 1
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "Diesel",
+        "Amount": 500
+      }
+    }
   },
   "Output": [
     {

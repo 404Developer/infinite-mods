@@ -43,7 +43,7 @@ public final class ChainRiders implements Resource<EntityStore> {
         Vector3d point(Site wheel, double progress, Ref<EntityStore> rider) {
             double radius = ChainDisplays.RADIUS;
             double turn = angle - sign * progress / radius;
-            return ChainTarget.suspend(new Vector3d(wheel.x() + .5 + radius * Math.cos(turn), wheel.y() + .25,
+            return ChainTarget.suspend(new Vector3d(wheel.x() + .5 + radius * Math.cos(turn), wheel.y() + ChainTarget.HUB_HOOK,
                 wheel.z() + .5 + radius * Math.sin(turn)), rider);
         }
 

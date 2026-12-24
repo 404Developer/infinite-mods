@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ItemId": "Bench_Furnace",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Silver",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Powered_Furnace",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Powered_Furnace",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

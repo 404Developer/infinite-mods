@@ -96,7 +96,7 @@ def build_oil_products():
             b.write_report(key, model, px.CIRCUITRY + (COBALT, TEAL))
             b.write_small_json(MATERIALS / f"{name}.blockymodel", model.to_json())
             save_png(model.texture, MATERIALS / f"{name}.png")
-            data = json.loads((ITEMS / "Circuitry_Ingot_Steel.json").read_text(encoding="utf8"))
+            data = json.loads((ITEMS / "Circuitry_Ingot_Electrum.json").read_text(encoding="utf8"))
             data["TranslationProperties"] = {"Name": f"circuitry.items.{key}.name",
                                              "Description": f"circuitry.items.{key}.description"}
             data["Model"] = f"Items/Infinite/{name}.blockymodel"

@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import java.util.HashSet;
 import java.util.List;
@@ -101,7 +102,13 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
     }
 
     static String summary(List<ItemStack> lines) {
-        return lines.stream().map(Format::items).collect(Collectors.joining("\n"));
+        return lines.stream().map(stack -> {
+            if (FluidContainers.SAMPLE.equals(stack.getItemId())) {
+                String fluid = FluidContainers.fluid(stack);
+                if (!fluid.isEmpty()) return Format.number(stack.getQuantity()) + " " + FluidContainers.name(fluid) + " Canister";
+            }
+            return Format.items(stack);
+        }).collect(Collectors.joining("\n"));
     }
 
     @Nullable

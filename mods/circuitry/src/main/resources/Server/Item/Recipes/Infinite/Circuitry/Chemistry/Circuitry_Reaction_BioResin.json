@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Sands",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Plant_Resin",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryInlet": {
+        "Id": "Biofuel",
+        "Amount": 100
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Plant_Resin",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 5
+}

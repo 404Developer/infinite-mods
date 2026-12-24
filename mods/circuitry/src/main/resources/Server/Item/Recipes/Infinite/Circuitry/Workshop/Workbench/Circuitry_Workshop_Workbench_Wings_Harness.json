@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Airframe_Harness",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Glider_Scrap",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Logic_Board",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Powder_Boom",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Airframe_Ion",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Airframe_Ion",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

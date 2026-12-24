@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.ui.RoutingPage;
@@ -36,6 +37,14 @@ public final class BeltRouting {
 
     public static void setup(JavaPlugin plugin) {
         BeltGate.type = plugin.getChunkStoreRegistry().registerComponent(BeltGate.class, "KineticBeltGate", BeltGate.CODEC);
+        var stock = new IdleStock<>(BeltGate.type) {
+            @Override public boolean clear(World world, long pos) { return !FunnelTransit.inMotion(world, pos); }
+            @Override protected boolean idle(World world, long pos, BeltGate gate) {
+                return gate.idle(world);
+            }
+        };
+        for (String id : List.of("Kinetic_Belt_Tunnel", "Kinetic_Sorting_Tunnel", "Kinetic_Funnel",
+                "Kinetic_Filtered_Funnel")) stock.register(id);
         plugin.getCodecRegistry(Interaction.CODEC).register(GateInteraction.ID, GateInteraction.class, GateInteraction.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, RoutingPage.class, RoutingPage.ID, RoutingPage::open);
         com.hytaleinfinite.api.ui.BlockScreen.register(RoutingPage.ID, RoutingPage::open);
@@ -180,12 +189,20 @@ public final class BeltRouting {
         @Override public long storageBase(long adjacentBase) {
             long base = Blocks.base(world, x + target.dx, y + target.dy, z + target.dz);
             var receiver = backing();
-            return receiver == null ? base : receiver.storageBase(base);
+            if (receiver == null) return base;
+            // A pass-through filter can lead back to this gate even though the adjacent
+            // block is not itself a funnel. Protect probes as well as actual deliveries.
+            gate.transferring = true;
+            try { return receiver.storageBase(base); }
+            finally { gate.transferring = false; }
         }
 
         @Override public boolean canInsert() {
             var receiver = backing();
-            return receiver != null && receiver.canInsert();
+            if (receiver == null) return false;
+            gate.transferring = true;
+            try { return receiver.canInsert(); }
+            finally { gate.transferring = false; }
         }
 
         @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {

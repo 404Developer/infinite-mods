@@ -9,6 +9,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
@@ -19,12 +20,15 @@ import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.circuitry.ui.TransmissionPage;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
@@ -36,7 +40,7 @@ import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** Registration and world-thread access to overhead power lines and point-to-point drone routes. */
+/** Registration and world-thread access to overhead power lines and drone networks. */
 public final class Transmission {
     public static final String POLE = "Circuitry_Transmission_Pole";
     public static final String TERMINAL = "Circuitry_Transmission_Terminal";
@@ -51,12 +55,19 @@ public final class Transmission {
 
     public static void register(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
+        LineGrid.register(plugin);
+        Zipline.register(plugin);
+        BlockScreen.register(POLE, TransmissionPage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, TransmissionPage.class, TERMINAL, TransmissionPage::terminal);
         poles = registry.registerComponent(TransmissionPole.class, TransmissionPole.ID, TransmissionPole.CODEC);
         stations = registry.registerComponent(DroneStation.class, DroneStation.ID, DroneStation.CODEC);
+        StationContents.register();
         plugin.getCodecRegistry(Interaction.CODEC).register(LinkTool.ID, LinkTool.class, LinkTool.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register(LinkMarkInteraction.ID, LinkMarkInteraction.class, LinkMarkInteraction.CODEC);
         EnergyLookup.registerComponent(poles);
         EnergyLookup.registerComponent(stations);
         ItemLookup.registerComponent(stations);
+        FluidLookup.registerComponent(stations);
         Inspector.register(Transmission::inspect);
         for (String block : List.of(POLE, TERMINAL, STATION)) {
             SignalInputs.register(block);
@@ -69,8 +80,8 @@ public final class Transmission {
         registry.registerSystem(new BlockConfigSync<>(poles) {});
         registry.registerSystem(new BlockConfigSync<>(stations) {});
         registry.registerSystem(new KeepEnergy<>(poles, Set.of(POLE, TERMINAL), TransmissionPole::setEnergy) {});
-        registry.registerSystem(new KeepEnergy<>(stations, STATION, DroneStation::setEnergy) {});
-        registry.registerSystem(new ScatterOnBreak<>(stations, DroneStation::contents) {});
+        registry.registerSystem(new StationContents(stations));
+        registry.registerSystem(new ScatterOnBreak<>(stations, DroneStation::scatter) {});
         var lines = new BlockTracker(poles) {};
         var pads = new BlockTracker(stations) {
             @Override
@@ -78,7 +89,10 @@ public final class Transmission {
                                        @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> commandBuffer) {
                 var pos = BlockEntities.position(ref, commandBuffer);
                 if (pos != null) {
-                    BlockFrames.of(commandBuffer.getExternalData().getWorld()).letGo(pos.x, pos.y, pos.z);
+                    var world = commandBuffer.getExternalData().getWorld();
+                    var pad = commandBuffer.getComponent(ref, stations);
+                    if (pad != null) DroneExchange.close(world, BlockPos.pack(pos.x, pos.y, pos.z), pad, reason == RemoveReason.REMOVE);
+                    BlockFrames.of(world).letGo(pos.x, pos.y, pos.z);
                 }
                 super.onEntityRemove(ref, reason, store, commandBuffer);
             }
@@ -94,6 +108,7 @@ public final class Transmission {
             var displays = TransmissionDisplays.of(world);
             displays.begin();
             PowerLines.tick(world, towers, displays);
+            Zipline.tick(world);
             DroneRoutes.tick(world, docks, displays);
             displays.finish(world);
         });
@@ -151,7 +166,7 @@ public final class Transmission {
         return true;
     }
 
-    private static boolean awake(World world, long pos) {
+    static boolean awake(World world, long pos) {
         var ref = Blocks.sectionRef(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return ref != null && ref.getStore().getComponent(ref, ChunkStore.REGISTRY.getNonTickingComponentType()) == null;
     }
@@ -165,6 +180,10 @@ public final class Transmission {
 
     static boolean paused(World world, long pos) {
         return SignalInputs.level(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) > 0;
+    }
+
+    static boolean paused(World world, long pos, DroneStation pad) {
+        return paused(world, pos) || pad.controlPaused();
     }
 
     static void changed(World world, long pos) {
@@ -183,12 +202,27 @@ public final class Transmission {
     private static SignalReadings.Reading reading(World world, int x, int y, int z, SignalReadings.Kind kind) {
         if (kind == SignalReadings.Kind.ITEMS) {
             var pad = at(world, x, y, z);
-            return pad == null ? null : SignalReadings.inventory(pad.output());
+            return pad == null ? null : new SignalReadings.Reading(kind,
+                SignalReadings.filledSlots(pad.input(), DroneStation.SLOTS)
+                    + SignalReadings.filledSlots(pad.output(), DroneStation.SLOTS),
+                2 * DroneStation.SLOTS);
+        }
+        if (kind == SignalReadings.Kind.FLUID) {
+            var pad = at(world, x, y, z);
+            if (pad != null && (pad.fluidEnabled() || pad.send.amount() > 0 || pad.take.amount() > 0)) {
+                return new SignalReadings.Reading(kind, pad.send.amount() + pad.take.amount(),
+                    pad.send.capacity() + pad.take.capacity());
+            }
+        }
+        if (kind == SignalReadings.Kind.PROGRESS) {
+            var pad = at(world, x, y, z);
+            return pad == null ? null : new SignalReadings.Reading(kind, pad.progress(), 1,
+                (int) (pad.progress() * SignalInputs.MAX));
         }
         if (kind == SignalReadings.Kind.ACTIVITY) {
             var pad = at(world, x, y, z);
             var tower = poleAt(world, x, y, z);
-            boolean active = pad != null ? pad.cargoCount() > 0 : tower != null && tower.working();
+            boolean active = pad != null ? pad.departing() || pad.receiving() : tower != null && tower.working();
             return new SignalReadings.Reading(kind, active ? 1 : 0, 1);
         }
         return null;
@@ -200,8 +234,19 @@ public final class Transmission {
             String status = I18nModule.get().getMessage(I18nModule.DEFAULT_LANGUAGE, pad.statusKey());
             lines.add("Drone station · Address " + pad.address() + " · " + (status == null ? pad.status() : status));
             lines.add("Filter · " + (pad.filter().isEmpty() ? "Any item" : pad.filter()));
+            lines.add(pad.allFaces() ? "Cargo · load and collect on every face"
+                : "Cargo · load above, collect below, both on the sides");
+            lines.add(pad.landing() ? "Committed incoming load · " + Math.round(100 * pad.progress()) + "%"
+                : pad.direct() ? "Direct dispatch · committed cargo lands even if the sender leaves"
+                : "Paired flight · unlink to return an outbound load");
+            pad.burst.inspect(lines);
             if (pad.linked()) {
-                lines.add("Paired with " + BlockPos.toString(pad.links.position(0)) + " · " + pad.distance() + " blocks");
+                lines.add("Paired with " + BlockPos.toString(pad.target()) + (pad.foreign() ? " in " + pad.remoteWorld() : "")
+                    + " · " + pad.distance() + " blocks");
+                lines.add("Route " + (pad.selected() + 1) + " / " + pad.routes() + " · " + pad.modules() + " module slots used");
+                if (pad.fluidEnabled() || pad.fluidCargo() > 0) {
+                    lines.add("Send " + pad.send.amount() + " · Take " + pad.take.amount() + " · Flying " + pad.fluidCargo() + " mB");
+                }
                 lines.add("Flight · " + Format.number(pad.cost()) + " E · " + Format.number(pad.duration()) + " s");
                 if (pad.cargoCount() > 0) {
                     lines.add("In transit · " + pad.cargoCount() + " items · " + Math.round(100 * pad.progress()) + "%");

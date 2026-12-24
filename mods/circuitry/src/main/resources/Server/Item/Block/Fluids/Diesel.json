@@ -1,0 +1,11 @@
+{
+  "Parent": "Diesel_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "Diesel",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "Diesel_Source"
+  }
+}

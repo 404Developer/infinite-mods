@@ -4,7 +4,9 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.TankExchange;
 import com.hytaleinfinite.circuitry.machine.CompactGenerator;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import java.util.List;
@@ -13,18 +15,18 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** The current burn, remaining fuel and live power readings on both generator towers. */
-public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
+public final class FuelGeneratorPage extends BurnerPage<CompactGenerator> {
     public static final String BIO = CompactGenerators.BIO;
     public static final String LAVA = CompactGenerators.LAVA;
     private static final int BURN_STEPS = 10;
     private static final int TANK_ROWS = 12;
 
     private FuelGeneratorPage(PlayerRef player, World world, Vector3i block, boolean lava) {
-        super(player, world, block, lava ? LAVA : BIO, 6, (w, x, y, z) -> {
+        super(player, world, block, lava ? LAVA : BIO, 6, connected(world, block, (w, x, y, z) -> {
             // A different tower rebuilt on this spot needs its own layout and slot bindings.
             CompactGenerator generator = CompactGenerators.at(w, x, y, z);
             return generator != null && generator.lava() == lava ? generator : null;
-        });
+        }));
     }
 
     @Nullable
@@ -75,7 +77,8 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
         showLit(view, "#Burn", BURN_STEPS, (int) Math.ceil(generator.burningShare() * BURN_STEPS));
         view.text("#BurnTime", time(generator.burning()));
         if (generator.lava()) {
-            float seconds = (float) (CompactGenerator.LAVA_SECONDS * generator.burnFactor());
+            float seconds = (float) (generator.doseSeconds() * generator.burnFactor());
+            view.text("#FuelValve #Caption", words(generator.fuelDrain() ? "lavaGenerator.drain" : "lavaGenerator.fill"));
             String duration = words("time.seconds").replace("{seconds}", Format.number(seconds));
             view.text("#Dose", CompactGenerator.LAVA_BATCH + " mB / " + duration);
             int amount = generator.fluidAmount();
@@ -83,6 +86,7 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
             // The first drop lights one row and only a full tank lights the last.
             int rows = amount >= capacity ? TANK_ROWS : Math.min(TANK_ROWS - 1, Math.ceilDiv(amount * TANK_ROWS, capacity));
             showLit(view, "#Tank", TANK_ROWS, rows);
+            view.text("#FuelLabel", generator.sheol() ? generator.fuelName() : words("lavaGenerator.fuel"));
             view.text("#TankAmount", Format.number(amount) + " / " + Format.number(capacity) + " mB");
         }
         view.text("#Status", status(generator));
@@ -100,8 +104,7 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
         }
         // A removed capacitor can leave more stored energy than the remaining modules can hold.
         view.text("#Capacity", "/ " + Format.number(generator.fittedCapacity()) + " E");
-        view.text("#Rate", Format.number(generator.boiling() ? 0 : generator.generationRate()) + " E/t");
-        view.text("#Transfer", Format.number(generator.outputLimit()) + " E/t");
+        showRatings(view, generator.boiling(), PowerClock.average(generator.generationRate(), world.getTps()), generator.outputLimit());
     }
 
     /** List the two fitted upgrades in a stable order, including duplicates. */
@@ -133,11 +136,11 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
         if (generator.lava()) {
             ItemStack input = generator.fuel().getItemStack((short) 0);
             if (CompactGenerator.acceptsLava(input)) {
-                if (generator.fluidCapacity() - generator.fluidAmount() < FluidContainers.VOLUME) {
-                    return words("lavaGenerator.space");
-                }
-                ItemStack empty = FluidContainers.drain(input);
-                if (empty != null && !generator.returns().canAddItemStack(empty, false, true)) {
+                var dose = TankExchange.drain(input, Math.min(FluidContainers.VOLUME,
+                    generator.fluidCapacity() - generator.fluidAmount()));
+                if (dose == null) return words("lavaGenerator.space");
+                if (!generator.returns().canAddItemStack(dose.result(), false, true)
+                        || TankExchange.reservoir(input) && !generator.returns().isEmpty()) {
                     return words("lavaGenerator.collect");
                 }
             }

@@ -63,5 +63,10 @@
         ]
       }
     ]
-  }
+  },
+  "ResourceTypes": [
+    {
+      "Id": "Circuitry_Casing"
+    }
+  ]
 }

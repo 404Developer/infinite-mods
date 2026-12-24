@@ -1,19 +1,11 @@
 package com.hytaleinfinite.kinetic.bearing;
 
-import com.hypixel.hytale.math.util.ChunkUtil;
-import com.hypixel.hytale.protocol.packets.world.ServerSetBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.world.BlockPos;
-import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
-import java.util.BitSet;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * Show the moving models in place of the stationary originals. Only the appearance sent to viewers
@@ -31,10 +23,9 @@ public final class BlockMasks {
                 current.restore(world);
             }
             current = new Frame(cells, true);
-            current.refreshAt = world.getTick() + 1;
             active.put(pivot, current);
         }
-        current.hide(world, current.refreshAt == world.getTick());
+        current.hide(world);
     }
 
     public void clear(World world, long pivot) {
@@ -76,78 +67,60 @@ public final class BlockMasks {
         }
     }
 
+    // A parked model keeps the real block's collision and use target. A positive network
+    // number lets each viewer wait for its own copy of the model before hiding that cell.
+    record Cover(int block, byte rotation, int model, int original) {
+        Cover(int block) { this(block, (byte) 0, 0, -1); }
+    }
+
     /** For machines that manage their own per-step lifetime. Restore before replacing a frame. */
     public static final class Frame {
         private final long[] cells;
-        private long refreshAt;
-        private final int mask;
-        private final Map<PlayerRef, BitSet> viewers = new WeakHashMap<>();
+        private final Cover mask;
+        private final Long2ObjectOpenHashMap<Cover> parked;
+
+        Frame(Long2ObjectOpenHashMap<Cover> parked) {
+            this.parked = parked.clone();
+            cells = this.parked.keySet().toLongArray();
+            mask = null;
+        }
 
         public Frame(long[] cells) { this(cells, false); }
 
         public Frame(long[] cells, boolean movingSurface) {
             this.cells = cells.clone();
+            parked = null;
             // A complete moving surface owns client collision until the real cells are restored.
             if (movingSurface) {
-                mask = BlockType.EMPTY_ID;
+                mask = new Cover(BlockType.EMPTY_ID);
                 return;
             }
             // The existing sliding adhesive is an invisible solid with a full unit collision box.
             var types = BlockType.getAssetMap();
             var base = types.getAsset("Kinetic_Adhesive_Block");
             var sliding = base == null ? null : base.getBlockForState("Sliding");
-            mask = sliding == null ? BlockType.EMPTY_ID : types.getIndex(sliding.getId());
+            mask = new Cover(sliding == null ? BlockType.EMPTY_ID : types.getIndex(sliding.getId()));
+        }
+
+        Cover at(long pos) { return parked == null ? null : parked.get(pos); }
+
+        boolean matches(Long2ObjectOpenHashMap<Cover> other) { return other.equals(parked); }
+
+        void collect(Long2ObjectOpenHashMap<Cover> projected) {
+            for (long cell : cells) {
+                // A full moving surface supplies its own collision, even over a parked mask.
+                var next = parked == null ? mask : parked.get(cell);
+                if (next.block == BlockType.EMPTY_ID) projected.put(cell, next);
+                else projected.putIfAbsent(cell, next);
+            }
         }
 
         public void hide(World world) {
-            hide(world, false);
+            MaskUpdates.show(world, this);
         }
 
-        /** Refresh once following a cell move if a queued server update superseded the first mask. */
-        public void hide(World world, boolean refresh) {
-            for (PlayerRef viewer : world.getPlayerRefs()) {
-                hide(world, viewer, refresh);
-            }
-        }
-
-        private static boolean loaded(PlayerRef viewer, World world, int x, int y, int z) {
-            return viewer.getChunkTracker().isLoaded(world.getChunkStore(), ChunkUtil.chunkCoordinate(x),
-                ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z));
-        }
-
-        /** Send once per visible cell. A player can join or cross a section boundary during a long swing. */
-        private void hide(World world, PlayerRef viewer, boolean refresh) {
-            BitSet hidden = viewers.computeIfAbsent(viewer, p -> new BitSet(cells.length));
-            for (int i = 0; i < cells.length; i++) {
-                int x = BlockPos.x(cells[i]), y = BlockPos.y(cells[i]), z = BlockPos.z(cells[i]);
-                if (!loaded(viewer, world, x, y, z)) {
-                    hidden.clear(i);
-                } else if (refresh || !hidden.get(i)) {
-                    viewer.getPacketHandler().writeNoCache(new ServerSetBlock(world.getChunkStore().getNetworkId(),
-                        x, y, z, mask, (short) 0, (byte) 0));
-                    hidden.set(i);
-                }
-            }
-        }
-
-        /** Use live cells, including unchanged pivots and any edits that interrupted this turn. */
         public void restore(World world) {
-            for (PlayerRef viewer : world.getPlayerRefs()) {
-                BitSet hidden = viewers.get(viewer);
-                if (hidden == null) {
-                    continue;
-                }
-                for (int i = hidden.nextSetBit(0); i >= 0; i = hidden.nextSetBit(i + 1)) {
-                    int x = BlockPos.x(cells[i]), y = BlockPos.y(cells[i]), z = BlockPos.z(cells[i]);
-                    var section = Blocks.section(world, x, y, z);
-                    if (section != null && loaded(viewer, world, x, y, z)) {
-                        viewer.getPacketHandler().writeNoCache(new ServerSetBlock(world.getChunkStore().getNetworkId(),
-                            x, y, z, section.get(x, y, z), (short) section.getFiller(x, y, z),
-                            (byte) section.getRotationIndex(x, y, z)));
-                    }
-                }
-            }
-            viewers.clear();
+            MaskUpdates.release(world, this);
         }
     }
 }

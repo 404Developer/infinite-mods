@@ -3,6 +3,7 @@ package com.hytaleinfinite.api.fluid;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 
 /** One tank. Its fluid type is released when the last drop leaves. */
@@ -76,8 +77,29 @@ public final class FluidStore implements FluidPort {
     /** A face that can only drain this tank. */
     public FluidPort output() { return new Face(this, false); }
 
+    /** Close outstanding pipe handles when a face is reconfigured or a required fitting is removed. */
+    @Nonnull
+    public static FluidPort gated(@Nonnull FluidPort port, @Nonnull BooleanSupplier active) {
+        return new Gated(port, active);
+    }
+
     static FluidPort storage(FluidPort port) {
+        while (port instanceof Gated view) port = view.port;
         return port instanceof Face face ? face.tank() : port;
+    }
+
+    private record Gated(FluidPort port, BooleanSupplier active) implements FluidPort {
+        @Override @Nonnull public String fluid() { return active.getAsBoolean() ? port.fluid() : ""; }
+        @Override public int amount() { return active.getAsBoolean() ? port.amount() : 0; }
+        @Override public int capacity() { return active.getAsBoolean() ? port.capacity() : 0; }
+        @Override public boolean canInsert() { return active.getAsBoolean() && port.canInsert(); }
+        @Override public boolean canExtract() { return active.getAsBoolean() && port.canExtract(); }
+        @Override public int insert(@Nonnull String id, int amount, boolean simulate) {
+            return canInsert() ? port.insert(id, amount, simulate) : 0;
+        }
+        @Override public int extract(@Nonnull String id, int amount, boolean simulate) {
+            return canExtract() ? port.extract(id, amount, simulate) : 0;
+        }
     }
 
     private record Face(FluidStore tank, boolean input) implements FluidPort {

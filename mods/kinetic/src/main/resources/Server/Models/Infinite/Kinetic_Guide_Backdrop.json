@@ -1,0 +1,24 @@
+{
+  "Model": "Items/Infinite/Kinetic/Guide/Backdrop.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Guide/Backdrop.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -0.02,
+      "Y": -0.02,
+      "Z": -0.02
+    },
+    "Max": {
+      "X": 0.02,
+      "Y": 0.02,
+      "Z": 0.02
+    }
+  },
+  "Particles": [
+    {
+      "SystemId": "Kinetic_Guide_Backdrop",
+      "TargetNodeName": "Backdrop",
+      "ClearParticlesOnRemove": true
+    }
+  ]
+}

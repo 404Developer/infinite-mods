@@ -6,7 +6,7 @@ import numpy as np
 
 import build as b
 from infinite_art import pixel as px, shapes as sh
-from infinite_art.model import Box, Model, Node, quat, save_png, write_json
+from infinite_art.model import Box, Model, Node, qmul, quat, save_png, write_json
 from infinite_art.pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, METALS, PEARL, TEAL, VIOLET
 
 ITEMS = b.CIRCUITRY / "Server/Item/Items/Infinite/Refining"
@@ -56,6 +56,59 @@ def biomass():
         leaf = sh.slab("Leaf", mask, 0, 1, b.metal(LEAF, 3), (0, -2))
         leaf.append(block("Vein", (0, 1.5, -1), (1, 1, 12), EMERALD, 2))
         parts.append(Node("Sprig", (2 * side, h, 2), rot=quat("y", turn), children=leaf))
+    return Model(parts)
+
+
+def drawer(wooden):
+    """An open chest insert with a pull, bound corners and rails along the sides."""
+    body, lip, grip = (STRAW, COPPER, AMBER) if wooden else (DEEP_TEAL, SILVER, VIOLET)
+    parts = []
+    for x in range(-9, 10, 6):
+        parts.append(block("Base", (x, 2, 0), (6, 2, 18), body, 2))
+    for sign in (-1, 1):
+        x = sign * 11
+        parts += [
+            block("Rail", (x, 7, 0), (2, 8, 14), body),
+            block("Lip", (x, 11.5, 0), (2, 1, 14), lip, 3),
+            block("Runner", (sign * 13, 4, 0), (2, 2, 16), lip, 2),
+            block("End", (0, 7, sign * 8), (24, 8, 2), body, 3),
+            block("Trim", (0, 11.5, sign * 8), (24, 1, 2), lip, 4),
+        ]
+        for end in (-1, 1):
+            parts.append(block("Strap", (x, 6, end * 9.5), (2, 10, 1), lip, 1))
+            parts.append(block("Stud", (x, 9, end * 10.5), (1, 1, 1), grip, 4))
+        parts.append(block("Mount", (sign * 4, 7, 10), (2, 2, 2), lip, 1))
+    if not wooden:
+        parts.append(block("Liner", (0, 3.5, 0), (20, 1, 14), VIOLET, 1))
+        parts.append(block("Divider", (0, 7, 0), (2, 6, 14), grip, 2))
+    parts.append(block("Pull", (0, 7, 12), (10, 2, 2), grip, 3))
+    return Model(parts)
+
+
+def orchid_bundle():
+    """Three purple orchids with pale throats, folded leaves and a narrow tie."""
+    parts = []
+    for dx, dz, h, lean in ((-6, .6, 18, 13), (6, -.6, 17, -14), (0, -3, 24, 0)):
+        # Each stem meets the other two below the blooms.
+        parts.append(Node("Stem", (-dx / 2, 1, dz - .65), rot=quat("z", lean * 1.55), children=[
+            block("Stalk", (0, h / 2, 0), (2, h, 2), LEAF)]))
+        petals = [
+            block("Lip", (0, -3, 2), (4, 3, 3), VIOLET, 4),
+            block("Spot", (0, -2, 4), (2, 1, 1), PEARL),
+            block("Crown", (0, 3, 0), (4, 4, 2), VIOLET, 3),
+            block("Throat", (0, 0, 2), (4, 3, 3), PEARL),
+            block("Pollen", (0, 1, 4), (2, 2, 1), AMBER, 4),
+        ]
+        for sign in (-1, 1):
+            petals.append(Node("Wing", (sign * 2, 0, sign * .22), rot=quat("z", sign * 23), children=[
+                block("Petal", (sign * 2, 0, 0), (5, 5, 2), VIOLET),
+                block("Blush", (sign, 0, 1.5), (3, 3, 1), VIOLET, 4)]))
+        parts.append(Node("Bloom", (dx, h, dz), rot=quat("z", lean), children=petals))
+    for sign in (-1, 1):
+        blade = sh.slab("Blade", sh.rounded(5, 13, (4, 2, 1)), 0, 2, b.metal(LEAF, 3))
+        parts.append(Node("Leaf", (sign * 6, 9, 1), rot=qmul(quat("z", -sign * 34), quat("x", 90)), children=blade))
+    parts += collar("Thread", 9, 0, 6, 9, STRAW)
+    parts.append(block("Knot", (0, 7.5, 5), (3, 2, 2), AMBER))
     return Model(parts)
 
 
@@ -369,6 +422,9 @@ def superconductor():
 # Names, factories and the angle that shows the defining detail at inventory size.
 PARTS = (
     ("Biomass", biomass, -26, 42),
+    ("Orchid_Bundle", orchid_bundle, -18, 15),
+    ("Wooden_Drawer", lambda: drawer(True), -28, 34),
+    ("Lined_Drawer", lambda: drawer(False), -28, 34),
     ("Bio_Briquette", briquette, -41, 25),
     ("Plant_Resin", resin, -26, 20),
     ("Ingot_Spring_Steel", lambda: ingot(LEAF, EMERALD, "ribs"), -30, 32),
@@ -397,14 +453,23 @@ def build_industry_parts():
             model = factory()
             model.pack()
             b.write_report(key, model, PALETTE)
-            item = json.loads((ITEMS / "Circuitry_Ingot_Steel.json").read_text(encoding="utf8"))
+            item = json.loads((ITEMS / "Circuitry_Ingot_Electrum.json").read_text(encoding="utf8"))
             item["TranslationProperties"] = {"Name": f"circuitry.items.{key}.name",
                                              "Description": f"circuitry.items.{key}.description"}
-            if name in ("Biomass", "Bio_Briquette"):
+            if name in ("Biomass", "Bio_Briquette", "Orchid_Bundle"):
                 item["ItemSoundSetId"] = "ISS_Blocks_Gravel"
+            if name == "Biomass":
+                item["Interactions"] = {"Secondary": "Root_Secondary_Consume_Food_T1"}
+                item["InteractionVars"] = {"Effect": {"Interactions": [
+                    {"Type": "ApplyEffect", "EffectId": "Food_Instant_Heal_T1"},
+                    "HealthRegen_TierCheck_Raw",
+                    {"Type": "CircuitryBiomassMeal"},
+                ]}}
             item.update(b.held_item(b.CIRCUITRY, key, model))
             item["Icon"] = f"Icons/ItemsGenerated/{key}.png"
             save_png(b.render_icon(model, yaw=yaw, pitch=pitch, margin=.045), b.CIRCUITRY / "Common" / item["Icon"])
+            if name == "Ingot_Spring_Steel":
+                item["ResourceTypes"] = [{"Id": "Circuitry_Steel_Bars"}]
             write_json(ITEMS / f"{key}.json", item)
     finally:
         b._made[0] = initial

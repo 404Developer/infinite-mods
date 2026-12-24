@@ -1,0 +1,16 @@
+{
+  "LifeSpan": 0.5,
+  "CullDistance": 48,
+  "BoundingRadius": 1,
+  "Spawners": [
+    {
+      "SpawnerId": "Fire_Center"
+    },
+    {
+      "SpawnerId": "Fire_Up"
+    },
+    {
+      "SpawnerId": "Fireplace_Sparks_Up"
+    }
+  ]
+}

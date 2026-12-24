@@ -38,6 +38,9 @@ public final class AssemblyPart implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Outline", Codec.STRING), (p, v) -> p.outline = v, p -> p.outline)
         .documentation("The particle system that shows a player where one goes, round the middle of the block's place.")
         .add()
+        .append(new KeyedCodec<>("Integral", Codec.BOOLEAN), (p, v) -> p.integral = v, p -> p.integral)
+        .documentation("A non-dropping extension that the machine places in air and withdraws when dismantled.")
+        .add()
         .build();
 
     private static ComponentType<ChunkStore, AssemblyPart> componentType;
@@ -115,6 +118,12 @@ public final class AssemblyPart implements Component<ChunkStore> {
     }
 
     private String outline = "";
+    private boolean integral;
+
+    static boolean integral(@Nullable BlockType type) {
+        AssemblyPart part = of(type);
+        return part != null && part.integral;
+    }
 
     public AssemblyPart() {}
 
@@ -143,6 +152,7 @@ public final class AssemblyPart implements Component<ChunkStore> {
     public Component<ChunkStore> clone() {
         AssemblyPart copy = new AssemblyPart();
         copy.outline = outline;
+        copy.integral = integral;
         return copy;
     }
 }

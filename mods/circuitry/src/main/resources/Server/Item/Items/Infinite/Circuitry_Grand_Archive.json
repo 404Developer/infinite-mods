@@ -1,0 +1,158 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Grand_Archive.name",
+    "Description": "circuitry.items.Circuitry_Grand_Archive.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Grand_Archive.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 16
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Starsteel",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Circuitry_Quantum_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Phase_Crystal",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Grand_Archive.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Grand_Archive.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Grand_Archive",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        },
+        "CircuitryArcane": {
+          "Kind": "VAULT"
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "C": "Circuitry_Grand_Archive_Crown"
+          },
+          "Layers": [
+            [
+              "   ",
+              " * ",
+              "   "
+            ],
+            [
+              " C ",
+              "CCC",
+              " C "
+            ]
+          ]
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Grand_Archive_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Grand_Archive_On.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Grand_Archive.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Grand_Archive.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Grand_Archive",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Grand_Archive"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "Model": "Items/Infinite/Circuitry/Grand_Archive_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Grand_Archive_Held.png",
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  },
+  "Scale": 0.25
+}

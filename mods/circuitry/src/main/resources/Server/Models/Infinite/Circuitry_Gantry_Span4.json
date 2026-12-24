@@ -1,0 +1,17 @@
+{
+  "Model": "Items/Infinite/Circuitry/Gantry/Span4.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Gantry/Span4.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -2.0,
+      "Y": -0.7,
+      "Z": -0.35
+    },
+    "Max": {
+      "X": 2.0,
+      "Y": 0.5,
+      "Z": 0.35
+    }
+  }
+}

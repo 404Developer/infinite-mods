@@ -2,6 +2,7 @@ package com.hytaleinfinite.circuitry.ui;
 
 import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -12,8 +13,10 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import com.hytaleinfinite.circuitry.machine.RollerGuard;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -36,6 +39,8 @@ public final class PulverizerPage extends MachinePage {
     private record Entry(CraftingRecipe recipe, ItemStack sample, String source, String yield, String terms) {}
     private record Pick(short slot, ItemStack original, int count) {}
     private List<CraftingRecipe> registered = List.of();
+    private List<CraftingRecipe> powders = List.of();
+    private List<CraftingRecipe> dealloying = List.of();
     private List<Entry> catalogue = List.of();
     private List<Entry> results = List.of();
     private int page;
@@ -43,6 +48,7 @@ public final class PulverizerPage extends MachinePage {
     private boolean browsing;
     private String search = "";
     private String notice = "";
+    private final RollerGuard.Control rollers = new RollerGuard.Control();
 
     private PulverizerPage(PlayerRef player, World world, Vector3i block) {
         super(player, world, block, ID, "pulverizer", false);
@@ -61,18 +67,25 @@ public final class PulverizerPage extends MachinePage {
     /** Rebuild on asset reload, using the same winning single-input recipes as the powered machine. */
     private void index() {
         List<CraftingRecipe> recipes = MachineRecipes.of(ID);
-        if (registered == recipes) {
+        List<CraftingRecipe> extra = block().powderAlloys() ? MachineRecipes.of(PoweredMachine.POWDERING) : List.of();
+        List<CraftingRecipe> plain = block().dealloying() ? MachineRecipes.of(PoweredMachine.DEALLOYING) : List.of();
+        if (registered == recipes && powders == extra && dealloying == plain) {
             return;
         }
         registered = recipes;
+        powders = extra;
+        dealloying = plain;
+        List<CraftingRecipe> plans = new ArrayList<>(recipes);
+        plans.addAll(extra);
+        plans.addAll(plain);
         var entries = new ArrayList<Entry>();
-        for (var recipe : recipes) {
+        for (var recipe : plans) {
             var input = recipe.getInput();
             if (input == null || input.length != 1 || input[0].getItemId() == null) {
                 continue;
             }
             ItemStack sample = input[0].toItemStack();
-            if (ItemStack.isEmpty(sample) || sample.getItem() == null || MachineRecipes.find(ID, sample) != recipe) {
+            if (ItemStack.isEmpty(sample) || sample.getItem() == null || block().singleRecipe(sample) != recipe) {
                 continue;
             }
             var made = CraftingManager.getOutputItemStacks(recipe);
@@ -101,7 +114,7 @@ public final class PulverizerPage extends MachinePage {
     @Override @Nonnull
     protected Collection<String> buttons() {
         var buttons = new ArrayList<>(super.buttons());
-        buttons.addAll(List.of("Plans", "Earlier", "Later"));
+        buttons.addAll(List.of("Plans", "Earlier", "Later", "Alloys", "Rollers"));
         for (int i = 0; i < ROWS; i++) {
             buttons.add("Plan" + i);
         }
@@ -126,7 +139,17 @@ public final class PulverizerPage extends MachinePage {
 
     @Override
     protected void click(@Nonnull String button) {
-        if ("Plans".equals(button)) {
+        if ("Rollers".equals(button)) {
+            String result = rollers.click(world, BlockPos.pack(x, y, z), block(), playerRef, this::stillViewing);
+            playerRef.sendMessage(Message.translation("circuitry.pulverizer." + result));
+        } else if ("Alloys".equals(button)) {
+            if (block().cycleAlloys()) {
+                BlockEntities.markChanged(world, x, y, z);
+                notice = "";
+            } else {
+                notice = "pulverizer.clear";
+            }
+        } else if ("Plans".equals(button)) {
             browsing = !browsing;
             notice = "";
         } else if (browsing && "Earlier".equals(button)) {
@@ -150,14 +173,14 @@ public final class PulverizerPage extends MachinePage {
     /** Reserve one batch across compatible real stacks, keeping any material already queued. */
     private void load(Entry entry) {
         var player = playerRef.getReference();
-        if (player == null || !player.isValid()) {
+        if (player == null || !player.isValid() || block().singleRecipe(entry.sample()) != entry.recipe()) {
             return;
         }
         var input = block().input();
         ItemStack current = input.getItemStack((short) 0);
         int needed = entry.sample().getQuantity();
         if (!ItemStack.isEmpty(current)) {
-            if (MachineRecipes.find(ID, current) != entry.recipe()) {
+            if (block().singleRecipe(current) != entry.recipe()) {
                 notice = "pulverizer.clear";
                 return;
             }
@@ -172,7 +195,7 @@ public final class PulverizerPage extends MachinePage {
         ItemStack material = current;
         for (short i = 0; needed > 0 && i < items.getCapacity(); i++) {
             ItemStack stack = items.getItemStack(i);
-            if (ItemStack.isEmpty(stack) || MachineRecipes.find(ID, stack) != entry.recipe() || !block().takes(stack)
+            if (ItemStack.isEmpty(stack) || block().singleRecipe(stack) != entry.recipe() || !block().takes(stack)
                     || !ItemStack.isEmpty(material) && !ItemStack.isStackableWith(stack, material)) {
                 continue;
             }
@@ -206,6 +229,8 @@ public final class PulverizerPage extends MachinePage {
         super.show(view);
         view.visible("#Inventory", !browsing);
         view.visible("#Catalogue", browsing);
+        view.text("#AlloysText", words(block().dealloying() ? "pulverizer.steel"
+            : block().powderAlloys() ? "pulverizer.powder" : "pulverizer.recycle"));
         view.text("#PlansText", words(browsing ? "processing.inventory" : "processing.recipes"));
         if (!browsing) {
             return;
@@ -233,9 +258,16 @@ public final class PulverizerPage extends MachinePage {
     }
 
     @Override
+    protected String statusText(PoweredMachine machine) {
+        return "confirm".equals(rollers.label(world, BlockPos.pack(x, y, z), machine))
+            ? words("pulverizer.danger") : super.statusText(machine);
+    }
+
+    @Override
     protected void showLive(@Nonnull View view) {
         super.showLive(view);
         PoweredMachine pulverizer = block();
+        view.text("#RollersText", words("pulverizer." + rollers.label(world, BlockPos.pack(x, y, z), pulverizer)));
         showOne(view, "#Grind", GRINDS, (int) Math.ceil(pulverizer.progressShare() * GRINDS));
         view.visible("#Lamps", pulverizer.isLit());
     }

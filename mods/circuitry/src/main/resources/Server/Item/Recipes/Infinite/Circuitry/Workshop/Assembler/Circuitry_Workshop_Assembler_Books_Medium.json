@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Leather_Medium",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Deco_Book_Pile_Small",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Deco_Book_Pile_Small",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

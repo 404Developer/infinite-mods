@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -49,6 +50,12 @@ public final class Cladding implements Component<ChunkStore> {
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(Cladding.class, ID, CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(ID, CladdingUse.class, CladdingUse.CODEC);
+        var stock = new IdleStock<>(type) {
+            @Override protected boolean idle(World world, long pos, Cladding frame) {
+                return !frame.busy && frame.material.isEmpty();
+            }
+        };
+        FRAMES.forEach(stock::register);
         for (String frame : FRAMES) BlockMotion.registerFitting(frame, Cladding::capture);
     }
 

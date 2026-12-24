@@ -416,6 +416,7 @@ public final class FreightScreen extends BlockScreen {
         }
         var written = requester ? StockTuning.preset(held, link, address, cart, partial, craft)
             : craft != null ? craft.write(held, partial) : ShoppingListUse.write(held, cart, partial);
+        if (requester && written != null) BlockEntities.markChanged(world, x, y, z);
         if (written == null) notice = labels.ui("ledger.holdList");
         else if (held.equals(written) || bar.getInventory().replaceItemStackInSlot(slot, held, written).succeeded())
             notice = requester ? labels.ui("ledger.toRequest") : labels.ui("ledger.toList");

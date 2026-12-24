@@ -3,10 +3,13 @@ package com.hytaleinfinite.circuitry.equipment;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -22,6 +25,7 @@ import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -32,6 +36,9 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.storage.StorageUse;
+import com.hytaleinfinite.circuitry.ui.ChargeStationPage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -53,6 +60,7 @@ public final class ChargeStations {
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
         FluidLookup.registerComponent(type);
+        ChargeStationPage.register();
         Inspector.register(ChargeStations::inspect);
         SignalInputs.register(ID);
         SignalReadings.register(ID, (world, x, y, z, kind) -> {
@@ -67,6 +75,7 @@ public final class ChargeStations {
             };
         });
         EquipmentInteraction.setup(plugin);
+        FieldTools.setup(plugin);
     }
 
     public static void start(JavaPlugin plugin) {
@@ -138,13 +147,47 @@ public final class ChargeStations {
                 var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
                 var storage = store.getComponent(ref, InventoryComponent.Storage.getComponentType());
                 if (armor != null && bar != null && storage != null) {
-                    Equipment.supply(armor.getInventory(), bar.getInventory(), storage.getInventory());
+                    var backpack = store.getComponent(ref, InventoryComponent.Backpack.getComponentType());
+                    var carried = backpack == null ? storage.getInventory()
+                        : new CombinedItemContainer(storage.getInventory(), backpack.getInventory());
+                    Equipment.supply(armor.getInventory(), bar.getInventory(), carried);
                 }
             }
         }
         for (long pos : stations) {
             tick(world, pos, occupants.getOrDefault(pos, List.of()));
         }
+    }
+
+    private static boolean standing(Ref<EntityStore> actor, long pos) {
+        var store = actor.getStore();
+        var body = store.getComponent(actor, TransformComponent.getComponentType());
+        var movement = store.getComponent(actor, MovementStatesComponent.getComponentType());
+        var state = movement == null ? null : movement.getMovementStates();
+        if (body == null || state == null) return false;
+        var feet = body.getPosition();
+        return Math.floor(feet.x) == BlockPos.x(pos) && Math.floor(feet.z) == BlockPos.z(pos)
+            && onPad(feet.y, BlockPos.y(pos), state.onGround, state.flying);
+    }
+
+    /** Preserve the identity of every carried slot, even if a policy replaces an entire equipment section. */
+    private static boolean allowed(World world, long pos, PlayerRef player, Ref<EntityStore> actor,
+                                   CombinedItemContainer inventory) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var type = Blocks.type(world, x, y, z);
+        var host = Blocks.withoutState(type);
+        if (host == null || !ID.equals(host.getId())) return false;
+        var before = new ItemStack[inventory.getCapacity()];
+        for (short i = 0; i < before.length; i++) before[i] = inventory.getItemStack(i);
+        if (!StorageUse.permitted(world, player, x, y, z, type, ItemStack.EMPTY, "Pad")
+                || !actor.equals(live(world, player)) || !standing(actor, pos)) return false;
+        var now = InventoryComponent.getCombined(actor.getStore(), actor, InventoryComponent.EVERYTHING);
+        if (now.getCapacity() != before.length || now.getContainersSize() != inventory.getContainersSize()) return false;
+        for (int i = 0; i < now.getContainersSize(); i++) {
+            if (now.getContainer(i) != inventory.getContainer(i)) return false;
+        }
+        for (short i = 0; i < before.length; i++) if (before[i] != now.getItemStack(i)) return false;
+        return true;
     }
 
     private static void tick(World world, long pos, List<PlayerRef> people) {
@@ -170,11 +213,32 @@ public final class ChargeStations {
             // Rotate the first turn and divide the remaining budget, including the final few E.
             var player = people.get(Math.floorMod(world.getTick() + i, people.size()));
             var ref = live(world, player);
-            if (ref == null) {
+            if (ref == null || !standing(ref, pos)) {
                 continue;
             }
             long quota = Math.ceilDiv(station.remaining(), people.size() - i);
             var inventory = InventoryComponent.getCombined(entities, ref, InventoryComponent.EVERYTHING);
+            if (MachinePermissions.registered()) {
+                long energy = station.getAmount(), budget = station.remaining();
+                var type = Blocks.type(world, x, y, z);
+                // The network reports settled levels. A control fitted during this callback may settle next tick.
+                var neighbours = new BlockType[Direction.ALL.length];
+                for (var side : Direction.ALL) {
+                    neighbours[side.ordinal()] = Blocks.type(world, x + side.dx, y + side.dy, z + side.dz);
+                }
+                boolean granted = allowed(world, pos, player, ref, inventory);
+                if (station != at(world, x, y, z) || type != Blocks.type(world, x, y, z)) return;
+                boolean wiringChanged = false;
+                for (var side : Direction.ALL) {
+                    wiringChanged |= neighbours[side.ordinal()] != Blocks.type(world, x + side.dx, y + side.dy, z + side.dz);
+                }
+                if (wiringChanged || SignalInputs.level(world, x, y, z) > 0) station.settleSignal(world.getTps());
+                if (energy != station.getAmount() || budget != station.remaining()) {
+                    if (changed) BlockEntities.markChanged(world, x, y, z);
+                    return;
+                }
+                if (!granted) continue;
+            }
             if (station.chargeCarried(inventory, quota) > 0) {
                 changed = true;
                 var body = entities.getComponent(ref, TransformComponent.getComponentType());
@@ -182,6 +246,17 @@ public final class ChargeStations {
                     var at = body.getPosition();
                     ParticleUtil.spawnParticleEffect("Circuitry_Charge_Spark", new Vector3d(at.x, y + .8, at.z), entities);
                 }
+            }
+        }
+        // All sides start as inputs. Only a deliberate Export or Both can draw
+        // the part of this tick's allowance left after the socket and pad.
+        long offered = station.remaining();
+        if (offered > 0) {
+            long delivered = EnergyLookup.distribute(world, x, y, z, offered, station,
+                () -> at(world, x, y, z) == station);
+            if (at(world, x, y, z) != station) return;
+            if (delivered > 0) {
+                changed = true;
             }
         }
         if (changed) {
@@ -211,6 +286,7 @@ public final class ChargeStations {
             case CHARGING -> "Charging" + (station.occupied() ? " · pad occupied" : " · socket");
             case FILLING -> "Filling a container";
         });
+        if (station.passSingles()) lines.add("Pass singles · ordinary items leave the socket unchanged");
         if (station.itemCapacity() > 0) {
             lines.add("Equipment · " + Format.number(station.itemEnergy()) + " / " + Format.number(station.itemCapacity()) + " E");
         }
@@ -219,6 +295,6 @@ public final class ChargeStations {
             lines.add(FluidContainers.name(supply.fluid()) + " · " + Format.number(supply.amount()) + " / "
                 + Format.number(supply.capacity()) + " mB");
         }
-        lines.add("Socket first · " + Format.number(station.transferLimit()) + " E/t shared");
+        lines.add("Socket, pad, then outputs · " + Format.number(station.transferLimit()) + " E/t shared");
     }
 }

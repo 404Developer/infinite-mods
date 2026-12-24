@@ -1,5 +1,7 @@
 """Shop hardware, service hatches and low-profile lighting for both building ranges."""
 
+import json
+
 import architecture as a
 import build as b
 from infinite_art import anim, pixel as px
@@ -167,8 +169,58 @@ def build_kinetic_fittings():
     build("Kinetic", a.WORKSHOP, SHOP)
 
 
+def pressure_plate(theme, body, trim, band, down):
+    # The two runners frame an independently sprung tread. Its lamps show the switch position.
+    top = 2 if down else 3
+    parts = [a.shape("Base", (0, .5, 0), (30, 1, 30), trim),
+             Box("Tread", (0, (top + 1) / 2, 0), size=(22, top - 1, 26),
+                 paint=a.casing(body, trim, band, theme))]
+    for i, sign in enumerate((-1, 1)):
+        side = 13 * sign
+        parts.append(a.shape(f"Guide{i}", (side, 1.5, 0), (3, 1, 28), band))
+        for j, along in enumerate((-10, 10)):
+            parts.append(a.shape(f"Fastener{i}{j}", (side, 2.5, along), (2, 1, 2), trim))
+        for j, along in enumerate((-4, 0, 4)):
+            lamp = a.led if down else a.shape
+            parts.append(lamp(f"Contact{i}{j}", (side, 2.5, along), (2, 1, 3),
+                              px.PEARL if down else trim, 4 if down else 1))
+        for j, along in enumerate((7, 10)):
+            parts.append(a.shape(f"Grip{i}{j}", (0, top + .5, sign * along), (16, 1, 1), trim))
+    return Model(parts)
+
+
+def build_pressure_plates():
+    """Rebuild just the Circuitry switches without touching other worksite hardware."""
+    saved = b._made[0]
+    try:
+        folder = FOLDER.format("Circuitry")
+        root = b.CIRCUITRY
+        for i, (theme, (body, trim, band, _)) in enumerate((a.FACTORY | SITE).items()):
+            b._made[0] = 51000 + i * 100
+            key = "Circuitry_" + theme + "_Pressure_Plate"
+            stock = "Circuitry_" + theme + "_Casing"
+            name = key.split("_", 1)[1] + "_Pressed"
+            pressed = pressure_plate(theme, body, trim, band, True)
+            pressed.pack()
+            b.write_report(key + "_Pressed", pressed, px.CIRCUITRY)
+            pressed.save(root / "Common" / folder / (name + ".blockymodel"),
+                         root / "Common" / folder / (name + ".png"))
+            state = {"CustomModel": folder + name + ".blockymodel",
+                     "CustomModelTexture": [{"Texture": folder + name + ".png", "Weight": 1}]}
+            a.block(key, pressure_plate(theme, body, trim, band, False), [(stock, 2)],
+                    bounds=[((-15, 0, -15), (15, 4, 15))], turn=None,
+                    states={"Pressed": state}, component="CircuitryPressurePlate", building=True)
+            item = root / f"Server/Item/Items/Infinite/{key}.json"
+            data = json.loads(item.read_text(encoding="utf-8"))
+            data["BlockType"]["Support"] = {"Down": [{"FaceType": "Full"}]}
+            write_json(item, data)
+    finally:
+        b._made[0] = saved
+
+
 def build_circuitry_fittings():
     build("Circuitry", a.FACTORY, SITE)
+    build_pressure_plates()
 
 
 if __name__ == "__main__":

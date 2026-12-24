@@ -1,0 +1,206 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Reactor_Window.name",
+    "Description": "circuitry.items.Circuitry_Reactor_Window.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Reactor_Window.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Optic_Lens",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Reactor_Window",
+    "BlockSoundSetId": "Glass",
+    "BlockParticleSetId": "Glass",
+    "ParticleColor": "#9ce7e9",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Reactor_Window",
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_Unfold.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_Unfold.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_Unfold.blockyanim",
+          "Looping": false
+        },
+        "MountedSouth": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedPane.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MountedNorth": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedPane.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MountedEast": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedPane.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MountedWest": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedPane.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MountedUp": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedUp.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedPane.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MountedDown": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedDown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_MountedPane.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "UnfoldSouth": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.blockyanim",
+          "Looping": false
+        },
+        "UnfoldNorth": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.blockyanim",
+          "Looping": false
+        },
+        "UnfoldEast": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.blockyanim",
+          "Looping": false
+        },
+        "UnfoldWest": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.blockyanim",
+          "Looping": false
+        },
+        "UnfoldUp": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldUp.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.blockyanim",
+          "Looping": false
+        },
+        "UnfoldDown": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldDown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Window_UnfoldPane.blockyanim",
+          "Looping": false
+        }
+      }
+    }
+  },
+  "MaxStack": 100,
+  "Model": "Items/Infinite/Circuitry/Reactor_Window_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Reactor_Window_Held.png"
+}

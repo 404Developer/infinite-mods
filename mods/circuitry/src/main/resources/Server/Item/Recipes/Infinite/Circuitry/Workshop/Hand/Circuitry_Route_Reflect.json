@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Reactor_Wall",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Carbide",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Neutron_Reflector",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Neutron_Reflector",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -109,6 +109,7 @@ def orrery(frame):
 
 
 def instruments(body, folder, research):
+    yield "$M.@NameplateButton #ItemFaces {}"
     paste(body, glass(215, 21), 9, 80)
     yield label("Recipe", 14, 84, 119, 13, 16, LILAC)
     yield label("Index", 135, 84, 82, 13, 14, AQUA)
@@ -161,7 +162,75 @@ def instruments(body, folder, research):
             y = 138 if i == 0 else 146+i*13
             yield caption(field+"Label", title, 312, y, 52, AQUA)
             yield label(field, 365, y, 55, 12, 14, GOLD if i < 2 else WHITE)
+        # The single-shot program exchanges the cost readout for this smaller switch.
+        yield """Button #Repeat {
+      Anchor: (Left: 636, Top: 421, Width: 188, Height: 26);
+      Visible: false;
+      Style: (
+        Default: (Background: "Circuitry_Field_Accelerator/Key93Amber.png"),
+        Hovered: (Background: "Circuitry_Field_Accelerator/Key93AmberHovered.png"),
+        Pressed: (Background: "Circuitry_Field_Accelerator/Key93AmberPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #RepeatText {
+        Anchor: (Left: 8, Top: 1, Width: 172, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+    }"""
         yield from meter(body, folder, "Pulse", 319, 151, 8, AMBER)
+        # Local to each viewer. The flight monitor covers the energy figures, never the side keys.
+        yield """Button #Readings {
+  Anchor: (Left: 626, Top: 46, Width: 172, Height: 28);
+  Visible: false;
+  Style: (
+    Default: (Background: "Circuitry_Field_Accelerator/Key93.png"),
+    Hovered: (Background: "Circuitry_Field_Accelerator/Key93Hovered.png"),
+    Pressed: (Background: "Circuitry_Field_Accelerator/Key93Pressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  Label #ReadingsText {
+    Anchor: (Left: 6, Top: 1, Width: 160, Height: 26);
+    Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+}
+Group #FlightReport {
+  LayoutMode: Full;
+  Anchor: (Left: 620, Top: 101, Width: 226, Height: 157);
+  Visible: false;
+  Background: #10252b;
+  Label #FlightItem {
+    Anchor: (Left: 3, Top: 3, Width: 220, Height: 24);
+    Style: (FontSize: 17, RenderBold: true, TextColor: #decaff, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+  Label #FlightSpeed {
+    Anchor: (Left: 3, Top: 28, Width: 220, Height: 24);
+    Style: (FontSize: 15, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+  Label #FlightGap {
+    Anchor: (Left: 3, Top: 53, Width: 220, Height: 24);
+    Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+  Label #FlightTurn {
+    Anchor: (Left: 3, Top: 78, Width: 220, Height: 24);
+    Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+  Label #FlightEvent {
+    Anchor: (Left: 3, Top: 103, Width: 220, Height: 24);
+    Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+  Label #FlightPos {
+    Anchor: (Left: 3, Top: 128, Width: 220, Height: 24);
+    Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+    Text: "";
+  }
+}"""
 
 
 def build_accelerator_screens():

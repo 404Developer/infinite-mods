@@ -128,11 +128,14 @@ final class PressTests {
 
     /** When each step runs, from the tick {@code from} on. Returns the tick after the last. */
     int schedule(int from) {
+        return schedule(from, from + 6);
+    }
+
+    int schedule(int from, int began) {
         test.step(0, this::clear);
         test.step(from, this::build);
         test.step(from + 2, this::speedUp);
-        test.step(from + 6, this::fill);
-        int began = from + 6;
+        test.step(began, this::fill);
         // Strokes take as long as they take however slowly the test runs, so what comes of them is waited for.
         KineticNetworks networks = KineticNetworks.of(world);
         test.step(began + 1, () -> test.when(() -> networks.stroke(timed[0], oy + 2, timed[1]) > 0.1, 2 * STROKE, () -> {

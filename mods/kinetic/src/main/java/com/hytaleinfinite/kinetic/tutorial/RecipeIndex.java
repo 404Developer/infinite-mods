@@ -279,6 +279,9 @@ public final class RecipeIndex {
         } else {
             for (var amount : inputs) in.add(part(amount, false));
         }
+        if (group == Group.BENCH) {
+            for (var part : in) if (part.sampleFluid() != null) note += " Use " + part.name() + " by hand.";
+        }
         if (id.equals(DriveAssembly.GROUP + "_03")) {
             int count = DriveAssembly.passes();
             int percent = DriveAssembly.yieldPercent();
@@ -328,6 +331,14 @@ public final class RecipeIndex {
 
     private Part part(MaterialQuantity amount, boolean output) {
         String id = amount.getItemId();
+        if (!output && FluidContainers.SAMPLE.equals(id) && amount.getMetadata() != null && !amount.getMetadata().isEmpty()) {
+            // Keep only a validated fluid ID in the guide. Unknown labels may still be shown for hand crafting.
+            var sample = new ItemStack(id, 1, amount.getMetadata());
+            String fluid = FluidContainers.fluid(sample);
+            var name = fluid.isEmpty() ? "Labelled Canister" : FluidContainers.name(fluid) + " Canister";
+            var canonical = FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), fluid);
+            return new Part(id, id, name, amount.getQuantity(), 1, false, null, sample.equals(canonical) ? fluid : "");
+        }
         if (id != null) return item(id, amount.getQuantity(), output ? MachineRecipes.chance(amount) : 1);
         String family = amount.getResourceTypeId();
         String key = family == null ? "Tag_" + amount.getTagIndex() : family;

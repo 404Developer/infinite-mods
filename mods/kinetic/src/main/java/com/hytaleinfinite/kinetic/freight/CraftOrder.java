@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe;
 import com.hytaleinfinite.kinetic.tutorial.RecipeIndex;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public final class CraftOrder {
     @Nullable
     private static CraftOrder resolve(BookRecipe recipe, List<String> choices, int count) {
         if (count < 1 || count > 100 || choices.size() > Parcel.SLOTS || recipe.outputs().isEmpty()) return null;
-        var amounts = new LinkedHashMap<String, Integer>();
+        var amounts = new LinkedHashMap<ItemStack, Integer>();
         int index = 0;
         for (var part : recipe.inputs()) {
             if (part.liquid()) continue;
@@ -124,12 +125,16 @@ public final class CraftOrder {
                 id = pick.startsWith("*") ? pick.substring(1) : pick;
                 if (id.isEmpty() || Item.getAssetMap().getAsset(id) == null || !part.accepts(id)) return null;
             }
-            int prior = amounts.getOrDefault(id, 0);
+            // Shared sample canisters have the same item ID. Keep each liquid distinct at every quantity.
+            var sample = part.sampleFluid() == null ? new ItemStack(id)
+                : FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), part.sampleFluid());
+            if (sample == null || !id.equals(sample.getItemId())) return null;
+            int prior = amounts.getOrDefault(sample, 0);
             if (part.quantity() < 1 || part.quantity() > ShoppingListUse.ORDER_LIMIT / count - prior) return null;
-            amounts.put(id, prior + part.quantity());
+            amounts.put(sample, prior + part.quantity());
         }
         if (index != choices.size() || amounts.isEmpty() || amounts.size() > Parcel.SLOTS) return null;
-        var unit = amounts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
+        var unit = amounts.entrySet().stream().map(e -> e.getKey().withQuantity(e.getValue())).toList();
         return ShoppingListUse.validOrder(unit) ? new CraftOrder(recipe, choices, unit, count) : null;
     }
 

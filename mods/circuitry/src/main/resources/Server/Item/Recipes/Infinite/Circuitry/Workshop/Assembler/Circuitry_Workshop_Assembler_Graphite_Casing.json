@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Sheet",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Graphite_Casing",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Graphite_Casing",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

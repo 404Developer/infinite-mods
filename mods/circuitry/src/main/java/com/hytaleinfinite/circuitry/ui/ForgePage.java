@@ -21,16 +21,18 @@ import org.joml.Vector3i;
 public final class ForgePage extends EnergyScreen<AtomicForge> {
     public static final String ID = AtomicForges.ID;
     private final AtomicForge forge;
+    private final Vector3i entry;
     private final List<Slot> trays;
     private int displayed = -1;
     private int confirm = -1;
     private String tip = "";
     private long until;
 
-    private ForgePage(PlayerRef player, World world, Vector3i pos, AtomicForge forge) {
+    private ForgePage(PlayerRef player, World world, Vector3i pos, Vector3i entry, AtomicForge forge) {
         super(player, world, pos, ID, 6,
             (w, x, y, z) -> AtomicForges.at(w, x, y, z) == forge ? forge : null);
         this.forge = forge;
+        this.entry = new Vector3i(entry);
         var inputs = forge.input();
         trays = List.of(
             new Slot("Input1", inputs, (short) 0, stack -> forge.takes(0, stack)),
@@ -56,8 +58,14 @@ public final class ForgePage extends EnergyScreen<AtomicForge> {
         if (forge == null) {
             return null;
         }
-        var page = new ForgePage(player, world, pos, forge);
+        var page = new ForgePage(player, world, pos, block, forge);
         return page.isThere() ? page : null;
+    }
+
+    @Override
+    protected boolean permitInput() {
+        return super.permitInput()
+            && (entry.equals(x, y, z) || permitted(playerRef, world, entry.x, entry.y, entry.z));
     }
 
     @Override
@@ -70,13 +78,18 @@ public final class ForgePage extends EnergyScreen<AtomicForge> {
     @Nonnull
     protected Collection<String> buttons() {
         var keys = new ArrayList<>(super.buttons());
-        keys.addAll(List.of("Previous", "Next", "Cancel"));
+        keys.addAll(List.of("Previous", "Next", "Cancel", "InputMode"));
         return keys;
     }
 
     @Override
     protected void click(@Nonnull String button) {
-        if ("Cancel".equals(button)) {
+        if ("InputMode".equals(button)) {
+            confirm = -1;
+            until = 0;
+            forge.cycleInputMode();
+            BlockEntities.markChanged(world, x, y, z);
+        } else if ("Cancel".equals(button)) {
             if (!forge.canCancel()) {
                 notice(forge.busy() ? "ventHelp" : "idle");
             } else if (confirm != forge.selected() || world.getTick() >= until) {
@@ -129,13 +142,16 @@ public final class ForgePage extends EnergyScreen<AtomicForge> {
         for (int i = 0; i < 3; i++) {
             view.text("#Need" + (i + 1), recipe.quantity(i) + "× " + name(recipe.ingredient(i)));
         }
-        view.text("#Dose", words("atomic.batch") + " " + Format.number(forge.cost()) + " E  ·  "
-            + Format.number(forge.requiredWater()) + " mB");
+        boolean precision = recipe.opticalCost() != recipe.energy();
+        view.text("#Dose", words(precision ? "atomic.laser" : "atomic.batch") + " " + Format.number(forge.opticalCost()) + " E  ·  "
+            + words("atomic.induction") + " " + Format.number(forge.requiredWater()) + " mB"
+            + (precision ? " + " + Format.number(recipe.energy()) + " E" : ""));
     }
 
     @Override
     protected void showLive(@Nonnull View view) {
         super.showLive(view);
+        view.text("#InputModeText", words(forge.inputMode().text));
         if (displayed != forge.selected()) {
             forecast(view);
         }
@@ -162,6 +178,8 @@ public final class ForgePage extends EnergyScreen<AtomicForge> {
             case IDLE -> words("atomic.idle");
             case NEED_ITEMS -> words("atomic.ingredients");
             case NEED_WATER -> words("atomic.dry");
+            case FOCUSING -> words("atomic.focusing") + " " + Format.number(forge.laserEnergy()) + " / "
+                + Format.number(forge.opticalCost()) + " E";
             case FULL -> words("machine.full");
             case NO_ENERGY -> words("machine.noEnergy");
             case PAUSED -> words("machine.paused");

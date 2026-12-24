@@ -7,12 +7,16 @@ import com.hypixel.hytale.protocol.Direction;
 import com.hypixel.hytale.protocol.EntityUpdate;
 import com.hypixel.hytale.protocol.IntangibleUpdate;
 import com.hypixel.hytale.protocol.ItemUpdate;
+import com.hypixel.hytale.protocol.ModelParticle;
 import com.hypixel.hytale.protocol.ModelTransform;
+import com.hypixel.hytale.protocol.ModelUpdate;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.PropUpdate;
 import com.hypixel.hytale.protocol.TransformUpdate;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.model.config.Model;
+import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -37,6 +41,7 @@ import org.joml.Vector3d;
 final class GuideProjection {
     static final List<String> BUTTONS = List.of("ModelOpen", "ModelBook", "ModelBack", "ModelNext",
         "ModelPlay", "ModelFrame", "ModelLeft", "ModelRight", "ModelTilt", "ModelZoom", "ModelSpeed", "ModelHome");
+    private static final String BACKDROP = "Kinetic_Guide_Backdrop";
     private static final int[] PITCH = {18, 45, 80, 0, -25};
     private static final double[] ZOOM = {1, 1.3, .75};
     private static final double[] SPEED = {1, .5, .25, 2};
@@ -130,6 +135,10 @@ final class GuideProjection {
         var frame = GuideScene.frame(lesson, step, elapsed);
         view.text("#ModelCue", frame.cue());
         var poses = new HashMap<Integer, Pose>();
+        if (ModelAsset.getAssetMap().getAsset(BACKDROP) != null) {
+            int id = numbers.computeIfAbsent(BACKDROP, ignored -> world.getEntityStore().takeNextNetworkId());
+            poses.put(id, camera.backdrop());
+        }
         for (var piece : frame.pieces()) {
             int id = numbers.computeIfAbsent(piece.name(), ignored -> world.getEntityStore().takeNextNetworkId());
             poses.put(id, camera.pose(piece));
@@ -137,7 +146,13 @@ final class GuideProjection {
         update(poses);
     }
 
-    private record Camera(Vector3d center, Quaterniond orientation, double unit) {
+    private record Camera(Vector3d center, Quaterniond facing, Quaterniond orientation, double distance, double unit) {
+        Pose backdrop() {
+            // Maintain one camera-facing sprite behind the deepest part, even at full zoom.
+            var at = new Vector3d(0, 0, -.75 * distance).rotate(facing).add(center);
+            return new Pose(BACKDROP, -1, (float) (1.75 * distance), at, facing.getEulerAnglesYXZ(new Vector3d()));
+        }
+
         Pose pose(GuideScene.Piece piece) {
             var turn = new Quaterniond(orientation).mul(piece.rotation());
             // A held rail has a deliberately short silhouette. The placed model meets its neighbours.
@@ -162,20 +177,23 @@ final class GuideProjection {
         if (head == null || eye == null) return null;
         var look = new Vector3d(head.getDirection()).normalize();
         if (!look.isFinite() || !eye.isFinite()) return null;
-        double distance = 1.8;
+        // Fit the rear plane in front of nearby scenery. Scaling both layers with distance
+        // preserves their size on screen, even when reading the guide against a wall.
+        double distance = .68;
         var block = WorkshopAim.trace(world, eye, look, 3);
         if (block != null) {
             var point = BlockHit.of(world, block, eye, look);
-            distance = Math.min(distance, .62 * eye.distance(block.x + .5 + point.x(),
+            distance = Math.min(distance, .48 * eye.distance(block.x + .5 + point.x(),
                 block.y + .5 + point.y(), block.z + .5 + point.z()));
         }
-        if (distance < .32) return null;
+        if (distance < .24) return null;
         var right = new Vector3d(look).cross(0, 1, 0);
         if (right.lengthSquared() < 1e-8) right.set(1, 0, 0).rotateY(head.getRotation().yaw());
         right.normalize();
         var up = new Vector3d(right).cross(look).normalize();
         var basis = new Matrix3d(right, up, new Vector3d(look).negate());
-        var orientation = new Quaterniond().setFromNormalized(basis)
+        var facing = new Quaterniond().setFromNormalized(basis);
+        var orientation = new Quaterniond(facing)
             .rotateX(Math.toRadians(PITCH[tilt])).rotateY(Math.toRadians(-25 + 30 * turn));
         double unit = distance * ZOOM[zoom] * switch (lesson.key()) {
             case "freeform" -> .072;
@@ -183,7 +201,7 @@ final class GuideProjection {
             case "gantry", "garden", "road", "tend", "sequence", "bond" -> .1;
             default -> .12;
         };
-        return new Camera(eye.fma(distance, look), orientation, unit);
+        return new Camera(eye.fma(distance, look), facing, orientation, distance, unit);
     }
 
     private record Pose(String item, int block, float scale, Vector3d at, Vector3d angles) {
@@ -200,7 +218,15 @@ final class GuideProjection {
                 remove = new ComponentUpdateType[]{before.placed() ? ComponentUpdateType.Block : ComponentUpdateType.Item};
             }
             if (before == null || !item.equals(before.item) || block != before.block || scale != before.scale) {
-                if (placed()) {
+                if (BACKDROP.equals(item)) {
+                    // Block props draw partial alpha as solid. Keep the transparent anchor private
+                    // and scale only its one blended particle. Removing the model clears it too.
+                    var model = Model.createUnitScaleModel(ModelAsset.getAssetMap().getAsset(item)).toPacket();
+                    var tint = new ModelParticle(model.particles[0]);
+                    tint.scale = scale;
+                    model.particles = new ModelParticle[]{tint};
+                    changes.add(new ModelUpdate(model, 1));
+                } else if (placed()) {
                     changes.add(new BlockUpdate(block, scale));
                 } else {
                     var model = new ItemStack(item);

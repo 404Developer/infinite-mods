@@ -202,7 +202,7 @@ final class WorkshopTests {
 
     private void coils() {
         test.expect(count(bench, COIL) == 2 && count(bench, COPPER) == 0 && count(bench, IRON) == 0
-            && at(bench).getAmount() == 50_000 - 36 * 128, "a single stack and a bar in reverse order make two coils in 1.2 s");
+            && at(bench).getAmount() == 50_000 - 24 * 128, "a single stack and a bar in reverse order make two coils in 1.2 s");
         test.expect(port(bench).extract(2, s -> COIL.equals(s.getItemId()), false).getQuantity() == 2, "take coils through the top");
         insert(bench, "Ingredient_Crystal_Cyan", 1);
         insert(bench, COIL, 1);
@@ -237,7 +237,7 @@ final class WorkshopTests {
         test.expect(state(bench).equals(Assembly.UNFOLD) && port(bench) == null && at(bench).getAmount() == savedEnergy
             && at(bench).progressShare() == savedProgress, "the arm lifts before the saved job resumes");
         test.expect(count(mill, ORE) == 0 && count(mill, CAKE) == 4 && count(mill, SMALL_GOLD) == 9 && count(mill, SMALL) == 0
-            && at(mill).getAmount() == 50_000 - 135 * 256, "three batches pack only copper and keep all nine small gold pieces");
+            && at(mill).getAmount() == 50_000 - 90 * 256, "three batches pack only copper and keep all nine small gold pieces");
         insert(mill, "Rock_Stone", 1);
         at(mill).setEnergy(50_000);
         at(mill).output().addItemStack(new ItemStack(IRON, 1), false, false, true);
@@ -255,7 +255,7 @@ final class WorkshopTests {
     }
 
     private void finished() {
-        test.expect(count(bench, "Circuitry_Battery") == 1 && at(bench).getAmount() == 50_000 - (36 + 72) * 128,
+        test.expect(count(bench, "Circuitry_Battery") == 1 && at(bench).getAmount() == 50_000 - (24 + 48) * 128,
             "the four ingredients make a battery once, with no extra cost for the rebuild");
     }
 

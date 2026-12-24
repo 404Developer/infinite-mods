@@ -232,7 +232,7 @@ record AdvancedProductionTests(SelfTest test, World world, int x, int y, int z) 
     private void jam() {
         var p = at(22, 10);
         test.expect(p.status() == FluidProcessor.Status.FULL && !p.recover() && p.hasIntermediate()
-            && p.getAmount() == START - 5L * 64 * world.getTps() && p.inlet().amount() == 1000
+            && p.getAmount() == START - 5L * 64 * 20 && p.inlet().amount() == 1000
             && p.outlet(0).amount() == 250 && p.outlet(1).amount() == 250 && p.outlet(2).amount() == 0,
             "a blocked final slot protects the wafer and the third dose");
         test.expect(LeverInteraction.use(world, x + 22, y, z + 11), "pause the final pass");
@@ -256,7 +256,7 @@ record AdvancedProductionTests(SelfTest test, World world, int x, int y, int z) 
                 new Result(4, 10, MATRIX, 9), new Result(16, 10, WAFER, 5), new Result(22, 10, MATRIX, 9))) {
             var p = at(run.dx, run.dz);
             test.expect(output(p, run.item) && p.input().isEmpty() && !p.hasIntermediate() && p.inlet().amount() == 0
-                && p.getAmount() == START - run.seconds * 64L * world.getTps() && p.progressShare() == 0,
+                && p.getAmount() == START - run.seconds * 64L * 20 && p.progressShare() == 0,
                 "single payment and exact yield at " + run.dx + "/" + run.dz);
         }
         var p = at(4, 10);
@@ -303,17 +303,45 @@ record AdvancedProductionTests(SelfTest test, World world, int x, int y, int z) 
             bag.setItemStackForSlot((short) 0, new ItemStack(GREEN, 2));
             visitor.open(PulverizerPage.open(visitor.ref(), BlockModule.getBlockEntity(world, x + 22, y, z + 16)));
         });
-        test.later(40, () -> visitor.click("Plans"));
+        test.later(40, () -> visitor.click("Alloys"));
         test.later(46, () -> {
+            test.expect(mill(22).powderAlloys() && "Powder".equals(visitor.text("AlloysText")),
+                "the Pulverizer can keep alloys intact for automated delivery");
+            visitor.click("Alloys");
+        });
+        test.later(52, () -> {
+            var press = mill(22);
+            var sample = new ItemStack("Circuitry_Ingot_Spring_Steel");
+            var saved = PoweredMachine.CODEC.decode(PoweredMachine.CODEC.encode(press, new com.hypixel.hytale.codec.ExtraInfo()),
+                new com.hypixel.hytale.codec.ExtraInfo());
+            test.expect(press.dealloying() && "Steel".equals(visitor.text("AlloysText")) && press.clone().dealloying()
+                    && saved.dealloying() && saved.singleRecipe(sample) != null
+                    && "Circuitry_Dust_Steel".equals(saved.singleRecipe(sample).getPrimaryOutput().getItemId()),
+                "select ordinary Steel recovery for Spring Steel and preserve that choice on reload");
+            visitor.click("Alloys");
+        });
+        test.later(58, () -> {
+            test.expect(!mill(22).powderAlloys() && "Recycle".equals(visitor.text("AlloysText")), "cycle back to Recycle");
+            visitor.click("Alloys");
+        });
+        test.later(64, () -> {
+            visitor.click("Plans");
+        });
+        test.later(70, () -> {
             test.expect(visitor.slots("Sample0").equals(List.of("1 " + GREEN)) && visitor.text("Yield0").contains("Prism Dust"),
                 "the pulverizer previews a green crystal and both dusts");
             visitor.click("Plan0");
         });
-        test.later(52, () -> {
+        test.later(76, () -> {
             test.expect(visitor.slots("Input").equals(List.of("1 " + GREEN)) && visitor.slots("Storage").getFirst().equals("1 " + GREEN)
                 && visitor.seen().contains("#Inventory"), "loading a job takes exactly one real crystal from the visitor");
+            visitor.click("Alloys");
+        });
+        test.later(82, () -> {
+            test.expect(mill(22).powderAlloys() && "Powder".equals(visitor.text("AlloysText")),
+                "a queued batch locks the selected program");
             visitor.click(BlockScreen.CLOSE);
         });
-        test.later(56, then);
+        test.later(86, then);
     }
 }

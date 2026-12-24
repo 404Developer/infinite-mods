@@ -15,14 +15,16 @@ import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** A water inlet. Pipes may fill it, but only the attached machine may spend a bucket. */
+/** Single-fluid inlet shared by manual filling, pumps and the separate attachment. */
 public final class FluidAttachment implements Component<ChunkStore>, FluidPorts, FluidPort {
     static final String ID = "CircuitryFluidAttachment";
     static ComponentType<ChunkStore, FluidAttachment> type;
     public static final BuilderCodec<FluidAttachment> CODEC = BuilderCodec.builder(FluidAttachment.class, FluidAttachment::new)
-        .documentation("Water for a neighbouring centrifuge.")
-        .append(new KeyedCodec<>("Water", Codec.INTEGER), (a, n) -> a.water.set("Water", n), FluidAttachment::amount)
-        .documentation("Stored water in millibuckets.").add().build();
+        .documentation("Processing liquid for a neighbouring centrifuge.")
+        .append(new KeyedCodec<>("Water", Codec.INTEGER), (a, n) -> a.water.set("Water", n), a -> "Water".equals(a.fluid()) ? a.amount() : 0)
+        .documentation("Legacy stored water in millibuckets.").add()
+        .append(new KeyedCodec<>("Reagent", FluidStore.CODEC), (a, v) -> a.restore(v), a -> a.water)
+        .documentation("Measured processing liquid.").add().build();
 
     private static final int BUCKET = 1000;
     private final FluidStore water = new FluidStore(16 * BUCKET);
@@ -32,12 +34,25 @@ public final class FluidAttachment implements Component<ChunkStore>, FluidPorts,
         return BlockEntities.get(type, world, x, y, z);
     }
 
-    public boolean ready() {
-        return amount() >= BUCKET;
+    public static boolean accepts(String fluid) {
+        return switch (fluid) {
+            case "Water", "Diesel", "Naphtha", "SulfuricAcid", "MineralSlurry", "StrangeMatter", "SiliconWash", "Biofuel" -> true;
+            default -> false;
+        };
     }
 
-    boolean spendBucket() {
-        return ready() && water.extract("Water", BUCKET, false) == BUCKET;
+    private void restore(FluidStore contents) {
+        if (accepts(contents.fluid())) water.set(contents.fluid(), contents.amount());
+    }
+
+    public FluidPort returnPort() { return water.output(); }
+
+    public boolean ready() {
+        return fluid().equals("Water") && amount() >= BUCKET;
+    }
+
+    boolean spend(String fluid, int amount) {
+        return amount > 0 && water.extract(fluid, amount, true) == amount && water.extract(fluid, amount, false) == amount;
     }
 
     @Override public FluidPort fluidPort(@Nullable Direction side) { return this; }
@@ -49,13 +64,13 @@ public final class FluidAttachment implements Component<ChunkStore>, FluidPorts,
 
     @Override
     public int insert(@Nonnull String id, int amount, boolean simulate) {
-        return "Water".equals(id) ? water.insert(id, amount, simulate) : 0;
+        return accepts(id) ? water.insert(id, amount, simulate) : 0;
     }
 
     @Override
     public FluidAttachment clone() {
         FluidAttachment copy = new FluidAttachment();
-        copy.water.set("Water", amount());
+        copy.water.set(fluid(), amount());
         return copy;
     }
 }

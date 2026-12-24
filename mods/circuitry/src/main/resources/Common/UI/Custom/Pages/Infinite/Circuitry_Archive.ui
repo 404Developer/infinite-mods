@@ -97,6 +97,7 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 0, Top: 60, Width: 600, Height: 794);
       $M.@Title { @Text = %circuitry.customUI.arcane.archive.title; }
+      $M.@NameplateButton #OpenHistory { @Text = %circuitry.customUI.history.open; }
       $M.@Close #Close {}
       Label #Selection {
         Anchor: (Left: 30, Top: 102, Width: 540, Height: 28);

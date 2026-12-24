@@ -18,11 +18,17 @@ public final class AssemblyVariants {
     public static void setup() {
         AssemblyPart.registerBuiltState(MiningMachines.DRILL, AssemblyVariants::drill);
         AssemblyPart.registerBuiltState(Transmission.POLE, (spot, controller, part) -> "BuiltPole");
+        // Both research desks use the same fitted casing and frame sockets.
+        AssemblyPart.registerBuiltState("Circuitry_Arcane_Research_Station", (spot, controller, part) -> {
+            int turns = turns(controller, part);
+            return turns < 0 ? Assembly.BUILT : "BuiltResearch_Station_" + (spot.x() + Blueprint.REACH)
+                + (spot.y() + Blueprint.REACH) + (spot.z() + Blueprint.REACH) + "R" + turns;
+        });
         for (String name : List.of("Assembler", "Centrifuge", "Powered_Furnace", "Foundry", "Grinder",
                 "Large_Generator", "Bio_Generator", "Lava_Generator", "Refinery", "Refinery_Chamber",
                 "Industrial_Chiller", "Steam_Turbine", "Block_Breaker", "Mining_Laser", "Solar_Panel",
                 "Drone_Station", "Large_Battery", "Atomic_Forge", "Research_Station", "Augmentation_Station",
-                "Crystal_Reactor", "Prism_Ring", "Quantum_Research", "Archive")) {
+                "Crystal_Reactor", "Prism_Ring", "Quantum_Research", "Archive", "Module_Splicer", "Tainted_Refinery")) {
             AssemblyPart.registerBuiltState("Circuitry_" + name, (spot, controller, part) -> {
                 int turns = turns(controller, part);
                 if (turns < 0) {

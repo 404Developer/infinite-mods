@@ -76,7 +76,7 @@ final class ElevatorDisplayTests {
                 String id = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack().getItemId();
                 if ("Kinetic_Elevator_Footing".equals(id)) footing = true;
                 var group = switch (id) {
-                    case PLATFORM, CONTROLS, CONTROLS + "_Up", CONTROLS + "_Down" -> panels;
+                    case PLATFORM, CONTROLS, CONTROLS + "_On", CONTROLS + "_Up", CONTROLS + "_Down" -> panels;
                     case "Kinetic_Elevator_Cable_End" -> ends;
                     case "Kinetic_Sliding_Elevator_Anchor" -> anchors;
                     case "Kinetic_Sliding_Elevator_Sling", "Kinetic_Sliding_Elevator_Sling_Wide" -> slings;
@@ -117,11 +117,15 @@ final class ElevatorDisplayTests {
     }
 
     boolean floor(double feet, boolean up) {
+        return floor(feet, up ? "_Up" : "_Down");
+    }
+
+    private boolean floor(double feet, String lamp) {
         int mask = 0;
         for (var panel : panels) {
             int dx = (int) Math.floor(panel.at.x) - x;
             int dz = (int) Math.floor(panel.at.z) - z;
-            String expected = dx == 0 && dz == 0 ? CONTROLS + (up ? "_Up" : "_Down") : PLATFORM;
+            String expected = dx == 0 && dz == 0 ? CONTROLS + lamp : PLATFORM;
             if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || !panel.id.equals(expected) || panel.scale != 2
                     || !panel.at.equals(new Vector3d(x + dx + .5, feet - .5, z + dz + .5), EPS)) {
                 return false;
@@ -135,17 +139,24 @@ final class ElevatorDisplayTests {
         return footing;
     }
 
-    boolean parked() {
-        return panels.isEmpty() && !footing;
+    boolean parked(double feet) {
+        return !footing && floor(feet, "_On");
     }
 
-    /** The visitor must see a single moving floor across cell boundaries, even through a brake. */
+    /** One continuous set of panels through departure, a brake, cell boundaries and arrival. */
     static final class Travel {
+        private final java.util.Map<Integer, Ref<EntityStore>> bySlot = new java.util.HashMap<>();
         private Ref<EntityStore> controls;
         private int networkId = -1;
         private double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
 
         boolean track(ElevatorDisplayTests view, PretendPlayer player) {
+            for (var panel : view.panels) {
+                int dx = (int) Math.floor(panel.at.x) - view.x;
+                int dz = (int) Math.floor(panel.at.z) - view.z;
+                var previous = bySlot.putIfAbsent(4 + dx + 3 * dz, panel.ref);
+                if (previous != null && !previous.equals(panel.ref)) return false;
+            }
             for (var panel : view.panels) {
                 if (panel.id.equals(PLATFORM)) continue;
                 if (controls != null && !controls.equals(panel.ref)) return false;
@@ -166,8 +177,9 @@ final class ElevatorDisplayTests {
         }
 
         void check(SelfTest test) {
-            test.expect(high - low > 1 && controls != null && !controls.isValid(),
-                "viewer follows one controls panel " + networkId + " from " + low + " to " + high + " until docking");
+            test.expect(high - low > 1 && controls != null && controls.isValid() && bySlot.size() == 9
+                    && bySlot.values().stream().allMatch(Ref::isValid),
+                "viewer follows the same nine panels including " + networkId + " from " + low + " to " + high + " through docking");
         }
     }
 }

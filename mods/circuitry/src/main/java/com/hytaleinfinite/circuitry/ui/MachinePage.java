@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.ui;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
 import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
@@ -26,7 +27,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
 
     MachinePage(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout,
                 @Nonnull String texts, boolean oneStrokePerBatch) {
-        super(player, world, block, layout, 6, PoweredMachines::at);
+        super(player, world, block, layout, 6, connected(world, block, PoweredMachines::at));
         this.texts = texts + ".";
         this.oneStrokePerBatch = oneStrokePerBatch;
     }
@@ -100,7 +101,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             badge(view, "Capacitors", label, ports > 0 ? ports : machine.capacitors());
             view.text("#SpeedFactor", multiplier.format(machine.speedFactor()));
             // The cost of a working tick includes speed upgrades even while the machine is idle.
-            view.text("#WorkCost", Format.number(machine.workCost()) + " E/t");
+            view.text("#WorkCost", Format.number(PowerClock.average(machine.workCost(), world.getTps())) + " E/t");
             view.text("#ModuleCapacity", expanded ? machine.slotsUsed() + "/" + machine.moduleLimit()
                 + " " + words("upgrades.slots") : capacity);
         }
@@ -124,18 +125,22 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             }
         }
         showTop(view, frame);
-        view.text("#Status", switch (machine.status()) {
+        view.text("#Status", statusText(machine));
+    }
+
+    protected String statusText(PoweredMachine machine) {
+        return switch (machine.status()) {
             case IDLE -> machine.outlet().isEmpty() ? words(texts + (machine.washOnly() ? "wetInput" : "empty"))
                 : words("centrifuge.outlet").replace("{fluid}", machine.outlet());
             case TOO_FEW -> words(texts + "tooFew").replace("{count}", Integer.toString(machine.worksOn()));
             case FULL -> words("machine.full");
             case NO_ENERGY -> words("machine.noEnergy");
-            case NO_WATER -> words(texts + "noWater");
+            case NO_WATER -> machine.reagentHint();
             case DRAIN_OUTPUT -> words("centrifuge.drain").replace("{fluid}", machine.outlet());
             case PAUSED -> pauseHint(machine);
             case WORKING -> words(texts + (machine.washing() ? "washing" : "working"))
                 .replace("{seconds}", Integer.toString((int) Math.ceil(machine.secondsLeft())));
-        });
+        };
     }
 
     private String pauseHint(PoweredMachine machine) {

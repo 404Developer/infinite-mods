@@ -1,12 +1,56 @@
 $C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
 $B = "Circuitry_Battery_Panel.ui";
 
 $C.@PageOverlay {
   LayoutMode: Middle;
 
-  $B.@Panel {
+  Group {
+    Anchor: (Width: 600, Height: 824);
+    LayoutMode: Top;
+
+    $B.@Panel {
     @Title = %circuitry.customUI.battery.highCapacity;
 
+    $M.@NameplateButton #SocketMode {
+      @Left = 62; @Top = 34;
+      Visible: false;
+      TooltipText: %circuitry.customUI.battery.socketTip;
+    }
+    $M.@MachineSlot #Socket { @Left = 180; @Top = 196; }
+    Label #Limit {
+      Anchor: (Left: 400, Top: 452, Width: 86, Height: 30);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true);
+      Text: "";
+    }
+    $M.@LimitMode #LimitMode { @Left = 170; @Top = 454; @Width = 190; @Height = 26; }
+    Button #LimitDown {
+      Anchor: (Left: 368, Top: 452, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Large_Battery/LimitDown.png"),
+        Hovered: (Background: "Circuitry_Large_Battery/LimitDownHovered.png"),
+        Pressed: (Background: "Circuitry_Large_Battery/LimitDownPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Button #LimitUp {
+      Anchor: (Left: 488, Top: 452, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Large_Battery/LimitUp.png"),
+        Hovered: (Background: "Circuitry_Large_Battery/LimitUpHovered.png"),
+        Pressed: (Background: "Circuitry_Large_Battery/LimitUpPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    Label #Exact {
+      Anchor: (Left: 150, Top: 102, Width: 198, Height: 44);
+      Style: (FontSize: 24, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true);
+      Text: "";
+      Visible: false;
+    }
+    Group #Digits {
+      Anchor: (Left: 0, Top: 0, Width: 354, Height: 152);
     $B.@Digit #Digit1 {
       @Left = 170;
     }
@@ -41,6 +85,15 @@ $C.@PageOverlay {
 
     $B.@Comma #Comma2 {
       @Left = 194;
+    }
+  }
+  }
+
+    Group {
+      Anchor: (Width: 600, Height: 320);
+      Background: #15232f;
+      $M.@Pockets #Storage { @Top = 8; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 252; @Height = 56; }
     }
   }
 }

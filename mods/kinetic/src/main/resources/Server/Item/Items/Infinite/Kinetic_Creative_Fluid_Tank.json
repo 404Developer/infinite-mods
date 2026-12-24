@@ -8,7 +8,8 @@
   ],
   "Tags": {
     "Infinite": [
-      "FluidPort"
+      "FluidPort",
+      "ItemPort"
     ]
   },
   "Icon": "Icons/ItemsGenerated/Kinetic_Creative_Fluid_Tank.png",
@@ -42,7 +43,7 @@
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#B21E1E",
-    "InteractionHint": "kinetic.interactionHints.tank",
+    "InteractionHint": "kinetic.interactionHints.creativeTank",
     "Interactions": {
       "Use": {
         "RequireNewClick": true,

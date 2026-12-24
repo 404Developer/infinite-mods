@@ -183,14 +183,17 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     }
 
     @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-        return mode.out() ? withdraw(max, filter, simulate) : null;
+        return canExtract() ? withdraw(max, item -> filter.test(item) && canExtract(), simulate) : null;
     }
 
     @Nullable
     private ItemStack withdraw(int max, Predicate<ItemStack> filter, boolean simulate) {
         if (!available() || count <= 0 || max <= 0) return null;
-        ItemStack held = sample.withQuantity(Math.min(count, sample.getItem().getMaxStack()));
-        if (!filter.test(held)) return null;
+        // The filter can empty, refill or pack this store through another handle.
+        int before = count;
+        ItemStack type = sample;
+        ItemStack held = type.withQuantity(Math.min(before, type.getItem().getMaxStack()));
+        if (!filter.test(held) || !available() || count != before || sample != type) return null;
         int taken = Math.min(held.getQuantity(), max);
         if (!simulate) {
             count -= taken;

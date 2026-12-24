@@ -82,11 +82,15 @@ record UpgradeLabScreenTests(SelfTest test, World world, ScreenTests screens, in
         test.expect(DESIGN.title().equals(view.labels().get("#Selection"))
                 && DESIGN.effect().equals(view.labels().get("#Effect"))
                 && view.labels().get("#Cost").contains(Format.number(research ? DESIGN.cost() : Augmentations.FIT_COST))
-                && view.labels().get("#Capacity").contains("250,000"),
+                && view.labels().get("#Capacity").contains(research ? "250,000" : "500,000,000"),
             "the viewer sees personal selection, benefit and the correct price before paying");
     }
 
     void use(PretendPlayer player, Runnable then) {
+        new FittingPadTests(test, world, pos(false), pos(true)).use(player, () -> research(player, then));
+    }
+
+    private void research(PretendPlayer player, Runnable then) {
         var desk = pos(true);
         var chair = pos(false);
         var lab = Augmentations.at(world, desk.x, desk.y, desk.z);

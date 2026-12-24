@@ -99,10 +99,11 @@ final class MotionScenes {
         String socket = liquid ? "Kinetic_Portable_Fluid_Interface" : "Kinetic_Portable_Item_Interface";
         double end = liquid ? 1.5 : 1;
         boolean joined = t >= .25 && t <= .75;
+        String sleeve = !joined ? "" : end * 2 == 3 ? "LinkedFar" : "Linked";
         s.state("load", liquid ? "Kinetic_Mobile_Tank" : "Kinetic_Mobile_Chest", -end - 1, 0, 1 - align,
             0, 0, s.step > 0 && t < .5 ? "Full" : "");
-        s.state("moving", socket, -end, 0, 1 - align, QUARTER, QUARTER, joined ? "Linked" : "");
-        s.state("fixed", socket, end, 0, 0, -QUARTER, QUARTER, joined ? "Linked" : "");
+        s.state("moving", socket, -end, 0, 1 - align, QUARTER, QUARTER, sleeve);
+        s.state("fixed", socket, end, 0, 0, -QUARTER, QUARTER, sleeve);
         s.still("storage", liquid ? "Kinetic_Fluid_Tank" : "Kinetic_Item_Vault", end + 1, 0, 0);
         if (s.step > 0 && joined) {
             s.loose("transfer", liquid ? "Infinite_Canister_Water" : "Ingredient_Bar_Copper",

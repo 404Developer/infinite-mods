@@ -9,6 +9,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -32,6 +33,9 @@ import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.api.world.WorldCache;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
+import com.hytaleinfinite.circuitry.fluid.FluidPipe;
+import com.hytaleinfinite.circuitry.machine.PlacedBlockTracker;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.circuitry.storage.StorageUse;
 import com.hytaleinfinite.circuitry.ui.FilterPage;
@@ -44,7 +48,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.x;
 import static com.hytaleinfinite.api.world.BlockPos.y;
@@ -54,12 +61,13 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 public final class Transport {
     private static final WorldCache<Transport> WORLDS = new WorldCache<>();
     private final List<Route> routes = new ArrayList<>();
+    private final GlassCargo glass = new GlassCargo();
     private final Long2LongOpenHashMap boosters = new Long2LongOpenHashMap();
     private final LongOpenHashSet loaded = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<ItemPipe> removed = new Long2ObjectOpenHashMap<>();
     private LongOpenHashSet changed = new LongOpenHashSet();
     private long step;
-    private int fraction;
+    private final PowerClock.Steps clock = new PowerClock.Steps();
 
     private Transport() {}
 
@@ -80,17 +88,26 @@ public final class Transport {
         ItemLookup.registerProvider(ItemFilter::lookup);
         ItemLookup.registerComponent(ItemSplitter.type);
         EnergyLookup.registerComponent(PipeBooster.type);
-        CarriedComponent.register("Circuitry_Item_Pipe", ItemPipe.type, ItemPipe::turn, ItemPipe::remap);
+        for (String id : List.of("Circuitry_Item_Pipe", "Circuitry_Framed_Item_Pipe", "Circuitry_Item_Pipe_Duct",
+                GlassCargo.ID)) {
+            CarriedComponent.register(id, ItemPipe.type, ItemPipe::turn, ItemPipe::remap);
+        }
         CarriedComponent.register("Circuitry_Item_Filter", ItemFilter.type);
         CarriedComponent.register("Circuitry_Item_Splitter", ItemSplitter.type, ItemSplitter::rotate);
         CarriedComponent.register("Circuitry_Pipe_Booster", PipeBooster.type);
         Inspector.register(Transport::inspect);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, FilterPage.class, FilterPage.ID, FilterPage::open);
+        plugin.getCodecRegistry(Interaction.CODEC).register("CircuitryDirectControl", DirectControl.class, DirectControl.CODEC);
         WrenchInteraction.register(PipeInteraction::wrench);
     }
 
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
+        registry.registerSystem(new PlacedBlockTracker<>(ItemFilter.type, Set.of(FilterPage.ID)) {
+            @Override protected void installed(ItemFilter filter, ItemStack stack, UUID builder) {
+                filter.installed(builder);
+            }
+        });
         registry.registerSystem(new ScatterOnBreak<>(ItemSplitter.type, ItemSplitter::contents, true) {});
         registry.registerSystem(new KeepEnergy<>(PipeBooster.type, "Circuitry_Pipe_Booster", PipeBooster::setEnergy) {});
         plugin.getEntityStoreRegistry().registerSystem(new TransportPlacement());
@@ -176,6 +193,27 @@ public final class Transport {
         of(world).refresh(pos);
     }
 
+    public static boolean attached(World world, long pipe, long neighbour) {
+        var units = of(world).boosters;
+        return units.containsKey(pipe) && units.get(pipe) == neighbour;
+    }
+
+    /** Share the item network's one-booster rule and clock. A closed or rotated joint stops immediately. */
+    public static boolean boostFluid(World world, long pos, FluidPipe pipe, boolean simulate) {
+        var transport = of(world);
+        if (!transport.boosters.containsKey(pos)) return false;
+        long unit = transport.boosters.get(pos);
+        var booster = PipeBooster.at(world, x(unit), y(unit), z(unit));
+        if (booster == null || !booster.attached() || !booster.ready()) return false;
+        var direction = facing(world, unit);
+        if (BlockPos.offset(unit, direction) != pos || !pipe.open(direction.opposite())) return false;
+        if (!simulate) {
+            booster.run(transport.step);
+            BlockEntities.markChanged(world, x(unit), y(unit), z(unit));
+        }
+        return true;
+    }
+
     /** Follow mounted filters backwards to notify every pipe drawing from this storage. */
     static void storageChanged(World world, long base, SideMode flow) {
         Transport transport = of(world);
@@ -217,6 +255,10 @@ public final class Transport {
             && PortableTank.at(world, x(pos), y(pos), z(pos)) == null;
     }
 
+    public static boolean showing(World world, int x, int y, int z) {
+        return GlassCargo.showing(world, x, y, z);
+    }
+
     private void tick(World world, BlockTracker splitters, BlockTracker boosts) {
         for (var entry : removed.long2ObjectEntrySet()) {
             long pos = entry.getLongKey();
@@ -230,10 +272,8 @@ public final class Transport {
         if (refreshed) {
             rebuild(world, loaded.toLongArray(), boosts.positions(world));
         }
-        int rate = Math.max(1, world.getTps());
-        fraction += 20;
-        while (fraction >= rate) {
-            fraction -= rate;
+        int steps = clock.advance(world.getTps());
+        for (int turn = 0; turn < steps; turn++) {
             step++;
             for (long pos : splitters.positions(world)) {
                 ItemSplitter s = ItemSplitter.at(world, x(pos), y(pos), z(pos));
@@ -245,7 +285,7 @@ public final class Transport {
                 }
             }
             long[] units = boosts.positions(world);
-            if (!refreshed && step % 5 == 0 && !loaded.isEmpty()) {
+            if (!refreshed && step % 5 == 0 && (!loaded.isEmpty() || units.length > 0)) {
                 // Dynamic ports can change availability without a block being placed or broken.
                 rebuild(world, loaded.toLongArray(), units);
             }
@@ -259,6 +299,7 @@ public final class Transport {
                 }
             }
         }
+        glass.tick(world);
     }
 
     private record End(long pos, Direction face, long base) {
@@ -279,6 +320,7 @@ public final class Transport {
             changed = new LongOpenHashSet();
         }
         routes.clear();
+        glass.reset();
         boosters.clear();
         var pipes = new Long2ObjectOpenHashMap<ItemPipe>();
         Arrays.sort(places);
@@ -297,7 +339,9 @@ public final class Transport {
             Direction side = facing(world, unit);
             long at = BlockPos.offset(unit, side);
             ItemPipe pipe = pipes.get(at);
-            booster.attach(pipe != null && pipe.open(side.opposite()) && !boosters.containsKey(at), step);
+            var fluid = pipe == null ? FluidPipe.at(world, x(at), y(at), z(at)) : null;
+            boolean open = pipe != null ? pipe.open(side.opposite()) : fluid != null && fluid.open(side.opposite());
+            booster.attach(open && !boosters.containsKey(at), step);
             if (booster.attached()) {
                 boosters.put(at, unit);
             }
@@ -312,11 +356,14 @@ public final class Transport {
             queue.add(start);
             sourceStores.clear();
             List<End> destinations = new ArrayList<>();
-            List<Route> sources = new ArrayList<>();
+            record Feed(long pos, List<End> inputs) {}
+            List<Feed> sources = new ArrayList<>();
             boolean edited = false;
+            boolean visible = false;
             while (!queue.isEmpty()) {
                 long pos = queue.removeFirst();
                 edited |= edits.contains(pos);
+                visible |= glass.register(world, pos);
                 ItemPipe pipe = pipes.get(pos);
                 List<End> inputs = new ArrayList<>();
                 int sides = 0, pulling = 0;
@@ -348,8 +395,8 @@ public final class Transport {
                         }
                         long base = resolved.base();
                         SideMode flow = StorageUse.flow(world, x(base), y(base), z(base));
-                        boolean splitter = resolved.side().axis() != 1 && ItemSplitter.at(world, x(base), y(base), z(base)) != null;
-                        pipe.followPort(d, flow, resolved.port().canExtract(), splitter);
+                        var splitter = resolved.side().axis() == 1 ? null : ItemSplitter.at(world, x(base), y(base), z(base));
+                        pipe.followPort(d, flow, resolved.port().canExtract(), splitter != null && splitter.output(resolved.side()));
                         End end = new End(other, d.opposite(), base);
                         if (pipe.pulls(d)) {
                             pulling |= ItemPipe.bit(d);
@@ -365,21 +412,21 @@ public final class Transport {
                 }
                 show(world, pos, sides, pulling);
                 if (!inputs.isEmpty() || pipe.pending != null) {
-                    sources.add(new Route(pos, inputs, new ArrayList<>()));
+                    sources.add(new Feed(pos, inputs));
                 }
             }
             // A line that wraps two stores must not shuttle their contents back through other faces.
             if (!sourceStores.isEmpty()) {
                 destinations.removeIf(end -> sourceStores.contains(end.base));
             }
-            for (Route source : sources) {
+            for (Feed source : sources) {
                 if (edited) {
                     pipes.get(source.pos).connected();
                 }
-                source.outputs.addAll(destinations);
-                source.outputs.sort(Comparator.comparingInt((End e) -> e.distance(source.pos))
+                var outputs = new ArrayList<>(destinations);
+                outputs.sort(Comparator.comparingInt((End e) -> e.distance(source.pos))
                     .thenComparingLong(End::pos).thenComparing(End::face));
-                routes.add(source);
+                routes.add(new Route(source.pos, source.inputs, outputs, visible));
             }
         }
         routes.sort(Comparator.comparingLong(Route::pos));
@@ -405,7 +452,10 @@ public final class Transport {
         }
     }
 
-    private record Route(long pos, List<End> inputs, List<End> outputs) {
+    private record Route(long pos, List<End> inputs, List<End> outputs, boolean visible) {
+        // Retain the exact pipe connection even when several filters wrap a single inventory.
+        private record Target(End output, ItemFilter.End resolved) {}
+
         void transfer(World world, long step, Long2LongOpenHashMap units) {
             ItemPipe pipe = ItemPipe.at(world, x(pos), y(pos), z(pos));
             if (pipe == null) {
@@ -417,16 +467,16 @@ public final class Transport {
             if (!pipe.due(step, fast)) {
                 return;
             }
-            List<ItemFilter.End> targets = new ArrayList<>();
+            List<Target> targets = new ArrayList<>();
             for (End output : outputs) {
                 ItemFilter.End end = output.resolve(world);
                 if (end != null && end.port().canInsert()) {
-                    targets.add(end);
+                    targets.add(new Target(output, end));
                 }
             }
             boolean moved = false;
             if (pipe.pending != null) {
-                boolean delivered = deliver(world, targets, pipe);
+                boolean delivered = deliver(world, targets, pipe, null);
                 pipe.attempted(step, fast, delivered);
                 return;
             }
@@ -437,7 +487,7 @@ public final class Transport {
                         continue;
                     }
                     boolean boost = booster != null && booster.ready();
-                    if (move(world, pipe, from, targets, boost ? 64 : 8)) {
+                    if (move(world, pipe, from, input.face.opposite(), targets, boost ? 64 : 8)) {
                         moved = true;
                         if (boost) {
                             booster.run(step);
@@ -452,13 +502,16 @@ public final class Transport {
             pipe.attempted(step, booster != null && booster.ready(), moved);
         }
 
-        private boolean move(World world, ItemPipe pipe, ItemFilter.End from, List<ItemFilter.End> targets, int limit) {
+        private boolean move(World world, ItemPipe pipe, ItemFilter.End from, Direction inlet, List<Target> targets, int limit) {
             int remaining = limit;
             long source = from.storage();
             var products = from.port().outputsOnly();
             while (remaining > 0) {
-                // A rejected stack in slot zero must not hide a later stack that has a destination.
-                ItemStack offer = products.extract(remaining, item -> room(targets, source, item.withQuantity(1)) > 0, true);
+                // Offer at most the remaining pull budget. Exact-batch ports can reject a short
+                // first stack even when a later stack of the same item would fit.
+                int budget = remaining;
+                ItemStack offer = products.extract(budget, item -> room(targets, source,
+                    item.withQuantity(Math.min(budget, item.getQuantity()))) > 0, true);
                 if (ItemStack.isEmpty(offer)) {
                     break;
                 }
@@ -466,7 +519,8 @@ public final class Transport {
                 if (count <= 0) {
                     break;
                 }
-                ItemStack taken = products.extract(count, item -> item.isStackableWith(offer), false);
+                ItemStack taken = products.extract(count,
+                    item -> item.getQuantity() >= count && item.isStackableWith(offer), false);
                 if (ItemStack.isEmpty(taken)) {
                     break;
                 }
@@ -476,7 +530,7 @@ public final class Transport {
                 pipe.origin = source;
                 pipe.pending = taken;
                 BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
-                deliver(world, targets, pipe);
+                deliver(world, targets, pipe, inlet);
                 if (pipe.pending != null || ItemSplitter.at(world, x(from.base()), y(from.base()), z(from.base())) != null) {
                     break;
                 }
@@ -489,9 +543,10 @@ public final class Transport {
         }
 
         /** Probe just one destination at a time. Two filters may expose the same free slot. */
-        private static int room(List<ItemFilter.End> targets, long source, ItemStack stack) {
-            for (var end : targets) {
-                if (end.storage() != source) {
+        private static int room(List<Target> targets, long source, ItemStack stack) {
+            for (var target : targets) {
+                var end = target.resolved;
+                if (end.storage() != source && stack.getQuantity() >= end.port().minimumInsert()) {
                     int n = end.port().insert(stack, true);
                     if (n > 0) {
                         return Math.min(n, stack.getQuantity());
@@ -501,9 +556,10 @@ public final class Transport {
             return 0;
         }
 
-        private boolean deliver(World world, List<ItemFilter.End> targets, ItemPipe pipe) {
+        private boolean deliver(World world, List<Target> targets, ItemPipe pipe, @Nullable Direction inlet) {
             boolean moved = false;
-            for (var end : targets) {
+            for (var target : targets) {
+                var end = target.resolved;
                 if (end.base() == pipe.origin || end.storage() == pipe.origin) {
                     continue;
                 }
@@ -514,6 +570,11 @@ public final class Transport {
                     pipe.pending = rest(stack, n);
                     moved = true;
                     BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+                    if (visible) {
+                        var output = target.output;
+                        of(world).glass.transfer(world, pos, inlet == null ? output.face : inlet,
+                            BlockPos.offset(output.pos, output.face), output.face.opposite(), stack);
+                    }
                     if (pipe.pending == null) {
                         break;
                     }
@@ -569,11 +630,12 @@ public final class Transport {
         }
         PipeBooster b = PipeBooster.at(world, x, y, z);
         if (b != null) {
-            lines.add(!b.attached() ? "Place against the pipe that pulls items" : b.ready() ? "Boost ready" : "Needs 32 E to boost");
+            lines.add(!b.attached() ? "Place against an extracting item or fluid pipe" : b.ready() ? "Boost ready" : "Needs 32 E to boost");
         }
         ItemFilter filter = ItemFilter.at(world, x, y, z);
         if (filter != null) {
-            lines.add((filter.blocksListed() ? "Blocks" : "Allows") + " listed items. Faces " + facing(world, pos));
+            lines.add((filter.blocksListed() ? "Blocks" : "Allows") + " listed items "
+                + (filter.inputOnly() ? "on input only" : "both ways") + ". Faces " + facing(world, pos));
         }
     }
 }

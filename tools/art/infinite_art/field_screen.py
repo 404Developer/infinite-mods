@@ -303,6 +303,8 @@ def mode_icon(plant):
 def button(name, field, bounds, content):
     path = f"{name}/{field}"
     children = "\n      ".join(part.replace("\n", "\n  ") for part in content)
+    if children:
+        children = "\n      " + children
     return f"""Button #{field} {{
       {anchor(*bounds)}
       Style: (
@@ -310,8 +312,7 @@ def button(name, field, bounds, content):
         Hovered: (Background: "{path}Hovered.png"),
         Pressed: (Background: "{path}Pressed.png"),
         Sounds: $C.@ButtonSounds
-      );
-      {children}
+      );{children}
     }}"""
 
 
@@ -341,8 +342,8 @@ def controls(name):
         yield from levels(name, "Water", *WATER)
         yield label("WaterAmount", 97, 96, 55, 11, 13, "#d6d8da")
         yield label("Dose", 97, 107, 55, 11, 13, "#89e2dd")
-    port = "field.output" if output else "field.input"
-    yield label("Port", 10, 188, 60, 12, 14, "#89e2dd", text=WORDS + port)
+        yield "$M.@Collect #CollectWater { @Left = 194; @Top = 116; @Width = 110; @Height = 98; }"
+    yield "$M.@NameplateButton #Ports { @Left = 29; @Top = 374; }"
     yield label("ProgressLabel", 75, 188, 38, 12, 14, text=WORDS + "field.progress")
     for i in range(STEPS):
         yield picture(f"Progress{i+1}", name + "/Progress", 117+i*5, 191, 4, 6)

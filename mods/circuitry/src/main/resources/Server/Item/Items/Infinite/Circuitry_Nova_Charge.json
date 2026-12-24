@@ -1,0 +1,109 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Nova_Charge.name",
+    "Description": "circuitry.items.Circuitry_Nova_Charge.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Nova_Charge.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Plutonium_Pellet",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Power_Switch",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Starsteel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Nova_Charge.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Nova_Charge.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Nova_Charge",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Nova_Charge",
+    "State": {
+      "Definitions": {
+        "Armed": {
+          "Light": {
+            "Color": "#B20"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Crystal_Reactor_Warning"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFissionCharge": {
+          "Large": true
+        }
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Fission_Reactor"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "MaxStack": 100,
+  "Model": "Items/Infinite/Circuitry/Nova_Charge_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Nova_Charge_Held.png"
+}

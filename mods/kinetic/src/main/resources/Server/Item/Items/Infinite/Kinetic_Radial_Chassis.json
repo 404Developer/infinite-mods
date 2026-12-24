@@ -73,6 +73,13 @@
         "GatherType": "Benches"
       }
     },
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty"
+        }
+      }
+    },
     "InteractionHint": "kinetic.interactionHints.chassis",
     "Interactions": {
       "Use": {

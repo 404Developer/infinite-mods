@@ -1,0 +1,38 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Prism_Seed.name",
+    "Description": "circuitry.items.Circuitry_Prism_Seed.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Prism_Seed.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "All": "BlockTextures/Infinite/Circuitry/Prism_Seed.png",
+        "Weight": 1
+      }
+    ],
+    "Material": "Solid",
+    "BlockSoundSetId": "Crystal",
+    "BlockParticleSetId": "Crystal",
+    "ParticleColor": "#AE7BFF",
+    "PhysicalMaterialId": "Stone",
+    "Light": {
+      "Color": "#314"
+    },
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryPrismSeed": {}
+      }
+    }
+  }
+}

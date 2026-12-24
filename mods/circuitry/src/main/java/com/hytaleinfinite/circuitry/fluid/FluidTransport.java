@@ -12,7 +12,10 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.TankPage;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.BlockDrops;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -24,6 +27,7 @@ import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.api.world.WorldCache;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -38,14 +42,13 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 /** Tracks loaded pipes and tanks. Placement updates run even between the 20 transfer steps per second. */
 public final class FluidTransport {
     private static final WorldCache<FluidTransport> WORLDS = new WorldCache<>();
-    final TankItems items = new TankItems();
     private final LongOpenHashSet tanks = new LongOpenHashSet();
     private final LongOpenHashSet pipes = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<FluidPipe> removed = new Long2ObjectOpenHashMap<>();
     private LongOpenHashSet edits = new LongOpenHashSet();
     private List<FluidRoute> routes = List.of();
     private long step;
-    private int fraction;
+    private final PowerClock.Steps clock = new PowerClock.Steps();
 
     private FluidTransport() {}
 
@@ -62,8 +65,12 @@ public final class FluidTransport {
         });
         FluidTank.type = registry.registerComponent(FluidTank.class, FluidTank.ID, FluidTank.CODEC);
         FluidLookup.registerComponent(FluidTank.type);
-        CarriedComponent.register("Circuitry_Fluid_Tank", FluidTank.type);
-        CarriedComponent.register("Circuitry_Fluid_Pipe", FluidPipe.type, FluidPipe::turn);
+        TankPage.register(FluidTank.BLOCK, FluidTank.type, false);
+        TankItems.registerReservoirs();
+        CarriedComponent.register(FluidTank.BLOCK, FluidTank.type);
+        for (String id : List.of("Circuitry_Fluid_Pipe", "Circuitry_Framed_Fluid_Pipe", "Circuitry_Fluid_Pipe_Duct")) {
+            CarriedComponent.register(id, FluidPipe.type, FluidPipe::turn);
+        }
         Inspector.register(FluidTransport::inspect);
     }
 
@@ -90,13 +97,19 @@ public final class FluidTransport {
             FluidTransport t = of(buffer.getExternalData().getWorld());
             long pos = BlockPos.pack(at.x, at.y, at.z);
             FluidPipe pipe = buffer.getComponent(ref, FluidPipe.type);
+            FluidTank tank = buffer.getComponent(ref, FluidTank.type);
             if (pipe != null) {
                 t.pipes.add(pos);
                 FluidPipe old = t.removed.remove(pos);
                 if (old != null && reason == AddReason.SPAWN) {
                     pipe.restore(old);
                 }
-            } else if (buffer.getComponent(ref, FluidTank.type) != null) {
+            } else if (tank != null) {
+                var stored = TankItems.contents(BlockDrops.placed(buffer.getExternalData().getWorld(), at, reason));
+                if (stored != null && tank.fluidPort(null).amount() == 0) {
+                    tank.restore(stored);
+                    buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+                }
                 t.tanks.add(pos);
             }
             t.refresh(pos);
@@ -124,7 +137,8 @@ public final class FluidTransport {
                 FluidTank tank = buffer.getComponent(ref, FluidTank.type);
                 if (tank != null && t.tanks.remove(pos) && reason == RemoveReason.REMOVE
                         && !StorageTransfer.moving(world, pos)) {
-                    t.items.broken(at, tank);
+                    TankItems.broken(world, pos, tank);
+                    ScatterOnBreak.release(world, at, tank.exchange().contents());
                 }
             }
         }
@@ -146,6 +160,11 @@ public final class FluidTransport {
                 transport.edits.add(BlockPos.pack(nx, ny, nz));
             }
         }
+    }
+
+    /** A machine valve changed without replacing the host block. Re-evaluate each adjoining pipe. */
+    public static void portsChanged(World world, long pos) {
+        of(world).refresh(pos);
     }
 
     private void refresh(long pos) {
@@ -173,20 +192,17 @@ public final class FluidTransport {
 
     private void tick(World world) {
         removed.clear();
-        items.tick(world);
         boolean refreshed = !edits.isEmpty();
         if (refreshed) {
             rebuild(world);
         }
-        int rate = Math.max(1, world.getTps());
-        fraction += 20;
-        if (fraction < rate) {
+        int steps = clock.advance(world.getTps());
+        if (steps == 0) {
             return;
         }
         long[] places = tanks.toLongArray();
         Arrays.sort(places);
-        while (fraction >= rate) {
-            fraction -= rate;
+        for (int i = 0; i < steps; i++) {
             step++;
             // Ports can also become available without their block being replaced.
             if (!refreshed && step % 5 == 0 && !pipes.isEmpty()) {
@@ -199,7 +215,7 @@ public final class FluidTransport {
             for (long pos : places) {
                 FluidTank tank = FluidTank.at(world, x(pos), y(pos), z(pos));
                 if (tank != null) {
-                    tank.drain(world, x(pos), y(pos), z(pos));
+                    tank.step(world, x(pos), y(pos), z(pos));
                 }
             }
         }

@@ -326,17 +326,23 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart")
+        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard")
         require(suite in suites) { "Unknown self-test selection: $suite" }
+        // A busy build host may need more wall time for the same number of game ticks.
+        val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
+            ?: if (suite == "full") 30L else 10L
+        require(timeoutMinutes > 0) { "selfTestTimeoutMinutes must be positive" }
         // Each scenario has its own world, log and loopback port beside a running full suite.
         val testPort = 55299 + suites.indexOf(suite)
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
         val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
         val config = work.resolve("universe/worlds/default/config.json")
         config.parentFile.mkdirs()
+        // Exercise a flooded Thermal exit with dry land two chunks east on the two-boot run.
+        val seed = if (suite == "acceleratorRestart") 202612211430L else 1796794473443L
         config.writeText("""
             {
-              "Version": 5, "Seed": 1796794473443,
+              "Version": 5, "Seed": $seed,
               "WorldGen": {"Type": "HytaleAssets", "Config": "Default"}, "WorldMap": {"Type": "WorldGen"},
               "IsSpawningNPC": false, "IsBlockSpawnersEnabled": false, "IsSpawnMarkersEnabled": false,
               "Plugin": {"WorldEvents": {"EnableWorldEvents": false}}
@@ -344,7 +350,7 @@ tasks.register("selfTest") {
         """.trimIndent())
         val mods = work.resolve("mods")
         mods.mkdirs()
-        if (suite.startsWith("gate") || suite == "stockWorld") {
+        if (suite.startsWith("gate") || suite == "stockWorld" || suite == "transmission" || suite == "automation") {
             config.copyTo(work.resolve("universe/worlds/farshore/config.json"))
         }
         if (suite == "building") {
@@ -356,6 +362,12 @@ tasks.register("selfTest") {
             val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
             kinetic.parentFile.mkdirs()
             kinetic.writeText("""{"NativeTrainGrids":true}""")
+        }
+        if (suite == "treeCorpus") {
+            // Survey the full range on a disposable server. Ordinary installations keep their configured bound.
+            val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
+            kinetic.parentFile.mkdirs()
+            kinetic.writeText("""{"TreeLimit":8192}""")
         }
         if (suite == "lift") {
             // Exercise the upper speed band in isolation. The full suite keeps the normal 256 RPM limit.
@@ -397,6 +409,14 @@ tasks.register("selfTest") {
         } else modJars.get()
         (tested + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
             .forEach { it.copyTo(mods.resolve(it.name), overwrite = true) }
+        // Retain the actual server inputs beside its log, including suites with a smaller mod set.
+        val jarManifest = root.resolve("$suite.jars.sha256")
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        fun installedJars() = mods.listFiles().orEmpty().filter { it.isFile && it.extension == "jar" }
+            .sortedBy { it.name }.joinToString("") { jar ->
+                java.util.HexFormat.of().formatHex(digest.digest(jar.readBytes())) + "  " + jar.name + "\n"
+            }
+        jarManifest.writeText(installedJars())
         fun runServer(scenario: String) {
             val log = root.resolve(if (scenario == "full") "selftest.log" else "$scenario.log")
             val process = ProcessBuilder(
@@ -409,8 +429,6 @@ tasks.register("selfTest") {
                 "--bind", "127.0.0.1:$testPort",
             ).directory(work).redirectErrorStream(true).redirectOutput(log).start()
             process.outputStream.close()
-            // The combined server also boots all mods and walks the player scenarios in sequence.
-            val timeoutMinutes = if (scenario == "full") 30L else 10L
             if (!process.waitFor(timeoutMinutes, java.util.concurrent.TimeUnit.MINUTES)) {
                 process.destroyForcibly()
                 throw GradleException("The self-test did not finish in $timeoutMinutes minutes. See $log")
@@ -424,10 +442,20 @@ tasks.register("selfTest") {
                 throw GradleException("Self-test failed; log: $log, world: $work")
             }
             if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
+            check(installedJars() == jarManifest.readText()) { "Server jar set changed during $scenario" }
         }
         if (suite == "railRestart") {
             runServer("railFreeze")
             runServer("railResume")
+        } else if (suite == "acceleratorRestart") {
+            runServer("accelerator")
+            runServer("acceleratorResume")
+        } else if (suite == "circuitryRestart") {
+            runServer("circuitryFreeze")
+            runServer("circuitryResume")
+        } else if (suite == "fissionRestart") {
+            runServer("fissionFreeze")
+            runServer("fissionResume")
         } else if (suite == "printerRestart") {
             runServer("printerFreeze")
             runServer("printerResume")

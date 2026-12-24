@@ -1,0 +1,83 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Starsteel_Pickaxe.name",
+    "Description": "circuitry.items.Circuitry_Starsteel_Pickaxe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Starsteel_Pickaxe.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Starsteel_Pickaxe_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Starsteel_Pickaxe_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Pickaxe",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": false,
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.1,
+          "Effects": {
+            "ItemAnimationId": "Mine",
+            "WorldSoundEventId": "SFX_Tool_T1_Swing",
+            "LocalSoundEventId": "SFX_Pickaxe_T1_Swing_Down_Local"
+          }
+        },
+        {
+          "Type": "CircuitryFieldTool"
+        },
+        {
+          "Type": "Simple",
+          "RunTime": 0.15
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryFieldTool"
+        }
+      ]
+    }
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Carbon_Lattice",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Phase_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Starsteel",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

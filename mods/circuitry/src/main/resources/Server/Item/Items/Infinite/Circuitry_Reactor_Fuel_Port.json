@@ -1,0 +1,115 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Reactor_Fuel_Port.name",
+    "Description": "circuitry.items.Circuitry_Reactor_Fuel_Port.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Reactor_Fuel_Port.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Item_Pipe",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Fuel_Port.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Fuel_Port.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Reactor_Fuel_Port",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Reactor_Fuel_Port",
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFissionPort": {
+          "Kind": "FUEL"
+        }
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Fission_Reactor"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "State": {
+      "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Fuel_Port.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Fuel_Port.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Reactor_Fuel_Port_Unfold.blockyanim",
+          "Looping": false
+        }
+      }
+    }
+  },
+  "MaxStack": 100,
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Reactor_Fuel_Port_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Reactor_Fuel_Port_Held.png"
+}

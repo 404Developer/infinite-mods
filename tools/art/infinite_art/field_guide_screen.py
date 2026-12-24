@@ -379,12 +379,13 @@ def anchor(x, y, w, h):
     return f"Anchor: (Left: {2*x}, Top: {2*y}, Width: {2*w}, Height: {2*h});"
 
 
-def label(name, x, y, w, h, size=16, color=INK, bold=False, middle=False, text=None):
+def label(name, x, y, w, h, size=16, color=INK, bold=False, middle=False, text=None, *, hidden=False):
     ident = " #"+name if name else ""
     align = "HorizontalAlignment: Center, " if middle else ""
     value = WORDS+text if text else '""'
+    visibility = "\n      Visible: false;" if hidden else ""
     return f"""Label{ident} {{
-      {anchor(x,y,w,h)}
+      {anchor(x,y,w,h)}{visibility}
       Style: (FontSize: {size}, RenderBold: {str(bold).lower()}, TextColor: {color}, {align}VerticalAlignment: Center);
       Text: {value};
     }}"""
@@ -398,14 +399,15 @@ def picture(name, path, x, y, w, h):
     }}"""
 
 
-def button(name, art, x, y, *, caption="", dynamic="", size=16, bounds=None):
+def button(name, art, x, y, *, caption="", dynamic="", size=16, bounds=None, hidden=False):
     w, h = bounds or CAPS[art]
+    visibility = "\n      Visible: false;" if hidden else ""
     child = ""
     if caption or dynamic:
         start = 20 if art == "Resume" else 1
         child = label(dynamic, start, 0, w-start-1, h, size, CHALK, True, True, caption)
     return f"""Button #{name} {{
-      {anchor(x,y,w,h)}
+      {anchor(x,y,w,h)}{visibility}
       Style: (
         Default: (Background: "{NAME}/{art}.png"),
         Hovered: (Background: "{NAME}/{art}Hovered.png"),
@@ -429,10 +431,11 @@ def item(name, x, y, size):
 
 
 def controls():
-    yield label("GuideHeading", 52, 22, 113, 23, 19, BLUE, True, True, "title")
-    yield label("GuideShort", 52, 22, 47, 23, 15, BLUE, True, True, "shortTitle")
-    yield button("Goals", "Action", 100, 22, caption="goals")
-    yield button("Recipes", "Action", 169, 22, caption="recipes")
+    # BlockScreen sends an initial visibility command only for controls that start on.
+    yield label("GuideHeading", 54, 22, 121, 23, 17, BLUE, True, True, "title", hidden=True)
+    yield label("GuideShort", 54, 22, 70, 23, 14, BLUE, True, True, "shortTitle", hidden=True)
+    yield button("Goals", "Action", 126, 22, caption="goals", bounds=(50, 22), size=15, hidden=True)
+    yield button("Recipes", "Action", 180, 22, caption="recipes", bounds=(53, 22), size=15)
     yield button("GroupPrev", "Left", 30, 50)
     yield label("Section", 60, 50, 144, 19, 17, GOLD, True, True)
     yield button("GroupNext", "Right", 205, 50)
@@ -475,7 +478,7 @@ def controls():
     yield label("IndexPage", 60, 242, 144, 19, 16, BLUE, True, True)
     yield button("Resume", "Resume", 31, 268, dynamic="Ribbon")
     yield label("Rubric", 277, 20, 117, 13, 14, "#804516", True)
-    yield button("ModelOpen", "Save", 399, 16, caption="model", size=15)
+    yield button("ModelOpen", "Save", 399, 16, caption="model", size=15, hidden=True)
     yield label("Lesson", 277, 32, 202, 17, 23, BLUE, True)
     yield button("Save", "Save", 441, 16, dynamic="MarkText", size=14)
     for i in range(3):

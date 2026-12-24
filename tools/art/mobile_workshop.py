@@ -498,13 +498,13 @@ def receiver(face, w, h, where, seed, fluid):
     return picture
 
 
-def coupling(fluid, linked):
-    """The drum and the nose extend in a 1:2 ratio. Four independent jaws grip the seal."""
+def coupling(fluid, travel):
+    """The four nested sections take equal shares of the stroke. Each face travels half the gap."""
     color = COBALT if fluid else RED
     rim = COPPER if fluid else BRASS
     cut = sh.disc if fluid else lambda w: sh.rounded(w, w)
     seal = sh.ring(18, 12) if fluid else sh.square_ring(18, 12, (2, 1))
-    travel = 16 if linked else 0
+    linked = travel > 0
     foot = {**b.metal(STEEL), "bottom": receiver(fluid)}
     parts = [*sh.slab("Sole", sh.rounded(28, 28), 0, 2, foot), *casing("Casting", 30, 2, 12, color),
              *sh.slab("Flange", cut(26), 12, 14, b.metal(rim))]
@@ -513,7 +513,9 @@ def coupling(fluid, linked):
     head = [*sh.slab("Stem", cut(12), 14, 27, b.metal(STEEL)),
             *sh.slab("Saddle", cut(20), 27, 29, b.metal(color)),
             *sh.slab("Seal", seal, 29, 32, b.metal(rim)),
-            *sh.slab("Socket", cut(12), 29, 30, {"top": throat(fluid, linked), "*": b.plain(GRAPHITE)})]
+            # The rim masks the corners of this recessed plate on the round socket.
+            Box("Socket", (0, 29.6, 0), size=(12, 1, 12),
+                paint={"top": throat(fluid, linked), "*": b.plain(GRAPHITE)})]
     for i in range(4):
         turn = quat("y", i * 90)
         parts.append(Node("Band", rot=turn, children=[
@@ -535,17 +537,26 @@ def coupling(fluid, linked):
         ]))
     # A mounted model can turn a bone named Head independently of the machine.
     # Both socket ends must stay on the barrel axis for every carriage facing.
-    return model([*parts, Node("Barrel", (0, travel / 2, 0), children=middle),
+    # These tubes nest inside the casting at rest. Their overlaps at full reach
+    # keep the bellows and nose connected even with two air cells between sockets.
+    return model([*parts,
+                  Node("Piston", (0, travel / 4, 0), children=[part("LowerTube", (0, 10.5, 0), (10, 13, 10), STEEL)]),
+                  Node("Barrel", (0, travel / 2, 0), children=middle),
+                  Node("Liner", (0, 3 * travel / 4, 0), children=[part("UpperTube", (0, 19.5, 0), (8, 11, 8), rim)]),
                   Node("SleeveTip", (0, travel, 0), children=head)])
 
 
-def dock_animation(action=None):
-    """Land at the midpoint of a one-block gap, then tension the clamps."""
+def extension(travel):
+    return {"Piston": travel / 4, "Barrel": travel / 2, "Liner": 3 * travel / 4, "SleeveTip": travel}
+
+
+def dock_animation(action=None, travel=16):
+    """Land at the midpoint of the measured gap, then tension the clamps."""
     # The travelling model starts retracted and stays mounted for the whole docking cycle.
     travelling = action is not None
     start = 0 if travelling else -1
     moves = {node: [(0, (0, d * start, 0)), (8, (0, d * (start + 1), 0))]
-             for node, d in (("Barrel", 8), ("SleeveTip", 16))}
+             for node, d in extension(travel).items()}
     for i in range(4):
         moves[f"Jaw{i}"] = [(t, (0, 0, gap - (2 if travelling else 0)))
                             for t, gap in ((0, 2), (8, 2), (10, .5), (11, 0))]
@@ -644,7 +655,7 @@ def mesh(name, body, poses=(), *, same_as=None):
     names = [node.name for node, _, _ in body._walk()]
     assert len(names) == len(set(names)) <= 143
     low, high = body.bounds()
-    limit = 48 if name.endswith("_Linked") else 32
+    limit = 64 if name.endswith("_LinkedFar") else 48 if name.endswith("_Linked") else 32
     assert np.all(low >= np.array([-16, 0, -16]) - .001)
     assert np.all(high <= np.array([16, limit, 16]) + .001)
     path = f"{FOLDER}/{name}"
@@ -676,18 +687,20 @@ def mounted_tool(name, item, states):
             continue
         source = definition["CustomModelAnimation"]
         path = folder + "/" + source.rsplit("/", 1)[1]
-        if action == "Linked":
-            b.write_small_json(COMMON / path, dock_animation("Extending"))
-            clips["Extending"] = {"Animations": [{"Animation": path, "Looping": False,
-                                                 "Speed": 1, "BlendingDuration": .04}]}
-            path = f"{folder}/{name}_Linked.blockyanim"
-            b.write_small_json(COMMON / path, dock_animation("Linked"))
+        if action in ("Linked", "LinkedFar"):
+            far = action == "LinkedFar"
+            travel = 32 if far else 16
+            b.write_small_json(COMMON / path, dock_animation("Extending", travel))
+            clips["ExtendingFar" if far else "Extending"] = {"Animations": [
+                {"Animation": path, "Looping": False, "Speed": 1, "BlendingDuration": .04}]}
+            path = f"{folder}/{name}_{action}.blockyanim"
+            b.write_small_json(COMMON / path, dock_animation("Linked", travel))
             states["SlidingLinked"] = {"DrawType": "Empty", "HitboxType": definition["HitboxType"]}
         else:
             (COMMON / path).write_bytes((COMMON / source).read_bytes())
             if "Particles" in definition:
                 states["SlidingWorking"] = {"DrawType": "Empty", "Particles": definition["Particles"]}
-        clips[action] = {"Animations": [{"Animation": path, "Looping": action == "Linked" or definition["Looping"],
+        clips[action] = {"Animations": [{"Animation": path, "Looping": action.startswith("Linked") or definition["Looping"],
                                          "Speed": definition["CustomModelAnimationSpeed"],
                                          "BlendingDuration": .04}]}
     for direction in RACK_FACES:
@@ -789,8 +802,6 @@ def carriage_and_holds():
 def ports():
     # Collision stays with the fixed hardware. The coupled sleeves do not
     # introduce a solid block in the empty cell between the two machines.
-    poses = [{"Barrel": (0, d / 2, 0), "SleeveTip": (0, d, 0), **{f"Jaw{i}": (0, 0, gap) for i in range(4)}}
-             for d, gap in ((-16, 2), (-8, 2), (0, 2), (0, 1.25), (0, .5))]
     for fluid in (False, True):
         name = "Portable_Fluid_Interface" if fluid else "Portable_Item_Interface"
         foot = [box(28, 0, 2), box(30, 2, 12), box(32, 4, 10, 12), box(12, 4, 10, 32),
@@ -804,12 +815,19 @@ def ports():
         parts = {"Kinetic_Fluid_Pipe": 2, "Kinetic_Plate_Copper": 2} if fluid else {
             "Kinetic_Funnel": 1, "Kinetic_Plate_Iron": 2}
         craft = recipe(2, Kinetic_Chute=2, Kinetic_Extension_Pole=1, **parts)
+        states = {}
+        hit = hitboxes(name + "_Linked", linked)
+        for key, travel in (("Linked", 16), ("LinkedFar", 32)):
+            b._made[0] = 63000
+            live = coupling(fluid, travel)
+            poses = [{**{node: (0, dy, 0) for node, dy in extension(d).items()},
+                      **{f"Jaw{i}": (0, 0, gap) for i in range(4)}}
+                     for d, gap in ((-travel, 2), (-travel / 2, 2), (0, 2), (0, 1.25), (0, .5))]
+            states[key] = {**mesh(name + "_" + key, live, poses),
+                           **motion(name if travel == 16 else name + "_Far", dock_animation(travel=travel), live),
+                           "HitboxType": hit}
         b._made[0] = 63000
-        live = coupling(fluid, True)
-        state = {**mesh(name + "_Linked", live, poses),
-                 **motion(name, dock_animation(), live), "HitboxType": hitboxes(name + "_Linked", linked)}
-        b._made[0] = 63000
-        emit(name, coupling(fluid, False), base, craft, states={"Linked": state}, pitch=30)
+        emit(name, coupling(fluid, 0), base, craft, states=states, pitch=30)
 
 
 def heads():

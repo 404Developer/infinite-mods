@@ -43,6 +43,7 @@ public final class MiningBeam implements Resource<EntityStore> {
         Vector3dc hit;
         boolean continuous;
         boolean guided;
+        boolean targeted;
 
         Light(Ref<EntityStore> ref, long started) {
             this.ref = ref;
@@ -211,9 +212,10 @@ public final class MiningBeam implements Resource<EntityStore> {
         }
 
         float width = (float) (WIDTH * Math.sqrt(length));
+        var endpoint = "Power".equals(site.metal()) ? MiningRay.receiver(world, aperture, site.pos(), hit) : hit;
         var light = lights.get(controller);
         if (light == null || !light.ref.isValid()) {
-            var ref = BeamComponent.spawn(store, new Vector3d(aperture), BeamComponent.NO_LIFETIME, ray(index, hit, width));
+            var ref = BeamComponent.spawn(store, new Vector3d(aperture), BeamComponent.NO_LIFETIME, ray(index, endpoint, width));
             if (ref == null || !ref.isValid()) {
                 return false;
             }
@@ -249,8 +251,8 @@ public final class MiningBeam implements Resource<EntityStore> {
                 }
             }
             if (rays.size() != 1 || rays.getFirst().beamIndex() != index || rays.getFirst().sourceScale() != width
-                    || !hit.equals(rays.getFirst().targetPosition())) {
-                beam.set(List.of(ray(index, hit, width)));
+                    || !endpoint.equals(rays.getFirst().targetPosition())) {
+                beam.set(List.of(ray(index, endpoint, width)));
             }
         }
         if (site.pos() != light.deposit) {
@@ -259,13 +261,14 @@ public final class MiningBeam implements Resource<EntityStore> {
         light.continuous = light.started < tick && light.seen == tick - 1
             && light.deposit == site.pos() && light.quarry == site.quarry();
         light.source = aperture;
-        light.hit = hit;
+        light.hit = hit; // Player contact ends at the original authorized face.
         light.deposit = site.pos();
         light.quarry = site.quarry();
         light.guided = guided;
+        light.targeted = "Recharge".equals(site.metal()) || "Hunter".equals(site.metal());
         light.seen = tick;
         if (impact && !world.getPlayerRefs().isEmpty() && (delivered || tick >= light.sparkAt)) {
-            var at = MiningRay.sparks(aperture, hit, site.quarry() && site.node());
+            var at = MiningRay.sparks(aperture, endpoint, site.quarry() && site.node());
             if (tick >= light.sparkAt) {
                 ParticleUtil.spawnParticleEffect(IMPACT, at, store);
                 light.sparkAt = tick + Math.max(1, Math.round(world.getTps() / 5f));
@@ -282,7 +285,7 @@ public final class MiningBeam implements Resource<EntityStore> {
     }
 
     /** Unvisited controllers include broken machines and unloaded chunks. Keep no saved or orphaned light. */
-    void finish(long tick) {
+    void finish(long tick, int rate) {
         var heads = prisms.long2ObjectEntrySet().fastIterator();
         while (heads.hasNext()) {
             var entry = heads.next();
@@ -310,20 +313,20 @@ public final class MiningBeam implements Resource<EntityStore> {
             if (light.seen != tick || !light.ref.isValid()) {
                 light.remove();
                 it.remove();
-            } else if (world == null && !light.guided) {
+            } else if (world == null && !light.guided && !light.targeted) {
                 world = light.ref.getStore().getExternalData().getWorld();
             }
         }
-        // Dark shutters, charging optics and returning mirrors never run a contact check.
+        contacts.advance(tick, rate);
+        // Targeted shots resolve their own hit. A player crossing one cannot take mining beam damage.
         if (world != null) {
             contacts.check(world, this::touching);
         }
-        contacts.expire(tick);
     }
 
     private boolean touching(Box body, Vector3dc at, @Nullable Vector3dc previous) {
         for (var light : active.values()) {
-            if (!light.guided && MiningRay.touches(light.source, light.hit, body, at, light.continuous ? previous : null)) {
+            if (!light.guided && !light.targeted && MiningRay.touches(light.source, light.hit, body, at, light.continuous ? previous : null)) {
                 return true;
             }
         }

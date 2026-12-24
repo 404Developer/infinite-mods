@@ -22,6 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -30,6 +31,7 @@ import com.hytaleinfinite.circuitry.energy.SolarPanels;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
 import java.util.function.BooleanSupplier;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** Short, server-side pulses. Unequipping a chip leaves no modifiers or scheduled actions behind. */
@@ -77,8 +79,9 @@ final class AugmentEffects {
                     }
                 }
                 profile.scanning = crouch;
-                if (!crouch && profile.fitted(Augment.MAGNET)) {
-                    attract(world, player, feet);
+                boolean attractor = profile.active(Implant.PULL);
+                if (!crouch && (profile.fitted(Augment.MAGNET) || attractor)) {
+                    attract(world, player, feet, attractor ? TargetUtil.getLook(ref, store).getPosition() : null);
                 }
             }
             if (pulse) {
@@ -102,8 +105,7 @@ final class AugmentEffects {
                         continue;
                     }
                     var block = Blocks.type(world, x + dx, y + dy, z + dz);
-                    if (block == null || !(block.getId().startsWith("Ore_")
-                            || block.getId().startsWith("Circuitry_Resource_Node_"))) {
+                    if (block == null || !OreDisplay.ore(block.getId())) {
                         continue;
                     }
                     best = distance;
@@ -151,11 +153,14 @@ final class AugmentEffects {
     }
 
     /** Gently draw loose stacks within reach. Only the native pickup system can add them to inventory. */
-    private static void attract(World world, PlayerRef player, Vector3d feet) {
+    private static void attract(World world, PlayerRef player, Vector3d feet, @Nullable Vector3d eye) {
         var store = world.getEntityStore().getStore();
         var center = new Vector3d(feet).add(0, .6, 0);
+        // The printed chip keeps its spherical reach. Attractor covers the full box around the eyes.
+        var search = eye == null ? center : eye;
+        if (!search.isFinite()) return;
         int budget = 12;
-        for (var drop : DroppedItems.within(world, new Vector3d(center).sub(4, 4, 4), new Vector3d(center).add(4, 4, 4))) {
+        for (var drop : DroppedItems.within(world, new Vector3d(search).sub(8, 8, 8), new Vector3d(search).add(8, 8, 8))) {
             var item = store.getComponent(drop, ItemComponent.getComponentType());
             var body = store.getComponent(drop, TransformComponent.getComponentType());
             if (body == null || item == null || !item.canPickUp() || ItemStack.isEmpty(item.getItemStack())
@@ -164,14 +169,10 @@ final class AugmentEffects {
             }
             var at = body.getPosition();
             double distance = center.distance(at);
-            if (distance <= .9 || distance > 4) {
-                continue;
-            }
-            if (--budget < 0) {
-                break;
-            }
+            if (!Double.isFinite(distance) || distance <= .9 || eye == null && distance > 8) continue;
             if (closest(world, player, at, distance) && visible(world, at, center, distance)) {
                 body.setPosition(new Vector3d(at).lerp(center, .65 / distance));
+                if (--budget == 0) break;
             }
         }
     }

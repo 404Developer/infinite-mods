@@ -1,0 +1,62 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Weed_Killer.name",
+    "Description": "circuitry.items.Circuitry_Weed_Killer.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Weed_Killer.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Weed_Killer_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Weed_Killer_Held.png",
+  "MaxStack": 20,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryFieldTool"
+        }
+      ]
+    }
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Carbon_Dust",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Tool_Fertilizer",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

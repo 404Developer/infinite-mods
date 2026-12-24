@@ -24,7 +24,10 @@ def block(key, model, costs, qty=1, bounds=None, interact=None, states=None, tur
     out = root / "Common" / directory
     model.save(out / f"{name}.blockymodel", out / f"{name}.png")
     icon = "Icons/ItemsGenerated/" + key + ".png"
-    save_png(b.render_icon(model, yaw=-32, pitch=28), root / "Common" / icon)
+    preview = b.render_icon(model, yaw=-32, pitch=28)
+    save_png(preview, root / "Common" / icon)
+    if key == "Circuitry_Enamel_Casing":
+        save_png(preview, root / "Common/Icons/ResourceTypes/Circuitry_Casing.png")
     kind = {
         "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
         "CustomModel": directory + name + ".blockymodel",
@@ -53,6 +56,10 @@ def block(key, model, costs, qty=1, bounds=None, interact=None, states=None, tur
         "Recipe": {"Input": [{"ItemId": k, "Quantity": qty} for k, qty in costs], "OutputQuantity": qty,
                    "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}]},
     }
+    if mod == "Circuitry" and key.endswith("_Casing"):
+        data["ResourceTypes"] = [{"Id": "Circuitry_Casing"}]
+    if key == "Circuitry_Steel_Block":
+        data["Recipe"]["Input"] = [{"ResourceTypeId": "Circuitry_Steel_Bars", "Quantity": 9}]
     write_json(root / f"Server/Item/Items/Infinite/{key}.json", data)
 
 
@@ -378,7 +385,7 @@ def build_set(mod, families):
             costs = {
                 "Casing": ([(ore, 1), (IRON, 2)], 8),
                 "Slab": ([(stock, 1)], 2),
-                "Stairs": ([(stock, 3)], 4),
+                "Stairs": ([(stock, 6 if mod == "Circuitry" else 3)], 4),
                 "Pillar": ([(stock, 2), (IRON, 1)], 4),
                 "Girder": ([(stock, 1), (IRON, 1)], 3),
                 "Railing": ([(stock, 2), (COPPER_BAR, 1)], 6),

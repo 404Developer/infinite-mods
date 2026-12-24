@@ -21,6 +21,12 @@ final class ItemGridView {
     private ItemStack[] sources;
     private Cell[] cells;
 
+    /** An inventory action must still refer to the same stack that the last view supplied. */
+    boolean matches(int slot, @Nullable ItemStack stack) {
+        return sources != null && slot >= 0 && slot < sources.length
+            && sources[slot] == (ItemStack.isEmpty(stack) ? ItemStack.EMPTY : stack);
+    }
+
     /** Stacks are replaced on edits. Only decode a changed stack, and only send visible changes. */
     @Nullable
     ItemGridSlot[] update(List<ItemStack> stacks, String locale) {

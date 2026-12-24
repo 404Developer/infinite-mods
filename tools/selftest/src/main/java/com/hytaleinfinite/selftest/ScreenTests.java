@@ -533,15 +533,21 @@ final class ScreenTests {
             player.click("Rule");
             player.click("Wear");
             player.click("Data");
+            player.click("Direction");
         });
         steps.then(() -> {
-            test.expect(filter.blocksListed() && filter.matchesWear() && filter.matchesData()
-                && "Block list".equals(player.text("RuleText")), "all filter switches change the actual rules");
+            test.expect(filter.blocksListed() && filter.matchesWear() && filter.matchesData() && filter.inputOnly()
+                && "Input only".equals(player.text("DirectionText")) && "Block list".equals(player.text("RuleText")),
+                "all filter switches change the actual rules");
+            player.click("Data");
+            player.click("Direction");
             player.click("Sample0", 0, true);
         });
         steps.then(() -> {
             test.expect(Containers.stacks(filter.samples()).isEmpty() && pockets.count(STICK) == 11,
                 "removing a sample never hands out the example");
+            test.expect(filter.matchesQuality() && !filter.inputOnly() && "Data + tier".equals(player.text("DataText"))
+                && "Both ways".equals(player.text("DirectionText")), "select quality or restore bidirectional filtering");
             player.click("Hotbar", 1, false);
             player.click("Clear");
         });
@@ -638,7 +644,7 @@ final class ScreenTests {
         test.later(5, () -> {
             checkTop(player.seen(), false);
             test.expect("/ 250,000 E".equals(player.text("Capacity")), "the crop tower shows its reserve");
-            test.expect("128 E/t".equals(player.text("Rate")) && "1,024 E/t".equals(player.text("Transfer")),
+            test.expect("85.3 E/t".equals(player.text("Rate")) && "1,024 E/t".equals(player.text("Transfer")),
                 "the two labels show generation and maximum combined export");
             test.expect("Empty".equals(player.text("Upgrade1")) && "Empty".equals(player.text("Upgrade2")),
                 "the crop tower shows both unused upgrade sockets");
@@ -730,6 +736,7 @@ final class ScreenTests {
     }
 
     private void useSolar(PretendPlayer player, Runnable then) {
+        player.keepUp(true);
         var openPanel = SolarPanels.at(world, solarOpen.x, solarOpen.y, solarOpen.z);
         Set<String> roof = open("an exposed solar array", SolarPage.open(nobody(), world, solarOpen));
         checkTop(roof, openPanel.generating());
@@ -740,20 +747,29 @@ final class ScreenTests {
         player.open(SolarPage.open(player.ref(), world, solarShade));
         test.later(5, () -> {
             test.expect("4,096".equals(player.text("Stored")) && "/ 250,000 E".equals(player.text("Capacity"))
-                && "0 / 64 E/t".equals(player.text("Made")), "the solar screen shows reserve, capacity and actual generation");
+                && "0 / 42.7 E/t".equals(player.text("Made")), "the solar screen shows reserve, capacity and actual generation");
             // Demand through one of the open sockets while the screen stays open.
             test.place(solarShade.x + 1, solarShade.y, solarShade.z, "Circuitry_Battery", Direction.UP);
         });
         test.later(21, () -> {
-            test.expect("0".equals(player.text("Stored")) && !player.seen().contains("#Cell1"),
-                "the solar screen refreshes when its reserve drains under cover");
-            test.place(solarShade.x + 1, solarShade.y, solarShade.z, "air", Direction.UP);
-            player.click(BlockScreen.CLOSE);
+            var panel = SolarPanels.at(world, solarShade.x, solarShade.y, solarShade.z);
+            var receiver = Batteries.at(world, solarShade.x + 1, solarShade.y, solarShade.z);
+            test.expect(panel != null && panel.getAmount() == 0 && receiver != null && receiver.getAmount() == 4_096,
+                "the parked panel delivers exactly its reserve through the open outlet");
+            // Page changes can be held for acknowledgement until the next 30-tick refresh.
+            java.util.function.BooleanSupplier empty = () -> player.hasPage()
+                && "0".equals(player.text("Stored")) && !player.seen().contains("#Cell1");
+            test.when(empty, 32, () -> {
+                test.expect(empty.getAsBoolean(), "the solar screen refreshes when its reserve drains under cover"
+                    + " (display " + player.text("Stored") + ", lit " + player.seen().contains("#Cell1") + ")");
+                test.place(solarShade.x + 1, solarShade.y, solarShade.z, "air", Direction.UP);
+                player.click(BlockScreen.CLOSE);
+                test.later(3, then);
+            });
         });
-        test.later(24, then);
     }
 
-    private void useLargeBattery(PretendPlayer player, Runnable then) {
+    void useLargeBattery(PretendPlayer player, Runnable then) {
         var pos = largeBattery;
         var bank = Batteries.at(world, pos.x, pos.y, pos.z);
         player.open(LargeBatteryPage.open(player.ref(), world, pos));
@@ -768,10 +784,14 @@ final class ScreenTests {
                 "the full bank shows eight capacitors and the exact capacity");
             test.place(pos.x + 1, pos.y + 1, pos.z - 1, "air", Direction.UP);
             player.click("LimitDown");
+            player.click("WindowUp");
         });
         test.later(10, () -> {
-            test.expect(bank.outputLimit() == 10_000 && "10,000 E".equals(player.text("Limit")),
+            test.expect(bank.outputLimit() == 25_000 && "25,000 E".equals(player.text("Limit")),
                 "the minus button lowers the actual output limit");
+            test.expect("1 min".equals(player.text("Window")) && "-20 s".equals(player.text("Time3")),
+                "changing the chart's time scale updates its axis");
+            player.click("WindowDown");
             player.click("LimitUp");
         });
         test.later(15, () -> {
@@ -783,7 +803,7 @@ final class ScreenTests {
         });
         test.later(23, () -> {
             checkTop(player.seen(), true);
-            test.expect(bank.outputLimit() == 25_000 && BlockSides.energy(world, pos.x, pos.y, pos.z, Direction.UP) == SideMode.EXPORT,
+            test.expect(bank.outputLimit() == 39_000 && BlockSides.energy(world, pos.x, pos.y, pos.z, Direction.UP) == SideMode.EXPORT,
                 "restoring the maximum leaves the side buttons independent");
             test.expect("/ 34,000,000 E".equals(player.text("Capacity")) && "7 / 8".equals(player.text("Count"))
                 && !player.seen().contains("#Addon8") && !player.seen().contains("#Cell22"),
@@ -806,12 +826,61 @@ final class ScreenTests {
                         test.expect("+600 E/t".equals(player.text("Net")) && player.seen().contains("#Bar1 #Gain1")
                             && !player.seen().contains("#Bar1 #Loss1") && player.seen().contains("#Bar2 #Loss1"),
                             "charging moves the previous loss one column back");
-                        player.click(BlockScreen.CLOSE);
+                        player.click("OpenHistory");
                     });
-                    test.later(8, then);
+                    test.later(8, () -> history(player, () -> BatterySocketTests.use(test, world, pos, player, then)));
                 });
             });
         });
+    }
+
+    private void history(PretendPlayer player, Runnable then) {
+        // Other tests also charged this bank. The last two points need not be the maximum in this window.
+        var history = Batteries.at(world, largeBattery.x, largeBattery.y, largeBattery.z).history();
+        long peak = 0;
+        for (int i = 0; i < 30; i++) {
+            var sample = history.sample(i, 1);
+            peak = Math.max(peak, Math.max(sample.incoming(), sample.outgoing()));
+        }
+        long levels = Math.max(1, Math.round(8.0 * 600 / peak));
+        test.expect("Battery history".equals(player.text("Heading")) && "600 E/t".equals(player.text("Received"))
+            && "0 E/t".equals(player.text("Sent")) && player.seen().contains("#Point0 #Input #Lit" + levels)
+            && !player.seen().contains("#Point0 #Input #Lit" + (levels + 1))
+            && player.seen().contains("#Point1 #Output #Lit1") && player.seen().contains("#Point0 #Reserve #Lit1")
+            && player.text("MaxIn").equals(player.text("MaxOut")) && !player.text("MaxIn").equals(player.text("MaxStored")),
+            "history shows reserve and traffic on separate scales, got " + player.text("Heading") + " "
+                + player.text("Received") + " / " + player.text("Sent") + " max " + player.text("MaxIn"));
+        player.click("Freeze");
+        player.click("Scale");
+        player.hover("Point1", true);
+        test.later(4, () -> {
+            test.expect("Paused".equals(player.text("Mode")) && "Logarithmic".equals(player.text("ScaleLabel"))
+                && "400 E/t".equals(player.text("Sent")) && player.seen().contains("#Point1 #Focus"),
+                "the paused graph can inspect a previous second in log scale");
+            player.click("Point1");
+            player.hover("Point1", false);
+        });
+        test.later(35, () -> {
+            test.expect("400 E/t".equals(player.text("Sent")) && player.seen().contains("#Point1 #Focus"),
+                "a pinned reading stays in place as new seconds arrive");
+            player.click("Span3");
+        });
+        test.later(39, () -> {
+            test.expect("−30 min".equals(player.text("Oldest")) && player.seen().contains("#Span3 #Active")
+                && "Paused".equals(player.text("Mode")), "the half-hour window works while paused");
+            player.click("Span0");
+            player.click("Freeze");
+        });
+        test.later(43, () -> {
+            test.expect("Live".equals(player.text("Mode")) && "0 E/t".equals(player.text("Received"))
+                && "0 E/t".equals(player.text("Sent")), "resume catches up with the recording machine");
+            player.click("Back");
+        });
+        test.later(47, () -> {
+            test.expect(player.hasPage() && player.seen().contains("#Overview"), "back returns to the bank controls");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(51, then);
     }
 
     private void useUpgrades(PretendPlayer player, Runnable then) {
@@ -823,7 +892,7 @@ final class ScreenTests {
             test.expect(player.seen().contains("#Upgrades") && "1".equals(player.text("SpeedModules"))
                 && "1".equals(player.text("EfficiencyModules")) && "2".equals(player.text("Capacitors")),
                 "the assembler shows each fitted upgrade on the live page");
-            test.expect("1.5×".equals(player.text("SpeedFactor")) && "192 E/t".equals(player.text("WorkCost"))
+            test.expect("1.5×".equals(player.text("SpeedFactor")) && "128 E/t".equals(player.text("WorkCost"))
                 && "4,050,000 E".equals(player.text("ModuleCapacity")), "the page shows boosted rate, cost and capacity");
             test.expect(player.seen().contains("#Stored") && !player.seen().contains("#Digits")
                 && "3,400,000".equals(player.text("Stored")), "an expanded reserve fits the full text meter");
@@ -832,7 +901,7 @@ final class ScreenTests {
         });
         test.later(15, () -> {
             test.expect("0".equals(player.text("SpeedModules")) && "1×".equals(player.text("SpeedFactor"))
-                && "106 E/t".equals(player.text("WorkCost")) && "2,050,000 E".equals(player.text("ModuleCapacity")),
+                && "70.7 E/t".equals(player.text("WorkCost")) && "2,050,000 E".equals(player.text("ModuleCapacity")),
                 "removing modules updates the open screen and keeps efficiency");
             test.expect("3,400,000".equals(player.text("Stored")) && "/ 2,050,000 E".equals(player.text("Capacity")),
                 "the screen shows the actual surplus separately from the smaller capacity");
@@ -958,7 +1027,7 @@ final class ScreenTests {
         PoweredMachine machine = PoweredMachines.at(world, assemblerPos.x, assemblerPos.y, assemblerPos.z);
         steps.then(() -> {
             test.expect(pockets.count("Circuitry_Battery") == 1, "a player collects the assembled battery");
-            machine.setEnergy(10 * 128);
+            machine.setEnergy(10 * 128 * 20 / world.getTps());
             for (short i = 0; i < ingredients.length; i++) {
                 pockets.hotbar.setItemStackForSlot(i, new ItemStack(ingredients[i], 1));
                 player.click("Hotbar", i, false);
@@ -976,7 +1045,7 @@ final class ScreenTests {
                 && Math.abs(machine.progressShare() - 10f / 72) < .001f, "the arm pauses at the exact step it ran out of power");
             checkTop(player.seen(), false);
             test.expect(player.seen().contains("#Pass3"), "parking the arm preserves its batch display");
-            machine.setEnergy(62 * 128);
+            machine.setEnergy(48 * 128 - 10 * 128 * 20 / world.getTps());
         });
         steps.then(() -> checkTop(player.seen(), true));
         steps.wait(61);
@@ -1002,6 +1071,13 @@ final class ScreenTests {
             player.click("WashMode");
         });
         steps.then(() -> test.expect(!rotor.washOnly(), "the second click restores automatic separation"));
+        steps.then(() -> {
+            pockets.hotbar.setItemStackForSlot((short) 0, new ItemStack(FluidContainers.WATER));
+            player.click("Hotbar", 0, false);
+        });
+        steps.then(() -> test.expect(FluidContainers.empty(pockets.hotbar.getItemStack((short) 0))
+            && rotor.feed(world, centrifugePos.x, centrifugePos.y, centrifugePos.z).inlet().amount() == 1000,
+            "a water canister fills the centrifuge through the open screen"));
         steps.then(() -> player.click("Output2", 0, false));
         steps.then(() -> {
             test.expect(pockets.count("Circuitry_Dust_Small_Gold") == 6, "the second tray gives up the gold dust");
@@ -1195,6 +1271,8 @@ final class ScreenTests {
             visiting = false;
             pockets.clear();
             Blocks.place(world, x, y + 1, z + FURNACE, "air", Direction.UP);
+            // The menu tour visits distant workshops. Outlines and depot models require a nearby player.
+            player.stand(x + .5, y + 1, z + 1.5);
             assemblies.use(player, x + BUILT_X, y, z + BUILT_Z,
                 () -> CoreTests.use(test, world, player, x + BUILT_X, y, z + BUILT_Z,
                     () -> presses.use(player, x + BUILT_X, y, z + BUILT_Z,

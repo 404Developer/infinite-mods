@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.Arrays;
 import java.util.List;
@@ -44,6 +45,14 @@ public final class ChainConveyors extends BlockTracker {
 
     public static void setup(JavaPlugin plugin) {
         ChainNode.type = plugin.getChunkStoreRegistry().registerComponent(ChainNode.class, ChainNode.ID, ChainNode.CODEC);
+        new IdleStock<>(ChainNode.type) {
+            @Override protected String emptyState(String id, ChainNode node) { return "ReadyReceive"; }
+            @Override protected boolean idle(World world, long pos, ChainNode node) {
+                return node.station() && !node.anchored() && !node.preparing() && node.mountToken == 0
+                    && node.inbox.isEmpty() && node.outbox.isEmpty() && node.hooks.isEmpty()
+                    && node.rpm == 0 && node.driveLinks.isEmpty() && node.missingStop;
+            }
+        }.register(STATION);
         for (String id : List.of(WHEEL, JUNCTION)) {
             KineticSpans.register(id, (world, x, y, z) -> {
                 var node = ChainNode.at(world, x, y, z);

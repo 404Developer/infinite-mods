@@ -44,7 +44,7 @@ import org.joml.Vector3i;
 
 /** A closed quarry and a detachable, one-cell sample of new ground. No edits outside this pad. */
 record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
-    private static final int X = 10, Y = 12, Z = 6;
+    private static final int X = 10, Y = 12, Z = 5;
     private static final int CAP = Y - 8, IRON = Y - 9, GOLD = Y - 10;
     private static final String COBBLE = "Rock_Stone_Cobble";
     private static final String NODE = "Circuitry_Resource_Node_Gold";
@@ -65,7 +65,7 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(2, this::geology);
         test.step(5, this::build);
-        test.step(13, () -> put(X, Y, Z - 1, "Circuitry_Machine_Frame"));
+        test.step(13, () -> put(X, Y, Z + 1, "Circuitry_Machine_Frame"));
         int ready = 4 * world.getTps() + 50;
         test.step(ready, this::ready);
         return ready + 1;
@@ -132,9 +132,9 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
                 }
             }
         }
-        // Keep even the sixteen-deep pass inside this fixture. No column can see the next yard.
+        // Frames are valid optical drops. Keep this sixteen-deep pass above an unbreakable floor.
         for (int dx = 9; dx <= 11; dx++) {
-            for (int dz = 8; dz <= 10; dz++) put(dx, 0, dz, "Circuitry_Machine_Frame");
+            for (int dz = 8; dz <= 10; dz++) put(dx, 0, dz, "Rock_Bedrock");
             put(dx, IRON, 9, dx == 11 ? NATIVE : SEAM);
         }
         put(9, 1, 9, SEAM); // An exposed fifth target must wait for more energy.
@@ -236,9 +236,9 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(m.running() && m.working() && m.cost() == laserCost(STONE)
             && Math.abs(m.progressShare() * Math.ceilDiv(laserCost(STONE), 128) - 1) < .0001
             && STONE.equals(m.target()) && COBBLE.equals(m.product())
-            && m.getAmount() == shallowBudget() && m.output().isEmpty() && saved.locked() && !saved.running()
+            && m.getAmount() == shallowBudget() && m.output().isEmpty() && saved.locked() && saved.running()
             && saved.getAmount() == shallowBudget() && saved.progressShare() == 0 && saved.depth() == 8,
-            "saving during the first stroke never retains authority or unfinished work" + readings());
+            "the authorized plot survives reload with the unpaid first stroke reset" + readings());
         visitor.click("Stop");
         test.later(5, () -> {
             test.expect(!machine().running() && machine().locked() && machine().progressShare() == 0
@@ -279,14 +279,14 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
     private void interruptBorder(PretendPlayer visitor, Runnable then) {
         test.expect(machine().working() && machine().progressShare() > 0 && depositsIntact(),
             "the deeper beam begins on the still intact ninth layer" + readings());
-        put(X, Y, Z + 1, "air");
+        put(X, Y, Z + 2, "air");
         test.when(() -> !machine().running(), 15, () -> {
             var m = machine();
             test.expect(m.getAmount() == laserCost(SEAM) && m.locked() && !m.running()
                 && m.status() == MiningMachine.Status.BORDER_CHANGED && depositsIntact()
                 && !command(visitor, QuarryWork.Action.START),
                 "losing a marker mid-stroke cancels the run and cannot redirect it into straight mode" + readings());
-            put(X, Y, Z + 1, WorkArea.MARKER);
+            put(X, Y, Z + 2, WorkArea.MARKER);
             visitor.click(BlockScreen.CLOSE);
             test.when(this::dark, Math.max(20, world.getTps()), () -> deepPass(visitor, then));
         });
@@ -310,16 +310,21 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         for (int tick = 1; tick < end; tick++) test.later(tick, pass::observe);
         test.later(end, () -> {
             var m = machine();
+            boolean sealed = true;
+            for (int dx = 9; dx <= 11; dx++) {
+                for (int dz = 8; dz <= 10; dz++) sealed &= is(dx, 0, dz, "Rock_Bedrock");
+            }
+            test.expect(sealed, "all nine quarry columns stop above the bedrock floor");
             test.expect(pass.coherent && pass.travel && pass.hits.equals(pass.sites),
                 "one continuously lit moving prism meets three iron faces and an inset gold node"
                     + " [contacts " + pass.hits.size() + ", travel " + pass.travel + "]" + readings());
             test.expect(m.getAmount() == 0 && m.status() == MiningMachine.Status.NO_ENERGY && m.running()
                 && SEAM.equals(m.target()) && m.cost() == laserCost(SEAM) && m.progressShare() == 0
-                && count(COBBLE) == 2 && count("Ore_Iron") == 3 && count("Ore_Gold") == 1
+                && count(COBBLE) == 3 && count("Ore_Iron") == 3 && count("Ore_Gold") == 1
                 && is(9, IRON, 9, BlockType.EMPTY_KEY) && is(X, IRON, 9, BlockType.EMPTY_KEY)
                 && is(11, IRON, 9, BlockType.EMPTY_KEY) && is(11, GOLD, 10, BlockType.EMPTY_KEY)
                 && is(X, IRON, 12, "Circuitry_Resource_Node_Iron") && is(9, 1, 9, SEAM) && pass.gone(),
-                "four removals cost " + deepBudget() + " E, deliver four ores and retire all three effects" + readings());
+                "four removals cost " + deepBudget() + " E, deliver four ores plus the natural ore’s host rock and retire all three effects" + readings());
             test.expect(command(visitor, QuarryWork.Action.STOP), "stop a powered-down run before disassembly");
             m.output().clear();
             m.setEnergy(0);

@@ -92,7 +92,7 @@ public final class WrenchInteraction extends BlockInteraction {
     }
 
     @Override
-    protected boolean interact(
+    public boolean interact(
         @Nonnull World world,
         @Nonnull CommandBuffer<EntityStore> commandBuffer,
         @Nonnull InteractionContext context,

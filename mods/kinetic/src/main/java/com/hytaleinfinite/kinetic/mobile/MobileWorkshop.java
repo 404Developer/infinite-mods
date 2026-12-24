@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -95,8 +96,41 @@ public final class MobileWorkshop {
         var registry = plugin.getChunkStoreRegistry();
         MobileHold.type = registry.registerComponent(MobileHold.class, "KineticMobileHold", MobileHold.CODEC);
         MobileTool.type = registry.registerComponent(MobileTool.class, "KineticMobileTool", MobileTool.CODEC);
+        var tools = new IdleStock<>(MobileTool.type) {
+            @Override protected boolean idle(World world, long pos, MobileTool tool) {
+                return tool.idle(world.getTick());
+            }
+        };
+        var ports = new IdleStock<>(MobileTool.type) {
+            @Override public boolean clear(World world, long pos) {
+                // A moving peer can still dock across one or two open spaces.
+                for (var side : Direction.ALL) {
+                    if (side.dy != 0) continue;
+                    for (int distance = 2; distance <= 3; distance++) {
+                        long there = BlockPos.offset(pos, side.dx * distance, 0, side.dz * distance);
+                        var near = Blocks.type(world, BlockPos.x(there), BlockPos.y(there), BlockPos.z(there));
+                        if (near == null || near.isUnknown() || socket(Blocks.withoutState(near).getId())
+                                || BlockMotion.occupied(world, there)) return false;
+                    }
+                }
+                return true;
+            }
+            @Override protected boolean idle(World world, long pos, MobileTool tool) {
+                return tool.idle(world.getTick());
+            }
+        };
+        for (String cargo : List.of(CHEST, TANK)) {
+            new IdleStock<>(MobileHold.type) {
+                @Override public boolean suppliesDrop() { return TANK.equals(cargo); }
+                @Override protected boolean idle(World world, long pos, MobileHold hold) {
+                    return hold.tank() == suppliesDrop() && hold.canDismantle() && hold.viewed == null
+                        && !hold.collectOnArrival && hold.amount() == 0 && hold.items.isEmpty();
+                }
+            }.register(cargo);
+        }
         // HoldMove transfers head settings separately from the rebuilt blocks.
         for (String tool : TOOLS) {
+            (socket(tool) ? ports : tools).register(tool);
             BlockMotion.registerRebuildable(tool);
         }
         MobileAccess.register(plugin);
@@ -341,7 +375,7 @@ public final class MobileWorkshop {
     /** Animation on the persistent carriage model, including the opening stroke of a dock. */
     public static String mountedAction(World world, long pos) {
         var tool = MobileTool.at(world, pos);
-        return tool == null ? Blocks.DEFAULT_STATE : tool.action(world.getTick());
+        return tool == null ? Blocks.DEFAULT_STATE : tool.animation(world.getTick());
     }
 
     /** Restore the current load or tool action, even if it changed while this block was masked. */

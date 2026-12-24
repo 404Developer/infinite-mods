@@ -221,7 +221,13 @@ $C.@PageOverlay {
         @Top = 214;
       }
 
-      $M.@Status #Status {}
+      $M.@Program #Program {
+        @Left = 76;
+        @Top = 254;
+        @Width = 133;
+        TooltipText: %circuitry.customUI.grinder.programHint;
+      }
+      $M.@InputStatus #Status {}
 
       $M.@Side #TopSide {
         @Name = %circuitry.customUI.sides.top;

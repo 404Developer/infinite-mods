@@ -180,7 +180,7 @@ public final class ItemLookup {
         }
         ItemPort port = GameItems.find(world, bx, by, bz, side);
         if (port != null) {
-            return new Saved(port, world, bx, by, bz, null, null);
+            return port;
         }
         for (ItemProvider provider : PROVIDERS) {
             port = provider.find(world, bx, by, bz, side);
@@ -250,12 +250,11 @@ public final class ItemLookup {
 
     /** A component-backed port expires on removal, replacement or disassembly.
      * An old tray can otherwise still contain cargo already dropped into the world. */
-    private record Saved(ItemPort port, World world, int x, int y, int z,
-                         @Nullable ComponentType<ChunkStore, ? extends Component<ChunkStore>> type,
-                         @Nullable Component<ChunkStore> owner) implements ItemPort {
+    record Saved(ItemPort port, World world, int x, int y, int z,
+                 ComponentType<ChunkStore, ? extends Component<ChunkStore>> type,
+                 Component<ChunkStore> owner) implements ItemPort {
         private boolean available() {
-            return type == null || (BlockModule.getComponent(type, world, x, y, z) == owner
-                && Assemblies.isReady(world, x, y, z));
+            return BlockModule.getComponent(type, world, x, y, z) == owner && Assemblies.isReady(world, x, y, z);
         }
 
         @Override @Nonnull
@@ -268,6 +267,8 @@ public final class ItemLookup {
         public long storageBase(long adjacentBase) {
             return port.storageBase(BlockPos.pack(x, y, z));
         }
+
+        @Override public int minimumInsert() { return port.minimumInsert(); }
 
         @Override
         public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
@@ -292,7 +293,7 @@ public final class ItemLookup {
             if (!available()) {
                 return null;
             }
-            ItemStack taken = port.extract(max, filter, simulate);
+            ItemStack taken = port.extract(max, item -> filter.test(item) && available(), simulate);
             if (!simulate && taken != null) {
                 BlockEntities.markChanged(world, x, y, z);
             }

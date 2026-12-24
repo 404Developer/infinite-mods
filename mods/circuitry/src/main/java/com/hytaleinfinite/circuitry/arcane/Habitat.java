@@ -57,7 +57,7 @@ public final class Habitat {
         }
         var result = plugin.spawnNPCWithSpaceValidation(store, species, null, pad, new Rotation3f());
         if (result != SpawnTestResult.TEST_OK) return State.OCCUPIED;
-        NEXT.put(world, (long) world.getTick() + Math.max(1, world.getTps()));
+        NEXT.put(world, world.getTick() + Math.max(1, world.getTps()));
         return State.DONE;
     }
 }

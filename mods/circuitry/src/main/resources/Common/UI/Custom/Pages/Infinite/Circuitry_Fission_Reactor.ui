@@ -1,0 +1,1538 @@
+// tools/art/infinite_art/instrument_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 708);
+    Background: "Circuitry_Fission_Reactor/Front.png";
+    Group #TopIdle {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/TopIdle.png";
+      Visible: false;
+    }
+    Group #Top1 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top1.png";
+      Visible: false;
+    }
+    Group #Top2 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top2.png";
+      Visible: false;
+    }
+    Group #Top3 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top3.png";
+      Visible: false;
+    }
+    Group #Top4 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top4.png";
+      Visible: false;
+    }
+    Group #Top5 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top5.png";
+      Visible: false;
+    }
+    Group #Top6 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top6.png";
+      Visible: false;
+    }
+    Group #Top7 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top7.png";
+      Visible: false;
+    }
+    Group #Top8 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top8.png";
+      Visible: false;
+    }
+    Group #Top9 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top9.png";
+      Visible: false;
+    }
+    Group #Top10 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top10.png";
+      Visible: false;
+    }
+    Group #Top11 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top11.png";
+      Visible: false;
+    }
+    Group #Top12 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top12.png";
+      Visible: false;
+    }
+    Group #Top13 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top13.png";
+      Visible: false;
+    }
+    Group #Top14 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top14.png";
+      Visible: false;
+    }
+    Group #Top15 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top15.png";
+      Visible: false;
+    }
+    Group #Top16 {
+      Anchor: (Left: 192, Top: 16, Width: 216, Height: 78);
+      Background: "Circuitry_Fission_Reactor/Top16.png";
+      Visible: false;
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 60, Width: 600, Height: 648);
+      $M.@Title { @Text = %circuitry.customUI.fission.title; }
+      $M.@Close #Close {}
+      Label #Status {
+        Anchor: (Left: 28, Top: 102, Width: 544, Height: 34);
+        Style: (FontSize: 19, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Cell0 {
+        Anchor: (Left: 24, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell0Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell0Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell1 {
+        Anchor: (Left: 62, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell1Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell1Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell2 {
+        Anchor: (Left: 100, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell2Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell2Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell3 {
+        Anchor: (Left: 138, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell3Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell3Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell4 {
+        Anchor: (Left: 176, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell4Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell4Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell5 {
+        Anchor: (Left: 214, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell5Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell5Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell6 {
+        Anchor: (Left: 252, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell6Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell6Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell7 {
+        Anchor: (Left: 290, Top: 152, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell7Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell7Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell8 {
+        Anchor: (Left: 24, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell8Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell8Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell9 {
+        Anchor: (Left: 62, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell9Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell9Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell10 {
+        Anchor: (Left: 100, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell10Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell10Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell11 {
+        Anchor: (Left: 138, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell11Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell11Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell12 {
+        Anchor: (Left: 176, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell12Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell12Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell13 {
+        Anchor: (Left: 214, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell13Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell13Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell14 {
+        Anchor: (Left: 252, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell14Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell14Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell15 {
+        Anchor: (Left: 290, Top: 190, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell15Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell15Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell16 {
+        Anchor: (Left: 24, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell16Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell16Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell17 {
+        Anchor: (Left: 62, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell17Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell17Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell18 {
+        Anchor: (Left: 100, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell18Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell18Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell19 {
+        Anchor: (Left: 138, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell19Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell19Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell20 {
+        Anchor: (Left: 176, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell20Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell20Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell21 {
+        Anchor: (Left: 214, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell21Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell21Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell22 {
+        Anchor: (Left: 252, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell22Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell22Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell23 {
+        Anchor: (Left: 290, Top: 228, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell23Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell23Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell24 {
+        Anchor: (Left: 24, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell24Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell24Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell25 {
+        Anchor: (Left: 62, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell25Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell25Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell26 {
+        Anchor: (Left: 100, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell26Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell26Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell27 {
+        Anchor: (Left: 138, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell27Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell27Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell28 {
+        Anchor: (Left: 176, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell28Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell28Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell29 {
+        Anchor: (Left: 214, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell29Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell29Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell30 {
+        Anchor: (Left: 252, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell30Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell30Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell31 {
+        Anchor: (Left: 290, Top: 266, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell31Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell31Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell32 {
+        Anchor: (Left: 24, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell32Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell32Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell33 {
+        Anchor: (Left: 62, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell33Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell33Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell34 {
+        Anchor: (Left: 100, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell34Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell34Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell35 {
+        Anchor: (Left: 138, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell35Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell35Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell36 {
+        Anchor: (Left: 176, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell36Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell36Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell37 {
+        Anchor: (Left: 214, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell37Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell37Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell38 {
+        Anchor: (Left: 252, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell38Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell38Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell39 {
+        Anchor: (Left: 290, Top: 304, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell39Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell39Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell40 {
+        Anchor: (Left: 24, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell40Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell40Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell41 {
+        Anchor: (Left: 62, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell41Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell41Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell42 {
+        Anchor: (Left: 100, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell42Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell42Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell43 {
+        Anchor: (Left: 138, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell43Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell43Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell44 {
+        Anchor: (Left: 176, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell44Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell44Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell45 {
+        Anchor: (Left: 214, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell45Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell45Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell46 {
+        Anchor: (Left: 252, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell46Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell46Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell47 {
+        Anchor: (Left: 290, Top: 342, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell47Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell47Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell48 {
+        Anchor: (Left: 24, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell48Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell48Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell49 {
+        Anchor: (Left: 62, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell49Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell49Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell50 {
+        Anchor: (Left: 100, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell50Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell50Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell51 {
+        Anchor: (Left: 138, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell51Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell51Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell52 {
+        Anchor: (Left: 176, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell52Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell52Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell53 {
+        Anchor: (Left: 214, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell53Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell53Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell54 {
+        Anchor: (Left: 252, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell54Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell54Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell55 {
+        Anchor: (Left: 290, Top: 380, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell55Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell55Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell56 {
+        Anchor: (Left: 24, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell56Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell56Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell57 {
+        Anchor: (Left: 62, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell57Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell57Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell58 {
+        Anchor: (Left: 100, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell58Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell58Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell59 {
+        Anchor: (Left: 138, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell59Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell59Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell60 {
+        Anchor: (Left: 176, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell60Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell60Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell61 {
+        Anchor: (Left: 214, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell61Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell61Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell62 {
+        Anchor: (Left: 252, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell62Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell62Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Cell63 {
+        Anchor: (Left: 290, Top: 418, Width: 38, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key19.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key19Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key19Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Cell63Text {
+          Anchor: (Left: 8, Top: 6, Width: 20, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Cell63Lit {
+          Anchor: (Left: 0, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Fission_Reactor/Selected.png";
+          Visible: false;
+        }
+      }
+      Label #Size {
+        Anchor: (Left: 346, Top: 154, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Power {
+        Anchor: (Left: 346, Top: 182, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Stored {
+        Anchor: (Left: 346, Top: 210, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Peak {
+        Anchor: (Left: 346, Top: 238, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #HeatMade {
+        Anchor: (Left: 346, Top: 266, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #CellName {
+        Anchor: (Left: 346, Top: 310, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Temperature {
+        Anchor: (Left: 346, Top: 338, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Pulse {
+        Anchor: (Left: 346, Top: 366, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #ColumnPower {
+        Anchor: (Left: 346, Top: 394, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Reserve {
+        Anchor: (Left: 346, Top: 422, Width: 228, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #West {
+        Anchor: (Left: 20, Top: 466, Width: 78, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key39.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key39Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key39Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #WestText {
+          Anchor: (Left: 8, Top: 6, Width: 60, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fission.west;
+        }
+      }
+      Button #East {
+        Anchor: (Left: 98, Top: 466, Width: 78, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key39.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key39Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key39Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #EastText {
+          Anchor: (Left: 8, Top: 6, Width: 60, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fission.east;
+        }
+      }
+      Button #North {
+        Anchor: (Left: 176, Top: 466, Width: 78, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key39.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key39Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key39Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #NorthText {
+          Anchor: (Left: 8, Top: 6, Width: 60, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fission.north;
+        }
+      }
+      Button #South {
+        Anchor: (Left: 254, Top: 466, Width: 78, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key39.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key39Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key39Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #SouthText {
+          Anchor: (Left: 8, Top: 6, Width: 60, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fission.south;
+        }
+      }
+      Button #Lower {
+        Anchor: (Left: 338, Top: 466, Width: 50, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key25.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key25Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key25Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #LowerText {
+          Anchor: (Left: 8, Top: 6, Width: 32, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fission.lower;
+        }
+      }
+      Button #Raise {
+        Anchor: (Left: 532, Top: 466, Width: 50, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key25.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key25Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key25Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #RaiseText {
+          Anchor: (Left: 8, Top: 6, Width: 32, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fission.raise;
+        }
+      }
+      Button #AlarmStep {
+        Anchor: (Left: 390, Top: 466, Width: 138, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key69.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #AlarmStepText {
+          Anchor: (Left: 8, Top: 6, Width: 120, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Label #Window {
+        Anchor: (Left: 22, Top: 514, Width: 138, Height: 30);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Run {
+        Anchor: (Left: 166, Top: 510, Width: 138, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key69.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #RunText {
+          Anchor: (Left: 8, Top: 6, Width: 120, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Stop {
+        Anchor: (Left: 304, Top: 510, Width: 138, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key69.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #StopText {
+          Anchor: (Left: 8, Top: 6, Width: 120, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Safety {
+        Anchor: (Left: 442, Top: 510, Width: 138, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key69Amber.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key69AmberHovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key69AmberPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #SafetyText {
+          Anchor: (Left: 8, Top: 6, Width: 120, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Range {
+        Anchor: (Left: 442, Top: 560, Width: 138, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Fission_Reactor/Key69Amber.png"),
+          Hovered: (Background: "Circuitry_Fission_Reactor/Key69AmberHovered.png"),
+          Pressed: (Background: "Circuitry_Fission_Reactor/Key69AmberPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #RangeText {
+          Anchor: (Left: 8, Top: 6, Width: 120, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Label #Advice {
+        Anchor: (Left: 26, Top: 564, Width: 404, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+    }
+  }
+}

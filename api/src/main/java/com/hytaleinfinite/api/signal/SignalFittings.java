@@ -24,6 +24,8 @@ public final class SignalFittings implements Component<ChunkStore> {
     private static final Map<String, Fitting> FITTINGS = new HashMap<>();
     private static ComponentType<ChunkStore, SignalFittings> type;
 
+    public static ComponentType<ChunkStore, SignalFittings> getComponentType() { return type; }
+
     public static void setup(JavaPlugin plugin) {
         var codec = BuilderCodec.builder(SignalFittings.class, SignalFittings::new)
             .documentation("A light or shutter operated by a wrench or a signal.").build();

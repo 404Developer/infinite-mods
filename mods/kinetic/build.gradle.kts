@@ -2,7 +2,7 @@ plugins {
     id("infinite.mod")
 }
 
-version = "0.5.0"
+version = "0.6.0"
 
 infiniteMod {
     name = "Kinetic"
@@ -12,7 +12,7 @@ infiniteMod {
     optionalDependencies.put("Hytale:Objectives", "*")
     dependencies.putAll(
         mapOf(
-            "Infinite:API" to ">=0.5.0",
+            "Infinite:API" to ">=0.6.0",
             "Hytale:BlockModule" to "*",
             "Hytale:Crafting" to "*",
             "Hytale:EntityModule" to "*",

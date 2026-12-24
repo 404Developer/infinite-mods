@@ -1,6 +1,7 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.query.Query;
@@ -8,6 +9,7 @@ import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
@@ -16,6 +18,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
@@ -267,7 +270,7 @@ final class ReactorTests {
         }
         var held = bench(4);
         held.setMode(CellReclaimer.Mode.RESONATE);
-        input(4).insert(new ItemStack(FADED, 1), false);
+        input(4).insert(new ItemStack(FADED, CellReclaimer.Mode.STRIP.faded()), false);
         held.setEnergy(100_000);
     }
 
@@ -317,7 +320,7 @@ final class ReactorTests {
         test.expect(bench(3).paused() && pausedBatch > 0 && count(bench(3).input()) == 3, "pause retains the three casings");
         test.expect(at(16).paused() && !at(16).working(), "signal pauses a live crystal");
         test.expect(bench(4).status() == CellReclaimer.Status.FULL && bench(4).getAmount() == 100_000
-            && count(bench(4).input()) == 1, "blocked reclaimer conserves power and input");
+            && count(bench(4).input()) == 9, "blocked reclaimer conserves power and input");
         output(4).extract(1, s -> true, false);
     }
 
@@ -332,9 +335,9 @@ final class ReactorTests {
         var reading = SignalReadings.read(world, x + 10, y + 1, z + 5, SignalReadings.Kind.ACTIVITY);
         test.expect(reading != null && reading.percent() == dry.heat(), "the activity reader reports the heat gauge");
         test.expect(bench(4).progress() > 0 && bench(4).setMode(CellReclaimer.Mode.RECHARGE)
-            && bench(4).progress() == 0 && count(bench(4).input()) == 1, "switching treatment cancels work without stealing cells");
+            && bench(4).progress() == 0 && count(bench(4).input()) == 9, "switching treatment cancels work without stealing cells");
         bench(4).setMode(CellReclaimer.Mode.STRIP);
-        bench(4).output().setItemStackForSlot((short) 0, new ItemStack(FLAKES, 99), false);
+        bench(4).output().setItemStackForSlot((short) 0, new ItemStack(FLAKES, 100), false);
     }
 
     private int alarm() {
@@ -344,8 +347,8 @@ final class ReactorTests {
 
     private void firstTrip() {
         var jam = bench(4);
-        test.expect(jam.status() == CellReclaimer.Status.FULL && jam.progress() == 0 && count(jam.input()) == 1
-            && count(jam.output()) == 99, "reserve room for both flakes before charging for work");
+        test.expect(jam.status() == CellReclaimer.Status.FULL && jam.progress() == 0 && count(jam.input()) == 9
+            && count(jam.output()) == 100, "reserve room for all recovered flakes before charging for work");
         output(4).extract(1, s -> true, false);
         var r = at(10);
         test.expect(r.tripped() && !r.enabled() && !r.working() && r.strain() == 1 && alarm() == 15
@@ -355,8 +358,35 @@ final class ReactorTests {
     }
 
     private void detach() {
+        replaceDuringPull();
         beforeRemoval = at(16).remaining();
         test.expect(Blocks.place(world, x + 16, y + 2, z + 4, "air", UP), "take a running ring's central rod");
+    }
+
+    private void replaceDuringPull() {
+        var base = BlockModule.getBlockEntity(world, x + 16, y + 1, z + 5);
+        var port = ItemLookup.find(world, x + 16, y + 2, z + 5, DOWN);
+        var reactor = at(16);
+        if (!test.expect(base != null && port != null && reactor != null && reactor.spent().isEmpty(),
+                "an upper ring addresses the lower spent-cell tray")) return;
+        var store = base.getStore();
+        @SuppressWarnings("unchecked")
+        var type = (ComponentType<ChunkStore, CrystalReactor>) ChunkStore.REGISTRY.getData().getComponentType(CrystalReactor.ID);
+        var cell = new ItemStack(FADED);
+        reactor.spent().setItemStackForSlot((short) 0, cell, false);
+        try {
+            var stale = port.extract(1, offered -> {
+                store.replaceComponent(base, type, reactor.clone());
+                return true;
+            }, false);
+            test.expect(reactor != at(16) && stale == null && cell.equals(reactor.spent().getItemStack((short) 0)),
+                "an intact ring cannot drain a displaced controller during a filtered pull");
+        } finally {
+            store.replaceComponent(base, type, reactor);
+        }
+        var fresh = ItemLookup.find(world, x + 16, y + 2, z + 5, DOWN);
+        test.expect(fresh != null && cell.equals(fresh.extract(1, s -> true, false)) && reactor.spent().isEmpty(),
+            "a fresh ring connection takes exactly the one stored spent cell");
     }
 
     private void broken() {
@@ -375,6 +405,9 @@ final class ReactorTests {
     }
 
     private void products() {
+        var strip = CellReclaimer.Mode.STRIP;
+        test.expect(strip.faded() == 9 && strip.quantity() == 1 && strip.product().equals(FLAKES)
+                && strip.ticks() * strip.cost() == 5_120, "one recovered flake costs nine faded cells and 5,120 E");
         test.expect(count(bench(4).output()) == 100 && count(bench(4).input()) == 0,
             "the entire batch fits after extracting one flake");
         for (var mode : CellReclaimer.Mode.values()) {

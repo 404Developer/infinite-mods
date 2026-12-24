@@ -583,6 +583,25 @@ record GuideSceneTests(SelfTest test) {
                     test.expect(layers.stream().filter(p -> p.item().equals("Circuitry_Machine_Frame")).count() == 26
                             && layers.stream().map(GuideScene.Piece::center).distinct().count() == 28,
                         "the installed drill assembly occupies 27 distinct sites above the deposit");
+                    var bounds = GuideScene.frame(lesson, 2, 5).pieces();
+                    test.expect(bounds.size() == 14 && bounds.stream().map(GuideScene.Piece::center).distinct().count() == 14
+                            && bounds.stream().anyMatch(p -> p.item().equals("Circuitry_Machine_Frame") && p.center().z == -1)
+                            && bounds.stream().filter(p -> p.item().equals("Circuitry_Area_Marker")).count() == 12,
+                        "the laser's front frame touches a continuous five by three marker border");
+                }
+                case "quantum" -> {
+                    var station = GuideScene.frame(lesson, 0, 5).pieces();
+                    test.expect(station.size() == 4 && station.stream().map(GuideScene.Piece::center).distinct().count() == 4
+                            && station.stream().allMatch(p -> p.center().z == 0 && Math.abs(p.center().x) == .5
+                                && Math.abs(p.center().y) == .5),
+                        "quantum research uses the four cells of a vertical square");
+                }
+                case "reclaim" -> {
+                    var spent = GuideScene.frame(lesson, 1, 1).pieces();
+                    var product = GuideScene.frame(lesson, 1, 4).pieces();
+                    test.expect(spent.stream().filter(p -> p.item().equals("Circuitry_Faded_Cell")).count() == 9
+                            && product.stream().filter(p -> p.item().equals("Circuitry_Star_Flakes")).count() == 1,
+                        "the guide shows the full cost of stripping nine faded cells");
                 }
                 case "ring" -> {
                     var parts = GuideScene.frame(lesson, 2, 5).pieces();
@@ -601,10 +620,13 @@ record GuideSceneTests(SelfTest test) {
                 case "dock" -> {
                     pointsAt(lesson, 1, "moving", new Vector3d(0, 1, 0), "fixed", 3);
                     pointsAt(lesson, 2, "fixed", new Vector3d(0, 1, 0), "moving", 3);
+                    var near = GuideScene.frame(lesson, 1, 3).pieces();
+                    test.expect(near.stream().filter(p -> p.state().equals("Linked")).count() == 2,
+                        "each item socket covers half of a one-block gap");
                     var far = GuideScene.frame(lesson, 2, 3).pieces();
                     test.expect(far.get(1).center().distance(far.get(2).center()) == 3
-                            && far.stream().filter(p -> p.state().equals("Linked")).count() == 2
-                            && GuideScene.frame(lesson, 2, 5.75).pieces().stream().noneMatch(p -> p.state().equals("Linked")),
+                            && far.stream().filter(p -> p.state().equals("LinkedFar")).count() == 2
+                            && GuideScene.frame(lesson, 2, 5.75).pieces().stream().noneMatch(p -> p.state().startsWith("Linked")),
                         "the two-block fluid dock opens both sleeves only while aligned");
                 }
                 case "piston" -> {
@@ -621,8 +643,9 @@ record GuideSceneTests(SelfTest test) {
                     var parts = GuideScene.frame(lesson, 1, 4).pieces();
                     var a = parts.stream().filter(p -> p.name().equals("car")).findFirst().orElseThrow();
                     var b = parts.stream().filter(p -> p.name().equals("station")).findFirst().orElseThrow();
-                    test.expect(a.center().distance(b.center()) == 2, "train dock leaves one free block");
-                    var liquid = GuideScene.frame(lesson, 2, 4).pieces().stream().filter(p -> p.state().equals("Linked")).toList();
+                    test.expect(a.center().distance(b.center()) == 2 && a.state().equals("Linked") && b.state().equals("Linked"),
+                        "train dock covers one free block with the short sleeves");
+                    var liquid = GuideScene.frame(lesson, 2, 4).pieces().stream().filter(p -> p.state().equals("LinkedFar")).toList();
                     test.expect(liquid.size() == 2 && liquid.getFirst().center().distance(liquid.getLast().center()) == 3,
                         "round train sockets reach across two air blocks");
                     for (int step = 1; step <= 2; step++) {

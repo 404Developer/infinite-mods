@@ -243,6 +243,8 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Collect #CollectFeed { @Left = 22; @Top = 370; @Width = 164; @Height = 36; }
+      $M.@Collect #CollectFeedLevel { @Left = 80; @Top = 152; @Width = 60; @Height = 58; }
       Group #Speed {
         Anchor: (Left: 208, Top: 380, Width: 20, Height: 16);
         Background: "Circuitry_Bio_Generator/Speed.png";
@@ -301,10 +303,24 @@ $C.@PageOverlay {
     Visible: false;
     Background: "Circuitry_Refinery/Catalogue.png";
     Label #Select {
-          Anchor: (Left: 22, Top: 8, Width: 360, Height: 32);
+          Anchor: (Left: 22, Top: 8, Width: 224, Height: 32);
           Style: (FontSize: 15, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Start, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
           Text: %circuitry.customUI.processing.select;
         }
+    Button #Pipes {
+      Anchor: (Left: 266, Top: 10, Width: 126, Height: 28);
+      Style: (
+        Default: (Background: "Circuitry_Refinery/Key.png"),
+        Hovered: (Background: "Circuitry_Refinery/KeyHovered.png"),
+        Pressed: (Background: "Circuitry_Refinery/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PipesText {
+          Anchor: (Left: 2, Top: 2, Width: 122, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #fff1b8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.processing.split;
+        }
+    }
     Button #Auto {
       Anchor: (Left: 402, Top: 10, Width: 74, Height: 28);
       Style: (

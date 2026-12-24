@@ -1,0 +1,11 @@
+{
+  "Parent": "HeavyOil_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "HeavyOil",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "HeavyOil_Source"
+  }
+}

@@ -37,6 +37,8 @@ final class MarketOrder {
             shop.register = desk;
             shop.registerWorld = world.getWorldConfig().getUuid();
             shop.scope = StockMarket.NETWORK;
+            link.unusedGroup = false;
+            FreightSystem.changed(world, desk);
             shop.group = link.stockGroup();
             shop.network = link.network();
             shop.locked = true;

@@ -12,6 +12,8 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.machine.RotaryStock;
 import java.util.List;
 import java.util.Set;
 
@@ -31,7 +33,11 @@ public final class EnclosedDrives {
     public static void setup() {
         // Axle caps, cases and lever positions live in the rotated block state.
         // KineticSystem disconnects the old cells and solves the new neighbours.
-        for (String part : PARTS) BlockMotion.registerRebuildable(part);
+        for (String part : PARTS) {
+            BlockMotion.registerRebuildable(part);
+            KineticBlock.registerStock(part, Bonds::detached);
+        }
+        RotaryStock.setup();
         GearAxles.registerCover("Kinetic_Shaft");
         GearAxles.registerCover("Kinetic_Cogwheel");
         GearAxles.registerCover("Kinetic_Large_Cogwheel");

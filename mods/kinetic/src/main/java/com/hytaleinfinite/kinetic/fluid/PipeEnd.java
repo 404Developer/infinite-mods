@@ -59,6 +59,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
     private String source() {
         var fluid = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return WorldLiquids.source(fluid) && world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()
+            && Fluids.writeReady(world, x(cell), y(cell), z(cell), null)
             && clear() && !OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell))) ? WorldLiquids.liquid(fluid) : "";
     }
 
@@ -110,8 +111,11 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
 
     private boolean canPour(String id) {
         if (!clear() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
-        if (PipeSpray.measure(id) == VOLUME && !WorldLiquids.hasSource(id)
-                && (!KineticSettings.current().spillUnplaceableFluids() || !FluidContainers.supported(id))) return false;
+        if (PipeSpray.measure(id) == VOLUME) {
+            if (WorldLiquids.hasSource(id)) {
+                if (!Fluids.writeReady(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id))) return false;
+            } else if (!KineticSettings.current().spillUnplaceableFluids() || !FluidContainers.supported(id)) return false;
+        }
         if (OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))) return "Water".equals(id);
         var current = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current))

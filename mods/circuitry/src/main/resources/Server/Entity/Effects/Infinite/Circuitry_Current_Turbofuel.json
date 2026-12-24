@@ -1,0 +1,7 @@
+{
+  "Duration": 0.2,
+  "OverlapBehavior": "Overwrite",
+  "ApplicationEffects": {
+    "HorizontalSpeedMultiplier": 0.95
+  }
+}

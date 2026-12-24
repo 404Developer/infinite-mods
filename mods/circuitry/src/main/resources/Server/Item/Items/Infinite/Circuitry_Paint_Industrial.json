@@ -1,0 +1,46 @@
+{
+  "Model": "Items/Infinite/Circuitry/Paint_Industrial_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Paint_Industrial_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Paint_Industrial.name",
+    "Description": "circuitry.items.Circuitry_Paint_Industrial.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Paint_Industrial.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 32,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Paint"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Plastic",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

@@ -1,5 +1,7 @@
 package com.hytaleinfinite.circuitry.forge;
 
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
@@ -9,6 +11,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.energy.ItemEnergy;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -27,12 +31,14 @@ import com.hytaleinfinite.circuitry.ui.ForgePage;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Connections on any fitted part share one controller and one world-thread clock. */
 public final class AtomicForges {
     public static final String ID = "Circuitry_Atomic_Forge";
+    private static final KeyedCodec<Long> LASER = new KeyedCodec<>("CircuitryForgeLaserEnergy", Codec.LONG);
     private static ComponentType<ChunkStore, AtomicForge> type;
 
     private AtomicForges() {}
@@ -62,7 +68,28 @@ public final class AtomicForges {
 
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
-        registry.registerSystem(new KeepEnergy<>(type, ID, AtomicForge::setEnergy) {});
+        registry.registerSystem(new KeepEnergy<>(type, ID, AtomicForge::setEnergy) {
+            @Override
+            protected long restoreCapacity(AtomicForge block, EnergyStorage storage) {
+                return AtomicForge.MAX_STORED;
+            }
+
+            @Override
+            protected UnaryOperator<ItemStack> captureEnergy(AtomicForge block, EnergyStorage storage) {
+                long optical = block.laserEnergy();
+                var charge = super.captureEnergy(block, storage);
+                return optical == 0 ? charge : item -> charge.apply(item).withMetadata(LASER, optical);
+            }
+
+            @Override
+            protected void restoreEnergy(AtomicForge block, ItemStack source, long total) {
+                Long optical = source.getFromMetadataOrNull(LASER);
+                long stored = ItemEnergy.get(source);
+                long credit = optical != null && optical > 0 && optical <= stored && stored <= AtomicForge.MAX_STORED
+                    ? optical : 0;
+                block.restoreEnergy(total, credit);
+            }
+        });
         registry.registerSystem(new ScatterOnBreak<>(type, AtomicForge::contents, true) {});
         var tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
@@ -99,11 +126,8 @@ public final class AtomicForges {
             BlockEntities.markChanged(world, x, y, z);
         }
         if (idle != null) {
-            Blocks.setState(world, x, y, z, switch (forge.status()) {
-                case HEATING -> "Working";
-                case COOLING -> "Cooling";
-                default -> idle;
-            });
+            Blocks.setState(world, x, y, z, forge.status() == AtomicForge.Status.COOLING ? "Cooling"
+                : forge.working() ? "Working" : idle);
         }
     }
 
@@ -118,11 +142,14 @@ public final class AtomicForges {
             ? stored : new ItemStack(r.product(), r.count());
         lines.add(Format.items(shown) + " · "
             + hint(forge.status().name().toLowerCase(Locale.ROOT))
-            + (forge.busy() ? " · " + Math.round(forge.progressShare() * 100) + "%" : ""));
+            + (forge.busy() || forge.status() == AtomicForge.Status.FOCUSING
+                ? " · " + Math.round(forge.progressShare() * 100) + "%" : ""));
         lines.add(ingredient(r, 0) + " + " + ingredient(r, 1) + " + " + ingredient(r, 2));
-        lines.add(hint("cost").replace("{energy}", Format.number(r.energy()))
+        lines.add(forge.inputMode().hint(3));
+        lines.add(hint("cost").replace("{energy}", Format.number(r.energy())).replace("{beam}", Format.number(r.opticalCost()))
             .replace("{water}", Format.number(r.water())).replace("{speed}", Format.number(20 * forge.speedFactor())));
-        lines.add(FluidContainers.name("Water") + " · " + Format.number(forge.water()) + " / " + Format.number(forge.waterCapacity()) + " mB");
+        lines.add(FluidContainers.name("Water") + " · " + Format.number(forge.water()) + " / "
+            + Format.number(forge.waterCapacity()) + " mB · " + Format.number(forge.laserEnergy()) + " E optical");
         lines.add(hint("ports"));
     }
 

@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Reactor_Vent.name",
+    "Description": "circuitry.items.Circuitry_Reactor_Vent.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Reactor_Vent.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Reactor_Vent.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Reactor_Vent.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Reactor_Vent",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Reactor_Vent"
+  },
+  "MaxStack": 100,
+  "Model": "Items/Infinite/Circuitry/Reactor_Vent_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Reactor_Vent_Held.png"
+}

@@ -22,7 +22,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Chain_Junction_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Chain_Junction_Held.png",
-  "Scale": 1.066666,
+  "Scale": 1.0,
   "Recipe": {
     "Input": [
       {

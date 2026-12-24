@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rubble_Stone",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Stick",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Feathers_Blue",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Weapon_Arrow_Crude",
+    "Quantity": 16
+  },
+  "Output": [
+    {
+      "ItemId": "Weapon_Arrow_Crude",
+      "Quantity": 16
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 1.2
+}

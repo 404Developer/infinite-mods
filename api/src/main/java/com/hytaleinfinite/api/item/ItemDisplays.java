@@ -140,6 +140,24 @@ public final class ItemDisplays {
      *     each to its own.
      */
     public void show(@Nonnull World world, long pos, @Nonnull Shown... items) {
+        show(world, pos, false, items);
+    }
+
+    /** A fixed assembly can change a lamp or direction arrow without replacing the entity. */
+    public void showVariants(@Nonnull World world, long pos, @Nonnull Shown... items) {
+        show(world, pos, true, items);
+    }
+
+    /** The caller may observe tracking of a display while this collection owns its lifetime. */
+    @Nullable
+    public Ref<EntityStore> live(@Nonnull World world, long pos, int slot) {
+        var blocks = worlds.get(world);
+        var parts = blocks == null ? null : blocks.get(pos);
+        var part = parts == null || slot < 0 || slot >= parts.size() ? null : parts.get(slot);
+        return part == null || !part.entity().isValid() ? null : part.entity();
+    }
+
+    private void show(World world, long pos, boolean variants, Shown[] items) {
         Long2ObjectOpenHashMap<List<Display>> blocks = worlds.computeIfAbsent(world, w -> new Long2ObjectOpenHashMap<>());
         List<Display> places = blocks.get(pos);
         if (places == null) {
@@ -151,12 +169,25 @@ public final class ItemDisplays {
             Shown wanted = i < items.length ? items[i] : null;
             Display old = i < places.size() ? places.get(i) : null;
             boolean there = old != null && old.entity().isValid();
-            if (there && wanted != null && wanted.isLike(old.shown())) {
-                if (!wanted.isAt(old.shown())) {
-                    move(store, old.entity(), wanted);
-                    places.set(i, new Display(wanted, old.entity()));
+            if (there && wanted != null && wanted.scale() == old.shown().scale()) {
+                boolean same = wanted.isLike(old.shown());
+                if (!same && variants) {
+                    var item = store.getComponent(old.entity(), ItemComponent.getComponentType());
+                    if (item != null) {
+                        item.setItemStack(stationary(wanted));
+                        old = new Display(wanted, old.entity());
+                        places.set(i, old);
+                        move(store, old.entity(), wanted);
+                        continue;
+                    }
                 }
-                continue;
+                if (same) {
+                    if (!wanted.isAt(old.shown())) {
+                        move(store, old.entity(), wanted);
+                        places.set(i, new Display(wanted, old.entity()));
+                    }
+                    continue;
+                }
             }
             if (there) {
                 store.removeEntity(old.entity(), RemoveReason.REMOVE);
@@ -220,6 +251,12 @@ public final class ItemDisplays {
         return item == null ? null : item.getItemStack();
     }
 
+    private static ItemStack stationary(Shown shown) {
+        var item = new ItemStack(shown.item().getItemId(), 1);
+        item.setOverrideDroppedItemAnimation(true);
+        return item;
+    }
+
     private static void move(Store<EntityStore> store, Ref<EntityStore> entity, Shown to) {
         TransformComponent transform = store.getComponent(entity, TransformComponent.getComponentType());
         if (transform != null) {
@@ -235,8 +272,7 @@ public final class ItemDisplays {
      */
     @Nullable
     public static Ref<EntityStore> spawn(@Nonnull Store<EntityStore> store, @Nonnull Shown shown) {
-        ItemStack item = new ItemStack(shown.item().getItemId(), 1);
-        item.setOverrideDroppedItemAnimation(true); // Lying still, where one that's dropped bobs and turns.
+        ItemStack item = stationary(shown);
         Rotation3f rotation = new Rotation3f(shown.pitch(), shown.yaw(), 0);
         Holder<EntityStore> entity = EntityStore.REGISTRY.newHolder();
         entity.addComponent(TransformComponent.getComponentType(), new TransformComponent(new Vector3d(shown.at()), rotation));

@@ -71,6 +71,7 @@ public final class Railways {
 
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
+        RailStock.setup();
         WagonDisplays.setup(plugin);
         RailPost.setup(plugin);
         RailTickets.setup(plugin);

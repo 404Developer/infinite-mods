@@ -4,11 +4,18 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.EnvironmentSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
+import com.hytaleinfinite.circuitry.fluid.FluidTransport;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
@@ -33,25 +40,44 @@ import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Fluid processing machines share an energy reserve and tanks across their assembled parts. */
 public final class FluidProcessors {
+    public static final String TAINTED = "Circuitry_Tainted_Refinery";
     public static final String REFINERY = "Circuitry_Refinery";
     public static final String CHILLER = "Circuitry_Industrial_Chiller";
     public static final String CHAMBER = "Circuitry_Refinery_Chamber";
-    private static final Set<String> MACHINES = Set.of(REFINERY, CHILLER);
+    private static final Set<String> MACHINES = Set.of(REFINERY, CHILLER, TAINTED);
     private static ComponentType<ChunkStore, FluidProcessor> type;
     private static ComponentType<ChunkStore, RefineryChamber> chamberType;
+    private static BlockTracker processors;
 
     private FluidProcessors() {}
 
     public static void setup(JavaPlugin plugin) {
+        plugin.getCodecRegistry(Interaction.CODEC).register("CircuitryReclaimRefinery", RefineryReclaim.class, RefineryReclaim.CODEC);
         var registry = plugin.getChunkStoreRegistry();
         type = registry.registerComponent(FluidProcessor.class, FluidProcessor.ID, FluidProcessor.CODEC);
         chamberType = registry.registerComponent(RefineryChamber.class, RefineryChamber.ID, RefineryChamber.CODEC);
-        for (var id : MACHINES) CarriedComponent.register(id, type);
+        for (var id : MACHINES) CarriedComponent.register(id, type, FluidProcessor::rotate);
+        WrenchInteraction.register((world, buffer, player, block) -> {
+            long pos = Blocks.base(world, block.x, block.y, block.z);
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            var p = direct(world, x, y, z);
+            if (p == null || p.chiller() || !Assemblies.isReady(world, x, y, z)) return false;
+            var hit = BlockHit.of(world, buffer, player, block);
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (hit == null || ref == null) return false;
+            p.reverse(hit.face());
+            refreshPipes(world, x, y, z);
+            BlockEntities.markChanged(world, x, y, z);
+            ref.sendMessage(Message.raw(hit.face().name() + (p.isOutlet(hit.face()) ? " · Liquid outlet" : " · Feed inlet")
+                + (p.sharedPipes() ? " first · Shared pipes" : "")));
+            return true;
+        });
         CarriedComponent.register(CHAMBER, chamberType);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
@@ -67,12 +93,17 @@ public final class FluidProcessors {
                 }
                 return switch (kind) {
                     case ACTIVITY -> new SignalReadings.Reading(kind, p.working() ? 1 : 0, 1);
+                    case PROGRESS -> MachineReadings.progress(p.progressShare());
                     case ITEMS -> new SignalReadings.Reading(kind, SignalReadings.filledSlots(p.input(), 1)
                         + SignalReadings.filledSlots(p.output(), 1), p.chiller() ? 1 : 2);
                     default -> null;
                 };
             });
         }
+    }
+
+    public static void refreshPipes(World world, int x, int y, int z) {
+        for (long cell : Blocks.spaces(world, x, y, z)) FluidTransport.portsChanged(world, cell);
     }
 
     public static void start(JavaPlugin plugin) {
@@ -85,11 +116,15 @@ public final class FluidProcessors {
             }
         });
         registry.registerSystem(new ScatterOnBreak<>(type, FluidProcessor::contents, true) {});
-        var processors = new BlockTracker(type) {};
+        processors = new BlockTracker(type) {};
         var chambers = new BlockTracker(chamberType) {};
         registry.registerSystem(processors);
         registry.registerSystem(chambers);
         WorldTicks.register(world -> tick(world, processors, chambers));
+    }
+
+    static long[] positions(World world) {
+        return processors == null ? new long[0] : processors.positions(world);
     }
 
     @Nullable
@@ -98,7 +133,7 @@ public final class FluidProcessors {
     }
 
     @Nullable
-    private static RefineryChamber chamber(World world, int x, int y, int z) {
+    public static RefineryChamber chamber(World world, int x, int y, int z) {
         return chamberType == null ? null : BlockEntities.get(chamberType, world, x, y, z);
     }
 
@@ -125,6 +160,20 @@ public final class FluidProcessors {
     public static FluidProcessor at(World world, int x, int y, int z) {
         var pos = controller(world, x, y, z);
         return pos == null ? null : direct(world, pos.x, pos.y, pos.z);
+    }
+
+    /** Keep a screen or pipe bound to the same loaded controller and every chamber on its path. */
+    public static Supplier<FluidProcessor> connection(World world, int x, int y, int z, int deck) {
+        var processor = direct(world, x, y, z);
+        var lower = deck >= 1 ? chamber(world, x, y + 2, z) : null;
+        var upper = deck == 2 ? chamber(world, x, y + 3, z) : null;
+        return () -> {
+            if (processor == null || direct(world, x, y, z) != processor) return null;
+            if (deck == 0) return processor;
+            if (chamber(world, x, y + 2, z) != lower || deck == 2 && chamber(world, x, y + 3, z) != upper)
+                return null;
+            return connected(world, x, y, z, deck) ? processor : null;
+        };
     }
 
     private static Direction front(World world, int x, int y, int z) {
@@ -162,7 +211,7 @@ public final class FluidProcessors {
             return false;
         }
         var processor = direct(world, x, y, z);
-        if (processor == null || processor.chiller() || !Assemblies.isReady(world, x, y, z)) {
+        if (processor == null || processor.chiller() || processor.tainted() || !Assemblies.isReady(world, x, y, z)) {
             return false;
         }
         Direction facing = front(world, x, y, z);
@@ -199,13 +248,20 @@ public final class FluidProcessors {
             if (ready && p.chiller()) {
                 Direction side = socket(world, x, y, z);
                 upgrade = MachineModule.attachment(world, x + side.dx, y, z + side.dz, side);
+            } else if (ready && p.tainted()) {
+                if (p.needsSurvey() || Math.floorMod(world.getTick() + pos, Math.max(1, world.getTps() * 2)) == 0)
+                    survey(world, x, y, z, p);
             } else if (ready) {
                 while (count < 2 && connected(world, x, y, z, count + 1)) {
                     count++;
                 }
             }
             p.configure(facing, count, upgrade, p.chiller() && coldArea(world, x, y, z));
-            if (p.tick(seconds, !ready || SignalInputs.level(world, x, y, z) > 0)) {
+            var rack = ready && p.chiller() ? UpgradeRack.scan(world, pos, 1, 29) : null;
+            if (rack != null) p.rack(rack);
+            boolean changed = p.tick(seconds, !ready || rack != null && rack.paused() || SignalInputs.level(world, x, y, z) > 0);
+            if (rack != null) changed |= p.burst.advance(rack.burst(), p.working(), seconds);
+            if (changed) {
                 BlockEntities.markChanged(world, x, y, z);
             }
             if (ready) {
@@ -228,6 +284,27 @@ public final class FluidProcessors {
         }
     }
 
+    /** Nearby strata improve recovery while crystals accelerate conversion. Count diversity as well as bulk. */
+    private static void survey(World world, int x, int y, int z, FluidProcessor p) {
+        var rocks = new java.util.HashSet<String>();
+        var crystals = new java.util.HashSet<String>();
+        int stone = 0, magic = 0;
+        for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -2; dy <= 3; dy++) {
+            var block = Blocks.withoutState(Blocks.type(world, x + dx, y + dy, z + dz));
+            if (block == null) continue;
+            String id = block.getId();
+            if (id.equals("Rock_Shale") || id.equals("Rock_Volcanic") || id.equals("Rock_Basalt") || id.equals("Circuitry_Oil_Sand")) {
+                stone++;
+                rocks.add(id);
+            } else if (id.startsWith("Rock_Crystal_") || id.startsWith("Crystal_") || id.equals("Circuitry_Uranite_Crystal")
+                    || id.equals("Circuitry_Core_Prism") || id.equals("Circuitry_Core_Carbon") || id.equals("Circuitry_Core_Silicon")) {
+                magic++;
+                crystals.add(id);
+            }
+        }
+        p.survey(Math.min(16, stone) * rocks.size(), Math.min(16, magic) * Math.min(4, crystals.size()));
+    }
+
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         if (!Assemblies.isReady(world, x, y, z)) {
             return;
@@ -243,17 +320,28 @@ public final class FluidProcessors {
         }
         lines.add("Feed " + volume(p.inlet()));
         if (p.chiller()) {
+            p.burst.inspect(lines);
             lines.add("Module socket on the " + socket(world, x, y, z).name().toLowerCase(Locale.ROOT));
-            if (p.speedModules() + p.efficiencyModules() + p.capacitors() > 0) {
-                lines.add(Format.number(p.speedFactor()) + "× · " + p.workCost() + " E/t · "
+            if (p.processingModules() > 0) {
+                lines.add("Up to " + (1 + p.processingModules()) + " batches per cycle with enough feed and room");
+            }
+            if (p.speedModules() + p.efficiencyModules() + p.capacitors() + p.processingModules() > 0) {
+                lines.add(Format.number(p.speedFactor()) + "× · " + Format.number(p.tainted() ? p.workCost() : PowerClock.average(p.workCost(), world.getTps())) + " E/t · "
                     + Format.number(p.fittedCapacity()) + " E capacity");
             }
+            if (p.sharedPipes()) lines.add("Pipes can recover surplus feed after reserving the running batch");
             if (p.cold()) {
                 lines.add("Cold air doubles speed and halves energy per tick");
             }
         } else {
-            lines.add("Out through the bottom and " + front(world, x, y, z).name().toLowerCase(Locale.ROOT));
-            lines.add("Chambers " + p.chambers() + " / 2");
+            String outlets = java.util.Arrays.stream(Direction.ALL).filter(p::isOutlet)
+                .map(d -> d.name().toLowerCase(Locale.ROOT)).collect(java.util.stream.Collectors.joining(", "));
+            lines.add(p.sharedPipes() ? "Shared pipes · Feed and base product on every side"
+                : "Liquid out · " + (outlets.isEmpty() ? "none" : outlets) + " · Wrench to reverse a face");
+            if (p.tainted()) lines.add("Distillate " + (1 + p.fraction()) + " · Yield ×" + p.multiplier()
+                + " · Energy ×" + Format.number(p.arcane()));
+            else lines.add("Chambers " + p.chambers() + " / 2");
+            if (p.solidsOnly()) lines.add("Solids only · Liquid byproducts are discarded");
             for (int i = 0; i <= p.chambers(); i++) {
                 lines.add("Outlet " + (i + 1) + " " + volume(p.outlet(i)));
             }
@@ -275,10 +363,12 @@ public final class FluidProcessors {
             case NEED_CHAMBER -> recipe == null ? "Select a recipe" :
                 "Fit aligned chambers · " + p.chambers() + " / " + recipe.requiredChambers();
             case FULL -> "Clear the outputs";
-            case NO_ENERGY -> "Needs " + p.workCost() + " E per tick";
+            case NO_ENERGY -> p.tainted() ? "Needs at least 64 E per pulse"
+                : "Needs " + Format.number(PowerClock.average(p.workCost(), world.getTps())) + " E per tick";
             case NEED_ITEM -> "Needs an ingredient";
             case NEED_FLUID, IDLE -> "Waiting for feed";
-            case WORKING -> "Processing " + Math.round(100 * p.progressShare()) + "% at " + p.workCost() + " E per tick";
+            case WORKING -> "Processing " + Math.round(100 * p.progressShare()) + (p.tainted()
+                ? "% · up to 20 pulses per second" : "% at " + Format.number(PowerClock.average(p.workCost(), world.getTps())) + " E per tick");
         });
     }
 

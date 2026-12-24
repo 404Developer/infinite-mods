@@ -21,6 +21,13 @@ public final class WorldTicks {
         HANDLERS.add(handler);
     }
 
+    /** Steps due on this world tick. Suppliers and consumers stay in phase even after a late load. */
+    public static int steps(long tick, int tps, int perSecond) {
+        int rate = Math.max(1, tps);
+        long phase = Math.floorMod(tick, rate);
+        return (int) (((phase + 1) * perSecond) / rate - (phase * perSecond) / rate);
+    }
+
     static void run(@Nonnull World world) {
         for (Consumer<World> handler : HANDLERS) {
             try {

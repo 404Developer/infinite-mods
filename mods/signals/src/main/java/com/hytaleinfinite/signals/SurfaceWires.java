@@ -69,7 +69,11 @@ public final class SurfaceWires implements Component<ChunkStore> {
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(type, wire -> wire.pieces(wire.faces)) {});
     }
 
-    private static final class Drawing implements WireFaces.Provider {
+    private static final class Drawing implements WireFaces.Routes {
+        @Override public boolean clear(World world, long cell) {
+            return Sensors.clear(world, cell);
+        }
+
         @Override @Nullable public WireFaces.State read(World world, Vector3i at) {
             if (!world.isInThread()) return null;
             var base = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));

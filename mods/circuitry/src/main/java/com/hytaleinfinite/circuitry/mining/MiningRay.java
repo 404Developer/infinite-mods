@@ -1,20 +1,24 @@
 package com.hytaleinfinite.circuitry.mining;
 
 import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
 import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
 import java.util.function.LongFunction;
 import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
+import org.joml.Intersectiond;
+import org.joml.Vector2d;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
 /** The moving lens, its point of contact, and the cells between them. Coordinates are in world blocks. */
 final class MiningRay {
     private static final double HEIGHT = 22.0 / 32;
-    private static final double REST = 6.15 / 32;
+    private static final double REST = 1 + 6.15 / 32;
     private static final double CORE_RADIUS = .02;
     private static final double MAX_STEP = 1.5;
     // Mining_Laser_On, carriage translation along local +Z, in model units at 60 frames per second.
@@ -90,6 +94,35 @@ final class MiningRay {
         var delta = new Vector3d(source).sub(center);
         double longest = Math.max(Math.abs(delta.x), Math.max(Math.abs(delta.y), Math.abs(delta.z)));
         return center.fma((node ? 15.0 / 32 : .5) / longest, delta);
+    }
+
+    /** Only the visible beam and sparks continue into a powered receiver's recessed fittings. */
+    static Vector3d receiver(World world, Vector3dc source, long pos, Vector3d face) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var origin = new Vector3d(source).sub(x, y, z);
+        var direction = new Vector3d(face).sub(source).normalize();
+        var range = new Vector2d();
+        double nearest = Double.POSITIVE_INFINITY;
+        Box panel = null;
+        for (var box : Blocks.boxes(world, x, y, z)) {
+            // These are rotated copies. A multiblock may also have detail outside the selected cell.
+            box.min.max(Box.UNIT.min);
+            box.max.min(Box.UNIT.max);
+            if (box.min.x >= box.max.x || box.min.y >= box.max.y || box.min.z >= box.max.z) continue;
+            if (Intersectiond.intersectRayAab(origin, direction, box.min, box.max, range) && range.x > 0) {
+                nearest = Math.min(nearest, Math.min(range.x + 1.0 / 512, (range.x + range.y) / 2));
+            }
+            if (panel == null || box.getVolume() > panel.getVolume()) panel = box;
+        }
+        if (Double.isFinite(nearest)) return new Vector3d(source).fma(nearest, direction);
+        if (panel == null) return face;
+
+        // A low or side-mounted receiver can sit completely off the original centreline.
+        // Redirect the visual only if the adjusted path is also clear to the same receiver.
+        var center = new Vector3d(panel.min).lerp(panel.max, .5).add(x, y, z);
+        long lens = BlockPos.pack((int) Math.floor(source.x()), (int) Math.floor(source.y()), (int) Math.floor(source.z()));
+        var sight = new QuarryWork.Sight(world, lens);
+        return clearPath(source, center, p -> p == pos || "".equals(sight.apply(p))) ? center : face;
     }
 
     /** Clear the node's raised corner clamps, but stay inside even the shortest lens-to-face gap. */

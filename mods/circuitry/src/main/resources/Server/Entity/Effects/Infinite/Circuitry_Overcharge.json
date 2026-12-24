@@ -1,0 +1,9 @@
+{
+  "Infinite": true,
+  "OverlapBehavior": "Overwrite",
+  "ApplicationEffects": {
+    "ModelVFXId": "Drop_Rare",
+    "EntityBottomTint": "#36b5d0",
+    "EntityTopTint": "#c5f7ff"
+  }
+}

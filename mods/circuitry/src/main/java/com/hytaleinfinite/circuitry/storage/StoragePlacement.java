@@ -14,11 +14,13 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.BlockDrops;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.WorldCache;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -51,7 +53,8 @@ final class StoragePlacement extends EntityEventSystem<EntityStore, PlaceBlockEv
             if (main) Blocks.resend(world, pos.x, pos.y, pos.z);
             return;
         }
-        if (!packed) return;
+        // A Block Placer consumes and installs its own exact payload after all listeners approve.
+        if (!packed || com.hytaleinfinite.circuitry.machine.FieldContacts.placing(event)) return;
         var player = chunk.getComponent(index, Player.getComponentType());
         var bar = chunk.getComponent(index, InventoryComponent.Hotbar.getComponentType());
         int slot = bar == null ? -1 : bar.getActiveSlot();
@@ -64,13 +67,15 @@ final class StoragePlacement extends EntityEventSystem<EntityStore, PlaceBlockEv
         }
         // Adventure already spends the shell. Creative retains it, so strip its payload on success.
         var creative = player.getGameMode() == GameMode.Creative ? bar.getInventory() : null;
+        var paid = BlockDrops.payment(world, event, chunk.getComponent(index, PlayerRef.getComponentType()));
         worlds.computeIfAbsent(world, ignored -> new HashMap<>()).put(key,
-            new Pending(event, stack, creative, (short) slot, world.getTick()));
+            new Pending(event, stack, creative, (short) slot, world.getTick(), paid));
     }
 
-    record Pending(PlaceBlockEvent event, ItemStack stack, @Nullable ItemContainer creative, short slot, long tick) {
+    record Pending(PlaceBlockEvent event, ItemStack stack, @Nullable ItemContainer creative, short slot, long tick,
+                   BooleanSupplier paid) {
         boolean commit(Vector3i pos) {
-            if (event.isCancelled() || !pos.equals(event.getTargetBlock()) || !stack.equals(event.getItemInHand())) {
+            if (!paid.getAsBoolean() || !pos.equals(event.getTargetBlock()) || !stack.equals(event.getItemInHand())) {
                 return false;
             }
             return creative == null || stack.equals(creative.getItemStack(slot))

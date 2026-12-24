@@ -1,6 +1,18 @@
 $C = "../../Common.ui";
 $M = "Circuitry_Machine.ui";
 
+// Three fuel positions and one container return share the old fuel hatch.
+@FuelSlot = ItemGrid {
+  @Left = 0;
+  Anchor: (Left: @Left, Top: 127, Width: 46, Height: 46);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 46, SlotIconSize: 40, SlotSpacing: 0, SlotBackground: "Circuitry_Machine/MachineSlot.png");
+};
+
 // Its pistons, on top of it, at one moment of their stroke.
 @Stroke = Group {
   Anchor: (Left: 52, Top: 0, Width: 496, Height: 36);
@@ -68,20 +80,18 @@ $C.@PageOverlay {
         @Text = %circuitry.customUI.largeGenerator.title;
       }
 
-      $M.@MachineSlot #Fuel1 {
-        @Left = 88;
-        @Top = 120;
+      Group {
+        Anchor: (Left: 86, Top: 118, Width: 192, Height: 64);
+        Background: #112d31;
       }
-
-      $M.@MachineSlot #Fuel2 {
-        @Left = 152;
-        @Top = 120;
+      Group {
+        Anchor: (Left: 230, Top: 124, Width: 48, Height: 52);
+        Background: #7cddbb;
       }
-
-      $M.@MachineSlot #Fuel3 {
-        @Left = 216;
-        @Top = 120;
-      }
+      @FuelSlot #Fuel1 { @Left = 87; }
+      @FuelSlot #Fuel2 { @Left = 134; }
+      @FuelSlot #Fuel3 { @Left = 181; }
+      @FuelSlot #CanisterOut { @Left = 231; }
 
       @Fire #Fire1 {
         Background: "Circuitry_Large_Generator/Fire1.png";
@@ -261,6 +271,9 @@ $C.@PageOverlay {
         Style: (FontSize: 13, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
       }
+      $M.@Collect #CollectFuel { @Left = 18; @Top = 370; @Width = 146; @Height = 36; }
+      $M.@Collect #CollectWater { @Left = 174; @Top = 370; @Width = 130; @Height = 18; }
+      $M.@Collect #CollectSteam { @Left = 174; @Top = 388; @Width = 130; @Height = 18; }
       Group #Speed1 {
         Anchor: (Left: 324, Top: 380, Width: 20, Height: 16);
         Background: "Circuitry_Bio_Generator/Speed.png";

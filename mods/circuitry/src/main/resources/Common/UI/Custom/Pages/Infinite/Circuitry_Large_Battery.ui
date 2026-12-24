@@ -204,6 +204,7 @@ $C.@PageOverlay {
       $M.@Title {
         @Text = %circuitry.customUI.bank.title;
       }
+      $M.@NameplateButton #OpenHistory { @Text = %circuitry.customUI.history.open; }
       $M.@Close #Close {}
     }
 
@@ -421,11 +422,7 @@ $C.@PageOverlay {
       Text: "";
     }
 
-    Label #LimitLabel {
-      Anchor: (Left: 368, Top: 244, Width: 150, Height: 18);
-      Style: (FontSize: 13, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-      Text: %circuitry.customUI.bank.limit;
-    }
+    $M.@LimitMode #LimitMode {}
 
     Label #Limit {
       Anchor: (Left: 400, Top: 262, Width: 86, Height: 30);
@@ -453,10 +450,41 @@ $C.@PageOverlay {
       );
     }
 
+    Group #Overview {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 600, Height: 712);
+      Visible: false;
+
+    Button #WindowDown {
+      Anchor: (Left: 172, Top: 308, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Large_Battery/LimitDown.png"),
+        Hovered: (Background: "Circuitry_Large_Battery/LimitDownHovered.png"),
+        Pressed: (Background: "Circuitry_Large_Battery/LimitDownPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Button #WindowUp {
+      Anchor: (Left: 272, Top: 308, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Large_Battery/LimitUp.png"),
+        Hovered: (Background: "Circuitry_Large_Battery/LimitUpHovered.png"),
+        Pressed: (Background: "Circuitry_Large_Battery/LimitUpPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
     Label #History {
-      Anchor: (Left: 82, Top: 312, Width: 226, Height: 24);
+      Anchor: (Left: 82, Top: 312, Width: 86, Height: 24);
       Style: (FontSize: 15, RenderBold: true, TextColor: #d6d8da, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
       Text: %circuitry.customUI.bank.history;
+    }
+
+    Label #Window {
+      Anchor: (Left: 204, Top: 312, Width: 66, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "30 s";
     }
 
     Label #Net {
@@ -728,10 +756,51 @@ $C.@PageOverlay {
       }
     }
 
+    }
+
+    Group #Charging {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 302, Width: 600, Height: 370);
+      Visible: false;
+      Group { Anchor: (Left: 20, Top: 0, Width: 560, Height: 370); Background: #15232f; }
+      $M.@MachineSlot #Socket { @Left = 32; @Top = 4; }
+      $M.@NameplateButton #SocketMode {
+        @Left = 462; @Top = 16;
+        TooltipText: %circuitry.customUI.battery.socketTip;
+      }
+      Label {
+        Anchor: (Left: 108, Top: 8, Width: 348, Height: 24);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, VerticalAlignment: Center, ShrinkTextToFit: true);
+        Text: %circuitry.customUI.bank.chargeEquipment;
+      }
+      Label {
+        Anchor: (Left: 108, Top: 34, Width: 348, Height: 24);
+        Style: (FontSize: 14, TextColor: #d6d8da, VerticalAlignment: Center, ShrinkTextToFit: true);
+        Text: %circuitry.customUI.bank.crystal;
+      }
+      $M.@Pockets #Storage { @Top = 68; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 308; @Height = 56; }
+    }
+
+    Button #ToggleSocket {
+      Anchor: (Left: 50, Top: 678, Width: 126, Height: 28);
+      Style: (
+        Default: (Background: #1b5b60),
+        Hovered: (Background: #267b7d),
+        Pressed: (Background: #0c454a),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #SwitchLabel {
+        Anchor: (Left: 4, Top: 2, Width: 118, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true);
+        Text: "";
+      }
+    }
+
     Label #Hint {
-      Anchor: (Left: 52, Top: 678, Width: 496, Height: 28);
+      Anchor: (Left: 182, Top: 678, Width: 368, Height: 28);
       Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-      Text: %circuitry.customUI.bank.howTo;
+      Text: "";
     }
   }
 }

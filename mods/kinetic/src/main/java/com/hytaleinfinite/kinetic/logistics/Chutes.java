@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
@@ -54,6 +55,32 @@ public final class Chutes {
     public static Chute at(@Nonnull World world, int x, int y, int z) {
         return type == null || Blocks.sectionRef(world, x, y, z) == null
             ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public static void registerStock(ComponentType<ChunkStore, Chute> component) {
+        var stock = new IdleStock<>(component) {
+            @Override public boolean collectsDrops() { return true; }
+
+            @Override public boolean clear(World world, long pos) {
+                // A sloping chute can feed this position across a gap from either of two heights.
+                for (var side : Direction.ALL) {
+                    if (side.dy != 0) continue;
+                    int x = BlockPos.x(pos) + side.dx, z = BlockPos.z(pos) + side.dz;
+                    for (int h = 1; h <= 2; h++) {
+                        int y = BlockPos.y(pos) + h;
+                        if (Blocks.sectionRef(world, x, y, z) == null || at(world, x, y, z) != null) return false;
+                    }
+                }
+                return true;
+            }
+
+            @Override protected boolean idle(World world, long pos, Chute chute) {
+                return chute.isEmpty() && chute.air == 0 && !chute.sideOutput && !chute.blocked
+                    && !chute.powered && chute.settle == 0 && !chute.falling && chute.outlet() == Direction.DOWN;
+            }
+        };
+        stock.register("Kinetic_Chute");
+        stock.register("Kinetic_Smart_Chute");
     }
 
     public static void setup() {

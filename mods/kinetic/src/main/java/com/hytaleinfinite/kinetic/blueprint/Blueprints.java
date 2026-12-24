@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.ui.BlueprintPage;
 import java.util.List;
 import org.joml.Vector3i;
@@ -47,6 +48,19 @@ public final class Blueprints {
             .register("KineticCraftingPlanUse", CraftingPlan.Use.class, CraftingPlan.Use.CODEC);
         BlueprintStation.type = plugin.getChunkStoreRegistry().registerComponent(
             BlueprintStation.class, BlueprintStation.ID, BlueprintStation.CODEC);
+        var plans = new IdleStock<>(CraftingPlan.type) {
+            @Override protected boolean idle(World world, long pos, CraftingPlan plan) {
+                return plan.nextCraft() <= world.getTick() && plan.revision() == 0;
+            }
+        };
+        plans.register(CraftingPlan.ID);
+        var stations = new IdleStock<>(BlueprintStation.type) {
+            @Override protected boolean idle(World world, long pos, BlueprintStation station) {
+                return station.idle(world) && !LiveMirror.busy(world, station);
+            }
+        };
+        stations.register(BlueprintStation.PRINTER);
+        stations.register(BlueprintStation.MIRROR);
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(SurveyInteraction.ID, SurveyInteraction.class, SurveyInteraction.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, BlueprintPage.class, BlueprintPage.ID, BlueprintPage::open);

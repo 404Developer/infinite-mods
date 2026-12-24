@@ -77,6 +77,7 @@ final class AcceleratorTests {
         test.step(passage + 74, this::resume);
         test.step(passage + 90 + 4 * tps, this::matter);
         test.step(50 + 11 * tps, this::phase);
+        test.step(50 + 14 * tps, this::extendedLoops);
         int ready = 40 + 4 * tps;
         test.step(ready - 10, () -> put(13, 19, "Signals_Constant"));
         test.step(ready, this::research);
@@ -142,12 +143,12 @@ final class AcceleratorTests {
     private void assemble() {
         for (int dx : new int[]{5, 13}) {
             var missing = Assemblies.of(world).missing(x + dx, y, z + 18);
-            test.expect(missing.size() == 5 && missing.stream().allMatch(site -> FRAME.equals(site.part())
-                && site.accepts(PRISM) && BlockPos.y(site.pos()) == y), "research outlines five flat sockets");
+            test.expect(missing.size() == 3 && missing.stream().allMatch(site -> FRAME.equals(site.part())
+                && site.accepts(PRISM) && BlockPos.z(site.pos()) == z + 18), "research outlines three sockets in a vertical square");
             test.expect(EnergyLookup.find(world, x + dx, y, z + 18, SOUTH) == null
                 && ItemLookup.find(world, x + dx, y, z + 18, UP) == null, "assembly ports stay sealed before fitting");
             for (var site : missing) {
-                test.place(BlockPos.x(site.pos()), y, BlockPos.z(site.pos()), dx == 5 ? FRAME : PRISM, UP);
+                test.place(BlockPos.x(site.pos()), BlockPos.y(site.pos()), BlockPos.z(site.pos()), dx == 5 ? FRAME : PRISM, UP);
             }
         }
     }
@@ -274,11 +275,18 @@ final class AcceleratorTests {
         small.setEnergy(POWER);
     }
 
+    private long matterEnergy() {
+        int rate = world.getTps();
+        long paid = Math.ceilDiv(8 * rate, 4) + Math.ceilDiv(8 * rate, 6);
+        return paid * 64L * 20 / rate;
+    }
+
     private void matter() {
         var small = loop(5);
         test.expect(small.batches() == 1 && small.input().isEmpty() && "Ready".equals(state(5, 8))
-            && small.getAmount() == POWER - 64L * (Math.ceilDiv(8 * world.getTps(), 4)
-                + Math.ceilDiv(8 * world.getTps(), 6)), "two laps cost exactly the paid ticks");
+            && Math.abs(POWER - small.getAmount() - matterEnergy()) <= 1
+            && small.costPerTick(20) == 64 && Math.abs(30 * small.costPerTick(30) - 1280) < 1e-6,
+            "two laps spend 1,280 E per paid second with fractional carry from the earlier run");
         take(5, 8, EXOTIC, 2);
     }
 
@@ -289,6 +297,14 @@ final class AcceleratorTests {
             && mid.input().isEmpty() && big.getAmount() < mid.getAmount(), "independent longer paths run both programs");
         take(13, 8, PHASE, 3);
         take(21, 8, PHASE, 1);
+        for (int dx : new int[]{13, 21}) {
+            var path = loop(dx);
+            path.selectRecipe(0);
+            path.setEnergy(POWER);
+            load(dx, 8, WAFER, 1);
+        }
+        test.expect(big.speed() == 16 && mid.speed() == 9 && big.alignment().contains("200%")
+            && mid.alignment().contains("150%"), "surplus track accelerates Matter surge on either route");
         test.expect(Accelerators.detector(world, x + 6, y, z + 7).level() == 0
             && Blocks.DEFAULT_STATE.equals(state(6, 7)) && !"On".equals(state(7, 7)),
             "stale reader value, glow and lamp expire together");
@@ -298,6 +314,17 @@ final class AcceleratorTests {
             test.expect(Blocks.place(world, x + dx, y, z + 7, Accelerators.CHANNEL, rotation),
                 "replace a detector with plain track");
         }
+    }
+
+    private void extendedLoops() {
+        long minimum = matterEnergy();
+        long extended = POWER - loop(21).getAmount();
+        long doubled = POWER - loop(13).getAmount();
+        test.expect(loop(13).batches() == 2 && loop(21).batches() == 2 && minimum > extended
+            && extended > doubled && Math.abs(2 * doubled - minimum) <= 2 * loop(13).costPerTick(world.getTps()) + 2,
+            "same feed finishes sooner on longer tracks, with roughly half the energy at double length");
+        take(13, 8, EXOTIC, 2);
+        take(21, 8, EXOTIC, 2);
     }
 
     private void lockedPreview(int dx, String discovery, String ingredients) {
@@ -333,7 +360,7 @@ final class AcceleratorTests {
         for (int dx : new int[]{5, 13}) {
             var station = station(dx);
             test.expect(Assemblies.isReady(world, x + dx, y, z + 18) && station.tier() == 0
-                && Accelerators.research(world, x + dx + 1, y, z + 18) == station, "assembled station shares five sockets");
+                && Accelerators.research(world, x + dx + 1, y, z + 18) == station, "assembled station shares three sockets");
             station.selectRecipe(1);
             test.expect(station.locked() && !station.takes(0, new ItemStack(PHASE)),
                 "advanced projects are visible and reject materials until discovery");
@@ -387,6 +414,8 @@ final class AcceleratorTests {
         var lab = station(13);
         test.expect(lab.tier() == 2 && lab.batches() == 2 && station(5).tier() == 1 && lab.clone().tier() == 2,
             "phase binding unlocks all projects locally");
+        test.expect(station(5).getAmount() == POWER - 3 * 20 * 64,
+            "base Echo mapping spends 3,840 E in three seconds independently of server tick rate");
         lockedPreview(5, "Phase binding", "1 Phase Crystal + 1 Echo Shard");
         test.expect(station(5).loadingHint().contains("Collect Echo Shard"), "remaining output is named before the new batch");
         take(5, 18, ECHO, 2);

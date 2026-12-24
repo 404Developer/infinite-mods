@@ -45,10 +45,11 @@ record ForgeScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
                 "the forge has three trays, output, pockets, power faces, grade, recipe and vent controls");
             var recipe = ForgeRecipe.ALL.getFirst();
             test.expect(view.labels().get("#Dose").contains(Format.number(recipe.energy()))
-                    && view.labels().get("#Dose").contains(recipe.water() + " mB")
+                    && view.labels().get("#Dose").contains("Laser " + Format.number(5120))
+                    && view.labels().get("#Dose").contains("Induction " + recipe.water() + " mB")
                     && view.labels().get("#Water").contains("0 / 4,000")
                     && view.labels().get("#Need2").equals(view.labels().get("#Need3")),
-                "the first charge lists both silicon trays and separate water requirement and tank level");
+                "the first charge lists both silicon trays and distinguishes induction water from tank level");
         });
         return ready + 1;
     }

@@ -74,11 +74,23 @@ final class RollingCouplers {
 
     private record Neighbour(long pos, int distance, @Nullable Rail rail) {}
 
+    /** A long bogie occupies a rail on each side of its pivot. Drawbars on carts keep their own range. */
+    private static int endDistance(int centres, Wagon a, Wagon b) {
+        return centres - (pitch(a, b) - 1);
+    }
+
+    private static boolean inReach(int gauge, int centres, Wagon a, Wagon b) {
+        if (cart(a) && cart(b)) return centres <= cartCouplingRange();
+        return endDistance(centres, a, b) <= couplingRange(gauge);
+    }
+
     @Nullable
     private static Neighbour seek(Train train, Car end, Direction direction) {
         var world = train.world();
         long previous = end.pos();
         int reach = couplingRange(train.gauge());
+        // Search through the last possible end cell to the pivot of a potential long mate.
+        if (end.rail().broad()) reach += end.wagon().extended ? 2 : 1;
         if (cart(end.wagon())) reach = Math.max(reach, cartCouplingRange());
         for (int d = 1; d <= reach; d++) {
             long next = offset(previous, direction);
@@ -89,9 +101,8 @@ final class RollingCouplers {
                     || TrackPath.at(world, next).exit(rail, direction.opposite(), false) != direction
                     || rail.spacer() || train.contains(next)) return null;
             if (rail.occupied()) {
-                boolean carts = cart(end.wagon()) && cart(rail.car);
-                if (d > (carts ? cartCouplingRange() : couplingRange(train.gauge()))) return null;
-                return new Neighbour(next, d, rail);
+                if (!inReach(train.gauge(), d, end.wagon(), rail.car)) return null;
+                return new Neighbour(next, endDistance(d, end.wagon(), rail.car), rail);
             }
             if (TrackPath.reserved(world, next, previous)) return new Neighbour(next, d, null);
             previous = next;
@@ -130,7 +141,7 @@ final class RollingCouplers {
         int n = spacing(anchor, mate);
         int distance = Math.abs(n);
         boolean drawbar = !sharedDeck && cart(anchor.wagon()) && cart(mate.wagon());
-        if (!sharedDeck && distance > (drawbar ? cartCouplingRange() : couplingRange(train.gauge()))) return Result.NO_ROOM;
+        if (!sharedDeck && !inReach(train.gauge(), distance, anchor.wagon(), mate.wagon())) return Result.NO_ROOM;
         int centres = pitch(anchor.wagon(), mate.wagon());
         if (distance < centres) return Result.NO_ROOM;
         // Workshop carts keep their two actual centres. Only ordinary rolling stock reels in.

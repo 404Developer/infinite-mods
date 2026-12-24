@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -120,7 +121,16 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     static void registerStorage() {
-        var access = new BlockMotion.StorageAccess() {
+        var access = new BlockMotion.StockStorage() {
+            @Override public boolean detached(World world, long pos) { return Bonds.detached(world, pos); }
+
+
+            @Override public boolean available(World world, int x, int y, int z) {
+                var box = at(world, x, y, z);
+                return box != null && box.linkId == null && box.label == null && box.mode == SideMode.BOTH
+                    && box.openTicks == 0 && box.closingTicks == 0;
+            }
+
             @Override public ItemContainer slots(World world, int x, int y, int z) {
                 var box = at(world, x, y, z);
                 return box == null ? null : box.items;

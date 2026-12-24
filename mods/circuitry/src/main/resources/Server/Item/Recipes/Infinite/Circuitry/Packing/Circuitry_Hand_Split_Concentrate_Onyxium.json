@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Concentrate_Onyxium",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Concentrate_Small_Onyxium",
+    "Quantity": 9
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Concentrate_Small_Onyxium",
+      "Quantity": 9
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 9
+}

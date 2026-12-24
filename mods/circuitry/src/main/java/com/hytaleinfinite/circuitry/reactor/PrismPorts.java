@@ -103,7 +103,7 @@ record PrismPorts(World world, int x, int y, int z, int baseY, CrystalReactor ow
 
         @Override @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-            var item = link.live() ? target.extract(max, filter, simulate) : null;
+            var item = canExtract() ? target.extract(max, stack -> filter.test(stack) && canExtract(), simulate) : null;
             if (!simulate && item != null) link.save();
             return item;
         }

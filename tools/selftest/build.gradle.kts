@@ -4,7 +4,7 @@ plugins {
     id("infinite.mod")
 }
 
-version = "0.5.0"
+version = "0.6.0"
 
 infiniteMod {
     name = "SelfTest"

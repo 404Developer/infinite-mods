@@ -19,6 +19,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.Blocks;
@@ -81,6 +82,13 @@ public final class CanisterUse extends SimpleInstantInteraction {
         if (take) id = WorldLiquids.liquid(old);
         var result = take ? FluidContainers.fill(held, id) : FluidContainers.drain(held);
         if (result == null || block == null) return false;
+        if (MachinePermissions.registered()) {
+            var hit = BlockHit.of(world, entities, actor, cell);
+            var player = entities.getComponent(actor, PlayerRef.getComponentType());
+            if (hit == null || MachinePermissions.check(new MachinePermissions.Contact(world, player.getUuid(),
+                    x, y, z, hit.face().opposite(), take ? MachinePermissions.Kind.USE : MachinePermissions.Kind.PLACE,
+                    ID, block, held, id)) == MachinePermissions.Decision.DENY) return false;
+        }
         var context = click;
         if (context == null) {
             var manager = entities.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());

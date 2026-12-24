@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Quartzite_Gravel",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "SiliconWash",
+        "Amount": 50
+      },
+      "CircuitryInlet": {
+        "Id": "Naphtha",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 4
+}

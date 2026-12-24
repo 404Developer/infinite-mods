@@ -7,7 +7,13 @@
   ],
   "PrimaryOutput": {
     "ItemId": "Circuitry_Carbon_Dust",
-    "Quantity": 1
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "HeavyOil",
+        "Amount": 750
+      }
+    }
   },
   "Output": [
     {

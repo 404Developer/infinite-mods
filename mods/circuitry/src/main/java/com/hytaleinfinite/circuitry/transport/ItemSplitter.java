@@ -27,14 +27,18 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
         .append(new KeyedCodec<>("Items", ItemStack.CODEC), (s, v) -> s.stack = ItemStack.isEmpty(v) ? null : v, s -> s.stack)
         .documentation("Items awaiting collection.").add()
         .append(new KeyedCodec<>("Distribution", Codec.INT_ARRAY), ItemSplitter::read, ItemSplitter::write)
-        .documentation("Outputs, mode, cursors, reserved quantities and idle times.").add().build();
+        .documentation("Outputs, mode, cursors, reserved quantities and idle times.").add()
+        .append(new KeyedCodec<>("Inputs", Codec.INTEGER), (s, v) -> s.inputs = v & 15 & ~s.outputs, s -> s.inputs)
+        .documentation("Horizontal sides already committed to deliveries.").add().build();
 
     public enum Mode { STRICT, OVERFLOW, ROUND_ROBIN }
     private Mode mode = Mode.STRICT;
     @Nullable private ItemStack stack;
     private int outputs;
+    private int inputs;
     private int remainder;
     private int turn;
+    private long revision; // Invalidate a pending withdrawal when its predicate re-enters the splitter.
     private final int[] shares = new int[4];
     private final int[] idle = new int[4];
 
@@ -52,6 +56,8 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
             return;
         }
         outputs = values[0] & 15;
+        // Saved splitters without an Inputs field already treated every other side as an input.
+        inputs = 15 & ~outputs;
         mode = Mode.values()[Math.clamp(values[1], 0, 2)];
         remainder = values[2] & 3;
         turn = values[3] & 3;
@@ -71,12 +77,15 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
 
     void rotate(java.util.function.UnaryOperator<Direction> rotate) {
         if (rotate.apply(Direction.UP).dy == 0) return;
+        revision++;
         int[] previous = write();
-        outputs = 0;
+        int oldInputs = inputs;
+        outputs = inputs = 0;
         for (Direction face : Direction.ALL) {
             if (face.dy != 0) continue;
             int from = index(face), to = index(rotate.apply(face));
             if ((previous[0] & (1 << from)) != 0) outputs |= 1 << to;
+            if ((oldInputs & (1 << from)) != 0) inputs |= 1 << to;
             if (previous[2] == from) remainder = to;
             if (previous[3] == from) turn = to;
             shares[to] = previous[4 + from];
@@ -89,8 +98,13 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
     }
 
     public void setOutput(Direction face, boolean on) {
-        if (index(face) >= 0 && output(face) != on) {
-            outputs ^= 1 << index(face);
+        int i = index(face);
+        if (i < 0) return;
+        int previous = inputs;
+        inputs = on ? inputs & ~(1 << i) : inputs | (1 << i);
+        if (inputs != previous || output(face) != on) revision++;
+        if (output(face) != on) {
+            outputs ^= 1 << i;
             rebalance();
         }
     }
@@ -109,6 +123,7 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
     }
 
     public void cycle() {
+        revision++;
         mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
         rebalance();
     }
@@ -163,6 +178,7 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
         if (blocked == 0 || blocked == outputs) {
             return false;
         }
+        revision++;
         int reclaimed = 0;
         for (int i = 0; i < 4; i++) {
             if ((blocked & 1 << i) != 0) {
@@ -178,8 +194,8 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
     public ItemPort port(@Nullable Direction side) {
         int i = side == null ? -1 : index(side);
         return new ItemPort() {
-            @Override public boolean canExtract() { return side != null && output(side); }
-            @Override public boolean canInsert() { return !canExtract(); }
+            @Override public boolean canExtract() { return i >= 0 && (inputs & 1 << i) == 0; }
+            @Override public boolean canInsert() { return i < 0 || !output(side); }
 
             @Override
             public int insert(@Nonnull ItemStack item, boolean simulate) {
@@ -188,6 +204,8 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
                 }
                 int n = Math.max(0, Math.min(item.getQuantity(), item.getItem().getMaxStack() - count()));
                 if (n > 0 && !simulate) {
+                    revision++;
+                    if (i >= 0) inputs |= 1 << i;
                     stack = item.withQuantity(count() + n);
                     if (mode != Mode.ROUND_ROBIN) {
                         divide(n, outputs);
@@ -202,13 +220,23 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
                 if (!canExtract() || max <= 0 || stack == null) {
                     return null;
                 }
-                int allowed = mode == Mode.ROUND_ROBIN ? (next(outputs, turn) == i ? count() : 0) : shares[i];
-                int n = Math.min(Math.min(allowed, max), count());
-                if (n <= 0 || !accepts.test(stack)) {
+                // A fresh side can learn from a real withdrawal. Compute the new division on
+                // a copy so a preview or rejected item cannot change the other reservations.
+                boolean discover = !output(side);
+                var split = ItemSplitter.this;
+                if (discover) {
+                    split = split.clone();
+                    split.setOutput(side, true);
+                }
+                int n = Math.min(Math.min(split.available(i), max), count());
+                long expected = revision;
+                if (n <= 0 || !accepts.test(stack) || expected != revision) {
                     return null;
                 }
                 ItemStack result = stack.withQuantity(n);
                 if (!simulate) {
+                    revision++;
+                    if (discover) setOutput(side, true);
                     stack = n == count() ? null : stack.withQuantity(count() - n);
                     idle[i] = 0;
                     if (mode == Mode.ROUND_ROBIN) {
@@ -222,11 +250,16 @@ public final class ItemSplitter implements Component<ChunkStore>, ItemPorts {
         };
     }
 
+    private int available(int i) {
+        return mode == Mode.ROUND_ROBIN ? (next(outputs, turn) == i ? count() : 0) : shares[i];
+    }
+
     @Override
     public ItemSplitter clone() {
         ItemSplitter copy = new ItemSplitter();
         copy.stack = stack;
         copy.read(write());
+        copy.inputs = inputs;
         return copy;
     }
 }

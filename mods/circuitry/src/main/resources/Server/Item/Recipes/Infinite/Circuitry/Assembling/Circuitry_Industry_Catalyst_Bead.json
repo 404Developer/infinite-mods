@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Clay",
+      "Quantity": 2
+    },
+    {
+      "ResourceTypeId": "Sands",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Catalyst_Bead",
+    "Quantity": 32
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Catalyst_Bead",
+      "Quantity": 32
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 3
+}

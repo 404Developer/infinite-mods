@@ -1,0 +1,72 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Mob_Container.name",
+    "Description": "circuitry.items.Circuitry_Mob_Container.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Mob_Container.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Mob_Container_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Mob_Container_Held.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 16,
+  "DropOnDeath": true,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Carbon_Fibre",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Mirror_Alloy",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryCaptureMob"
+        }
+      ]
+    }
+  }
+}

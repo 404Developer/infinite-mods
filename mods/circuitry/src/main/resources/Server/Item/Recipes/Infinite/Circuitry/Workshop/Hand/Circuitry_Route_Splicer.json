@@ -1,0 +1,51 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Mob_Container",
+      "Quantity": 6
+    },
+    {
+      "ItemId": "Circuitry_Ultimate_Cable",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Sample",
+      "Quantity": 1,
+      "Metadata": {
+        "InfiniteCanisterFluid": "StrangeMatter",
+        "ItemDisplay": {
+          "Name": {
+            "RawText": "Strange Matter Canister"
+          },
+          "Description": {
+            "MessageId": "infinite.items.Infinite_Canister_Sample.description"
+          }
+        }
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Module_Splicer",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Module_Splicer",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

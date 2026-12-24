@@ -1,0 +1,73 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Neutron_Reflector.name",
+    "Description": "circuitry.items.Circuitry_Neutron_Reflector.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Neutron_Reflector.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Mirror_Alloy",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Neutron_Reflector.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Neutron_Reflector.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Neutron_Reflector",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Neutron_Reflector",
+    "Light": {
+      "Color": "#AFE"
+    }
+  },
+  "MaxStack": 100,
+  "Model": "Items/Infinite/Circuitry/Neutron_Reflector_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Neutron_Reflector_Held.png"
+}

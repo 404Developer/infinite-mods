@@ -2,10 +2,12 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -13,6 +15,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.ItemEnergy;
@@ -34,8 +37,10 @@ import com.hytaleinfinite.circuitry.equipment.ChargeStations;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
 import com.hytaleinfinite.circuitry.equipment.EquipmentInteraction;
 import com.hytaleinfinite.circuitry.equipment.EquipmentWork;
+import com.hytaleinfinite.circuitry.equipment.FieldRay;
 import com.hytaleinfinite.circuitry.fluid.FluidTank;
 import com.hytaleinfinite.circuitry.fluid.TankItems;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.signals.LeverInteraction;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -63,7 +68,22 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
         test.step(23, this::survey);
         test.step(36, this::blocked);
         test.step(44, this::release);
+        test.step(46, () -> test.expect(station(13).insert(775, false) == 775,
+            "a later intake window accepts the remaining 775 E for the forestry tool"));
         test.step(55, this::check);
+        test.step(60, () -> fillPortable(PortableTank.SMALL, PortableTank.STANDARD));
+        test.step(64, () -> checkPortable(PortableTank.STANDARD));
+        test.step(68, () -> fillPortable(PortableTank.LARGE, PortableTank.REINFORCED));
+        test.step(72, () -> checkPortable(PortableTank.REINFORCED));
+        test.step(76, () -> test.expect(station(17).inlet().insert("MosshornMilk", 1_037, false) == 1_037
+                && port(17).insert(new ItemStack(FluidContainers.EMPTY), false) == 1,
+            "the empty station accepts a liquid that uses a labelled sample canister"));
+        test.step(80, this::checkSample);
+        test.step(82, () -> {
+            chargeValves(11, PortableTank.SMALL, PortableTank.STANDARD);
+            chargeValves(19, PortableTank.LARGE, PortableTank.REINFORCED);
+        });
+        new PackServiceTests(test, world, x + 21, y, z + ROW).schedule();
         // A 1M bank needs two full buffers. Keep the screen active during the shared viewing window.
         for (int t = 12; t < 212; t += 2) {
             test.step(t, () -> EnergyLookup.find(world, x + 3, y, z + 3, WEST).insert(10_000, false));
@@ -92,7 +112,7 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void place() {
-        for (int dx : new int[]{3, 9, 13, 17, 21, 25}) {
+        for (int dx : new int[]{3, 9, 11, 13, 17, 19, 21, 22, 25}) {
             int dz = dx == 3 ? 3 : ROW;
             put(dx, -1, dz, STONE);
             put(dx, 0, dz, ChargeStations.ID);
@@ -115,7 +135,12 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
                 put(dx, dy, 17, OAK);
             }
         }
+        put(21, -1, 17, OAK);
+        put(21, 2, 17, OAK + "_Full");
         put(21, 3, 17, "Plant_Leaves_Oak");
+        put(20, -1, 17, OAK);
+        put(20, 0, 17, OAK);
+        put(20, 1, 17, OAK);
     }
 
     private ChargeStation station(int dx) {
@@ -208,10 +233,14 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
                     && power.getAmount() == 0 && power.getCapacity() == 500_000,
                 "pad offers one shared input buffer on " + side);
         }
-        test.expect(BlockSides.nextEnergy(world, x + 9, y, z + ROW, WEST) == SideMode.OFF
+        test.expect(BlockSides.nextEnergy(world, x + 9, y, z + ROW, WEST) == SideMode.EXPORT
+                && EnergyLookup.find(world, x + 9, y, z + ROW, WEST).canExtract()
+                && !EnergyLookup.find(world, x + 9, y, z + ROW, WEST).canInsert()
+                && BlockSides.nextEnergy(world, x + 9, y, z + ROW, WEST) == SideMode.BOTH
+                && BlockSides.nextEnergy(world, x + 9, y, z + ROW, WEST) == SideMode.OFF
                 && EnergyLookup.find(world, x + 9, y, z + ROW, WEST) == null
                 && BlockSides.nextEnergy(world, x + 9, y, z + ROW, WEST) == SideMode.IMPORT,
-            "the side control closes and reopens a pad");
+            "the side control enables output, sharing, isolation and input on a pad");
         var power = EnergyLookup.find(world, x + 9, y, z + ROW, WEST);
         test.expect(power.insert(4_000, false) == 4_000 && station(9).insert(Long.MAX_VALUE, false) == 6_000
                 && station(9).insert(1, true) == 0 && power.extract(1, false) == 0,
@@ -231,7 +260,7 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
             "a single-fluid reservoir accepts canisters as a stack");
         var contents = new FluidStore(FluidTank.CAPACITY);
         contents.set("Water", FluidTank.CAPACITY - 145);
-        var tank = new ItemStack(TANK).withMetadata("InfiniteFluid", FluidStore.CODEC, contents);
+        var tank = PackExchangeTests.labelled(new ItemStack(TANK)).withMetadata("InfiniteFluid", FluidStore.CODEC, contents);
         test.expect(port(21).insert(tank, true) == 1 && port(21).insert(tank, false) == 1
                 && port(21).insert(tank, true) == 0 && port(21).insert(tank, false) == 0
                 && station(21).inlet().insert("Lava", 500, false) == 500,
@@ -287,23 +316,25 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
             "the server eye ray respects the nearest face, the five-block reach and invalid directions");
         for (var cell : new Vector3i[]{
                 new Vector3i(x + 15, y + 1, z + 17), new Vector3i(x + 15, y, z + 17),
-                new Vector3i(x + 15, y, z + 20), new Vector3i(x + 18, y, z + 20),
-                new Vector3i(x + 9, y, z + ROW), new Vector3i(x + 21, y, z + 17), new Vector3i(x + 10, -1, z + 17)}) {
+                new Vector3i(x + 15, y, z + 20), new Vector3i(x + 9, y, z + ROW), new Vector3i(x + 10, -1, z + 17)}) {
             test.expect(EquipmentWork.preview(world, seam, cell).blocks() == 0,
-                "the drill rejects storage, supports, restricted rock, machinery, timber and invalid height at " + cell);
+                "the drill rejects storage, supports, unbreakable rock, machinery and invalid height at " + cell);
         }
+        test.expect(EquipmentWork.preview(world, seam, new Vector3i(x + 18, y, z + 20)).blocks() == 1,
+            "the electric drill uses the native high-tier pickaxe quality on mithril");
         var saw = item(FORESTRY, 1000);
         var trunk = new Vector3i(x + 21, y, z + 17);
         var one = EquipmentWork.preview(world, saw, trunk);
         var tree = EquipmentWork.preview(world, Equipment.toggle(saw), trunk);
-        test.expect(one.blocks() == 1 && tree.blocks() == 3 && tree.cost() == one.cost() + 10,
-            "a rooted oak has one root stroke and two additional cuts " + one + " / " + tree);
+        test.expect(one.blocks() == 1 && tree.blocks() == 6 && tree.cost() == one.cost() + 20,
+            "a wide buried oak costs one root stroke plus four wood cuts and includes the foliage " + one + " / " + tree);
         test.expect(EquipmentWork.preview(world, Equipment.toggle(saw), new Vector3i(x + 25, y, z + 17)).blocks() == 0
                 && EquipmentWork.preview(world, saw, start).blocks() == 0,
             "whole-tree mode rejects bare posts and neither forestry mode mines ores");
-        put(22, 0, 17, STONE);
+        put(22, -1, 17, STONE);
+        put(22, 0, 17, CHEST);
         test.expect(EquipmentWork.preview(world, Equipment.toggle(saw), trunk).blocks() == 0,
-            "a new adjacent build invalidates a previous survey");
+            "a newly placed chest beside a natural trunk invalidates the previous survey");
     }
 
     private void blocked() {
@@ -337,9 +368,13 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
         var stopped = station(13);
         test.expect(stopped.status() == Status.NO_ENERGY && stopped.itemEnergy() == 1_225 && stopped.getAmount() == 0,
             "consume the exact last partial charge without rounding up");
-        stopped.insert(8_775, false);
-        var tank = TankItems.contents(port(21).extract(1, s -> true, false));
-        test.expect(tank != null && tank.amount() == FluidTank.CAPACITY && station(21).inlet().amount() == 475,
+        test.expect(stopped.insert(FORESTRY.capacity() - stopped.itemEnergy(), false) == 10_000
+                && stopped.insert(775, false) == 0,
+            "resuming the pad still limits the first intake window to 10,000 E");
+        var completed = port(21).extract(1, s -> true, false);
+        var tank = TankItems.contents(completed);
+        test.expect(PackExchangeTests.named(completed) && tank != null && tank.amount() == FluidTank.CAPACITY
+                && station(21).inlet().amount() == 475,
             "the final tank stroke charges only for remaining space");
     }
 
@@ -354,6 +389,69 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
             "a resumed pad conserves charge throughout the second run");
     }
 
+    private void fillPortable(String shell, int capacity) {
+        var tank = PortableTank.unpack(new ItemStack(shell));
+        tank.insert("Water", capacity - 145, false);
+        var item = tank.packed();
+        test.expect(station(21).takes(new ItemStack(shell)) && port(21).insert(item, true) == 1
+                && port(21).insert(item, false) == 1 && reload(station(21)).progressShare() > .98f,
+            "the socket accepts empty and partially filled " + shell + " with the correct gauge");
+    }
+
+    private void checkPortable(int capacity) {
+        var tank = PortableTank.unpack(port(21).extract(1, s -> true, false));
+        test.expect(tank != null && tank.capacity() == capacity && tank.amount() == capacity && tank.fluid().equals("Water")
+                && station(21).inlet().amount() == (capacity == PortableTank.STANDARD ? 330 : 185),
+            "a portable tank keeps its payload and draws exactly 145 mB from the station");
+    }
+
+    private void chargeValves(int dx, String shell, int capacity) {
+        var pad = station(dx);
+        var sample = PortableTank.unpack(new ItemStack(shell));
+        sample.insert("MosshornMilk", capacity - 145, false);
+        var data = PortableTank.CODEC.encode(sample, new ExtraInfo()).asDocument();
+        var empty = PackExchangeTests.labelled(new ItemStack(shell));
+        var port = port(dx);
+        for (String flow : new String[]{"Off", "Export"}) {
+            data.put("Valve", new org.bson.BsonString(flow));
+            var item = PortableTank.CODEC.decode(data, new ExtraInfo()).write(empty);
+            test.expect(port.insert(item, true) == 0 && port.insert(item, false) == 0 && pad.input().isEmpty(),
+                "the station respects " + flow + " on a partly full " + shell);
+        }
+        data.put("Valve", new org.bson.BsonString("Import"));
+        var incoming = PortableTank.CODEC.decode(data, new ExtraInfo()).write(empty);
+        test.expect(pad.inlet().insert("MosshornMilk", 171, false) == 171
+            && port.insert(incoming, true) == 1 && port.insert(incoming, false) == 1, "queue a named import-only " + shell);
+        test.later(1, () -> {
+            var copy = reload(pad);
+            var item = copy.input().getItemStack(SLOT);
+            var partial = PortableTank.unpack(item);
+            test.expect(copy.inlet().amount() == 71 && copy.output().isEmpty() && partial != null
+                && partial.amount() == capacity - 45 && partial.canInsert() && !partial.canExtract()
+                && PackExchangeTests.named(item) && port.extract(1, any -> true, true) == null,
+                "a partial 100 mB stroke keeps the label and valve on reload for " + shell);
+        });
+        test.later(4, () -> {
+            var item = port.extract(1, any -> true, false);
+            var full = PortableTank.unpack(item);
+            test.expect(full != null && full.amount() == capacity && full.canInsert() && !full.canExtract()
+                && "MosshornMilk".equals(full.fluid()) && PackExchangeTests.named(item) && pad.inlet().amount() == 26
+                && port.extract(1, any -> true, false) == null, "return the named " + shell + " once after its final 45 mB");
+        });
+    }
+
+    private void checkSample() {
+        var saved = reload(station(17));
+        var sample = saved.output().getItemStack(SLOT);
+        var label = ItemStack.isEmpty(sample) ? null : sample.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        test.expect(saved.input().isEmpty() && saved.inlet().amount() == 37 && label != null
+                && "Mosshorn Milk Canister".equals(label.getName().getRawText())
+                && FluidContainers.SAMPLE.equals(sample.getItemId())
+                && "MosshornMilk".equals(FluidContainers.fluid(sample))
+                && FluidContainers.empty(FluidContainers.drain(sample)),
+            "a Charge Station sample keeps its liquid ID and label after reload and drains to one empty canister");
+    }
+
     private void finished() {
         var demo = station(3);
         test.expect(demo.getAmount() == 0 && demo.itemEnergy() == BANK.capacity() && demo.progressShare() == 1
@@ -365,6 +463,18 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
                 && station(9).getAmount() == 0, "a placeable battery uses the same portable energy metadata");
         test.expect(Equipment.energy(port(13).extract(1, s -> true, false)) == FORESTRY.capacity()
                 && station(13).getAmount() == 0, "the forestry tool leaves the resumed pad ready to use");
+    }
+
+    // In the open-air test plot a falling NPC's spatial entry can lag its transform.
+    // Wait for the real ray to select this target before making the one paid attempt.
+    static boolean lineUp(World world, Ref<EntityStore> player, Ref<EntityStore> target, Vector3d point, int reach) {
+        if (!player.isValid() || !target.isValid()) return false;
+        var store = player.getStore();
+        var body = store.getComponent(target, TransformComponent.getComponentType());
+        if (body == null) return false;
+        body.setPosition(new Vector3d(point));
+        var look = TargetUtil.getLook(player, store);
+        return target.equals(FieldRay.aim(world, player, look.getPosition(), look.getDirection(), reach).target());
     }
 
     /** Run only with the shared test player. Restore their hand, movement and pose before handing back. */
@@ -442,7 +552,13 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
             test.later(toggle, () -> test.expect(EquipmentInteraction.activate(world, player.ref(), InteractionType.Secondary)
                     && Equipment.alternate(bar.getInventory().getItemStack(slot)),
                 "the held drill switches mode when the stroke is over"));
-            test.later(toggle + world.getTps() / 5 + 2, () -> tools.use(restore));
+            var fixtures = new DrillFixtureTests(test, world, player, bar, slot, aimed);
+            var field = new FieldGearTests(test, world, player, bar, slot, aimed);
+            var surveys = new ResonatorTests(test, world, player, bar, slot, aimed);
+            var cuts = new RuneCutTests(test, world, player, bar, slot, aimed);
+            test.later(toggle + world.getTps() / 5 + 2, () -> cuts.run(() -> tools.use(() -> fixtures.run(() ->
+                field.use(() -> surveys.run(() -> new CompostBinTests(test, world, bx, by, bz)
+                    .hand(player, bar, slot, restore)))))));
             long cost = EquipmentWork.preview(world, bar.getInventory().getItemStack(slot), aimed).cost();
             boolean worked = EquipmentInteraction.activate(world, player.ref(), InteractionType.Primary);
             test.expect(worked && cost > 0 && Blocks.type(world, bx, by, bz) == BlockType.EMPTY

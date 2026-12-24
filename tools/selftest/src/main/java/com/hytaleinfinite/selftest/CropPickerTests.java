@@ -50,7 +50,7 @@ final class CropPickerTests {
 
     private final SelfTest test;
     private final World world;
-    private final int x, y, z; // Module coordinates. Its breaker is one block east.
+    private final int x, y, z; // West module coordinates. The controller is two blocks east.
 
     CropPickerTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -75,8 +75,9 @@ final class CropPickerTests {
         test.step(ready + 3 * tps + 55, this::resume);
         int done = ready + 6 * tps + 75;
         test.step(done, this::harvested);
+        test.step(done + 6, this::probeFilters);
         // Keep the module in place for the visitor, who arrives once the other machines are done.
-        return done + 1;
+        return done + 7;
     }
 
     private void catalogue() {
@@ -145,7 +146,7 @@ final class CropPickerTests {
 
     private void clear() {
         for (int h = 2; h >= -1; h--) {
-            for (int i = -2; i <= 2; i++) {
+            for (int i = -2; i <= 4; i++) {
                 for (int k = -1; k <= 2; k++) {
                     if (Blocks.type(world, x + i, y + h, z + k) != BlockType.EMPTY) {
                         Blocks.place(world, x + i, y + h, z + k, "air", UP);
@@ -159,17 +160,17 @@ final class CropPickerTests {
     private void build() {
         test.place(x - 2, y - 1, z, "Rock_Stone", UP);
         test.place(x + 13, y - 1, z, "Rock_Stone", UP);
-        test.place(x + 1, y, z, FieldMachines.BREAKER, UP);
-        test.place(x + 1, y - 1, z + 2, "Soil_Dirt_Tilled", UP);
-        test.place(x + 1, y, z + 2, CUSTOM, UP);
+        test.place(x + 2, y, z, FieldMachines.BREAKER, UP);
+        test.place(x + 2, y - 1, z + 1, "Soil_Dirt_Tilled", UP);
+        test.place(x + 2, y, z + 1, CUSTOM, UP);
     }
 
     private void assemble() {
-        for (var part : Assemblies.of(world).missing(x + 1, y, z)) {
+        for (var part : Assemblies.of(world).missing(x + 2, y, z)) {
             long p = part.pos();
             test.place(BlockPos.x(p), BlockPos.y(p), BlockPos.z(p), part.part(), UP);
         }
-        test.expect(Blocks.setState(world, x + 1, y, z + 2, "StageFinal"), "ripen the added crop");
+        test.expect(Blocks.setState(world, x + 2, y, z + 1, "StageFinal"), "ripen the added crop");
     }
 
     private void fit() {
@@ -178,7 +179,7 @@ final class CropPickerTests {
             "fit the Harvest Module to the west of the assembled breaker");
     }
 
-    private FieldMachine breaker() { return FieldMachines.at(world, x + 1, y, z); }
+    private FieldMachine breaker() { return FieldMachines.at(world, x + 2, y, z); }
     private String selected() { return HarvestCrops.selected(world, x, y, z); }
 
     private void pick(String id) {
@@ -189,10 +190,12 @@ final class CropPickerTests {
         var block = Blocks.type(world, x, y, z);
         test.expect(opensPicker(block) && opensPicker(block.getBlockForState("On")),
             "both idle and working Harvest Modules advertise a crop picker on Use");
-        test.expect(ALL.equals(selected()) && HarvestCrops.at(world, x + 1, y, z) == null
-                && !HarvestCrops.select(world, x + 1, y, z, ONION),
+        test.expect(ALL.equals(selected()) && HarvestCrops.at(world, x + 2, y, z) == null
+                && !HarvestCrops.select(world, x + 2, y, z, ONION),
             "a new head accepts all crops and the controller itself rejects filter edits");
         pick(WHEAT);
+        test.expect(filterLine().contains(HarvestCrops.name(WHEAT)),
+            "the controller probe sees a single filter beyond the west frame");
         var hint = InventoryModule.wrench(world, x, y, z);
         test.expect(hint != null && "circuitry.module.harvest".equals(hint.getMessageId()) && WHEAT.equals(selected())
                 && Inspector.inspect(world, x, y, z).stream().anyMatch(line -> line.contains("Wheat") && line.contains("F")),
@@ -213,11 +216,11 @@ final class CropPickerTests {
 
     private boolean untouched() {
         return !breaker().working() && breaker().output().isEmpty() && breaker().getAmount() == CHARGE
-            && "StageFinal".equals(Blocks.state(world, x + 1, y, z + 2));
+            && "StageFinal".equals(Blocks.state(world, x + 2, y, z + 1));
     }
 
     private void match() {
-        var crop = Blocks.type(world, x + 1, y, z + 2);
+        var crop = Blocks.type(world, x + 2, y, z + 1);
         test.expect(untouched() && !HarvestCrops.matches(WHEAT, crop) && HarvestCrops.matches(CUSTOM, crop),
             "the added wheat-derived crop is distinct from wheat, even when ripe");
         pick(CUSTOM);
@@ -243,6 +246,33 @@ final class CropPickerTests {
                 && drops.stream().mapToInt(s -> s.getQuantity()).sum() == 5,
             "All harvests one whole pack crop and spends exactly one charge, got " + drops);
         breaker().setEnergy(0);
+        test.expect(ModulePlacement.support(world, x + 4, y, z, CropPickerPage.ID, WEST) == WEST
+                && Blocks.place(world, x + 4, y, z, CropPickerPage.ID, ModulePlacement.rotation(WEST))
+                && ModulePlacement.support(world, x + 2, y, z - 1, CropPickerPage.ID, SOUTH) == SOUTH
+                && Blocks.place(world, x + 2, y, z - 1, CropPickerPage.ID, ModulePlacement.rotation(SOUTH)),
+            "fit filters to the east frame and directly behind the controller");
+    }
+
+    private String filterLine() {
+        return Inspector.inspect(world, x + 2, y, z).stream()
+            .filter(line -> line.startsWith("Harvest filter")).findFirst().orElse("");
+    }
+
+    private void probeFilters() {
+        pick(WHEAT);
+        test.expect(HarvestCrops.select(world, x + 4, y, z, ONION)
+                && HarvestCrops.select(world, x + 2, y, z - 1, CUSTOM),
+            "choose distinct crops on the east frame and rear socket");
+        String line = filterLine();
+        test.expect(line.contains(HarvestCrops.name(WHEAT)) && line.contains(HarvestCrops.name(ONION))
+                && line.contains(HarvestCrops.name(CUSTOM)),
+            "the controller probe reports both frame filters and the rear filter together, got " + line);
+        pick(ALL);
+        line = filterLine();
+        test.expect(line.contains(ALL) && !line.contains(HarvestCrops.name(ONION)) && !line.contains(HarvestCrops.name(CUSTOM)),
+            "All on a frame overrides the individual filters in the controller probe");
+        test.place(x + 4, y, z, "air", UP);
+        test.place(x + 2, y, z - 1, "air", UP);
     }
 
     private CropPickerPage page(PretendPlayer player) {
@@ -266,7 +296,7 @@ final class CropPickerTests {
             finish.run();
             return;
         }
-        test.expect(CropPickerPage.placed(player.ref(), BlockModule.getBlockEntity(world, x + 1, y, z)) == null,
+        test.expect(CropPickerPage.placed(player.ref(), BlockModule.getBlockEntity(world, x + 2, y, z)) == null,
             "the breaker cannot open a side module's picker");
         bindings(player, picker);
         player.open(picker);

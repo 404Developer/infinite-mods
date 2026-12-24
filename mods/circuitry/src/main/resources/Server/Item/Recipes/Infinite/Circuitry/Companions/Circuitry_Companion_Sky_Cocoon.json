@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Sand_Ashen",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Water_Essence",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Sky_Cocoon",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Sky_Cocoon",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

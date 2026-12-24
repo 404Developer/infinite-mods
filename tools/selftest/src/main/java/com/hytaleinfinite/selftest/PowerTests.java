@@ -13,12 +13,14 @@ import com.hytaleinfinite.api.energy.ItemEnergy;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.CreativePower;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
+import java.util.List;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -39,6 +41,7 @@ record PowerTests(SelfTest test, World world, int x, int y, int z) {
                 }
             }
         });
+        new EnergyDropTests(test, world, x + 2, y, z + 3).schedule();
         test.step(237, this::build);
         test.step(248, this::measure);
         test.step(254, this::export);
@@ -77,7 +80,7 @@ record PowerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void measure() {
-        int[] limits = { 25_000, 100_000, 400_000, 25_000 };
+        int[] limits = { 25_000, 100_000, 4_194_304, 25_000 };
         for (int i = 0; i < limits.length; i++) {
             EnergyStorage source = EnergyLookup.find(world, x, y, z + 2 * i, WEST);
             EnergyStorage sink = storage(3, 2 * i);
@@ -91,14 +94,14 @@ record PowerTests(SelfTest test, World world, int x, int y, int z) {
                 String label = switch (i) {
                     case 0 -> "25,000";
                     case 1 -> "100,000";
-                    default -> "400,000";
+                    default -> "4,194,304";
                 };
                 test.expect(Inspector.inspect(world, x, y, z + 2 * i).contains("Cable limit: " + label + " E per transfer"),
                     "the Probe identifies the " + name + " cable limit while idle");
             }
-            long preview = source.insert(999_999, true);
+            long preview = source.insert(9_999_999, true);
             test.expect(sink.getAmount() == 0, name + " cable preview leaves the load untouched");
-            long moved = source.insert(999_999, false);
+            long moved = source.insert(9_999_999, false);
             test.expect(moved == preview && moved >= limits[i] && sink.getAmount() == limits[i],
                 name + " cable delivers " + limits[i] + " E in one feed (" + sink.getAmount() + ", accepted " + moved + ")");
         }
@@ -147,15 +150,44 @@ record PowerTests(SelfTest test, World world, int x, int y, int z) {
             Player.setGameMode(ref, GameMode.Creative, store);
         }
         test.later(8, () -> {
+            var top = EnergyLookup.find(world, x + 7, y, z, UP);
+            var hit = new BlockHit(UP, 0, .5, 0);
+            test.expect(!top.canInsert() && CreativePower.adjust(world, x + 7, y, z, hit, true) == SideMode.IMPORT
+                && top.insert(50_000, true) == 50_000 && top.insert(50_000, false) == 50_000
+                && !top.canExtract() && top.getAmount() == 0
+                && CreativePower.adjust(world, x + 7, y, z, hit, true) == SideMode.EXPORT && !top.canInsert(),
+                "a selected creative load absorbs power only on the requested face");
             test.expect(storage(9, 0).getAmount() > 0 && storage(7, 1).getAmount() > 0
                 && "On".equals(Blocks.state(world, x + 7, y, z)),
                 "creative power charges an adjacent battery and one beyond a cable");
+            long direct = storage(7, 1).getAmount();
+            long linked = storage(9, 0).getAmount();
+            var south = new BlockHit(SOUTH, 0, 0, .5);
+            test.expect(CreativePower.adjust(world, x + 7, y, z, south, true) == SideMode.IMPORT
+                    && BlockSides.setEnergy(world, x + 7, y, z + 1, NORTH, SideMode.EXPORT),
+                "reverse only the south face and send energy back from the adjacent battery");
+            var loads = List.of(top, EnergyLookup.find(world, x + 7, y, z, SOUTH));
+            test.expect(CreativePower.adjust(world, x + 7, y, z, hit, true) == SideMode.IMPORT
+                    && EnergyLookup.share(loads, Long.MAX_VALUE, true) == Long.MAX_VALUE
+                    && EnergyLookup.share(loads, Long.MAX_VALUE, false) == Long.MAX_VALUE
+                    && CreativePower.adjust(world, x + 7, y, z, hit, true) == SideMode.EXPORT,
+                "an unlimited offer to two independent creative loads previews and transfers without overflow");
+            test.later(3, () -> {
+                test.expect(storage(7, 1).getAmount() < direct && storage(9, 0).getAmount() > linked
+                        && storage(7, 0).getAmount() == 0,
+                    "a creative load drains its physical neighbour while supplying a different cable on the same ticks");
+                test.expect(CreativePower.adjust(world, x + 7, y, z, south, true) == SideMode.EXPORT
+                        && BlockSides.setEnergy(world, x + 7, y, z + 1, NORTH, SideMode.IMPORT),
+                    "the same physical connection returns to charging");
+            });
+        });
+        test.later(14, () -> {
             var port = EnergyLookup.find(world, x + 7, y, z, EAST);
             test.expect(port != null && port.canExtract()
                 && CreativePower.adjust(world, x + 8, y, z, new BlockHit(UP, -0.3, 0.1, 0)) == SideMode.OFF
                 && !port.canExtract() && port.extract(999, false) == 0, "closing a source face also shuts a retained port");
         });
-        test.later(12, () -> {
+        test.later(18, () -> {
             long charge = storage(9, 0).getAmount();
             long direct = storage(7, 1).getAmount();
             test.later(5, () -> {
@@ -169,15 +201,13 @@ record PowerTests(SelfTest test, World world, int x, int y, int z) {
                 Player.setGameMode(ref, GameMode.Adventure, store);
             });
         });
-        test.later(26, () -> {
+        test.later(32, () -> {
             long parked = storage(9, 0).getAmount();
             test.later(5, () -> {
                 test.expect(parked == storage(9, 0).getAmount() && !"On".equals(Blocks.state(world, x + 7, y, z)),
                     "creative power shuts off after the player leaves Creative");
-                if (before != GameMode.Adventure) {
-                    Player.setGameMode(ref, before, store);
-                }
-                then.run();
+                new CreativeSourceTests(test, world, x + 7, y, z).run(player, before,
+                    () -> new CreativeReserveTests(test, world, x + 10, y, z + 3).run(player, then));
             });
         });
     }

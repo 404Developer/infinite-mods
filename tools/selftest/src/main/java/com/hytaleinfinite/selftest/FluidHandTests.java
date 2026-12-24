@@ -8,9 +8,13 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.equipment.Equipment;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
@@ -21,6 +25,82 @@ import org.joml.Vector3i;
 import static com.hytaleinfinite.api.world.Direction.UP;
 
 record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
+    private void reservoirs(PretendPlayer visitor, Vector3i source, FluidPort creative) {
+        var ref = visitor.ref().getReference();
+        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var items = bar.getInventory();
+        short slot = bar.getActiveSlot();
+        var shell = PackExchangeTests.labelled(new ItemStack(PortableTank.LARGE));
+        var vessel = PortableTank.unpack(shell);
+        vessel.insert("SelfTest_Coolant", 1, false);
+        var sample = vessel.write(shell);
+        var data = PortableTank.CODEC.encode(vessel, new ExtraInfo()).asDocument();
+        for (var mode : new String[]{"Off", "Import"}) {
+            data.put("Valve", new org.bson.BsonString(mode));
+            var locked = PortableTank.CODEC.decode(data, new ExtraInfo()).write(shell);
+            items.setItemStackForSlot(slot, locked, false);
+            test.expect(!TankUse.use(world, ref, source) && "Poison".equals(creative.fluid())
+                    && locked.equals(items.getItemStack(slot)), mode + " cannot program the shared supply");
+        }
+        items.setItemStackForSlot(slot, sample, false);
+        boolean[] seen = {false, false};
+        try (var rule = MachinePermissions.register(c -> {
+            if (c.world() == world && c.x() == source.x && c.y() == y && c.z() == z) {
+                seen[0] = visitor.ref().getUuid().equals(c.builder()) && c.kind() == MachinePermissions.Kind.USE;
+                return MachinePermissions.Decision.DENY;
+            }
+            return MachinePermissions.Decision.PASS;
+        })) {
+            test.expect(!TankUse.use(world, ref, source) && seen[0] && "Poison".equals(creative.fluid())
+                    && sample.equals(items.getItemStack(slot)), "a protected base vetoes a handheld sample at the top");
+            items.setItemStackForSlot(slot, shell, false);
+            test.expect(!TankUse.use(world, ref, source) && shell.equals(items.getItemStack(slot)),
+                "a protected base vetoes filling a held reservoir at the top");
+        }
+        items.setItemStackForSlot(slot, sample, false);
+        try (var rule = MachinePermissions.register(c -> {
+            if (c.world() == world && c.x() == source.x && c.y() == source.y && c.z() == z && !seen[1]) {
+                seen[1] = true;
+                items.setItemStackForSlot(slot, shell, false);
+            }
+            return MachinePermissions.Decision.PASS;
+        })) {
+            test.expect(!TankUse.use(world, ref, source) && seen[1] && "Poison".equals(creative.fluid())
+                    && shell.equals(items.getItemStack(slot)), "changing hands during permission leaves the sample unchanged");
+        }
+        items.setItemStackForSlot(slot, sample, false);
+        boolean[] nested = {false};
+        try (var rule = MachinePermissions.register(c -> {
+            if (!nested[0] && c.world() == world && c.x() == source.x && c.y() == source.y && c.z() == z) {
+                nested[0] = true;
+                test.expect(!TankUse.use(world, ref, source) && "Poison".equals(creative.fluid()),
+                    "a recursive Use during permission cannot preset a sample");
+            }
+            return MachinePermissions.Decision.PASS;
+        })) {
+            test.expect(TankUse.use(world, ref, source) && nested[0] && sample.equals(items.getItemStack(slot))
+                    && "SelfTest_Coolant".equals(creative.fluid()), "one held mB programs every section without spending it");
+        }
+        items.setItemStackForSlot(slot, shell, false);
+        boolean filled = TankUse.use(world, ref, source);
+        var result = PortableTank.unpack(items.getItemStack(slot));
+        test.expect(filled && result != null && result.amount() == PortableTank.REINFORCED
+                && "SelfTest_Coolant".equals(result.fluid()) && PackExchangeTests.named(items.getItemStack(slot)),
+            "an empty named tank draws the entire supply in one hand operation");
+        var pack = Equipment.charged(new ItemStack(Equipment.PULSE.id()), 725);
+        var fuel = Equipment.fuelled(pack, 1);
+        items.setItemStackForSlot(slot, fuel, false);
+        test.expect(TankUse.use(world, ref, source) && fuel.equals(items.getItemStack(slot))
+                && "Turbofuel".equals(creative.fluid()), "a held pack's liquid can serve as the sample");
+        items.setItemStackForSlot(slot, pack, false);
+        test.expect(TankUse.use(world, ref, source) && Equipment.energy(items.getItemStack(slot)) == 725
+                && Equipment.fuel(items.getItemStack(slot)) == Equipment.PULSE.fuelCapacity(),
+            "a held jetpack refills without changing its charge");
+        items.setItemStackForSlot(slot, FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), "Poison"), false);
+        test.expect(TankUse.use(world, ref, source) && "Poison".equals(creative.fluid()),
+            "a one-measure sample still replaces a reservoir selection");
+    }
+
     void use(PretendPlayer visitor, Runnable then) {
         var ref = visitor.ref().getReference();
         var store = ref.getStore();
@@ -103,6 +183,7 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
             items.setItemStackForSlot(slot, poison, false);
             test.expect(TankUse.use(world, ref, source) && "Poison".equals(creative.fluid()),
                 "switch the creative supply from an add-on to a tinted sample");
+            reservoirs(visitor, source, creative);
             items.setItemStackForSlot(slot, empty, false);
             visitor.stand(x + 24, y, z + 1);
             test.expect(!TankUse.use(world, ref, source) && FluidContainers.empty(items.getItemStack(slot)), "reject remote tank use");
@@ -120,8 +201,11 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x + 3, y, z, "air", UP);
                 Blocks.place(world, x + 4, y, z, "air", UP);
                 Blocks.place(world, x + 5, y, z, "air", UP);
-                test.later(2, () -> new LayerTests(test, world, x, y, z).run(visitor,
-                    () -> new FluidSprayTests(test, world, x, y, z).run(visitor, then)));
+                test.later(2, () -> new TankExchangeTests(test, world, x, y, z).run(visitor,
+                    () -> new LayerTests(test, world, x, y, z).run(visitor,
+                        () -> new FluidSprayTests(test, world, x, y, z).run(visitor,
+                            () -> new FluidDepositTests(test, world, x, y + 18, z).run(visitor,
+                                () -> new ChamberDepositTests(test, world, x + 5, y + 10, z + 15).run(visitor, then))))));
             });
         });
     }

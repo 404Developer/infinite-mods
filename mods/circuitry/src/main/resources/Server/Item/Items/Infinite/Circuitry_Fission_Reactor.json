@@ -1,0 +1,157 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Fission_Reactor.name",
+    "Description": "circuitry.items.Circuitry_Fission_Reactor.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Fission_Reactor.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Reactor_Wall",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Logic_Array",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Phase_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Fission_Reactor",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHitboxType": "Circuitry_Fission_Reactor",
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Sealed": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Sealed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Sealed.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Sealed.blockyanim",
+          "Looping": false
+        },
+        "Cooling": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Sealed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Cooling.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Cooling.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#168"
+          }
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Sealed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Working.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#173"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Crystal_Reactor"
+        },
+        "Warning": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Sealed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Warning.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fission/Fission_Reactor_Warning.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#B30"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Crystal_Reactor_Warning"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFissionReactor": {}
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Fission_Reactor"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "MaxStack": 100,
+  "Model": "Items/Infinite/Circuitry/Fission_Reactor_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Fission_Reactor_Held.png"
+}

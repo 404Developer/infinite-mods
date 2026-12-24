@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Rune_Crystal",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Circuitry_Casing",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Optic_Lens",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Prism_Matrix",
+      "Quantity": 5
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Arcane_Research_Station",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Arcane_Research_Station",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

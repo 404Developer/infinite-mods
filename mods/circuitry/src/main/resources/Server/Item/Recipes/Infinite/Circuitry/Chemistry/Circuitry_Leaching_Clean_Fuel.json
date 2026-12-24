@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Prism_Dust",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Sample",
+    "Quantity": 1,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "Turbofuel",
+        "Amount": 1000
+      },
+      "CircuitryInlet": {
+        "Id": "Diesel",
+        "Amount": 1000
+      },
+      "CircuitryLiquidOnly": true
+    }
+  },
+  "Output": [],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Leaching"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

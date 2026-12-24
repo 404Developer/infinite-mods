@@ -36,6 +36,8 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(215, () -> {
             turned.outlets();
+            test.expect(turned.panel().ratedPower() == 448 && sun.panel().ratedPower() == 64,
+                "four prism cores raise a rotated panel's rating sevenfold, even when shaded");
             turned.panel().setEnergy(2_048);
         });
         test.step(240, () -> test.expect(turned.stored(0, 0, 2) == 2_048 && turned.panel().getAmount() == 0,
@@ -52,6 +54,17 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
         }
 
         Trace trace = new Trace();
+        test.step(242, () -> turned.put(0, 4, 0, "air"));
+        int steady = 242 + 3 * world.getTps();
+        test.step(steady, () -> {
+            long before = turned.stored(0, 0, 2);
+            test.later(world.getTps(), () -> {
+                if (!trace.alwaysDay) return;
+                long received = turned.stored(0, 0, 2) - before;
+                test.expect(turned.panel().getAmount() == 0 && turned.panel().generating() && received == 8960,
+                    "an uncovered rotated grade-seven panel exports all 8960 E/s into a real cable (" + received + " E)");
+            });
+        });
         for (int tick = 10; tick <= 535; tick++) {
             test.step(tick, () -> trace.watch(sun, shade));
         }
@@ -108,7 +121,8 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!trace.earlyPower, "neither array produces before its wings are fully open");
             if (trace.alwaysDay) {
                 test.expect(trace.closed && trace.reopened, "shade closes the wings and clearing it starts a new opening");
-                test.expect(trace.folding && trace.rising && sun.panel().produced() == 64,
+                test.expect(trace.folding && trace.rising && sun.panel().produced() >= 64 * 20 / world.getTps()
+                    && sun.panel().produced() <= Math.ceil(64 * 20.0 / world.getTps()),
                     "the screen follows both strokes before full daylight generation returns");
             }
         });
@@ -206,7 +220,7 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
 
         void base() {
             RotationTuple facing = RotationTuple.NONE;
-            if (turned) {
+            if (!turned) {
                 for (RotationTuple rotation : RotationTuple.VALUES) {
                     if (Blocks.rotate(rotation, 0, 1, 0).y == 1 && Blocks.rotate(rotation, 1, 0, 0).z == 1) {
                         facing = rotation;
@@ -227,7 +241,7 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if ((turned ? dx : dz) != 0) {
-                        put(dx, 0, dz, (turned ? dz : dx) == 0 ? PISTON : FRAME);
+                        put(dx, 0, dz, (turned ? dz : dx) == 0 ? PISTON : turned ? "Circuitry_Core_Prism" : FRAME);
                     }
                     if (dx != 0 || dz != 0) {
                         put(dx, 1, dz, CELL);

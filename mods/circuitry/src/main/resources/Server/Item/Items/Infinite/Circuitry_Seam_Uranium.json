@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Seam_Uranium.name",
+    "Description": "circuitry.items.Circuitry_Seam_Uranium.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Seam_Uranium.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Uranium_0.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Uranium_1.png"
+      },
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Uranium_2.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Uranium_3.png"
+      }
+    ],
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#25D48A",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreIron",
+        "ItemId": "Circuitry_Raw_Uranium"
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "Uranium"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Seam_Uranium_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Seam_Uranium_Held.png"
+}

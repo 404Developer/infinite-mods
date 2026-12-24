@@ -7,6 +7,7 @@ from importlib import import_module
 import numpy as np
 
 import build as b
+import machine_layouts
 import mining
 from assembly_shapes.standalone import BOUNDS
 from core_parts import CORES, FRAME_PART
@@ -29,6 +30,7 @@ FAMILIES = {
     "crystal_plant": ("Crystal_Reactor", "Prism_Ring"),
     "quantum": ("Quantum_Research",),
     "arcane": ("Archive",),
+    "workshop": ("Module_Splicer", "Tainted_Refinery"),
 }
 TRANSITIONS = {"Fit", "Unfold", "Fold"}
 
@@ -140,8 +142,10 @@ def fit_machine(name, bounds, shapes, hitboxes):
     path = mining.ITEMS / f"Circuitry_{name}.json"
     data = json.loads(path.read_bytes())
     block = data["BlockType"]
+    machine_layouts.apply(b.CIRCUITRY, name, block)
     plan = block["BlockEntity"]["Components"]["InfiniteAssembly"]
-    bounds = list(bounds)
+    bounds = list(machine_layouts.bounds(name, bounds))
+    machine_layouts.carried(b.CIRCUITRY, name, data, bounds)
     for lo, hi in bounds:
         if not np.all(np.asarray(hi) > np.asarray(lo)):
             raise ValueError(f"{name}: invalid box {lo} to {hi}")

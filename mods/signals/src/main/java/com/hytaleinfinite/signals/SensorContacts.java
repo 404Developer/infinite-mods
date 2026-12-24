@@ -28,7 +28,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class SensorContacts {
     static final String[] GROUPS = {"All", "Players", "Creatures", "Dropped items", "Building"};
     static final String[] READER = {"Viewers", "Quantity changes", "Deposits", "Withdrawals"};
-    private static final int RANGE = 8;
+    static final int RANGE = 8;
+    static final int MARGIN = RANGE + 1;
     // Spatial queries also return temporary drops with no persistent UUID.
     private Map<Ref<EntityStore>, Vector3d> before = new WeakHashMap<>();
     private Map<Ref<EntityStore>, Vector3d> now = new WeakHashMap<>();
@@ -63,6 +64,28 @@ final class SensorContacts {
             }
         }
         return nearest;
+    }
+
+    /** Preserve unseen edits and prior motion until the native listener has sampled.
+     * A sensor cannot hear changes to its own cell, including a projected break there. */
+    static boolean quiet(World world, long pos, @Nullable SensorContacts contacts) {
+        var center = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5);
+        if (contacts != null) {
+            for (long edit : contacts.edits.keySet()) {
+                if (edit != pos && center.distanceSquared(x(edit) + .5, y(edit) + .5, z(edit) + .5) <= RANGE * RANGE)
+                    return false;
+            }
+            for (var point : contacts.before.values()) if (near(center, point)) return false;
+            for (var point : contacts.now.values()) if (near(center, point)) return false;
+        }
+        var min = new Vector3d(center).sub(MARGIN, MARGIN, MARGIN);
+        var max = new Vector3d(center).add(MARGIN, MARGIN, MARGIN);
+        return Creatures.touching(world, min, max).isEmpty() && DroppedItems.within(world, min, max).isEmpty();
+    }
+
+    private static boolean near(Vector3d center, Vector3d point) {
+        return Math.abs(center.x - point.x) <= MARGIN && Math.abs(center.y - point.y) <= MARGIN
+            && Math.abs(center.z - point.z) <= MARGIN;
     }
 
     /** The chosen item is a type example, never a live or collectible stack. */
@@ -157,8 +180,8 @@ final class SensorContacts {
         Vector3d center = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5);
         double nearest = sensor.setting == 0 || sensor.setting == 4 ? nearestEdit(world, center) : Double.POSITIVE_INFINITY;
         // Learn positions one block beyond the edge, so entering the radius is an audible step.
-        var min = new Vector3d(center).sub(9, 9, 9);
-        var max = new Vector3d(center).add(9, 9, 9);
+        var min = new Vector3d(center).sub(MARGIN, MARGIN, MARGIN);
+        var max = new Vector3d(center).add(MARGIN, MARGIN, MARGIN);
         if (sensor.setting <= 2) {
             for (var ref : Creatures.touching(world, min, max)) {
                 nearest = Math.min(nearest, motion(sensor, ref, center, false));

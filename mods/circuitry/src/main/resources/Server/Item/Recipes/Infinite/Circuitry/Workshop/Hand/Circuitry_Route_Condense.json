@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Ice",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Enamel_Window",
+      "Quantity": 4
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Reactor_Absorber",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Reactor_Absorber",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

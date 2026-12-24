@@ -420,9 +420,11 @@ final class AssemblyTests {
         int z = oz + ROWS[0];
         Generator generator = Generators.at(world, ox + GX, oy, z);
         long more = generator.getAmount() - made;
-        double ticks = more / 512.0;
-        test.expect(more > 0 && more % 512 == 0 && ticks >= 26 && ticks <= 29, "it makes 512 E each tick (" + ticks + " ticks of it)");
-        test.expect(Math.abs(fuel - generator.fuelLeft() - ticks / 30) < 0.02, "for a second of its fuel each second (" + (fuel - generator.fuelLeft()) + ")");
+        double perTick = 512 * 20.0 / world.getTps();
+        long ticks = Math.round(more / perTick);
+        test.expect(Math.abs(more - ticks * perTick) < 1 && ticks >= 26 && ticks <= 29,
+            "it makes 10,240 E a second (" + ticks + " ticks of it)");
+        test.expect(Math.abs(fuel - generator.fuelLeft() - ticks / (double) world.getTps()) < 0.02, "for a second of its fuel each second (" + (fuel - generator.fuelLeft()) + ")");
         test.expect(fuel > 440 && fuel < 450, "300 charcoal last seven and a half minutes (" + fuel + " s)");
         long battery = Batteries.at(world, ox + GX - 3, oy, z - 2).getAmount();
         test.expect(battery > 0, "some went to the battery (" + battery + ")");

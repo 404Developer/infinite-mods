@@ -32,5 +32,10 @@
   },
   "ItemSoundSetId": "ISS_Items_Ingots",
   "MaxStack": 100,
-  "DropOnDeath": true
+  "DropOnDeath": true,
+  "ResourceTypes": [
+    {
+      "Id": "Circuitry_Steel_Bars"
+    }
+  ]
 }

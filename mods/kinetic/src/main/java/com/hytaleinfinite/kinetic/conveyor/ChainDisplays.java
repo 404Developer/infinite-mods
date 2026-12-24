@@ -137,7 +137,10 @@ public final class ChainDisplays {
             if (Blocks.sectionRef(at.world(), (int) Math.floor(point.x), (int) Math.floor(point.y), (int) Math.floor(point.z)) != null) {
                 String id = Parcel.reinforced(hook.cargo) ? LARGE : Parcel.box(hook.cargo) ? HOOK : LOAD;
                 var crate = crates.computeIfAbsent(id, key -> new ItemStack(key, 1));
-                parts[cursor++] = new Shown(crate, point, hook.exit < 0 ? 0 : c.spans[hook.exit].yaw(), 2f);
+                // The clevis stays on the link. The item's built-in half-turn puts its +X tray on -X.
+                float yaw = hook.exit < 0 ? (float) (travel / RADIUS % Math.TAU + Math.PI / 2)
+                    : c.spans[hook.exit].yaw() + (hook.strand < 0 ? (float) Math.PI : 0);
+                parts[cursor++] = new Shown(crate, point, yaw, 2f);
             }
         }
         java.util.Arrays.fill(parts, cursor, parts.length, null);

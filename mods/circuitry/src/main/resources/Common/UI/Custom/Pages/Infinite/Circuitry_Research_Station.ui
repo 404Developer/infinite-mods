@@ -97,6 +97,7 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 0, Top: 60, Width: 600, Height: 794);
       $M.@Title { @Text = %circuitry.customUI.lab.research.title; }
+      $M.@NameplateButton #ItemFaces {}
       $M.@Close #Close {}
       Button #Previous {
         Anchor: (Left: 24, Top: 102, Width: 40, Height: 34);
@@ -305,30 +306,35 @@ $C.@PageOverlay {
           Visible: false;
         }
       }
-      Label #Need1 {
-        Anchor: (Left: 26, Top: 210, Width: 130, Height: 24);
-        Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: "";
+      Group #ChipTrays {
+        Anchor: (Left: 0, Top: 204, Width: 600, Height: 102);
+        LayoutMode: Full;
+        Visible: false;
+        Label #Need1 {
+          Anchor: (Left: 26, Top: 6, Width: 130, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        $M.@MachineSlot #Input1 { @Left = 60; @Top = 38; }
+        Label #Need2 {
+          Anchor: (Left: 166, Top: 6, Width: 130, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        $M.@MachineSlot #Input2 { @Left = 200; @Top = 38; }
+        Label #Need3 {
+          Anchor: (Left: 306, Top: 6, Width: 130, Height: 24);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        $M.@MachineSlot #Input3 { @Left = 340; @Top = 38; }
+        Label #Out {
+          Anchor: (Left: 446, Top: 6, Width: 130, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.lab.output;
+        }
+        $M.@MachineSlot #Output { @Left = 480; @Top = 38; }
       }
-      $M.@MachineSlot #Input1 { @Left = 60; @Top = 242; }
-      Label #Need2 {
-        Anchor: (Left: 166, Top: 210, Width: 130, Height: 24);
-        Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: "";
-      }
-      $M.@MachineSlot #Input2 { @Left = 200; @Top = 242; }
-      Label #Need3 {
-        Anchor: (Left: 306, Top: 210, Width: 130, Height: 24);
-        Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: "";
-      }
-      $M.@MachineSlot #Input3 { @Left = 340; @Top = 242; }
-      Label #Out {
-        Anchor: (Left: 446, Top: 210, Width: 130, Height: 24);
-        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-        Text: %circuitry.customUI.lab.output;
-      }
-      $M.@MachineSlot #Output { @Left = 480; @Top = 242; }
       Label #Capacity {
         Anchor: (Left: 26, Top: 314, Width: 230, Height: 24);
         Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);

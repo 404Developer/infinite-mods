@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Arc_Alloy",
+      "Quantity": 2
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Power_Pack",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Power_Pack",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

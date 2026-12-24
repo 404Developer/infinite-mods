@@ -25,7 +25,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import java.util.List;
+import java.util.UUID;
 import org.joml.Vector3d;
 
 /** Canister transfers, animation and sound are driven by the same world tick. */
@@ -44,6 +46,23 @@ public final class FillingStations {
         FluidLookup.registerComponent(GardenVessel.type);
         Spout.type = registry.registerComponent(Spout.class, Spout.ID, Spout.CODEC);
         ItemDrain.type = registry.registerComponent(ItemDrain.class, ItemDrain.ID, ItemDrain.CODEC);
+        new IdleStock<>(Spout.type) {
+            @Override protected void bind(Spout spout, UUID builder) { spout.bind(builder); }
+            @Override protected boolean idle(World world, long pos, Spout spout) {
+                return spout.idle();
+            }
+        }.register("Kinetic_Spout");
+        IdleStock.register(ItemDrain.type, true, drain -> drain.item() == null && drain.tank.amount() == 0
+            && !drain.stroke.active(), "Kinetic_Item_Drain");
+        IdleStock.register(GardenVessel.type, false, vessel -> vessel.fluidPort(null).amount() == 0, GardenVessel.POT);
+        new IdleStock<>(GardenVessel.type) {
+            @Override public boolean clear(World world, long pos) {
+                return !GardenVessel.flowers(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            }
+            @Override protected boolean idle(World world, long pos, GardenVessel hive) {
+                return hive.fluidPort(null).amount() == 0;
+            }
+        }.register(GardenVessel.HIVE);
         FluidLookup.registerComponent(Spout.type);
         FluidLookup.registerComponent(ItemDrain.type);
         ItemLookup.registerComponent(ItemDrain.type);

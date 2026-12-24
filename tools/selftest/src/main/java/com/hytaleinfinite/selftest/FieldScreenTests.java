@@ -22,9 +22,9 @@ record FieldScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
 
     private void changedPlot() {
         var viewer = InstrumentSnapshot.viewer();
-        var rear = new Vector3i(x, y, z - 1);
-        FieldPage page = FieldPage.breaker(viewer, world, rear);
-        if (test.expect(page != null, "the breaker's rear frame opens the controller menu")) {
+        var left = new Vector3i(x - 1, y, z);
+        FieldPage page = FieldPage.breaker(viewer, world, left);
+        if (test.expect(page != null, "the breaker's left frame opens the controller menu")) {
             var view = InstrumentSnapshot.read(page);
             test.expect(view.visible().contains("#Terrain") && view.visible().contains("#Area3")
                 && !view.visible().contains("#Crops") && !view.visible().contains("#Area1"),
@@ -65,7 +65,10 @@ record FieldScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
             && buttons.contains("#Input") == (machine.inputSlots() > 0)
             && buttons.stream().filter(s -> s.startsWith("#Output")).count() == machine.outputSlots(),
             kind + " binds the inventory and every machine slot");
-        test.expect(buttons.contains("#Size") == (kind != Kind.CUTTER) && buttons.contains("#Mode") == (kind == Kind.BREAKER),
+        test.expect(buttons.contains("#Size") == (kind != Kind.CUTTER) && buttons.contains("#Mode") == (kind == Kind.BREAKER)
+                && buttons.contains("#Uproot") == (kind == Kind.BREAKER)
+                && buttons.contains("#Liquids") == (kind == Kind.BREAKER)
+                && buttons.contains("#Bridge") == (kind == Kind.PLACER),
             kind + " offers only its own plot controls");
         if (kind != Kind.CUTTER) {
             test.expect(view.visible().contains("#Area" + machine.size()), kind + " shows the configured plot size");

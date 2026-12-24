@@ -42,7 +42,7 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
 
     private static final List<Run> RUNS = List.of(
         new Run(3, 14, "oil", "CrudeOil", 1000, "", "", 0, "HeavyOil", 1000, 2.5),
-        new Run(9, 14, "catalyst", "CrudeOil", 1000, "Soil_Clay", "", 0, "Diesel", 1000, 6.4),
+        new Run(9, 14, "catalyst", "CrudeOil", 1000, "Soil_Clay", "", 0, "Diesel", 1000, 4),
         new Run(15, 14, "cracking", "HeavyOil", 1000, "Soil_Sand_Red", "", 0, "Diesel", 2000, 2.5),
         new Run(21, 14, "biodiesel", "Biofuel", 1000, "Soil_Clay", "", 0, "Diesel", 1000, 2.5),
         new Run(3, 19, "steam", "Lava", 1000, "", "Rock_Magma_Cooled", 1, "Steam", 4000, 4),
@@ -237,6 +237,7 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
                 "shared per-tick power limit on " + run.id);
             p.setEnergy(START);
         }
+        GaugeRecoveryTests.idle(test, at(3, 24).clone());
         test.expect("circuitry.fluidRouting.pull".equals(PipeInteraction.adjust(world, x + 5, y + 2, z + 4,
             new BlockHit(WEST, -.45, 0, 0))), "pull the middle fraction from a chamber frame");
         var cooler = FluidProcessors.at(world, x + 6, y + 2, z + 4);
@@ -259,7 +260,7 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
         fast.inlet().insert("Naphtha", 500, false);
         fast.output().setItemStackForSlot((short) 0, new ItemStack("Ingredient_Stick", 1));
         var efficient = at(8, 9);
-        efficient.setEnergy(efficient.workCost() - 1);
+        efficient.setEnergy(efficient.workCost() * 20 / world.getTps() - 1);
         efficient.inlet().insert("Water", 1000, false);
         var storage = at(13, 9);
         test.expect(fast.speedModules() == 1 && fast.speedFactor() == (fast.cold() ? 3f : 1.5f)
@@ -276,13 +277,15 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void running() {
+        GaugeRecoveryTests.paid(test, at(3, 24).clone());
+        GaugeRecoveryTests.paid(test, at(3, 14).clone());
         var tower = at(10, 4);
         var signal = SignalReadings.read(world, x + 11, y + 1, z + 4, SignalReadings.Kind.ACTIVITY);
         test.expect(tower.working() && tower.progressShare() > 0 && signal != null && signal.level() == 15
             && "StackedWorking".equals(Blocks.state(world, x + 10, y, z + 4))
             && "StackedWorking".equals(Blocks.state(world, x + 10, y + 2, z + 4))
             && "Working".equals(Blocks.state(world, x + 10, y + 3, z + 4))
-            && Inspector.inspect(world, x + 11, y + 1, z + 4).stream().anyMatch(s -> s.contains("64 E")),
+            && Inspector.inspect(world, x + 11, y + 1, z + 4).stream().anyMatch(s -> s.contains("42.7 E")),
             "the upper model, Probe and signal reader reflect a working tower");
         var feed = at(9, 14);
         var saved = reload(feed);
@@ -305,7 +308,7 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
         var fast = at(3, 9);
         var efficient = at(8, 9);
         test.expect(fast.status() == FluidProcessor.Status.FULL && fast.getAmount() == START && fast.inlet().amount() == 500
-            && efficient.status() == FluidProcessor.Status.NO_ENERGY && efficient.getAmount() == efficient.workCost() - 1
+            && efficient.status() == FluidProcessor.Status.NO_ENERGY && efficient.getAmount() == efficient.workCost() * 20 / world.getTps() - 1
             && efficient.inlet().amount() == 1000, "blocked output and low power consume nothing");
         fast.output().removeItemStackFromSlot((short) 0);
         efficient.setEnergy(START);
@@ -393,7 +396,7 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             var p = at(run.dx, run.dz);
             long ticks = (long) Math.ceil(run.seconds * world.getTps() / (p.cold() ? 2 : 1) - 1e-6);
             test.expect(p.input().isEmpty() && p.inlet().amount() == 0 && p.progressShare() == 0
-                && p.getAmount() == START - ticks * (p.cold() ? 16 : run.cold() ? 32 : 64)
+                && p.getAmount() == START - ticks * (p.cold() ? 16 : run.cold() ? 32 : 64) * 20 / world.getTps()
                 && p.outlet(0).fluid().equals(run.liquid) && p.outlet(0).amount() == run.amount,
                 run.id + " pays only for one complete run");
             var port = ItemLookup.find(world, x + run.dx + 1, y, z + run.dz, EAST);
@@ -421,15 +424,15 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
         var saved = reload(boiler);
         var rock = saved.output().getItemStack((short) 0);
         test.expect(boiler.status() == FluidProcessor.Status.FULL && saved.outlet(0).amount() == 8000
-            && saved.inlet().amount() == 1000 && saved.getAmount() == START - 8L * 64 * world.getTps()
+            && saved.inlet().amount() == 1000 && saved.getAmount() == START - 8L * 64 * 20
             && rock != null && rock.getQuantity() == 2 && rock.getItemId().equals("Rock_Magma_Cooled"),
             "a full steam tank stops both products together and preserves the next dose");
         var fast = at(3, 9);
         var efficient = at(8, 9);
         long quickTicks = (long) Math.ceil(5 * world.getTps() / (fast.cold() ? 3 : 1.5));
         long efficientTicks = (efficient.cold() ? 5L : 10L) * world.getTps();
-        test.expect(fast.getAmount() == START - fast.workCost() * quickTicks
-            && efficient.getAmount() == START - efficient.workCost() * efficientTicks,
+        test.expect(fast.getAmount() == START - fast.workCost() * quickTicks * 20 / world.getTps()
+            && efficient.getAmount() == START - efficient.workCost() * efficientTicks * 20 / world.getTps(),
             "speed and efficiency change total energy per finished batch");
     }
 }

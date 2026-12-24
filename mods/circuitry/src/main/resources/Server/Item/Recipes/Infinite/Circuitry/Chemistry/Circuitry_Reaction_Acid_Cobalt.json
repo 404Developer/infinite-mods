@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Concentrate_Cobalt",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Crystal_Cobalt",
+    "Quantity": 3,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "MineralSlurry",
+        "Amount": 250
+      },
+      "CircuitryInlet": {
+        "Id": "SulfuricAcid",
+        "Amount": 1000
+      }
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Crystal_Cobalt",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Reaction"
+    }
+  ],
+  "TimeSeconds": 3.75
+}

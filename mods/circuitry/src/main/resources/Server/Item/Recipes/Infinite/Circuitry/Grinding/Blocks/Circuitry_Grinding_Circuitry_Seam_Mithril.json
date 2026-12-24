@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Seam_Mithril",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Mithril",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Mithril",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ore_Silver",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}

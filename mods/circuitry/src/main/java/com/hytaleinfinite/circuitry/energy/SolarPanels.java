@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.circuitry.machine.Cores;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -49,7 +50,7 @@ public final class SolarPanels {
         Inspector.register((world, x, y, z, lines) -> {
             SolarPanel panel = at(world, x, y, z);
             if (panel != null && Assemblies.isReady(world, x, y, z)) {
-                panel.inspect(lines, Blocks.state(world, x, y, z));
+                panel.inspect(lines, Blocks.state(world, x, y, z), world.getTps());
             }
         });
     }
@@ -95,10 +96,12 @@ public final class SolarPanels {
             }
             boolean deployed = updateWings(world, x, y, z, panel, day && !panel.covered, now);
             long before = panel.getAmount();
-            panel.collect(day, deployed);
+            boolean fractionChanged = panel.collect(day, deployed, Cores.quality(world, x, y, z), world.getTps());
             long offer = Math.min(panel.getAmount(), SolarPanel.MAX_TRANSFER);
-            panel.sent(EnergyLookup.pushFromController(world, x, y, z, offer, panel));
-            if (panel.getAmount() != before) {
+            panel.sent(EnergyLookup.distribute(world, x, y, z, offer, panel,
+                () -> at(world, x, y, z) == panel && Assemblies.isReady(world, x, y, z)));
+            if (at(world, x, y, z) != panel) continue;
+            if (fractionChanged || panel.getAmount() != before) {
                 BlockEntities.markChanged(world, x, y, z);
             }
         }

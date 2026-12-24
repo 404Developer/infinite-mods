@@ -22,9 +22,9 @@ abstract class FieldProcessPage<T extends FieldDevice> extends AdvancedPage<T> {
     }
 
     private static List<String> controls(FieldDevice device, List<String> actions) {
-        if (!(device instanceof QuantumResearch)) return actions;
         var keys = new ArrayList<>(actions);
-        keys.add("Prerequisite");
+        keys.add("ItemFaces");
+        if (device instanceof QuantumResearch) keys.add("Prerequisite");
         return keys;
     }
 
@@ -42,6 +42,10 @@ abstract class FieldProcessPage<T extends FieldDevice> extends AdvancedPage<T> {
     protected void click(@Nonnull String button) {
         T device = block();
         switch (button) {
+            case "ItemFaces" -> {
+                changeItemFaces(device);
+                return;
+            }
             case "Prerequisite" -> {
                 // A delayed click must never select another viewer's recipe or reset their paid work.
                 if (!(device instanceof QuantumResearch lab) || displayed != lab.recipe()
@@ -78,6 +82,7 @@ abstract class FieldProcessPage<T extends FieldDevice> extends AdvancedPage<T> {
     }
 
     protected final void process(View view, T device, boolean warning, String detail) {
+        showItemFaces(view, device);
         if (displayed != device.recipe() || device.progressShare() == 0) cancelRestart();
         displayed = device.recipe();
         if (device instanceof QuantumResearch lab) {
@@ -106,6 +111,6 @@ abstract class FieldProcessPage<T extends FieldDevice> extends AdvancedPage<T> {
         view.text("#Product", device.product());
         view.text("#In", Format.number(device.inPerTick()) + " E/t");
         view.text("#Used", Format.number(device.usedPerTick()) + " E/t");
-        view.text("#Cost", words("fieldLoop.rate").replace("{rate}", Format.number(device.cost())));
+        view.text("#Cost", words("fieldLoop.rate").replace("{rate}", Format.number((float) device.costPerTick(world.getTps()))));
     }
 }

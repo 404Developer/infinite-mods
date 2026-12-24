@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.glue.IdleStock;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Presses;
 import java.util.List;
@@ -49,6 +50,8 @@ public final class Basins {
 
     public static void setup(@Nonnull ComponentType<ChunkStore, Basin> component) {
         FluidLookup.registerComponent(component);
+        IdleStock.register(component, true, basin -> !basin.hasInputs() && basin.isPoured()
+            && basin.fluids.amount() == 0 && basin.spout() == null && basin.turn == 0, "Kinetic_Basin");
         SignalInputs.register("Kinetic_Basin");
         SignalInputs.register("Kinetic_Mixer");
         SignalInputs.register("Kinetic_Press");

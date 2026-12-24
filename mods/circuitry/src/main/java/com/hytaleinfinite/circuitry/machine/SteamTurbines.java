@@ -28,6 +28,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -107,26 +108,20 @@ public final class SteamTurbines {
         return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
     }
 
-    /** Read the actual mounting face before a burn, including the first tick after a reload. */
+    /** A manual gauge follows the current generator and the same fittings as the pipes. */
     @Nullable
-    private static SteamBoiler mounted(World world, int x, int y, int z, Direction face) {
-        var boiler = boiler(world, x, y, z);
-        if (boiler == null || outward(world, x, y, z) != face) {
-            return null;
-        }
-        boiler.connect(face.opposite(), SignalInputs.level(world, x, y, z) > 0);
-        return boiler;
+    public static FluidPort boilerReturn(World world, int x, int y, int z, boolean large, boolean steam) {
+        if (!Assemblies.isReady(world, x, y, z)) return null;
+        var face = large ? Generators.front(world, x, y, z) : CompactGenerators.socketFace(world, x, y, z);
+        long base = BlockPos.pack(x, y, z);
+        var rack = BoilerRack.find(world, base, face, large, UpgradeRack.previewGenerator(world, base));
+        return rack == null ? null : rack.port(null, steam);
     }
 
+    /** Only the displayed gauge's original rack can accept a hand deposit. */
     @Nullable
-    static SteamBoiler.Jackets jackets(World world, int x, int y, int z, Direction face, boolean large) {
-        var first = mounted(world, x + face.dx, y, z + face.dz, face);
-        var second = large ? mounted(world, x - 3 * face.dx, y, z - 3 * face.dz, face.opposite())
-            : mounted(world, x + face.dx, y + 1, z + face.dz, face);
-        if (first == null) {
-            return second == null ? null : new SteamBoiler.Jackets(second, null);
-        }
-        return new SteamBoiler.Jackets(first, second);
+    public static FluidPort boilerFeed(FluidPort shown, UUID player, boolean steam) {
+        return shown instanceof BoilerRack.Gauge gauge ? gauge.rack().handFeed(player, steam) : null;
     }
 
     private static void updateBoiler(World world, int x, int y, int z) {
@@ -142,8 +137,7 @@ public final class SteamTurbines {
             }
             return;
         }
-        boolean attached = host != null && ModulePlacement.burner(world, x, y, z, support);
-        boiler.connect(attached ? support : null, SignalInputs.level(world, x, y, z) > 0);
+        boiler.verify(world.getTick());
         if (boiler.update()) {
             BlockEntities.markChanged(world, x, y, z);
         }
@@ -180,7 +174,7 @@ public final class SteamTurbines {
                 Blocks.setState(world, x, y, z, idle);
                 continue;
             }
-            Direction axle = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 1, 0, 0));
+            Direction axle = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, -1));
             stations.put(pos, new Rotor(pos, axle, turbine));
         }
         for (var station : stations.values()) {
@@ -194,7 +188,7 @@ public final class SteamTurbines {
                     line.add(next.machine);
                     next = next.neighbour(stations, station.axle);
                 }
-                SteamTurbine.spin(line);
+                SteamTurbine.spin(line, world.getTps());
             }
         }
         for (long pos : positions) {
@@ -204,10 +198,9 @@ public final class SteamTurbines {
             }
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var turbine = station.machine;
-            long sent = EnergyLookup.pushToNeighbours(world, x, y, z, turbine.available());
-            if (sent > 0) {
-                turbine.extract(sent, false);
-            }
+            long sent = EnergyLookup.distribute(world, x, y, z, turbine.available(), turbine,
+                () -> at(world, x, y, z) == turbine && Assemblies.isReady(world, x, y, z));
+            if (at(world, x, y, z) != turbine) continue;
             if (sent > 0 || turbine.working()) {
                 BlockEntities.markChanged(world, x, y, z);
             }
@@ -218,22 +211,25 @@ public final class SteamTurbines {
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         var jacket = boiler(world, x, y, z);
         if (jacket != null) {
+            if (jacket.attached() && jacket.rack.seats().size() > 1) {
+                lines.add("Linked boilers · " + jacket.rack.seats().size() + " · local stores below");
+            }
             if (!jacket.attached()) {
-                lines.add("Fit to a finished Bio, Lava or Large Generator");
+                lines.add("Fit to a finished Bio, Lava or Large Generator or one of its active extenders");
             } else if (jacket.paused()) {
                 lines.add("Paused by a signal");
             } else if (jacket.working()) {
                 lines.add("Converting burner heat to " + jacket.madePerTick() + " mB of steam per tick");
             } else if (jacket.water().amount() == 0) {
-                lines.add("Pipe water into the bottom or a side");
+                lines.add("Pipe water into any exposed face");
             } else if (jacket.steam().amount() == jacket.steam().capacity()) {
-                lines.add("Drain steam from the top or the outward tap");
+                lines.add("Drain steam from any exposed face");
             } else {
                 lines.add("Waiting for burner heat");
             }
             lines.add("Water " + volume(jacket.water()) + " · Steam " + volume(jacket.steam()));
             if (jacket.attached()) {
-                lines.add("Steam exits above and outward. Water enters below and at the sides.");
+                lines.add("Use separate pipes for water in and steam out on any exposed faces.");
             }
             return;
         }
@@ -244,13 +240,18 @@ public final class SteamTurbines {
         lines.add(switch (rotor.status()) {
             case PAUSED -> "Paused by a signal";
             case ENERGY_FULL -> "Connect an electrical load";
-            case WATER_FULL -> "Drain water from underneath";
-            case IDLE -> "Supply steam from above or a side";
-            case WORKING -> Format.number(rotor.madePerTick()) + " E per tick · "
-                + rotor.steamPerTick() + " mB of steam per tick · " + Math.round(100 * rotor.efficiency()) + "% efficiency";
+            case WATER_FULL -> "Drain water or choose Vent extra";
+            case IDLE -> "Supply steam through any pipe connection";
+            case WORKING -> Format.number(rotor.productionRate()) + " E per tick · "
+                + Format.number(rotor.steamRate()) + " mB of steam per tick · " + Math.round(100 * rotor.efficiency()) + "% efficiency";
         });
         lines.add("Steam " + volume(rotor.steam()) + " · Water " + volume(rotor.water()));
         lines.add("Linked turbines " + rotor.chainSize() + " / " + SteamTurbine.LIMIT + " · Best at 70% steam");
+        lines.add(rotor.sharedChamber() ? "One tank · 8,000 mB for the shaft" + (rotor.singleTank() ? " · Selected here" : "")
+            : "Pooled · 8,000 mB per rotor");
+        lines.add("Draw power at any linked rotor · " + Format.number(rotor.outputLimit()) + " E/t per outlet");
+        lines.add(rotor.condense() ? "Condense · Excess power is discarded" : "Save steam · Stops at full charge");
+        lines.add(rotor.ventWater() ? "Vent extra · New water overflow is discarded" : "Keep water · Stops at a full return");
     }
 
     private static String volume(FluidPort tank) {

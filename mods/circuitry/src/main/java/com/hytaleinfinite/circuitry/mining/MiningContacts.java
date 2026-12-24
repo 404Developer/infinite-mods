@@ -38,7 +38,7 @@ final class MiningContacts {
     private static final class Visit {
         final Vector3d last = new Vector3d();
         long seen = Long.MIN_VALUE;
-        long ready;
+        double cooldown;
     }
 
     void check(World world, Paths paths) {
@@ -50,7 +50,6 @@ final class MiningContacts {
             return;
         }
         long tick = world.getTick();
-        int period = Math.max(1, (world.getTps() + 1) / 2);
         var store = world.getEntityStore().getStore();
         for (PlayerRef player : world.getPlayerRefs()) {
             var ref = player.getReference();
@@ -65,21 +64,19 @@ final class MiningContacts {
                     || transform == null || !transform.getPosition().isFinite()) {
                 continue;
             }
-            if (contact(player.getUuid(), tick, period, body, transform.getPosition(), paths)) {
+            if (contact(player.getUuid(), tick, body, transform.getPosition(), paths)) {
                 DamageSystems.executeDamage(ref, store, new Damage(SOURCE, fire, HEAT));
             }
         }
     }
 
     /** Keep sampling during cooldown. Only a position from the immediately preceding tick can establish a crossing. */
-    boolean contact(UUID player, long tick, int period, Box body, Vector3dc at, Paths paths) {
+    boolean contact(UUID player, long tick, Box body, Vector3dc at, Paths paths) {
         var visit = visits.computeIfAbsent(player, ignored -> new Visit());
-        boolean hit = tick >= visit.ready && paths.touching(body, at, visit.seen == tick - 1 ? visit.last : null);
+        boolean hit = visit.cooldown <= 1e-9 && paths.touching(body, at, visit.seen == tick - 1 ? visit.last : null);
         visit.last.set(at);
         visit.seen = tick;
-        if (hit) {
-            visit.ready = tick + period;
-        }
+        if (hit) visit.cooldown = .5;
         return hit;
     }
 
@@ -96,9 +93,13 @@ final class MiningContacts {
             && store.getComponent(ref, PendingTeleport.getComponentType()) == null;
     }
 
-    void expire(long tick) {
-        if (!visits.isEmpty()) {
-            visits.values().removeIf(visit -> visit.seen != tick && visit.ready <= tick);
-        }
+    /** Age the cooldown even during a dark tick. Retain the preceding sample for a continuous crossing. */
+    void advance(long tick, int rate) {
+        if (visits.isEmpty()) return;
+        double elapsed = 1d / Math.max(1, rate);
+        visits.values().removeIf(visit -> {
+            visit.cooldown = Math.max(0, visit.cooldown - elapsed);
+            return visit.cooldown <= 1e-9 && visit.seen != tick - 1;
+        });
     }
 }

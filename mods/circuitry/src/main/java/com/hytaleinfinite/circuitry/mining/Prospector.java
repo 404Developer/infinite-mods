@@ -20,6 +20,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.equipment.Equipment;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.LongFunction;
@@ -44,12 +45,12 @@ public final class Prospector extends SimpleInstantInteraction {
 
     public static String selected(ItemStack stack) {
         String metal = stack.getFromMetadataOrNull(FILTER, Codec.STRING);
-        return metal != null && Deposits.METALS.contains(metal) ? metal : "";
+        return metal != null && Deposits.GENERATED.contains(metal) ? metal : "";
     }
 
     public static ItemStack cycle(ItemStack stack) {
-        int index = Deposits.METALS.indexOf(selected(stack)) + 1;
-        String next = index == Deposits.METALS.size() ? "" : Deposits.METALS.get(index);
+        int index = Deposits.GENERATED.indexOf(selected(stack)) + 1;
+        String next = index == Deposits.GENERATED.size() ? "" : Deposits.GENERATED.get(index);
         var title = Message.join(stack.getItem().getTranslationMessage(), Message.raw(" · "), label(next));
         var display = new ItemDisplayMetadata(title, stack.getItem().getDescriptionTranslationMessage());
         return stack.withMetadata(FILTER, Codec.STRING, next).withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
@@ -57,7 +58,7 @@ public final class Prospector extends SimpleInstantInteraction {
 
     private static Message label(String metal) {
         return metal.isEmpty() ? Message.translation("circuitry.prospect.any")
-            : new ItemStack("Ore_" + metal).getItem().getTranslationMessage();
+            : new ItemStack(Deposits.product(metal)).getItem().getTranslationMessage();
     }
 
     /** At most eight sections. Resolve their references once and skip air before looking up a type. */
@@ -173,7 +174,7 @@ public final class Prospector extends SimpleInstantInteraction {
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         context.getState().state = InteractionState.Failed;
-        if (entity == null || entities == null || ItemStack.isEmpty(held) || !ITEM.equals(held.getItemId())
+        if (entity == null || entities == null || ItemStack.isEmpty(held)
                 || hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) {
             return;
         }
@@ -183,7 +184,16 @@ public final class Prospector extends SimpleInstantInteraction {
             return;
         }
         var motion = entities.getComponent(entity, MovementStatesComponent.getComponentType());
-        if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
+        boolean crouching = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+        var device = Equipment.of(held);
+        if (device != null && device.resonator()) {
+            if (Resonance.use(entities.getExternalData().getWorld(), player, crouching, context)) {
+                context.getState().state = InteractionState.Finished;
+            }
+            return;
+        }
+        if (!ITEM.equals(held.getItemId())) return;
+        if (crouching) {
             var next = cycle(held);
             if (!hand.replaceItemStackInSlot(slot, held, next).succeeded()) {
                 return;
@@ -201,7 +211,7 @@ public final class Prospector extends SimpleInstantInteraction {
                 found = below(world, x, y, z, filter);
             }
             if (found == null) {
-                player.sendMessage(Message.translation("circuitry.prospect.empty").param("metal", label(filter)));
+                Resonance.use(world, player, false, context);
             } else {
                 String key = deep ? "circuitry.prospect.deep" : found.crafted() ? "circuitry.prospect.node" : "circuitry.prospect.seam";
                 player.sendMessage(Message.translation(key).param("metal", label(found.metal()))

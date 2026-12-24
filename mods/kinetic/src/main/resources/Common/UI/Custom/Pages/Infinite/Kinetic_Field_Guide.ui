@@ -20,19 +20,22 @@ Group {
       Anchor: (Width: 1020, Height: 632);
       Visible: false;
       Label #GuideHeading {
-      Anchor: (Left: 104, Top: 44, Width: 226, Height: 46);
-      Style: (FontSize: 19, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Anchor: (Left: 108, Top: 44, Width: 242, Height: 46);
+      Visible: false;
+      Style: (FontSize: 17, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.title;
     }
 
     Label #GuideShort {
-      Anchor: (Left: 104, Top: 44, Width: 94, Height: 46);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Anchor: (Left: 108, Top: 44, Width: 140, Height: 46);
+      Visible: false;
+      Style: (FontSize: 14, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.shortTitle;
     }
 
     Button #Goals {
-      Anchor: (Left: 200, Top: 44, Width: 128, Height: 44);
+      Anchor: (Left: 252, Top: 44, Width: 100, Height: 44);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Field_Guide/Action.png"),
         Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
@@ -40,14 +43,14 @@ Group {
         Sounds: $C.@ButtonSounds
       );
       Label {
-      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
-      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Anchor: (Left: 2, Top: 0, Width: 96, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.goals;
     }
     }
 
     Button #Recipes {
-      Anchor: (Left: 338, Top: 44, Width: 128, Height: 44);
+      Anchor: (Left: 360, Top: 44, Width: 106, Height: 44);
       Style: (
         Default: (Background: "Kinetic_Field_Guide/Action.png"),
         Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
@@ -55,8 +58,8 @@ Group {
         Sounds: $C.@ButtonSounds
       );
       Label {
-      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
-      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Anchor: (Left: 2, Top: 0, Width: 102, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.recipes;
     }
     }
@@ -384,6 +387,7 @@ Group {
 
     Button #ModelOpen {
       Anchor: (Left: 798, Top: 32, Width: 74, Height: 36);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Field_Guide/Save.png"),
         Hovered: (Background: "Kinetic_Field_Guide/SaveHovered.png"),

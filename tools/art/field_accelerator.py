@@ -613,7 +613,7 @@ def products():
         model = identify(factory())
         model.pack()
         b.write_report(key, model, PALETTE)
-        item = json.loads((ITEMS / "Refining/Circuitry_Ingot_Steel.json").read_bytes())
+        item = json.loads((ITEMS / "Refining/Circuitry_Ingot_Electrum.json").read_bytes())
         item["TranslationProperties"] = {p: f"circuitry.items.{key}.{p.lower()}" for p in ("Name", "Description")}
         item["Icon"] = f"Icons/ItemsGenerated/{key}.png"
         item.update(b.held_item(ROOT, key, model))
@@ -752,6 +752,8 @@ def install(name, base, complete, states, yaw):
     else:
         # The same component restores the short pulse after a reload, even on a plain segment.
         parts = {"CircuitryFieldDetector": {}}
+        if name == CHANNEL:
+            b.direct_control(block, "fieldChannel")
     block["BlockEntity"] = {"Components": parts}
     block["State"] = {"Definitions": states}
     save_png(b.render_icon(complete, yaw=yaw, pitch=31, margin=.04), COMMON / data["Icon"])
@@ -822,6 +824,8 @@ def build_field_accelerator():
         effects()
         products()
         station()
+        from field_collisions import build_collisions
+        build_collisions()
     finally:
         b._made[0] = seed
 

@@ -12,12 +12,14 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.circuitry.augmentation.Augmentations;
+import com.hytaleinfinite.circuitry.journal.CircuitryGoals;
 import com.hytaleinfinite.circuitry.accelerator.Accelerators;
 import com.hytaleinfinite.circuitry.arcane.ArcaneMachines;
 import com.hytaleinfinite.circuitry.duct.IndustrialDucts;
@@ -34,12 +36,19 @@ import com.hytaleinfinite.circuitry.energy.CreativePower;
 import com.hytaleinfinite.circuitry.energy.SolarPanels;
 import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import com.hytaleinfinite.circuitry.fluid.FluidTransport;
+import com.hytaleinfinite.circuitry.fluid.IndustrialFlow;
 import com.hytaleinfinite.circuitry.fluid.Pumps;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
+import com.hytaleinfinite.circuitry.machine.CompostBin;
+import com.hytaleinfinite.circuitry.companion.SkyCocoon;
 import com.hytaleinfinite.circuitry.machine.FluidProcessors;
 import com.hytaleinfinite.circuitry.machine.IndustrialDoors;
 import com.hytaleinfinite.circuitry.machine.IndustrialLights;
+import com.hytaleinfinite.circuitry.machine.HangarDoors;
+import com.hytaleinfinite.circuitry.machine.MachinePaint;
+import com.hytaleinfinite.circuitry.machine.MachineFinishes;
 import com.hytaleinfinite.circuitry.machine.FieldMachines;
+import com.hytaleinfinite.circuitry.machine.PressurePlate;
 import com.hytaleinfinite.circuitry.machine.AssemblyVariants;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
@@ -57,6 +66,7 @@ import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.machine.MachineReadings;
+import com.hytaleinfinite.circuitry.machine.PlacedBlockTracker;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.circuitry.monitor.MachineReaders;
@@ -93,26 +103,39 @@ public final class CircuitryPlugin extends JavaPlugin {
     protected void setup() {
         SignalFittings.register("Circuitry", "Enamel", "Graphite", "Hazard", "Marine", "Violet", "Jade");
         Transport.setup(this);
+        IndustrialFlow.setup(this);
         Pumps.setup(this);
         FluidAttachments.setup(this);
         FluidTransport.setup(this);
         MachineReaders.setup(this);
         Cores.setup();
+        FluidContainers.register("Turbofuel", "Turbofuel");
+        FluidContainers.register("SulfuricAcid", "Sulfuric Acid");
+        FluidContainers.register("SheolFire", "Sheol Fire");
+        FluidContainers.register("MineralSlurry", "Mineral Slurry");
+        FluidContainers.register("SiliconWash", "Silicon Wash");
+        FluidContainers.register("StrangeMatter", "Strange Matter");
         AssemblyVariants.setup();
         MiningMachines.setup(this);
         ChargeStations.setup(this);
         PoweredSuit.setup(this);
         Augmentations.setup(this);
+        CircuitryGoals.setup(this);
         AtomicForges.setup(this);
         IndustrialStorage.setup(this);
         Transmission.register(this);
         SolarPanels.setup(this);
         CreativePower.setup(this);
         CompactGenerators.setup(this);
+        CompostBin.setup(this);
+        SkyCocoon.setup(this);
         SteamTurbines.setup(this);
         FieldMachines.setup(this);
+        PressurePlate.setup(this);
         FluidProcessors.setup(this);
         var fixtures = IndustrialLights.setup(this);
+        MachinePaint.setup(this);
+        HangarDoors.setup(this);
         IndustrialDoors.setup(this, fixtures);
         IndustrialDucts.setup(this);
         ArcaneMachines.setup(this);
@@ -125,21 +148,28 @@ public final class CircuitryPlugin extends JavaPlugin {
         SignalInputs.register("Circuitry_Assembler");
         SignalInputs.register(WorkshopPage.FOUNDRY);
         SignalInputs.register(WorkshopPage.CENTRIFUGE);
+        SignalInputs.register(PoweredMachine.SPLICER);
         batteryType = getChunkStoreRegistry().registerComponent(Battery.class, Battery.ID, Battery.CODEC);
         generatorType = getChunkStoreRegistry().registerComponent(Generator.class, Generator.ID, Generator.CODEC);
         machineType = getChunkStoreRegistry().registerComponent(PoweredMachine.class, PoweredMachine.ID, PoweredMachine.CODEC);
         for (var id : Set.of(BATTERY, Batteries.HIGH_CAPACITY, Batteries.LARGE)) CarriedPower.register(id, batteryType, Battery.CODEC);
         for (var id : Set.of(GENERATOR, LARGE_GENERATOR)) CarriedPower.register(id, generatorType, Generator.CODEC);
         for (var id : Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER,
-                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE)) CarriedPower.register(id, machineType, PoweredMachine.CODEC);
-        for (var id : Set.of("Circuitry_Cable", "Circuitry_Advanced_Cable", "Circuitry_Ultimate_Cable"))
-            CarriedPower.registerCable(id);
+                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE, PoweredMachine.SPLICER)) CarriedPower.register(id, machineType, PoweredMachine.CODEC);
+        for (var tier : Set.of("Cable", "Advanced_Cable", "Ultimate_Cable")) {
+            CarriedPower.registerCable("Circuitry_" + tier);
+            CarriedPower.registerCable("Circuitry_Framed_" + tier);
+            CarriedPower.registerCable("Circuitry_" + tier + "_Duct");
+        }
         EnergyLookup.registerComponent(batteryType);
+        ItemLookup.registerComponent(batteryType);
         EnergyLookup.registerComponent(generatorType);
         EnergyLookup.registerComponent(machineType);
         ItemLookup.registerComponent(generatorType);
         FluidLookup.registerComponent(generatorType);
         SignalInputs.register(LARGE_GENERATOR);
+        SignalInputs.register(Batteries.LARGE);
+        SignalInputs.register(Batteries.HIGH_CAPACITY);
         ItemLookup.registerComponent(machineType);
         FluidLookup.registerComponent(machineType);
         MachineReadings.setup();
@@ -151,6 +181,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, GeneratorPage.class, GeneratorPage.ID, GeneratorPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
         BlockScreen.register(ProcessingPage.REFINERY, ProcessingPage::refinery);
+        BlockScreen.register(FluidProcessors.TAINTED, ProcessingPage::refinery);
         BlockScreen.register(ProcessingPage.CHILLER, ProcessingPage::chiller);
         BlockScreen.register(MiningPage.DRILL, MiningPage::drill);
         BlockScreen.register(MiningPage.LASER, MiningPage::laser);
@@ -172,14 +203,17 @@ public final class CircuitryPlugin extends JavaPlugin {
         BlockScreen.register(WorkshopPage.ASSEMBLER, WorkshopPage::assembler);
         BlockScreen.register(WorkshopPage.FOUNDRY, WorkshopPage::foundry);
         BlockScreen.register(WorkshopPage.CENTRIFUGE, WorkshopPage::centrifuge);
+        BlockScreen.register(PoweredMachine.SPLICER, WorkshopPage::splicer);
     }
 
     @Override
     protected void start() {
+        MachineFinishes.start();
         Transport.start(this);
         Pumps.start(this);
         FluidAttachments.start(this);
         FluidTransport.start(this);
+        LineOwners.start(this);
         MachineReaders.start(this);
         MiningMachines.start(this);
         ChargeStations.start(this);
@@ -191,16 +225,21 @@ public final class CircuitryPlugin extends JavaPlugin {
         SolarPanels.start(this);
         CreativePower.start(this);
         CompactGenerators.start(this);
+        CompostBin.start(this);
+        SkyCocoon.start(this);
         FieldMachines.start(this);
         FluidProcessors.start(this);
         IndustrialLights.start(this);
         IndustrialDoors.start();
+        HangarDoors.start(this);
         IndustrialDucts.start(this);
         ArcaneMachines.start(this);
         Reactors.start(this);
         Accelerators.start(this);
         // One subclass per system: the server registers systems by class.
+        getChunkStoreRegistry().registerSystem(new PlacedBlockTracker.PortableCharge(batteryType));
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(batteryType, Battery::contents, true) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType,
             Set.of(BATTERY, Batteries.HIGH_CAPACITY, Batteries.LARGE), Battery::setEnergy) {
             @Override
@@ -214,7 +253,11 @@ public final class CircuitryPlugin extends JavaPlugin {
         WorldTicks.register(batteries::tick);
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(generatorType) {});
-        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, Set.of(GENERATOR, LARGE_GENERATOR), Generator::restoreEnergy) {});
+        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, Set.of(GENERATOR, LARGE_GENERATOR), Generator::restoreEnergy) {
+            @Override protected long restoreCapacity(Generator block, EnergyStorage storage) {
+                return block.portableCapacity();
+            }
+        });
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(generatorType, Generator::contents, true) {});
         BlockTracker generatorTracker = new BlockTracker(generatorType) {};
         getChunkStoreRegistry().registerSystem(generatorTracker);
@@ -225,14 +268,19 @@ public final class CircuitryPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(machineType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType,
             Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER,
-                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE), PoweredMachine::restoreEnergy) {
+                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE, PoweredMachine.SPLICER), PoweredMachine::restoreEnergy) {
             @Override
             protected long restoreCapacity(PoweredMachine block, EnergyStorage storage) {
                 return block.portableCapacity();
             }
         });
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents, true) {});
-        BlockTracker machineTracker = new BlockTracker(machineType) {};
+        BlockTracker machineTracker = new PlacedBlockTracker<>(machineType, Set.of(PoweredMachine.SPLICER, PULVERIZER)) {
+            @Override protected void installed(PoweredMachine block, com.hypixel.hytale.server.core.inventory.ItemStack stack,
+                                               java.util.UUID builder) {
+                block.installedBy(builder);
+            }
+        };
         getChunkStoreRegistry().registerSystem(machineTracker);
         PoweredMachines machines = new PoweredMachines(machineType, machineTracker, MachineModule.track(this));
         WorldTicks.register(machines::tick);

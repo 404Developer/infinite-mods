@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Power_Pack",
+      "Quantity": 3
+    },
+    {
+      "ResourceTypeId": "Circuitry_Steel_Bars",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Mob_Container",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Power_Switch",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Large_Battery",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Large_Battery",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

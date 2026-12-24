@@ -8,12 +8,14 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.circuitry.arcane.MobContainer;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.Freight;
@@ -419,6 +421,38 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(label != null && label.pattern().size() == 9 && supplier().contents().isEmpty()
                 && vault().contents().equals(List.of(new ItemStack(STICK))) && requester().lastSuccess(),
                 "some sends only one whole craft and keeps the unmatched stick");
+            samples(playerId, link);
+        });
+    }
+
+    private void samples(java.util.UUID player, Freight link) {
+        drain();
+        var recipe = RecipeIndex.read("en-US").entries().stream().filter(r -> r.group() == BookRecipe.Group.BENCH
+            && r.id().equals("Circuitry_Route_Splicer")).findFirst().orElseThrow();
+        var bar = new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 9);
+        var craft = CraftOrder.draft(recipe, bar);
+        if (!test.expect(craft != null && craft.fitsParcel(), "prepare a shipment for the Splicer Workbench bill")) return;
+        var shell = new ItemStack(FluidContainers.EMPTY);
+        var correct = FluidContainers.fill(shell, "StrangeMatter");
+        var other = FluidContainers.fill(shell, "SiliconWash");
+        var cow = new MobContainer.Imprint("Cow", 2, 2, 3).item();
+        var carriers = new ItemStack(MobContainer.ITEM, 6);
+        var cables = new ItemStack("Circuitry_Ultimate_Cable", 2);
+        List.of(other, cow, carriers, cables).forEach(this::supply);
+        var before = List.copyOf(vault().contents());
+        var shortfall = link.dispatchAsync(world, x - 3, y, z, player, "Bench", craft.lines(), false, craft).getNow(null);
+        test.expect(shortfall != null && shortfall.count() == 0 && before.equals(vault().contents()) && supplier().contents().isEmpty(),
+            "a different liquid in the same sample canister cannot fund a shipment");
+        supply(correct);
+        var sent = link.dispatchAsync(world, x - 3, y, z, player, "Bench", craft.lines(), false, craft).getNow(null);
+        test.expect(sent != null && sent.count() == 9 && vault().contents().size() == 2
+            && vault().contents().containsAll(List.of(cow, other)), "the packager keeps the occupied carrier and other sample");
+        test.later(30, () -> {
+            var box = ItemLookup.find(world, x, y, z, null).extract(1, Parcel::box, false);
+            var label = OrderLabel.read(box);
+            test.expect(label != null && label.pattern().isEmpty() && "Bench".equals(Parcel.destination(box))
+                && Parcel.contents(box).size() == 3 && Parcel.contents(box).containsAll(List.of(correct, carriers, cables))
+                && supplier().contents().isEmpty(), "the Workbench gets the exact ingredients with no automatic wall layout");
         });
     }
 
@@ -564,7 +598,7 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
             crafts(player, bar, slot, playerId, link);
         });
-        test.later(245, () -> {
+        test.later(275, () -> {
             if (ItemStack.isEmpty(prior)) bar.getInventory().removeItemStackFromSlot(other, false);
             else bar.getInventory().setItemStackForSlot(other, prior, false);
             if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);

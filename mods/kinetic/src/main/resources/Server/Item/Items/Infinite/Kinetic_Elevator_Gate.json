@@ -80,6 +80,14 @@
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Gate_Open.blockyanim",
           "CustomModelAnimationSpeed": 1,
           "Looping": false
+        },
+        "Sliding": {
+          "DrawType": "Empty"
+        },
+        "SlidingOpen": {
+          "DrawType": "Empty",
+          "HitboxType": "Kinetic_Elevator_Gate_Open",
+          "InteractionHitboxType": "Kinetic_Elevator_Gate_Open"
         }
       }
     },

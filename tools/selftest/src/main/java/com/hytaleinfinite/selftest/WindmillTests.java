@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticShape;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -314,6 +315,12 @@ final class WindmillTests {
         test.expect(networks.isSwept(inside.x, inside.y, inside.z) && !networks.isSwept(outside.x, outside.y, outside.z)
                 && !networks.isSwept(above.x, above.y, above.z) && !networks.isSwept(main.x + 4, sy, main.z),
             "its sails sweep the blocks they pass, between them, and not those beyond their reach, off their plane or their own");
+        test.expect(BlockMotion.partOfLoad(world, BlockPos.pack(main.x, main.y, main.z))
+                && BlockMotion.partOfLoad(world, BlockPos.pack(main.x + 4, sy, main.z))
+                && BlockMotion.partOfLoad(world, BlockPos.pack(inside.x, inside.y, inside.z))
+                && !BlockMotion.partOfLoad(world, BlockPos.pack(outside.x, outside.y, outside.z))
+                && !BlockMotion.partOfLoad(world, BlockPos.pack(above.x, above.y, above.z)),
+            "independent removal respects the rotor, its carried sails and their swept cells");
         KineticPlacement.Placement stoneIn = decide(STONE, inside);
         KineticPlacement.Placement grassIn = decide(GRASS, inside);
         KineticPlacement.Placement stoneOut = decide(STONE, outside);
@@ -411,6 +418,10 @@ final class WindmillTests {
         test.expect(wrong == null, "its sails stand where they were built again, still, as they were built (" + wrong + ")");
         test.expect(!networks.isSwept(main.x + 3, sy, main.z + 3) && decide(STONE, new Vector3i(main.x + 3, sy, main.z + 3)).refusal() == null,
             "and where they swept, anything can be built again");
+        test.expect(!BlockMotion.partOfLoad(world, BlockPos.pack(main.x, main.y, main.z))
+                && !BlockMotion.partOfLoad(world, BlockPos.pack(main.x + 4, sy, main.z))
+                && !BlockMotion.partOfLoad(world, BlockPos.pack(main.x + 3, sy, main.z + 3)),
+            "stopping the rotor releases its base, its sails and the cells between them");
         List<String> lines = Inspector.inspect(world, main.x, main.y, main.z);
         test.expect(lines.stream().anyMatch(l -> l.startsWith("Stopped: use it")), "and the probe says how to start it " + lines);
     }

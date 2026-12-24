@@ -1,0 +1,11 @@
+{
+  "Parent": "Biofuel_Source",
+  "MaxFluidLevel": 8,
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "Biofuel",
+    "FlowRate": 0.25,
+    "CanDemote": true,
+    "SupportedBy": "Biofuel_Source"
+  }
+}

@@ -64,6 +64,11 @@ public final class BeltGate implements Component<ChunkStore> {
     private record Pass(long tick, ItemStack stack) {}
     private final ArrayDeque<Pass> traffic = new ArrayDeque<>(2);
 
+    boolean idle(World world) {
+        return traffic.isEmpty() && !transferring && released == null && !powered && travel == null
+            && !feeding && samples.isEmpty() && !moving(world) && ready <= world.getTick();
+    }
+
     void expire(World world) {
         while (!traffic.isEmpty() && traffic.getFirst().tick < world.getTick() - 1L) traffic.removeFirst();
     }

@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.bearing.ParkedBlocks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,12 +29,13 @@ final class ElevatorView {
     private static final ItemStack WIDE = new ItemStack("Kinetic_Sliding_Elevator_Sling_Wide", 1);
     private static final ItemStack PANEL = new ItemStack("Kinetic_Sliding_Elevator_Platform", 1);
     private static final ItemStack CABIN = new ItemStack("Kinetic_Sliding_Elevator_Controls", 1);
+    private static final ItemStack ON = new ItemStack("Kinetic_Sliding_Elevator_Controls_On", 1);
     private static final ItemStack UP = new ItemStack("Kinetic_Sliding_Elevator_Controls_Up", 1);
     private static final ItemStack DOWN = new ItemStack("Kinetic_Sliding_Elevator_Controls_Down", 1);
 
     private final LongOpenHashSet cables = new LongOpenHashSet();
     private final LongOpenHashSet frames = new LongOpenHashSet();
-    private final LongOpenHashSet moving = new LongOpenHashSet();
+    private final LongOpenHashSet displayed = new LongOpenHashSet();
     private final LongOpenHashSet masked = new LongOpenHashSet();
     private final LongOpenHashSet stranded = new LongOpenHashSet();
     private final CabinFrames cabinFrames = new CabinFrames();
@@ -52,7 +54,7 @@ final class ElevatorView {
         double seat = feet + 2;
         if (!anchored) {
             ItemStack sling = wideFrame(deck, drive) ? WIDE : SLING;
-            FRAMES.show(world, pulley, CabinFrames.placed(PLATE, pulley, seat + .5), prop(sling, pulley, feet + 1));
+            FRAMES.showVariants(world, pulley, CabinFrames.placed(PLATE, pulley, seat + .5), prop(sling, pulley, feet + 1));
             frames.add(pulley);
         }
         cable(world, pulley, drive, seat);
@@ -81,13 +83,12 @@ final class ElevatorView {
         if (drive.bonded == 0) {
             return true;
         }
-        for (int bit = 0; bit < 9; bit += 2) {
-            if (bit == 4) {
-                continue;
-            }
-            long corner = ElevatorDeck.panel(deck.center(), bit);
+        // A gate or crate in the middle of an edge also belongs to the cabin. Looking at
+        // just the corners swaps the sling's width on the first and last ticks of the ride.
+        for (int bit = 0; bit < 9; bit++) {
+            long panel = ElevatorDeck.panel(deck.center(), bit);
             for (int h = 1; h <= 3; h++) {
-                if (!air(deck.world(), BlockPos.x(corner), BlockPos.y(corner) + h, BlockPos.z(corner))) {
+                if (!air(deck.world(), BlockPos.x(panel), BlockPos.y(panel) + h, BlockPos.z(panel))) {
                     return false;
                 }
             }
@@ -105,16 +106,17 @@ final class ElevatorView {
             drive.cableHeight = Double.NaN;
         }
         boolean animate = drive.locked != 0 || drive.step % STEPS != 0 || drive.phase != 0 || drive.velocity > 0;
+        ParkedBlocks parked = null;
         if (animate) {
             cabinFrames.show(deck, drive, masked);
-        } else {
-            // A final substep can land without changing any physical cell.
-            ElevatorShift.dock(deck);
+        } else if (ElevatorShift.dock(deck)) {
+            // Restore the physical deck first, even when the last substep did not move a cell.
+            parked = cabinFrames.park(deck);
         }
         // The moving mesh and its hard contact plane share a continuous height.
         // The backup under the car retains the saved block and step.
         var columns = deck.floor().columns();
-        var tiles = animate ? new ItemDisplays.Shown[Math.max(9, columns.length())] : null;
+        var tiles = animate || parked != null ? new ItemDisplays.Shown[Math.max(9, columns.length())] : null;
         String sliding = deck.support(drive.step);
         int heading = drive.requests.isEmpty() ? 0 : Double.compare(drive.requests.getFirst(), feet);
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
@@ -153,14 +155,28 @@ final class ElevatorView {
                 }
                 String light = drive.floor() != 0 ? "On" : drive.choice() > feet ? "Up" : "Down";
                 String target = bit == 4 && drive.stops() != 0 ? light : Blocks.DEFAULT_STATE;
-                if (!target.equals(current)) {
-                    ElevatorShift.supportState(world, pos, target);
+                if (!target.equals(current) && !ElevatorShift.supportState(world, pos, target)) continue;
+                if (parked != null && ParkedBlocks.skin(world, pos) >= 0) {
+                    ItemStack cap = switch (target) {
+                        case "On" -> ON;
+                        case "Up" -> UP;
+                        case "Down" -> DOWN;
+                        default -> CABIN;
+                    };
+                    tiles[bit] = CabinFrames.placed(bit == 4 ? cap : PANEL, pos, feet - .5);
                 }
             }
         }
-        if (animate) {
-            FLOORS.show(world, pulley, tiles);
-            moving.add(pulley);
+        if (tiles != null) {
+            FLOORS.showVariants(world, pulley, tiles);
+            displayed.add(pulley);
+            if (parked != null) {
+                for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
+                    if (tiles[bit] == null) continue;
+                    long pos = ElevatorDeck.panel(deck.center(), bit);
+                    parked.add(world, pos, ParkedBlocks.skin(world, pos), FLOORS.live(world, pulley, bit));
+                }
+            }
         }
     }
 
@@ -207,7 +223,7 @@ final class ElevatorView {
         }
         cabinFrames.finish(world);
         STRANDED.keep(world, stranded.toLongArray());
-        FLOORS.keep(world, moving.toLongArray());
+        FLOORS.keep(world, displayed.toLongArray());
         FRAMES.keep(world, frames.toLongArray());
         CABLES.keep(world, cables.toLongArray());
     }

@@ -4,12 +4,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.math.vector.Rotation3f;
-import com.hypixel.hytale.protocol.BlockUpdate;
-import com.hypixel.hytale.protocol.ComponentUpdate;
-import com.hypixel.hytale.protocol.EntityUpdate;
-import com.hypixel.hytale.protocol.ItemUpdate;
-import com.hypixel.hytale.protocol.ToClientPacket;
-import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.world.ServerSetBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -19,8 +13,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
-import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
-import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -42,7 +34,6 @@ import com.hytaleinfinite.kinetic.glue.MovingUse;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -76,7 +67,6 @@ public final class GantryDisplays {
     private Long2ObjectLinkedOpenHashMap<Prop> current = new Long2ObjectLinkedOpenHashMap<>();
     // Landed pictures have no ownership of the block. They never count as a moving load.
     private final Long2ObjectLinkedOpenHashMap<Prop> landed = new Long2ObjectLinkedOpenHashMap<>();
-    private final LongArrayList arrivals = new LongArrayList();
     private final LongOpenHashSet working = new LongOpenHashSet();
     private final LongOpenHashSet uncover = new LongOpenHashSet();
     private long frame;
@@ -220,7 +210,6 @@ public final class GantryDisplays {
 
     void begin() {
         frame++;
-        arrivals.clear();
         var free = previous;
         previous = current;
         current = free;
@@ -442,7 +431,6 @@ public final class GantryDisplays {
                 // interpolate the last moving sample over an already working or docked tool.
                 if (!current.containsKey(pos) && !current.containsKey(prop.car) && prop.land(world, pos)) {
                     landed.put(pos, prop);
-                    if (!prop.mounted) arrivals.add(pos);
                 } else {
                     restore(world, pos);
                     prop.remove(world);
@@ -463,17 +451,10 @@ public final class GantryDisplays {
             restore(world, pos);
         }
         uncover.clear();
-        try {
-            if (!arrivals.isEmpty()) publishStops(world);
-        } finally {
-            finishLandings(world);
-        }
-        // Retire every old cover first. A new carriage can now occupy some of those cells.
+        // Exchange the whole load on the next tracker pass, including its final scale.
+        finishLandings(world);
         for (Prop prop : current.values()) {
-            if (prop.cover != null) {
-                // A native block update from the commit can arrive after the first mask.
-                prop.cover.mask.hide(world, frame == prop.cover.refreshAt);
-            }
+            if (prop.cover != null) prop.cover.mask.hide(world);
         }
     }
 
@@ -494,8 +475,7 @@ public final class GantryDisplays {
                 return;
             }
             Prop prop = landed.get(pos);
-            // Normal stops send the whole assembly together. Recoveries have no moving
-            // model to hide, but still need their live block before a section refresh.
+            // Only orphan recovery needs an immediate update without a moving model.
             if (prop == null || prop.frame + 1 != frame) {
                 publish(world, pos);
             }
@@ -538,40 +518,6 @@ public final class GantryDisplays {
             }
         }
         working.clear();
-    }
-
-    /**
-     * The tracker normally sends a scale change on its next pass. A direct block update
-     * beats it by a tick, showing the interpolated tool over its stationary twin. Deliver
-     * the same zero scale to existing viewers immediately before the new blocks.
-     * Entity and terrain updates use separate channels, so each needs its own write.
-     */
-    private void publishStops(World world) {
-        for (var viewer : world.getPlayerRefs()) {
-            var player = viewer.getReference();
-            var tracking = player == null || !player.isValid() ? null
-                : player.getStore().getComponent(player, EntityTrackerSystems.EntityViewer.getComponentType());
-            var hide = new ArrayList<EntityUpdate>();
-            var batch = new ArrayList<ToClientPacket>();
-            for (long pos : arrivals) {
-                Prop prop = landed.get(pos);
-                if (prop == null) continue;
-                var ref = prop.live(world);
-                if (tracking != null && ref != null && tracking.visible.contains(ref)) {
-                    var update = prop.parkedUpdate(ref);
-                    if (update != null) hide.add(update);
-                }
-                // Native scenery is revealed by the carriage's per-viewer cover.
-                if (!prop.scenery()) {
-                    var cell = liveCell(world, pos, viewer);
-                    if (cell != null) batch.add(cell);
-                }
-            }
-            if (!hide.isEmpty()) {
-                viewer.getPacketHandler().writeNoCache(new EntityUpdates(null, hide.toArray(EntityUpdate[]::new)));
-            }
-            if (!batch.isEmpty()) viewer.getPacketHandler().write(batch.toArray(ToClientPacket[]::new));
-        }
     }
 
     private static void publish(World world, long pos) {
@@ -628,7 +574,7 @@ public final class GantryDisplays {
     }
 
     /** One viewer mask per carriage, retained between ticks of the same step. */
-    private record Cover(long[] cells, BlockMasks.Frame mask, long refreshAt, @Nullable long[] parked) {}
+    private record Cover(long[] cells, BlockMasks.Frame mask, @Nullable long[] parked) {}
 
     /** No strong reference from a cached scene back to the world or its entity store. */
     private static final class Prop {
@@ -673,7 +619,7 @@ public final class GantryDisplays {
                 cover = null;
             }
             if (cover == null && cells.length > 0) {
-                cover = new Cover(cells, new BlockMasks.Frame(cells, parkedCells != null), frame + 1, parkedCells);
+                cover = new Cover(cells, new BlockMasks.Frame(cells, parkedCells != null), parkedCells);
             }
         }
 
@@ -734,22 +680,6 @@ public final class GantryDisplays {
             return true;
         }
 
-        @Nullable
-        EntityUpdate parkedUpdate(Ref<EntityStore> ref) {
-            var store = ref.getStore();
-            var network = store.getComponent(ref, NetworkId.getComponentType());
-            if (network == null) return null;
-            ComponentUpdate update;
-            if (scenery()) {
-                update = new BlockUpdate(BlockType.getAssetMap().getIndex(part), 0f);
-            } else {
-                var item = store.getComponent(ref, ItemComponent.getComponentType());
-                if (item == null || ItemStack.isEmpty(item.getItemStack())) return null;
-                update = new ItemUpdate(item.getItemStack().toPacket(), 0f);
-            }
-            return new EntityUpdate(network.getId(), null, new ComponentUpdate[]{update});
-        }
-
         boolean atRest(World world, long pos, long tick) {
             if (pos == car) {
                 if (!linear) {
@@ -760,7 +690,7 @@ public final class GantryDisplays {
                         return false;
                     }
                 }
-                if (cover != null) cover.mask.hide(world, tick == cover.refreshAt);
+                if (cover != null) cover.mask.hide(world);
             }
             if (scenery()) return true;
             if (!refreshCargo(world, pos)) return false;
@@ -775,7 +705,7 @@ public final class GantryDisplays {
                 var ref = live(world);
                 if (ref == null || !MountedTool.pose(ref, action)) return false;
                 // Preserve the real interface's extended collision and the cutters' particles.
-                if ("Extending".equals(action) || "Linked".equals(action)) mask = "SlidingLinked";
+                if (MobileWorkshop.socket(part) && !Blocks.DEFAULT_STATE.equals(action)) mask = "SlidingLinked";
                 if ("Working".equals(action) && !DEPLOYER.equals(part)) mask = "SlidingWorking";
             }
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);

@@ -71,6 +71,9 @@ final class GridLinkTests {
     }
 
     int schedule() {
+        new UpgradeReserveTests(test, world, x, y + 8, z + 13).schedule();
+        new DirectDispatchTests(test, world, x, y + 8, z + 5).schedule();
+        int requested = new PowerRequestTests(test, world, x + 2, y + 8, z + 23).schedule();
         test.step(0, this::clear);
         test.step(5, this::build);
         test.step(13, this::assemble);
@@ -101,7 +104,7 @@ final class GridLinkTests {
         int rebound = spare + 14 + rebuildTimeout() + 2;
         int redirected = rebound + 7 + 8 + DroneBayTests.stowTicks(world) + 12;
         int scattered = redirected + 8 + rebuildTimeout() + 2 + 12;
-        return Math.max(Math.max(restored + 18, flight), scattered + 4);
+        return Math.max(requested, Math.max(Math.max(restored + 18, flight), scattered + 4));
     }
 
     private long pos(int dx, int dz) { return BlockPos.pack(x + dx, y, z + dz); }
@@ -208,7 +211,9 @@ final class GridLinkTests {
         var restored = TransmissionPole.CODEC.decode(TransmissionPole.CODEC.encode(relay, new ExtraInfo()), new ExtraInfo());
         test.expect(restored.links() == 2 && relay.clone().links() == 2 && !restored.terminal(), "relay stores both link identities");
         test.expect(Transmission.link(world, pos(4, SPARE), pos(15, SPARE))
-            && !Transmission.link(world, pos(4, SPARE), pos(23, SPARE)), "one aircraft serves one route");
+            && Transmission.link(world, pos(4, SPARE), pos(23, SPARE)) && spare().routes() == 2
+            && Transmission.link(world, pos(4, SPARE), pos(23, SPARE)) && spare().routes() == 1,
+            "add and remove one route without disturbing the other");
         test.expect(spare().insert(6_000, false) == 6_000
             && spare().port(UP).insert(new ItemStack(IRON, 7), false) == 7, "load a powered route before the hangars have closed");
     }

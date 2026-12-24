@@ -496,6 +496,12 @@
           "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
         }
       }
+    },
+    "PlacementSettings": {
+      "BlockPreviewVisibility": "AlwaysHidden"
     }
+  },
+  "Interactions": {
+    "Secondary": "Kinetic_Place_Drive"
   }
 }

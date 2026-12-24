@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.machine.FieldContacts;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
@@ -40,6 +41,7 @@ final class TransportPlacement extends EntityEventSystem<EntityStore, PlaceBlock
             return;
         }
         World world = store.getExternalData().getWorld();
+        if (FieldContacts.placing(event)) return;
         Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
         if (hit != null) {
             Direction face = Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);

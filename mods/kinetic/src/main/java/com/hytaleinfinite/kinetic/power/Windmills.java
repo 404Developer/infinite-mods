@@ -504,7 +504,7 @@ public final class Windmills {
         return Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).startsWith("Tint");
     }
 
-    static boolean wool(World world, long pos) {
+    public static boolean wool(World world, long pos) {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return type != null && type.getId().startsWith("Cloth_Block_Wool_") && type.isCubeDrawType();
     }

@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.augmentation.Augmentations;
+import com.hytaleinfinite.circuitry.augmentation.Implant;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
 import java.util.HashMap;
@@ -81,7 +83,8 @@ public final class PoweredSuit {
                 continue;
             }
             var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
-            if (armor != null && wearing(armor) && ref.equals(ChargeStations.live(world, player))) {
+            if (armor != null && (wearing(armor) || Augmentations.active(player, Implant.FLIGHT)
+                    || Augmentations.active(player, Implant.NIGHT)) && ref.equals(ChargeStations.live(world, player))) {
                 var body = store.getComponent(ref, TransformComponent.getComponentType());
                 var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
                 if (motion != null && motion.getMovementStates() != null && ready(world, ref, body)) {

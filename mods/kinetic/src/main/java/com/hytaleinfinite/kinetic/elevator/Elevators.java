@@ -49,6 +49,7 @@ public final class Elevators {
         var registry = plugin.getChunkStoreRegistry();
         Elevator.type = registry.registerComponent(Elevator.class, Elevator.ID, Elevator.CODEC);
         ElevatorStop.type = registry.registerComponent(ElevatorStop.class, ElevatorStop.ID, ElevatorStop.CODEC);
+        LiftSites.setup(plugin);
         Passengers.type = plugin.getEntityStoreRegistry().registerResource(Passengers.class, Passengers::new);
         plugin.getEntityStoreRegistry().registerSystem(new CabinBreakGuard());
         plugin.getCodecRegistry(Interaction.CODEC)
@@ -85,8 +86,8 @@ public final class Elevators {
     }
 
     public static void start(KineticPlugin plugin) {
-        BlockTracker pulleys = new BlockTracker(Elevator.type) {};
-        BlockTracker devices = new BlockTracker(ElevatorStop.type) {};
+        BlockTracker pulleys = new LiftSites.Tracker(true) {};
+        BlockTracker devices = new LiftSites.Tracker(false) {};
         CabinGlue.track(devices);
         plugin.getChunkStoreRegistry().registerSystem(pulleys);
         plugin.getChunkStoreRegistry().registerSystem(devices);
@@ -252,6 +253,10 @@ public final class Elevators {
     public static Elevator serving(World world, long pos) {
         var lift = at(world, base(world, pos));
         return lift != null && lift.primary != ElevatorStop.NONE ? at(world, lift.primary) : lift;
+    }
+
+    public static boolean freePulley(World world, long pos) {
+        return LiftSites.free(world, pos, PULLEY);
     }
 
     /** The wrench cannot separate a moving deck, an assisting pulley or a reserved cabin panel. */

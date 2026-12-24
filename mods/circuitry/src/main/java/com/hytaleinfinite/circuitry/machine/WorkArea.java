@@ -6,11 +6,13 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.Objects;
+import java.util.function.LongConsumer;
 
 /** The interior of a level rectangle, in the head's local coordinates. No world or chunk references. */
 public record WorkArea(long first, Direction front, int width, int depth, State state) {
     public static final String MARKER = "Circuitry_Area_Marker";
-    public static final int LIMIT = 64;
+    public static final int STANDARD = 64;
+    public static final int LIMIT = 128;
     public enum State { NONE, INCOMPLETE, TOO_LARGE, UNLOADED, READY }
 
     private static WorkArea empty(State state) {
@@ -22,10 +24,35 @@ public record WorkArea(long first, Direction front, int width, int depth, State 
     public boolean unloaded() { return state == State.UNLOADED; }
     public int count() { return width * depth; }
 
+    /** Check every column occupied by a model, including its off-centre filler cells. */
+    public boolean containsColumn(long pos) {
+        int x = BlockPos.x(pos) - BlockPos.x(first), z = BlockPos.z(pos) - BlockPos.z(first);
+        int across = x * front.dz - z * front.dx;
+        int along = x * front.dx + z * front.dz;
+        return valid() && across >= 0 && along >= 0 && across < width && along < depth;
+    }
+
     /** Row-major from the near edge. Never returns a marker cell. */
     public long cell(int index) {
         Objects.checkIndex(index, count());
         int across = index % width, along = index / width;
+        return marker(across, along);
+    }
+
+    /** Trace only the validated perimeter. Interior material and neighbouring rectangles stay independent. */
+    void markers(LongConsumer visit) {
+        if (!valid()) return;
+        for (int across = -1; across <= width; across++) {
+            visit.accept(marker(across, -1));
+            visit.accept(marker(across, depth));
+        }
+        for (int along = 0; along < depth; along++) {
+            visit.accept(marker(-1, along));
+            visit.accept(marker(width, along));
+        }
+    }
+
+    private long marker(int across, int along) {
         return BlockPos.offset(first, front.dz * across + front.dx * along, 0, front.dz * along - front.dx * across);
     }
 
@@ -42,7 +69,7 @@ public record WorkArea(long first, Direction front, int width, int depth, State 
         if (block == null) {
             return empty(State.UNLOADED);
         }
-        if (!MARKER.equals(block.getId())) {
+        if (!MARKER.equals(Blocks.withoutState(block).getId())) {
             return empty(State.NONE);
         }
         Direction across = Direction.of(front.dz, 0, -front.dx);
@@ -94,7 +121,7 @@ public record WorkArea(long first, Direction front, int width, int depth, State 
             if (block == null) {
                 return -1;
             }
-            if (!MARKER.equals(block.getId())) {
+            if (!MARKER.equals(Blocks.withoutState(block).getId())) {
                 return n;
             }
         }

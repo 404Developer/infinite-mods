@@ -24,7 +24,7 @@
     "BlockEntity": {
       "Components": {
         "SelfTestStorage": {
-          "Capacity": 1000000,
+          "Capacity": 10000000,
           "Gives": false
         }
       }

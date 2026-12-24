@@ -9,6 +9,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
 import com.hytaleinfinite.api.energy.EnergyLookup;
@@ -21,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.Generators;
+import com.hytaleinfinite.circuitry.transport.DirectControl;
 import com.hytaleinfinite.circuitry.transport.ItemFilter;
 import com.hytaleinfinite.circuitry.transport.ItemPipe;
 import com.hytaleinfinite.circuitry.transport.ItemSplitter;
@@ -217,6 +220,8 @@ final class TransportTests {
         place(1, 7, CHEST);
         place(5, 7, CHEST);
         place(10, 7, SPLITTER);
+        place(14, 7, SPLITTER);
+        test.place(x + 14, y, z + 6, FILTER, SOUTH);
         // Loop with two exits at different distances.
         place(0, 10, CHEST);
         for (int i = 1; i <= 5; i++) {
@@ -226,6 +231,9 @@ final class TransportTests {
         place(2, 11, PIPE);
         place(3, 11, CHEST);
         place(6, 10, CHEST);
+        test.place(x + 6, y, z + 1, FILTER, EAST);
+        test.place(x + 7, y, z + 1, FILTER, EAST);
+        place(8, 1, CHEST);
         test.place(x + 10, y, z + 1, FILTER, EAST);
         test.place(x + 11, y, z + 1, FILTER, WEST);
     }
@@ -237,9 +245,14 @@ final class TransportTests {
     private void load() {
         for (String id : new String[]{PIPE, "Circuitry_Fluid_Pipe", SPLITTER}) {
             var interactions = BlockType.getAssetMap().getAsset(id).getInteractions();
-            test.expect(interactions == null || !interactions.containsKey(InteractionType.Use), id + " has no bare-hand Use action");
+            String key = interactions == null ? null : interactions.get(InteractionType.Use);
+            var root = key == null ? null : RootInteraction.getAssetMap().getAsset(key);
+            test.expect(root != null && root.toPacket().requireNewClick && root.getInteractionIds().length == 1
+                && Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]) instanceof DirectControl,
+                id + " binds a single direct routing action per bare-hand Use");
         }
         screens.filter(new Vector3i(x + 2, y, z), false);
+        directionalFilters();
         ItemFilter f = filter();
         ItemStack copper = new ItemStack(BAR, 19);
         test.expect(f.remember(copper) && !f.remember(copper) && f.accepts(copper)
@@ -290,8 +303,130 @@ final class TransportTests {
         test.expect(splitter().output(WEST) && splitter().output(EAST), "pipe controls also configure the adjoining splitter");
         port(3, 7, NORTH).insert(new ItemStack(STICK, 14), false);
         strictAndRound();
+        automaticSides();
         chest(0, 10).addItemStack(new ItemStack(STICK, 9));
         use(1, 10, WEST);
+    }
+
+    private void directionalFilters() {
+        var outer = ItemFilter.at(world, x + 6, y, z + 1);
+        var inner = ItemFilter.at(world, x + 7, y, z + 1);
+        var through = port(6, 1, WEST);
+        var copper = new ItemStack(BAR, 2);
+        var sticks = new ItemStack(STICK, 5);
+        outer.remember(copper);
+        inner.remember(copper);
+        chest(8, 1).addItemStack(sticks);
+        test.expect(!outer.inputOnly() && !inner.inputOnly() && through.extract(1, s -> true, false) == null,
+            "a new chain protects the withdrawal as well as the deposit");
+        outer.toggleDirection();
+        test.expect(through.extract(1, s -> true, false) == null && through.insert(sticks, false) == 0,
+            "Input only on a wrapper cannot bypass the inner filter");
+        inner.toggleDirection();
+        var simulated = through.extract(5, s -> true, true);
+        test.expect(sticks.equals(simulated) && count(8, 1, STICK) == 5 && through.insert(sticks, false) == 0
+                && through.extract(2, s -> BAR.equals(s.getItemId()), false) == null
+                && sticks.equals(through.extract(5, s -> true, false)) && count(8, 1, STICK) == 0,
+            "Input only allows a real withdrawal, respects caller filters and continues to reject deposits");
+        var grade = copper.withQuality(copper.getQualityIndex() == 1 ? 2 : 1);
+        outer.cycleData();
+        test.expect(outer.accepts(grade), "Data alone ignores a quality difference");
+        outer.cycleData();
+        var copy = saved(ItemFilter.CODEC, outer);
+        test.expect(through.insert(grade, true) == 0 && through.insert(copper, false) == 2
+                && copy.inputOnly() && copy.matchesQuality() && !copy.accepts(grade)
+                && outer.clone().inputOnly() && !outer.clone().accepts(grade),
+            "Data + tier distinguishes item quality and survives save and movement with direction");
+        outer.cycleData();
+        test.expect(!outer.matchesData() && !outer.matchesQuality() && through.insert(grade, true) == 2,
+            "the comparison cycles back to matching the item ID");
+        exactTools(through, outer, inner);
+    }
+
+    private void exactTools(ItemPort through, ItemFilter outer, ItemFilter inner) {
+        var pick = new ItemStack("Tool_Pickaxe_Iron").withMaxDurability(80).withDurability(42)
+            .withMetadata("Batch", Codec.INTEGER, 37);
+        var different = pick.withMetadata("Batch", Codec.INTEGER, 38);
+        var worn = pick.withDurability(41);
+        var repaired = pick.withMaxDurability(81).withDurability(42);
+        var grade = pick.withQuality(pick.getQualityIndex() == 1 ? 2 : 1);
+        for (var filter : new ItemFilter[]{outer, inner}) {
+            filter.samples().clear();
+            filter.toggleDirection();
+            filter.remember(pick);
+        }
+        outer.configure(false, true, false);
+        inner.configure(false, false, true);
+        test.expect(outer.accepts(worn) && !inner.accepts(worn) && !inner.accepts(repaired)
+                && inner.accepts(different) && !outer.accepts(different) && through.insert(grade, true) == 1,
+            "filters can compare the saved label and both wear values independently of tier");
+        outer.cycleData();
+        var saved = saved(ItemFilter.CODEC, inner);
+        test.expect(saved.matchesWear() && saved.accepts(pick) && !saved.accepts(worn) && !saved.accepts(repaired),
+            "a loaded wear filter keeps exact current and maximum durability");
+        chest(8, 1).clear();
+        for (var item : new ItemStack[]{different, worn, repaired, grade}) {
+            test.expect(through.insert(item, false) == 0, "the chained deposit rejects a mismatched pick");
+            chest(8, 1).addItemStack(item);
+        }
+        test.expect(through.insert(pick, false) == 1 && pick.equals(through.extract(1, i -> true, true))
+                && pick.equals(through.extract(1, i -> true, false)) && through.extract(1, i -> true, false) == null
+                && count(8, 1, pick.getItemId()) == 4,
+            "the chain skips every near match on withdrawal and returns the exact tool once");
+        outer.configure(true, true, false);
+        test.expect(through.insert(pick, false) == 0 && through.insert(different, true) == 1
+                && different.equals(through.extract(1, different::equals, false))
+                && grade.equals(through.extract(1, grade::equals, false)) && count(8, 1, pick.getItemId()) == 2,
+            "inverting the outer rule leaves wear enforcement in the inner filter");
+    }
+
+    private void automaticSides() {
+        var split = ItemSplitter.at(world, x + 14, y, z + 7);
+        var input = port(14, 7, WEST);
+        var south = port(14, 7, SOUTH);
+        var east = port(14, 7, EAST);
+        var sticks = new ItemStack(STICK, 9);
+        test.expect(input.insert(sticks, true) == 9 && input.canExtract() && split.count() == 0
+                && input.insert(sticks, false) == 9 && !input.canExtract() && input.extract(1, i -> true, false) == null,
+            "a fresh splitter learns a horizontal input only on an actual delivery");
+        test.expect(sticks.withQuantity(3).equals(south.extract(3, i -> true, true))
+                && south.extract(3, i -> false, false) == null && !split.output(SOUTH) && split.count() == 9
+                && sticks.withQuantity(3).equals(south.extract(3, i -> true, false))
+                && split.output(SOUTH) && !south.canInsert() && split.reserved(SOUTH) == 6,
+            "only a real withdrawal commits an automatic output");
+        test.expect(sticks.withQuantity(3).equals(east.extract(9, i -> true, true)) && !split.output(EAST)
+                && split.reserved(SOUTH) == 6 && sticks.withQuantity(2).equals(east.extract(2, i -> true, false))
+                && split.count() == 4 && split.reserved(EAST) == 1 && split.reserved(SOUTH) == 3,
+            "discovering a second output redistributes the stored stack once without losing a share");
+        var restored = saved(ItemSplitter.CODEC, split);
+        test.expect(restored.port(NORTH).canExtract() && !restored.port(WEST).canExtract() && restored.output(SOUTH)
+                && restored.reserved(EAST) == 1 && restored.reserved(SOUTH) == 3,
+            "learned and unused sides survive reload with the current reservations");
+        var legacy = ItemSplitter.CODEC.encode(split, new ExtraInfo()).asDocument();
+        legacy.remove("Inputs");
+        var older = ItemSplitter.CODEC.decode(legacy, new ExtraInfo());
+        test.expect(!older.port(NORTH).canExtract() && older.port(NORTH).canInsert() && older.output(EAST)
+                && older.output(SOUTH) && older.count() == 4,
+            "legacy splitters retain every former input without exposing the stored items to new outputs");
+        test.expect(sticks.withQuantity(1).equals(east.extract(9, i -> true, false))
+                && sticks.withQuantity(3).equals(south.extract(9, i -> true, false)) && split.count() == 0,
+            "automatic splitter reservations deliver the last four units exactly once");
+
+        var north = port(14, 6, NORTH);
+        var rule = ItemFilter.at(world, x + 14, y, z + 6);
+        rule.remember(new ItemStack(BAR));
+        test.expect(input.insert(sticks.withQuantity(12), false) == 12 && north.extract(4, i -> true, false) == null
+                && !split.output(NORTH) && split.reserved(EAST) == 6 && split.reserved(SOUTH) == 6,
+            "a rejecting mounted filter cannot teach a splitter an exit or take another exit's share");
+        rule.remember(sticks);
+        var lot = sticks.withQuantity(4);
+        test.expect(lot.equals(north.extract(9, i -> true, true)) && !split.output(NORTH) && split.count() == 12
+                && split.reserved(EAST) == 6 && split.reserved(SOUTH) == 6,
+            "a filtered preview reports the proposed split without reserving it");
+        test.expect(lot.equals(north.extract(9, i -> true, false)) && split.output(NORTH)
+                && lot.equals(east.extract(9, i -> true, false)) && lot.equals(south.extract(9, i -> true, false))
+                && north.extract(9, i -> true, false) == null && split.count() == 0,
+            "a permitted filtered pull activates the third exit and all twelve items leave once");
     }
 
     private void strictAndRound() {

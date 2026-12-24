@@ -427,7 +427,7 @@ def products():
         model.pack()
         b.write_report(key, model, RAMPS)
         # These four products are made by the forge. Only the controller belongs at a workbench.
-        data = json.loads((ITEMS / "Refining/Circuitry_Ingot_Steel.json").read_bytes())
+        data = json.loads((ITEMS / "Refining/Circuitry_Ingot_Electrum.json").read_bytes())
         data["TranslationProperties"] = {p: f"circuitry.items.{key}.{p.lower()}" for p in ("Name", "Description")}
         data["Icon"] = f"Icons/ItemsGenerated/{key}.png"
         flat = name in ("Silicon_Wafer", "Phase_Processor")

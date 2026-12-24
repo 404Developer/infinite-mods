@@ -263,6 +263,14 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         return true;
     }
 
+    /** A one-shot program releases its load at each stop. Inspect a new selection without
+     * arming the bearing or replacing the player's last diagnostic. */
+    @Nullable
+    long[] restingCells(World world, long pivot, Direction axis) {
+        var load = attached() ? lower.load : BearingLoad.attach(new Bearing(), world, pivot, 1, false);
+        return load == null ? null : load.cells(world, pivot, axis, attached() ? lower.index : 0);
+    }
+
     private void release(State reason) {
         issue = null;
         driven = false;

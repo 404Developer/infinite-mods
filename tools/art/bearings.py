@@ -233,6 +233,7 @@ def machine(name, kind, base, iron, bronze, components):
             "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_UseBearing"}]}},
         })
     else:
+        block["State"] = {"Definitions": {"Sliding": {"DrawType": "Empty"}}}
         block["InteractionHint"] = "kinetic.interactionHints.chassis"
         block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_Chassis"}]}}
     save_png(b.render_icon(body, yaw=-38, pitch=30, margin=.045), COMMON / item["Icon"])

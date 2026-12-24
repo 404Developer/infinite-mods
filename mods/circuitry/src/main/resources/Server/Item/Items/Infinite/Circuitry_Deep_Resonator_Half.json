@@ -1,0 +1,34 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Deep_Resonator.name",
+    "Description": "circuitry.items.Circuitry_Deep_Resonator.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Deep_Resonator_Half.png",
+  "IconProperties": {
+    "Scale": 0.64,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Deep_Resonator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Deep_Resonator_Half_Held.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Prospect"
+        }
+      ]
+    }
+  },
+  "Variant": true
+}

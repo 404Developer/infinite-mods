@@ -22,7 +22,7 @@ import java.util.HashSet;
 
 /** Watch the actual network poses over one paid run, a cancelled launch and a blocked route. */
 final class QuarryFlightTests {
-    private static final int X = 12, Y = 8, Z = 6, SHAFT = 11;
+    private static final int X = 12, Y = 8, Z = 5, SHAFT = 11;
     private static final String ORE = "Ore_Iron_Stone";
     private final SelfTest test;
     private final World world;
@@ -48,14 +48,14 @@ final class QuarryFlightTests {
         test.step(4, () -> {
             put(X, Y, Z, MiningMachines.LASER);
             for (int dx = X - 2; dx <= X + 2; dx++) {
-                for (int dz = Z + 1; dz <= Z + 7; dz++) {
-                    if (dx == X - 2 || dx == X + 2 || dz == Z + 1 || dz == Z + 7) put(dx, Y, dz, WorkArea.MARKER);
+                for (int dz = Z + 2; dz <= Z + 8; dz++) {
+                    if (dx == X - 2 || dx == X + 2 || dz == Z + 2 || dz == Z + 8) put(dx, Y, dz, WorkArea.MARKER);
                 }
             }
             put(X, Y - 3, SHAFT, ORE);
             put(X, Y - 3, SHAFT + 1, ORE);
         });
-        test.step(12, () -> put(X, Y, Z - 1, "Circuitry_Machine_Frame"));
+        test.step(12, () -> put(X, Y, Z + 1, "Circuitry_Machine_Frame"));
         int ready = 4 * world.getTps() + 40;
         test.step(ready, () -> test.expect(Assemblies.isReady(world, x + X, y + Y, z + Z) && gone(),
             "an unpowered quarry has no mirror or light"));
@@ -153,17 +153,17 @@ final class QuarryFlightTests {
     private void obstruct(PretendPlayer visitor, Runnable then) {
         test.expect(lit(), "power restored after docking starts a fresh flight");
         remember(prism(), ray());
-        put(X, Y, Z + 3, "Circuitry_Machine_Frame");
+        put(X, Y, Z + 4, "Circuitry_Machine_Frame");
         test.later(4, () -> {
             test.expect(gone() && !machine().working() && !machine().running() && machine().getAmount() == 2L * MiningMachine.laserCost(ORE)
                 && ore() == 2 && ORE.equals(target(SHAFT).getId()),
                 "a protected obstruction closes both shutters and stops the run before payment");
-            put(X, Y, Z + 3, "air");
+            put(X, Y, Z + 4, "air");
             test.expect(start(visitor), "the owner may start again on the cleared path");
             test.when(this::lit, 16, () -> {
                 test.expect(lit(), "the cleared optical path launches again");
                 remember(prism(), ray());
-                put(X, Y, Z - 1, "air");
+                put(X, Y, Z + 1, "air");
                 test.later(6, () -> {
                     test.expect(gone() && machine().getAmount() == 2L * MiningMachine.laserCost(ORE) && ore() == 2 && ORE.equals(target(SHAFT).getId()),
                         "breaking the housing removes every transient optical entity and retains both goods and energy");
@@ -248,7 +248,7 @@ final class QuarryFlightTests {
         var p = pose.getPosition();
         var lower = head.down();
         boolean on = machine().working();
-        double dock = z + Z + .5 + 6.15 / 32;
+        double dock = z + Z + 1.5 + 6.15 / 32;
         double near = z + SHAFT + .5, far = near + 1;
         if (phase == Phase.MINING && !second) {
             test.expect(on, "the first extraction keeps the authorized run active through the handoff");

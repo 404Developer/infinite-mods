@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.api.world.NaturalTree;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.ArrayList;
@@ -32,9 +33,7 @@ public final class TreeFelling {
 
     public static boolean trunk(@Nullable BlockType type) {
         var block = Blocks.withoutState(type);
-        if (block == null) return false;
-        String id = block.getId();
-        return id.startsWith("Wood_") && (id.endsWith("_Trunk") || id.endsWith("_Trunk_Full"));
+        return block != null && NaturalTree.trunk(block.getId());
     }
 
     private static BlockType block(World world, long p) {
@@ -64,6 +63,18 @@ public final class TreeFelling {
         String kind = root.getId().substring(0, root.getId().lastIndexOf(roots(root) ? "_Roots" : "_Trunk"));
         var species = new Timber(kind + "_Trunk", kind + "_Trunk_Full", kind + "_Branch_", kind + "_Roots");
         int y = BlockPos.y(base), limit = KineticSettings.current().treeLimit();
+        if (trunk(root)) {
+            var survey = NaturalTree.scan(base, sawFacing(world, base), p -> {
+                var type = block(world, p);
+                if (type == null || type.isUnknown()) return null;
+                return type == BlockType.EMPTY ? "" : type.getId();
+            });
+            if (survey != null && survey.wood().size() >= 2 && !survey.foliage().isEmpty()) {
+                return withRoots(world, base, survey, species.roots, limit);
+            }
+        }
+
+        // A saw also works on bare timber, exposed roots and trunks beside a solid wall.
         var queue = new ArrayList<Long>();
         var seen = new HashSet<Long>();
         var seeds = new ArrayList<Long>();
@@ -116,6 +127,38 @@ public final class TreeFelling {
             }
         }
         if (queue.size() < 2 || !tree) return NONE;
+        return crownFirst(queue, base);
+    }
+
+    private static long sawFacing(World world, long base) {
+        for (Direction side : Direction.ALL) {
+            if (side.dy != 0) continue;
+            long p = BlockPos.offset(base, side);
+            int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+            if (Saws.at(world, x, y, z) != null && Drills.front(world, x, y, z) == side.opposite()) return p;
+        }
+        return base;
+    }
+
+    /** Collect only connected root blocks. A buried root may never become a route to another trunk. */
+    private static long[] withRoots(World world, long base, NaturalTree survey, String roots, int limit) {
+        var queue = new ArrayList<>(survey.wood());
+        var seen = new HashSet<>(queue);
+        for (int i = 0; i < queue.size(); i++) {
+            long p = queue.get(i);
+            if (queue.size() > limit || Blocks.origin(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) != p) return NONE;
+            for (Direction face : Direction.ALL) {
+                long next = BlockPos.offset(p, face);
+                if (seen.contains(next)) continue;
+                var other = block(world, next);
+                if (other == null || other.isUnknown()) return NONE;
+                if (roots.equals(other.getId()) && seen.add(next)) queue.add(next);
+            }
+        }
+        return crownFirst(queue, base);
+    }
+
+    private static long[] crownFirst(ArrayList<Long> queue, long base) {
         queue.sort(Comparator.<Long>comparingInt(BlockPos::y).reversed().thenComparingLong(Long::longValue));
         queue.remove(Long.valueOf(base));
         queue.add(base);

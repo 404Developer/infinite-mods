@@ -552,6 +552,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             var bench = RecipeBoard.find("Bench_Builders");
             bag.clear();
             bar.clear();
+            WorkbenchStockTests.board(test, world, at, printer, player, bag);
             var markedLog = new ItemStack("Wood_Oak_Trunk", 3).withMetadata("Saw", Codec.INTEGER, 8);
             bag.setItemStackForSlot((short) 0, new ItemStack("Wood_Oak_Trunk", 2));
             bag.setItemStackForSlot((short) 1, new ItemStack("Rock_Stone", 3));

@@ -136,7 +136,7 @@ public final class ToolHoldInteraction extends ChargingInteraction {
             return Phase.CANCEL;
         }
         var operation = root.getOperation(counter).getInnerOperation();
-        if (operation instanceof EquipmentInteraction) {
+        if (operation instanceof EquipmentInteraction || operation instanceof FieldTools) {
             return Phase.STARTING;
         }
         if (!(operation instanceof ToolHoldInteraction)) {

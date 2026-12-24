@@ -2,15 +2,20 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.FXRenderMode;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.ParticleRotationInfluence;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.asset.type.particle.config.ParticleSpawner;
+import com.hypixel.hytale.server.core.asset.type.particle.config.ParticleSystem;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.Freight;
@@ -28,6 +33,7 @@ import org.joml.Vector3d;
 
 /** Real page packets, item grids and a bookmark on the actual held stack. */
 record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String BACKDROP = "Kinetic_Guide_Backdrop";
     private static final String SHAFT = "Kinetic_Shaft";
     private static final String MARK = "KineticFieldPage";
 
@@ -298,20 +304,43 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             finish.run();
             return;
         }
-        int[] model = {-1};
+        int[] model = {-1}, backdrop = {-1};
+        var sheet = new com.hypixel.hytale.protocol.Position[1];
         float[] width = new float[1];
         var pose = new com.hypixel.hytale.protocol.Position[1];
         sequence(0, () -> {
             test.expect(reader.text("Lesson").equals("Your first drive") && reader.seen().contains("#SceneDRIVE")
                 && reader.seen().contains("#Veil1") && reader.slots("Image0").equals(List.of("1 " + SHAFT))
                 && !FieldGuide.open(world, reader.ref()), "field guide opens one private illustrated first lesson");
+            test.expect(reader.seen().contains("#GuideShort") != reader.seen().contains("#GuideHeading")
+                    && reader.seen().contains("#GuideShort") == reader.seen().contains("#Goals")
+                    && !reader.seen().contains("#ModelShade"), "one book heading fits beside the active buttons");
             test.expect(reader.seen().contains("#ModelOpen"), "the first drive offers a private 3D demonstration");
             reader.click("ModelOpen");
         }, () -> {
             model[0] = projected(reader, SHAFT);
             pose[0] = reader.position(model[0]);
+            backdrop[0] = projected(reader, BACKDROP);
+            sheet[0] = reader.position(backdrop[0]);
+            var screen = reader.actor(backdrop[0]);
+            var sprite = ParticleSpawner.getAssetMap().getAsset(BACKDROP).toPacket();
+            var system = ParticleSystem.getAssetMap().getAsset(BACKDROP).toPacket();
+            var look = new Vector3d(head.getDirection()).normalize();
+            test.expect(screen != null && reader.model(backdrop[0]) == null && screen.model.particles.length == 1
+                    && screen.model.particles[0].clearParticlesOnRemove && !screen.model.particles[0].detachedFromModel
+                    && BACKDROP.equals(screen.model.particles[0].systemId)
+                    && screen.model.particles[0].scale > 3 * reader.model(model[0]).entityScale
+                    && sheet[0] != null && pose[0] != null
+                    && new Vector3d(sheet[0].x - pose[0].x, sheet[0].y - pose[0].y, sheet[0].z - pose[0].z).dot(look) > .1,
+                "one private tint follows the reader behind the shaft");
+            test.expect(system.isImportant && system.spawners.length == 1 && BACKDROP.equals(system.spawners[0].spawnerId)
+                    && sprite.renderMode == FXRenderMode.BlendLinear && sprite.maxConcurrentParticles == 1
+                    && sprite.particleRotationInfluence == ParticleRotationInfluence.Billboard
+                    && sprite.particle.initialAnimationFrame.opacity == .2f && sprite.particle.cameraNearFadeStartDistance < .4f,
+                "the guide blends one stationary layer at 20% opacity even near a wall");
             test.expect(reader.seen().contains("#ModelPanel") && !reader.seen().contains("#BookPaper")
                     && !reader.seen().contains("#LessonPanel") && !reader.seen().contains("#BookShade")
+                    && !reader.seen().contains("#ModelShade") && !reader.seen().contains("#GuideHeading") && !reader.seen().contains("#GuideShort")
                     && reader.text("ModelStep").startsWith("STEP 1") && model[0] >= 0 && pose[0] != null,
                 "3D mode sends only the reader a model without a world entity · " + model[0]);
             width[0] = reader.model(model[0]) == null ? 0 : reader.model(model[0]).entityScale;
@@ -340,6 +369,8 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             reader.click("ModelTilt");
         }, () -> {
             test.expect(reader.text("ModelTiltLabel").contains("45"), "tilt down to inspect the top");
+            test.expect(backdrop[0] >= 0 && projected(reader, BACKDROP) == backdrop[0] && sheet[0] == reader.position(backdrop[0]),
+                "the backdrop stays still as the build turns, zooms and tilts");
             reader.click("ModelSpeed");
         }, () -> {
             test.expect(reader.text("ModelSpeedLabel").startsWith("½"), "half-speed playback is selectable");
@@ -358,23 +389,28 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             reader.click("ModelBook");
         }, () -> {
             test.expect(reader.model(model[0]) == null && reader.item(model[0]) == null && reader.position(model[0]) == null
-                    && reader.seen().contains("#BookPaper") && reader.seen().contains("#LessonPanel"),
+                    && reader.seen().contains("#BookPaper") && reader.seen().contains("#LessonPanel")
+                    && reader.position(backdrop[0]) == null && reader.actor(backdrop[0]) == null && reader.seen().contains("#BookShade"),
                 "returning to the book removes all its private models");
             reader.click("ModelOpen");
         }, () -> {
             model[0] = projected(reader, SHAFT);
+            backdrop[0] = projected(reader, BACKDROP);
             reader.dismiss();
         }, () -> {
             test.expect(model[0] >= 0 && reader.model(model[0]) == null && reader.item(model[0]) == null && !reader.hasPage()
-                    && FieldGuide.open(world, reader.ref()), "Escape dismisses the projection and releases the reader");
+                    && backdrop[0] >= 0 && reader.actor(backdrop[0]) == null && FieldGuide.open(world, reader.ref()),
+                "Escape dismisses the backdrop and projection and releases the reader");
         }, () -> {
             reader.click("ModelOpen");
         }, () -> {
             model[0] = projected(reader, SHAFT);
+            backdrop[0] = projected(reader, BACKDROP);
             bar.setItemStackForSlot(slot, new ItemStack(SHAFT), false);
             reader.click("ModelNext");
         }, () -> {
-            test.expect(model[0] >= 0 && reader.model(model[0]) == null && reader.item(model[0]) == null && !reader.hasPage(),
+            test.expect(model[0] >= 0 && reader.model(model[0]) == null && reader.item(model[0]) == null && !reader.hasPage()
+                    && backdrop[0] >= 0 && reader.actor(backdrop[0]) == null,
                 "putting the guide away rejects the click and removes the projection");
             bar.setItemStackForSlot(slot, book, false);
             test.expect(FieldGuide.open(world, reader.ref()), "open the illustrated book again");
@@ -460,6 +496,18 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         }, () -> reader.type("RecipeSearch", "kinetic liquid mixing bucket"), () -> {
             test.expect(reader.text("Take1Qty").equals("1,000 mB") && reader.text("MachineName").contains("Mixer"),
                 "a loose bucket of water shows the fluid amount without charging a canister · " + reader.text("Take1Qty"));
+            reader.type("RecipeSearch", "splicer strange matter");
+        }, () -> {
+            var note = reader.text("RecipeNote0") + " " + reader.text("RecipeNote1") + " " + reader.text("RecipeNote2");
+            test.expect(reader.text("RecipeGroup").startsWith("Workbench") && reader.text("Take2Name").startsWith("Strange Matter")
+                && note.contains("Strange Matter Canister") && reader.slots("Give1Icon").equals(List.of("1 " + FluidContainers.EMPTY)),
+                "the visible Splicer recipe names the hand ingredient and returned shell · " + note);
+            bar.setItemStackForSlot(next, new ItemStack(ShoppingListUse.ITEM), false);
+            reader.click("RecipeList");
+        }, () -> {
+            var order = CraftOrder.read(bar.getItemStack(next));
+            test.expect(order != null && order.lines().contains(FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), "StrangeMatter")),
+                "the guide writes the labelled Strange Matter canister to the adjacent Shopping List");
             reader.type("RecipeSearch", "mechanical crafting crushing wheel");
         }, () -> {
             test.expect(reader.seen().contains("#Pattern") && !reader.seen().contains("#ProcessDiagram")

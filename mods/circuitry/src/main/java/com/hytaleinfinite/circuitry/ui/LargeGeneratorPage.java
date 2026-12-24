@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.ui;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.energy.PowerClock;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.circuitry.machine.Generator;
@@ -14,7 +15,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Solid fuel, liquid fuel and the current burn of a large generator. */
-public final class LargeGeneratorPage extends EnergyScreen<Generator> {
+public final class LargeGeneratorPage extends BurnerPage<Generator> {
     public static final String ID = "Circuitry_Large_Generator";
     /** How many slots for fuel the screen has. */
     private static final int FUEL_SLOTS = 3;
@@ -27,10 +28,10 @@ public final class LargeGeneratorPage extends EnergyScreen<Generator> {
     private static final int STEPS = 12;
 
     private LargeGeneratorPage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, 7, (w, x, y, z) -> {
+        super(player, world, block, ID, 7, connected(world, block, (w, x, y, z) -> {
             Generator generator = Generators.at(w, x, y, z);
             return generator != null && generator.large() ? generator : null;
-        });
+        }));
     }
 
     /** The screen of a block, or null if it's no generator. */
@@ -44,10 +45,11 @@ public final class LargeGeneratorPage extends EnergyScreen<Generator> {
     @Override
     protected List<Slot> slots() {
         Generator generator = block();
-        List<Slot> slots = new ArrayList<>(FUEL_SLOTS);
+        List<Slot> slots = new ArrayList<>(FUEL_SLOTS + 1);
         for (int slot = 0; slot < Math.min(FUEL_SLOTS, generator.fuelSlots()); slot++) {
-            slots.add(new Slot("Fuel" + (slot + 1), generator.fuel(), (short) slot, stack -> Generator.burnTime(stack) > 0));
+            slots.add(new Slot("Fuel" + (slot + 1), generator.fuel(), (short) slot, generator::acceptsFuel));
         }
+        slots.add(Slot.output("CanisterOut", generator.returns(), 0));
         return slots;
     }
 
@@ -58,8 +60,7 @@ public final class LargeGeneratorPage extends EnergyScreen<Generator> {
         view.text("#Capacity", "/ " + Format.number(generator.fittedCapacity()) + " E");
         showRate(view, "#Made", generator.madePerTick());
         showRate(view, "#Out", generator.outPerTick());
-        view.text("#Rate", Format.number(generator.boiling() ? 0 : generator.generationRate()) + " E/t");
-        view.text("#Transfer", Format.number(generator.outputLimit()) + " E/t");
+        showRatings(view, generator.boiling(), PowerClock.average(generator.generationRate(), world.getTps()), generator.outputLimit());
         showModules(view, generator);
         showFuel(view, generator);
         boolean runs = generator.boiling() ? generator.generatedLastTick()

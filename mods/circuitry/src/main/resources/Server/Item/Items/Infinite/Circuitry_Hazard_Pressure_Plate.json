@@ -1,0 +1,89 @@
+{
+  "Model": "Items/Infinite/Circuitry/Hazard_Pressure_Plate_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Hazard_Pressure_Plate_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Hazard_Pressure_Plate.name",
+    "Description": "circuitry.items.Circuitry_Hazard_Pressure_Plate.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Hazard_Pressure_Plate.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Hazard_Pressure_Plate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fittings/Hazard_Pressure_Plate.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "HitboxType": "Circuitry_Hazard_Pressure_Plate",
+    "State": {
+      "Definitions": {
+        "Pressed": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Hazard_Pressure_Plate_Pressed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Hazard_Pressure_Plate_Pressed.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryPressurePlate": {}
+      }
+    },
+    "Support": {
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Hazard_Casing",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

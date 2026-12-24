@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Dust_Electrum",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Dust_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Paint_Amber",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Paint_Amber",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 4
+}

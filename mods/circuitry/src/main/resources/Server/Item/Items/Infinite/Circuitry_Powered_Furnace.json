@@ -80,6 +80,7 @@
         "CircuitryMachine": {
           "Recipes": "Furnace",
           "Speed": 2,
+          "MinimumTime": 0.25,
           "EnergyPerTick": 32,
           "Capacity": 10000,
           "MaxTransfer": 256

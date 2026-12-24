@@ -140,6 +140,44 @@ def lenses(folder):
         yield switch(folder, "Pick"+n, x, 84, 47, keys, "Tab")
 
 
+def tray_panel(name, parts, background=""):
+    controls = "\n      ".join(part.replace("\n", "\n  ") for part in parts)
+    return f"""Group #{name} {{
+      Anchor: (Left: 0, Top: 204, Width: 600, Height: 102);
+      LayoutMode: Full;
+      Visible: false;{background}
+      {controls}
+    }}"""
+
+
+def chip_panel(research):
+    parts = []
+    for i in range(4):
+        if not research and i in (1, 2):
+            continue
+        x = 11+70*i
+        if i == 3:
+            parts.append(caption("Out", "lab.output", x+2, 3, 65, GOLD))
+        else:
+            parts.append(label("Need"+str(i+1) if research else "Socket", x+2, 3, 65, 12, 13, AQUA))
+        parts.append(slot("Output" if i == 3 else "Input"+str(i+1), x+19, 19))
+    if not research:
+        parts.append(caption("Lesson", "lab.lesson", 86, 9, 129, GOLD))
+        parts.append(label("Unlock", 86, 27, 129, 12, 14, AQUA))
+    return tray_panel("ChipTrays", parts)
+
+
+def stock_panel(fitting):
+    parts = [label("Material"+str(i+1), 12+70*i, 3, 67, 12, 13, AQUA) for i in range(4)]
+    parts.append(caption("StockLabel", "lab.stock", 11, 27, 44, GOLD))
+    parts.extend(slot("Stock"+str(i+1), 57+35*i, 18) for i in range(5))
+    if fitting:
+        combine = button(FITTING, "Combine", (233, 24, 53, 17),
+                         [caption("CombineText", "lab.combine", 1, 2, 51, GREEN)])
+        parts.append(combine.replace("/Combine", "/Fit").replace("Style: (", "Visible: false;\n      Style: (", 1))
+    return tray_panel("StockPanel", parts, "\n      Background: #182633;")
+
+
 def controls(body, folder, research):
     paste(body, plate(292, 141, DEEP_TEAL, cut=4), 4, 45)
     paste(body, glass(282, 34), 9, 49)
@@ -158,15 +196,11 @@ def controls(body, folder, research):
         x = 11+70*i
         paste(body, glass(69, 16), x, 103)
         slots_at(body, x+19, 121)
-        if i == 3:
-            yield caption("Out", "lab.output", x+2, 105, 65, GOLD)
-        else:
-            yield label("Need"+str(i+1) if research else "Socket", x+2, 105, 65, 12, 13, AQUA)
-        yield slot("Output" if i == 3 else "Input"+str(i+1), x+19, 121)
     if not research:
         paste(body, glass(137, 44), 82, 106)
-        yield caption("Lesson", "lab.lesson", 86, 111, 129, GOLD)
-        yield label("Unlock", 86, 129, 129, 12, 14, AQUA)
+    yield chip_panel(research)
+    if not research:
+        yield stock_panel(True)
     paste(body, glass(282, 30), 9, 154)
     yield label("Capacity", 13, 157, 115, 12, 15, "#f0f2f4")
     yield label("In", 129, 157, 76, 12, 14, GREEN)

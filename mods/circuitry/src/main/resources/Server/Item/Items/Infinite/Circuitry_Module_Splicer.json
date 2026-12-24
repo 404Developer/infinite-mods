@@ -1,0 +1,187 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Module_Splicer.name",
+    "Description": "circuitry.items.Circuitry_Module_Splicer.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Module_Splicer.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Core_Carbon",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Processor",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMachine": {
+          "Recipes": "Circuitry_Module_Splicer",
+          "InputSlots": 4,
+          "OutputSlots": 1,
+          "EnergyPerTick": 256,
+          "Capacity": 50000000,
+          "MaxTransfer": 833333,
+          "LongCycle": 0
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "F*F",
+              "F F"
+            ]
+          ],
+          "UnfoldTime": 1.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Module_Splicer"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Module_Splicer",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_Unfold.blockyanim",
+          "Looping": false
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_Fold.blockyanim",
+          "Looping": false
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Light": {
+            "Color": "#479"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Workshop/Module_Splicer_On.blockyanim",
+          "Looping": true,
+          "HitboxType": "Circuitry_Fitted_Module_Splicer",
+          "InteractionHitboxType": "Circuitry_Fitted_Module_Splicer"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Module_Splicer_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Module_Splicer_Held.png",
+  "Scale": 0.340426
+}

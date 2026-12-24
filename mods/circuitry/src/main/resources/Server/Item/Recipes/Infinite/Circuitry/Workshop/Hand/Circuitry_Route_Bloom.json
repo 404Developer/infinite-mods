@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Flower_Orchid_Poisoned",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Plant_Flower_Common_Red",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Soul_Bloom",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Soul_Bloom",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "OutputQuantity": 1
+}

@@ -1,0 +1,31 @@
+{
+  "MaxFluidLevel": 1,
+  "Opacity": "Transparent",
+  "Textures": [
+    {
+      "Weight": 1,
+      "All": "BlockTextures/Infinite/Circuitry/Fluid_StrangeMatter.png"
+    }
+  ],
+  "ParticleColor": "#8b5cf6",
+  "BlockParticleSetId": "Water",
+  "BlockSoundSetId": "Mud",
+  "FluidFXId": "Mud",
+  "Ticker": {
+    "Type": "CircuitryFlow",
+    "SpreadFluid": "StrangeMatter",
+    "FlowRate": 0.25,
+    "CanDemote": false
+  },
+  "Tags": {
+    "Fluid": [
+      "StrangeMatter"
+    ]
+  },
+  "Effect": [
+    "Slime"
+  ],
+  "Light": {
+    "Color": "#427"
+  }
+}

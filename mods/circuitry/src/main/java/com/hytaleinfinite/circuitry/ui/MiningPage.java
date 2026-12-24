@@ -8,11 +8,13 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
+import com.hytaleinfinite.circuitry.mining.DrillAccess;
 import com.hytaleinfinite.circuitry.mining.MiningMachine;
 import com.hytaleinfinite.circuitry.mining.MiningMachine.Kind;
 import com.hytaleinfinite.circuitry.mining.MiningMachines;
@@ -30,15 +32,20 @@ import org.joml.Vector3i;
 public final class MiningPage extends ServicePage<MiningMachine> {
     public static final String DRILL = MiningMachines.DRILL;
     public static final String LASER = MiningMachines.LASER;
-    private static final List<String> KEYS = List.of("Perimeter", "Reach", "Excavate", "Stop", "Void", "Back", "ClearVoid");
+    private static final List<String> KEYS = List.of("Perimeter", "Reach", "Excavate", "Stop", "Void", "Back", "ClearVoid", "RunMode");
 
     private final MiningMachine machine;
     private final boolean laser;
+    private final long[] assembly;
+    private long shownOutput;
     private final List<Slot> trays;
     private final SimpleItemContainer samples;
     private final String[] displayedOutput;
     private List<String> displayedList = List.of();
     private Preview preview;
+    private DrillAccess.Survey bore;
+    private boolean surveyed;
+    private boolean disconnected;
     private boolean editing;
     private long noticeUntil;
     private String notice = "";
@@ -48,6 +55,7 @@ public final class MiningPage extends ServicePage<MiningMachine> {
         super(player, world, base, machine.kind() == Kind.DRILL ? DRILL : LASER,
             (w, x, y, z) -> MiningMachines.at(w, x, y, z) == machine ? machine : null);
         this.machine = machine;
+        assembly = Assemblies.parts(world, BlockPos.pack(x, y, z));
         laser = machine.kind() == Kind.LASER;
         displayedOutput = new String[machine.outputSlots()];
         samples = laser ? new SimpleItemContainer((short) MiningMachine.VOID_SLOTS) : null;
@@ -86,16 +94,16 @@ public final class MiningPage extends ServicePage<MiningMachine> {
     @Nonnull
     @Override
     protected Collection<String> buttons() {
-        if (!laser) return super.buttons();
         var buttons = new ArrayList<>(super.buttons());
-        buttons.addAll(KEYS);
+        buttons.add("Ports");
+        if (laser) buttons.addAll(KEYS);
         return buttons;
     }
 
     @Nonnull
     @Override
     protected List<Slot> slots() {
-        return trays;
+        return disconnected ? List.of() : trays;
     }
 
     private void notice(String message) {
@@ -104,18 +112,33 @@ public final class MiningPage extends ServicePage<MiningMachine> {
     }
 
     /** What Start will authorize. Keep the warning accurate before an unlocked border is claimed. */
-    private record Preview(Direction front, WorkArea area, boolean locked, int depth, List<String> voids) {}
+    private record Preview(Direction front, WorkArea area, boolean locked, int depth, long aim, int radius,
+                           boolean repeat, boolean follow, boolean power, @Nullable MiningMachine.Hunt hunt,
+                           MiningMachine.HuntRange range, double huntRadius, List<String> voids,
+                           @Nullable QuarryWork.Supply supply) {}
 
     @Nullable
     private Preview survey() {
         var front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
         if (front == null || front.dy != 0) return null;
-        var area = WorkArea.find(world, BlockPos.pack(x, y, z), front, 1, 16);
-        return new Preview(front, area, machine.locked(), machine.depth(), List.copyOf(machine.voidList()));
+        var area = WorkArea.find(world, BlockPos.pack(x, y, z), front, 2, WorkArea.STANDARD);
+        return new Preview(front, area, machine.locked(), machine.depth(), machine.aim(), machine.radius(),
+            machine.repeat(), machine.follow(), machine.transmitting(), machine.hunts() ? machine.huntMode() : null,
+            machine.huntRange(), machine.huntRadius(), List.copyOf(machine.voidList()),
+            area.present() || area.unloaded() ? null : QuarryWork.supply(world, BlockPos.pack(x, y, z), front, machine));
     }
 
     @Override
     protected void show(@Nonnull View view) {
+        // Opening a fitted rig checks the bed once. A page can initially build inside a player
+        // interaction, so wait for its first normal refresh before dispatching any native events.
+        if (!laser && !surveyed && world.isInThread() && !world.getEntityStore().getStore().isProcessing()) {
+            surveyed = true;
+            bore = DrillAccess.survey(world, playerRef, machine, BlockPos.pack(x, y, z));
+            // A native listener may have dismantled or replaced the controller mid-frame.
+            disconnected = !isThere();
+        }
+        if (disconnected) return;
         super.show(view);
         if (laser && !machine.running()) preview = survey();
     }
@@ -140,7 +163,20 @@ public final class MiningPage extends ServicePage<MiningMachine> {
     }
 
     @Override
+    protected boolean requiresCurrentView(@Nonnull String button) {
+        return "Ports".equals(button) || super.requiresCurrentView(button);
+    }
+
+    @Override
     protected void click(@Nonnull String button) {
+        if ("Ports".equals(button)) {
+            long pos = BlockPos.pack(x, y, z);
+            if (!editing && !disconnected && block() == machine && assembly == Assemblies.parts(world, pos)) {
+                if (machine.toggleOutput(world, pos, playerRef, shownOutput)) noticeUntil = 0;
+                else notice(words("mining.portsDenied"));
+            }
+            return;
+        }
         if (!laser) {
             super.click(button);
             return;
@@ -166,10 +202,22 @@ public final class MiningPage extends ServicePage<MiningMachine> {
             if (machine.running()) return;
             if (preview == null || !preview.equals(survey())) notice(words("miningLaser.changed"));
             else configure(Action.START);
+        } else if ("RunMode".equals(button)) {
+            if (machine.running()) notice(words("quarry.stopFirst"));
+            else if (preview == null || !preview.equals(survey())) notice(words("miningLaser.changed"));
+            else configure(!preview.area.present() && machine.hunts() ? Action.HUNT_RANGE : Action.REPEAT);
         } else if ("Perimeter".equals(button) || "Reach".equals(button)) {
             if (machine.running()) notice(words("quarry.stopFirst"));
-            else if ("Perimeter".equals(button)) configure(machine.locked() ? Action.UNLOCK : Action.LOCK);
+            else if ("Perimeter".equals(button) && preview != null && !preview.area.present() && machine.hunts()) {
+                if (!preview.equals(survey())) notice(words("miningLaser.changed"));
+                else configure(Action.HUNT);
+            } else if ("Perimeter".equals(button) && preview != null && !preview.area.present() && machine.radius() > 0) {
+                if (!preview.equals(survey())) notice(words("miningLaser.changed"));
+                else configure(Action.FOLLOW);
+            } else if ("Perimeter".equals(button)) configure(machine.locked() ? Action.UNLOCK : Action.LOCK);
             else if (machine.locked()) configure(Action.DEPTH);
+            else if (preview != null && !preview.area.present() && machine.aim() != 0) configure(Action.RESET);
+            else if (preview != null && !preview.area.present()) notice(words("miningLaser.link"));
             else notice(words("quarry.lockFirst"));
         } else {
             super.click(button);
@@ -178,7 +226,8 @@ public final class MiningPage extends ServicePage<MiningMachine> {
 
     private void configure(Action action) {
         if (!QuarryWork.configure(world, x, y, z, playerRef, action)) {
-            notice(words(machine.locked() ? "quarry.changed" : "quarry.border"));
+            notice(words(action == Action.START && preview != null && preview.supply() != null ? "miningLaser.denied"
+                : machine.locked() ? "quarry.changed" : "quarry.border"));
         }
     }
 
@@ -246,11 +295,22 @@ public final class MiningPage extends ServicePage<MiningMachine> {
 
     private String advisory() {
         if (editing) return words("void.warn");
+        if (preview != null && preview.supply() != null && !machine.transmitting()) {
+            return words("miningLaser.straightPower").replace("{pos}", BlockPos.toString(preview.supply().hit()));
+        }
+        if (machine.transmitting() && (preview == null || !preview.area.present())) return words("miningLaser.supply");
+        if (machine.hunts() && (preview == null || !preview.area.present())) {
+            return words(machine.spareYoung() ? "miningLaser.protectYoung" : "miningLaser.hunt");
+        }
         if (!machine.running()) {
             if (preview == null) return words("miningLaser.blocked");
             if (preview.area.unloaded()) return words("mining.unloaded");
             if (preview.area.present() && !preview.area.valid()) return words("quarry.border");
             if (machine.locked() && !preview.area.valid()) return words("quarry.changed");
+            if (!preview.area.present() && machine.radius() > 0) {
+                return words(machine.follow() ? "miningLaser.sweepWarn" : "miningLaser.cubeWarn")
+                    .replace("{size}", Integer.toString(2 * machine.radius() + 1));
+            }
             if (!machine.voidList().isEmpty()) {
                 return words(preview.area.valid() ? "miningLaser.voidPlot" : "miningLaser.voidLine");
             }
@@ -267,13 +327,31 @@ public final class MiningPage extends ServicePage<MiningMachine> {
         if (running) preview = null;
         else if (preview == null) preview = survey();
         boolean marked = preview != null && preview.area.valid();
+        boolean hunting = machine.hunts() && (preview == null || !preview.area.present());
         if (machine.locked() || marked) {
             int width = machine.locked() ? machine.width() : preview.area.width();
             int length = machine.locked() ? machine.length() : preview.area.depth();
             view.text("#Mode", words("quarry.size").replace("{width}", Integer.toString(width))
                 .replace("{length}", Integer.toString(length)));
+        } else if (preview != null && preview.area.present()) {
+            view.text("#Mode", words("miningLaser.marked"));
+        } else if (hunting) {
+            view.text("#Mode", words("miningLaser.hunter").replace("{range}", Double.toString(machine.huntRadius())));
+        } else if (machine.aim() != 0) {
+            long aim = machine.aim();
+            view.text("#Mode", words("miningLaser.aim").replace("{pos}",
+                BlockPos.toString(BlockPos.pack(x + BlockPos.x(aim), y + BlockPos.y(aim), z + BlockPos.z(aim)))));
         } else {
-            view.text("#Mode", words(preview != null && preview.area.present() ? "miningLaser.marked" : "miningLaser.straight"));
+            view.text("#Mode", words("miningLaser.straight"));
+        }
+        boolean cube = machine.radius() > 0 && (preview == null || !preview.area.present());
+        boolean sending = !marked && (machine.transmitting() || preview != null && preview.supply() != null);
+        view.visible("#RunMode", !editing && (marked || !sending));
+        if (hunting) {
+            view.text("#RunMode #Caption", words(machine.huntRange() == MiningMachine.HuntRange.FITTINGS
+                ? "miningLaser.fittings" : "miningLaser.range").replace("{range}", Double.toString(machine.huntRadius())));
+        } else {
+            view.text("#RunMode #Caption", words(machine.repeat() ? "miningLaser.repeat" : "miningLaser.once"));
         }
         view.visible("#Connections", !editing);
         view.visible("#PlotKeys", !editing);
@@ -283,8 +361,16 @@ public final class MiningPage extends ServicePage<MiningMachine> {
         view.visible("#Stop", running);
         view.visible("#Stopped", !running && editing);
         view.text("#Advisory", advisory());
-        view.text("#PerimeterLabel", words(machine.locked() ? "quarry.unlock" : "quarry.lock"));
-        view.text("#ReachLabel", !machine.locked() && !marked ? words("quarry.plotDepth") : machine.depth() > 128
+        view.text("#PerimeterLabel", words(hunting ? switch (machine.huntMode()) {
+            case HOSTILE -> "miningLaser.hostile";
+            case WILDLIFE -> "miningLaser.wildlife";
+            case ALL -> "miningLaser.all";
+        } : cube ? (machine.follow() ? "miningLaser.follow" : "miningLaser.fixed")
+            : machine.locked() ? "quarry.unlock" : "quarry.lock"));
+        view.text("#ExcavateLabel", words(hunting ? "miningLaser.startHunt"
+            : sending ? "miningLaser.startPower" : "miningLaser.start"));
+        view.text("#ReachLabel", !machine.locked() && (preview == null || !preview.area.present())
+            ? words(machine.aim() == 0 ? "miningLaser.tool" : "miningLaser.reset") : machine.depth() > 128
             ? words("quarry.floor") : words("quarry.depth").replace("{depth}", Integer.toString(machine.depth())));
         String count = words("void.list").replace("{count}", Integer.toString(machine.voidList().size()));
         view.text("#VoidLabel", count);
@@ -293,6 +379,7 @@ public final class MiningPage extends ServicePage<MiningMachine> {
 
     @Override
     protected void showLive(@Nonnull View view) {
+        if (disconnected) return;
         super.showLive(view);
         cycle(view, machine.working(), machine.progressShare(), machine.inPerTick(), machine.usedPerTick());
         String target = machine.target();
@@ -305,12 +392,23 @@ public final class MiningPage extends ServicePage<MiningMachine> {
             displayedOutput[slot] = ItemStack.isEmpty(stack) ? null : stack.getItemId();
             if (displayedOutput[slot] != null) count += stack.getQuantity();
         }
+        shownOutput = machine.outputRevision();
+        view.visible("#Ports", !editing);
+        view.text("#Ports #ProgramText", words(machine.allFaces() ? "field.allFaces" : "field.output"));
         view.text("#Stored", editing ? words("void.choose")
-            : words(laser ? "miningLaser.stored" : "mining.stored").replace("{count}", Format.number(count)));
-        String cost = !laser ? "mining.cost" : idle ? "miningLaser.base" : "miningLaser.cost";
-        view.text("#Cost", words(cost).replace("{energy}", Format.number(machine.cost())));
+            : words("mining.stored").replace("{count}", Format.number(count)));
         if (laser) showLaser(view);
-        else view.text("#Mode", words("deepDrill.bed"));
+        else if (bore == null) view.text("#Mode", words("deepDrill.bed"));
+        else view.text("#Mode", words(bore.partial() ? "deepDrill.partial"
+            : bore.exposed() == 0 ? "deepDrill.empty" : "deepDrill.exposed")
+            .replace("{count}", Integer.toString(bore.exposed())));
+        boolean unmarked = laser && (preview == null || !preview.area.present());
+        boolean hunting = unmarked && machine.hunts();
+        boolean sending = unmarked && machine.transmitting();
+        String cost = !laser ? "mining.cost" : hunting ? "miningLaser.shot" : sending ? "miningLaser.transfer"
+            : idle ? "miningLaser.base" : "miningLaser.cost";
+        long amount = hunting ? machine.shotCost() : sending ? machine.transmissionLimit() : machine.cost();
+        view.text("#Cost", words(cost).replace("{energy}", Format.number(amount)));
         view.text("#Status", status());
     }
 
@@ -320,16 +418,19 @@ public final class MiningPage extends ServicePage<MiningMachine> {
         return words(switch (machine.status()) {
             case IDLE -> !laser ? "mining.ready" : !machine.locked() && preview != null && preview.area.valid()
                 ? "quarry.preview" : "miningLaser.ready";
-            case SCANNING -> "quarry.scanning";
+            case SCANNING -> machine.hunts() ? "miningLaser.scanning"
+                : machine.radius() > 0 ? "miningLaser.survey" : "quarry.scanning";
             case PROTECTED -> "quarry.protected";
             case BORDER_CHANGED -> "quarry.changed";
             case OWNER_AWAY -> "quarry.away";
-            case COMPLETE -> "quarry.complete";
+            case GROWING -> machine.running() ? "miningLaser.growing" : "miningLaser.young";
+            case COMPLETE -> machine.running() ? "miningLaser.waiting" : "quarry.complete";
             case NO_NODE -> laser ? "quarry.complete" : "deepDrill.noNode";
             case NO_ENERGY -> "machine.noEnergy";
             case FULL -> "machine.full";
             case PAUSED -> "machine.paused";
-            case WORKING -> laser ? "miningLaser.working" : "deepDrill.working";
+            case WORKING -> !laser ? "deepDrill.working" : machine.hunts() ? "miningLaser.firing"
+                : machine.transmitting() ? "miningLaser.sending" : "miningLaser.working";
             case UNLOADED -> "mining.unloaded";
             case BLOCKED -> laser ? "miningLaser.blocked" : "mining.blocked";
         });

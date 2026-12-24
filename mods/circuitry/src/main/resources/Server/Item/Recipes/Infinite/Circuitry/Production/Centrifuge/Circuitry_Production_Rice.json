@@ -7,7 +7,13 @@
   ],
   "PrimaryOutput": {
     "ItemId": "Ingredient_Fibre",
-    "Quantity": 2
+    "Quantity": 2,
+    "Metadata": {
+      "CircuitryFluid": {
+        "Id": "Biofuel",
+        "Amount": 500
+      }
+    }
   },
   "Output": [
     {

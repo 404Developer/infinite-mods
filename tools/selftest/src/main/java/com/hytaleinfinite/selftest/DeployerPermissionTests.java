@@ -52,6 +52,7 @@ final class DeployerPermissionTests {
     private PlayerRef builder;
     private int places, breaks, uses, throwsChecked;
     private boolean allow;
+    private boolean doorChecked;
     private Ref<EntityStore> victim;
     private int attacks;
     private float strength;
@@ -179,8 +180,10 @@ final class DeployerPermissionTests {
                 test.expect(uses > 1 && Blocks.state(world, x + 10, y + 1, z).startsWith("OpenDoor"),
                     "only a fresh builder-authorised stroke opens the trapdoor");
                 KineticSource.set(world, x + 10, y + 4, z, 0);
+                doorChecked = true;
             });
-            test.when(() -> !mine.products().isEmpty() && !Blocks.isClear(Blocks.type(world, x, y + 1, z)), 90, () -> {
+            // Placement and mining can finish first. Keep the use listener and door until their own check runs.
+            test.when(() -> doorChecked && !mine.products().isEmpty() && !Blocks.isClear(Blocks.type(world, x, y + 1, z)), 90, () -> {
                 active = null;
                 test.expect(places > 1 && breaks > 1 && build.hand() != null && build.hand().getQuantity() == 1
                         && STONE.equals(Blocks.type(world, x, y + 1, z).getId())

@@ -49,26 +49,24 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             return;
         }
         World world = store.getExternalData().getWorld();
-        Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
-        Direction clicked = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
+        boolean automated = FieldContacts.placing(event);
+        Vector3i hit = automated ? null : KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
+        Direction clicked = automated ? Direction.of(Blocks.rotate(event.getRotation(), 0, -1, 0))
+            : hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
         Direction support = support(world, target.x, target.y, target.z, id, clicked);
         // Resolve the physical face first. Older saves may have more plugs than active slots,
         // but a new player placement needs room for the whole fitting on that exact controller.
         Direction side = support != null ? support : clicked;
         var fitting = MachineModule.kind(id);
-        var machine = fitting == null || side == null ? null : processor(world, target.x, target.y, target.z, side);
+        var machine = fitting == null || side == null ? null : processor(world, target.x, target.y, target.z, side, fitting);
         if (support == null || machine != null && !machine.canFit(id)) {
             event.setCancelled(true);
             Blocks.resend(world, target.x, target.y, target.z);
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null) {
                 if (machine != null && fitting != null && machine.accepts(fitting) && !machine.hasRoom(fitting)) {
-                    if (fitting == MachineModule.Extra.CONTROL && machine.controlModules() > 0) {
-                        player.sendMessage(Message.translation("circuitry.placement.singleControl"));
-                    } else {
-                        player.sendMessage(Message.translation("circuitry.placement.slots")
-                            .param("need", fitting.slots()).param("used", machine.slotsUsed()).param("limit", machine.moduleLimit()));
-                    }
+                    player.sendMessage(Message.translation("circuitry.placement.slots")
+                        .param("need", fitting.slots()).param("used", machine.slotsUsed()).param("limit", machine.moduleLimit()));
                 } else {
                     player.sendMessage(Message.translation(hint(id)));
                 }
@@ -84,7 +82,9 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         }
         return switch (MachineModule.kind(id)) {
             case MachineModule.Kind.CAPACITOR -> "circuitry.placement.capacitor";
+            case MachineModule.Extra.INVENTORY, MachineModule.Extra.CONTROL -> "circuitry.placement.slot";
             case MachineModule.Extra.RANGE -> "circuitry.placement.range";
+            case MachineModule.Extra.SPECIMEN -> "circuitry.placement.specimen";
             case MachineModule.Extra extra when MachineModule.includes(extra, MachineModule.Extra.YIELD) -> "circuitry.placement.yield";
             case MachineModule.Extra.HARVEST, MachineModule.Extra.CULTIVATION -> "circuitry.placement.harvest";
             case MachineModule.Extra.IRRIGATION -> "circuitry.placement.irrigation";
@@ -114,7 +114,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             if (clicked != null && burner(world, x, y, z, clicked)) {
                 return clicked;
             }
-            for (Direction side : SIDES) {
+            for (Direction side : Direction.ALL) {
                 if (burner(world, x, y, z, side)) {
                     return side;
                 }
@@ -126,10 +126,22 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             return null;
         }
         if (clicked != null) {
-            var machine = processor(world, x, y, z, clicked);
+            var machine = processor(world, x, y, z, clicked, upgrade);
             if (machine != null) {
-                return compatible(machine, upgrade) ? clicked : null;
+                return machine.accepts(upgrade) ? clicked : null;
             }
+        }
+        if (clicked != null && UpgradeRack.accepts(world,
+                BlockPos.offset(BlockPos.pack(x, y, z), clicked), upgrade)) return clicked;
+        if (clicked == null) {
+            // A reach action or restored fitting can have no client hit face. Only infer an unambiguous rack.
+            Direction inferred = null;
+            for (Direction side : SIDES) {
+                if (!UpgradeRack.accepts(world, BlockPos.offset(BlockPos.pack(x, y, z), side), upgrade)) continue;
+                if (inferred != null) return null;
+                inferred = side;
+            }
+            if (inferred != null) return inferred;
         }
         if (upgrade instanceof MachineModule.Extra extra) {
             if (clicked != null && accepts(world, x, y, z, clicked, extra)) {
@@ -174,12 +186,8 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         }
         var machine = processor(world, x, y, z, side);
-        return machine != null ? compatible(machine, extra)
+        return machine != null ? machine.accepts(extra)
             : MachineModule.chillerCompatible(extra) && chiller(world, x, y, z, side) != null;
-    }
-
-    private static boolean compatible(PoweredMachine host, MachineModule.Upgrade kind) {
-        return host.accepts(kind) && (kind != MachineModule.Extra.CONTROL || host.controlModules() == 0);
     }
 
     static boolean accepts(FieldMachine field, MachineModule.Upgrade kind) {
@@ -192,24 +200,39 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         return kind == MachineModule.Extra.RANGE;
     }
 
-    /** Keep the working face clear for the near edge of the frame. Only the controller owns range. */
+    /** Direct fittings keep the working face clear. An extender routes its free sockets
+     * to exactly one controller, including when the branch turns or rises. */
     @Nullable
     static FieldMachine field(World world, int x, int y, int z, Direction side) {
+        long support = BlockPos.offset(BlockPos.pack(x, y, z), side);
+        var pad = Blocks.withoutState(Blocks.type(world, BlockPos.x(support), BlockPos.y(support), BlockPos.z(support)));
+        if (pad != null && UpgradeRack.extendsRack(MachineModule.kind(pad.getId()))) {
+            Long root = UpgradeRack.controller(world, support);
+            if (root == null) return null;
+            var field = FieldMachines.at(world, BlockPos.x(root), BlockPos.y(root), BlockPos.z(root));
+            return field != null && field.kind() != FieldMachine.Kind.CUTTER ? field : null;
+        }
         if (side.dy != 0) {
             return null;
         }
         int bx = x + side.dx, bz = z + side.dz;
-        var field = FieldMachines.at(world, bx, y, bz);
-        if (field == null || field.kind() == FieldMachine.Kind.CUTTER || !Assemblies.isReady(world, bx, y, bz)
-                || Blocks.base(world, bx, y, bz) != BlockPos.pack(bx, y, bz)
-                || FieldMachines.front(world, bx, y, bz) == side.opposite()) {
+        long base = Blocks.base(world, bx, y, bz);
+        int cx = BlockPos.x(base), cz = BlockPos.z(base);
+        var field = FieldMachines.at(world, cx, y, cz);
+        if (field == null || field.kind() == FieldMachine.Kind.CUTTER || !Assemblies.isReady(world, cx, y, cz)) {
+            return null;
+        }
+        Direction front = FieldMachines.front(world, cx, y, cz);
+        int reach = FieldMachines.socketReach(field.kind(), front, side);
+        if (front == side.opposite() || x + reach * side.dx != cx || z + reach * side.dz != cz) {
             return null;
         }
         return field;
     }
 
     static boolean burner(World world, int x, int y, int z, Direction side) {
-        return generator(world, x, y, z, side) != null || largeGenerator(world, x, y, z, side) != null;
+        return generator(world, x, y, z, side) != null || largeGenerator(world, x, y, z, side) != null
+            || BoilerRack.canFit(world, BlockPos.offset(BlockPos.pack(x, y, z), side));
     }
 
     @Nullable
@@ -294,10 +317,17 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
 
     @Nullable
     static PoweredMachine processor(World world, int x, int y, int z, Direction side) {
-        if (side == Direction.DOWN) {
-            return null;
-        }
+        return processor(world, x, y, z, side, null);
+    }
+
+    @Nullable
+    static PoweredMachine processor(World world, int x, int y, int z, Direction side, @Nullable MachineModule.Upgrade fitting) {
         var support = Blocks.type(world, x + side.dx, y + side.dy, z + side.dz);
+        if (support != null && UpgradeRack.extendsRack(MachineModule.kind(Blocks.withoutState(support).getId()))) {
+            Long anchor = UpgradeRack.controller(world, BlockPos.offset(BlockPos.pack(x, y, z), side));
+            return anchor == null ? null : PoweredMachines.at(world, BlockPos.x(anchor), BlockPos.y(anchor), BlockPos.z(anchor));
+        }
+        if (side == Direction.DOWN && fitting != MachineModule.Extra.ACCEPTOR) return null;
         if (support == null || Blocks.isClear(support)) {
             return null;
         }
@@ -308,7 +338,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
                 || Assemblies.base(world, BlockPos.pack(x, y, z)) == pos) {
             return null;
         }
-        if (side == Direction.UP) {
+        if (side == Direction.UP && fitting != MachineModule.Extra.ACCEPTOR) {
             var block = Blocks.withoutState(Blocks.type(world, bx, by, bz));
             if (block == null || !"Circuitry_Powered_Furnace".equals(block.getId())) {
                 return null;

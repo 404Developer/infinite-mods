@@ -9,6 +9,11 @@ import javax.annotation.Nullable;
 
 /** Resolve portable fluid names against the server's actual world source assets. */
 public final class WorldLiquids {
+    /** Opt into neighbour wakeups on API bucket transfers and declare the direction of gravity. */
+    public interface Spreading {
+        boolean rises(Fluid fluid);
+    }
+
     private static final String SOURCE = "_Source";
 
     private record Definition(String name, String source) {}

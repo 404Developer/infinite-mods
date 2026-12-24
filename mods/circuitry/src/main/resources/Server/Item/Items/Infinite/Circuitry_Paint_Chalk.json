@@ -1,0 +1,46 @@
+{
+  "Model": "Items/Infinite/Circuitry/Paint_Chalk_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Paint_Chalk_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Paint_Chalk.name",
+    "Description": "circuitry.items.Circuitry_Paint_Chalk.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Paint_Chalk.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 32,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Circuitry_Paint"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Plastic",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_White",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

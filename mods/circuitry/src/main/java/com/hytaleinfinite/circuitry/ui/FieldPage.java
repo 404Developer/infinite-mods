@@ -42,11 +42,11 @@ public final class FieldPage extends GaugePage<FieldMachine> {
     }
 
     private FieldPage(PlayerRef player, World world, Vector3i base, String id, Kind kind) {
-        super(player, world, base, id, (w, x, y, z) -> {
+        super(player, world, base, id, connected(world, base, (w, x, y, z) -> {
             // Rebuilding a different machine in this spot invalidates the old layout and slots.
             FieldMachine machine = FieldMachines.at(w, x, y, z);
             return machine != null && machine.kind() == kind ? machine : null;
-        });
+        }));
         this.kind = kind;
     }
 
@@ -96,21 +96,38 @@ public final class FieldPage extends GaugePage<FieldMachine> {
     @Nonnull
     protected Collection<String> buttons() {
         var buttons = new ArrayList<>(super.buttons());
+        buttons.add("Ports");
         if (kind != Kind.CUTTER) {
             buttons.add("Size");
         }
         if (kind == Kind.BREAKER) {
             buttons.add("Mode");
+            buttons.add("Uproot");
+            buttons.add("Liquids");
+        } else if (kind == Kind.PLACER) {
+            buttons.add("Bridge");
+        } else if (kind == Kind.FERTILIZER) {
+            buttons.add("CollectWater");
         }
         return buttons;
     }
 
     @Override
     protected void click(@Nonnull String button) {
-        if ("Size".equals(button) && kind != Kind.CUTTER) {
+        if ("Ports".equals(button)) {
+            block().toggleFaces();
+        } else if ("Size".equals(button) && kind != Kind.CUTTER) {
             block().cycleSize();
         } else if ("Mode".equals(button) && kind == Kind.BREAKER) {
-            block().toggleCrops();
+            block().cycleMode();
+        } else if ("Uproot".equals(button) && kind == Kind.BREAKER) {
+            block().toggleUproot();
+        } else if ("Liquids".equals(button) && kind == Kind.BREAKER) {
+            block().toggleLiquids();
+        } else if ("Bridge".equals(button) && kind == Kind.PLACER) {
+            block().toggleBridge();
+        } else if ("CollectWater".equals(button) && kind == Kind.FERTILIZER) {
+            if (!exchangeGauge(button, block().feedReturn(), block()::inlet)) return;
         } else {
             super.click(button);
             return;
@@ -122,6 +139,7 @@ public final class FieldPage extends GaugePage<FieldMachine> {
     protected void showLive(@Nonnull View view) {
         super.showLive(view);
         FieldMachine machine = block();
+        if (kind == Kind.FERTILIZER) showGauge();
         float progress = machine.progressShare();
         // Each placement carries exactly one tile. The three other mechanisms run continuously.
         int frame = kind == Kind.PLACER ? Math.max(1, (int) Math.ceil(progress * TOP_FRAMES)) : driveFrame();
@@ -131,6 +149,8 @@ public final class FieldPage extends GaugePage<FieldMachine> {
         showLit(view, "#Progress", STEPS, (int) Math.ceil(progress * STEPS));
         view.text("#Percent", (int) (100 * progress) + "%");
         view.text("#Status", words(status(machine)));
+        view.text("#Ports #Caption", words(machine.allFaces() ? "field.allFaces"
+            : machine.inputSlots() > 0 ? "field.input" : "field.output"));
         if (kind != Kind.CUTTER) {
             int size = machine.framed() ? 0 : machine.size();
             String dimensions = machine.plotWidth() > 0 ? "  " + machine.plotWidth() + " × " + machine.plotDepth() : "";
@@ -139,6 +159,7 @@ public final class FieldPage extends GaugePage<FieldMachine> {
             view.visible("#Area3", size == 3);
             view.visible("#Area5", size == 5 || machine.framed());
             if (kind == Kind.PLACER) {
+                view.text("#Bridge #Caption", words(machine.bridge() ? "placer.bridge" : "placer.grounded"));
                 view.text("#AreaLabel", words(machine.framed() ? "field.frame" : "field.area"));
                 view.visible("#Plot1", size == 1);
                 view.visible("#Plot3", size == 3);
@@ -146,14 +167,19 @@ public final class FieldPage extends GaugePage<FieldMachine> {
             }
         }
         if (kind == Kind.BREAKER) {
-            view.text("#ModeText", words(machine.crops() ? "field.crops" : "field.terrain"));
+            view.text("#ModeText", machine.digDepth() > 0 ? words("field.dig") + " " + machine.digDepth()
+                : words(machine.crops() ? "field.crops" : "field.terrain"));
+            view.visible("#Uproot", machine.crops());
+            view.text("#Uproot #Caption", words(machine.uproot() ? "breaker.uproot" : "breaker.pick"));
+            view.visible("#Liquids", machine.digDepth() > 0);
+            view.text("#Liquids #Caption", words(machine.clearLiquids() ? "breaker.clear" : "breaker.keep"));
             view.visible("#Crops", machine.crops());
             view.visible("#Terrain", !machine.crops());
         } else if (kind == Kind.FERTILIZER) {
             showTank(view, "#Water", machine.inlet());
             view.text("#Dose", words("fertilizer.dose").replace("{amount}", Format.number(FieldMachine.DOSE)));
-            boolean boosted = machine.takes(machine.input().getItemStack((short) 0));
-            view.text("#Boost", words(boosted ? "fertilizer.active" : "fertilizer.boost"));
+            view.text("#Boost", words(machine.strength() == 4 ? "fertilizer.doubleBoost"
+                : machine.strength() > 1 ? "fertilizer.active" : "fertilizer.boost"));
         } else if (kind == Kind.CUTTER) {
             long count = 0;
             for (short i = 0; i < machine.outputSlots(); i++) {
@@ -179,9 +205,9 @@ public final class FieldPage extends GaugePage<FieldMachine> {
             case NEED_ITEM -> "placer.needItem";
             case NEED_WATER -> "fertilizer.needWater";
             case IDLE -> switch (kind) {
-                case BREAKER -> machine.crops() ? "breaker.crops" : "breaker.terrain";
+                case BREAKER -> machine.crops() ? "breaker.crops" : machine.digDepth() > 0 ? "breaker.dig" : "breaker.terrain";
                 case CUTTER -> "cutter.idle";
-                case PLACER -> "placer.idle";
+                case PLACER -> machine.bridge() ? "placer.spanning" : "placer.idle";
                 case FERTILIZER -> "fertilizer.idle";
             };
             case WORKING -> switch (kind) {

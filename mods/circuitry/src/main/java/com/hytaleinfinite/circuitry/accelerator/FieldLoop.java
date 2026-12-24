@@ -37,7 +37,8 @@ record FieldLoop(List<Gate> gates, int detectors, String layout, String problem)
         boolean unchanged(World world) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var actual = Blocks.withoutState(Blocks.type(world, x, y, z));
-            return actual != null && id.equals(actual.getId()) && rotation.equals(Blocks.rotation(world, x, y, z));
+            return actual != null && id.equals(actual.getId()) && rotation.equals(Blocks.rotation(world, x, y, z))
+                && (!Accelerators.CHANNEL.equals(id) || Accelerators.steering(world, pos) == 0);
         }
     }
 
@@ -56,6 +57,9 @@ record FieldLoop(List<Gate> gates, int detectors, String layout, String problem)
         return trace(start, reverse, pos -> {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var base = Blocks.withoutState(Blocks.type(world, x, y, z));
+            if (base != null && Accelerators.CHANNEL.equals(base.getId()) && Accelerators.steering(world, pos) != 0) {
+                return new Gate(pos, "Angled", RotationTuple.NONE);
+            }
             return base == null ? null : new Gate(pos, base.getId(), Blocks.rotation(world, x, y, z));
         });
     }

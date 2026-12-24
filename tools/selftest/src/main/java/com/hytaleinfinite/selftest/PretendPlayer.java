@@ -2,12 +2,15 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.BlockRotation;
 import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.BlockUpdate;
 import com.hypixel.hytale.protocol.ComponentUpdate;
 import com.hypixel.hytale.protocol.ComponentUpdateType;
 import com.hypixel.hytale.protocol.EntityUpdate;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.ItemUpdate;
+import com.hypixel.hytale.protocol.ModelUpdate;
 import com.hypixel.hytale.protocol.NetworkChannel;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.Position;
@@ -35,18 +38,25 @@ import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
 import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.auth.PlayerAuthentication;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.PageManager;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.io.ProtocolVersion;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.modules.interaction.BlockPlaceUtils;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.Blocks;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.net.InetAddress;
@@ -66,6 +76,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 /**
  * A player who isn't there, to check what players see and what comes of what they do. They join as
@@ -78,6 +89,53 @@ final class PretendPlayer {
 
     PretendPlayer() { this(1); }
     PretendPlayer(int number) { id = new UUID(0, number); }
+
+    /** Give one fixture item to the native placer, preserving the operator's previous hand. */
+    boolean place(ItemStack stock, Vector3i at, RotationTuple turn) {
+        return place(ref(), stock, at, turn);
+    }
+
+    static boolean place(PlayerRef user, ItemStack stock, Vector3i at, RotationTuple turn) {
+        var actor = user.getReference();
+        var store = actor.getStore();
+        var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        // Some fixtures use a temporary builder without a session. Supply just the
+        // inventory and entity identity the native transaction needs.
+        boolean offline = bar == null;
+        if (offline) {
+            bar = new InventoryComponent.Hotbar(new SimpleItemContainer((short) 1), (byte) 0);
+            store.addComponent(actor, InventoryComponent.Hotbar.getComponentType(), bar);
+            store.addComponent(actor, UUIDComponent.getComponentType(), new UUIDComponent(user.getUuid()));
+        }
+        if (bar.getActiveSlot() < 0) bar.setActiveSlot((byte) 0, actor, store);
+        var slot = bar.getActiveSlot();
+        var hand = bar.getInventory();
+        var before = hand.getItemStack(slot);
+        try {
+            hand.setItemStackForSlot(slot, stock, false);
+            var player = store.getComponent(actor, Player.getComponentType());
+            boolean creative = player != null && player.getGameMode() == GameMode.Creative;
+            return placeHeld(actor, at, turn)
+                && (creative ? stock.equals(hand.getItemStack(slot)) : ItemStack.isEmpty(hand.getItemStack(slot)));
+        } finally {
+            if (offline) {
+                store.removeComponent(actor, UUIDComponent.getComponentType());
+                store.removeComponent(actor, InventoryComponent.Hotbar.getComponentType());
+            } else if (ItemStack.isEmpty(before)) hand.removeItemStackFromSlot(slot);
+            else hand.setItemStackForSlot(slot, before, false);
+        }
+    }
+
+    static boolean placeHeld(Ref<EntityStore> actor, Vector3i at, RotationTuple turn) {
+        var world = actor.getStore().getExternalData().getWorld();
+        var bar = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var stock = bar.getActiveItem();
+        var rotation = new BlockRotation(turn.yaw().toPacket(), turn.pitch().toPacket(), turn.roll().toPacket());
+        return BlockPlaceUtils.placeBlock(actor, stock, stock.getBlockKey(), bar.getInventory(), new Vector3i(0, 1, 0),
+            new Vector3i(at), rotation, bar.getActiveSlot(), true, Blocks.sectionRef(world, at.x, at.y, at.z),
+            world.getChunkStore().getStore(), actor.getStore(), false, false, false);
+    }
+
     /** How far they see, in chunks: not far, so that little of the world is loaded for them. */
     private static final int VIEW = 2;
 
@@ -121,9 +179,11 @@ final class PretendPlayer {
 
     private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
     private final Map<Integer, BlockUpdate> models = new ConcurrentHashMap<>();
+    private final Map<Integer, ModelUpdate> actors = new ConcurrentHashMap<>();
 
     @Nullable
     BlockUpdate model(int id) { return models.get(id); }
+    ModelUpdate actor(int id) { return actors.get(id); }
 
     @Nullable
     ItemUpdate item(int number) {
@@ -245,6 +305,9 @@ final class PretendPlayer {
         int block = com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.getAssetMap().getIndexOrDefault(item, -1);
         models.forEach((number, seen) -> {
             if (block > 0 && seen.blockId == block && places.containsKey(number)) result.add(number);
+        });
+        actors.forEach((number, seen) -> {
+            if (seen.model != null && item.equals(seen.model.assetId) && places.containsKey(number)) result.add(number);
         });
         items.forEach((number, seen) -> {
             if (seen.item != null && seen.item.overrideDroppedItemAnimation && item.equals(seen.item.itemId)
@@ -435,10 +498,13 @@ final class PretendPlayer {
                 if (entity.removed != null) for (var remove : entity.removed) {
                     if (remove == ComponentUpdateType.Item) items.remove(entity.networkId);
                     if (remove == ComponentUpdateType.Block) models.remove(entity.networkId);
+                    if (remove == ComponentUpdateType.Model) actors.remove(entity.networkId);
                 }
                 for (ComponentUpdate update : entity.updates == null ? new ComponentUpdate[0] : entity.updates) {
                     if (update instanceof BlockUpdate model) {
                         models.put(entity.networkId, model);
+                    } else if (update instanceof ModelUpdate actor) {
+                        actors.put(entity.networkId, actor);
                     } else if (update instanceof ItemUpdate item) {
                         items.put(entity.networkId, item);
                     } else if (update instanceof TransformUpdate place && place.transform.position != null) {
@@ -448,6 +514,7 @@ final class PretendPlayer {
             }
             for (int number : entities.removed == null ? new int[0] : entities.removed) {
                 models.remove(number);
+                actors.remove(number);
                 items.remove(number);
                 places.remove(number);
             }

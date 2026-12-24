@@ -93,8 +93,10 @@
           },
           "Layers": [
             [
-              "FFF",
-              "F*F"
+              "*F"
+            ],
+            [
+              "FF"
             ]
           ],
           "FitTime": 1.0,
@@ -194,7 +196,7 @@
   },
   "Model": "Items/Infinite/Circuitry/Quantum_Research_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Quantum_Research_Held.png",
-  "Scale": 0.347826,
+  "Scale": 0.521739,
   "Tags": {
     "Infinite": [
       "Energy",

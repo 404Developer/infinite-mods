@@ -118,6 +118,13 @@ $C.@PageOverlay {
       Background: "Circuitry_Powered_Furnace/Coil8.png";
     }
 
+    $M.@Program #Program {
+      @Left = 234;
+      @Top = 117;
+      @Width = 72;
+      TooltipText: %circuitry.customUI.furnace.programHint;
+    }
+
     $M.@MachineSlot #Output {
       @Left = 240;
       @Top = 148;

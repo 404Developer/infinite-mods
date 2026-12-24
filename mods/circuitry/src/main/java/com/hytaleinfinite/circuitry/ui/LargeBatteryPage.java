@@ -13,18 +13,20 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** A large battery's controls, the add-ons on each face and the last thirty seconds of net flow. */
-public final class LargeBatteryPage extends EnergyScreen<Battery> {
+/** A large battery's controls, the add-ons on each face and up to thirty minutes of net flow. */
+public final class LargeBatteryPage extends BatterySocketPage {
     public static final String ID = "Circuitry_Large_Battery";
     private static final int ADDONS = 8;
     private static final int CELLS = 22;
     private static final int SAMPLES = 30;
+    private static final int[] WINDOWS = {30, 60, 300, 1800};
+    private int window;
+    private boolean charging;
+    private boolean fine;
     private static final int LEVELS = 8;
-    /** The two ends of the scale are zero and the installed battery's maximum. */
-    private static final long[] LIMIT_STEPS = {100, 1_000, 5_000, 10_000};
 
-    private LargeBatteryPage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, 9, Batteries::at);
+    private LargeBatteryPage(PlayerRef player, World world, Vector3i block, Battery battery) {
+        super(player, world, block, battery, ID, 9);
     }
 
     @Nullable
@@ -33,41 +35,64 @@ public final class LargeBatteryPage extends EnergyScreen<Battery> {
         if (type == null || !ID.equals(type.getId())) {
             return null;
         }
-        LargeBatteryPage page = new LargeBatteryPage(player, world, block);
+        LargeBatteryPage page = new LargeBatteryPage(player, world, block, Batteries.at(world, block.x, block.y, block.z));
         return page.isThere() ? page : null;
     }
+
+    @Override boolean socketVisible() { return charging; }
 
     @Override
     @Nonnull
     protected Collection<String> buttons() {
         var buttons = new ArrayList<>(super.buttons());
+        buttons.add("OpenHistory");
+        buttons.add("ToggleSocket");
+        buttons.add(MODE);
         buttons.add("LimitDown");
         buttons.add("LimitUp");
+        buttons.add("LimitMode");
+        buttons.add("WindowDown");
+        buttons.add("WindowUp");
         return buttons;
     }
 
     @Override
     protected void click(@Nonnull String button) {
+        if ("OpenHistory".equals(button)) {
+            var at = new Vector3i(x, y, z);
+            HistoryPage.open(playerRef, world, at, "bank", block()::history, this::isThere, () -> {
+                var page = open(playerRef, world, at);
+                if (page != null) {
+                    page.fine = fine;
+                    page.charging = charging;
+                    page.window = window;
+                }
+                return page;
+            });
+            return;
+        }
+        if ("LimitMode".equals(button)) {
+            fine = !fine;
+            return;
+        }
+        if (MODE.equals(button)) {
+            changeSocket();
+            return;
+        }
+        if ("ToggleSocket".equals(button)) {
+            charging = !charging;
+            return;
+        }
+        if (charging && !"LimitUp".equals(button) && !"LimitDown".equals(button)) return;
+        if ("WindowDown".equals(button) || "WindowUp".equals(button)) {
+            window = Math.clamp(window + ("WindowUp".equals(button) ? 1 : -1), 0, WINDOWS.length - 1);
+            return;
+        }
         if (!"LimitDown".equals(button) && !"LimitUp".equals(button)) {
             super.click(button);
             return;
         }
-        Battery bank = block();
-        long current = bank.outputLimit();
-        long lower = 0, higher = bank.maxTransfer();
-        for (long step : LIMIT_STEPS) {
-            if (step < current) {
-                lower = step;
-            } else if (step > current) {
-                higher = Math.min(step, higher);
-                break;
-            }
-        }
-        long next = "LimitUp".equals(button) ? higher : lower;
-        if (next != current) {
-            bank.setOutputLimit(next);
-            BlockEntities.markChanged(world, x, y, z);
-        }
+        if (ExportSteps.adjust(block(), fine, "LimitUp".equals(button))) BlockEntities.markChanged(world, x, y, z);
     }
 
     @Override
@@ -87,6 +112,7 @@ public final class LargeBatteryPage extends EnergyScreen<Battery> {
         // Add-ons and export settings can change while another player has the screen open.
         view.text("#Capacity", "/ " + Format.number(capacity) + " E");
         view.text("#Limit", Format.number(bank.outputLimit()) + " E");
+        view.text("#LimitLabel", words(fine ? "battery.fine" : "battery.quick"));
         long percent = capacity > 0 ? stored * 100 / capacity : 0;
         view.text("#Percent", percent == 0 && stored > 0 ? "<1%" : percent + "%");
         long filled = capacity > 0 ? Math.ceilDiv(stored * CELLS, capacity) : 0;
@@ -110,11 +136,23 @@ public final class LargeBatteryPage extends EnergyScreen<Battery> {
     @Override
     protected void show(@Nonnull View view) {
         super.show(view);
+        view.visible("#Charging", charging);
+        view.visible("#Overview", !charging);
+        view.text("#SwitchLabel", words(charging ? "bank.overview" : "bank.openSocket"));
+        view.text("#Hint", words(charging ? "bank.socketHint" : "bank.howTo"));
+        if (charging) return;
         Battery bank = block();
         long[] samples = new long[SAMPLES];
+        int seconds = WINDOWS[window];
+        int interval = seconds / SAMPLES;
+        view.text("#Window", seconds < 60 ? seconds + " s" : seconds / 60 + " min");
+        for (int i = 0; i < 3; i++) {
+            int age = seconds * (3 - i) / 3;
+            view.text("#Time" + (i + 1), "-" + (age % 60 == 0 ? age / 60 + " m" : age + " s"));
+        }
         long peak = 0;
         for (int age = 0; age < SAMPLES; age++) {
-            samples[age] = bank.netSample(age);
+            samples[age] = bank.netSample(age * interval, interval);
             peak = Math.max(peak, Math.abs(samples[age]));
         }
 

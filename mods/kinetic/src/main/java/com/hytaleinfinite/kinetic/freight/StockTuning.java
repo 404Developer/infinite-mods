@@ -118,8 +118,10 @@ public final class StockTuning implements Resource<EntityStore> {
                 .withMetadata(ORDER, ItemStack.CODEC, order).withMetadata(ADDRESS, Codec.STRING, address)
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,
                     new ItemDisplayMetadata(held.getItem().getTranslationMessage(), description));
-            return channel(item) == number && order.equals(item.getFromMetadataOrNull(ORDER, ItemStack.CODEC))
-                && address.equals(item.getFromMetadataOrNull(ADDRESS, Codec.STRING)) ? item : null;
+            if (channel(item) != number || !order.equals(item.getFromMetadataOrNull(ORDER, ItemStack.CODEC))
+                    || !address.equals(item.getFromMetadataOrNull(ADDRESS, Codec.STRING))) return null;
+            link.unusedGroup = false;
+            return item;
         } catch (RuntimeException invalid) {
             return null;
         }
@@ -190,6 +192,7 @@ public final class StockTuning implements Resource<EntityStore> {
             if (m.group == null) m.group = UUID.randomUUID();
         } else {
             m.network = Math.abs(channel);
+            m.unusedGroup = false;
             m.group = group(held);
             if (channel < 0) {
                 m.locked = true;
@@ -295,6 +298,12 @@ public final class StockTuning implements Resource<EntityStore> {
             // The normal link interaction also opens the ledger to write the selected products.
             boolean open = requester(held) && source != null && source.kind() == Freight.LINK;
             if (!open) event.setCancelled(true);
+            // Reserve the key before touching inventory. An inventory listener can run other machines.
+            if (group != null) {
+                if (source != null) source.unusedGroup = false;
+                else pointed.unusedGroup = false;
+                BlockEntities.markChanged(world, at.x, at.y, at.z);
+            }
             var tuned = tune(held, number, group);
             if (channel(tuned) == number && (held.equals(tuned)
                     || bar.getInventory().replaceItemStackInSlot(slot, held, tuned).succeeded())) {

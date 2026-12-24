@@ -34,6 +34,26 @@
           "BlendingDuration": 0.04
         }
       ]
+    },
+    "ExtendingFar": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Kinetic/Sliding/Portable_Item_Interface_Far.blockyanim",
+          "Looping": false,
+          "Speed": 1,
+          "BlendingDuration": 0.04
+        }
+      ]
+    },
+    "LinkedFar": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Kinetic/Sliding/Portable_Item_Interface_LinkedFar.blockyanim",
+          "Looping": true,
+          "Speed": 1,
+          "BlendingDuration": 0.04
+        }
+      ]
     }
   }
 }

@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.circuitry.storage.StorageUse;
+import java.util.List;
 import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
 
@@ -39,13 +40,13 @@ public final class FluidPipeInteraction {
             pipe.follow(side, flow);
             return "circuitry.routing.sealed";
         }
-        FluidPort port = FluidLookup.find(world, nx, ny, nz, side.opposite());
-        if (port == null) {
+        var ports = FluidLookup.findAll(world, nx, ny, nz, side.opposite());
+        if (ports.isEmpty()) {
             pipe.follow(side, flow);
             return toggleConnection(world, x, y, z, pipe, side) ? "circuitry.routing.open" : "circuitry.routing.closed";
         }
 
-        return adjustEnd(world, x, y, z, pipe, side, port, flow, inReach);
+        return adjustEnd(world, x, y, z, pipe, side, ports, flow, inReach);
     }
 
     /** Use the exact pipe behind a clicked fluid port. Never pick an unrelated arm at a junction. */
@@ -56,20 +57,20 @@ public final class FluidPipeInteraction {
                 || PortableTank.at(world, x, y, z) != null) {
             return null;
         }
-        FluidPort port = FluidLookup.find(world, x, y, z, face);
-        if (port == null) {
+        var ports = FluidLookup.findAll(world, x, y, z, face);
+        if (ports.isEmpty()) {
             return null;
         }
         return inReach.test(BlockPos.pack(px, py, pz))
-            ? adjustEnd(world, px, py, pz, pipe, face.opposite(), port, null, inReach)
+            ? adjustEnd(world, px, py, pz, pipe, face.opposite(), ports, null, inReach)
             : "circuitry.routing.unavailable";
     }
 
     private static String adjustEnd(World world, int x, int y, int z, FluidPipe pipe, Direction side,
-                                    FluidPort port, @Nullable SideMode flow, LongPredicate inReach) {
+                                    List<FluidPort> ports, @Nullable SideMode flow, LongPredicate inReach) {
         int nx = x + side.dx, ny = y + side.dy, nz = z + side.dz;
-        boolean insert = port.canInsert();
-        boolean extract = port.canExtract();
+        boolean insert = ports.stream().anyMatch(FluidPort::canInsert);
+        boolean extract = ports.stream().anyMatch(FluidPort::canExtract);
         pipe.followPort(side, flow, extract);
         if (!insert && !extract) {
             return "circuitry.routing.unavailable";
@@ -90,6 +91,23 @@ public final class FluidPipeInteraction {
             return "circuitry.routing.closed";
         }
         return next.out() ? "circuitry.fluidRouting.pull" : "circuitry.fluidRouting.deliver";
+    }
+
+    /** A bare control may only reverse a connected machine end. Never change the tank valve. */
+    @Nullable
+    public static String toggleExtraction(World world, int x, int y, int z, FluidPipe pipe, Direction side) {
+        int nx = x + side.dx, ny = y + side.dy, nz = z + side.dz;
+        var tank = PortableTank.at(world, nx, ny, nz);
+        if (!world.isInThread() || pipe != FluidPipe.at(world, x, y, z) || !pipe.open(side)
+                || tank != null && tank.valve() != SideMode.BOTH
+                || FluidLookup.findAll(world, nx, ny, nz, side.opposite()).stream().noneMatch(FluidPort::canExtract)) {
+            return null;
+        }
+        pipe.followPort(side, tank == null ? null : tank.valve(), true);
+        boolean pull = !pipe.pulls(side);
+        pipe.setMode(side, pull ? SideMode.EXPORT : SideMode.IMPORT);
+        FluidTransport.changed(world, x, y, z);
+        return pull ? "circuitry.fluidRouting.pull" : "circuitry.routing.passive";
     }
 
     /** Either end can reopen a joint, including one closed before its other pipe was placed. */

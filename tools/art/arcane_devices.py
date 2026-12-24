@@ -265,7 +265,7 @@ def cabinet(live):
             parts.append(glass("Cell", (46.5 * s, -4.5, z), (1, 21, 3), column(live), live))
         for i, accent in enumerate((TEAL, AMBER, EMERALD)):
             y = -14.5 + 10 * i
-            parts.append(part("Runner", (27 * s, y, 11), (16, 6, 2), FRAME))
+            parts.append(part("Runner", (27 * s, y, 10.875), (16, 6, 2.25), FRAME))
             parts.append(Box(f"Drawer{i}{'L' if s == -1 else 'R'}", (27 * s, y, 11.5),
                              size=(20, 9, 3), paint=b.metal(DEEP_TEAL), children=[
                 part("Pull", (0, 0, 2), (11, 5, 1), PEARL, 2),
@@ -293,15 +293,18 @@ def canopy(live):
         part("Rail", (0, 16.5, 13.5), (76, 9, 1), DEEP_TEAL, front=tracks(live)),
         *rounded("Lid", 0, 0, 78, 24, 21, 24, b.metal(PEARL, 2), (3, 1)),
         *rounded("Table", 0, 0, 40, 24, 24, 28, b.metal(DEEP_TEAL), (3, 1)),
-        *rounded("Pad", 0, 0, 32, 32, 28, 32, {**b.metal(FRAME), "top": dais(live)}, (3, 1)),
     ]
+    # Keep one unbroken scan surface at the block boundary. Recess the bevel by a texel.
+    pad = b.metal(FRAME)
+    parts.extend(rounded("Pad", 0, 0, 32, 32, 28, 31, pad, (3, 1)))
+    parts.append(Box("Scanner", (0, 31.5, 0), size=(30, 1, 30), paint={**pad, "top": dais(live)}))
     for s in (-1, 1):
         parts.extend([
-            Box("Stop", (37 * s, 16.5, 15), size=(4, 9, 2), paint=b.amber_cap()),
+            Box("Stop", (37.5 * s, 16.5, 15), size=(3, 9, 2), paint=b.amber_cap()),
             part("Contact", (28 * s, 25, 0), (14, 2, 16), FRAME, top=tracks(live)),
         ])
     parts.append(Node("Reader", (-30, 16.5, 14), children=[
-        part("Carrier", (0, 0, .5), (10, 9, 1), PEARL),
+        part("Carrier", (0, 0, .5), (10, 8, 1), PEARL),
         lamp("ReaderLight", (0, 0, 1.5), (6, 7, 1), live),
     ]))
     return Node("Canopy", children=parts)

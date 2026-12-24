@@ -115,7 +115,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         put(12, -1, 4, STONE);
         put(12, 0, 4, "Signals_Lamp");
         put(13, 0, 5, "Signals_Lamp");
-        put(3, 0, 20, FieldMachines.BREAKER);
+        put(3, 0, 21, FieldMachines.BREAKER);
         put(17, 0, 21, FieldMachines.FERTILIZER);
         put(15, 0, 21, "Circuitry_Fluid_Tank");
         for (int dx = 1; dx <= 19; dx++) {
@@ -128,7 +128,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void assemble() {
-        for (int[] site : new int[][]{{6, 10}, {6, 15}, {15, 15}, {3, 20}, {17, 21}}) {
+        for (int[] site : new int[][]{{6, 10}, {6, 15}, {15, 15}, {3, 21}, {17, 21}}) {
             for (var part : Assemblies.of(world).missing(x + site[0], y, z + site[1])) {
                 long pos = part.pos();
                 String id = site[1] == 10 && part.accepts("Circuitry_Core_Prism") ? "Circuitry_Core_Prism" : part.part();
@@ -209,7 +209,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
 
     private void rack() {
         var mill = machine(6, 4);
-        test.expect(mill.gated() && count(mill, ORE) == 1 && count(mill, SMALL) == 6 && mill.getAmount() == 25_000 - 150 * 32,
+        test.expect(mill.gated() && count(mill, ORE) == 1 && count(mill, SMALL) == 6 && mill.getAmount() == 25_000 - 100 * 32,
             "a held second pulse does not create a third order");
         fit(5, 9, "Circuitry_Spliced_Module", SOUTH);
         fit(6, 9, "Circuitry_Spliced_Module", SOUTH);
@@ -218,10 +218,10 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         fit(4, 10, INVENTORY, EAST);
         fit(14, 15, "Circuitry_Fluid_Module", EAST);
         fit(16, 15, MASTER, WEST);
-        fit(4, 20, CULTIVATION, WEST);
+        fit(5, 21, CULTIVATION, WEST);
         fit(16, 21, IRRIGATION, EAST);
         test.expect(ModulePlacement.support(world, x + 7, y, z + 15, MASTER, WEST) == null
-                && ModulePlacement.support(world, x + 2, y, z + 20, IRRIGATION, EAST) == null
+                && ModulePlacement.support(world, x + 1, y, z + 21, IRRIGATION, EAST) == null
                 && ModulePlacement.support(world, x + 18, y, z + 21, CULTIVATION, WEST) == null,
             "yield and mixed field splices require support for every effect");
         Batteries.at(world, x + 7, y, z + 10).setEnergy(100_000);
@@ -254,9 +254,9 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         feed(15, 15, CONCENTRATE, 2);
         test.expect(FluidLookup.find(world, x + 13, y, z + 15, UP).insert("Water", 1250, false) == 1250,
             "supply one whole wash and a quarter bucket");
-        FieldMachines.at(world, x + 3, y, z + 20).cycleSize();
+        FieldMachines.at(world, x + 3, y, z + 21).cycleSize();
         FieldMachines.at(world, x + 17, y, z + 21).cycleSize();
-        test.expect(HarvestCrops.select(world, x + 4, y, z + 20, "Plant_Crop_Corn_Block")
+        test.expect(HarvestCrops.select(world, x + 5, y, z + 21, "Plant_Crop_Corn_Block")
                 && FluidLookup.find(world, x + 15, y, z + 21, UP).insert("Water", 750, false) == 750,
             "the combined heads accept a crop filter and a water supply");
     }
@@ -277,12 +277,12 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         var bench = machine(6, 10);
         test.expect(bench.status() == Status.WORKING && ControlMode.PROGRESS.level(bench) > 0 && ControlMode.ACTIVE.level(bench) == 15,
             "a paid splice has live progress and activity");
-        var field = FieldMachines.at(world, x + 3, y, z + 20);
+        var field = FieldMachines.at(world, x + 3, y, z + 21);
         var water = FieldMachines.at(world, x + 17, y, z + 21);
         test.expect(field.extended() && field.plotWidth() == 17 && water.extended() && water.plotWidth() == 17
-                && water.inlet().amount() == 750 && "Plant_Crop_Corn_Block".equals(HarvestCrops.selected(world, x + 4, y, z + 20)),
+                && water.inlet().amount() == 750 && "Plant_Crop_Corn_Block".equals(HarvestCrops.selected(world, x + 5, y, z + 21)),
             "both heads unlock the same large plot while keeping the crop setting and all 750 mB");
-        put(4, 0, 20, "air");
+        put(5, 0, 21, "air");
         put(16, 0, 21, "air");
     }
 
@@ -291,7 +291,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         var output = port(4, 10);
         var item = output.extract(1, stack -> id.equals(stack.getItemId()), false);
         test.expect(item != null && item.getQuantity() == 1 && bench.input().isEmpty() && bench.output().isEmpty()
-                && remaining() == 100_000 - 213L * paidTicks, "one " + id + " after " + paidTicks + " ticks of paid work");
+                && remaining() == 100_000 - 213L * paidTicks * 20 / world.getTps(), "one " + id + " after " + paidTicks + " ticks of paid work");
         return item;
     }
 
@@ -304,7 +304,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(invalid.getAmount() == 50_000 && invalid.output().isEmpty() && invalid.contents().size() == 3,
             "overlapping speed effects cannot be paid for or duplicated");
         var water = FieldMachines.at(world, x + 17, y, z + 21);
-        test.expect(!FieldMachines.at(world, x + 3, y, z + 20).extended() && !water.extended() && water.inlet().amount() == 750,
+        test.expect(!FieldMachines.at(world, x + 3, y, z + 21).extended() && !water.extended() && water.inlet().amount() == 750,
             "detaching both heads removes range without removing the water");
     }
 
@@ -315,12 +315,12 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
         feed(6, 10, MATRIX, 1);
         var wash = machine(15, 15);
         test.expect(wash.status() == Status.NO_WATER && count(wash, CONCENTRATE) == 1 && count(wash, "Circuitry_Crystal_Copper") == 2
-                && wash.getAmount() == 25_000 - 75 * 144 && FluidLookup.find(world, x + 14, y, z + 15, UP).amount() == 250,
+                && wash.getAmount() == 25_000 - 50 * 144 && FluidLookup.find(world, x + 14, y, z + 15, UP).amount() == 250,
             "parallel wash cannot reuse a bucket or recover extra crystals from the wet route");
     }
 
     private void lastMatrix() {
-        test.expect(remaining() == 100_000 - 120 * 213 && count(machine(6, 10), MATRIX) == 1,
+        test.expect(remaining() == 100_000 - 80 * 213 && count(machine(6, 10), MATRIX) == 1,
             "the final splice requires two actual refined matrices");
         feed(6, 10, MATRIX, 1);
     }
@@ -351,7 +351,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
     private void products() {
         var mill = machine(15, 10);
         test.expect(mill.gated() && count(mill, ORE) == 2 && count(mill, "Circuitry_Dust_Copper") == 2
-                && count(mill, SMALL) == 8 && mill.getAmount() == 1_000_000 - 50 * 72,
+                && count(mill, SMALL) == 8 && mill.getAmount() == 1_000_000 - 50 * 72 * 20 / world.getTps(),
             "one Mastery pulse pays once and consumes both ore for the full pair of products");
         put(15, 0, 9, "air");
     }
@@ -359,7 +359,7 @@ record ModuleSpliceTests(SelfTest test, World world, int x, int y, int z) {
     private void removed() {
         var mill = machine(15, 10);
         test.expect(mill.slotsUsed() == 2 && mill.workCost() == 32 && mill.fittedCapacity() == 25_000
-                && mill.getAmount() == 996_400 && mill.insert(1, false) == 0 && count(mill, ORE) == 2,
+                && mill.getAmount() == 997_600 && mill.insert(1, false) == 0 && count(mill, ORE) == 2,
             "removing the entire combination keeps its excess charge but admits no more");
     }
 

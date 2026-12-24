@@ -1,12 +1,21 @@
 package com.hytaleinfinite.kinetic.fluid;
 
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.steam.BoilerPanel;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /** One shared port for every face, so a pipe returning to the same tank cannot loop fluid. */
 final class TankVolume implements FluidPort {
@@ -16,6 +25,7 @@ final class TankVolume implements FluidPort {
     private String fluid = "";
     private int total;
     private boolean active = true;
+    private boolean checking;
     BoilerPanel boiler;
     private int delivered;
 
@@ -92,6 +102,10 @@ final class TankVolume implements FluidPort {
         return cells.subList(start, start + count);
     }
 
+    boolean isolatedEmpty(KineticTank section) {
+        return active && cells.size() == 1 && cells.getFirst() == section && total == 0 && boiler == null;
+    }
+
     boolean aboard(KineticTank section, LongSet frame) {
         if (!active || cells.getFirst() != section || cells.size() > frame.size()) return false;
         for (var cell : cells) if (!frame.contains(cell.position)) return false;
@@ -108,7 +122,7 @@ final class TankVolume implements FluidPort {
     }
 
     boolean sample(String liquid) {
-        if (!active || !cells.getFirst().creative || liquid.isEmpty()) return false;
+        if (!active || checking || !cells.getFirst().creative || liquid.isEmpty()) return false;
         for (KineticTank cell : cells) {
             cell.selection = 0;
             cell.sample = liquid;
@@ -117,7 +131,50 @@ final class TankVolume implements FluidPort {
         return true;
     }
 
-    void wrench(boolean alternate) {
+    /** A creative operation affects every section. Check the shared source again
+     * after all policies, including one that replaces a section or changes its setting. */
+    boolean permits(@Nullable UUID operator, String liquid) {
+        if (!active || checking) return false;
+        var bottom = cells.getFirst();
+        var section = bottom.info.getSectionRef();
+        if (section == null || !section.isValid()) return false;
+        var world = section.getStore().getExternalData().getWorld();
+        int selection = bottom.selection;
+        String source = bottom.sample;
+        if (!world.isInThread() || !intact(world, selection, source)) return false;
+        if (!MachinePermissions.registered()) return true;
+        checking = true;
+        try {
+            for (var cell : List.copyOf(cells)) {
+                int x = BlockPos.x(cell.position), y = BlockPos.y(cell.position), z = BlockPos.z(cell.position);
+                var block = Blocks.type(world, x, y, z);
+                if (!active || block == null || MachinePermissions.check(new MachinePermissions.Contact(world, operator,
+                        x, y, z, Direction.DOWN, MachinePermissions.Kind.USE, KineticTank.CREATIVE,
+                        block, ItemStack.EMPTY, liquid)) == MachinePermissions.Decision.DENY) return false;
+            }
+            return intact(world, selection, source);
+        } finally {
+            checking = false;
+        }
+    }
+
+    private boolean intact(World world, int selection, String source) {
+        if (!active) return false;
+        for (var cell : cells) {
+            int x = BlockPos.x(cell.position), y = BlockPos.y(cell.position), z = BlockPos.z(cell.position);
+            var type = Blocks.withoutState(Blocks.type(world, x, y, z));
+            if (!cell.creative || cell.selection != selection || !cell.sample.equals(source) || cell.volume != this
+                || type == null || !KineticTank.CREATIVE.equals(type.getId()) || KineticTank.at(world, x, y, z) != cell)
+                return false;
+        }
+        return true;
+    }
+
+    boolean wrench(boolean alternate, @Nullable UUID operator) {
+        if (!active || checking) return false;
+        var first = cells.getFirst();
+        if (alternate && first.creative && first.selection == KineticTank.DRAIN && first.sample.isEmpty()
+            && !permits(operator, "Learn")) return false;
         for (KineticTank cell : cells) {
             if (cell.creative) {
                 cell.select(alternate);
@@ -126,6 +183,7 @@ final class TankVolume implements FluidPort {
             }
             changed(cell);
         }
+        return true;
     }
 
     /** Keep as much as still fits on breaking a block. Unloading must leave its saved share intact. */
@@ -197,12 +255,14 @@ final class TankVolume implements FluidPort {
     public boolean canInsert() {
         if (!active) return false;
         KineticTank first = cells.getFirst();
-        return !first.creative || first.selection == 2 || !first.sample.isEmpty();
+        return !first.creative || first.selection == KineticTank.DRAIN || first.awaitingSample() || !first.sample.isEmpty();
     }
 
     @Override
     public boolean canExtract() {
-        return active && (!cells.getFirst().creative || cells.getFirst().selection != 2);
+        if (!active) return false;
+        var first = cells.getFirst();
+        return !first.creative || first.selection != KineticTank.DRAIN && !first.awaitingSample();
     }
 
     @Override
@@ -231,6 +291,8 @@ final class TankVolume implements FluidPort {
             return 0;
         }
         if (cells.getFirst().creative) {
+            if (cells.getFirst().awaitingSample()
+                && (!FluidContainers.supported(id) || !permits(null, id) || !simulate && !sample(id))) return 0;
             return amount;
         }
         int accepted = Math.min(amount, capacity() - total);
@@ -249,8 +311,11 @@ final class TankVolume implements FluidPort {
         if (!canExtract() || amount <= 0 || !id.equals(fluid())) {
             return 0;
         }
+        // A single creative section can fill a reservoir larger than its displayed volume.
+        // Ordinary pipe moves still apply their own per-transfer and available-volume limits.
+        if (cells.getFirst().creative) return amount;
         int offered = Math.min(amount, amount());
-        if (!simulate && offered > 0 && !cells.getFirst().creative) {
+        if (!simulate && offered > 0) {
             adjust(id, -offered);
         }
         return offered;
