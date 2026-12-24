@@ -36,6 +36,10 @@ Some Signals parts follow new rules. Check any circuits that use them after upda
   power the block ahead of it where it used to turn aside.
 - **Observers** now pulse for every change of strength in the wire they watch, and when
   liquid appears, leaves or changes level.
+- **Hoppers pointing sideways** now also empty a container or machine above them. A hopper
+  below a sideways hopper drains it. Move any hopper that should only draw from behind.
+- **Hytale's own doors, trapdoors and fence gates** now open and close with the wiring beside
+  them. A powered Goblin Boom Barrel explodes, so move barrels away from wiring before you update.
 
 ## Updating from 0.5.0
 
@@ -118,6 +122,17 @@ in this version can resume after a restart.
   peel a face off. Wrench a logic plate to turn its output without changing the settings.
 - **Utility Dispenser** (Signals). Press **F** to load it. Wrench it to choose transfer,
   dropping, planting or filling and emptying canisters. Each pulse handles one item.
+- **Hopper** (Signals). It draws from a container or loose items above it, and from straight
+  behind. Pointed up, it draws only from below. Every 0.4 seconds it feeds one item through
+  its spout, into any side of another hopper or a dropper. It can empty a dropper, a Utility
+  Dispenser or a locked hopper above it. A signal locks it. A locked hopper passes nothing
+  on, but another hopper can still fill it.
+- **Doors, trapdoors and fence gates** (Signals). Hytale's own open while they have a signal
+  and close when it ends. You can still use them by hand, and they stay as you leave them
+  until the power next changes. A large door takes a signal at any space it fills while
+  closed. A door won't close on something built in its doorway.
+- **Goblin Boom Barrel** (Signals). A signal lights the fuse, and the barrel explodes a fifth
+  of a second later. Stand well back. Traps and exploding mushrooms ignore signals.
 - **Mechanical Piston**, **Rope Pulley** and **Gantry Carriage** (Kinetic). Drive the side of a
   piston, with one Extension Pole behind it per block of travel. Reverse the drive to retract it.
   The sticky version brings a platform back. Hang a chassis below a pulley or put a carriage

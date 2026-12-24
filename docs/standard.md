@@ -481,6 +481,23 @@ For continuous control, call `SignalInputs.register("Example_Loader")` instead a
 `SignalInputs.level(world, x, y, z)` from the machine's world tick. A nonzero level can pause
 work while preserving the current job. The wiring supplies no energy or rotation.
 
+Wrap the receiver of a block that fills several spaces, such as a door, in
+`SignalInputs.Filling`.
+
+```java
+SignalInputs.register("Example_Door", new SignalInputs.Filling((world, x, y, z, previous, level) -> {
+    // Open or close.
+}));
+```
+
+Signals then reads power at every space the block fills in its default state, so opening it
+doesn't change what powers it. Signals also finds registered blocks near wiring that have no
+block entity. The API alone reads only block entities, and only at their own position.
+
+When Signals starts, it registers the game's ordinary doors, trapdoors, fence gates and solid
+explosives. It skips any block that already has an input, so register yours during setup to
+keep control of it.
+
 For a horizontal control with an output on local +Z, register its input with
 `SignalInputs.registerDirectional("Example_Timer", false)`. Use `true` for a control
 that also accepts left and right inputs. Read a particular neighbour with
@@ -1561,6 +1578,35 @@ grade. It returns zero until the machine has unfolded or if it has no graded par
     too, whose own game would otherwise keep them where it had them.
   - The server registers systems by class, so subclass both helpers for each use, for example
     `new BlockTracker(type) {}`.
+
+## Reloading a mod on a running server
+
+The server's `plugin reload` command starts a new copy of a mod. Entries that the old copy left
+in the API's tables would then clash with the new ones. Collect them in a
+`com.hytaleinfinite.api.Registrations` and take them back on shutdown.
+
+```java
+private final Registrations registrations = new Registrations();
+
+@Override
+protected void setup() {
+    registrations.record(this::register);
+}
+
+@Override
+protected void shutdown() {
+    if (!HytaleServer.get().isShuttingDown()) registrations.close();
+}
+```
+
+Use `record` again around anything you register in `start`. If the work throws, everything
+recorded so far is taken back.
+
+This covers entries made through `SignalInputs`, `SignalOutputs`, `SignalReadings`,
+`SignalFittings`, `WireFaces`, `Inspector`, `WrenchInteraction`, `MachineControls`, `WorldTicks`,
+`ItemLookup`, `BlockMotion`, `BlockPresets` and `PipeConnections`. Other tables, including energy,
+fluids, rotation and screens, keep their entries. A mod that uses those still needs a server
+restart. `ParcelHandlers` returns registrations of its own to close.
 
 ## Things to know
 

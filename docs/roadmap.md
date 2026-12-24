@@ -12,6 +12,9 @@ Checked items are implemented. Playtesting helps decide what comes next.
   upside-down half blocks.
 - [x] **Observers** see every change of signal strength, and liquid appearing, leaving or changing level.
 - [x] **Target Pad** pulses last exactly 5, 20 or 60 signal steps.
+- [x] Hytale's own **doors, trapdoors and fence gates** open while powered, and its explosives light.
+- [x] **Hoppers** draw from above whichever way they face, unless they point up. They feed any
+  side of another hopper and empty droppers, dispensers and locked hoppers above them.
 - [x] **Signals** can be reloaded on a running server. See
   [updating from 0.6.0](../README.md#updating-from-060) for circuits to check.
 
