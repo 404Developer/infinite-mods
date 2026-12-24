@@ -89,6 +89,11 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         } else if (hit != null) {
             event.setRotation(mount);
         }
+        // A torch lights the block above it. Under a block it would switch itself off and on forever.
+        if (logic != null && logic.kind == SignalLogic.Kind.TORCH
+                && Direction.of(Blocks.rotate(event.getRotation(), 0, 1, 0)) == Direction.DOWN) {
+            event.setCancelled(true);
+        }
     }
 
     /** The tip marked on the top points away from the player, along local +Z. */

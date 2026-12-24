@@ -1,11 +1,14 @@
 package com.hytaleinfinite.signals;
 
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
@@ -45,6 +48,15 @@ public final class Sensors {
     private static SensorTracker tracker;
 
     private final Map<WireRun.Ends, WireRun> runs = new HashMap<>();
+
+    /** The mod is being unloaded: take down the wire between posts. */
+    static void leave() {
+        WORLDS.forEach((world, sensors) -> {
+            var drawn = new ArrayList<Ref<EntityStore>>();
+            for (var run : sensors.runs.values()) run.drawn(drawn);
+            if (world.isAlive()) ItemDisplays.dismiss(world, drawn);
+        });
+    }
     private final Long2ObjectOpenHashMap<Output> outputs = new Long2ObjectOpenHashMap<>();
     private final SensorContacts contacts = new SensorContacts();
     final SensorInteraction.Spool spool = new SensorInteraction.Spool();
@@ -336,7 +348,7 @@ public final class Sensors {
     private void publish(World world, Node node) {
         long pos = node.pos;
         SignalSensor s = node.sensor;
-        outputs.put(pos, new Output(s.level, node.front));
+        outputs.put(pos, new Output(s.level, node.front, 0, node.kind.wire() ? null : Direction.DOWN));
         if (node.held) return;
         if (node.previous != s.clocks()) {
             save(world, pos);

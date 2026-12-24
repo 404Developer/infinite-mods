@@ -89,7 +89,10 @@ final class SignalMounts {
             }
             BlockEntities.markChanged(world, x, y, z);
         }
-        if (support == SurfaceWires.Support.MISSING) {
+        // Placement refuses the underside. This also returns a torch saved there by an earlier version.
+        boolean hanging = logic != null && logic.kind == SignalLogic.Kind.TORCH && side == Direction.UP
+            && support == SurfaceWires.Support.PRESENT;
+        if (support == SurfaceWires.Support.MISSING || hanging) {
             if (clear(world, pos)) {
                 DroppedItems.drop(world, x + .5, y + .5, z + .5, new ItemStack(id, 1));
             } else {

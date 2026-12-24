@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.tick;
 
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -18,7 +19,7 @@ public final class WorldTicks {
     private WorldTicks() {}
 
     public static void register(@Nonnull Consumer<World> handler) {
-        HANDLERS.add(handler);
+        Registrations.add(HANDLERS, handler);
     }
 
     /** Steps due on this world tick. Suppliers and consumers stay in phase even after a late load. */

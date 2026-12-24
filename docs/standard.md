@@ -515,18 +515,23 @@ It carries the exact fraction of a step between server ticks even when the tick 
 In the loaded circuit, a lever or button supplies 15 to adjacent wires and receivers. It also
 strongly powers its mounting block if that block conducts. All six neighbours of that block
 can then receive 15. This effect stops after one block. Opaque solid cubes and Signal Lamps
-conduct. Transparent blocks and stair models do not.
+conduct. Transparent blocks, stair models and half blocks do not. A switch also feeds flat
+wiring on an adjoining plane, such as floor wire beside a lever on a wall. Opposite planes
+stay separate.
 
 Wires can climb one block per connection. A solid conductor above the lower wire breaks
 the connection. A conducting step carries the signal in both directions. A transparent
-solid cube or stair model supports uphill transmission only. Each further wire subtracts
-one, down to zero, including on a step. At a branch or loop the strongest path wins.
+solid cube, stair model or upside-down half block supports uphill transmission only. Each
+further wire subtracts one, down to zero, including on a step. At a branch or loop the
+strongest path wins.
 
 A wire weakly powers its support and any conductor it points into. Adjacent receivers
-can use this level. Other wires cannot draw power from a weakly powered block. Changes to
-steps, covers and conducting blocks take effect on the next sample. A machine reads the
-maximum across its six neighbours. Its Probe reading shows this value. A change on a
-second input that leaves the maximum unchanged produces no new edge.
+can use this level. Only other wiring and receivers registered with `registerDirectional`
+turn a wire. Other receivers and powered blocks beside it leave its direction alone.
+Other wires cannot draw power from a weakly powered block. Changes to steps, covers and
+conducting blocks take effect on the next sample. A machine reads the maximum across its six
+neighbours. Its Probe reading shows this value. A change on a second input that leaves the
+maximum unchanged produces no new edge.
 
 All inputs are available on the world thread before callbacks run, in packed block position order.
 
@@ -545,11 +550,14 @@ Wire can occupy several supported faces of a cell. Wrench a second face to add w
 the inventory. Crouch and wrench to remove one face. Opposite faces stay separate unless
 another path joins them.
 
-The torch reads its mounting block and supplies its other faces after two steps. Repeaters
-read the rear and supply 15 in front after two, four, six or eight steps. An incoming pulse
-shorter than the delay is extended to that delay. A powered repeater or comparator aimed
-into either side holds the current output. Unlocking samples the current rear input again.
-The moving lights show the pending change. Only the front bar reports the actual output.
+The torch reads its mounting block and supplies its other faces after two steps. It mounts
+on a floor or wall, never on the underside of a block.
+
+Repeaters read the rear and supply 15 in front after two, four, six or eight steps. An
+incoming pulse shorter than the delay is extended to that delay. A powered repeater or
+comparator aimed into either side holds the current output. Unlocking samples the current
+rear input again. The moving lights show the pending change. Only the front bar reports the
+actual output.
 
 Comparators read side levels from wire, shared outputs and repeaters or comparators facing into
 the side. They use the larger side input and pass the rear level when it meets or exceeds
@@ -575,7 +583,14 @@ across a save and reload.
 
 Players and creatures activate a pressure plate immediately. While active it samples contact
 every twenty steps. A plate powers its neighbouring receivers directly. Only its supporting
-block can conduct that signal to receivers on the far side.
+block can conduct that signal to receivers on the far side. The weighted plates, Tripwire
+Hook, Trapped Storage Reader and Vibration Sensor drive the block below them in the same
+way. The Daylight Sensor and Target Pad do not.
+
+An observer samples its target once per step. It pulses when the block, its rotation, its
+fluid or fluid level, or a signal level on a watched wire has changed. A Target Pad holds
+its output for exactly 5, 20 or 60 steps, depending on its setting.
+
 A receiver gets its initial level on loading as well as later changes. A pulse receiver should
 save whether it was already high, as the Sequenced Gearshift does. A high input on both sides
 of a reload then counts once. Changes made by callbacks take effect on a subsequent step.

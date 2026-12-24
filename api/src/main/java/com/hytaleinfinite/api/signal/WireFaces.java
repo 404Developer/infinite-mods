@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
@@ -31,8 +32,11 @@ public final class WireFaces {
         boolean clear(World world, long cell);
     }
 
-    @Nullable private static Provider provider;
-    public static void register(Provider wiring) { provider = wiring; }
+    @Nullable private static volatile Provider provider;
+    public static void register(Provider wiring) {
+        provider = wiring;
+        Registrations.undo(() -> { if (provider == wiring) provider = null; });
+    }
     @Nullable public static Provider provider() { return provider; }
 
     /** Surface parts use dynamic supports outside native face rules. Check the real paid

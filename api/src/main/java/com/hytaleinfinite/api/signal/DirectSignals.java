@@ -52,9 +52,12 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
     }
 
     private static final class Circuit {
+        final int turn;
         final LongOpenHashSet added = new LongOpenHashSet();
         final LongOpenHashSet removed = new LongOpenHashSet();
         final Long2ObjectLinkedOpenHashMap<Port> ports = new Long2ObjectLinkedOpenHashMap<>();
+
+        Circuit(int turn) { this.turn = turn; }
 
         void refresh(World world) {
             for (var it = removed.iterator(); it.hasNext();) ports.remove(it.nextLong());
@@ -123,6 +126,10 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
     }
 
     private final WorldCache<Circuit> worlds = new WorldCache<>();
+    /** Goes up each time a wiring mod leaves. Nothing was tracked while that mod did the work. */
+    private volatile int turn;
+
+    void takeOver() { turn++; }
 
     @Override public int input(World world, long pos) {
         var circuit = worlds.get(world);
@@ -138,6 +145,15 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
 
     @Override public void tick(World world) {
         var circuit = worlds.get(world);
+        int now = turn;
+        if (now > 0 && (circuit == null || circuit.turn != now)) {
+            var joined = new Circuit(now);
+            BlockEntities.visitLoaded(world, getQuery(), (ref, buffer) -> {
+                var at = BlockEntities.position(ref, buffer);
+                if (at != null) joined.added.add(BlockPos.pack(at.x, at.y, at.z));
+            });
+            worlds.put(world, circuit = joined);
+        }
         if (circuit == null) return;
         int rate = Math.max(1, world.getTps()), tick = Math.floorMod(world.getTick(), rate);
         int steps = (tick + 1) * 20 / rate - tick * 20 / rate;
@@ -152,7 +168,7 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
         if (!SignalInputs.direct()) return;
         var at = BlockEntities.position(ref, buffer);
         if (at == null) return;
-        var circuit = worlds.computeIfAbsent(buffer.getExternalData().getWorld(), w -> new Circuit());
+        var circuit = worlds.computeIfAbsent(buffer.getExternalData().getWorld(), w -> new Circuit(turn));
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (add) circuit.added.add(pos);
         else {

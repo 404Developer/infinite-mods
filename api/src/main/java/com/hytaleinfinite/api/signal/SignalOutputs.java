@@ -2,9 +2,9 @@ package com.hytaleinfinite.api.signal;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 
@@ -49,13 +49,13 @@ public final class SignalOutputs {
         boolean quiet(World world, int x, int y, int z);
     }
 
-    private static final Map<String, Source> SOURCES = new HashMap<>();
+    private static final Map<String, Source> SOURCES = Registrations.table();
 
     private SignalOutputs() {}
 
     /** Register by base block ID. Each placed source needs a block entity for loading and removal. */
     public static void register(String block, Source source) {
-        if (SOURCES.putIfAbsent(block, source) != null) {
+        if (!Registrations.add(SOURCES, block, source)) {
             throw new IllegalArgumentException("Signal output already registered for " + block);
         }
     }

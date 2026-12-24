@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.Blocks;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import org.joml.Intersectiond;
@@ -132,6 +133,14 @@ final class WireRun {
             ref = world.getEntityStore().getRefFromUUID(piece.id());
         }
         return ref != null && ref.isValid() && ref.getStore() == world.getEntityStore().getStore() ? ref : null;
+    }
+
+    /** The pieces still in the world. */
+    void drawn(List<Ref<EntityStore>> into) {
+        for (var piece : pieces) {
+            var ref = piece == null ? null : piece.reference().get();
+            if (ref != null) into.add(ref);
+        }
     }
 
     void remove(World world) {

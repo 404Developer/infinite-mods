@@ -98,9 +98,9 @@ public final class SignalBoundary {
                     int back = bit(front.opposite());
                     // The reader monitors an ordinary container. It has no signal input port.
                     return kind.wire() ? new Ports(back, bit(front), 0, 0, 0, support)
-                        : new Ports(0, bit(front), 0, 0, 0, support | back, back);
+                        : new Ports(0, bit(front), bit(Direction.DOWN), 0, 0, support | back, back);
                 }
-                return new Ports(0, ALL, 0, 0, 0, support);
+                return new Ports(0, ALL, bit(Direction.DOWN), 0, 0, support);
             }
             var receiver = SignalInputs.receiver(type);
             boolean output = SignalOutputs.source(type) != null;
@@ -287,6 +287,8 @@ public final class SignalBoundary {
     private final LongOpenHashSet watched = new LongOpenHashSet();
     private final LongOpenHashSet missing = new LongOpenHashSet();
     private final LongOpenHashSet paused = new LongOpenHashSet();
+    // Positions that stopped or resumed at the last refresh. Their circuits need solving again.
+    final LongOpenHashSet flipped = new LongOpenHashSet();
     private final LongOpenHashSet deferred = new LongOpenHashSet();
     private final LongArrayList queue = new LongArrayList();
     private final SignalTerrain terrain = new SignalTerrain();
@@ -329,6 +331,7 @@ public final class SignalBoundary {
         // A peer seen by awaiting() can be replaced with air before its first edit.
         // In that case update(null) has no old contact to remove, but the line must wake.
         boolean changed = !retry.isEmpty() || terrainChanged && (!edges.isEmpty() || !paused.isEmpty());
+        flipped.clear();
         edits.addAll(pending);
         edits.addAll(retry);
         retry.clear();
@@ -455,6 +458,7 @@ public final class SignalBoundary {
     /** Reconcile known crossings and hold all remaining pieces of an interrupted line. */
     public boolean rebuild(Grid grid) {
         boolean sleepingBefore = !paused.isEmpty();
+        flipped.addAll(paused);
         watched.clear();
         missing.clear();
         paused.clear();
@@ -533,6 +537,9 @@ public final class SignalBoundary {
                 }
             }
         }
+        for (long pos : paused) {
+            if (!flipped.remove(pos)) flipped.add(pos);
+        }
         return sleepingBefore || !paused.isEmpty();
     }
 
@@ -568,14 +575,11 @@ public final class SignalBoundary {
 
     /** Preserve the maximum and every face. On waking, even a low receiver needs its
      * initial callback if the first solve after load was held back. */
-    boolean defer(long pos, Long2IntOpenHashMap inputs, Long2IntOpenHashMap next, LongOpenHashSet fresh) {
+    boolean defer(long pos, Long2IntOpenHashMap inputs, LongOpenHashSet fresh) {
         // A cold restore can arrive all at once or one section at a time. A receiver
         // gets its saved prior level either way, so a steady high never looks like a rise.
         if (!inputs.containsKey(pos) && held.containsKey(pos)) inputs.put(pos, held.get(pos));
         if (sleeping(pos)) {
-            if (inputs.containsKey(pos)) {
-                next.put(pos, inputs.get(pos));
-            }
             if (fresh.remove(pos)) {
                 deferred.add(pos);
             }

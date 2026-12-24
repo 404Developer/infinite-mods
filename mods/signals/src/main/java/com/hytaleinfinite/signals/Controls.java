@@ -54,7 +54,7 @@ public final class Controls {
         SignalInputs.register(DISPENSER, Dispenser::input);
         SignalOutputs.register(PAD, (world, x, y, z) -> {
             var pad = at(world, pack(x, y, z));
-            return new SignalOutputs.Output(pad == null ? 0 : pad.strength, null);
+            return new SignalOutputs.Output(pad == null ? 0 : ControlTarget.sample(world, pack(x, y, z), pad), null);
         });
         for (String id : List.of(DOOR, GATE, DISPENSER, PAD)) {
             SignalReadings.register(id, Controls::read);
@@ -156,7 +156,7 @@ public final class Controls {
                     if (device.target == null) {
                         device.target = new ControlTarget();
                     }
-                    device.target.tick(world, pos, device, dt);
+                    device.target.tick(world, pos, device);
                 }
             }
         }

@@ -77,8 +77,8 @@ final class SignalTerrain {
         backings.clear();
     }
 
-    boolean changed(World world, LongOpenHashSet edits) {
-        boolean dirty = false;
+    /** Parts turned in place since their last reading. */
+    void turned(World world, LongOpenHashSet edits) {
         var fittings = orientations.long2IntEntrySet().fastIterator();
         while (fittings.hasNext()) {
             var entry = fittings.next();
@@ -87,6 +87,10 @@ final class SignalTerrain {
                 edits.add(pos);
             }
         }
+    }
+
+    boolean changed(World world, LongOpenHashSet edits) {
+        boolean dirty = false;
         var faces = backings.long2ObjectEntrySet().fastIterator();
         while (faces.hasNext()) {
             var entry = faces.next();
@@ -156,7 +160,9 @@ final class SignalTerrain {
         if ("Signals_Lamp".equals(id)) {
             return Cell.CONDUCTOR;
         }
-        // Stair models can carry a rising run but do not conduct through their partial shape.
-        return "Stairs".equals(type.getHitboxType()) ? Cell.INSULATOR : Cell.OPEN;
+        // Stairs and half blocks can carry a rising run but do not conduct through their partial
+        // shape. The upper wire already needs a flush face, so only an upside-down half fits here.
+        String shape = type.getHitboxType();
+        return "Block_Half".equals(shape) || shape != null && shape.startsWith("Stairs") ? Cell.INSULATOR : Cell.OPEN;
     }
 }

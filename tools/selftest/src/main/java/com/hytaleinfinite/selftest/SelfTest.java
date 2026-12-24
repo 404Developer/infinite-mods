@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -86,6 +87,8 @@ final class SelfTest {
     private static final int GROVE = MAIN_LINE + 448;
     private static final int RECIPE_TRIALS = GROVE + 64;
     private static final int INTERFACES = RECIPE_TRIALS + 64;
+    private static final int SIGNALS = INTERFACES + 64;
+    private static final int CIRCUITS = SIGNALS + 32;
 
     private record Yard(int x, int[] heights) {}
 
@@ -104,7 +107,8 @@ final class SelfTest {
         new Yard(MAIN_LINE + 320, new int[]{232, 264}), new Yard(MAIN_LINE + 352, new int[]{40, 264}),
         new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}),
         new Yard(RECIPE_TRIALS, new int[]{43, 68, 104, 148, 180, 212, 232, 264, 296}),
-        new Yard(INTERFACES, new int[]{264, 296}));
+        new Yard(INTERFACES, new int[]{264, 296}), new Yard(SIGNALS, new int[]{200, 232, 264, 296}),
+        new Yard(CIRCUITS, new int[]{200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -144,6 +148,22 @@ final class SelfTest {
             for (int i : new int[]{384, 416, 480, 512}) yards.add(new Yard(MAIN_LINE + i, new int[]{264}));
         }
         if ("treeCorpus".equals(System.getProperty("infinite.test"))) yards.clear();
+        // The wiring suites are short. Generate only the ground they stand on.
+        var wiring = switch (System.getProperty("infinite.test", "full")) {
+            case "signals" -> List.of(SIGNALS, WORKS, FACTORY);
+            case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS);
+            case "signalsWiring" -> List.of(OX, WORKS, BOARDING_TESTS, ROUTE_TESTS);
+            case "signalsGates" -> List.of(OX);
+            case "signalsRandom" -> List.of(CIRCUITS, CIRCUITS + 32);
+            case "signalsCost" -> List.of(CIRCUITS, CIRCUITS + 32, CIRCUITS + 160);
+            default -> null;
+        };
+        if ("signalsRandom".equals(System.getProperty("infinite.test"))) yards.add(new Yard(CIRCUITS + 32, new int[]{200, 232, 264, 296}));
+        if ("signalsCost".equals(System.getProperty("infinite.test"))) {
+            yards.add(new Yard(CIRCUITS + 32, new int[]{200, 232}));
+            yards.add(new Yard(CIRCUITS + 160, new int[]{200}));
+        }
+        if (wiring != null) yards.removeIf(yard -> !wiring.contains(yard.x));
         this.world = world;
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
@@ -160,10 +180,13 @@ final class SelfTest {
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
         // The screen fixtures also use Circuitry and Signals, absent on the minimal server.
-        screens = "direct".equals(System.getProperty("infinite.test")) ? null : new ScreenTests(this, assemblies, presses, belts, fans, drills, crushers, world, OX + 28, CY, OZ + 4);
+        screens = WITHOUT_SIGNALS.contains(System.getProperty("infinite.test", "")) ? null : new ScreenTests(this, assemblies, presses, belts, fans, drills, crushers, world, OX + 28, CY, OZ + 4);
     }
 
     private CollisionTests collisions() { return new CollisionTests(this, world, LAB + 2, 232, OZ + 2); }
+
+    /** Suites which start without Signals or take it away. Its classes must stay out of their way. */
+    private static final java.util.Set<String> WITHOUT_SIGNALS = java.util.Set.of("direct", "signalsReload");
 
     void begin() {
         log("starting in world " + world.getName());
@@ -175,6 +198,7 @@ final class SelfTest {
             return;
         }
         boolean direct = "direct".equals(System.getProperty("infinite.test"));
+        boolean reload = "signalsReload".equals(System.getProperty("infinite.test"));
         boolean gate = System.getProperty("infinite.test", "").startsWith("gate");
         boolean stockWorld = "stockWorld".equals(System.getProperty("infinite.test"));
         boolean printer = System.getProperty("infinite.test", "").startsWith("printer");
@@ -182,7 +206,7 @@ final class SelfTest {
         boolean fission = System.getProperty("infinite.test", "").startsWith("fission");
         boolean restart = "circuitryFreeze".equals(System.getProperty("infinite.test"))
             || "circuitryResume".equals(System.getProperty("infinite.test"));
-        if (direct || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
+        if (direct || reload || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
                 var ref = center.getNow(null);
@@ -203,6 +227,7 @@ final class SelfTest {
                     .run("printerResume".equals(System.getProperty("infinite.test")), this::finish));
                 else if (stockWorld) later(4, () -> new WorldStockTests(this, world, OX + 12, DY + 5, OZ + 12).run(this::finish));
                 else if (gate) later(4, () -> new WorldGateTests(this, world, OX + 12, DY + 5, OZ + 12, new java.util.UUID(7, 18)).run(this::finish));
+                else if (reload) later(4, () -> new SignalReloadTests(this, world, OX + 4, DY + 4, OZ + 4).run(this::finish));
                 else if (direct) later(4, () -> {
                     new GuideSceneTests(this).standalone();
                     new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish);
@@ -213,9 +238,9 @@ final class SelfTest {
             // The full gate run includes the original transfer, a terminal, a two-hop trip and a mail round.
             // The resumed rift also scans three full 33³ shells for vetoed and approved pulls.
             int deadline = rift ? 1200 + 3 * (282 + 3 * world.getTps()) : "gate".equals(System.getProperty("infinite.test")) ? 2600
-                : restart ? 1200 + 24 * world.getTps() : 1200;
+                : restart || reload ? 1200 + 24 * world.getTps() : 1200;
             step(deadline, () -> {
-                fail(rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
+                fail(rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : reload ? "Signals reload timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -613,6 +638,21 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("signals".equals(System.getProperty("infinite.test"))) {
+                scheduleSignals();
+            } else if ("signalsDevices".equals(System.getProperty("infinite.test"))) {
+                scheduleSignalDevices();
+            } else if ("signalsGates".equals(System.getProperty("infinite.test"))) {
+                scheduleSignalGates();
+            } else if ("signalsCost".equals(System.getProperty("infinite.test"))) {
+                step(5, () -> new WiringCostTests(this, world, CIRCUITS, OZ, CIRCUITS + 160).run(this::finish));
+            } else if ("signalsRandom".equals(System.getProperty("infinite.test"))) {
+                // Two halves at once, for 216 circuits in all.
+                int last = new RandomCircuitTests(this, world, CIRCUITS, OZ, 0).schedule(2);
+                last = Math.max(last, new RandomCircuitTests(this, world, CIRCUITS + 32, OZ, 1).schedule(2));
+                step(last, this::finish);
+            } else if ("signalsWiring".equals(System.getProperty("infinite.test"))) {
+                scheduleSignalWiring();
             } else if ("stock".equals(System.getProperty("infinite.test"))) {
                 int last = new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule();
                 last = Math.max(last, new FreightTests(this, world, RECIPE_TRIALS + 2, 250, OZ + 2).busyPulses());
@@ -904,7 +944,7 @@ final class SelfTest {
             // Both plants need a nearby player, including the small one beyond the far wall.
             case "fissionFreeze", "fissionResume" -> wake(OX, new int[]{DY, DY + 32, DY + 64})
                 | wake(OX + 64, new int[]{DY + 64});
-            case "grid", "direct", "acceleratorResume", "circuitryFreeze", "circuitryResume", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
+            case "grid", "direct", "signalsReload", "acceleratorResume", "circuitryFreeze", "circuitryResume", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };
@@ -1391,8 +1431,76 @@ final class SelfTest {
         screens.visit(routing::use);
         last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());
+        var parity = new SignalParityTests(this, world, SIGNALS, OZ);
+        last = Math.max(last, parity.schedule());
+        screens.visit(parity::use);
+        last = Math.max(last, new RandomCircuitTests(this, world, CIRCUITS, OZ, 0).schedule(1));
         scheduleOrigin = 0;
         return start + last;
+    }
+
+    /** The wiring rules a builder relies on, without the other workshops. */
+    private void scheduleSignals() {
+        var parity = new SignalParityTests(this, world, SIGNALS, OZ);
+        int last = parity.schedule();
+        last = Math.max(last, new DeterminismTests(this, world, WORKS + 2, 306, OZ + 2).schedule());
+        last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
+        last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());
+        visitAfter(last, List.of(parity::use));
+    }
+
+    /** Sensors, pistons, tubes and the other parts that act on a signal. */
+    private void scheduleSignalDevices() {
+        int last = new InputSensorTests(this, world, OX, NY, OZ).schedule();
+        last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
+        last = Math.max(last, new OutputDeviceTests(this, world, WORKS + 2, 290, OZ + 2).schedule());
+        last = Math.max(last, new PistonTests(this, world, LAB + 2, 50, OZ + 2).schedule());
+        last = Math.max(last, new TubeColourTests(this, world, LAB + 2, 130, OZ + 2).schedule());
+        last = Math.max(last, new SensorsTests(this, world, LAB + 2, 146, OZ + 2).schedule());
+        last = Math.max(last, new PistonTravelTests(this, world, LAB + 2, 290, OZ + 2).schedule());
+        last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
+        step(last + 5, this::finish);
+    }
+
+    /** Every gate. The last two fixtures need a world with nothing else switching. */
+    private void scheduleSignalGates() {
+        int last = new CompactGateTests(this, world, OX, NY + 10, OZ).schedule();
+        last = Math.max(last, new MemoryGateTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new TimingGateTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new BundledWireTests(this, world, OX + 1, 2, OZ + 1).schedule());
+        last = new LogicTests(this, world, OX + 3, OY - 16, OZ + 4).schedule(last + 2 * world.getTps());
+        last = new SignalTests(this, world, OX + 1, DY - 21, OZ + 2).schedule(last + 5);
+        step(last + 5, this::finish);
+    }
+
+    /** Wire on every surface, including the runs a player lays by hand. */
+    private void scheduleSignalWiring() {
+        int last = new WireRouteTests(this, world, OX + 24, PIPE_Y + 14, OZ + 23).schedule();
+        last = Math.max(last, new SurfaceWireTests(this, world, WORKS + 2, 274, OZ + 2).schedule());
+        var bends = new WireBendTests(this, world, BOARDING_TESTS, 258, OZ);
+        last = Math.max(last, bends.schedule());
+        var autoWire = new AutoWireTests(this, world, ROUTE_TESTS, 194, OZ);
+        last = Math.max(last, autoWire.schedule());
+        var routing = new SurfaceRoutingTests(this, world, ROUTE_TESTS, 226, OZ);
+        last = Math.max(last, routing.schedule());
+        visitAfter(last, List.of(bends::use, autoWire::use, routing::use));
+    }
+
+    private void visitAfter(int last, List<BiConsumer<PretendPlayer, Runnable>> checks) {
+        step(last + 5, () -> {
+            var visitor = new PretendPlayer();
+            visitor.join();
+            when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                if (expect(visitor.hasJoined(), "connect a wiring builder")) {
+                    later(15, () -> nextVisit(visitor, checks, 0));
+                } else finish();
+            });
+        });
+    }
+
+    private void nextVisit(PretendPlayer visitor, List<BiConsumer<PretendPlayer, Runnable>> checks, int index) {
+        if (index == checks.size()) finish();
+        else later(2, () -> checks.get(index).accept(visitor, () -> nextVisit(visitor, checks, index + 1)));
     }
 
     /** Runs a step at a tick, after any that's already to run then. */
@@ -2184,6 +2292,7 @@ final class SelfTest {
 
     private void finish() {
         tick = -1;
+        if (!WITHOUT_SIGNALS.contains(System.getProperty("infinite.test", ""))) WiringAudit.check(this);
         if (failures.isEmpty()) {
             log("DONE: all " + passes + " checks passed");
         } else {

@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -55,7 +56,7 @@ public final class ItemLookup {
     }
 
     public static void registerProvider(@Nonnull ItemProvider provider) {
-        PROVIDERS.add(provider);
+        Registrations.add(PROVIDERS, provider);
     }
 
     /** Finds the worktops there are beyond the block components that are one. */

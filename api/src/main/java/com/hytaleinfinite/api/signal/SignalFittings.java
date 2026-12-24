@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -59,26 +60,26 @@ public final class SignalFittings implements Component<ChunkStore> {
         @Nullable String sound(int pitch, String support, boolean covered);
     }
 
-    private static final Map<String, Voice> VOICES = new HashMap<>();
+    private static final Map<String, Voice> VOICES = Registrations.table();
 
     public static void registerVoice(String id, Voice voice) {
         BlockMotion.registerFloorFitting(id, (world, pos) -> {
             int value = voice.pitch(world, pos);
             return value < 0 || value > voice.highest() ? null : (level, target) -> voice.restore(level, target, value);
         });
-        VOICES.put(id, voice);
+        Registrations.add(VOICES, id, voice);
     }
 
     @Nullable public static Voice voice(String id) { return VOICES.get(id); }
 
-    private static final Map<String, Switch> SWITCHES = new HashMap<>();
+    private static final Map<String, Switch> SWITCHES = Registrations.table();
 
     public static void registerSwitch(String id, Switch control) {
         BlockMotion.registerFloorFitting(id, (world, pos) -> {
             int value = control.read(world, pos);
             return value < 0 ? null : (level, target) -> control.restore(level, target, value);
         });
-        SWITCHES.put(id, control);
+        Registrations.add(SWITCHES, id, control);
     }
 
     @Nullable public static Switch control(String id) { return SWITCHES.get(id); }

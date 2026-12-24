@@ -22,6 +22,21 @@ any combination of Kinetic, Circuitry and Signals. The official launcher pack is
 For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
 Search for an item to find its controls, ingredients, uses and assembly plan.
 
+## Updating from 0.6.0
+
+Some Signals parts follow new rules. Check any circuits that use them after updating.
+
+- **Signal Torches under a block** drop as items. Under a solid block they flickered without
+  stopping. Stand each one on a floor or hang it on a wall.
+- **Levers and buttons at the foot of a wall** now also power the wiring on the floor to
+  their left and right.
+- **Weighted plates, Tripwire Hooks, Trapped Storage Readers and Vibration Sensors** now
+  power the solid block underneath, along with any wire touching that block.
+- **Wire beside a lamp, a machine or a powered block** now keeps its direction. A line can
+  power the block ahead of it where it used to turn aside.
+- **Observers** now pulse for every change of strength in the wire they watch, and when
+  liquid appears, leaves or changes level.
+
 ## Updating from 0.5.0
 
 Stop any Mining Lasers, note your quarry depths, close the game and back up your worlds.
@@ -157,7 +172,8 @@ in this version can resume after a restart.
 - **Wire Post**, **Wire Relay** and **Tripwire Hook** (Signals). Right-click the start and
   end with a Wire Spool, up to 32 blocks apart. Repeat to disconnect. Press **F** on a relay
   to set delay. Try weighted plates for counting items, a Vibration Sensor for movement
-  and a Trapped Storage Reader for concurrent viewers or inventory changes.
+  and a Trapped Storage Reader for concurrent viewers or inventory changes. These sensors
+  and the hook also power the solid block underneath, so wire touching it gets the signal.
 - **Workshop fittings** (Kinetic and Circuitry). Use a signal to open a Service Shutter or
   Floor Hatch or light a Strip Light. Wrench it without power to set or release a manual latch.
   The Mechanical Crafter and Assembler each support 16 shapes in six finishes.
@@ -229,6 +245,7 @@ in this version can resume after a restart.
   The amber mark shows which input controls the lamp.
 - **Signal Torch** (Signals). Put a torch on top of a stone block and a lever on the side
   of that same block. The torch starts lit. Turn the lever on to switch the torch off.
+  A torch stands on a floor or hangs on a wall. It can't hang under a block.
 - **Signal Repeater** (Signals). Face down the line when placing it. The arrows and side
   strips light up red from back to front, then go dark in the same direction. The front
   bar lights when the output reaches full strength. Press F to cycle through delays of
@@ -247,7 +264,8 @@ in this version can resume after a restart.
   Press **F** for darkness mode and it rises to 15. Allow a second after changing the cover.
 - **Observer** (Signals). Place the round lens against a block to watch it. Put a lamp
   against the square output on the opposite end. Breaking or replacing the watched block
-  sends one short pulse. The Probe shows the direction of both ends.
+  sends one short pulse. So does any change of strength in a watched wire, or liquid
+  appearing, leaving or changing level. The Probe shows the direction of both ends.
 - **Signal Pressure Plate** (Signals). Place one beside a lamp. Step on it to light the lamp.
   The solid block under the plate also powers nearby wire. A stone block beside the
   plate leaves a lamp on its far side dark. The plate checks once a second for players
@@ -266,10 +284,15 @@ in this version can resume after a restart.
   Wire runs along floors, walls and ceilings and wraps around outside corners.
   - To climb a staircase, lay one wire on top of each step. The wire runs up the side
     automatically. Leave the space above the lower wire clear. Full stone steps carry a
-    signal both ways. Stair-shaped blocks carry it uphill only.
+    signal both ways. Stair-shaped blocks and upside-down half blocks carry it uphill only.
   - A button or lever powers the solid block it sits on. Wire touching any face of that
     block receives 15. A wire pointing into a solid block can light a lamp on the other
     side. A second wire on the far side stays off.
+  - A switch at the foot of a wall powers wire, repeaters, gates and junctions on the floor
+    to its left, right and front. A switch on the floor also powers wire on a wall beside it.
+  - Wire powers each lamp or machine it touches without turning toward it. Only other wiring,
+    and parts that take a signal from a set direction, turn a line. Add a second lamp beside
+    a line and the lamp behind the block at its end stays lit.
   - A live line opens a clutch or reverses a gearshift. Switch off to restore straight drive.
   - Switching on starts a Sequenced Gearshift or advances a Wait. Switch off and on for the
     next pulse. Holding the lever on counts once.
@@ -542,6 +565,9 @@ switched on in every world. To use them in plain Hytale or another pack instead:
 
 You can install individual mods with the matching Infinite API. Kinetic and Circuitry can
 run without Signals. Keep the chunks containing your machines and their connections loaded.
+
+On a running server, `plugin reload Infinite:Signals` reloads Signals on its own. Circuits,
+inputs, items and pending button releases carry on. Restart the server to update the mods.
 
 ## Build
 

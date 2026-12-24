@@ -2,6 +2,19 @@
 
 Checked items are implemented. Playtesting helps decide what comes next.
 
+## In development
+
+- [x] **Levers and buttons** on a wall power the wiring on the floor to their left and right.
+- [x] **Signal Torches** stand on floors and hang on walls, and can no longer flicker under a block.
+- [x] **Weighted plates, Tripwire Hooks, Trapped Storage Readers and Vibration Sensors** power the
+  block underneath.
+- [x] **Signal Wire** keeps its direction beside lamps, machines and powered blocks. It climbs
+  upside-down half blocks.
+- [x] **Observers** see every change of signal strength, and liquid appearing, leaving or changing level.
+- [x] **Target Pad** pulses last exactly 5, 20 or 60 signal steps.
+- [x] **Signals** can be reloaded on a running server. See
+  [updating from 0.6.0](../README.md#updating-from-060) for circuits to check.
+
 ## Released in 0.6.0
 
 - [x] **Circuitry** expands fission reactors, industrial processing, automated mining,

@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard")
+        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsReload", "signalsRandom", "signalsCost")
         require(suite in suites) { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
@@ -422,6 +422,8 @@ tasks.register("selfTest") {
             val process = ProcessBuilder(
                 File(System.getProperty("java.home"), "bin/java").path,
                 "-Dinfinite.test=$scenario",
+                // Compare every partial wiring solve with a complete one, unless the solving is being timed.
+                "-Dinfinite.signals.audit=${scenario != "signalsCost"}",
                 "-jar", "${hytaleHome.get()}/Server/HytaleServer.jar",
                 "--assets", "${hytaleHome.get()}/Assets.zip",
                 "--disable-sentry",

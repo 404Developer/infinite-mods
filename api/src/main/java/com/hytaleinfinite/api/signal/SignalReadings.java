@@ -7,12 +7,12 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 
@@ -51,14 +51,14 @@ public final class SignalReadings {
         @Nullable Reading read(World world, int x, int y, int z, Kind kind);
     }
 
-    private static final Map<String, Provider> PROVIDERS = new HashMap<>();
-    private static final Map<String, Kind> PRIMARY = new HashMap<>();
+    private static final Map<String, Provider> PROVIDERS = Registrations.table();
+    private static final Map<String, Kind> PRIMARY = Registrations.table();
     private static final Kind[] PREFERENCE = {Kind.ITEMS, Kind.FLUID, Kind.ENERGY, Kind.ACTIVITY, Kind.PROGRESS};
 
     private SignalReadings() {}
 
     public static void register(String block, Provider provider) {
-        if (PROVIDERS.putIfAbsent(block, provider) != null) {
+        if (!Registrations.add(PROVIDERS, block, provider)) {
             throw new IllegalArgumentException("Readings already registered for " + block);
         }
     }
@@ -66,7 +66,7 @@ public final class SignalReadings {
     /** Prefer a specific measurement for automatic readers. Explicit requests can still see every channel. */
     public static void register(String block, Provider provider, Kind primary) {
         register(block, provider);
-        if (primary != Kind.AUTO) PRIMARY.put(block, primary);
+        if (primary != Kind.AUTO) Registrations.add(PRIMARY, block, primary);
     }
 
     /** A supported empty store measures zero. An unavailable measurement returns null. */

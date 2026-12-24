@@ -69,7 +69,7 @@ public final class SignalHistory implements Resource<ChunkStore> {
         return Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
     }
 
-    private String[] save() {
+    String[] save() {
         long[] positions = entries.keySet().toLongArray();
         Arrays.sort(positions);
         String[] rows = new String[positions.length];
@@ -81,7 +81,7 @@ public final class SignalHistory implements Resource<ChunkStore> {
         return rows;
     }
 
-    private void load(String[] rows) {
+    void load(String[] rows) {
         entries.clear();
         var seen = new LongOpenHashSet();
         for (String row : rows) {

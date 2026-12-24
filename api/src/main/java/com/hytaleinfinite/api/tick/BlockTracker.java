@@ -9,6 +9,7 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -30,6 +31,9 @@ import org.joml.Vector3i;
 public abstract class BlockTracker extends RefSystem<ChunkStore> {
     private final Query<ChunkStore> query;
     private final WorldCache<LongOpenHashSet> worlds = new WorldCache<>();
+    /** Made on a running server, by a mod that was just reloaded. It isn't told about blocks loaded before it. */
+    private final boolean late = HytaleServer.get().isBooted();
+    private final WorldCache<Boolean> caughtUp = new WorldCache<>();
 
     protected BlockTracker(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         this.query = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);
@@ -43,6 +47,11 @@ public abstract class BlockTracker extends RefSystem<ChunkStore> {
     /** The packed positions (see {@link BlockPos}) of the tracked blocks in a world: a copy, safe to change blocks while looping. */
     @Nonnull
     public long[] positions(@Nonnull World world) {
+        if (late && caughtUp.get(world) == null && world.isInThread()) {
+            caughtUp.put(world, true);
+            BlockEntities.visitLoaded(world, query,
+                (ref, buffer) -> onEntityAdded(ref, AddReason.LOAD, world.getChunkStore().getStore(), buffer));
+        }
         LongOpenHashSet set = worlds.get(world);
         return set == null ? new long[0] : set.toLongArray();
     }

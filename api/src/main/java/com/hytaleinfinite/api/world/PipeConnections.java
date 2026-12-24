@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Registrations;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nonnull;
@@ -28,7 +29,7 @@ public final class PipeConnections {
     /** Register during setup. Each transport component supplies its own end geometry and wrench settings. */
     public static void register(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type,
                                 @Nonnull Kind kind, @Nonnull End end) {
-        ENDS.add(new Entry(type, kind, end));
+        Registrations.add(ENDS, new Entry(type, kind, end));
     }
 
     /** On the world thread, query the pipe cell and the face pointing from it toward the machine. */

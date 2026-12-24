@@ -22,6 +22,10 @@ final class SignalSystem extends RefSystem<ChunkStore> {
         return BlockModule.BlockStateInfo.getComponentType();
     }
 
+    static void join(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> buffer) {
+        changed(ref, buffer, true, false);
+    }
+
     private static void changed(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> buffer, boolean joining, boolean removed) {
         Vector3i p = BlockEntities.position(ref, buffer);
         if (p != null) {

@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import java.math.BigDecimal;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -210,31 +211,40 @@ public final class SignalLogic implements Component<ChunkStore> {
     }
 
     /** Use the asset name, not a transient registry index. Missing terrain is never an air sample. */
-    boolean observe(World world, long pos, Direction face) {
+    boolean observe(World world, SignalNetwork network, long pos, Direction face) {
         int x = BlockPos.x(pos) + face.dx, y = BlockPos.y(pos) + face.dy, z = BlockPos.z(pos) + face.dz;
         var section = Blocks.section(world, x, y, z);
         if (section == null) return false;
         int index = section.get(x, y, z);
+        var fluid = Fluids.fluid(world, x, y, z);
+        String liquid = fluid == null ? "" : fluid.getId() + " " + Fluids.level(world, x, y, z);
         boolean air = index == BlockType.EMPTY_ID;
-        if (air) return observe(face, BlockType.EMPTY_KEY, 0, 0);
+        if (air) return observe(face, BlockType.EMPTY_KEY, 0, 0, 0, liquid);
         var block = BlockType.getAssetMap().getAsset(index);
         if (block == null || block.isUnknown()) return false;
-        return observe(face, block.getId(), section.getRotationIndex(x, y, z), section.getFiller(x, y, z));
+        return observe(face, block.getId(), section.getRotationIndex(x, y, z), section.getFiller(x, y, z),
+            network.watchedLevels(world, BlockPos.pack(x, y, z)), liquid);
     }
 
     /** The first sample after a turn establishes a baseline. A sleeping observer keeps its old one. */
-    boolean observe(Direction face, String block, int rotation, int filler) {
+    boolean observe(Direction face, String block, int rotation, int filler, long level, String liquid) {
         boolean active = output() != 0;
         if (eye == null) eye = new Observation();
-        boolean change = !block.equals(eye.block) || eye.rotation != rotation || eye.filler != filler;
+        // Earlier saves have no level or liquid. Learn both without mistaking them for a change.
+        boolean learned = eye.level < 0 && level >= 0 || eye.liquid == null;
+        if (level < 0) level = eye.level;
+        boolean change = !block.equals(eye.block) || eye.rotation != rotation || eye.filler != filler
+            || eye.level >= 0 && eye.level != level || eye.liquid != null && !eye.liquid.equals(liquid);
         boolean known = eye.face == face.ordinal() && !eye.block.isEmpty();
-        if (known && !change && eye.sending == active) return false;
+        if (known && !change && !learned && eye.sending == active) return false;
         // Include the falling edge so the observer cannot hear its own pulse through feedback.
         if (known && change && !eye.sending && !active) trigger();
         eye.face = face.ordinal();
         eye.block = block;
         eye.rotation = rotation;
         eye.filler = filler;
+        eye.level = level;
+        eye.liquid = liquid;
         eye.sending = active;
         return true;
     }
@@ -249,6 +259,10 @@ public final class SignalLogic implements Component<ChunkStore> {
             .documentation("Target rotation.").add()
             .append(new KeyedCodec<>("Filler", Codec.INTEGER), (o, v) -> o.filler = v, o -> o.filler)
             .documentation("Offset inside a larger block.").add()
+            .append(new KeyedCodec<>("Level", Codec.LONG), (o, v) -> o.level = v, o -> o.level)
+            .documentation("Signal levels on the observed wire.").add()
+            .append(new KeyedCodec<>("Liquid", Codec.STRING), (o, v) -> o.liquid = v, o -> o.liquid)
+            .documentation("Observed fluid and how full it is, empty for none.").add()
             .append(new KeyedCodec<>("Sending", Codec.BOOLEAN), (o, v) -> o.sending = v, o -> o.sending)
             .documentation("Ignore the last step of feedback after a pulse.").add().build();
 
@@ -256,6 +270,8 @@ public final class SignalLogic implements Component<ChunkStore> {
         String block = "";
         int rotation;
         int filler;
+        long level = -1;
+        @Nullable String liquid;
         boolean sending;
 
         Observation copy() {
@@ -264,6 +280,8 @@ public final class SignalLogic implements Component<ChunkStore> {
             copy.block = block;
             copy.rotation = rotation;
             copy.filler = filler;
+            copy.level = level;
+            copy.liquid = liquid;
             copy.sending = sending;
             return copy;
         }

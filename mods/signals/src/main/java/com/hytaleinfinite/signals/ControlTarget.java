@@ -22,6 +22,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** Read contact on the printed face. A loose item remains in the world for collection. */
 final class ControlTarget {
     private static final double[] PULSES = {.25, 1, 3};
+    private static final double STEPS_PER_SECOND = 20;
     static final double FACE = 15.5 / 32;
     private record Track(Vector3d point, double approach, boolean struck, boolean released) {}
     private Map<Ref<EntityStore>, Track> before = new HashMap<>();
@@ -49,6 +50,23 @@ final class ControlTarget {
 
     static double duration(ControlDevice pad) {
         return PULSES[pad.setting % PULSES.length];
+    }
+
+    /**
+     * The network samples each pad once per signal step. Count the pulse down here, so that it
+     * lasts the same number of steps at any server speed and pauses along with its circuit.
+     */
+    static int sample(World world, long pos, ControlDevice pad) {
+        if (pad.strength == 0) {
+            return 0;
+        }
+        int left = (int) Math.round(pad.remaining * STEPS_PER_SECOND);
+        if (left <= 0) {
+            pad.strength = 0;
+        }
+        pad.remaining = Math.max(0, left - 1) / STEPS_PER_SECOND;
+        Controls.save(world, pos);
+        return pad.strength;
     }
 
     static void adjust(ControlDevice pad) {
@@ -179,7 +197,7 @@ final class ControlTarget {
         return strongest;
     }
 
-    void tick(World world, long pos, ControlDevice pad, double dt) {
+    void tick(World world, long pos, ControlDevice pad) {
         // Players, loose items and native contacts share the strongest pulse this tick.
         int next = Math.max(pad.pending, drops(world, pos));
         if (next > 0) {
@@ -187,12 +205,6 @@ final class ControlTarget {
             pad.strength = next;
             pad.remaining = duration(pad);
             Controls.sound(world, pos, "Target");
-            Controls.save(world, pos);
-        } else if (pad.remaining > 0 || pad.strength != 0) {
-            pad.remaining = Controls.countdown(pad.remaining, dt);
-            if (pad.remaining == 0) {
-                pad.strength = 0;
-            }
             Controls.save(world, pos);
         }
         Controls.show(world, pos, pad.strength == 0 ? Blocks.DEFAULT_STATE : "Power" + pad.strength);

@@ -115,6 +115,16 @@ public final class ItemDisplays {
         return pile;
     }
 
+    /** Take these away on the world's thread, for a mod that is being unloaded and can't do so itself. */
+    public static void dismiss(@Nonnull World world, @Nonnull List<Ref<EntityStore>> shown) {
+        if (shown.isEmpty()) return;
+        world.execute(() -> {
+            for (var ref : shown) {
+                if (ref.isValid()) ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
+            }
+        });
+    }
+
     /** How far one of these is lifted over another, for it to lie on it. */
     private static double lift(ItemStack item) {
         String model = item.getItem().getModel();

@@ -2,13 +2,14 @@ package com.hytaleinfinite.api.signal;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
-import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 
@@ -58,14 +59,15 @@ public final class SignalInputs {
         default int input(World world, long pos, Direction face) { return 0; }
     }
 
-    private static final Map<String, Receiver> RECEIVERS = new HashMap<>();
-    private static Driver driver;
+    private static final Map<String, Receiver> RECEIVERS = Registrations.table();
+    private static volatile Driver driver;
+    private static DirectSignals local;
 
     private SignalInputs() {}
 
     /** Register by the base block ID so animated states keep the same input. */
     public static void register(String block, Receiver receiver) {
-        if (RECEIVERS.putIfAbsent(block, receiver) != null) {
+        if (!Registrations.add(RECEIVERS, block, receiver)) {
             throw new IllegalArgumentException("Signal input already registered for " + block);
         }
     }
@@ -81,12 +83,44 @@ public final class SignalInputs {
     }
 
     /** A dedicated driver takes over the signal clock before any worlds start. */
-    public static void install(Driver wiring) {
-        if (driver != null && !direct()) {
+    public static synchronized void install(Driver wiring) {
+        if (driver != null && !direct() && !(driver instanceof Away)) {
             throw new IllegalStateException("A signal driver is already installed");
         }
         driver = wiring;
+        Registrations.undo(() -> {
+            synchronized (SignalInputs.class) {
+                if (driver == wiring) driver = new Away(wiring, System.nanoTime());
+            }
+        });
     }
+
+    /**
+     * The wiring mod has just gone, most likely for a reload. Machines keep their last inputs for a
+     * moment, so a powered latch isn't released and set again. Then they read their own neighbours.
+     */
+    private record Away(Driver wiring, long since) implements Driver {
+        private static final long PATIENCE = 5_000_000_000L;
+
+        @Override public void tick(World world) {
+            if (System.nanoTime() - since <= PATIENCE) return;
+            synchronized (SignalInputs.class) {
+                if (driver != this) return;
+                local.takeOver();
+                driver = local;
+            }
+        }
+        @Override public int input(World world, long pos) { return wiring.input(world, pos); }
+        @Override public int input(World world, long pos, Direction face) { return wiring.input(world, pos, face); }
+    }
+
+    private static final WorldCache<String[]> LEFT = new WorldCache<>();
+
+    /** A wiring mod leaves its unsaved notes on a world to its next copy, in plain text as its classes won't last. */
+    public static void leave(World world, String[] notes) { LEFT.put(world, notes); }
+
+    /** The notes left by a copy of the wiring mod that was unloaded from this running world, once. */
+    @Nullable public static String[] takeOver(World world) { return LEFT.remove(world); }
 
     static boolean direct() { return driver instanceof DirectSignals; }
 
@@ -113,7 +147,7 @@ public final class SignalInputs {
 
     public static void setup(JavaPlugin plugin) {
         if (driver == null) {
-            var local = new DirectSignals();
+            local = new DirectSignals();
             plugin.getChunkStoreRegistry().registerSystem(local);
             driver = local;
         }

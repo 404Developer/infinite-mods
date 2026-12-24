@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.inspect;
 
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -40,7 +41,7 @@ public final class Inspector {
     }
 
     public static void register(@Nonnull Contributor contributor) {
-        CONTRIBUTORS.add(contributor);
+        Registrations.add(CONTRIBUTORS, contributor);
     }
 
     @Nonnull

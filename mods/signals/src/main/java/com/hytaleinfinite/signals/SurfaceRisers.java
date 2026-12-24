@@ -13,8 +13,10 @@ import com.hytaleinfinite.api.world.Direction;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -42,7 +44,7 @@ final class SurfaceRisers {
 
     /** Adjacent wire levels differ by one step. Only six distinct phases repeat along any run. */
     private static final class Phase {
-        final List<Strip> members = new ArrayList<>();
+        final Set<Strip> members = new LinkedHashSet<>();
         Tone tone;
     }
 
@@ -69,10 +71,11 @@ final class SurfaceRisers {
     }
 
     // Do not retain the whole entity store after a world is closed.
-    private static final class Strip {
+    static final class Strip {
         final Span span;
         final String prefix;
         boolean used;
+        @Nullable Phase phase;
         Tone tone;
         String band;
         UUID id;
@@ -128,30 +131,35 @@ final class SurfaceRisers {
         }
     }
 
-    void begin() {
+    /** Take back the strips of every circuit about to be drawn again. The others stay as they are. */
+    void begin(List<Strip> worn) {
         sampledAt = System.nanoTime();
-        for (Strip strip : strips.values()) {
+        for (Strip strip : worn) {
             strip.used = false;
-        }
-        for (Phase phase : phases) {
-            if (phase != null) {
-                phase.members.clear();
+            if (strip.phase != null) {
+                strip.phase.members.remove(strip);
+                strip.phase = null;
             }
         }
     }
 
-    void show(World world, long pos, Direction normal, Direction side, boolean lit) {
-        var span = new Span(pos, normal, side, false);
+    private Strip use(Span span, List<Strip> owned) {
         var strip = strips.computeIfAbsent(span, Strip::new);
-        strip.used = true;
+        if (!strip.used) {
+            strip.used = true;
+            owned.add(strip);
+        }
+        return strip;
+    }
+
+    void show(World world, long pos, Direction normal, Direction side, boolean lit, List<Strip> owned) {
+        var strip = use(new Span(pos, normal, side, false), owned);
         strip.update(world, lit ? Tone.ON : Tone.OFF, "");
     }
 
     /** Normals in canonical order make this one shared corner even when the current reverses. */
-    void bend(World world, long support, Direction normal, Direction side, int level, boolean surface) {
-        var span = new Span(support, normal, side, true);
-        var strip = strips.computeIfAbsent(span, Strip::new);
-        strip.used = true;
+    void bend(World world, long support, Direction normal, Direction side, int level, boolean surface, List<Strip> owned) {
+        var strip = use(new Span(support, normal, side, true), owned);
         if (level == 0) {
             strip.update(world, Tone.OFF, "");
             return;
@@ -165,6 +173,7 @@ final class SurfaceRisers {
             phase.tone = Tone.at(index, sampledAt);
         }
         phase.members.add(strip);
+        strip.phase = phase;
         // Surface Wire has one live palette. Ordinary wire has three, selected by strength.
         String band = surface || level > 10 ? "" : level > 5 ? "Warm_" : "Low_";
         strip.update(world, phase.tone, band);
@@ -188,17 +197,26 @@ final class SurfaceRisers {
         }
     }
 
-    void finish(World world) {
-        strips.values().removeIf(strip -> {
-            if (strip.used) {
-                return false;
+    void finish(World world, List<Strip> worn) {
+        for (Strip strip : worn) {
+            if (strip.used || !strips.remove(strip.span, strip)) {
+                continue;
             }
             var ref = strip.live(world);
             if (ref != null) {
                 ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
             }
-            return true;
-        });
+        }
+    }
+
+    /** Every strip still in the world. */
+    List<Ref<EntityStore>> drawn() {
+        var drawn = new ArrayList<Ref<EntityStore>>();
+        for (Strip strip : strips.values()) {
+            var ref = strip.weak == null ? null : strip.weak.get();
+            if (ref != null) drawn.add(ref);
+        }
+        return drawn;
     }
 
     void refresh(World world) {

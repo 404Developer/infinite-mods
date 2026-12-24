@@ -27,6 +27,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -61,14 +62,14 @@ public final class BlockMotion {
         | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES
         | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS;
     private static final Block AIR = new Block(BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE);
-    private static final Map<String, MobileStorage> STORAGES = new HashMap<>();
-    private static final Map<String, Capture> FITTINGS = new HashMap<>();
-    private static final Set<String> MOUNTED_FITTINGS = new HashSet<>();
-    private static final Set<String> FLOOR_FITTINGS = new HashSet<>();
+    private static final Map<String, MobileStorage> STORAGES = Registrations.table();
+    private static final Map<String, Capture> FITTINGS = Registrations.table();
+    private static final Set<String> MOUNTED_FITTINGS = Registrations.names();
+    private static final Set<String> FLOOR_FITTINGS = Registrations.names();
     private static final Set<String> FURNITURE = new HashSet<>();
     private static final Set<String> CULTIVATED = new HashSet<>();
     private static final Set<String> PLANTS = new HashSet<>();
-    private static final Set<String> REBUILDABLE = new HashSet<>();
+    private static final Set<String> REBUILDABLE = Registrations.names();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper", "Post", "End", "Foot",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
     private static final Map<String, Set<String>> FINISHED_SHAPES = new HashMap<>();
@@ -136,7 +137,7 @@ public final class BlockMotion {
      * neighbours after placement. Stored items, charge, settings and other persistent data cannot travel.
      */
     public static void registerRebuildable(@Nonnull String blockId) {
-        REBUILDABLE.add(blockId);
+        Registrations.add(REBUILDABLE, blockId);
     }
 
     /** A machine may change its display state without becoming a different block on a bearing. */
@@ -199,7 +200,7 @@ public final class BlockMotion {
 
     /** For components with explicit snapshots, including any private slots. These cannot be cut as scenery. */
     public static void registerFitting(String block, Capture capture) {
-        if (FITTINGS.putIfAbsent(block, capture) != null) {
+        if (!Registrations.add(FITTINGS, block, capture)) {
             throw new IllegalArgumentException("Fitting already registered for " + block);
         }
     }
@@ -237,13 +238,13 @@ public final class BlockMotion {
     /** A fitting that also needs a single moving support, such as a cooking fire. */
     public static void registerMountedFitting(String block, Capture capture) {
         registerFitting(block, capture);
-        MOUNTED_FITTINGS.add(block);
+        Registrations.add(MOUNTED_FITTINGS, block);
     }
 
     /** A switch or straight track may have no unique native support rule. Its local floor travels with it. */
     public static void registerFloorFitting(String id, Capture capture) {
         registerMountedFitting(id, capture);
-        FLOOR_FITTINGS.add(id);
+        Registrations.add(FLOOR_FITTINGS, id);
     }
 
     /** Whether this source can be included in a move. Attachment and destination checks follow in move. */
@@ -434,7 +435,7 @@ public final class BlockMotion {
     /** Opt in single-cell inventories that are safe to lift and recreate without a native chest window. */
     public static void registerStorage(String block, int capacity, StorageAccess access) {
         if (capacity <= 0 || capacity > Short.MAX_VALUE
-                || STORAGES.putIfAbsent(block, new MobileStorage(capacity, access)) != null) {
+                || !Registrations.add(STORAGES, block, new MobileStorage(capacity, access))) {
             throw new IllegalArgumentException("Invalid or duplicate mobile storage " + block);
         }
     }

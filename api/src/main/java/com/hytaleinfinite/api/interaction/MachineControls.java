@@ -7,9 +7,9 @@ import com.hypixel.hytale.server.core.modules.interaction.DoorBlockUtils;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -22,12 +22,12 @@ public final class MachineControls {
         boolean press(World world, int x, int y, int z);
     }
 
-    private static final Map<String, Control> CONTROLS = new HashMap<>();
+    private static final Map<String, Control> CONTROLS = Registrations.table();
 
     private MachineControls() {}
 
     public static void register(String block, Control control) {
-        if (CONTROLS.putIfAbsent(block, control) != null) {
+        if (!Registrations.add(CONTROLS, block, control)) {
             throw new IllegalArgumentException("Control already registered for " + block);
         }
     }

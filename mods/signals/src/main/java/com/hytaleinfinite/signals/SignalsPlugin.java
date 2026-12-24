@@ -1,9 +1,11 @@
 package com.hytaleinfinite.signals;
 
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -23,6 +25,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     static final String DISPLAY = "Signals_Display";
     private static final SignalOutputs.Output CONSTANT = new SignalOutputs.Output(SignalInputs.MAX, null);
 
+    private final Registrations registrations = new Registrations();
     private List<Consumer<World>> ticks;
 
     public SignalsPlugin(@Nonnull JavaPluginInit init) {
@@ -31,6 +34,19 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
 
     @Override
     protected void setup() {
+        registrations.record(this::register);
+    }
+
+    /** A reload brings a new copy of this mod. When the server stops, its worlds still need this one. */
+    @Override
+    protected void shutdown() {
+        if (HytaleServer.get().isShuttingDown()) return;
+        registrations.close();
+        SignalNetwork.leave();
+        Sensors.leave();
+    }
+
+    private void register() {
         SignalPart.type = getChunkStoreRegistry().registerComponent(SignalPart.class, SignalPart.ID, SignalPart.CODEC);
         SignalLogic.type = getChunkStoreRegistry().registerComponent(SignalLogic.class, SignalLogic.ID, SignalLogic.CODEC);
         SignalTimer.type = getChunkStoreRegistry().registerComponent(SignalTimer.class, SignalTimer.ID, SignalTimer.CODEC);
@@ -79,9 +95,11 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
 
     @Override
     protected void start() {
-        SignalInputs.install(this);
-        ticks.forEach(WorldTicks::register);
-        Inspector.register(SignalNetwork::inspect);
+        registrations.record(() -> {
+            SignalInputs.install(this);
+            ticks.forEach(WorldTicks::register);
+            Inspector.register(SignalNetwork::inspect);
+        });
     }
 
     @Override

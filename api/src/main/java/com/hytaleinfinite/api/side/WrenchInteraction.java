@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.energy.EnergyCable;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
@@ -72,6 +73,7 @@ public final class WrenchInteraction extends BlockInteraction {
 
     public static void registerPart(@Nonnull String id, @Nonnull Part part) {
         PARTS.put(id, part);
+        Registrations.undo(() -> PARTS.remove(id, part));
     }
 
     @Nullable
@@ -80,15 +82,15 @@ public final class WrenchInteraction extends BlockInteraction {
     }
 
     public static void registerMenu(@Nonnull Use use) {
-        MENUS.add(use);
+        Registrations.add(MENUS, use);
     }
 
     public static void registerTurn(@Nonnull Use use) {
-        TURNS.add(use);
+        Registrations.add(TURNS, use);
     }
 
     public static void register(@Nonnull Use use) {
-        USES.add(use);
+        Registrations.add(USES, use);
     }
 
     @Override
