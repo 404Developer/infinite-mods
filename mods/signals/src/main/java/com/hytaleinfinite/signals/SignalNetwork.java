@@ -813,10 +813,12 @@ public final class SignalNetwork {
 
     // Everything a part can act on: across a face, around an edge, and through one solid block.
     private static final int EDGES = 18;
+    private static final int OTHERS = 24;
     private static final int[][] REACH = reach();
 
+    /** The last one is a part's own cell. A wireless receiver can power the block that it reads. */
     private static int[][] reach() {
-        int[][] cells = new int[24][];
+        int[][] cells = new int[OTHERS + 1][];
         int n = 0;
         for (Direction d : Direction.ALL) {
             cells[n++] = new int[] {d.dx, d.dy, d.dz};
@@ -831,6 +833,7 @@ public final class SignalNetwork {
         for (Direction d : Direction.ALL) {
             cells[n++] = new int[] {2 * d.dx, 2 * d.dy, 2 * d.dz};
         }
+        cells[n] = new int[3];
         return cells;
     }
 
@@ -912,7 +915,7 @@ public final class SignalNetwork {
         }
         if (next != null) {
             Circuit home = null;
-            for (int i = 0; i < REACH.length; i++) {
+            for (int i = 0; i < OTHERS; i++) {
                 Part other = parts.get(reach(pos, i));
                 if (other != null && other.circuit != home && related(next, other, i)) {
                     home = home == null ? other.circuit : merge(home, other.circuit);
@@ -971,7 +974,7 @@ public final class SignalNetwork {
             piece.add(seed);
             for (int n = 0; n < piece.parts.size(); n++) {
                 Part part = piece.parts.get(n);
-                for (int i = 0; i < REACH.length; i++) {
+                for (int i = 0; i < OTHERS; i++) {
                     Part other = parts.get(reach(part.pos, i));
                     if (other != null && other.circuit == circuit && related(part, other, i)) {
                         piece.add(other);
