@@ -53,9 +53,12 @@ public final class MilestoneTracker implements Resource<EntityStore> {
         type = registry.registerResource(MilestoneTracker.class, MilestoneTracker::new);
     }
 
-    /** Placement runs after the API's orientation handler, registered during start. */
-    public static void start(JavaPlugin plugin) {
+    public static void start() {
         MilestoneObjectives.start();
+    }
+
+    /** Placement runs after the API's orientation handler, registered during setup. */
+    public static void systems(JavaPlugin plugin) {
         var registry = plugin.getEntityStoreRegistry();
         registry.registerSystem(new Arrival());
         registry.registerSystem(new Inventory());

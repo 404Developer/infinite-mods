@@ -167,6 +167,7 @@ final class SelfTest {
 
     void begin() {
         log("starting in world " + world.getName());
+        expect(HytaleServer.get().isBooted(), "the first simulation step waits for plugin startup");
         if ("railResume".equals(System.getProperty("infinite.test"))) {
             // No yard loads, keep-alives, visitors or waking. Only the saved rail hints can restart these trains.
             new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).resume(this::finish);

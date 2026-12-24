@@ -47,19 +47,21 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register(CanisterUse.ID, CanisterUse.class, CanisterUse.CODEC);
         getCodecRegistry(Interaction.CODEC).register(InspectInteraction.ID, InspectInteraction.class, InspectInteraction.CODEC);
         getCommandRegistry().registerCommand(new InfiniteCommand());
-    }
 
-    @Override
-    protected void start() {
+        // Saved worlds can create and tick stores before plugin start. Finish their registries here.
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
         getEntityStoreRegistry().registerSystem(new BlockBreaks());
         BlockDrops.start(this);
-        BlockScreen.start();
         SignalInputs.start();
         Kinetics.start(this);
         Assemblies.start(this);
         Energy.start(this);
         BlockFrames.start(this);
+    }
+
+    @Override
+    protected void start() {
+        BlockScreen.start();
     }
 
     @Override

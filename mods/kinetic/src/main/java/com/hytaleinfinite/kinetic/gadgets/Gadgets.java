@@ -86,10 +86,13 @@ public final class Gadgets {
         MachineControls.register(DOOR, WorkshopDoor::toggle);
     }
 
-    public static void start(JavaPlugin plugin) {
+    public static void start() {
+        MusicBoxStock.start();
+    }
+
+    public static void systems(JavaPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new DriveFittings());
         WorkshopDoor.start(plugin);
-        MusicBoxStock.start();
         WorldTicks.register(Gadgets::tick);
     }
 

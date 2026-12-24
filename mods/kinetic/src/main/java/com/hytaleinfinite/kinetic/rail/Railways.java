@@ -110,8 +110,11 @@ public final class Railways {
         }
     }
 
-    public static void start(JavaPlugin plugin) {
+    public static void start() {
         WagonFurniture.registerForMovement();
+    }
+
+    public static void systems(JavaPlugin plugin) {
         CarriageGrid.start(plugin);
         traffic = new RailTraffic();
         plugin.getChunkStoreRegistry().registerSystem(traffic);

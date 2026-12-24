@@ -77,8 +77,11 @@ public final class WorkshopKit {
         });
     }
 
-    public static void start(JavaPlugin plugin) {
+    public static void start() {
         SoundCaptions.start();
+    }
+
+    public static void systems(JavaPlugin plugin) {
         var caps = new CrewCaps();
         WorldTicks.register(caps::show);
         Backtank.start(plugin);

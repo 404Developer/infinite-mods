@@ -204,11 +204,16 @@ public final class CircuitryPlugin extends JavaPlugin {
         BlockScreen.register(WorkshopPage.FOUNDRY, WorkshopPage::foundry);
         BlockScreen.register(WorkshopPage.CENTRIFUGE, WorkshopPage::centrifuge);
         BlockScreen.register(PoweredMachine.SPLICER, WorkshopPage::splicer);
+        registerSystems();
     }
 
     @Override
     protected void start() {
         MachineFinishes.start();
+    }
+
+    // Only the finish variants require live assets. Register systems before world stores load.
+    private void registerSystems() {
         Transport.start(this);
         Pumps.start(this);
         FluidAttachments.start(this);

@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.tick;
 
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.system.tick.TickingSystem;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import java.util.Collections;
@@ -17,6 +18,8 @@ public final class WorldTickSystem extends TickingSystem<ChunkStore> {
 
     @Override
     public void tick(float dt, int index, @Nonnull Store<ChunkStore> store) {
+        // An existing world may be ticking while mods still load assets and connect their drivers.
+        if (!HytaleServer.get().isBooted()) return;
         World world = store.getExternalData().getWorld();
         if (!pending.add(world.getChunkStore())) return;
         try {

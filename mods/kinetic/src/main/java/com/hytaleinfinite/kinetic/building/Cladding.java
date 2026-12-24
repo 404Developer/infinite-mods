@@ -57,11 +57,11 @@ public final class Cladding implements Component<ChunkStore> {
         };
         FRAMES.forEach(stock::register);
         for (String frame : FRAMES) BlockMotion.registerFitting(frame, Cladding::capture);
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(type, Cladding::contents, true) {});
     }
 
-    public static void start(JavaPlugin plugin) {
+    public static void start() {
         CladdingFinishes.start();
-        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(type, Cladding::contents, true) {});
     }
 
     public List<ItemStack> contents() {

@@ -287,12 +287,25 @@ public final class KineticPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, ControllerPage.class, ControllerPage.ID, ControllerPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, SequencerPage.class, SequencerPage.ID, SequencerPage::open);
         Gadgets.setup(this);
+        registerSystems();
     }
 
     @Override
     protected void start() {
         FarmSupplies.registerPlants();
-        com.hytaleinfinite.kinetic.journal.MilestoneTracker.start(this);
+        com.hytaleinfinite.kinetic.journal.MilestoneTracker.start();
+        com.hytaleinfinite.kinetic.power.DriveRatings.start();
+        Railways.start();
+        PipeFluids.start();
+        Cladding.start();
+        WorkshopKit.start();
+        MaskUpdates.start();
+        Gadgets.start();
+    }
+
+    // Register trackers before saved stores load. Asset lookups and packet hooks stay in start().
+    private void registerSystems() {
+        com.hytaleinfinite.kinetic.journal.MilestoneTracker.systems(this);
         // One subclass per system: the server registers systems by class.
         BlockTracker sequencers = new BlockTracker(sequencerType) {};
         getChunkStoreRegistry().registerSystem(sequencers);
@@ -368,7 +381,6 @@ public final class KineticPlugin extends JavaPlugin {
 
         Deployers.start(this);
         DriveFaults.start(this);
-        com.hytaleinfinite.kinetic.power.DriveRatings.start();
         MechanicalCrafters.start(this);
         ItemVaults.start(this);
         Handling.start(this);
@@ -376,7 +388,7 @@ public final class KineticPlugin extends JavaPlugin {
         StockMarketSystem.start(this);
         ChainConveyors.start(this);
         Bonds.start();
-        Railways.start(this);
+        Railways.systems(this);
         TrackBuilder.start(this);
         FillingStations.start(this);
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
@@ -399,8 +411,6 @@ public final class KineticPlugin extends JavaPlugin {
         KineticTanks.start(this);
         FluidValves.start(this);
         HosePulleys.start(this);
-        PipeFluids.start();
-        Cladding.start(this);
         MechanicalPumps.start(this);
         Controls.start(this);
         ValveHandle.start(this);
@@ -427,13 +437,12 @@ public final class KineticPlugin extends JavaPlugin {
         LinearMotion.start(this);
         MobileWorkshop.start(this);
         Elevators.start(this);
-        WorkshopKit.start(this);
+        WorkshopKit.systems(this);
         Blueprints.start(this);
         getEntityStoreRegistry().registerSystem(new MaskUpdates());
-        MaskUpdates.start();
         Bearings.start(this);
         FanNozzles.start(this);
-        Gadgets.start(this);
+        Gadgets.systems(this);
         Inspector.register(Burners::inspect);
 
         BlockTracker basins = new BlockTracker(basinType) {};
