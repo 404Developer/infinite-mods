@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.entity.Frozen;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
@@ -288,7 +289,11 @@ final class PistonParityTests {
             var bird = NPCPlugin.get().spawnNPC(world.getEntityStore().getStore(), "Chicken", null, at,
                 new Rotation3f());
             if (bird == null) test.fail("no chicken in the rig at " + rig.where(0, 0, 0));
-            else marked.put(rig, bird.first());
+            else {
+                // Only the stroke may move it.
+                bird.first().getStore().ensureComponent(bird.first(), Frozen.getComponentType());
+                marked.put(rig, bird.first());
+            }
         } finally {
             config.setSpawningNPC(spawning);
         }

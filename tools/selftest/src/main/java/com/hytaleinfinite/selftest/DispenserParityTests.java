@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.entity.Frozen;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -260,7 +261,11 @@ final class DispenserParityTests {
         try {
             var bird = NPCPlugin.get().spawnNPC(world.getEntityStore().getStore(), "Chicken", null, rig.middle(1, .02, 0), new Rotation3f());
             if (bird == null) test.fail("no chicken in the rig at " + rig.where(1, 0, 0));
-            else birds.put(rig, bird.first());
+            else {
+                // On a slow server it would walk out of the line of fire.
+                bird.first().getStore().ensureComponent(bird.first(), Frozen.getComponentType());
+                birds.put(rig, bird.first());
+            }
         } finally {
             config.setSpawningNPC(spawning);
         }
