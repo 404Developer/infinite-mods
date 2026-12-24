@@ -279,6 +279,8 @@ public final class SensorInteraction extends BlockInteraction {
                 lines.add(s.travel > 0 ? "Incoming " + s.echo + " in " + s.travel * 50 + " ms"
                     : s.hold > 0 ? "Active for " + s.hold * 50 + " ms"
                     : s.cooldown > 0 ? "Cooling for " + s.cooldown * 50 + " ms" : "Listening");
+                if (s.tone > 0) lines.add("Heard " + s.tone + " · " + SensorContacts.name(s.tone));
+                if (s.tuned > 0) lines.add("Tuned to " + s.tuned + " · " + SensorContacts.name(s.tuned));
             }
             case READER -> {
                 if (s.chest == null) lines.add("Place a chest behind the reader");

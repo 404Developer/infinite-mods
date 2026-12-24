@@ -598,6 +598,9 @@ public final class SignalNetwork {
             return normal != null && (logic == null || logic.directional() || logic.kind == Kind.PLATE);
         }
 
+        /** Sends its signal straight at one neighbour, or a latch at two. */
+        boolean aims() { return eye || logic != null && logic.directional(); }
+
         boolean selector() { return cable != null && cable.selector(); }
         boolean bundle() { return cable != null && cable.kind == SignalCable.Kind.BUNDLE; }
         boolean bitwise() { return logic != null && logic.kind == Kind.BUNDLED_GATE; }
@@ -1289,10 +1292,19 @@ public final class SignalNetwork {
             if (adjacent.surface != null) {
                 return adjacent.surface.toward(side.opposite(), part.normal, false);
             }
-            counts |= !adjacent.source || adjacent.output != null || adjacent.eye
-                || adjacent.logic != null && adjacent.logic.directional();
+            counts |= !adjacent.source || adjacent.output != null || adjacent.aims();
         }
         return counts && part.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
+    }
+
+    /** The strongest signal aimed at this block. Wire, switches and torches beside it don't count. */
+    int aimed(long pos) {
+        int level = 0;
+        for (Direction side : Direction.ALL) {
+            Part part = parts.get(BlockPos.offset(pos, side));
+            if (part != null && part.aims()) level = Math.max(level, part.powerTo(side.opposite()));
+        }
+        return level;
     }
 
     private int readFace(World world, long pos, Direction side) {

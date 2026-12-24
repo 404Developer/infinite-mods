@@ -254,6 +254,8 @@ enum SignalStock {
             if (level < 0 || level > SignalInputs.MAX
                 || at.block() != (level == 0 ? base : base.getBlockForState("Level" + level))) return false;
             defaults.put("Output", new BsonInt32(level));
+            // The light it stands in is a measurement too.
+            if (saved.isInt32("Light")) defaults.put("Light", saved.get("Light"));
         } else if (this == OBSERVER) {
             var eye = Direction.UP.toWorld(at.rotation());
             if (eye == Direction.DOWN || defaults.containsKey("Observation")) return false;

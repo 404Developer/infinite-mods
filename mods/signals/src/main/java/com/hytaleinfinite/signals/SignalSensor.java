@@ -45,6 +45,8 @@ public final class SignalSensor implements Component<ChunkStore> {
         .documentation("Strength of the vibration in flight.").add()
         .append(new KeyedCodec<>("Cooldown", Codec.INTEGER), (s, v) -> s.cooldown = Math.clamp(v, 0, 10), s -> s.cooldown)
         .documentation("Quiet time after a vibration.").add()
+        .append(new KeyedCodec<>("Tone", Codec.INTEGER), (s, v) -> s.tone = Math.clamp(v, 0, 15), s -> s.tone)
+        .documentation("What the vibration was, as a comparator reads it.").add()
         .build();
 
     boolean mounted;
@@ -59,6 +61,9 @@ public final class SignalSensor implements Component<ChunkStore> {
     int travel;
     int echo;
     int cooldown;
+    int tone;
+    // The strength aimed at a listener. It hears only vibrations of that number, or every one at zero.
+    int tuned;
 
     // The first reading after load or replacement establishes a baseline, never an event.
     @Nullable ItemContainerBlock chest;
@@ -113,7 +118,7 @@ public final class SignalSensor implements Component<ChunkStore> {
     }
 
     void reset() {
-        pending = level = hold = travel = echo = cooldown = 0;
+        pending = level = hold = travel = echo = cooldown = tone = 0;
         chest = null;
         count = 0;
     }
@@ -137,7 +142,7 @@ public final class SignalSensor implements Component<ChunkStore> {
 
     /** Only the clocks change during a step. Skip chunk writes for steady signals. */
     long clocks() {
-        return (Integer.toUnsignedLong(pending) << 24) | (level << 20) | (hold << 15)
+        return ((long) tone << 56) | (Integer.toUnsignedLong(pending) << 24) | (level << 20) | (hold << 15)
             | (travel << 10) | (echo << 5) | cooldown;
     }
 
@@ -156,6 +161,7 @@ public final class SignalSensor implements Component<ChunkStore> {
         copy.travel = travel;
         copy.echo = echo;
         copy.cooldown = cooldown;
+        copy.tone = tone;
         return copy;
     }
 }

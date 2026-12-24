@@ -86,6 +86,9 @@ public final class Sensors {
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Place());
         plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Break());
+        plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Use());
+        plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Hurt());
+        plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Death());
         return world -> {
             Sensors sensors = WORLDS.get(world);
             if (sensors != null) {
@@ -113,10 +116,15 @@ public final class Sensors {
     }
 
     static void building(World world, long pos) {
+        var contacts = listening(world);
+        if (contacts != null) contacts.building(world, pos);
+    }
+
+    /** The ears of a world where a sensor is listening, or null. */
+    @Nullable
+    static SensorContacts listening(World world) {
         Sensors sensors = WORLDS.get(world);
-        if (sensors != null && sensors.listening) {
-            sensors.contacts.building(world, pos);
-        }
+        return sensors != null && sensors.listening ? sensors.contacts : null;
     }
 
     private static Output sample(World world, int x, int y, int z) {
@@ -258,6 +266,7 @@ public final class Sensors {
                 }
                 case VIBRATION -> {
                     listening = true;
+                    s.tuned = SignalNetwork.of(world).aimed(node.pos);
                     contacts.listen(world, s, node.pos);
                     s.observed = sampled;
                 }
@@ -348,7 +357,9 @@ public final class Sensors {
     private void publish(World world, Node node) {
         long pos = node.pos;
         SignalSensor s = node.sensor;
-        outputs.put(pos, new Output(s.level, node.front, 0, node.kind.wire() ? null : Direction.DOWN));
+        // A listener's pulse tells how near a vibration was. A comparator asks what it was instead.
+        int tone = node.kind != Kind.VIBRATION ? -1 : s.level > 0 ? s.tone : 0;
+        outputs.put(pos, new Output(s.level, node.front, 0, node.kind.wire() ? null : Direction.DOWN, tone));
         if (node.held) return;
         if (node.previous != s.clocks()) {
             save(world, pos);

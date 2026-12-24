@@ -1,6 +1,7 @@
 package com.hytaleinfinite.signals;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -17,7 +18,9 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -34,6 +37,45 @@ final class SensorContacts {
     private Map<Ref<EntityStore>, Vector3d> before = new WeakHashMap<>();
     private Map<Ref<EntityStore>, Vector3d> now = new WeakHashMap<>();
     private final Map<Long, String> edits = new HashMap<>();
+    private final Set<Long> uses = new HashSet<>();
+    private final Map<Ref<EntityStore>, Cry> cries = new HashMap<>();
+
+    /** What a vibration was, by the number a comparator gives for it. */
+    static final int WALKED = 1, FELL = 2, HURT = 7, CLOSED = 9, OPENED = 10, BROKEN = 12, PLACED = 13, DIED = 15;
+
+    static String name(int tone) {
+        return switch (tone) {
+            case WALKED -> "Movement";
+            case FELL -> "Dropped item";
+            case HURT -> "Damage";
+            case CLOSED -> "Closed or switched off";
+            case OPENED -> "Opened or switched on";
+            case BROKEN -> "Block broken";
+            case PLACED -> "Block placed";
+            case DIED -> "Death";
+            default -> "No such vibration";
+        };
+    }
+
+    /** A creature or player was hurt here. It may be gone by the time a sensor listens. */
+    private record Cry(Vector3d at, int tone, boolean player) {}
+
+    /** The nearest vibration wins. Of two at the same spot, the higher number does. */
+    private static final class Ear {
+        final int tuned;
+        double nearest = RANGE * RANGE;
+        int tone;
+
+        Ear(int tuned) { this.tuned = tuned; }
+
+        void hear(double distance, int number) {
+            if (tuned > 0 && tuned != number) return;
+            if (distance < nearest || distance == nearest && number > tone) {
+                nearest = distance;
+                tone = number;
+            }
+        }
+    }
 
     void finish() {
         before.clear();
@@ -41,6 +83,14 @@ final class SensorContacts {
         before = now;
         now = reuse;
         edits.clear();
+        uses.clear();
+        cries.clear();
+    }
+
+    void used(World world, long pos) { uses.add(Blocks.origin(world, x(pos), y(pos), z(pos))); }
+
+    void cry(Ref<EntityStore> ref, Vector3d at, int tone, boolean player) {
+        cries.merge(ref, new Cry(new Vector3d(at), tone, player), (a, b) -> a.tone > b.tone ? a : b);
     }
 
     void building(World world, long pos) {
@@ -51,19 +101,32 @@ final class SensorContacts {
     }
 
     /** Only committed changes count. An event cancelled later never makes a sound. */
-    private double nearestEdit(World world, Vector3d center) {
-        double nearest = Double.POSITIVE_INFINITY;
+    private void hearEdits(World world, Vector3d center, Ear ear) {
         for (var entry : edits.entrySet()) {
             long pos = entry.getKey();
             double d = center.distanceSquared(x(pos) + .5, y(pos) + .5, z(pos) + .5);
-            if (d <= RANGE * RANGE && d < nearest && d != 0) {
+            if (d <= ear.nearest && d != 0) {
                 var block = Blocks.withoutState(Blocks.type(world, x(pos), y(pos), z(pos)));
                 if (block != null && !block.getId().equals(entry.getValue())) {
-                    nearest = d;
+                    ear.hear(d, block == BlockType.EMPTY ? BROKEN : PLACED);
                 }
             }
         }
-        return nearest;
+    }
+
+    /** Doors, switches and chests that a player has used. Read their state once it has settled. */
+    private void hearUses(World world, Vector3d center, Ear ear) {
+        for (long pos : uses) {
+            double d = center.distanceSquared(x(pos) + .5, y(pos) + .5, z(pos) + .5);
+            if (d > ear.nearest) continue;
+            var block = Blocks.withoutState(Blocks.type(world, x(pos), y(pos), z(pos)));
+            if (block == null) continue;
+            var part = SignalPart.of(block);
+            String state = Blocks.state(world, x(pos), y(pos), z(pos));
+            if (part != null && part.source()) ear.hear(d, SwitchAppearance.powered(state) ? OPENED : CLOSED);
+            else if (block.isDoor()) ear.hear(d, state.startsWith("Open") ? OPENED : CLOSED);
+            else if (storage(world, pos) != null) ear.hear(d, OPENED);
+        }
     }
 
     /** Preserve unseen edits and prior motion until the native listener has sampled.
@@ -75,6 +138,8 @@ final class SensorContacts {
                 if (edit != pos && center.distanceSquared(x(edit) + .5, y(edit) + .5, z(edit) + .5) <= RANGE * RANGE)
                     return false;
             }
+            for (long use : contacts.uses) if (near(center, new Vector3d(x(use) + .5, y(use) + .5, z(use) + .5))) return false;
+            for (var cry : contacts.cries.values()) if (near(center, cry.at)) return false;
             for (var point : contacts.before.values()) if (near(center, point)) return false;
             for (var point : contacts.now.values()) if (near(center, point)) return false;
         }
@@ -144,7 +209,8 @@ final class SensorContacts {
         Vector3d at = transform.getPosition();
         now.computeIfAbsent(ref, ignored -> new Vector3d(at));
         var previous = before.get(ref);
-        if (previous == null) {
+        // Being hurt says more than the step it caused.
+        if (previous == null || cries.containsKey(ref)) {
             return Double.POSITIVE_INFINITY;
         }
         if (!item) {
@@ -169,6 +235,7 @@ final class SensorContacts {
             sensor.release();
             if (sensor.hold == 0) {
                 sensor.cooldown = 10;
+                sensor.tone = 0;
             }
             return;
         }
@@ -178,24 +245,30 @@ final class SensorContacts {
             return;
         }
         Vector3d center = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5);
-        double nearest = sensor.setting == 0 || sensor.setting == 4 ? nearestEdit(world, center) : Double.POSITIVE_INFINITY;
+        var ear = new Ear(sensor.tuned);
+        if (sensor.setting == 0 || sensor.setting == 4) hearEdits(world, center, ear);
+        if (sensor.setting <= 1) hearUses(world, center, ear);
+        for (var cry : cries.values()) {
+            if (sensor.setting == 0 || sensor.setting == (cry.player ? 1 : 2)) ear.hear(center.distanceSquared(cry.at), cry.tone);
+        }
         // Learn positions one block beyond the edge, so entering the radius is an audible step.
         var min = new Vector3d(center).sub(MARGIN, MARGIN, MARGIN);
         var max = new Vector3d(center).add(MARGIN, MARGIN, MARGIN);
         if (sensor.setting <= 2) {
             for (var ref : Creatures.touching(world, min, max)) {
-                nearest = Math.min(nearest, motion(sensor, ref, center, false));
+                ear.hear(motion(sensor, ref, center, false), WALKED);
             }
         }
         if (sensor.setting == 0 || sensor.setting == 3) {
             for (var ref : DroppedItems.within(world, min, max)) {
-                nearest = Math.min(nearest, motion(sensor, ref, center, true));
+                ear.hear(motion(sensor, ref, center, true), FELL);
             }
         }
         if (sensor.cooldown > 0) {
             sensor.cooldown--;
-        } else if (nearest <= RANGE * RANGE) {
-            double distance = Math.sqrt(nearest);
+        } else if (ear.tone > 0) {
+            double distance = Math.sqrt(ear.nearest);
+            sensor.tone = ear.tone;
             sensor.travel = Math.max(1, (int) Math.ceil(distance));
             sensor.echo = Math.max(1, 15 - (int) Math.floor(distance * 15 / RANGE));
         }

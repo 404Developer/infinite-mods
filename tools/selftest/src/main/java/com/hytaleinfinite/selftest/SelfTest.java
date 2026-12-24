@@ -111,7 +111,7 @@ final class SelfTest {
         new Yard(RECIPE_TRIALS, new int[]{43, 68, 104, 148, 180, 212, 232, 264, 296}),
         new Yard(INTERFACES, new int[]{264, 296}), new Yard(SIGNALS, new int[]{200, 232, 264, 296}),
         new Yard(CIRCUITS, new int[]{200, 232, 264, 296}), new Yard(DEVICES, new int[]{200, 232, 264, 296}),
-        new Yard(FLIGHTS, new int[]{200, 232, 264}));
+        new Yard(FLIGHTS, new int[]{200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -1447,6 +1447,7 @@ final class SelfTest {
         var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
         last = Math.max(last, dispensers.schedule());
         screens.visit(dispensers::use);
+        screens.visit(new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use);
         scheduleOrigin = 0;
         return start + last;
     }
@@ -1479,7 +1480,7 @@ final class SelfTest {
         last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());
         var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
         last = Math.max(last, dispensers.schedule());
-        visitAfter(last, List.of(dispensers::use));
+        visitAfter(last, List.of(dispensers::use, new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use));
     }
 
     /** Every gate. The last two fixtures need a world with nothing else switching. */
