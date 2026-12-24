@@ -1,0 +1,240 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+
+/** What a piston does to plants, fittings, creatures and loose items in its way, in every direction. */
+final class PistonParityTests {
+    private static final String PISTON = "Signals_Piston";
+    private static final String STICKY = "Signals_Sticky_Piston";
+    private static final String HEAD = "Signals_Piston_Head";
+    private static final String POWER = "Signals_Constant";
+    private static final String STONE = "Rock_Stone";
+    private static final String SOIL = "Soil_Dirt_Tilled";
+    private static final String WALL = "Rock_Bedrock";
+    private static final String STICK = "Ingredient_Stick";
+    private static final String AIR = BlockType.EMPTY_KEY;
+    private static final Direction[] TURNS = {EAST, SOUTH, WEST, NORTH};
+
+    /** The base stands at -1 and its head comes out at 0. Power arrives at -2, or leaves for a pull. */
+    private record Case(String what, boolean pull, Consumer<Rig> build, Consumer<Rig> late, Predicate<Rig> due) {}
+
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private final List<Case> cases = new ArrayList<>();
+    private final Map<Rig, Ref<EntityStore>> marked = new HashMap<>();
+    private final Map<Rig, String> seen = new HashMap<>();
+
+    PistonParityTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    private void push(String what, Consumer<Rig> build, Consumer<Rig> late, Predicate<Rig> due) {
+        cases.add(new Case(what, false, build, late, due));
+    }
+
+    /** Something in front of the head, standing on a floor. */
+    private void sweeps(String what, String floor, String id, String state, String drop) {
+        push("a piston breaks " + what, rig -> {
+            rig.put(0, -1, 0, floor);
+            rig.put(0, 0, 0, id);
+            if (state != null) Blocks.setState(world, rig.x(0, 0), rig.oy, rig.z(0, 0), state);
+        }, null, rig -> rig.is(0, 0, 0, HEAD) && !rig.is(0, 1, 0, id) && dropped(rig, drop));
+    }
+
+    int schedule() {
+        sweeps("ripe wheat", SOIL, "Plant_Crop_Wheat_Block", "StageFinal", "");
+        sweeps("a ripe pumpkin", SOIL, "Plant_Crop_Pumpkin_Block", "StageFinal", "");
+        sweeps("grass", STONE, "Plant_Grass_Lush", null, null);
+        sweeps("a cactus", STONE, "Plant_Cactus_1", null, "");
+        sweeps("a torch", STONE, "Furniture_Crude_Torch", null, "");
+        sweeps("tall reeds", STONE, "Plant_Reeds_Wet", null, null);
+        sweeps("Signal Wire", STONE, "Signals_Wire", null, "Signals_Wire");
+        sweeps("a Signal Torch", STONE, "Signals_Torch", null, "Signals_Torch");
+        push("a pushed stone breaks the pumpkin ahead of it", rig -> {
+            rig.put(0, 0, 0, STONE);
+            rig.put(1, -1, 0, SOIL);
+            rig.put(1, 0, 0, "Plant_Crop_Pumpkin_Block");
+            Blocks.setState(world, rig.x(1, 0), rig.oy, rig.z(1, 0), "StageFinal");
+        }, null, rig -> rig.is(0, 0, 0, HEAD) && rig.is(1, 0, 0, STONE) && dropped(rig, ""));
+        push("a pushed stone leaves its torch and lever behind as items", rig -> {
+            rig.put(0, 0, 0, STONE);
+            rig.put(0, 1, 0, "Furniture_Crude_Torch");
+            rig.put(0, 0, 1, "Signals_Lever", NORTH);
+        }, null, rig -> rig.is(1, 0, 0, STONE) && rig.is(0, 1, 0, AIR) && rig.is(0, 0, 1, AIR)
+            && dropped(rig, "Furniture_Crude_Torch") && dropped(rig, "Signals_Lever"));
+        push("a fence moves away from its neighbour", rig -> {
+            rig.put(0, -1, 0, STONE);
+            rig.put(1, -1, 0, STONE);
+            rig.put(0, 0, 0, "Wood_Softwood_Fence");
+            rig.put(0, 0, 1, "Wood_Softwood_Fence");
+        }, null, rig -> rig.is(0, 0, 0, HEAD) && rig.is(1, 0, 0, "Wood_Softwood_Fence"));
+        cases.add(new Case("a sticky piston leaves grass where it stands", true, rig -> {},
+            rig -> {
+                rig.put(1, -1, 0, STONE);
+                rig.put(1, 0, 0, "Plant_Grass_Lush");
+            }, rig -> rig.is(0, 0, 0, AIR) && rig.is(1, 0, 0, "Plant_Grass_Lush")));
+        push("a piston that can't move its load breaks nothing", rig -> {
+            rig.put(0, 0, 0, "Signals_Bonding_Block");
+            rig.put(1, 0, 0, WALL);
+            rig.put(0, 0, 1, STONE);
+            rig.put(1, -1, 1, SOIL);
+            rig.put(1, 0, 1, "Plant_Crop_Wheat_Block");
+        }, null, rig -> rig.is(0, 0, 0, "Signals_Bonding_Block") && rig.is(1, 0, 1, "Plant_Crop_Wheat_Block"));
+        push("a piston pushes a creature along", rig -> lane(rig, 3), rig -> chicken(rig, 0, 0),
+            rig -> rig.is(0, 0, 0, HEAD) && ahead(rig) > 1);
+        push("a pushed stone pushes the creature ahead of it", rig -> {
+            lane(rig, 3);
+            rig.put(0, 0, 0, STONE);
+        }, rig -> chicken(rig, 1, 0), rig -> rig.is(1, 0, 0, STONE) && ahead(rig) > 2);
+        push("a creature with nowhere to go doesn't stop a piston", rig -> {
+            lane(rig, 0);
+            rig.put(1, 0, 0, WALL);
+            rig.put(0, 1, 0, WALL);
+        }, rig -> chicken(rig, 0, 0), rig -> rig.is(0, 0, 0, HEAD) && marked.get(rig) != null && marked.get(rig).isValid());
+        push("a piston facing up lifts the creature on its stone", rig -> {
+            rig.put(1, -1, 1, PISTON);
+            rig.put(1, 0, 1, STONE);
+            for (int h = 1; h <= 2; h++) {
+                for (int[] side : new int[][] {{0, 1}, {2, 1}, {1, 0}, {1, 2}}) rig.put(side[0], h, side[1], STONE);
+            }
+        }, rig -> {
+            var at = rig.middle(1, 1.02, 1);
+            chicken(rig, at);
+            rig.put(1, -2, 1, POWER);
+        }, rig -> rig.is(1, 0, 1, HEAD) && rig.is(1, 1, 1, STONE) && height(rig) > 1.9);
+        push("a loose item with a wall behind it doesn't stop a piston", rig -> {
+            lane(rig, 0);
+            rig.put(1, 0, 0, WALL);
+            Vector3d at = rig.middle(0, .3, 0);
+            DroppedItems.drop(world, at.x, at.y, at.z, new ItemStack(STICK, 3));
+        }, null, rig -> rig.is(0, 0, 0, HEAD) && dropped(rig, STICK));
+
+        var rigs = new ArrayList<List<Rig>>();
+        for (int k = 0; k < cases.size(); k++) {
+            var turned = new ArrayList<Rig>();
+            for (int n = 0; n < 4; n++) {
+                turned.add(new Rig(test, world, x + 4 + n * 8, y + k / 4 * 6, z + 4 + k % 4 * 8, TURNS[n]));
+            }
+            rigs.add(turned);
+        }
+        test.step(4, () -> each(rigs, (c, rig) -> {
+            // Items fall onto this floor, not into the rig below.
+            for (int a = -3; a <= 3; a++) for (int l = -3; l <= 3; l++) rig.put(a, -2, l, STONE);
+            c.build.accept(rig);
+            rig.put(-1, 0, 0, c.pull ? STICKY : PISTON, EAST);
+            if (c.pull) rig.put(-2, 0, 0, POWER);
+        }));
+        test.step(20, () -> each(rigs, (c, rig) -> {
+            if (c.late != null) c.late.accept(rig);
+            rig.put(-2, 0, 0, c.pull ? "air" : POWER);
+        }));
+        test.step(44, () -> {
+            for (int k = 0; k < cases.size(); k++) {
+                var wrong = new ArrayList<Direction>();
+                for (var rig : rigs.get(k)) if (!cases.get(k).due.test(rig)) wrong.add(rig.front);
+                String detail = wrong.isEmpty() ? "" : " · not facing " + wrong + " · " + picture(rigs.get(k).get(List.of(TURNS).indexOf(wrong.getFirst())));
+                test.expect(wrong.isEmpty(), cases.get(k).what + detail);
+            }
+            for (var bird : marked.values()) {
+                if (bird != null && bird.isValid()) bird.getStore().removeEntity(bird, RemoveReason.REMOVE);
+            }
+        });
+        return 45;
+    }
+
+    private interface Step { void run(Case c, Rig rig); }
+
+    private void each(List<List<Rig>> rigs, Step step) {
+        for (int k = 0; k < rigs.size(); k++) for (var rig : rigs.get(k)) step.run(cases.get(k), rig);
+    }
+
+    /** A floor and two walls, so that a bird can only walk along the stroke. */
+    private void lane(Rig rig, int length) {
+        for (int a = 0; a <= length; a++) {
+            rig.put(a, -1, 0, STONE);
+            rig.put(a, 0, 1, STONE);
+            rig.put(a, 0, -1, STONE);
+        }
+        if (length > 0) rig.put(length, 0, 0, STONE);
+    }
+
+    private void chicken(Rig rig, int a, int h) { chicken(rig, rig.middle(a, h + .02, 0)); }
+
+    private void chicken(Rig rig, Vector3d at) {
+        var config = world.getWorldConfig();
+        boolean spawning = config.isSpawningNPC();
+        config.setSpawningNPC(true);
+        try {
+            var bird = NPCPlugin.get().spawnNPC(world.getEntityStore().getStore(), "Chicken", null, at,
+                new Rotation3f());
+            if (bird == null) test.fail("no chicken in the rig at " + rig.where(0, 0, 0));
+            else marked.put(rig, bird.first());
+        } finally {
+            config.setSpawningNPC(spawning);
+        }
+    }
+
+    /** How far along the stroke the marked creature stands. */
+    private double ahead(Rig rig) {
+        var bird = marked.get(rig);
+        if (bird == null || !bird.isValid()) return Double.NaN;
+        var at = bird.getStore().getComponent(bird, TransformComponent.getComponentType()).getPosition();
+        var from = rig.middle(0, 0, 0);
+        return .5 + (at.x - from.x) * rig.front.dx + (at.z - from.z) * rig.front.dz;
+    }
+
+    private double height(Rig rig) {
+        var bird = marked.get(rig);
+        return bird == null || !bird.isValid() ? Double.NaN
+            : bird.getStore().getComponent(bird, TransformComponent.getComponentType()).getPosition().y - rig.oy;
+    }
+
+    private List<String> items(Rig rig) {
+        var low = new Vector3d(rig.ox - 3, rig.oy - 2, rig.oz - 3);
+        var found = new ArrayList<String>();
+        for (var ref : DroppedItems.within(world, low, new Vector3d(low).add(7, 6, 7))) {
+            var stack = ref.getStore().getComponent(ref, ItemComponent.getComponentType()).getItemStack();
+            if (!ItemStack.isEmpty(stack)) found.add(stack.getItemId());
+        }
+        return found;
+    }
+
+    /** Null expects nothing in particular and an empty id expects any item. */
+    private boolean dropped(Rig rig, String id) {
+        return id == null || (id.isEmpty() ? !items(rig).isEmpty() : items(rig).contains(id));
+    }
+
+    private String picture(Rig rig) {
+        var row = new ArrayList<String>();
+        for (int a = -1; a < 3; a++) row.add(Blocks.type(world, rig.x(a, 0), rig.oy, rig.z(a, 0)).getId());
+        return row + " items " + items(rig) + (marked.containsKey(rig) ? " bird at " + ahead(rig) : "")
+            + " · " + Inspector.inspect(world, rig.x(-1, 0), rig.oy, rig.z(-1, 0));
+    }
+}

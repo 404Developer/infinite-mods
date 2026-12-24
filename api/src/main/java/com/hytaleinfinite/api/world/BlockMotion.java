@@ -594,6 +594,12 @@ public final class BlockMotion {
         return cell != null && cell.block().empty() && !occupied(world, pos);
     }
 
+    /** Strict empty space, whoever may be standing in it. */
+    public static boolean vacant(@Nonnull World world, long pos) {
+        Cell cell = read(world, pos);
+        return cell != null && cell.block().empty();
+    }
+
     /** Space reserved for a moving load. An upward step validates standing passengers during carry(). */
     public static boolean landing(@Nonnull World world, long from, long to) {
         Cell cell = read(world, to, true);
@@ -626,7 +632,7 @@ public final class BlockMotion {
             if ("Soil_Snow_Half".equals(id)) {
                 var rules = world.getGameplayConfig().getWorldConfig();
                 if (old.container || type.getBlockEntity() != null || !rules.isBlockGatheringAllowed()
-                    || !rules.isBlockBreakingAllowed(type) || supportsNeighbour(world, pos, Map.of(pos, old))) return null;
+                    || !rules.isBlockBreakingAllowed(type) || supportsNeighbour(world, pos, Map.of(pos, old), false)) return null;
             } else if ((!id.startsWith("Plant_Grass_") && !id.startsWith("Plant_Flower_"))
                 || !old.passable(world)) return null;
         }
@@ -637,7 +643,7 @@ public final class BlockMotion {
     @Nullable public static Surface printSurface(World world, long pos) {
         Cell old = read(world, pos, true);
         if (old == null || old.block.empty() && old.water == null || !old.passable(world) || occupied(world, pos)
-            || !old.block.empty() && supportsNeighbour(world, pos, Map.of(pos, old))) return null;
+            || !old.block.empty() && supportsNeighbour(world, pos, Map.of(pos, old), false)) return null;
         return new Surface(old);
     }
 
@@ -728,15 +734,23 @@ public final class BlockMotion {
 
     /** Shift a nonempty set of distinct cells one space. The order of the array does not matter. */
     public static boolean translate(@Nonnull World world, @Nonnull long[] blocks, @Nonnull Direction direction) {
-        return shift(world, blocks, direction, false);
+        return shift(world, blocks, direction, false, false);
+    }
+
+    /**
+     * A bare push by an owner that moves everyone out of the way itself. Signal parts fitted to the
+     * load don't stop it either, as they come off by themselves once their support has gone.
+     */
+    public static boolean push(@Nonnull World world, @Nonnull long[] blocks, @Nonnull Direction direction) {
+        return shift(world, blocks, direction, false, true);
     }
 
     /** Shift a mounted load. Unlike a bare push, the owner can also take a closed container along. */
     public static boolean carry(@Nonnull World world, @Nonnull long[] blocks, @Nonnull Direction direction) {
-        return shift(world, blocks, direction, true);
+        return shift(world, blocks, direction, true, false);
     }
 
-    private static boolean shift(World world, long[] blocks, Direction direction, boolean cargo) {
+    private static boolean shift(World world, long[] blocks, Direction direction, boolean cargo, boolean bare) {
         if (blocks.length == 0 || blocks.length > MAX_BLOCKS) {
             return false;
         }
@@ -749,7 +763,7 @@ public final class BlockMotion {
                 return false;
             }
         }
-        return move(world, destinations, Direction.UP, 0, cargo);
+        return move(world, destinations, Direction.UP, 0, cargo, Map.of(), Set.of(), true, bare);
     }
 
     /**
@@ -786,17 +800,18 @@ public final class BlockMotion {
 
     private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
                                 boolean cargo, Map<Long, Long> platforms) {
-        return move(world, destinations, axis, quarterTurns, cargo, platforms, Set.of(), true);
+        return move(world, destinations, axis, quarterTurns, cargo, platforms, Set.of(), true, false);
     }
 
     /** Carry a turning load and step bystanders clear of the turning arc in the same transaction. */
     public static boolean carry(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
                                 Map<Long, Long> platforms, Set<Long> swept) {
-        return move(world, destinations, axis, quarterTurns, true, platforms, swept, true);
+        return move(world, destinations, axis, quarterTurns, true, platforms, swept, true, false);
     }
 
     private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
-                                boolean cargo, Map<Long, Long> platforms, Set<Long> swept, boolean closeViewers) {
+                                boolean cargo, Map<Long, Long> platforms, Set<Long> swept, boolean closeViewers,
+                                boolean bare) {
         if (!canEdit(world) || destinations.isEmpty() || destinations.size() > MAX_BLOCKS) {
             return false;
         }
@@ -870,7 +885,7 @@ public final class BlockMotion {
                 }
                 before.put(to, target);
             }
-            if (occupied(world, to, riders)) {
+            if (!bare && occupied(world, to, riders)) {
                 return false;
             }
             Block landing = after.get(to);
@@ -885,7 +900,7 @@ public final class BlockMotion {
             if (cell.block().equals(replacement)) {
                 continue;
             }
-            if (!cell.block().empty() && supportsNeighbour(world, cell.pos(), before)) {
+            if (!cell.block().empty() && supportsNeighbour(world, cell.pos(), before, bare)) {
                 return false;
             }
             edits.add(cell);
@@ -893,7 +908,7 @@ public final class BlockMotion {
         if (!open.isEmpty()) {
             for (long pos : open) if (!StorageTransfer.closeViewers(world, pos)) return false;
             // Closing the lid may change the native pose and fire inventory events. Re-read the complete plan once.
-            return move(world, destinations, axis, quarterTurns, cargo, platforms, swept, false);
+            return move(world, destinations, axis, quarterTurns, cargo, platforms, swept, false, bare);
         }
         // Removal callbacks for a moving fitting must not pay out its internal stock,
         // including when a failed installation has to be rolled back.
@@ -1051,7 +1066,7 @@ public final class BlockMotion {
     }
 
     /** Check the face pointing back toward the changing cell, including rotated supports. */
-    private static boolean supportsNeighbour(World world, long pos, Map<Long, Cell> assembly) {
+    private static boolean supportsNeighbour(World world, long pos, Map<Long, Cell> assembly, boolean bare) {
         for (BlockFace face : BlockFace.VALUES) {
             var d = face.getDirection();
             long neighbour = BlockPos.offset(pos, -d.x(), -d.y(), -d.z());
@@ -1071,8 +1086,10 @@ public final class BlockMotion {
             if (neighbourType == null || neighbourType.isUnknown()) {
                 return true;
             }
-            if (dependsOn(world, x, y, z, neighbourType, section.getRotationIndex(x, y, z), face,
-                    assembly.get(pos).block().type())) {
+            int rotation = section.getRotationIndex(x, y, z);
+            var moving = assembly.get(pos).block().type();
+            if (bare ? dependsOn(neighbourType, rotation, face, moving)
+                    : dependsOn(world, x, y, z, neighbourType, rotation, face, moving)) {
                 return true;
             }
         }

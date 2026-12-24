@@ -1437,6 +1437,7 @@ final class SelfTest {
         screens.visit(parity::use);
         last = Math.max(last, new RandomCircuitTests(this, world, CIRCUITS, OZ, 0).schedule(1));
         last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
+        last = Math.max(last, new PistonParityTests(this, world, DEVICES, 236, OZ).schedule());
         scheduleOrigin = 0;
         return start + last;
     }
@@ -1462,6 +1463,7 @@ final class SelfTest {
         last = Math.max(last, new PistonTravelTests(this, world, LAB + 2, 290, OZ + 2).schedule());
         last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
         last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
+        last = Math.max(last, new PistonParityTests(this, world, DEVICES, 236, OZ).schedule());
         step(last + 5, this::finish);
     }
 

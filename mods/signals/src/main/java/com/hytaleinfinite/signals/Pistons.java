@@ -66,7 +66,7 @@ public final class Pistons {
         return base == null ? "" : base.getId();
     }
 
-    private static boolean inBounds(World world, long pos) {
+    static boolean inBounds(World world, long pos) {
         return y(pos) >= 0 && world.getChunkStore().canContainSection(ChunkUtil.chunkCoordinate(x(pos)),
             ChunkUtil.chunkCoordinate(y(pos)), ChunkUtil.chunkCoordinate(z(pos)));
     }

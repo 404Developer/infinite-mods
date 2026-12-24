@@ -138,6 +138,13 @@ public final class SurfaceWires implements Component<ChunkStore> {
         return surface == 0 ? List.of(wires) : List.of(wires, new ItemStack(ITEM, surface));
     }
 
+    /** Take every piece out before the block goes, so that the break system can't refund them again. */
+    List<ItemStack> strip() {
+        var all = pieces(faces);
+        faces = 0;
+        return all;
+    }
+
     @Nullable
     public static SurfaceWires at(World world, int x, int y, int z) {
         return BlockEntities.get(type, world, x, y, z);

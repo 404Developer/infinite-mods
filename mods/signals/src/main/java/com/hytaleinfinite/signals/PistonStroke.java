@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.signals.PistonLoad.Stop;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -43,7 +44,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         boolean save = piston.queued();
         if (!available(used)) {
             piston.stop(Stop.BUSY);
-        } else if (extend ? push(world, tip, used) : retract(world, tip, used)) {
+        } else if (extend ? push(world, tip) : retract(world, tip)) {
             save = true;
             used.add(tip);
             for (long p : load.blocks()) {
@@ -57,43 +58,59 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         }
     }
 
-    private boolean push(World world, long tip, LongOpenHashSet used) {
-        if (BlockType.getAssetMap().getAsset(headId) == null || !canShow(world, Pistons.EXTENDED)) {
+    private boolean push(World world, long tip) {
+        var breaks = PistonBreaks.plan(world, load, front);
+        if (BlockType.getAssetMap().getAsset(headId) == null || !canShow(world, Pistons.EXTENDED)
+                || breaks == null || !lands(world, breaks, front) || !load.contains(tip) && !breaks.leaves(world, tip)) {
             piston.stop(Stop.BLOCKED);
             return false;
         }
         long[] blocks = load.blocks();
-        if (BlockMotion.occupied(world, tip)) {
-            piston.stop(Stop.OCCUPIED);
-            return false;
-        }
-        if (!load.keepsSwitches(world, front)) {
-            piston.stop(Stop.BLOCKED);
-            return false;
-        }
-        var drops = new PistonDrops();
-        Stop room = drops.prepare(world, tip, true, load, front, used);
-        if (room != Stop.NONE) {
-            piston.stop(room);
-            return false;
-        }
-        if (blocks.length != 0 && !BlockMotion.translate(world, blocks, front)) {
+        if (!breaks.apply(world) || blocks.length != 0 && !BlockMotion.push(world, blocks, front)) {
+            breaks.drop(world, front);
             piston.stop(Stop.BLOCKED);
             return false;
         }
         boolean installed = false;
         try {
-            installed = BlockMotion.clear(world, tip) && write(world, tip, headId, front, QUIET)
+            installed = BlockMotion.vacant(world, tip) && write(world, tip, headId, front, QUIET)
                 && matches(world, tip, headId, front) && show(world, Pistons.EXTENDED);
             if (installed) {
                 piston.moved(true, powered, blocks.length);
-                drops.apply(used);
+                displace(world, tip, front);
             }
             return installed;
         } finally {
             if (!installed) {
                 restore(world, tip, blocks);
             }
+            breaks.drop(world, front);
+        }
+    }
+
+    /** Check every landing before anything breaks for a stroke that could never finish. */
+    private boolean lands(World world, PistonBreaks breaks, Direction way) {
+        for (long pos : load.blocks()) {
+            long next = offset(pos, way);
+            if (!load.contains(next) && !breaks.leaves(world, next)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Only now move whoever and whatever the blocks have landed on. */
+    private void displace(World world, @Nullable Long tip, Direction way) {
+        var filled = new LongOpenHashSet();
+        for (long pos : load.blocks()) {
+            filled.add(offset(pos, way));
+        }
+        if (tip != null) {
+            filled.add((long) tip);
+        }
+        if (!filled.isEmpty()) {
+            PistonCrowd.push(world, filled, tip, way);
+            PistonDrops.slide(world, filled, tip, way);
         }
     }
 
@@ -105,7 +122,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
             for (int i = 0; i < moved.length; i++) {
                 moved[i] = offset(blocks[i], front);
             }
-            if (!BlockMotion.translate(world, moved, front.opposite())) {
+            if (!BlockMotion.push(world, moved, front.opposite())) {
                 piston.lostHead(powered);
                 Pistons.changed(world, base);
                 return;
@@ -114,13 +131,13 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         piston.stop(Stop.BLOCKED);
     }
 
-    private boolean retract(World world, long tip, LongOpenHashSet used) {
+    private boolean retract(World world, long tip) {
         if (!canShow(world, Pistons.RETRACTED) || !removeHead(world, tip, headId, front)) {
             piston.stop(Stop.BLOCKED);
             return false;
         }
         if (!show(world, Pistons.RETRACTED)) {
-            if (BlockMotion.clear(world, tip)) {
+            if (BlockMotion.vacant(world, tip)) {
                 write(world, tip, headId, front, QUIET);
             }
             piston.stop(Stop.BLOCKED);
@@ -130,13 +147,15 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         int count = load.blocks().length;
         boolean returned = load.stop() == Stop.NONE;
         if (returned && count != 0) {
-            var drops = new PistonDrops();
             Direction back = front.opposite();
-            returned = load.keepsSwitches(world, back)
-                && drops.prepare(world, tip, false, load, back, used) == Stop.NONE
-                && BlockMotion.translate(world, load.blocks(), back);
+            var breaks = PistonBreaks.plan(world, load, back);
+            returned = breaks != null && lands(world, breaks, back) && breaks.apply(world)
+                && BlockMotion.push(world, load.blocks(), back);
             if (returned) {
-                drops.apply(used);
+                displace(world, null, back);
+            }
+            if (breaks != null) {
+                breaks.drop(world, back);
             }
         }
         piston.moved(false, false, returned ? count : 0);

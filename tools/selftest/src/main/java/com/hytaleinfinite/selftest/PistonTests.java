@@ -483,6 +483,7 @@ final class PistonTests {
         cargo = drop(13.5, 4.61, 4);
         put(11, 3, 9, Pistons.NORMAL, WEST);
         put(9, 3, 9, WALL);
+        put(10, 2, 8, ROCK);
         trapped = drop(10.48, 9.33, 5);
 
         // The same plate can sit on the load, on a neighbouring wall or on a separate support.
@@ -520,10 +521,10 @@ final class PistonTests {
         test.expect(fixture(2, 3, 9, BUTTON, UP) && pulse != null && pulse.remaining() > 0
             && fixture(5, 3, 8, LEVER, UP), "both nearby controls stay mounted and the button keeps its pulse");
         test.expect(is(13, 3, 4, ROCK) && at(cargo, 14.5, 4.61, 4), "the moving stone pushes its own front stack east");
-        test.expect(air(10, 3, 9) && hint(11, 9, "loose item") && at(trapped, 10.48, 9.33, 5),
-            "no sideways escape or buried item when the forward landing is blocked");
-        test.expect(is(18, 3, 4, ROCK) && fixture(18, 4, 4, BUTTON, UP) && is(18, 3, 14, ROCK)
-            && fixture(18, 3, 15, LEVER, SOUTH), "floor and wall switches keep their supports");
+        test.expect(is(10, 3, 9, Pistons.HEAD) && at(trapped, 10.48, 8.33, 5),
+            "a stack with a wall ahead of it comes out at the nearest open side");
+        test.expect(is(19, 3, 4, ROCK) && air(18, 4, 4) && is(19, 3, 14, ROCK) && air(18, 3, 15),
+            "floor and wall switches come off when their support moves away");
         test.expect(is(19, 3, 9, ROCK) && fixture(18, 3, 10, BUTTON, NORTH),
             "a button mounted on the opposite wall leaves the lane free");
         test.expect(is(20, 3, 24, ROCK) && is(19, 3, 24, ROCK) && fixture(19, 4, 24, BUTTON, UP),
@@ -544,9 +545,9 @@ final class PistonTests {
         test.expect(air(4, 3, 9) && at(outlet, 4.34, 10.46, 3) && at(adjacent, 5.5, 9.5, 2),
             "the returning head leaves the original two stacks in place");
         test.expect(is(12, 3, 4, ROCK) && at(cargo, 14.5, 4.61, 4), "sticky return pulls only the stone");
-        test.expect(air(18, 3, 19) && is(19, 3, 19, ROCK) && fixture(19, 4, 19, BUTTON, UP),
-            "a sticky head retracts without pulling a newly installed button off its mount");
-        test.expect(is(10, 3, 9, Pistons.HEAD) && at(trapped, 9.48, 9.33, 5), "clearing the exit releases one westward slide");
+        test.expect(is(18, 3, 19, ROCK) && air(19, 3, 19) && air(19, 4, 19),
+            "a sticky head pulls its stone out from under a newly installed button");
+        test.expect(at(trapped, 10.48, 8.33, 5), "a stack that came out at the side stays there");
         put(12, 3, 9, "air");
         for (int k : new int[]{4, 9, 14, 24}) {
             put(16, 3, k, "air");
@@ -564,7 +565,10 @@ final class PistonTests {
         var tray = new SimpleItemContainer((short) 16);
         int amount = DroppedItems.collect(world, new Vector3d(x + 1, y + 1, z + 1),
             new Vector3d(x + 27, y + 9, z + 27), ContainerPort.of(tray));
-        test.expect(amount == 14 && Containers.stacks(tray).containsAll(List.of(sample(2), sample(3), sample(4), sample(5))),
-            "recover all four tagged stacks with no spare fixtures or extra drops, got " + amount);
+        var left = Containers.stacks(tray);
+        test.expect(amount == 17 && left.containsAll(List.of(sample(2), sample(3), sample(4), sample(5)))
+            && left.stream().filter(s -> BUTTON.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum() == 2
+            && left.stream().filter(s -> LEVER.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum() == 1,
+            "recover all four tagged stacks, and only the two buttons and the lever that came off, got " + amount);
     }
 }
