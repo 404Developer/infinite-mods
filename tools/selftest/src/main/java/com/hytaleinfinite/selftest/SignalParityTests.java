@@ -67,6 +67,8 @@ final class SignalParityTests {
         last = Math.max(last, observers());
         last = Math.max(last, pads());
         last = Math.max(last, slopes());
+        last = Math.max(last, gameDoors());
+        last = Math.max(last, explosives());
         return last;
     }
 
@@ -609,5 +611,160 @@ final class SignalParityTests {
             if (top && !bottom) return;
         }
         test.fail("no upside-down rotation for " + id);
+    }
+
+    // --- The game's own doors and explosives ----------------------------------------------------
+
+    /** One door of the game in one setting. The line always arrives from behind it. */
+    private record Doorway(Rig rig, String id, String setting) {
+        private static final int AT = 2;
+
+        void build(SignalParityTests tests) {
+            int h = setting.equals("the top") ? id.endsWith("Large") ? 3 : id.endsWith("Medium") ? 2 : 1 : 0;
+            for (int l = -3; l <= 3; l++) rig.put(AT, -1, l, STONE);
+            if (setting.equals("a powered block")) {
+                rig.put(1, 0, 0, STONE);
+                rig.put(0, 0, 0, LEVER, WEST);
+            } else {
+                rig.floor(0, h, 0, LEVER);
+                rig.floor(1, h, 0, WIRE);
+                if (setting.equals("wire on both sides")) rig.floor(3, 0, 0, WIRE);
+            }
+            if (!setting.equals("a live wire")) rig.aim(AT, 0, 0, id, EAST);
+        }
+
+        void lever() { rig.use(0, setting.equals("the top") ? id.endsWith("Large") ? 3 : id.endsWith("Medium") ? 2 : 1 : 0, 0); }
+        String state(World world) { return Blocks.state(world, rig.x(AT, 0), rig.oy, rig.z(AT, 0)); }
+        boolean open(World world) { return state(world).startsWith("OpenDoor"); }
+
+        /** The game won't let a hand open a door with something on both sides. */
+        boolean handy() { return !setting.equals("wire on both sides"); }
+
+        /** What a player's hand does to it, swinging away from the line. */
+        void hand(World world, boolean open) {
+            if (open(world) == open || open && !handy()) return;
+            int x = rig.x(AT, 0), z = rig.z(AT, 0);
+            boolean both = Blocks.type(world, x, rig.oy, z).getBlockForState("OpenDoorIn") != null;
+            Blocks.setState(world, x, rig.oy, z, open ? both ? "OpenDoorIn" : "OpenDoorOut" : state(world).replace("Open", "Close"));
+        }
+
+        @Override public String toString() { return id + " beside " + setting + " facing " + rig.front; }
+    }
+
+    private int gameDoors() {
+        String door = "Furniture_Crude_Door", trapdoor = "Furniture_Crude_Trapdoor", gate = "Wood_Softwood_Fence_Gate";
+        String medium = "Furniture_Human_Ruins_Door_Medium", large = "Furniture_Human_Ruins_Door_Large";
+        String[][] kinds = {
+            {door, "a wire"}, {trapdoor, "a wire"}, {gate, "a wire"}, {medium, "a wire"},
+            // The large ones need the room in the middle rows.
+            {door, "the top"}, {large, "a wire"}, {large, "the top"}, {medium, "the top"},
+            {door, "a powered block"}, {trapdoor, "a powered block"}, {door, "wire on both sides"}, {gate, "wire on both sides"},
+            {door, "a live wire"}, {large, "a live wire"}, {trapdoor, "a live wire"}, {gate, "a live wire"}};
+        var doors = new ArrayList<Doorway>();
+        for (int k = 0; k < kinds.length; k++) {
+            // Sixteen to a layer, each kind once in every direction.
+            for (int n = 0; n < 4; n++) {
+                int cell = k % 4 * 4 + n;
+                doors.add(new Doorway(new Rig(4 + cell % 4 * 8, 290 + k / 4 * 7, 4 + cell / 4 * 8, TURNS[n]), kinds[k][0], kinds[k][1]));
+            }
+        }
+        Runnable levers = () -> doors.forEach(Doorway::lever);
+        test.step(4, () -> doors.forEach(d -> d.build(this)));
+        test.step(12, () -> {
+            doors(doors, false, "start closed");
+            levers.run();
+        });
+        test.step(20, () -> {
+            for (var d : doors) if (d.setting.equals("a live wire")) d.rig.aim(Doorway.AT, 0, 0, d.id, EAST);
+        });
+        test.step(28, () -> {
+            doors(doors, true, "open while powered");
+            levers.run();
+        });
+        test.step(36, () -> {
+            doors(doors, false, "close when the power stops");
+            doors.forEach(d -> d.hand(world, true));
+        });
+        test.step(44, () -> {
+            doors(doors.stream().filter(Doorway::handy).toList(), true, "stay open when opened by hand");
+            levers.run();
+        });
+        test.step(52, () -> {
+            doors(doors, true, "stay open when power reaches an open door");
+            levers.run();
+        });
+        test.step(60, () -> {
+            doors(doors, false, "close after a pulse, even if opened by hand before it");
+            levers.run();
+        });
+        test.step(68, () -> doors.forEach(d -> d.hand(world, false)));
+        test.step(76, () -> {
+            doors(doors, false, "stay shut by hand while the power is steady");
+            levers.run();
+        });
+        test.step(84, levers);
+        test.step(92, () -> {
+            doors(doors, true, "open again on the next signal");
+            var lost = new ArrayList<Doorway>();
+            for (var d : doors) {
+                if (!d.setting.equals("wire on both sides")) continue;
+                if (d.rig.level(1, 0, 0) != 15 || signals.strength(d.rig.x(3, 0), d.rig.oy, d.rig.z(3, 0)) != 0
+                    || !WIRE.equals(Blocks.withoutState(Blocks.type(world, d.rig.x(3, 0), d.rig.oy, d.rig.z(3, 0))).getId())) lost.add(d);
+            }
+            test.expect(lost.isEmpty(), "a door swinging over wire on both sides leaves the wire alone, not at " + lost);
+            // Take the doors out from under steady power and put new ones in.
+            for (var d : doors) test.place(d.rig.x(Doorway.AT, 0), d.rig.oy, d.rig.z(Doorway.AT, 0), "air", UP);
+        });
+        test.step(100, () -> {
+            for (var d : doors) d.rig.aim(Doorway.AT, 0, 0, d.id, EAST);
+        });
+        test.step(108, () -> doors(doors, true, "open when placed beside live wiring"));
+        return 109;
+    }
+
+    private void doors(List<Doorway> doors, boolean open, String what) {
+        var wrong = new ArrayList<String>();
+        for (var d : doors) if (!d.state(world).isEmpty() && d.open(world) != open && !(d.setting.equals("a live wire") && what.equals("start closed"))) {
+            wrong.add(d + " is " + d.state(world));
+        }
+        test.expect(wrong.isEmpty(), "the game's doors, trapdoors and gates " + what + ", " + wrong.size() + " of " + doors.size()
+            + " wrong" + (wrong.isEmpty() ? "" : ": " + wrong.subList(0, Math.min(4, wrong.size()))));
+    }
+
+    /** Each is taken away as soon as it is lit, before it can go off. */
+    private int explosives() {
+        String[] ids = {"Throwable_Explosive_Barrel", "Debug_Explosive"};
+        var rigs = new ArrayList<Rig>();
+        for (int n = 0; n < 8; n++) rigs.add(new Rig(4 + n % 4 * 8, 283, 6 + n / 4 * 12, TURNS[n % 4]));
+        boolean[] early = new boolean[8], lit = new boolean[8];
+        test.step(4, () -> {
+            for (int n = 0; n < 8; n++) {
+                var rig = rigs.get(n);
+                rig.floor(0, 0, 0, LEVER);
+                rig.floor(1, 0, 0, WIRE);
+                rig.floor(2, 0, 0, ids[n / 4]);
+            }
+        });
+        for (int tick = 5; tick <= 24; tick++) {
+            int now = tick;
+            test.step(tick, () -> {
+                if (now == 12) for (var rig : rigs) rig.use(0, 0, 0);
+                for (int n = 0; n < 8; n++) {
+                    var rig = rigs.get(n);
+                    if (!"Exploding".equals(Blocks.state(world, rig.x(2, 0), rig.oy, rig.z(2, 0)))) continue;
+                    (now <= 12 ? early : lit)[n] = true;
+                    test.place(rig.x(2, 0), rig.oy, rig.z(2, 0), "air", UP);
+                }
+            });
+        }
+        test.step(25, () -> {
+            for (int k = 0; k < 2; k++) {
+                int ready = 0;
+                for (int n = 4 * k; n < 4 * k + 4; n++) if (lit[n] && !early[n]) ready++;
+                test.expect(ready == 4, "a signal lights " + ids[k] + ", " + ready + " of 4");
+            }
+            for (var rig : rigs) test.place(rig.x(2, 0), rig.oy, rig.z(2, 0), "air", UP);
+        });
+        return 26;
     }
 }

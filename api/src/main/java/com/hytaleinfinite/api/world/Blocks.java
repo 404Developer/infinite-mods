@@ -133,10 +133,22 @@ public final class Blocks {
         return spaces.toLongArray();
     }
 
+    /** The spaces a block at this position would fill as the given type, turned the way it stands. */
+    @Nonnull
+    public static long[] spaces(@Nonnull World world, long pos, @Nullable BlockType as) {
+        LongLinkedOpenHashSet spaces = new LongLinkedOpenHashSet();
+        addSpaces(world, pos, protruding(as), spaces);
+        return spaces.toLongArray();
+    }
+
     /** The boxes of a block that fills more than its own block space; null if it doesn't. */
     @Nullable
     private static BlockBoundingBoxes protruding(World world, long pos) {
-        BlockType type = type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return protruding(type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+    }
+
+    @Nullable
+    private static BlockBoundingBoxes protruding(@Nullable BlockType type) {
         BlockBoundingBoxes boxes = type == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         return boxes == null || !boxes.protrudesUnitBox() ? null : boxes;
     }
@@ -433,6 +445,33 @@ public final class Blocks {
             return true;
         }
         return changeState(world, x, y, z, finished(state, finish(world, x, y, z)));
+    }
+
+    /**
+     * As {@link #setState}, for a state that reaches into spaces where something else may stand. That
+     * stays where it is, and the block fills only the spaces that are empty or already its own.
+     */
+    public static boolean fitState(@Nonnull World world, int x, int y, int z, @Nonnull String state) {
+        var ref = sectionRef(world, x, y, z);
+        var section = section(world, x, y, z);
+        var type = type(world, x, y, z);
+        var next = type == null ? null : type.getBlockForState(state);
+        if (ref == null || section == null || next == null) return false;
+        long pos = BlockPos.pack(x, y, z);
+        int id = BlockType.getAssetMap().getIndex(next.getId());
+        int rotation = section.getRotationIndex(x, y, z);
+        // The settings of the game's own state changes. Extra spaces are filled one at a time below.
+        int flags = SetBlockSettings.NO_UPDATE_STATE | SetBlockSettings.NO_SEND_PARTICLES | SetBlockSettings.FORCE_CHANGED
+            | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS | SetBlockSettings.NO_SET_FILLER;
+        BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, id, next, rotation, FillerBlockUtil.NO_FILLER, flags);
+        for (long space : spaces(world, pos, next)) {
+            int sx = BlockPos.x(space), sy = BlockPos.y(space), sz = BlockPos.z(space);
+            var there = space == pos ? null : sectionRef(world, sx, sy, sz);
+            if (there == null || type(world, sx, sy, sz) != BlockType.EMPTY) continue;
+            BlockOperations.setBlock(world.getChunkStore(), there, sx, sy, sz, id, next, rotation,
+                FillerBlockUtil.pack(sx - x, sy - y, sz - z), flags | SetBlockSettings.NO_BREAK_FILLER);
+        }
+        return true;
     }
 
     private static boolean changeState(World world, int x, int y, int z, String state) {

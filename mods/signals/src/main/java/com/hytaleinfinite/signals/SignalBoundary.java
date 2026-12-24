@@ -169,7 +169,7 @@ public final class SignalBoundary {
         return local <= 1 || local >= MASK - 1;
     }
 
-    private static long section(long pos) {
+    static long section(long pos) {
         return pack(x(pos) & ~MASK, y(pos) & ~MASK, z(pos) & ~MASK);
     }
 
@@ -301,6 +301,26 @@ public final class SignalBoundary {
     private final Long2IntOpenHashMap held = new Long2IntOpenHashMap();
     private final Long2ObjectOpenHashMap<LongOpenHashSet> sections = new Long2ObjectOpenHashMap<>();
 
+    /** Sections close enough to a source or a wire to hold something it powers, with how many. */
+    private final Long2IntOpenHashMap near = new Long2IntOpenHashMap();
+    private final PlainReceivers plain = new PlainReceivers();
+
+    private void surround(long pos, int change) {
+        int r = PlainReceivers.REACH;
+        var around = new LongOpenHashSet(8);
+        for (int i = 0; i < 8; i++) {
+            around.add(section(offset(pos, (i & 1) == 0 ? -r : r, (i & 2) == 0 ? -r : r, (i & 4) == 0 ? -r : r)));
+        }
+        for (long key : around) {
+            if (near.addTo(key, change) + change == 0) near.remove(key);
+        }
+    }
+
+    /** Doors and the like that came or went beside the wiring. Follows {@link #refresh}. */
+    void findPlain(World world, LongOpenHashSet edits) { plain.refresh(world, near, edits); }
+
+    boolean ignores(BlockType type, long pos) { return plain.ignores(type, pos); }
+
     void removed(long pos) {
         // Resource writes wait for the normal world tick, outside chunk-store processing.
         removals.add(pos);
@@ -348,6 +368,7 @@ public final class SignalBoundary {
                 long pos = it.nextLong();
                 BlockType type = Blocks.type(world, x(pos), y(pos), z(pos));
                 Ports now = ports(world, pos, type);
+                if (now == RECEIVER && ignores(type, pos)) now = null;
                 if (removals.contains(pos)) {
                     history.forget(pos);
                     held.remove(pos);
@@ -439,7 +460,9 @@ public final class SignalBoundary {
         if (ports == null) {
             edges.remove(pos);
             deferred.remove(pos);
-            if (contacts.remove(pos) == null) return false;
+            Ports gone = contacts.remove(pos);
+            if (gone == null) return false;
+            if (gone.output != 0) surround(pos, -1);
             long key = section(pos);
             var occupied = sections.get(key);
             occupied.remove(pos);
@@ -447,6 +470,7 @@ public final class SignalBoundary {
             return true;
         }
         Ports old = contacts.put(pos, ports);
+        if ((old != null && old.output != 0) != (ports.output != 0)) surround(pos, ports.output != 0 ? 1 : -1);
         if (old == null) sections.computeIfAbsent(section(pos), ignored -> new LongOpenHashSet()).add(pos);
         boolean changed = !ports.equals(old);
         if (rim(pos)) {

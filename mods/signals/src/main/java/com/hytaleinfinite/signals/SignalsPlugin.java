@@ -76,6 +76,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SurfaceWires.setup(this);
         Controls.setup(this);
         SignalFixtures.setup();
+        GameFixtures.setup(this);
         SignalPresets.setup();
         SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
@@ -97,6 +98,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     protected void start() {
         registrations.record(() -> {
             SignalInputs.install(this);
+            GameFixtures.register();
             ticks.forEach(WorldTicks::register);
             Inspector.register(SignalNetwork::inspect);
         });

@@ -40,6 +40,21 @@ public final class SignalInputs {
         }
     }
 
+    /**
+     * A receiver that fills several spaces, such as a door. It takes a signal at each space it fills
+     * in its default state, so opening it doesn't change what powers it.
+     */
+    public record Filling(Receiver base) implements Receiver {
+        @Override public void changed(World world, int x, int y, int z, int previous, int level) {
+            base.changed(world, x, y, z, previous, level);
+        }
+
+        public long[] spaces(World world, long origin) {
+            var type = Blocks.type(world, BlockPos.x(origin), BlockPos.y(origin), BlockPos.z(origin));
+            return Blocks.spaces(world, origin, Blocks.withoutState(type));
+        }
+    }
+
     /** A control reads its own ports on the next sample. Its model points along local +Z. */
     public record Directional(boolean includeSides) implements Receiver {
         public boolean accepts(Direction front, Direction face) {

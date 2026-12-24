@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.signals.SignalLogic.Kind;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectAVLTreeMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -59,7 +60,7 @@ public final class SignalNetwork {
     private final Set<Circuit> touched = new LinkedHashSet<>();
     private LongOpenHashSet looseMachines = new LongOpenHashSet();
     private List<SurfaceRisers.Strip> looseStrips = new ArrayList<>();
-    private int tallMachines;
+    private final Long2LongOpenHashMap covered = new Long2LongOpenHashMap();
     private final Long2IntOpenHashMap poweredMounts = new Long2IntOpenHashMap();
     private final Long2ObjectAVLTreeMap<Part> controls = new Long2ObjectAVLTreeMap<>();
     private final List<Part> observers = new ArrayList<>();
@@ -181,7 +182,12 @@ public final class SignalNetwork {
     }
 
     /** State animations keep the same component. A new block of the same type has a new one. */
-    private record Machine(Receiver receiver, @Nullable Direction front, WeakReference<BlockModule.BlockStateInfo> owner) {
+    private record Machine(Receiver receiver, @Nullable Direction front, WeakReference<BlockModule.BlockStateInfo> owner, long[] spaces) {
+        /** Whether the machine takes signals at the spaces beyond its own. An upper half can be missing. */
+        boolean whole(World world, long pos) {
+            return !(receiver instanceof SignalInputs.Tall tall) || tall.hasTop(world, pos);
+        }
+
         boolean belongsTo(World world, int x, int y, int z) {
             return owner.get() == BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, x, y, z)
                 && receiver == SignalInputs.receiver(Blocks.type(world, x, y, z));
@@ -208,6 +214,19 @@ public final class SignalNetwork {
 
     void changed(long pos) {
         edits.add(pos);
+    }
+
+    /** Solve again whatever just stopped or resumed at the edge of the loaded world. */
+    private void wake() {
+        for (long pos : boundary.flipped) {
+            Part part = parts.get(pos);
+            if (part != null) {
+                touch(part.circuit);
+            }
+            if (machines.containsKey(pos)) {
+                looseMachines.add(pos);
+            }
+        }
     }
 
     /** Carry exact fractions of a step through server speed changes, including non-divisible rates. */
@@ -262,14 +281,13 @@ public final class SignalNetwork {
             }
             fittings.refresh(world, edits);
             boundary.refresh(world, edits, terrainChanged);
-            for (long pos : boundary.flipped) {
-                Part part = parts.get(pos);
-                if (part != null) {
-                    touch(part.circuit);
-                }
-                if (machines.containsKey(pos)) {
-                    looseMachines.add(pos);
-                }
+            wake();
+            LongOpenHashSet found = new LongOpenHashSet();
+            boundary.findPlain(world, found);
+            if (!found.isEmpty()) {
+                boundary.refresh(world, found, false);
+                wake();
+                edits.addAll(found);
             }
             if (!timers.isEmpty()) {
                 advanceTimers(world);
@@ -975,22 +993,15 @@ public final class SignalNetwork {
         }
     }
 
-    private static boolean tall(@Nullable Machine machine) {
-        return machine != null && machine.receiver instanceof SignalInputs.Tall;
-    }
-
-    /** List the receivers a part can reach, including through the upper half of a tall one. */
+    /** List the receivers a part can reach, including through any other space a large one fills. */
     private void findMachines(long pos, Circuit circuit) {
         for (int i = 0; i < REACH.length; i++) {
             long at = reach(pos, i);
             if (machines.containsKey(at)) {
                 circuit.machines.add(at);
             }
-            if (tallMachines > 0) {
-                long base = BlockPos.offset(at, Direction.DOWN);
-                if (tall(machines.get(base))) {
-                    circuit.machines.add(base);
-                }
+            if (covered.containsKey(at)) {
+                circuit.machines.add(covered.get(at));
             }
         }
     }
@@ -1002,20 +1013,39 @@ public final class SignalNetwork {
         } else {
             machines.put(pos, next);
         }
-        tallMachines += (tall(next) ? 1 : 0) - (tall(old) ? 1 : 0);
         looseMachines.add(pos);
-        for (int half = 0; half < (tall(old) || tall(next) ? 2 : 1); half++) {
-            long from = half == 0 ? pos : BlockPos.offset(pos, Direction.UP);
+        if (old != null) {
+            for (long space : old.spaces) {
+                if (covered.get(space) == pos) covered.remove(space);
+            }
+            touchAround(pos, old, false);
+        }
+        if (next != null) {
+            for (long space : next.spaces) {
+                if (space != pos) covered.put(space, pos);
+            }
+            touchAround(pos, next, true);
+        }
+    }
+
+    private void touchAround(long pos, Machine machine, boolean joins) {
+        for (long space : machine.spaces) {
             for (int i = 0; i < REACH.length; i++) {
-                Part part = parts.get(reach(from, i));
+                Part part = parts.get(reach(space, i));
                 if (part != null) {
                     touch(part.circuit);
-                    if (next != null) {
-                        part.circuit.machines.add(pos);
-                    }
+                    if (joins) part.circuit.machines.add(pos);
                 }
             }
         }
+    }
+
+    private static long[] spaces(World world, long pos, Receiver receiver) {
+        return switch (receiver) {
+            case SignalInputs.Tall ignored -> new long[] {pos, BlockPos.offset(pos, Direction.UP)};
+            case SignalInputs.Filling filling -> filling.spaces(world, pos);
+            default -> new long[] {pos};
+        };
     }
 
     /** Re-read only cells whose block, rotation or switch position could have changed. */
@@ -1113,6 +1143,7 @@ public final class SignalNetwork {
                 pulse.forget(pos);
             }
             Receiver receiver = SignalInputs.receiver(type);
+            if (receiver != null && boundary.ignores(type, pos)) receiver = null;
             bearings.trackRotation(world, pos, part != null || logic != null || receiver instanceof Directional);
             if (receiver == null) {
                 Machine previous = machines.get(pos);
@@ -1124,8 +1155,10 @@ public final class SignalNetwork {
                     ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1)) : null;
                 Machine previous = machines.get(pos);
                 var owner = BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, x, y, z);
-                if (previous == null || previous.receiver != receiver || previous.front != front || previous.owner.get() != owner) {
-                    install(pos, previous, new Machine(receiver, front, new WeakReference<>(owner)));
+                long[] spaces = spaces(world, pos, receiver);
+                if (previous == null || previous.receiver != receiver || previous.front != front || previous.owner.get() != owner
+                        || !Arrays.equals(previous.spaces, spaces)) {
+                    install(pos, previous, new Machine(receiver, front, new WeakReference<>(owner), spaces));
                     // Restore only a verified previous reading before a relay samples this step.
                     // Replacements have no such history and start at zero.
                     boundary.restoreInput(pos, inputs);
@@ -1447,11 +1480,13 @@ public final class SignalNetwork {
     private int readMachine(World world, long pos, Machine machine) {
         int faces = 0;
         int strongest = 0;
-        boolean upper = machine.receiver instanceof SignalInputs.Tall tall && tall.hasTop(world, pos);
+        boolean whole = machine.whole(world, pos);
         for (Direction face : Direction.ALL) {
             if (machine.accepts(face)) {
-                int level = readFace(world, pos, face);
-                if (upper) level = Math.max(level, readFace(world, BlockPos.offset(pos, Direction.UP), face));
+                int level = 0;
+                for (long space : machine.spaces) {
+                    if (whole || space == pos) level = Math.max(level, readFace(world, space, face));
+                }
                 faces |= level << faceShift(face);
                 strongest = Math.max(strongest, level);
             }
@@ -1575,6 +1610,9 @@ public final class SignalNetwork {
                 }
                 if (machines.containsKey(at) && !part.circuit.machines.contains(at)) {
                     fault("does not know the receiver at " + BlockPos.toString(at), part.pos);
+                }
+                if (covered.containsKey(at) && !part.circuit.machines.contains(covered.get(at))) {
+                    fault("does not know the receiver filling " + BlockPos.toString(at), part.pos);
                 }
             }
         }
@@ -1717,11 +1755,11 @@ public final class SignalNetwork {
             Part occupied = parts.get(pos);
             Part other = inPlane(occupied, part.normal);
             Machine machine = machines.get(pos);
-            if (machine == null) {
-                long base = BlockPos.offset(pos, Direction.DOWN);
-                var lower = machines.get(base);
-                if (lower != null && lower.receiver instanceof SignalInputs.Tall tall && tall.hasTop(world, base)) {
-                    machine = lower;
+            if (machine == null && occupied == null && covered.containsKey(pos)) {
+                long base = covered.get(pos);
+                var large = machines.get(base);
+                if (large != null && large.whole(world, base)) {
+                    machine = large;
                 }
             }
             boolean visible = machine != null ? machine.accepts(side.opposite()) : circuit.driven.contains(pos);

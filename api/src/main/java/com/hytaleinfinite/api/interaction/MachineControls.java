@@ -78,7 +78,8 @@ public final class MachineControls {
         return next != null && Blocks.setState(world, x, y, z, next);
     }
 
-    private static boolean ordinaryDoor(BlockType type) {
+    /** One of the game's plain doors, trapdoors or gates, without a lock or a script of its own. */
+    public static boolean ordinaryDoor(BlockType type) {
         if (!type.isDoor() || type.getInteractions() == null) return false;
         var use = type.getInteractions().get(InteractionType.Use);
         return "Door".equals(use) || "Door_Horizontal".equals(use);

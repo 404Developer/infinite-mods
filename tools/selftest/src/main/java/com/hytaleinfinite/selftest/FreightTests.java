@@ -826,8 +826,11 @@ final class FreightTests {
     }
 
     private void finish() {
-        test.expect(take(12, 9) == null && at(12, 11).contents().isEmpty() && at(12, 10).contents().isEmpty(),
-            "an interrupted shipment cannot arrive after it was recovered");
+        var stray = take(12, 9);
+        test.expect(stray == null && at(12, 11).contents().isEmpty() && at(12, 10).contents().isEmpty(),
+            "an interrupted shipment cannot arrive after it was recovered" + (stray == null ? "" : ", found " + stray)
+                + (at(12, 11).contents().isEmpty() ? "" : ", mailbox " + at(12, 11).contents())
+                + (at(12, 10).contents().isEmpty() ? "" : ", opener " + at(12, 10).contents()));
         test.expect(new ItemStack(COPPER, 3).equals(take(2, 13)) && take(2, 13) == null && ledger().isEmpty(),
             "the three bars of a different lot remain untouched");
     }
