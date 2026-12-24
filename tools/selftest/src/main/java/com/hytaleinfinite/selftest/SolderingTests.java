@@ -75,7 +75,7 @@ final class SolderingTests {
         }
         test.expect(standard.containsKey(ITEM), "the standard workbench makes a soldering bench");
         Set<String> seen = new HashSet<>();
-        for (var tab : Map.of("Signals_Cables", 22, "Signals_Logic", 18, "Signals_Controls", 14).entrySet()) {
+        for (var tab : Map.of("Signals_Cables", 22, "Signals_Logic", 18, "Signals_Controls", 16).entrySet()) {
             var recipes = CraftingPlugin.getBenchRecipes(BenchType.Crafting, BENCH, tab.getKey());
             test.expect(recipes.size() == tab.getValue(), tab.getKey() + " recipes expected " + tab.getValue() + " got " + recipes.size());
             for (var bulk : recipes) {
