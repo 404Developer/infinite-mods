@@ -67,14 +67,24 @@ final class SignalFixtures {
         return instrument(base == null ? "" : base.getId());
     }
 
+    /** The first family that fits. Bricks and ore count as stone, whatever they are made of. */
     private static String instrument(String id) {
-        if (id.contains("Glass") || id.contains("Crystal")) {
-            return "Glass";
-        }
-        if (id.startsWith("Wood_") || id.contains("Trunk")) {
-            return "Bass";
-        }
-        return id.startsWith("Rock_") || id.startsWith("Soil_") ? "Wood" : "Keys";
+        if (id.contains("Pumpkin")) return "Drone";
+        if (id.contains("Lantern") || id.contains("Lamp") || id.contains("Lightsource")) return "Pling";
+        if (id.contains("Glass") || id.contains("Window")) return "Hat";
+        if (id.startsWith("Wood_") || id.contains("Trunk")) return "Bass";
+        if (id.startsWith("Ore_")) return "Drum";
+        if (id.contains("Crystal") || id.startsWith("Rock_Ice")) return "Glass";
+        if (id.startsWith("Rock_Gold_") || id.startsWith("Metal_Gold_")) return "Bell";
+        if (id.startsWith("Metal_") || id.startsWith("Deco_Iron_")) return "Vibraphone";
+        if (id.startsWith("Rock_Gem_")) return "Bit";
+        if (id.startsWith("Cloth_")) return "Guitar";
+        if (id.startsWith("Deco_Bone_")) return "Xylophone";
+        if (id.startsWith("Plant_Hay_")) return "Banjo";
+        if (id.startsWith("Soil_Clay")) return id.contains("Brick") || id.contains("Cobble") ? "Drum" : "Flute";
+        if (id.startsWith("Soil_Ash") || id.startsWith("Soil_Mud")) return "Cowbell";
+        if (id.startsWith("Soil_")) return id.contains("Sand") || id.contains("Gravel") ? "Snare" : "Wood";
+        return id.startsWith("Rock_") ? "Drum" : "Keys";
     }
 
     private record Travel(boolean bell) implements SignalFittings.Voice {

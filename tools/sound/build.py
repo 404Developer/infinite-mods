@@ -1108,6 +1108,8 @@ def fixture_sounds() -> None:
             chord = sum(np.exp(-t * (i + 1) / decay) * np.sin(2 * np.pi * f * ratio * t) / (1 + i)
                         for i, ratio in enumerate(ratios))
             put(f"{timbre}_{note}", peak(faded(chord, .004, .085), -5))
+    from notes import build_notes
+    build_notes()
 
     t = seconds(2 * RATE)
     bell = sum(np.exp(-t * d) * np.sin(t * 2 * np.pi * 493.88 * ratio) / (1 + .45 * i)
