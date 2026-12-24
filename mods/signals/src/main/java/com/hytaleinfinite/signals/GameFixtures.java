@@ -77,10 +77,15 @@ final class GameFixtures {
     }
 
     private static void light(World world, int x, int y, int z, int previous, int level) {
-        if (previous > 0 || level == 0 || !Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))) return;
+        if (previous == 0 && level > 0) ignite(world, x, y, z);
+    }
+
+    /** Whether an explosive stood here and its fuse now burns. */
+    static boolean ignite(World world, int x, int y, int z) {
+        var type = Blocks.type(world, x, y, z);
+        if (type == null || type.isState() || !explosive(type)) return false;
         // Placed as a new block, as the fuse is part of the lit one's saved data.
         var section = Blocks.section(world, x, y, z);
-        var lit = Blocks.type(world, x, y, z).getBlockForState(LIT);
-        if (section != null && lit != null) Blocks.place(world, x, y, z, lit.getId(), section.getRotation(x, y, z));
+        return section != null && Blocks.place(world, x, y, z, type.getBlockForState(LIT).getId(), section.getRotation(x, y, z));
     }
 }

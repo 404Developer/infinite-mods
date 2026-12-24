@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DispensedItems;
@@ -297,8 +298,13 @@ final class Dispenser {
                 int first = Integer.lowestOneBit(slots);
                 var item = device.supply().getItemStack((short) Integer.numberOfTrailingZeros(first));
                 if (ItemStack.isEmpty(item)) return "Check supplies";
-                if (accepts(Mode.FILL, item)) return canister(world, dest, front, device, first, true);
-                if (accepts(Mode.DRAIN, item)) return canister(world, dest, front, device, first, false);
+                boolean full = LiquidMeasure.drain(item) != null;
+                if ((full || LiquidMeasure.empty(item)) && plain(item)
+                        && FluidLookup.find(world, x(dest), y(dest), z(dest), front.opposite()) != null) {
+                    return canister(world, dest, front, device, first, !full);
+                }
+                var used = DispenserUse.apply(world, pos, dest, front, device, (short) Integer.numberOfTrailingZeros(first));
+                if (used != null) return used.refusal();
                 program = accepts(Mode.PLANT, item) ? Mode.PLANT : Mode.DROP;
             }
             var target = program == Mode.TRANSFER || program == Mode.DROPPER
@@ -399,11 +405,12 @@ final class Dispenser {
             if (ItemStack.isEmpty(stack)) {
                 continue;
             }
-            String fluid = fill ? tank.fluid() : FluidContainers.fluid(stack);
-            ItemStack output = fill ? FluidContainers.fill(stack, fluid) : FluidContainers.drain(stack);
-            if (output == null || tray.insert(output, true) != 1) {
+            var measure = fill ? LiquidMeasure.fill(stack.withQuantity(1), tank.fluid()) : LiquidMeasure.drain(stack);
+            if (measure == null || measure.amount() != DOSE || tray.insert(measure.result(), true) != 1) {
                 continue;
             }
+            String fluid = measure.liquid();
+            ItemStack output = measure.result();
             int allowed = fill ? tank.extract(fluid, DOSE, true) : tank.insert(fluid, DOSE, true);
             if (allowed != DOSE || !d.supply().removeItemStackFromSlot(slot, 1).succeeded()) {
                 continue;

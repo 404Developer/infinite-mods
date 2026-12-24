@@ -1438,6 +1438,9 @@ final class SelfTest {
         last = Math.max(last, new RandomCircuitTests(this, world, CIRCUITS, OZ, 0).schedule(1));
         last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
         last = Math.max(last, new PistonParityTests(this, world, DEVICES, 236, OZ).schedule());
+        var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
+        last = Math.max(last, dispensers.schedule());
+        screens.visit(dispensers::use);
         scheduleOrigin = 0;
         return start + last;
     }
@@ -1464,7 +1467,9 @@ final class SelfTest {
         last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
         last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
         last = Math.max(last, new PistonParityTests(this, world, DEVICES, 236, OZ).schedule());
-        step(last + 5, this::finish);
+        var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
+        last = Math.max(last, dispensers.schedule());
+        visitAfter(last, List.of(dispensers::use));
     }
 
     /** Every gate. The last two fixtures need a world with nothing else switching. */
