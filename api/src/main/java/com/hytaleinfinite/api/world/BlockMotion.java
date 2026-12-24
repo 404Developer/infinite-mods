@@ -64,6 +64,7 @@ public final class BlockMotion {
     private static final Block AIR = new Block(BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE);
     private static final Map<String, MobileStorage> STORAGES = Registrations.table();
     private static final Map<String, Capture> FITTINGS = Registrations.table();
+    private static final Map<String, Capture> PUSHED = Registrations.table();
     private static final Set<String> MOUNTED_FITTINGS = Registrations.names();
     private static final Set<String> FLOOR_FITTINGS = Registrations.names();
     private static final Set<String> FURNITURE = new HashSet<>();
@@ -205,6 +206,13 @@ public final class BlockMotion {
         }
     }
 
+    /** A working part that a bare push can shift along with its settings. Every other drive still refuses it. */
+    public static void registerPushed(String id, Capture capture) {
+        if (!Registrations.add(PUSHED, id, capture)) {
+            throw new IllegalArgumentException("Pushed part already registered for " + id);
+        }
+    }
+
     public static void registerCultivated(String id, Capture capture) {
         registerFitting(id, capture);
         CULTIVATED.add(id);
@@ -250,13 +258,21 @@ public final class BlockMotion {
     /** Whether this source can be included in a move. Attachment and destination checks follow in move. */
     public static boolean movable(@Nonnull World world, long pos) {
         Cell cell = read(world, pos);
-        return cell != null && cell.block().movable();
+        return cell != null && cell.block().movable(false);
+    }
+
+    /** Whether {@link #push} can take this block, including a working part in a state fit to travel. */
+    public static boolean pushable(@Nonnull World world, long pos) {
+        Cell cell = read(world, pos, false, Purpose.PUSH);
+        if (cell == null || !cell.block().movable(true)) return false;
+        var part = cell.block().pushed();
+        return part == null || part.capture(world, pos) != null;
     }
 
     /** An assembly may also carry closed, single-cell storage with a safe landing. */
     public static boolean carryable(@Nonnull World world, long pos) {
         Cell cell = read(world, pos, true);
-        return cell != null && (cell.container || cell.block().fillerCell() || cell.block().movable() || cell.block().mount() != null);
+        return cell != null && (cell.container || cell.block().fillerCell() || cell.block().movable(false) || cell.block().mount() != null);
     }
 
     /** A stateless environmental change that leaves no outstanding work when the block moves. */
@@ -826,10 +842,10 @@ public final class BlockMotion {
                 return false;
             }
             long from = entry.getKey();
-            Cell source = read(world, from, cargo);
+            Cell source = read(world, from, cargo, bare ? Purpose.PUSH : Purpose.MOVE);
             if (source == null || before.put(from, source) != null) return false;
             var mount = cargo ? source.block().mount() : null;
-            if (mount == null && !source.container && !source.block().movable() && !source.block().fillerCell()) {
+            if (mount == null && !source.container && !source.block().movable(bare) && !source.block().fillerCell()) {
                 return false;
             }
             int turns = platforms.containsKey(from) ? 0 : quarterTurns;
@@ -839,8 +855,8 @@ public final class BlockMotion {
                 if (transfer != null) containers.add(transfer);
                 else if (closeViewers) open.add(from);
                 else return false;
-            } else if (cargo && !source.block().fillerCell()) {
-                Capture fitting = source.block().fitting();
+            } else if (bare || cargo && !source.block().fillerCell()) {
+                Capture fitting = bare ? source.block().pushed() : source.block().fitting();
                 if (fitting != null) {
                     Settings snapshot = fitting.capture(world, from);
                     if (snapshot == null) return false;
@@ -1008,10 +1024,10 @@ public final class BlockMotion {
     /** A tool may continue breaking a cracked block. Moving it would lose its health state. */
     public static boolean cuttable(World world, long pos) {
         Cell cell = read(world, pos, false, Purpose.CUT);
-        return cell != null && cell.block().movable();
+        return cell != null && cell.block().movable(false);
     }
 
-    private enum Purpose { MOVE, SURVEY, CUT }
+    private enum Purpose { MOVE, PUSH, SURVEY, CUT }
 
     @Nullable
     private static Cell read(World world, long pos, boolean cargo, Purpose purpose) {
@@ -1046,17 +1062,19 @@ public final class BlockMotion {
         if (type == null || type.isUnknown()) {
             return null;
         }
-        if (purpose == Purpose.MOVE && MovementRules.current().fixed(type)) return null;
+        boolean moving = purpose == Purpose.MOVE || purpose == Purpose.PUSH;
+        if (moving && MovementRules.current().fixed(type)) return null;
         Block block = new Block(id, type, section.getRotation(index), section.getFiller(index));
         if (block.fillerCell() && (!cargo || purpose != Purpose.MOVE || !block.furniture())) return null;
-        if (!cargo && purpose != Purpose.SURVEY && block.fitting() != null) return null;
+        boolean pushed = purpose == Purpose.PUSH && block.pushed() != null;
+        if (!cargo && purpose != Purpose.SURVEY && block.fitting() != null && !pushed) return null;
         boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable()
-            && block.fitting() == null;
+            && block.fitting() == null && !pushed;
         if (purpose != Purpose.SURVEY && container && (!cargo
                 || !block.fullFloor() && (type.hasSupport() || registeredStorage(type) == null)
                 || !StorageTransfer.canCarry(world, pos))) return null;
         float damage = health != null && health.isDamaged(index) ? 1f - health.getHealth(index) : 0;
-        if (purpose == Purpose.MOVE && !(damage >= 0 && damage < 1)) return null;
+        if (moving && !(damage >= 0 && damage < 1)) return null;
         return new Cell(pos, ref, section, block, container, water, level, damage);
     }
 
@@ -1292,6 +1310,10 @@ public final class BlockMotion {
             return empty() ? null : FITTINGS.get(Blocks.withoutState(type).getId());
         }
 
+        @Nullable Capture pushed() {
+            return empty() ? null : PUSHED.get(Blocks.withoutState(type).getId());
+        }
+
         @Nullable Direction mount() {
             return fillerCell() ? null : BlockMotion.mount(type, rotation);
         }
@@ -1318,7 +1340,8 @@ public final class BlockMotion {
             return buildingShape(type) || trunk();
         }
 
-        boolean movable() {
+        boolean movable(boolean bare) {
+            boolean settings = fitting() != null || bare && pushed() != null;
             if (empty() || type.getMaterial() != BlockMaterial.Solid
                     || type.getBench() != null || type.getFarming() != null && !CULTIVATED.contains(Blocks.withoutState(type).getId())
                     || (type.hasSupport() && !(needsFloor() && Blocks.withoutState(type).getId().startsWith("Soil_")) && !trunk())
@@ -1327,8 +1350,8 @@ public final class BlockMotion {
                     || type.getDamageToEntities() > 0
                     || type.isTrigger() || type.getTickProcedure() != null
                     || !passiveSurface(type)
-                    || (type.getInteractions() != null && !type.getInteractions().isEmpty() && !rebuildable() && fitting() == null)
-                    || (!simpleShape() && !rebuildable() && fitting() == null)) {
+                    || (type.getInteractions() != null && !type.getInteractions().isEmpty() && !rebuildable() && !settings)
+                    || (!simpleShape() && !rebuildable() && !settings)) {
                 return false;
             }
             float hardness = BlockBreaking.hardness(type);

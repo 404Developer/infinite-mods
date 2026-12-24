@@ -41,7 +41,7 @@ final class PistonBreaks {
         }
         if (base.getId().startsWith("Signals_")) {
             var logic = Blocks.template(type, SignalLogic.type);
-            return SignalPart.of(type) != null
+            return SignalPart.of(type) != null || SignalFixtures.BELL.equals(base.getId())
                 || SignalMounts.mounted(logic) && logic.kind != SignalLogic.Kind.DAYLIGHT;
         }
         if (type.isTrigger() || base.getBlockEntity() != null && base.getFarming() == null || Assembly.of(type) != null) {

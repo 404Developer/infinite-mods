@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.signals.PistonLoad.Stop;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,6 +50,7 @@ public final class Pistons {
             SignalReadings.register(id, (world, x, y, z, kind) -> kind == SignalReadings.Kind.ACTIVITY
                 ? new SignalReadings.Reading(kind, EXTENDED.equals(Blocks.state(world, x, y, z)) ? 1 : 0, 1) : null);
         }
+        PistonCargo.setup();
         Inspector.register(Pistons::inspect);
         WrenchInteraction.register(PistonPlacement::wrench);
     }
@@ -136,12 +138,34 @@ public final class Pistons {
                 plan(world, pos, STICKY.equals(id), moves);
             }
         }
-        if (!moves.isEmpty()) {
-            // Stable position order breaks ties, independently of placement and reload order.
-            LongOpenHashSet used = new LongOpenHashSet();
-            for (PistonStroke stroke : moves) {
-                stroke.commit(world, used);
+        commit(world, moves);
+    }
+
+    /**
+     * A piston that is about to be carried off goes after the one that carries it, whichever way both face.
+     * Stable position order breaks the remaining ties, independently of placement and reload order.
+     */
+    private static void commit(World world, List<PistonStroke> moves) {
+        var carriers = new Long2IntOpenHashMap();
+        for (PistonStroke stroke : moves) carriers.put(stroke.base(), 0);
+        boolean carried = false;
+        for (PistonStroke stroke : moves) {
+            for (long pos : stroke.load().blocks()) {
+                if (carriers.containsKey(pos)) {
+                    carriers.addTo(pos, 1);
+                    carried = true;
+                }
             }
+        }
+        LongOpenHashSet used = new LongOpenHashSet();
+        while (!moves.isEmpty()) {
+            int next = 0;
+            while (carried && next < moves.size() && carriers.get(moves.get(next).base()) > 0) next++;
+            PistonStroke stroke = moves.remove(next == moves.size() ? 0 : next);
+            if (carried) {
+                for (long pos : stroke.load().blocks()) if (carriers.containsKey(pos)) carriers.addTo(pos, -1);
+            }
+            stroke.commit(world, used);
         }
     }
 

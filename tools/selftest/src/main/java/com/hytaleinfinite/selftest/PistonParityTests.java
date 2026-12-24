@@ -16,8 +16,10 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.joml.Vector3d;
@@ -30,6 +32,9 @@ final class PistonParityTests {
     private static final String STICKY = "Signals_Sticky_Piston";
     private static final String HEAD = "Signals_Piston_Head";
     private static final String POWER = "Signals_Constant";
+    private static final String OBSERVER = "Signals_Observer";
+    private static final String NOTE = "Signals_Note_Block";
+    private static final String PAD = "Signals_Target_Pad";
     private static final String STONE = "Rock_Stone";
     private static final String SOIL = "Soil_Dirt_Tilled";
     private static final String WALL = "Rock_Bedrock";
@@ -45,7 +50,9 @@ final class PistonParityTests {
     private final int x, y, z;
     private final List<Case> cases = new ArrayList<>();
     private final Map<Rig, Ref<EntityStore>> marked = new HashMap<>();
-    private final Map<Rig, String> seen = new HashMap<>();
+    /** Something that only shows for a moment, by the name of its case. */
+    private final Map<String, Predicate<Rig>> signs = new HashMap<>();
+    private final Set<Rig> seen = new HashSet<>();
 
     PistonParityTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -135,7 +142,60 @@ final class PistonParityTests {
             Vector3d at = rig.middle(0, .3, 0);
             DroppedItems.drop(world, at.x, at.y, at.z, new ItemStack(STICK, 3));
         }, null, rig -> rig.is(0, 0, 0, HEAD) && dropped(rig, STICK));
+        return Math.max(run(), pulses(cases.size() / 4 + 1));
+    }
 
+    /** Signal parts that travel with the load, the ones that break and the ones that stay put. */
+    int moves() {
+        for (var way : List.of(EAST, WEST, UP, NORTH)) {
+            push("a piston pushes a piston facing " + way, rig -> rig.put(0, 0, 0, PISTON, way), null,
+                rig -> rig.is(0, 0, 0, HEAD) && rig.is(1, 0, 0, PISTON) && facing(rig, 1) == rig.turn(way));
+        }
+        push("a piston pushes a sticky piston", rig -> rig.put(0, 0, 0, STICKY, UP), null,
+            rig -> rig.is(0, 0, 0, HEAD) && rig.is(1, 0, 0, STICKY));
+        push("a pushed observer sends a pulse", rig -> {
+            rig.put(0, 0, 0, OBSERVER, UP);
+            rig.put(1, -1, 0, "Signals_Lamp");
+        }, null, rig -> rig.is(1, 0, 0, OBSERVER) && seen.contains(rig));
+        signs.put("a pushed observer sends a pulse", rig -> "On".equals(state(rig, 1, -1)));
+        push("a pushed note block keeps its tune", rig -> {
+            rig.put(0, 0, 0, NOTE);
+            Blocks.setState(world, rig.x(0, 0), rig.oy, rig.z(0, 0), "Pitch5");
+        }, null, rig -> rig.is(1, 0, 0, NOTE) && "Pitch5".equals(state(rig, 1, 0)));
+        push("a note block pushed onto power plays", rig -> {
+            rig.put(0, 0, 0, NOTE);
+            Blocks.setState(world, rig.x(0, 0), rig.oy, rig.z(0, 0), "Pitch5");
+            rig.put(1, -1, 0, POWER);
+        }, null, rig -> rig.is(1, 0, 0, NOTE) && "Lit5".equals(state(rig, 1, 0)));
+        push("a piston pushes a Target Pad", rig -> rig.put(0, 0, 0, PAD), null,
+            rig -> rig.is(0, 0, 0, HEAD) && rig.is(1, 0, 0, PAD));
+        sweeps("a bell", STONE, "Signals_Bell", null, "Signals_Bell");
+        sweeps("a repeater", STONE, "Signals_Repeater", null, "Signals_Repeater");
+        sweeps("a lever", STONE, "Signals_Lever", null, "Signals_Lever");
+        for (String id : List.of("Signals_Hopper", "Signals_Dropper", "Signals_Item_Tube", "Signals_Utility_Dispenser")) {
+            push("a piston can't push " + id, rig -> rig.put(0, 0, 0, id), null, rig -> rig.is(0, 0, 0, id) && rig.is(1, 0, 0, AIR));
+        }
+        push("a piston can't push an extended piston", rig -> {
+            rig.put(0, 0, 0, PISTON, UP);
+            rig.put(0, -1, 0, POWER);
+        }, null, rig -> rig.is(0, 0, 0, PISTON) && rig.is(0, 1, 0, HEAD) && rig.is(1, 0, 0, AIR));
+        push("a piston moves the piston that fires at the same moment", rig -> rig.put(0, 0, 0, PISTON, UP),
+            rig -> rig.put(0, -1, 0, POWER),
+            rig -> rig.is(0, 0, 0, HEAD) && rig.is(1, 0, 0, PISTON) && rig.is(1, 1, 0, AIR) && rig.is(0, 1, 0, AIR));
+        for (String id : List.of(OBSERVER, PISTON)) {
+            cases.add(new Case("a sticky piston pulls back " + id, true, rig -> {}, rig -> rig.put(1, 0, 0, id, UP),
+                rig -> rig.is(0, 0, 0, id) && rig.is(1, 0, 0, AIR)));
+        }
+        return run();
+    }
+
+    private Direction facing(Rig rig, int a) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, rig.x(a, 0), rig.oy, rig.z(a, 0)), 0, 1, 0));
+    }
+
+    private String state(Rig rig, int a, int h) { return Blocks.state(world, rig.x(a, 0), rig.oy + h, rig.z(a, 0)); }
+
+    private int run() {
         var rigs = new ArrayList<List<Rig>>();
         for (int k = 0; k < cases.size(); k++) {
             var turned = new ArrayList<Rig>();
@@ -155,6 +215,12 @@ final class PistonParityTests {
             if (c.late != null) c.late.accept(rig);
             rig.put(-2, 0, 0, c.pull ? "air" : POWER);
         }));
+        for (int tick = 21; tick < 44 && !signs.isEmpty(); tick++) {
+            test.step(tick, () -> each(rigs, (c, rig) -> {
+                var sign = signs.get(c.what);
+                if (sign != null && sign.test(rig)) seen.add(rig);
+            }));
+        }
         test.step(44, () -> {
             for (int k = 0; k < cases.size(); k++) {
                 var wrong = new ArrayList<Direction>();
@@ -166,7 +232,7 @@ final class PistonParityTests {
                 if (bird != null && bird.isValid()) bird.getStore().removeEntity(bird, RemoveReason.REMOVE);
             }
         });
-        return Math.max(45, pulses(cases.size() / 4 + 1));
+        return 45;
     }
 
     /** A pulse gate gives two steps of power, as short as an observer's. */

@@ -39,7 +39,7 @@ record PistonLoad(long[] blocks, long[] breaks, Stop stop) {
         if (BlockType.EMPTY_KEY.equals(type.getId())) {
             return Cell.AIR;
         }
-        if (!BlockMotion.movable(world, pos)) {
+        if (!BlockMotion.pushable(world, pos)) {
             return PistonBreaks.fragile(type) ? Cell.FRAGILE : Cell.FIXED;
         }
         return switch (type.getId()) {

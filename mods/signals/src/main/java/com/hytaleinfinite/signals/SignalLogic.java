@@ -249,6 +249,16 @@ public final class SignalLogic implements Component<ChunkStore> {
         return true;
     }
 
+    /** A piston's push counts as a change, even between two identical views. */
+    void carried(Direction face) {
+        boundary = 0;
+        output = target = remaining = 0;
+        if (eye == null) eye = new Observation();
+        eye.face = face.ordinal();
+        eye.block = "Carried";
+        eye.sending = false;
+    }
+
     private static final class Observation {
         static final BuilderCodec<Observation> CODEC = BuilderCodec.builder(Observation.class, Observation::new)
             .append(new KeyedCodec<>("Face", Codec.INTEGER), (o, v) -> o.face = v, o -> o.face)
