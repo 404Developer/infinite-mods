@@ -16,10 +16,29 @@ pack.
 | **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item and fluid transport, processing machines and large multiblock builds. |
 | **Signals** | `Infinite:Signals` | Switches, surface wires, gates, timers and lamps for controlling machines and seeing when a line is live. |
 
-Version 0.5.0 includes all four mods. Signals is new to this release.
+Version 0.6.0 includes all four mods for Hytale 0.8. Use the matching Infinite API with
+any combination of Kinetic, Circuitry and Signals. The official launcher pack is 0.0.7.
 
 For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
 Search for an item to find its controls, ingredients, uses and assembly plan.
+
+## Updating from 0.5.0
+
+Stop any Mining Lasers, note your quarry depths, close the game and back up your worlds.
+Update the official pack, or replace all installed Infinite jars together using the
+[manual installation steps](#play).
+
+Eight Circuitry builds have new layouts. Leave the controllers in place and check their
+outlines with **F** before restoring power. Check the Foundry, Steam Turbine, Block Breaker,
+Large Battery, Solar Panel, Mining Laser, Drone Station and Quantum Research station.
+
+For each Mining Laser, move its rear frame or core to the front. Move the entire quarry
+border so the first Area Marker is two blocks ahead of the controller at lens height.
+The owner should choose **Unlock** (resets depth to 3), then **Lock border**, restore
+**Depth** and check the whole area before choosing **Start mining**. Active jobs started
+in this version can resume after a restart.
+
+## Using the machines
 
 - **Rail service** (Kinetic). Hold a Compact Bogie, aim at a free Freight Rail and press
   **Crouch + F** to park it. Standard and Wide Freight Rails take matching Short or Long
@@ -30,6 +49,14 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
 - **Advanced industry** (Circuitry). Follow the assembly outlines for the Crystal Reactor
   and Field Accelerator. The Probe identifies missing parts. Start with a short loop before
   using the accelerator's products at the Quantum Research station.
+- **Fission Reactor** (Circuitry). Build a sealed box measuring 3 to 66 blocks along
+  each axis. Repeat the first interior layer up to the roof. Fit Reactor Windows to
+  watch the rods through the casing. The reactor unfolds automatically when the build
+  is complete. Connect power cables to outlets. Keep **Safe trip** on while testing
+  cooling and fuel delivery.
+- **Steam Turbine** (Circuitry). Face the front, put a frame to the left of the controller
+  and add two frames across the top. Line up to 41 controllers front to back, all facing
+  the same way. Pipe steam in, collect the water and draw power at any rotor.
 - **Wire supports** (Signals). Keep a solid backing behind mounted wires. Removing a
   support releases the affected pieces. Long circuits resume when both sides are loaded.
 - **Assembly Glue** (Kinetic). Right-click opposite corners of a build to join blocks that
@@ -59,15 +86,18 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   a Blueprint. Load the plan and its materials, check the preview, then print a single
   build or a reflected pair. Equip Engineer Goggles to read speed and load on nearby drives.
 - **Atomic Forge** (Circuitry). Surround the controller with eight Machine Frames or cores
-  in one flat ring. Connect power and water. Choose a recipe with **F**, feed materials
-  from above and collect the result below.
-- **Harvest Module** (Circuitry). Press **F** on the module fitted to a Block Breaker.
+  in one flat ring. Choose a recipe with **F**. Supply the full batch energy with a Mining
+  Laser to forge dry, or add water for induction with cable power, lasers or both.
+- **Harvest Module** (Circuitry). Fit a frame on either side of the Block Breaker. Mount
+  the module on the outside of a frame, the controller's back or an extender. In Crops
+  mode, press **F** on the module.
   Search for a crop and click its card to harvest only that crop. Choose **All crops** to
   harvest any ripe crop. Young plants stay in the ground.
 - **Research Station** and **Augmentation Station** (Circuitry). Follow the outlines to place
   three and ten frames respectively. Power both stations. Research a chip using the three
-  ingredients shown, then stay near the second station while it fits the chip. Each player
-  can fit three. Charge Airframe equipment at a Charge Station before taking flight.
+  ingredients shown, then stay near the second station while it fits the chip. You can
+  fit one of each of the six removable chips. Browse the other pages for 31 permanent
+  implants. Press **U** or use `/augment menu` to control installed abilities.
 - **Surface Wire** (Signals). Run a wire around a corner. Wrench a second supported face
   with spare wire in your inventory to add a run in the same space. Crouch and wrench to
   peel a face off. Wrench a logic plate to turn its output without changing the settings.
@@ -99,22 +129,28 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   apples, then smoking the unbaked pie. A Fan Nozzle gathers or disperses loose items.
 - **Machine cores** (Circuitry). A graded core fits a Machine Frame position. The Probe
   and machine menu show average quality. Each whole grade above one adds a processor slot. Fit Processing
-  and Yield Modules for larger batches and extra output. Wrench an Inventory Module to
-  choose the slot it exposes. Splice a Speed and Efficiency Module in an Assembler.
+  and Yield Modules for larger batches and extra output. Use an Inventory Module to
+  pipe items to one slot or a Control Module to send a signal from its fill level.
+- **Module Splicer** (Circuitry). Combine compatible fittings into a Heart of the Machine.
+  A Machine Extender adds up to four sockets. A Power Bank Extender also increases energy
+  storage and transfer. Only its energy benefits carry over into a Heart.
 - **Deep Drill** and **Mining Laser** (Circuitry). Use a Prospector to find a seam or craft
   a resource node. Place the drill at the bottom front centre of a three-block cube. Add
-  26 frames, a node below and continuous power. A laser takes one rear frame and looks
-  forward. In Adventure, crossing the bright mining beam costs health. Pause the laser
-  before walking through the line. Use a rectangle of Area Markers for an enclosed plot. Field machines
-  can also use markers. A Range Module extends their maximum outer edge from 16 to 64.
+  26 frames, a deposit one to three blocks below and continuous power. Fit one frame
+  in front of the laser. In Adventure, crossing the bright mining beam costs health.
+  Stop the laser before walking through the line. Use a rectangle of Area Markers to
+  enclose a plot. On a Block Breaker, Block Placer or Fertilizer, a Range Module raises
+  the maximum border length from 64 to 128 blocks per side.
 - **Charge Station** (Circuitry). Power the pad and press **F** to charge a tool or battery,
   or stand on it with gear. A Utility Pack worn on the chest or a Power Bank on the hotbar
   charges tools on the move. Right-click the Electric Drill or Forestry Tool to change modes.
   Hold left-click to run the motor. It draws power even in air. Release to stop.
 - **Transmission Pole** and **Drone Station** (Circuitry). Fit two frames beside a pole or
   eleven around a station. Right-click the two ends of a run with the Link Tool. Connect
-  poles to each other or to a terminal. For freight, link two stations, match the addresses,
-  supply power to the sender and fill Send. Keep both ends loaded and the receiving tray free.
+  poles to each other or to a terminal. For freight, left-click the receiving station with
+  the Link Tool, then left-click the sender. Match the addresses, power the sender and
+  fill **Send**. Empty the receiver's **Take** slots before shipping up to 15 stacks.
+  A Fluid Module at each end lets the drone carry up to 128,000 mB of liquid too.
 - **Piston** and **Sticky Piston** (Signals). Power the rear or side to move up to 12 blocks.
   Bonding Blocks slide past Resin Blocks. A sticky piston leaves the load out after one or
   two powered steps. Three or more powered steps engage the return grip.
@@ -142,9 +178,9 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   endless water to endless lava, then a drain for any liquid and back to water.
 - **Bio Generator** and **Lava Generator** (Circuitry). Place a Machine Frame on top of
   the controller. Open the finished tower with **F**. Put wheat into the Bio Generator
-  for 15 seconds of power per item. Pipe lava into the Lava Generator for six seconds
-  per 100 mB. Each tower makes 128 E per tick and holds 250,000 E. Connect a battery
-  beside either block. A full reserve or a signal at the base pauses fuel use.
+  or pipe lava into the Lava Generator for six seconds per 100 mB. Each tower makes
+  2,560 E per second before upgrades. Connect a battery beside either block.
+  A full reserve or a signal at the base pauses fuel use.
 - **Signal Latch** (Signals). Place it on the floor with a lamp at either end. Look
   along the gold arrow. Power the right side to light the front lamp or the left to
   light the back one. Both sides together mute both lamps. Release both on the same
@@ -377,20 +413,17 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   they turn toward each other. Stack a pair, or lay it flat, and it crushes sideways; turn it the
   other way and it crushes upward, taking in only what comes from below.
 - **Solar Panel** (Circuitry). Place the controller in the middle of a clear 3 by 3 area.
-  Hold each part in turn and press **F** on the controller once per block to fit
-  4 Machine Frames, 2 Pistons and 9 Solar Cells. Connect a cable or battery below the controller
-  or through either side gap. The wings open in daylight and fold at night or when
-  a solid block covers the centre. The panel makes 64 E per tick and stores 250,000 E.
-  It can send up to 512 E per tick from storage even when folded. Press **F** on the
-  finished machine to check sunlight, charge and delivery.
+  Put a frame at each corner, a Piston on either side of the controller and nine Solar
+  Cells across the top. Connect a cable or battery underneath or through the front or
+  rear gap. The panel makes 1,280 E per second in sunlight before upgrades. Press **F**
+  on the finished machine to check sunlight, charge and delivery.
 - **Creative Power Source** (Circuitry). Connect a cable or put a machine against it.
   Power is available while everyone in the world is in Creative. Right-click an output
   with the Infinite Wrench to close or reopen it.
 - **Large Battery** (Circuitry). Set the controller down and press **F** for the outline.
-  Fit a Machine Frame alongside and put a Battery Cell over each. When the case opens,
-  connect a source to the top and a load at the amber end. Press **F** to set the six
-  sides or cap the output at up to 25,000 E per tick. The graph shows 30 seconds of net
-  flow. Green means charging and amber means discharging.
+  Fit a Machine Frame in front and put a Battery Cell over each block. The amber output
+  is at the back by default. Each input starts at 25,000 E per tick. Press **F** to set
+  the six sides, limit exports or view up to 30 minutes of history.
 - **Speed Module**, **Efficiency Module** and **Capacitor** (Circuitry). Start with four
   slots on the sides of a Powered Furnace, Pulverizer, Grinder, Assembler, Foundry
   or Centrifuge. Finish assembling the machine first, then click the side where you
@@ -400,15 +433,16 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   own. Each Capacitor adds 2,000,000 E of storage and 2,000 E of input per tick.
   A module between two machines serves the face you clicked. Breaking that part
   drops the fitting. Attach it again once you have rebuilt the machine.
-- **Capacitor** (Circuitry). Fit up to four against the front and four against the back
+- **Capacitor** (Circuitry). Fit up to four against the left and four against the right
   of the completed Large Battery. Each adds 2,000,000 E to its 20,000,000 E capacity
-  and 2,000 E per tick to its 25,000 E input limit. A capacitor between two batteries
+  and 2,000 E per tick to each input and the shared output limit. A capacitor between two batteries
   serves only one. Removing one keeps the stored charge. Charging resumes when the
   reserve drops below the new capacity.
-- **High Capacity Battery** (Circuitry). Holds 1,000,000 E and transfers up to 10,000 E
-  at a time. Press **F** to configure the six faces as on a standard battery.
+- **High Capacity Battery** (Circuitry). Holds 1,000,000 E and accepts 10,000 E per tick
+  per input before upgrades. Both this model and the Large Battery can charge equipment
+  and use a Phase Crystal for passive input. A signal pauses exports and equipment charging.
 - **Advanced Cable** and **Ultimate Cable** (Circuitry). Cyan stripes mark the 100,000 E
-  cable and amber stripes the 400,000 E cable. The Probe shows the limit per transfer.
+  cable and amber stripes the 4,194,304 E cable. The Probe shows the limit per transfer.
   A basic link in a straight line limits the route to 25,000 E. A slower generator
   or a single battery can limit the transfer well below any of those figures.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
@@ -417,10 +451,10 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   share all they hold. Cables carry energy from generators to batteries and machines: lay them side
   by side and they join up. They hold a little energy too, and glow green while there's any in them.
   Arrows on a cable's end show which way energy goes there: blue into the machine, amber out of it.
-- **Fluid Pump** (Circuitry). Place directly above a water or lava source. Connect power to
-  collect up to four buckets per second at 512 E each. Water stays renewable. **Lava
-  sources are consumed**, starting at the far edge of the connected pool. A signal pauses
-  pumping. The pump holds 16 buckets. Empty it before switching liquids.
+- **Fluid Pump** (Circuitry). Place above water, lava or Oil Sand with a clear path down.
+  Water stays renewable. Lava and oil run out. Look for Oil Sand in newly generated rock
+  below Y 96. The pump follows connected deposits and leaves ordinary sand behind.
+  Each bucket costs 512 E. Empty the 16-bucket tank before switching liquids.
 - **Fluid Pipe** and **Fluid Tank** (Circuitry). Join the pump to a tank with pipes.
   Right-click the pipe end touching the pump with the **Infinite Wrench** to draw liquid.
   The tank holds 256 buckets of one fluid and feeds the block below it. Use the Probe to
@@ -450,7 +484,7 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
   blocked share after one second, and Round robin gives each output a turn to take a load.
 - **Pipe Booster** (Circuitry). Place it against the pipe with the amber band and connect a
   power cable. Its head extends to connect and its rotor spins during transfers. A powered
-  pipe can pull up to 64 items every twentieth of a second. Each successful pull costs 32 E.
+  pipe can pull up to 64 items or 50,000 mB of liquid per step. Each successful pull costs 32 E.
   With no power the pipe keeps its ordinary speed.
 - **Fuel Generator** and **Powered Furnace** (Circuitry). A fuel generator burns what a furnace does
   to make energy, and stops when it's full so that no fuel is wasted. A powered furnace smelts what a
@@ -474,13 +508,13 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
 - **Centrifuge** (Circuitry). Place a piston on the base. Spin a copper concentrate into one
   copper crystal and three small gold dusts. The other nine metals each have a second metal
   of their own. The second tray catches the dust. You can also spin carbon dust into fibre.
-- **Foundry** (Circuitry). Put a machine frame behind the base, a heating coil on the frame
-  and a piston on the base. The crucible casts two matching metal crystals into three bars.
+- **Foundry** (Circuitry). Face the controller and put a Machine Frame to its right. Add a
+  Heating Coil on the frame and a Piston on the controller. Cast two matching crystals into three bars.
   To make steel, pulverize charcoal and mix the carbon dust with an iron bar. A gold bar
   and a red crystal make electrum. See [separation and casting](docs/standard.md#separation-and-casting).
-- **Large Generator** (Circuitry). An engine of eighteen blocks, three wide, three deep and two high,
-  with pistons that pump as it runs. It makes eight times the energy of a fuel generator, and twice
-  as much from each piece of fuel.
+- **Large Generator** (Circuitry). Fit ten Machine Frames, six Pistons and a Chimney.
+  Supply solid fuel or pipe in oil, naphtha, diesel, biofuel or turbofuel. It makes
+  10,240 E per second before upgrades.
 - **Machine Frame**, **Heating Coil**, **Piston** and **Chimney** (Circuitry). The parts that you
   build machines from. Glowing outlines show where each part goes. The machine unfolds when the
   last one goes in. Its solid surfaces follow the assembled shape, leaving gaps you can walk
@@ -503,11 +537,11 @@ switched on in every world. To use them in plain Hytale or another pack instead:
 2. Download `Infinite-API`, `Infinite-Kinetic`, `Infinite-Circuitry` and `Infinite-Signals` from
    [the same release](https://github.com/404Developer/infinite-mods/releases/latest). Put them in
    that folder and enable them in your world's Mods settings.
-3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
-   the blocks under Tinkering, the Probe and the Wrench under Tools.
+3. Browse the **Infinite** tab of the creative library or start at the Workbench.
+   Look under Tinkering for the first machines and under Tools for the Probe and Wrench.
 
 You can install individual mods with the matching Infinite API. Kinetic and Circuitry can
-run without Signals. Machines run in the parts of the world near players.
+run without Signals. Keep the chunks containing your machines and their connections loaded.
 
 ## Build
 
@@ -531,7 +565,7 @@ recipes by `python tools/recipes/build.py`, and the items there are many alike o
 
 ## Make your mod work with Infinite
 
-Add `"Infinite:API": ">=0.5.0"` to your manifest's dependencies, then:
+Add `"Infinite:API": ">=0.6.0"` to your manifest's dependencies, then:
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.

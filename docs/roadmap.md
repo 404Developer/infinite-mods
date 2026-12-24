@@ -2,6 +2,17 @@
 
 Checked items are implemented. Playtesting helps decide what comes next.
 
+## Released in 0.6.0
+
+- [x] **Circuitry** expands fission reactors, industrial processing, automated mining,
+  drone freight and equipment upgrades. See [updating from 0.5.0](../README.md#updating-from-050)
+  for the eight revised assembly layouts and quarry migration.
+- [x] **Kinetic** expands train scheduling, freight routing, moving workshops and blueprint
+  printing. Large drawings and work in progress survive a restart.
+- [x] **Signals** supports automatic dispenser actions and preserves settings on supported
+  components in Kinetic drawings.
+- [x] **Infinite API** updates shared machine assembly, item transfer and network handling.
+
 ## Released in 0.5.0
 
 - [x] **Kinetic** adds working railways, moving machinery, lifts and freight handling.
@@ -212,25 +223,27 @@ Electric industry.
 - [x] Steam Boiler attachments divert fuel heat from the Large, Bio and Lava Generators
 - [x] Four-block Steam Turbine with shared fluid tanks along connected axles and water return
 - [x] Crystal Reactor with adjustable rods, coolant, signal controls and fault repair
+- [x] Variable-size Fission Reactor with automatic assembly, viewing windows and a safety trip
 - [x] Cell processing and recovery of spent fuel
 
 **Storage and transport**
 - [x] Single-block Battery and High Capacity Battery with 100,000 E and 1,000,000 E of storage
-- [x] Large Battery with 20,000,000 E of storage and adjustable output up to 25,000 E per tick.
-  Assemble a controller, one Machine Frame and two Battery Cells in an upright 2 by 2 square.
-- [x] Eight Capacitor positions add up to 16,000,000 E of storage and 16,000 E of input per tick.
+- [x] Large Battery with 20,000,000 E of storage and 25,000 E per tick of output before upgrades.
+  Fit a frame in front of the controller and a Battery Cell over each block.
+- [x] Eight Capacitor positions add up to 16,000,000 E of storage and 16,000 E per tick in both directions.
+- [x] Equipment charging and passive Phase Crystal input on High Capacity and Large Batteries
 - [x] Basic, Advanced and Ultimate cables with transfer limits in item descriptions and on the Probe
 - [x] Item pipes that connect chests, machines and other inventories
 - [x] Item filters with twelve samples and optional data and durability matching
 - [x] Item splitters with even, overflow and round robin distribution
-- [x] Energy-powered pipe boosters for item transfers
+- [x] Energy-powered pipe boosters for item and fluid transfers
 - [x] Fluid pipes with extraction, tanks and pumps above renewable water and finite lava sources
 - [x] Lower a pump intake across an air gap to reach a pool
 - [x] Machine Reader with automatic selection and individual measurement modes
 - [x] Framed ducts for items, fluids and energy with individual face controls
 - [ ] Windowed pipes that show moving items
 - [x] Transmission poles and terminals with individually removable links
-- [x] Linked drone stations with buffered deliveries, address selection and item filters
+- [x] Drone Stations with 15 cargo slots in each direction, cross-world deliveries and optional fluid transport
 
 **Machines**
 - [x] Powered furnace
@@ -249,7 +262,7 @@ Electric industry.
 - [x] Biomass, briquettes, plant resin, four alloys, electronics and improved machine parts
 - [x] Industrial doors roll up in groups up to six blocks wide and four high. Power any base to lift the shutter.
 - [x] Six factory finishes with automated production, duct fittings and rolling shutters
-- [x] Atomic Forge, water quenching, advanced alloys, wafers and processors
+- [x] Atomic Forge with dry laser power or water for induction, advanced alloys, wafers and processors
 - [x] Bulk storage, portable tanks and Carry Cases
 - [x] Control, Fluid, Harvest, Recovery and Tandem Modules
 - [x] Searchable crop selection and saved filters on Harvest Modules
@@ -257,9 +270,11 @@ Electric industry.
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
 - [x] Interchangeable machine core tiers with a quality rating for the assembled machine
 - [x] Processing, Yield, Spliced and Inventory Modules
+- [x] Machine Extenders, Power Bank Extenders and the Module Splicer for making a Heart of the Machine
 - [x] Tree cutting, planting, terrain placement, fertilizing and harvesting in front of powered machines
 - [x] Area Markers and Range Modules for field machines
 - [x] Prospector, natural ore seams, craftable nodes, Deep Drill and Mining Laser
+- [x] Natural uranium and Oil Sand deposits, connected oil extraction and the Oil Resonator
 - [x] Field Accelerator, detectors, exotic materials and Quantum Research
 - [x] Habitat Projector with controlled hatching
 - [x] Pump intake for draining reachable lava and drawing renewable water
@@ -269,7 +284,7 @@ Electric industry.
 - [x] Charge Station for equipment, batteries and fluid containers
 - [x] Power Bank, Utility Pack, Electric Drill and Forestry Tool
 - [x] Airframe armour with powered flight, hover and a helmet lamp
-- [x] Research Station and Augmentation Station with six chip designs and three personal slots
+- [x] Research and augmentation with six removable chips and 31 permanent implants
 
 ## Signals
 
