@@ -1279,16 +1279,20 @@ public final class SignalNetwork {
 
     private int sideInput(Part part, Direction side) {
         Part adjacent = parts.get(BlockPos.offset(part.pos, side));
-        if (adjacent == null || !adjacent.emits(side.opposite())) {
+        if (adjacent == null) {
             return 0;
         }
-        // Aimed repeaters and comparators lock a repeater. Logic gates do not.
-        boolean locks = adjacent.logic != null && adjacent.logic.repeaterOrComparator();
-        boolean comparison = part.logic.kind == Kind.COMPARATOR && (!adjacent.source || adjacent.output != null);
-        if (comparison && adjacent.surface != null) {
-            return adjacent.surface.toward(side.opposite(), part.normal, false);
+        boolean counts = adjacent.logic != null && adjacent.logic.repeaterOrComparator();
+        // Only a repeater or comparator locks a repeater. A comparator also weighs wire, machines and
+        // every part that aims its output here. A switch, torch or plate only sheds power sideways.
+        if (part.logic.kind == Kind.COMPARATOR) {
+            if (adjacent.surface != null) {
+                return adjacent.surface.toward(side.opposite(), part.normal, false);
+            }
+            counts |= !adjacent.source || adjacent.output != null || adjacent.eye
+                || adjacent.logic != null && adjacent.logic.directional();
         }
-        return (locks || comparison) && part.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
+        return counts && part.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
     }
 
     private int readFace(World world, long pos, Direction side) {
