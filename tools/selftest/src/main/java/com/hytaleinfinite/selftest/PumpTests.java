@@ -29,6 +29,9 @@ final class PumpTests {
     private static final String SAND = "Soil_Sand";
     private static final String TAR = "Tar_Void_Source";
     private static final String CURRENT = "Tar_Void";
+    // Both native tar sources spread ordinary Tar. Only Tar_Source sustains a Tar current.
+    private static final String POOL_SOURCE = "Tar_Source";
+    private static final String POOL_FLOW = "Tar";
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
@@ -314,8 +317,8 @@ final class PumpTests {
         var near = Fluids.fluid(world, x, y, z + 22);
         var middle = Fluids.fluid(world, x + 1, y, z + 22);
         var far = Fluids.fluid(world, x + 2, y, z + 22);
-        return Fluids.isSource(near) && TAR.equals(near.getId()) && !Fluids.isSource(middle)
-            && (intact ? middle != null && CURRENT.equals(middle.getId()) && Fluids.isSource(far) && TAR.equals(far.getId())
+        return Fluids.isSource(near) && POOL_SOURCE.equals(near.getId()) && !Fluids.isSource(middle)
+            && (intact ? middle != null && POOL_FLOW.equals(middle.getId()) && Fluids.isSource(far) && POOL_SOURCE.equals(far.getId())
                        : !Fluids.isSource(far));
     }
 
@@ -345,12 +348,11 @@ final class PumpTests {
         test.later(6, () -> {
             // Supply the test pool after the installation has triggered its neighbour updates.
             for (int dx = 0; dx < 3; dx++) {
-                // Discard any wet cell's pending update before reusing its position in this new pool.
-                Blocks.section(world, x + dx, y, z + 22).setTicking(x + dx, y, z + 22, false);
-                String liquid = dx == 1 ? CURRENT : TAR;
-                test.expect(Fluids.set(world, x + dx, y, z + 22, liquid, 1)
+                String liquid = dx == 1 ? POOL_FLOW : POOL_SOURCE;
+                test.expect(Fluids.set(world, x + dx, y, z + 22, liquid, dx == 1 ? 7 : 1)
                         && liquid.equals(Fluids.fluid(world, x + dx, y, z + 22).getId()),
                     "prepare the " + mode + " pump route at " + dx);
+                Blocks.section(world, x + dx, y, z + 22).setTicking(x + dx, y, z + 22, true);
             }
             var guard = BreakGuard.protect(world, new Vector3i(x + 1, y, z + 19));
             CanisterTests.FORBID.set(new Vector3i(x + 2, y, z + 22));
@@ -365,19 +367,20 @@ final class PumpTests {
                         && pump(19).getAmount() == 512 && out(19).amount() == 0
                         && block(0, 0, 19, OIL) && block(1, 0, 19, OIL) && block(2, 0, 19, OIL),
                         "a break veto protects the route with the saved " + mode + " builder identity");
-                    test.expect(pump(22).getAmount() == 512 && out(22).amount() == 0 && tarRoute(true),
+                    test.expect(pump(22).getAmount() == 512 && out(22).amount() == 0 && tarRoute(true)
+                            && Inspector.inspect(world, x, y + 1, z + 22).contains("Access to this source is denied"),
                         "a use veto protects both liquid sources with the " + mode + " builder");
                 } finally {
                     CanisterTests.FORBID.remove();
                 }
                 test.when(() -> out(22).amount() > 0, world.getTps() - 1, () ->
-                    test.expect(tarRoute(false) && paidOnce(22, CURRENT),
+                    test.expect(tarRoute(false) && paidOnce(22, POOL_FLOW),
                         "the first paid " + mode + " stroke drains the far source and leaves the intake source"));
                 test.later(world.getTps(), () -> {
                     test.expect(block(0, 0, 19, OIL) && block(1, 0, 19, OIL) && block(2, 0, 19, SAND)
                             && paidOnce(19, "CrudeOil"),
                         "lifting break protection spends one " + mode + " stroke on only the far oil sand");
-                    test.expect(tarRoute(false) && paidOnce(22, CURRENT),
+                    test.expect(tarRoute(false) && paidOnce(22, POOL_FLOW),
                         "lifting use protection spends one " + mode + " stroke on only the far tar source");
                     clear();
                     for (int dx = 0; dx < 3; dx++) for (int dz : new int[]{21, 23})
