@@ -25,6 +25,8 @@ final class WireRun {
     static final int RANGE = 32;
     /** From hook to hook, with forty blocks between them. */
     static final int LINE = 41;
+    /** How far a hand reaches, and how close to a line it has to aim. */
+    private static final double SIGHT = 5, SLACK = .15;
 
     enum Path { CLEAR, BLOCKED, UNLOADED }
     record Ends(long from, long to, boolean hook) {}
@@ -101,6 +103,37 @@ final class WireRun {
         return cells.toLongArray();
     }
 
+    /** How far away someone looking this way sees this line, or infinity if they don't. */
+    double aimed(World world, Vector3d eye, Vector3d look) {
+        var reach = new Vector3d(look).normalize(SIGHT).add(eye);
+        Vector3d seen = new Vector3d(), at = new Vector3d();
+        if (Intersectiond.findClosestPointsLineSegments(eye.x, eye.y, eye.z, reach.x, reach.y, reach.z,
+                begin.x, begin.y, begin.z, end.x, end.y, end.z, seen, at) > SLACK * SLACK) return Double.POSITIVE_INFINITY;
+        int[] low = new int[3], high = new int[3];
+        for (int i = 0; i < 3; i++) {
+            low[i] = (int) Math.floor(Math.min(eye.get(i), seen.get(i)));
+            high[i] = (int) Math.floor(Math.max(eye.get(i), seen.get(i)));
+        }
+        for (int x = low[0]; x <= high[0]; x++) {
+            for (int y = low[1]; y <= high[1]; y++) {
+                for (int z = low[2]; z <= high[2]; z++) {
+                    if (!Blocks.isClear(Blocks.type(world, x, y, z)) && meets(world, x, y, z, eye, seen)) return Double.POSITIVE_INFINITY;
+                }
+            }
+        }
+        return eye.distance(seen);
+    }
+
+    /** Whether a straight line passes through this block. */
+    private static boolean meets(World world, int x, int y, int z, Vector3d a, Vector3d b) {
+        for (var box : Blocks.boxes(world, x, y, z)) {
+            if (Intersectiond.intersectLineSegmentAab(a.x, a.y, a.z, b.x, b.y, b.z,
+                    x + box.min.x, y + box.min.y, z + box.min.z, x + box.max.x, y + box.max.y, z + box.max.z,
+                    new Vector2d()) != Intersectiond.OUTSIDE) return true;
+        }
+        return false;
+    }
+
     Path path(World world) {
         boolean blocked = false;
         for (long cell : crossed) {
@@ -111,16 +144,7 @@ final class WireRun {
             }
             // An unloaded section suspends the whole span, even if the other end
             // can already see an obstruction. The answer must agree in both directions.
-            if (!blocked && !Blocks.isClear(block)) {
-                for (var box : Blocks.boxes(world, x, y, z)) {
-                    if (Intersectiond.intersectLineSegmentAab(begin.x, begin.y, begin.z, end.x, end.y, end.z,
-                            x + box.min.x, y + box.min.y, z + box.min.z, x + box.max.x, y + box.max.y, z + box.max.z,
-                            new Vector2d()) != Intersectiond.OUTSIDE) {
-                        blocked = true;
-                        break;
-                    }
-                }
-            }
+            if (!blocked && !Blocks.isClear(block)) blocked = meets(world, x, y, z, begin, end);
         }
         return blocked ? Path.BLOCKED : Path.CLEAR;
     }

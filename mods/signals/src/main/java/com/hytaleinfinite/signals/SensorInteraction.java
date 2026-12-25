@@ -24,13 +24,14 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.BlockPos.pack;
 
 /** The spool never edits the world on its first click. Only a complete, checked pair can connect. */
 public final class SensorInteraction extends BlockInteraction {
-    private static final String SPOOL = "Signals_Wire_Spool";
+    private static final String SPOOL = "Signals_Wire_Spool", SHEARS = "Tool_Shears_Basic";
     public static final BuilderCodec<SensorInteraction> CODEC = BuilderCodec
         .builder(SensorInteraction.class, SensorInteraction::new, SimpleBlockInteraction.CODEC)
         .documentation("Links signal terminals, sets a relay delay or chooses a sensor filter.").build();
@@ -137,8 +138,9 @@ public final class SensorInteraction extends BlockInteraction {
         if (kind == null || s == null) {
             return null;
         }
-        if (kind == Kind.POST || kind == Kind.HOOK && wrench) {
-            if (wrench) {
+        boolean cut = wrench || kind == Kind.HOOK && shears(held);
+        if (kind == Kind.POST || kind == Kind.HOOK && cut) {
+            if (cut) {
                 for (long from : s.sources) {
                     remove(world, s, pos, from, false);
                 }
@@ -187,6 +189,16 @@ public final class SensorInteraction extends BlockInteraction {
         }
         Sensors.save(world, pos);
         return "";
+    }
+
+    static boolean shears(@Nullable ItemStack held) { return !ItemStack.isEmpty(held) && SHEARS.equals(held.getItemId()); }
+
+    /** Cuts the nearest tripwire line in this line of sight, without a pulse. */
+    public static boolean snip(World world, Vector3d eye, Vector3d look) {
+        var run = Sensors.of(world).line(world, eye, look);
+        if (run == null || !"cleared".equals(configure(world, run.from(), new ItemStack(SHEARS), false))) return false;
+        LeverInteraction.sound(world, BlockPos.x(run.from()), BlockPos.y(run.from()), BlockPos.z(run.from()), "Release");
+        return true;
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {

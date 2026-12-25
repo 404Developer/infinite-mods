@@ -1,13 +1,24 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.modules.interaction.event.InteractionChainStartEvent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.signals.SensorInteraction;
 import com.hytaleinfinite.signals.SignalNetwork;
+import com.hytaleinfinite.signals.SignalSensor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -110,7 +121,73 @@ final class TripwireParityTests {
             }
         });
         watch(400, 0, "cutting the line with a wrench");
-        return 460;
+        test.step(440, () -> { for (var rig : rigs) string(rig, "armed"); });
+        test.step(450, () -> {
+            for (var rig : rigs) {
+                long pos = rig.pos(GAP / 2 + 1, 0, 0);
+                var said = SensorInteraction.configure(world, pos, new ItemStack("Tool_Shears_Basic"), false);
+                var hook = SignalSensor.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                test.expect("cleared".equals(said) && hook.connections() == 0 && hook.filter().isEmpty(), "shears cut the line, said " + said);
+            }
+        });
+        watch(450, 0, "cutting the line with shears");
+        return 490;
+    }
+
+    /** Someone with shears aims at the line itself. A block in the way, or an aim beside it, leaves it whole. */
+    void use(PretendPlayer visitor, Runnable then) {
+        var rig = rigs.getFirst();
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var before = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        var look = new Rotation3f(head.getRotation());
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        short slot = (short) Math.max(0, bar.getActiveSlot());
+        var held = bar.getInventory().getItemStack(slot);
+        string(rig, "armed");
+        rig.put(0, -1, 2, STONE);
+        var feet = rig.middle(0, 0, 2);
+        visitor.stand(feet.x, rig.oy, feet.z);
+        bar.getInventory().setItemStackForSlot(slot, new ItemStack("Tool_Shears_Basic"), false);
+        test.later(10, () -> {
+            var eye = BlockHit.eye(store, ref);
+            var line = rig.middle(0, .125, 0);
+            head.setRotation(Rotation3f.lookAt(new Vector3d(line).add(0, .6, 0).sub(eye)));
+            test.expect(!swing(visitor) && SensorInteraction.snip(world, eye, new Vector3d(line).add(0, .6, 0).sub(eye)) == false,
+                "shears that swing over the line leave it whole");
+            head.setRotation(Rotation3f.lookAt(new Vector3d(line).sub(eye)));
+            rig.put(0, 0, 1, STONE);
+            test.expect(!swing(visitor), "a block in the way stops the shears");
+            rig.put(0, 0, 1, "air");
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack("Ingredient_Stick"), false);
+            test.expect(!swing(visitor), "a stick cuts nothing");
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack("Tool_Shears_Basic"), false);
+            test.expect(swing(visitor), "shears aimed at the line cut it");
+        });
+        test.later(14, () -> {
+            var hook = SignalSensor.at(world, rig.x(GAP / 2 + 1, 0), rig.oy, rig.z(GAP / 2 + 1, 0));
+            test.expect(hook != null && hook.connections() == 0, "a player's shears take the line off both hooks");
+            expect(0, 0, "after a cut with shears the line");
+            head.setRotation(look);
+            visitor.stand(before.x, before.y, before.z);
+            if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);
+            else bar.getInventory().setItemStackForSlot(slot, held, false);
+            then.run();
+        });
+    }
+
+    /** Whether the line took the swing, instead of the block behind it. */
+    private boolean swing(PretendPlayer visitor) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var manager = store.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
+        var context = InteractionContext.forInteraction(manager, ref, InteractionType.Primary, store);
+        var root = RootInteraction.getAssetMap().getAsset(context.getRootInteractionId(InteractionType.Primary));
+        if (!test.expect(root != null, "a click with " + context.getHeldItem() + " does something")) return false;
+        var start = new InteractionChainStartEvent(manager.initChain(InteractionType.Primary, context, root, false));
+        store.invoke(ref, start);
+        return start.isCancelled();
     }
 
     private void span(int k, int length, String id, String result) {

@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -40,8 +41,8 @@ public final class Sensors {
         Kind(String name) { id = "Signals_" + name; }
         boolean wire() { return this == POST || this == RELAY; }
         boolean terminal() { return wire() || this == HOOK; }
-    }
         boolean plate() { return this == LIGHT || this == HEAVY; }
+    }
 
     private static final Map<String, Kind> KINDS = new HashMap<>();
     private static final WorldCache<Sensors> WORLDS = new WorldCache<>();
@@ -72,6 +73,7 @@ public final class Sensors {
             SignalSensor.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register("Signals_Sense", SensorInteraction.class, SensorInteraction.CODEC);
         WrenchInteraction.register(SensorInteraction::wrench);
+        plugin.getEntityStoreRegistry().registerSystem(new TripwireShears());
         Inspector.register(SensorInteraction::inspect);
         for (Kind kind : Kind.values()) {
             KINDS.put(kind.id, kind);
@@ -149,6 +151,22 @@ public final class Sensors {
             for (long to : sensor.targets) if (WireRun.crosses(end, to, cell)) return true;
             return false;
         });
+    }
+
+    /** The taut tripwire that someone with their eyes here is looking at, within reach and with nothing in the way. */
+    @Nullable
+    WireRun.Ends line(World world, Vector3d eye, Vector3d look) {
+        WireRun.Ends found = null;
+        double nearest = Double.POSITIVE_INFINITY;
+        for (var entry : runs.entrySet()) {
+            if (!entry.getKey().hook() || !entry.getValue().clear) continue;
+            double distance = entry.getValue().aimed(world, eye, look);
+            if (distance < nearest) {
+                nearest = distance;
+                found = entry.getKey();
+            }
+        }
+        return found;
     }
 
     /** Only live, locally complete listeners can certify a paid installation or recovery. */
