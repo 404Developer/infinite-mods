@@ -40,6 +40,8 @@ record PistonLoad(long[] blocks, long[] breaks, Stop stop) {
             return Cell.AIR;
         }
         if (!BlockMotion.pushable(world, pos)) {
+            if (PistonGates.leaf(world, pos)) return Cell.AIR;
+            if (PistonGates.ajar(world, pos)) return Cell.BLOCK;
             return PistonBreaks.fragile(type) ? Cell.FRAGILE : Cell.FIXED;
         }
         return switch (type.getId()) {

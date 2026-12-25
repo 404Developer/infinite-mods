@@ -66,7 +66,9 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
             return false;
         }
         long[] blocks = load.blocks();
+        var gates = PistonGates.shut(world, load, front, tip);
         if (!breaks.apply(world) || blocks.length != 0 && !BlockMotion.push(world, blocks, front)) {
+            gates.open(world, null);
             breaks.drop(world, front);
             piston.stop(Stop.BLOCKED);
             return false;
@@ -77,12 +79,14 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
                 && matches(world, tip, headId, front) && show(world, Pistons.EXTENDED);
             if (installed) {
                 piston.moved(true, powered, blocks.length);
+                gates.open(world, front);
                 displace(world, tip, front);
             }
             return installed;
         } finally {
             if (!installed) {
                 restore(world, tip, blocks);
+                gates.open(world, null);
             }
             breaks.drop(world, front);
         }
@@ -149,8 +153,12 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         if (returned && count != 0) {
             Direction back = front.opposite();
             var breaks = PistonBreaks.plan(world, load, back);
-            returned = breaks != null && lands(world, breaks, back) && breaks.apply(world)
-                && BlockMotion.push(world, load.blocks(), back);
+            returned = breaks != null && lands(world, breaks, back);
+            if (returned) {
+                var gates = PistonGates.shut(world, load, back, null);
+                returned = breaks.apply(world) && BlockMotion.push(world, load.blocks(), back);
+                gates.open(world, returned ? back : null);
+            }
             if (returned) {
                 displace(world, null, back);
             }

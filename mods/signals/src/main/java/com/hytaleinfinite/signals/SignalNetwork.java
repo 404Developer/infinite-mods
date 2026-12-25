@@ -71,6 +71,7 @@ public final class SignalNetwork {
     private final Long2ObjectAVLTreeMap<SignalTimer> timers = new Long2ObjectAVLTreeMap<>();
     private final LongArrayList dueLamps = new LongArrayList();
     private Long2IntOpenHashMap inputs = new Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap landings = new Long2IntOpenHashMap();
     private final Clock clock = new Clock();
     final WirePulse pulse = new WirePulse();
     final SignalMounts fittings = new SignalMounts();
@@ -213,6 +214,15 @@ public final class SignalNetwork {
     }
 
     void changed(long pos) {
+        edits.add(pos);
+    }
+
+    /** The whole last input of a machine, with every face it came from. */
+    int held(long pos) { return inputs.get(pos); }
+
+    /** A machine that keeps nothing of its own has moved here, and this was its last input. */
+    void landed(long pos, int input) {
+        landings.put(pos, input);
         edits.add(pos);
     }
 
@@ -1178,7 +1188,13 @@ public final class SignalNetwork {
                 pulse.forget(pos);
             }
             Receiver receiver = SignalInputs.receiver(type);
-            if (receiver != null && boundary.ignores(type, pos)) receiver = null;
+            boolean landed = landings.containsKey(pos);
+            int brought = landings.remove(pos);
+            if (receiver != null && boundary.ignores(type, pos)) {
+                // Nothing here can reach it, so its power has just gone.
+                if (brought != 0) receiver.changed(world, x, y, z, brought & SignalInputs.MAX, 0);
+                receiver = null;
+            }
             bearings.trackRotation(world, pos, part != null || logic != null || receiver instanceof Directional);
             if (receiver == null) {
                 Machine previous = machines.get(pos);
@@ -1191,12 +1207,14 @@ public final class SignalNetwork {
                 Machine previous = machines.get(pos);
                 var owner = BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, x, y, z);
                 long[] spaces = spaces(world, pos, receiver);
-                if (previous == null || previous.receiver != receiver || previous.front != front || previous.owner.get() != owner
+                if (landed || previous == null || previous.receiver != receiver || previous.front != front || previous.owner.get() != owner
                         || !Arrays.equals(previous.spaces, spaces)) {
                     install(pos, previous, new Machine(receiver, front, new WeakReference<>(owner), spaces));
                     // Restore only a verified previous reading before a relay samples this step.
                     // Replacements have no such history and start at zero.
                     boundary.restoreInput(pos, inputs);
+                    if (landed && brought == 0) inputs.remove(pos);
+                    else if (landed) inputs.put(pos, brought);
                     fresh.add(pos);
                 }
             }

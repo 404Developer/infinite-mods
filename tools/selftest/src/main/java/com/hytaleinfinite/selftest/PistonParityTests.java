@@ -12,9 +12,14 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.signals.ControlInteraction;
+import com.hytaleinfinite.signals.LeverInteraction;
+import com.hytaleinfinite.signals.SignalPlacement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -189,6 +194,117 @@ final class PistonParityTests {
         }
         return run();
     }
+
+    private static final String DOOR = "Furniture_Crude_Door", TALL = "Furniture_Human_Ruins_Door_Large",
+        SLIDING = "Signals_Automatic_Door", TRAPDOOR = "Furniture_Crude_Trapdoor", GATE = "Wood_Softwood_Fence_Gate";
+
+    /** A door breaks and drops. Trapdoors and gates travel, open or shut, and mind the power where they land. */
+    int doors() {
+        for (String id : List.of(DOOR, TALL, SLIDING)) {
+            push("a piston breaks " + id, rig -> {
+                rig.put(0, -1, 0, STONE);
+                rig.aim(0, 0, 0, id, EAST);
+            }, null, rig -> rig.is(0, 0, 0, HEAD) && rig.is(0, 1, 0, AIR) && once(rig, id));
+            push("a pushed stone breaks " + id, rig -> {
+                rig.put(0, 0, 0, STONE);
+                rig.put(1, -1, 0, STONE);
+                rig.aim(1, 0, 0, id, EAST);
+            }, null, rig -> rig.is(1, 0, 0, STONE) && rig.is(1, 1, 0, AIR) && once(rig, id));
+            cases.add(new Case("a sticky piston leaves " + id + " where it stands", true, rig -> {}, rig -> {
+                rig.put(1, -1, 0, STONE);
+                rig.aim(1, 0, 0, id, SOUTH);
+            }, rig -> rig.is(0, 0, 0, AIR) && rig.is(1, 0, 0, id) && rig.is(1, 1, 0, id)));
+        }
+        push("a piston breaks a door by its upper half", rig -> rig.aim(0, -1, 0, DOOR, EAST), null,
+            rig -> rig.is(0, 0, 0, HEAD) && rig.is(0, -1, 0, AIR) && once(rig, DOOR));
+        for (String id : List.of(TRAPDOOR, GATE, "Signals_Trapdoor", "Signals_Gate", "Signals_Automatic_Gate")) {
+            for (var way : id.equals(GATE) ? List.of(EAST, SOUTH, WEST) : List.of(EAST)) {
+                push("a piston pushes a shut " + id + " facing " + way, rig -> rig.aim(0, 0, 0, id, way), null,
+                    rig -> rig.is(0, 0, 0, HEAD) && travelled(rig, 1, id, way) && !open(rig, 1));
+                push("a piston pushes an open " + id + " facing " + way, rig -> rig.aim(0, 0, 0, id, way),
+                    rig -> swing(rig, 0), rig -> rig.is(0, 0, 0, HEAD) && travelled(rig, 1, id, way) && open(rig, 1));
+            }
+            cases.add(new Case("a sticky piston pulls back an open " + id, true, rig -> {}, rig -> {
+                rig.aim(1, 0, 0, id, SOUTH);
+                swing(rig, 1);
+            }, rig -> rig.is(1, 0, 0, AIR) && travelled(rig, 0, id, SOUTH) && open(rig, 0)));
+        }
+        for (String id : List.of(TRAPDOOR, GATE, "Signals_Trapdoor", "Signals_Gate")) {
+            push(id + " pushed away from its power shuts", rig -> {
+                rig.aim(0, 0, 0, id, EAST);
+                rig.put(0, 0, 1, POWER);
+            }, rig -> test.expect(open(rig, 0), "power opens " + id + " · " + rig.where(0, 0, 0)),
+                rig -> travelled(rig, 1, id, EAST) && !open(rig, 1));
+            push(id + " pushed into power opens", rig -> {
+                rig.aim(0, 0, 0, id, EAST);
+                rig.put(1, 0, 1, POWER);
+            }, null, rig -> travelled(rig, 1, id, EAST) && open(rig, 1));
+        }
+        push("an open gate's leaf gives way to a pushed stone", rig -> {
+            rig.put(0, 0, 0, STONE);
+            rig.aim(1, 0, 1, GATE, SOUTH);
+        }, rig -> {
+            for (String state : List.of("OpenDoorOut", "OpenDoorIn")) {
+                Blocks.fitState(world, rig.x(1, 1), rig.oy, rig.z(1, 1), state);
+                if (rig.is(1, 0, 0, GATE)) return;
+            }
+            test.fail("no leaf in the way at " + rig.where(1, 0, 0));
+        }, rig -> rig.is(1, 0, 0, STONE) && rig.is(1, 0, 1, GATE)
+            && Blocks.state(world, rig.x(1, 1), rig.oy, rig.z(1, 1)).startsWith("OpenDoor"));
+        push("a Bonding Block takes a gate along", rig -> {
+            rig.put(0, 0, 0, "Signals_Bonding_Block");
+            rig.aim(0, 0, 1, GATE, SOUTH);
+        }, null, rig -> rig.is(1, 0, 0, "Signals_Bonding_Block") && rig.is(1, 0, 1, GATE) && rig.is(0, 0, 1, AIR));
+        return run();
+    }
+
+    private boolean open(Rig rig, int a) {
+        String state = state(rig, a, 0);
+        return state.startsWith("OpenDoor") || state.startsWith("Open") || state.equals("Manual") || state.equals("Moving");
+    }
+
+    /** By hand, which also keeps the sliding gate latched. */
+    private void swing(Rig rig, int a) {
+        int px = rig.x(a, 0), pz = rig.z(a, 0);
+        if (rig.is(a, 0, 0, "Signals_Automatic_Gate")) {
+            ControlInteraction.adjust(world, rig.pos(a, 0, 0), false);
+            return;
+        }
+        if (rig.is(a, 0, 0, GATE)) {
+            // Its leaf needs the one side that is free.
+            for (String way : List.of("OpenDoorOut", "OpenDoorIn")) {
+                Blocks.fitState(world, px, rig.oy, pz, way);
+                if (Blocks.spaces(world, px, rig.oy, pz).length == cells(rig, GATE)) return;
+            }
+            test.fail("no room for the leaf at " + rig.where(a, 0, 0));
+            return;
+        }
+        var control = MachineControls.at(Blocks.type(world, px, rig.oy, pz));
+        if (control == null ? !LeverInteraction.use(world, px, rig.oy, pz) : !control.press(world, px, rig.oy, pz))
+            test.fail("could not open " + state(rig, a, 0) + " at " + rig.where(a, 0, 0));
+    }
+
+    /** The same block the same way round, with every space it needs and nothing left behind or dropped. */
+    private boolean travelled(Rig rig, int a, String id, Direction way) {
+        int px = rig.x(a, 0), pz = rig.z(a, 0);
+        var turned = rig.turn(way);
+        if (!rig.is(a, 0, 0, id) || Blocks.rotation(world, px, rig.oy, pz).index() != SignalPlacement.along(turned.dx, turned.dz).index()
+                || !items(rig).isEmpty()) return false;
+        int cells = cells(rig, id);
+        for (long space : Blocks.spaces(world, px, rig.oy, pz)) {
+            if (Blocks.origin(world, BlockPos.x(space), BlockPos.y(space), BlockPos.z(space)) != rig.pos(a, 0, 0)) return false;
+            cells--;
+        }
+        return cells == 0;
+    }
+
+    private int cells(Rig rig, String id) {
+        int cells = 0;
+        for (int i = -3; i <= 3; i++) for (int l = -3; l <= 3; l++) if (rig.is(i, 0, l, id)) cells++;
+        return cells;
+    }
+
+    private boolean once(Rig rig, String id) { return items(rig).equals(List.of(id)); }
 
     private Direction facing(Rig rig, int a) {
         return Direction.of(Blocks.rotate(Blocks.rotation(world, rig.x(a, 0), rig.oy, rig.z(a, 0)), 0, 1, 0));

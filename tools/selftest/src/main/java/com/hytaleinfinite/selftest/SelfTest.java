@@ -155,7 +155,7 @@ final class SelfTest {
         // The wiring suites are short. Generate only the ground they stand on.
         var wiring = switch (System.getProperty("infinite.test", "full")) {
             case "signals" -> List.of(SIGNALS, WORKS, FACTORY, AIMS);
-            case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS, DEVICES, FLIGHTS);
+            case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS, DEVICES, FLIGHTS, AIMS);
             case "signalsWiring" -> List.of(OX, WORKS, BOARDING_TESTS, ROUTE_TESTS);
             case "signalsGates" -> List.of(OX);
             case "signalsRandom" -> List.of(CIRCUITS, CIRCUITS + 32);
@@ -1443,6 +1443,7 @@ final class SelfTest {
         last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
         last = Math.max(last, new PistonParityTests(this, world, DEVICES, 236, OZ).schedule());
         last = Math.max(last, new PistonParityTests(this, world, FLIGHTS, 196, OZ).moves());
+        last = Math.max(last, new PistonParityTests(this, world, AIMS, 230, OZ).doors());
         last = Math.max(last, new FlyingMachineTests(this, world, FLIGHTS, 240, OZ).schedule());
         last = Math.max(last, new ComparatorSideTests(this, world, FLIGHTS, 267, OZ).schedule());
         last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());
@@ -1481,6 +1482,7 @@ final class SelfTest {
         last = Math.max(last, new DeviceParityTests(this, world, DEVICES, OZ).schedule());
         last = Math.max(last, new PistonParityTests(this, world, DEVICES, 236, OZ).schedule());
         last = Math.max(last, new PistonParityTests(this, world, FLIGHTS, 196, OZ).moves());
+        last = Math.max(last, new PistonParityTests(this, world, AIMS, 230, OZ).doors());
         last = Math.max(last, new FlyingMachineTests(this, world, FLIGHTS, 240, OZ).schedule());
         last = Math.max(last, new ComparatorSideTests(this, world, FLIGHTS, 267, OZ).schedule());
         last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());

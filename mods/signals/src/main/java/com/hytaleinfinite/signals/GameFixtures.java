@@ -5,6 +5,7 @@ import com.hypixel.hytale.assetstore.event.LoadedAssetsEvent;
 import com.hypixel.hytale.assetstore.map.BlockTypeAssetMap;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
@@ -13,6 +14,7 @@ import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import javax.annotation.Nullable;
 
 /** The game's own doors, trapdoors and gates open while powered, and its explosives light. */
 final class GameFixtures {
@@ -36,10 +38,20 @@ final class GameFixtures {
         ready = true;
         for (var type : BlockType.getAssetMap().getAssetMap().values()) {
             if (type.isState() || type.getBlockEntity() != null || SignalInputs.receiver(type) != null) continue;
-            if (MachineControls.ordinaryDoor(type)) SignalInputs.register(type.getId(), DOOR);
-            else if (explosive(type)) SignalInputs.register(type.getId(), FUSE);
+            if (MachineControls.ordinaryDoor(type)) {
+                SignalInputs.register(type.getId(), DOOR);
+                if (hatch(type)) PistonCargo.hinge(type.getId());
+            } else if (explosive(type)) SignalInputs.register(type.getId(), FUSE);
         }
         PlainReceivers.forgetKinds();
+    }
+
+    /** A trapdoor or a gate, which fills a single cell while shut. The game's doors are all taller. */
+    static boolean hatch(@Nullable BlockType type) {
+        var base = Blocks.withoutState(type);
+        if (base == null || !MachineControls.ordinaryDoor(base)) return false;
+        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(base.getHitboxTypeIndex());
+        return boxes != null && !boxes.protrudesUnitBox();
     }
 
     /** Barrels and charges. A trap goes off underfoot, and an exploding mushroom is a plant. */
@@ -65,7 +77,7 @@ final class GameFixtures {
     }
 
     /** Whether the door has this state and nothing else stands where it would reach. */
-    private static boolean room(World world, int x, int y, int z, String state) {
+    static boolean room(World world, int x, int y, int z, String state) {
         var next = Blocks.type(world, x, y, z).getBlockForState(state);
         if (next == null) return false;
         long pos = BlockPos.pack(x, y, z);

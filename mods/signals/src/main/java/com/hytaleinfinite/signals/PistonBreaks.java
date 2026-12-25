@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assembly;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -30,7 +31,7 @@ final class PistonBreaks {
 
     private PistonBreaks() {}
 
-    /** The game marks whatever breaks at a touch as soft. A cactus is the one tough plant to add. */
+    /** The game marks whatever breaks at a touch as soft. A cactus and any door taller than a block join them. */
     static boolean fragile(BlockType type) {
         if (MovementRules.current().fixed(type) || type.getExplosionConfig() != null) {
             return false;
@@ -41,12 +42,13 @@ final class PistonBreaks {
         }
         if (base.getId().startsWith("Signals_")) {
             var logic = Blocks.template(type, SignalLogic.type);
-            return SignalPart.of(type) != null || SignalFixtures.BELL.equals(base.getId())
+            return SignalPart.of(type) != null || SignalFixtures.BELL.equals(base.getId()) || Controls.DOOR.equals(base.getId())
                 || SignalMounts.mounted(logic) && logic.kind != SignalLogic.Kind.DAYLIGHT;
         }
         if (type.isTrigger() || base.getBlockEntity() != null && base.getFarming() == null || Assembly.of(type) != null) {
             return false;
         }
+        if (MachineControls.ordinaryDoor(base)) return !GameFixtures.hatch(base);
         var gathering = type.getGathering();
         return gathering != null && gathering.isSoft();
     }
@@ -94,7 +96,8 @@ final class PistonBreaks {
 
     /** Whether a cell is empty, or will be once this has broken. */
     boolean leaves(World world, long pos) {
-        return cells.contains(pos) ? Fluids.fluid(world, x(pos), y(pos), z(pos)) == null : BlockMotion.vacant(world, pos);
+        return cells.contains(pos) || PistonGates.leaf(world, pos) ? Fluids.fluid(world, x(pos), y(pos), z(pos)) == null
+            : BlockMotion.vacant(world, pos);
     }
 
     /** Break everything but hold on to the items, as the load is about to land on them. */
