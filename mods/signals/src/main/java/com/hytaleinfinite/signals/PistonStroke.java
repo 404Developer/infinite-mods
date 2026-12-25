@@ -59,9 +59,10 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
     }
 
     private boolean push(World world, long tip) {
-        var breaks = PistonBreaks.plan(world, load, front);
+        var breaks = PistonBreaks.plan(world, load, front, tip);
         if (BlockType.getAssetMap().getAsset(headId) == null || !canShow(world, Pistons.EXTENDED)
-                || breaks == null || !lands(world, breaks, front) || !load.contains(tip) && !breaks.leaves(world, tip)) {
+                || breaks == null || !lands(world, breaks, front) || !load.contains(tip) && !breaks.leaves(world, tip)
+                || !PistonBreaks.ready(world, load, front, tip)) {
             piston.stop(Stop.BLOCKED);
             return false;
         }
@@ -69,6 +70,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         var gates = PistonGates.shut(world, load, front, tip);
         if (!breaks.apply(world) || blocks.length != 0 && !BlockMotion.push(world, blocks, front)) {
             gates.open(world, null);
+            breaks.refill(world);
             breaks.drop(world, front);
             piston.stop(Stop.BLOCKED);
             return false;
@@ -85,7 +87,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
             return installed;
         } finally {
             if (!installed) {
-                restore(world, tip, blocks);
+                if (restore(world, tip, blocks)) breaks.refill(world);
                 gates.open(world, null);
             }
             breaks.drop(world, front);
@@ -119,7 +121,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
     }
 
     /** A rejected head write after translation must never lead to repeated pushes. */
-    private void restore(World world, long tip, long[] blocks) {
+    private boolean restore(World world, long tip, long[] blocks) {
         removeHead(world, tip, headId, front);
         if (blocks.length != 0) {
             long[] moved = new long[blocks.length];
@@ -129,19 +131,23 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
             if (!BlockMotion.push(world, moved, front.opposite())) {
                 piston.lostHead(powered);
                 Pistons.changed(world, base);
-                return;
+                return false;
             }
         }
         piston.stop(Stop.BLOCKED);
+        return true;
     }
 
     private boolean retract(World world, long tip) {
-        if (!canShow(world, Pistons.RETRACTED) || !removeHead(world, tip, headId, front)) {
+        Direction back = front.opposite();
+        // Wait with the head still out, so that a save can't cost it the load.
+        if (!canShow(world, Pistons.RETRACTED) || load.stop() == Stop.NONE && !PistonBreaks.ready(world, load, back, null)
+                || !removeHead(world, tip, headId, front)) {
             piston.stop(Stop.BLOCKED);
             return false;
         }
         if (!show(world, Pistons.RETRACTED)) {
-            if (BlockMotion.vacant(world, tip)) {
+            if (BlockMotion.open(world, tip)) {
                 write(world, tip, headId, front, QUIET);
             }
             piston.stop(Stop.BLOCKED);
@@ -151,12 +157,12 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         int count = load.blocks().length;
         boolean returned = load.stop() == Stop.NONE;
         if (returned && count != 0) {
-            Direction back = front.opposite();
-            var breaks = PistonBreaks.plan(world, load, back);
+            var breaks = PistonBreaks.plan(world, load, back, null);
             returned = breaks != null && lands(world, breaks, back);
             if (returned) {
                 var gates = PistonGates.shut(world, load, back, null);
                 returned = breaks.apply(world) && BlockMotion.push(world, load.blocks(), back);
+                if (!returned) breaks.refill(world);
                 gates.open(world, returned ? back : null);
             }
             if (returned) {

@@ -261,9 +261,12 @@ public final class BlockMotion {
         return cell != null && cell.block().movable(false);
     }
 
-    /** Whether {@link #push} can take this block, including a working part in a state fit to travel. */
+    /**
+     * Whether {@link #push} can take this block, including a working part in a state fit to travel. A liquid
+     * in the same cell doesn't count here. It never travels, so the owner has to drain it before the push.
+     */
     public static boolean pushable(@Nonnull World world, long pos) {
-        Cell cell = read(world, pos, false, Purpose.PUSH);
+        Cell cell = read(world, pos, false, Purpose.PUSH, true);
         if (cell == null || !cell.block().movable(true)) return false;
         var part = cell.block().pushed();
         return part == null || part.capture(world, pos) != null;
@@ -613,6 +616,12 @@ public final class BlockMotion {
     /** Strict empty space, whoever may be standing in it. */
     public static boolean vacant(@Nonnull World world, long pos) {
         Cell cell = read(world, pos);
+        return cell != null && cell.block().empty();
+    }
+
+    /** Empty space, or a cell with nothing in it but a liquid that the owner drains before it fills the cell. */
+    public static boolean open(@Nonnull World world, long pos) {
+        Cell cell = read(world, pos, false, Purpose.PUSH, true);
         return cell != null && cell.block().empty();
     }
 
@@ -1031,6 +1040,11 @@ public final class BlockMotion {
 
     @Nullable
     private static Cell read(World world, long pos, boolean cargo, Purpose purpose) {
+        return read(world, pos, cargo, purpose, false);
+    }
+
+    @Nullable
+    private static Cell read(World world, long pos, boolean cargo, Purpose purpose, boolean wet) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (!world.isInThread() || !inBounds(world, x, y, z)) {
             return null;
@@ -1049,7 +1063,7 @@ public final class BlockMotion {
         int level = 0;
         if (fluids != null && fluids.getFluidId(index) != Fluid.EMPTY_ID) {
             water = fluids.getFluid(index);
-            if (!cargo || water == null || !Fluids.isWater(water) && !water.getId().startsWith("Lava")) return null;
+            if (!wet && (!cargo || water == null || !Fluids.isWater(water) && !water.getId().startsWith("Lava"))) return null;
             level = fluids.getFluidLevel(index);
         }
         if (section == null

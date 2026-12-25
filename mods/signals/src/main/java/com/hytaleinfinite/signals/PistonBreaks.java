@@ -22,14 +22,36 @@ import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** What gives way to one stroke: anything soft in its path, and what the load can no longer hold. */
+/** What gives way to one stroke: anything soft in its path, what the load can no longer hold, and any liquid. */
 final class PistonBreaks {
     private record Drop(long cell, List<ItemStack> items) {}
+    private record Pool(long cell, String liquid, int level) {}
 
     private final LongLinkedOpenHashSet cells = new LongLinkedOpenHashSet();
+    private final LongLinkedOpenHashSet path;
     private final List<Drop> drops = new ArrayList<>();
+    private final List<Pool> pools = new ArrayList<>();
 
-    private PistonBreaks() {}
+    private PistonBreaks(LongLinkedOpenHashSet path) { this.path = path; }
+
+    /** Every cell that a stroke empties or fills. No liquid stays in one, nor moves along with the load. */
+    private static LongLinkedOpenHashSet path(PistonLoad load, Direction travel, @Nullable Long tip) {
+        var path = new LongLinkedOpenHashSet();
+        for (long pos : load.blocks()) {
+            path.add(pos);
+            path.add(offset(pos, travel));
+        }
+        if (tip != null) path.add((long) tip);
+        return path;
+    }
+
+    /** Whether any liquid in the way can go now. While its section is being saved it has to stay for a moment. */
+    static boolean ready(World world, PistonLoad load, Direction travel, @Nullable Long tip) {
+        for (long pos : path(load, travel, tip)) {
+            if (Fluids.fluid(world, x(pos), y(pos), z(pos)) != null && !Fluids.writeReady(world, x(pos), y(pos), z(pos), null)) return false;
+        }
+        return true;
+    }
 
     /** The game marks whatever breaks at a touch as soft. A cactus and any door taller than a block join them. */
     static boolean fragile(BlockType type) {
@@ -55,8 +77,8 @@ final class PistonBreaks {
 
     /** Null if the stroke would tear something off that can't break. Signal parts look after themselves. */
     @Nullable
-    static PistonBreaks plan(World world, PistonLoad load, Direction travel) {
-        var result = new PistonBreaks();
+    static PistonBreaks plan(World world, PistonLoad load, Direction travel, @Nullable Long tip) {
+        var result = new PistonBreaks(path(load, travel, tip));
         for (long pos : load.breaks()) {
             result.cells.add(pos);
         }
@@ -94,13 +116,12 @@ final class PistonBreaks {
                 == Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
     }
 
-    /** Whether a cell is empty, or will be once this has broken. */
+    /** Whether a cell is empty, or will be once this has broken and drained. */
     boolean leaves(World world, long pos) {
-        return cells.contains(pos) || PistonGates.leaf(world, pos) ? Fluids.fluid(world, x(pos), y(pos), z(pos)) == null
-            : BlockMotion.vacant(world, pos);
+        return cells.contains(pos) || PistonGates.leaf(world, pos) || BlockMotion.open(world, pos);
     }
 
-    /** Break everything but hold on to the items, as the load is about to land on them. */
+    /** Break and drain everything but hold on to the items, as the load is about to land on them. */
     boolean apply(World world) {
         for (long cell : cells) {
             long pos = Blocks.origin(world, x(cell), y(cell), z(cell));
@@ -121,7 +142,21 @@ final class PistonBreaks {
             }
             drops.add(new Drop(cell, items));
         }
+        for (long cell : path) {
+            int x = x(cell), y = y(cell), z = z(cell);
+            var liquid = Fluids.fluid(world, x, y, z);
+            if (liquid == null) continue;
+            int level = Fluids.level(world, x, y, z);
+            if (!Fluids.set(world, x, y, z, null, 0)) return false;
+            pools.add(new Pool(cell, liquid.getId(), level));
+        }
         return true;
+    }
+
+    /** Pour back what was drained for a stroke that didn't happen. */
+    void refill(World world) {
+        for (var pool : pools) Fluids.set(world, x(pool.cell), y(pool.cell), z(pool.cell), pool.liquid, pool.level);
+        pools.clear();
     }
 
     private static List<ItemStack> items(World world, long pos, BlockType type) {
