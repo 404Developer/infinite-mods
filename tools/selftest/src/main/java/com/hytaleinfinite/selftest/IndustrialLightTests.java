@@ -36,29 +36,29 @@ final class IndustrialLightTests {
         test.step(431, () -> {
             checkRow(false);
             fixtures(false);
-            use(0, 0);
-            use(3, 6);
+            use(0, 2, 0);
+            use(3, 1, 6);
         });
         test.step(437, () -> {
             checkRow(true);
             fixtures(true);
             // Both switches change in one sample. No dark intermediate state.
-            use(3, 6);
-            use(9, 6);
+            use(3, 1, 6);
+            use(9, 1, 6);
             // A second feed also lifts a red tail through amber to green.
-            use(7, 3);
+            use(7, 2, 3);
         });
         test.step(443, () -> {
             fixtures(true);
-            check(7, 1, 2, 15, "Green");
-            check(10, 1, 0, 10, "Amber");
-            use(7, 3);
-            use(9, 6);
+            check(7, 0, 2, 15, "Green");
+            check(10, 0, 0, 10, "Amber");
+            use(7, 2, 3);
+            use(9, 1, 6);
         });
         test.step(449, () -> {
             checkRow(true);
             fixtures(false);
-            use(0, 0);
+            use(0, 2, 0);
         });
         test.step(455, () -> checkRow(false));
         test.step(460, this::clear);
@@ -67,7 +67,7 @@ final class IndustrialLightTests {
 
     private void clear() {
         for (int i = 0; i < 12; i++) {
-            for (int h = 0; h < 2; h++) {
+            for (int h = 0; h < 3; h++) {
                 for (int j = 0; j <= 7; j++) {
                     Blocks.place(world, x + i, y + h, z + j, "air", Direction.UP);
                 }
@@ -75,8 +75,8 @@ final class IndustrialLightTests {
         }
     }
 
-    private void use(int i, int j) {
-        test.expect(LeverInteraction.use(world, x + i, y, z + j), "industrial light switch " + i + "," + j);
+    private void use(int i, int h, int j) {
+        test.expect(LeverInteraction.use(world, x + i, y + h, z + j), "industrial light switch " + i + "," + j);
     }
 
     private void build() {
@@ -91,16 +91,17 @@ final class IndustrialLightTests {
                 && id.equals(recipe.getPrimaryOutput().getItemId())
                 && recipe.getPrimaryOutput().getQuantity() == (PANEL.equals(id) ? 6 : 1)), "workbench makes " + id);
         }
-        test.place(x, y, z, LEVER, Direction.UP);
-        test.place(x + 7, y, z + 3, LEVER, Direction.UP);
+        // Wire powers the stone it lies on, and each stone the light beneath or beside it.
+        floor(0, 2, 0, LEVER);
+        floor(7, 2, 3, LEVER);
         for (int n = 1; n <= 15; n++) {
             int i = n <= 10 ? n : 10 - Math.max(0, n - 12);
             int j = Math.clamp(n - 10, 0, 2);
-            test.place(x + i, y, z + j, WIRE, Direction.UP);
-            test.place(x + i, y + 1, z + j, STATUS, Direction.UP);
+            floor(i, 2, j, WIRE);
+            test.place(x + i, y, z + j, STATUS, Direction.UP);
         }
         for (int i = 3; i <= 9; i++) {
-            test.place(x + i, y, z + 6, i == 3 || i == 9 ? LEVER : WIRE, Direction.UP);
+            floor(i, 1, 6, i == 3 || i == 9 ? LEVER : WIRE);
         }
         for (Direction face : Direction.ALL) {
             for (Direction along : new Direction[]{Direction.EAST, Direction.SOUTH}) {
@@ -115,11 +116,16 @@ final class IndustrialLightTests {
         test.expect(Blocks.place(world, x + 6, y, z + 7, WARNING, rotation(Direction.UP, 0, 1)), "ceiling beacon");
     }
 
+    private void floor(int i, int h, int j, String id) {
+        test.place(x + i, y + h - 1, z + j, "Rock_Stone", Direction.UP);
+        test.place(x + i, y + h, z + j, id, Direction.UP);
+    }
+
     private void checkRow(boolean live) {
         for (int n = 1; n <= 15; n++) {
             int level = live ? 16 - n : 0;
             String state = !live ? OFF : n <= 5 ? "Green" : n <= 10 ? "Amber" : "Red";
-            check(n <= 10 ? n : 10 - Math.max(0, n - 12), 1, Math.clamp(n - 10, 0, 2), level, state);
+            check(n <= 10 ? n : 10 - Math.max(0, n - 12), 0, Math.clamp(n - 10, 0, 2), level, state);
         }
     }
 

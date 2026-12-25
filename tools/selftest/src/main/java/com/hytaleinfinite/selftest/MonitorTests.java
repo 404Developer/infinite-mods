@@ -36,15 +36,15 @@ record MonitorTests(SelfTest test, World world, int x, int y, int z) {
         test.step(start, this::build);
         test.step(start + 8, () -> {
             line(true);
-            put(9, 2, 2, CONSTANT);
+            put(9, 0, 2, CONSTANT);
         });
         test.step(start + 16, () -> {
             test.expect(wire(9, 1, 1) == 8, "the second constant leaves the wire at eight");
-            display(9, 2, 1, 15);
-            put(9, 2, 2, "air");
+            display(9, 0, 1, 15);
+            put(9, 0, 2, "air");
         });
         test.step(start + 24, () -> {
-            display(9, 2, 1, 8);
+            display(9, 0, 1, 8);
             put(1, 1, 1, "air");
         });
         test.step(start + 32, () -> line(false));
@@ -157,11 +157,11 @@ record MonitorTests(SelfTest test, World world, int x, int y, int z) {
                 put(1 + d.dx, 1 + d.dy, 1 + d.dz, DISPLAY);
             }
         }
-        // Sixteen wires around one bend, each with its own display directly above it.
+        // Sixteen wires around one bend, each lying on its own display.
         for (int n = 1; n <= 16; n++) {
             int i = 1 + Math.min(n, 12), j = 1 + Math.max(0, n - 12);
             put(i, 1, j, WIRE);
-            put(i, 2, j, DISPLAY);
+            put(i, 0, j, DISPLAY);
         }
 
         surround(CHEST_X, "Furniture_Crude_Chest_Small", SWITCH, LAMP);
@@ -191,7 +191,7 @@ record MonitorTests(SelfTest test, World world, int x, int y, int z) {
             int expected = powered ? 16 - n : 0;
             int actual = wire(i, 1, j);
             test.expect(actual == expected, "wire " + n + " from the constant expected " + expected + ", got " + actual);
-            display(i, 2, j, expected);
+            display(i, 0, j, expected);
         }
     }
 

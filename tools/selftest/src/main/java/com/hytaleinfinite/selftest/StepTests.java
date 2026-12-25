@@ -74,7 +74,7 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
             }
             put(i, top, 0, i == 0 || i == 6 ? LEVER : WIRE);
         }
-        put(5, 3, 1, LAMP);
+        put(5, 2, 1, LAMP);
         // Wall button on one face, wires on top and behind, second control on the same stone.
         put(10, 0, 0, STONE);
         test.place(x + 9, y, z, BUTTON, Direction.WEST);
@@ -144,7 +144,7 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 1; i <= 5; i++) {
             wire(i, Math.min(i - 1, 3), 0, 16 - i);
         }
-        input(5, 3, 1, 11);
+        input(5, 2, 1, 11);
         test.expect("Bright10Up2From8".equals(Blocks.state(world, x + 1, y, z)), "the pulse climbs the east riser from the west");
         test.expect("Bright15Up15From1".equals(Blocks.state(world, x + 12, y, z + 9)),
             "the northern input feeds the other three climbing arms");
