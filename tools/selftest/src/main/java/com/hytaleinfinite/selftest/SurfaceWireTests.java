@@ -130,7 +130,7 @@ final class SurfaceWireTests {
         wire(4, 5, 7, DOWN);
         test.place(x + 5, y + 4, z + 7, SurfaceWires.ITEM, EAST);
         test.place(x + 4, y + 3, z + 7, SurfaceWires.ITEM, DOWN);
-        put(4, 3, 8, DISPLAY);
+        put(3, 3, 7, DISPLAY);
 
         put(3, 4, 11, SOURCE);
         for (int i = 4; i <= 7; i++) {
@@ -235,7 +235,7 @@ final class SurfaceWireTests {
         test.expect(test.animationRate(x + 4, y + 5, z + 7) == 1 && test.animationRate(x + 5, y + 4, z + 7) == 1,
             "both strips carry the pulse into the shared outer edge");
         bends(false, Supply.TOP);
-        input(4, 3, 8, 13);
+        input(3, 3, 7, 13);
         level(6, 4, 11, DOWN, 13);
         level(6, 4, 11, UP, 0);
         state(6, 4, 11, "P3_1");
@@ -288,7 +288,7 @@ final class SurfaceWireTests {
         input(16, 5, 12, 0);
         state(16, 3, 12, "D5_3");
         level(5, 3, 2, NORTH, 13);
-        input(4, 3, 8, 0);
+        input(3, 3, 7, 0);
         bends(true, Supply.TOP);
         input(6, 2, 16, 0);
         strips(1, false);
@@ -310,7 +310,7 @@ final class SurfaceWireTests {
 
     private void reverse() {
         input(8, 5, 2, 9);
-        input(4, 3, 8, 13);
+        input(3, 3, 7, 13);
         input(1, 2, 16, 12);
         bends(false, Supply.TOP);
         for (Run run : RUNS) {

@@ -39,19 +39,37 @@ public final class SurfaceUse extends BlockInteraction {
     private static final ThreadLocal<CancellableEcsEvent> CHECK = new ThreadLocal<>();
     public static final BuilderCodec<SurfaceUse> CODEC = BuilderCodec
         .builder(SurfaceUse.class, SurfaceUse::new, SimpleBlockInteraction.CODEC)
-        .documentation("Fits the held wire to another supported face of an existing run.").build();
+        .documentation("Fits the held wire to another supported face of an existing run. Without wire in hand, "
+            + "switches a wire on its own between a cross and a dot.").build();
 
     @Override
     protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
                                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
         var actor = context.getEntity();
-        return actor != null && apply(world, buffer, actor, block, null, held, context);
+        if (actor == null) return false;
+        return wire(held) ? apply(world, buffer, actor, block, null, held, context) : reshape(world, buffer, actor, block);
+    }
+
+    private static boolean wire(@Nullable ItemStack held) {
+        return !ItemStack.isEmpty(held) && SurfacePlacement.wire(held.getItemId());
+    }
+
+    private static boolean reshape(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor, Vector3i cell) {
+        Boolean dot = SurfaceWires.reshape(world, cell.x, cell.y, cell.z);
+        var owner = entities.getComponent(actor, PlayerRef.getComponentType());
+        if (owner != null) {
+            owner.sendMessage(Message.translation("signals.surface." + (dot == null ? "line" : dot ? "dot" : "cross")));
+        }
+        return dot != null;
     }
 
     /** Use the actor's current aim and selected item, just as a block Use interaction does. */
     public static boolean use(World world, Ref<EntityStore> actor, Vector3i cell) {
-        return world.isInThread() && actor != null && actor.isValid()
-            && apply(world, actor.getStore(), actor, cell, null, null, null);
+        if (!world.isInThread() || actor == null || !actor.isValid()) return false;
+        var entities = actor.getStore();
+        var bar = entities.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        return bar != null && !wire(bar.getActiveItem()) ? reshape(world, entities, actor, cell)
+            : apply(world, entities, actor, cell, null, null, null);
     }
 
     static void place(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> actor,

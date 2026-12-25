@@ -14,7 +14,7 @@ import org.joml.Vector3i;
 /** The setting wheel, a mask of closed ports or a single item name. Never serialize a running component. */
 enum SignalPresets implements BlockPresets.Profile {
     DELAY(4), TOGGLE(2), GATE(6), NOTE(25), JUNCTION(16), TUBE(64), FILTER(1),
-    DISPENSER(Dispenser.Mode.values().length), PAD(3), RELAY(8), READER(4), SENSOR(4), VIBRATION(5);
+    DISPENSER(Dispenser.Mode.values().length), PAD(3), RELAY(8), READER(4), SENSOR(4), VIBRATION(5), WIRE(2);
 
     private final int choices;
     SignalPresets(int choices) { this.choices = choices; }
@@ -38,6 +38,7 @@ enum SignalPresets implements BlockPresets.Profile {
         SENSOR.bind("Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate", "Tripwire_Hook");
         VIBRATION.bind("Vibration_Sensor");
         READER.bind("Trapped_Reader");
+        WIRE.bind("Wire");
     }
 
     private record Choice(int mode, String item) {
@@ -92,6 +93,10 @@ enum SignalPresets implements BlockPresets.Profile {
                 var part = BlockEntities.get(SignalPart.type, world, x, y, z);
                 yield part == null ? null : new Choice(part.closed);
             }
+            case WIRE -> {
+                var part = BlockEntities.get(SignalPart.type, world, x, y, z);
+                yield part == null ? null : new Choice(part.dot ? 1 : 0);
+            }
             case TUBE, FILTER -> {
                 var tube = Tube.at(world, pos);
                 yield tube == null ? null : this == TUBE ? new Choice(tube.closed)
@@ -127,6 +132,7 @@ enum SignalPresets implements BlockPresets.Profile {
                 if (part == null || !part.junction) return false;
                 part.closed = value.mode;
             }
+            case WIRE -> { return SurfaceWires.shape(world, at, value.mode == 1); }
             case TUBE, FILTER -> {
                 var tube = Tube.at(world, pos);
                 if (tube == null) return false;

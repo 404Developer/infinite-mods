@@ -82,7 +82,7 @@ public final class SurfaceWires implements Component<ChunkStore> {
             var rotation = Blocks.rotation(world, at.x, at.y, at.z);
             if (WIRE.equals(base.getId())) {
                 int face = bit(turn(rotation, Direction.DOWN));
-                return new WireFaces.State(face, face);
+                return new WireFaces.State(face, face, dotted(world, at));
             }
             if (!ITEM.equals(base.getId())) return null;
             var wire = at(world, at.x, at.y, at.z);
@@ -91,7 +91,7 @@ public final class SurfaceWires implements Component<ChunkStore> {
             for (var side : Direction.ALL) {
                 if ((wire.ordinaryFaces() & bit(side)) != 0) ordinary |= bit(turn(rotation, side));
             }
-            return new WireFaces.State(installed(world, at.x, at.y, at.z), ordinary);
+            return new WireFaces.State(installed(world, at.x, at.y, at.z), ordinary, dotted(world, at));
         }
 
         @Override public boolean supported(World world, Vector3i at, Direction side) {
@@ -114,6 +114,24 @@ public final class SurfaceWires implements Component<ChunkStore> {
             network.changed(pos);
             return true;
         }
+
+        @Override public void shape(World world, Vector3i at, boolean dot) {
+            if (world.isInThread() && read(world, at) != null) SurfaceWires.shape(world, at, dot);
+        }
+    }
+
+    private static boolean dotted(World world, Vector3i at) {
+        var part = BlockEntities.get(SignalPart.type, world, at.x, at.y, at.z);
+        return part != null && part.dot;
+    }
+
+    static boolean shape(World world, Vector3i at, boolean dot) {
+        var part = BlockEntities.get(SignalPart.type, world, at.x, at.y, at.z);
+        if (part == null) return false;
+        part.dot = dot;
+        BlockEntities.markChanged(world, at.x, at.y, at.z);
+        SignalNetwork.of(world).changed(pack(at.x, at.y, at.z));
+        return true;
     }
 
     public int faces() { return faces; }
@@ -148,6 +166,15 @@ public final class SurfaceWires implements Component<ChunkStore> {
     @Nullable
     public static SurfaceWires at(World world, int x, int y, int z) {
         return BlockEntities.get(type, world, x, y, z);
+    }
+
+    /** A wire on its own is a cross or a dot. Returns the new choice, or null if it has a connection. */
+    @Nullable
+    static Boolean reshape(World world, int x, int y, int z) {
+        if (!world.isInThread() || fitted(world, x, y, z) == 0) return null;
+        Boolean dot = SignalNetwork.of(world).reshape(world, pack(x, y, z));
+        if (dot != null) LeverInteraction.sound(world, x, y, z, dot ? "Off" : "On");
+        return dot;
     }
 
     static int bit(Direction d) { return 1 << d.ordinal(); }

@@ -14,7 +14,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** One surveyed anchor, up to six independently paid faces. Save both masks in world axes. */
+/** One surveyed anchor, up to six independently paid faces. Save both masks in world axes, then the dot. */
 final class PlanWires {
     static final String SURFACE = "Signals_Surface_Wire";
     private static final String WIRE = "Signals_Wire", PREFIX = "W:";
@@ -23,19 +23,23 @@ final class PlanWires {
     @Nullable static String capture(World world, Vector3i at) {
         var provider = WireFaces.provider();
         var state = provider == null ? null : provider.read(world, at);
-        return state == null || state.faces() == 0 ? null : note(state.faces(), state.ordinary());
+        return state == null || state.faces() == 0 ? null : note(state.faces(), state.ordinary(), state.dot());
     }
 
-    private static String note(int faces, int ordinary) { return PREFIX + (faces | ordinary << 6); }
+    private static String note(int faces, int ordinary, boolean dot) {
+        return PREFIX + (faces | ordinary << 6 | (dot ? 1 << 12 : 0));
+    }
     private static int mask(String note) { return Integer.parseInt(note.substring(PREFIX.length())); }
+    private static int plain(int packed) { return packed >>> 6 & 63; }
+    private static boolean dot(int packed) { return packed >>> 12 != 0; }
     private static int bit(Direction side) { return 1 << side.ordinal(); }
     private static Direction side(Cell cell) { return Direction.DOWN.toWorld(cell.rotation()); }
 
     static boolean valid(String note) {
         if (note.length() < 3 || note.length() > 6 || !note.startsWith(PREFIX)) return false;
         try {
-            int packed = mask(note), faces = packed & 63, plain = packed >>> 6;
-            return faces != 0 && (plain & ~faces) == 0 && note.equals(note(faces, plain));
+            int packed = mask(note), faces = packed & 63, plain = plain(packed);
+            return faces != 0 && (plain & ~faces) == 0 && note.equals(note(faces, plain, dot(packed)));
         } catch (NumberFormatException invalid) {
             return false;
         }
@@ -43,7 +47,7 @@ final class PlanWires {
 
     static String orient(String note, int turns, int axis) {
         int packed = mask(note);
-        return note(Direction.orientMask(packed & 63, turns, axis), Direction.orientMask(packed >>> 6, turns, axis));
+        return note(Direction.orientMask(packed & 63, turns, axis), Direction.orientMask(plain(packed), turns, axis), dot(packed));
     }
 
     static boolean face(Cell cell) {
@@ -56,7 +60,7 @@ final class PlanWires {
 
     static void count(Cell cell, Map<String, Integer> counts) {
         int packed = mask(cell.settings());
-        int plain = Integer.bitCount(packed >>> 6), special = Integer.bitCount(packed & 63) - plain;
+        int plain = Integer.bitCount(plain(packed)), special = Integer.bitCount(packed & 63) - plain;
         if (plain > 0) counts.merge(WIRE, plain, Integer::sum);
         if (special > 0) counts.merge(SURFACE, special, Integer::sum);
     }
@@ -81,7 +85,7 @@ final class PlanWires {
             index[i] = ordered.size();
             for (Direction d : Direction.ALL) {
                 if ((packed & bit(d)) == 0) continue;
-                var item = ((packed >>> 6) & bit(d)) == 0 ? SURFACE : WIRE;
+                var item = (plain(packed) & bit(d)) == 0 ? SURFACE : WIRE;
                 var rotation = RotationTuple.get(Blocks.rotationFacing(d.opposite()));
                 ordered.add(new Cell(cell.x(), cell.y(), cell.z(), item, rotation, cell.settings(), null, true));
             }
@@ -109,7 +113,7 @@ final class PlanWires {
         var state = provider == null ? null : provider.read(world, at);
         if (state == null) return false;
         int packed = mask(cell.settings()), existing = state.faces();
-        if ((existing & ~packed) != 0 || (existing & (packed >>> 6)) != state.ordinary()
+        if ((existing & ~packed) != 0 || (existing & plain(packed)) != state.ordinary()
                 || (existing & bit(side(cell))) != 0) return false;
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (existing == 0 ? !BlockMotion.clear(world, pos) : !BlockMotion.intact(world, pos)) return false;
@@ -118,6 +122,8 @@ final class PlanWires {
 
     static boolean fit(World world, Cell cell, Vector3i at) {
         var provider = WireFaces.provider();
-        return provider != null && clear(world, cell, at, false) && provider.fit(world, at, side(cell), cell.item());
+        if (provider == null || !clear(world, cell, at, false) || !provider.fit(world, at, side(cell), cell.item())) return false;
+        if (dot(mask(cell.settings()))) provider.shape(world, at, true);
+        return true;
     }
 }

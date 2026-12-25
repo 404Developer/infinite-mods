@@ -509,10 +509,12 @@ public final class SignalNetwork {
         final Source provider;
         boolean floorSensor;
         Output output;
-        // Every arm drawn on the model, and the arms that lead to more wiring. Only the second
-        // kind turns a line. A lamp or a powered block beside it takes a lead but no direction.
+        // The arms that lead somewhere, and those among them that lead to more wiring. Only the second
+        // kind turns a line. A powered block beside a cable takes a lead but no direction.
         int mask;
         int route;
+        /** The player's choice for a wire on its own: no arms, so it powers only its block. */
+        boolean dot;
         int rise;
         int uphillOnly;
         int terminals;
@@ -776,6 +778,22 @@ public final class SignalNetwork {
             return BlockPos.offset(pos, logic.kind == Kind.TORCH ? Direction.UP : front());
         }
 
+        /** Signal Wire on its own reaches every way or none. With one connection it runs straight on. */
+        int ends() {
+            if (route == 0) return dot ? 0 : 15;
+            return Integer.bitCount(route) == 1 ? route | (route << 2 | route >> 2) & 15 : route;
+        }
+
+        /** Whether some piece here has no connection, so that being a dot makes a difference. */
+        boolean lone() {
+            if (!plainWire()) return false;
+            if (surface == null) return route == 0;
+            for (Part panel : surface.planes) {
+                if (!panel.dormant && panel.route == 0) return true;
+            }
+            return false;
+        }
+
         /** A line with one connection continues straight into the block at its other end. */
         boolean pointsAt(Direction face) {
             if (bundle() || selector()) {
@@ -788,7 +806,9 @@ public final class SignalNetwork {
                 return true;
             }
             for (int i = 0; i < sides.length; i++) {
-                if (sides[i] == face && (route == 0 || (route & (1 << i)) != 0 || route == (1 << ((i + 2) % 4)))) {
+                if (cable == null) {
+                    if (sides[i] == face) return (terminals & 1 << i) != 0;
+                } else if (sides[i] == face && (route == 0 || (route & (1 << i)) != 0 || route == (1 << ((i + 2) % 4)))) {
                     terminals |= 1 << i;
                     return true;
                 }
@@ -1126,6 +1146,11 @@ public final class SignalNetwork {
                     : surface.planes[0];
                 next.crossing = part.crossing;
                 next.junction = part.junction;
+                if (next.plainWire() && !part.cable()) {
+                    SignalPart saved = BlockEntities.get(SignalPart.type, world, x, y, z);
+                    next.dot = saved != null && saved.dot;
+                    if (surface != null) for (Part panel : surface.planes) panel.dot = next.dot;
+                }
                 if (part.cable()) {
                     next.cable = new SignalCable(part, part.selector() ? BlockEntities.get(SignalPart.type, world, x, y, z) : null);
                 }
@@ -1136,7 +1161,7 @@ public final class SignalNetwork {
                 if (old == null || old.logic != null || old.provider != null || old.source != next.source
                         || old.crossing != next.crossing || old.junction != next.junction || old.closed != next.closed
                         || !SignalCable.same(old.cable, next.cable) || !Surface.same(old.surface, next.surface)
-                        || old.on != next.on || !Arrays.equals(old.sides, next.sides)
+                        || old.on != next.on || old.dot != next.dot || !Arrays.equals(old.sides, next.sides)
                         || !state.equals(old.source ? SwitchAppearance.connect(state, old.mask) : old.wireState())) {
                     install(pos, old, next);
                 }
@@ -1313,13 +1338,17 @@ public final class SignalNetwork {
         return level;
     }
 
+    /** Signal Wire runs a machine only if an end points into it or it is the block under the wire. */
     private int readFace(World world, long pos, Direction side) {
         long at = BlockPos.offset(pos, side);
         Part adjacent = parts.get(at);
         if (adjacent != null) {
             Part receiver = controls.get(pos);
             if (adjacent.surface != null) {
-                return adjacent.surface.toward(side.opposite(), receiver == null ? null : receiver.normal, false);
+                return adjacent.surface.toward(side.opposite(), receiver == null ? null : receiver.normal, receiver == null);
+            }
+            if (receiver == null && adjacent.plainWire() && !adjacent.pointsAt(side.opposite())) {
+                return 0;
             }
             return receiver == null || receiver.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
         }
@@ -1568,6 +1597,9 @@ public final class SignalNetwork {
                 }
                 continue;
             }
+            if (part.dot && !part.lone()) {
+                join(world, part);
+            }
             if (part.surface == null) {
                 part.incoming = inlets(part);
                 showBends(world, circuit, part);
@@ -1594,6 +1626,30 @@ public final class SignalNetwork {
                 }
             }
         }
+    }
+
+    /** A connection turns a dot into ordinary wire. Nothing reads the choice until the wire is alone again. */
+    private static void join(World world, Part part) {
+        int x = BlockPos.x(part.pos), y = BlockPos.y(part.pos), z = BlockPos.z(part.pos);
+        SignalPart saved = BlockEntities.get(SignalPart.type, world, x, y, z);
+        if (saved == null) return;
+        saved.dot = false;
+        BlockEntities.markChanged(world, x, y, z);
+        part.dot = false;
+        if (part.surface != null) for (Part panel : part.surface.planes) panel.dot = false;
+    }
+
+    /** Switch a wire on its own between a cross and a dot. Null if it has a connection, or is no wire. */
+    @Nullable
+    Boolean reshape(World world, long pos) {
+        Part wire = parts.get(pos);
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        SignalPart saved = BlockEntities.get(SignalPart.type, world, x, y, z);
+        if (wire == null || saved == null || !wire.lone() || boundary.sleeping(pos)) return null;
+        saved.dot = !saved.dot;
+        BlockEntities.markChanged(world, x, y, z);
+        changed(pos);
+        return saved.dot;
     }
 
     // --- Self-test audit --------------------------------------------------------------------------
@@ -1707,7 +1763,7 @@ public final class SignalNetwork {
         }
         int result = 0;
         for (int i = 0; i < wire.sides.length; i++) {
-            if ((wire.mask & 1 << i) == 0) {
+            if (((wire.mask | wire.terminals) & 1 << i) == 0) {
                 continue;
             }
             Direction side = wire.sides[i];
@@ -1787,7 +1843,11 @@ public final class SignalNetwork {
                     machine = large;
                 }
             }
-            boolean visible = machine != null ? machine.accepts(side.opposite()) : circuit.driven.contains(pos);
+            // Signal Wire turns toward parts that give or carry a signal, never toward a lamp or another machine.
+            boolean carries = machine != null && (machine.receiver instanceof Directional
+                || part.plainWire() && occupied != null && occupied.provider != null);
+            boolean visible = machine != null ? (carries || !part.plainWire()) && machine.accepts(side.opposite())
+                : !part.plainWire() && circuit.driven.contains(pos);
             if (occupied == null) {
                 Part below = parts.get(BlockPos.offset(pos, part.normal.opposite()));
                 Part corner = inPlane(below, side);
@@ -1834,9 +1894,12 @@ public final class SignalNetwork {
                 part.mask |= 1 << i;
             }
             // The aimed input of a timer or latch is part of the line, like the back of a repeater.
-            if (other != null || visible && machine != null && machine.receiver instanceof Directional) {
+            if (other != null || visible && carries) {
                 part.route |= 1 << i;
             }
+        }
+        if (part.plainWire()) {
+            part.terminals = part.ends();
         }
     }
 
@@ -1874,6 +1937,9 @@ public final class SignalNetwork {
             if (control != null && control.button) lines.add(control.wooden ? "Pulse 1.5 s · Arrows press it too" : "Pulse 1 s");
         }
         if (part != null && part.plainWire()) {
+            if (part.lone()) {
+                lines.add(part.dot ? "Dot · powers only its block · F for a cross" : "Cross · powers every side · F for a dot");
+            }
             if (part.surface == null || part.surface.planes.length < Direction.ALL.length) {
                 lines.add("Right-click with Signal Wire to turn corners. Opposite faces stay separate until a third face joins them.");
             }

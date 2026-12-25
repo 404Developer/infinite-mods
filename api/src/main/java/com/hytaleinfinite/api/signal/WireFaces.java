@@ -16,13 +16,18 @@ import org.joml.Vector3i;
 public final class WireFaces {
     private WireFaces() {}
 
-    public record State(int faces, int ordinary) {}
+    /** A dot is ordinary wire set to power only its support while it has no connection. */
+    public record State(int faces, int ordinary, boolean dot) {
+        public State(int faces, int ordinary) { this(faces, ordinary, false); }
+    }
 
     public interface Provider {
         @Nullable State read(World world, Vector3i at);
         boolean supported(World world, Vector3i at, Direction side);
         /** The caller supplies one approved item. A failure must leave both the cell and payment unchanged. */
         boolean fit(World world, Vector3i at, Direction side, String item);
+        /** Set the saved shape of a fitted wire. A connection still turns a dot into a line. */
+        default void shape(World world, Vector3i at, boolean dot) {}
     }
 
     /** Optional span geometry for fittings that require a disconnected site. */

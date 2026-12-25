@@ -364,8 +364,8 @@ final class SignalParityTests {
         test.step(20, () -> {
             read(rigs, 14, "a lamp added beside the line leaves the first lamp lit");
             boolean both = true;
-            for (var rig : rigs) both &= rig.input(2, 0, 1) == 14;
-            test.expect(both, "the lamp beside the line lights too");
+            for (var rig : rigs) both &= rig.input(2, 0, 1) == 0;
+            test.expect(both, "the lamp beside the line stays dark");
             for (var rig : rigs) {
                 // Power this block from its far side, not from the line.
                 rig.put(2, 0, -1, STONE);

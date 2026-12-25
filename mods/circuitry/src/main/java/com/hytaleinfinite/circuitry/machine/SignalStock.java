@@ -43,7 +43,7 @@ enum SignalStock {
     SENSOR("InfiniteSignalSensor"),
     VIBRATION("InfiniteSignalSensor"),
     LINK("InfiniteSignalSensor"),
-    SURFACE("SignalsSurfaceWire", "F1_0"),
+    SURFACE("SignalsSurfaceWire", "F1_15"),
     PLATE("InfiniteSignalLogic"),
     WEIGHTED("InfiniteSignalSensor"),
     GATE("InfiniteSignalTimer"),

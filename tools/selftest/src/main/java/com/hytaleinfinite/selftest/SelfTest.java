@@ -91,6 +91,7 @@ final class SelfTest {
     private static final int CIRCUITS = SIGNALS + 32;
     private static final int DEVICES = CIRCUITS + 64;
     private static final int FLIGHTS = DEVICES + 32;
+    private static final int AIMS = FLIGHTS + 32;
 
     private record Yard(int x, int[] heights) {}
 
@@ -111,7 +112,7 @@ final class SelfTest {
         new Yard(RECIPE_TRIALS, new int[]{43, 68, 104, 148, 180, 212, 232, 264, 296}),
         new Yard(INTERFACES, new int[]{264, 296}), new Yard(SIGNALS, new int[]{200, 232, 264, 296}),
         new Yard(CIRCUITS, new int[]{200, 232, 264, 296}), new Yard(DEVICES, new int[]{200, 232, 264, 296}),
-        new Yard(FLIGHTS, new int[]{200, 232, 264, 296}));
+        new Yard(FLIGHTS, new int[]{200, 232, 264, 296}), new Yard(AIMS, new int[]{200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -153,7 +154,7 @@ final class SelfTest {
         if ("treeCorpus".equals(System.getProperty("infinite.test"))) yards.clear();
         // The wiring suites are short. Generate only the ground they stand on.
         var wiring = switch (System.getProperty("infinite.test", "full")) {
-            case "signals" -> List.of(SIGNALS, WORKS, FACTORY);
+            case "signals" -> List.of(SIGNALS, WORKS, FACTORY, AIMS);
             case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS, DEVICES, FLIGHTS);
             case "signalsWiring" -> List.of(OX, WORKS, BOARDING_TESTS, ROUTE_TESTS);
             case "signalsGates" -> List.of(OX);
@@ -1434,6 +1435,7 @@ final class SelfTest {
         screens.visit(routing::use);
         last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());
+        last = Math.max(last, new WireAimTests(this, world, AIMS, 200, OZ).schedule());
         var parity = new SignalParityTests(this, world, SIGNALS, OZ);
         last = Math.max(last, parity.schedule());
         screens.visit(parity::use);
@@ -1459,6 +1461,7 @@ final class SelfTest {
     private void scheduleSignals() {
         var parity = new SignalParityTests(this, world, SIGNALS, OZ);
         int last = parity.schedule();
+        last = Math.max(last, new WireAimTests(this, world, AIMS, 200, OZ).schedule());
         last = Math.max(last, new DeterminismTests(this, world, WORKS + 2, 306, OZ + 2).schedule());
         last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());

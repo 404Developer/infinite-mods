@@ -76,7 +76,7 @@ final class SignalRecoveryTests {
                 Blocks.place(world, i, y + h, k, "air", UP);
                 Blocks.place(world, i, y + h, k - normal.dz, "air", UP);
             }
-            Blocks.place(world, i + 1, y + 4, k, "air", UP);
+            Blocks.place(world, i + 1, y + 4, k - normal.dz, "air", UP);
         }
 
         void build() {
@@ -91,7 +91,8 @@ final class SignalRecoveryTests {
                     test.place(i, y + h, k, id, h == 6 ? DOWN : h == LAMP || h == 8 ? UP : normal);
                 }
             }
-            test.place(i + 1, y + 4, k, "Signals_Bell", UP);
+            // Beside the block that the upper wire is mounted on.
+            test.place(i + 1, y + 4, k - normal.dz, "Signals_Bell", UP);
         }
 
         Sample sample() {
@@ -101,7 +102,7 @@ final class SignalRecoveryTests {
                 SignalInputs.level(world, i, y + LAMP, k), SignalInputs.level(world, i, y + LAMP, k, DOWN),
                 "On".equals(Blocks.state(world, i, y + LAMP, k)), (lamp == null ? saved : lamp).remaining(),
                 eye.output(), eye.remaining(), SignalInputs.level(world, i, y + 8, k),
-                "Ring".equals(Blocks.state(world, i + 1, y + 4, k)));
+                "Ring".equals(Blocks.state(world, i + 1, y + 4, k - normal.dz)));
         }
     }
 

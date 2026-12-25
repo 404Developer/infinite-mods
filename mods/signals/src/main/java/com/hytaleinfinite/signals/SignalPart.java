@@ -44,6 +44,8 @@ public final class SignalPart implements Component<ChunkStore> {
         .documentation("Read-only indicator for four consecutive channels.").add()
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (s, v) -> s.closed = v & 15, s -> s.closed)
         .documentation("Disconnected junction ends, in local north, east, south, west order.").add()
+        .append(new KeyedCodec<>("Dot", Codec.BOOLEAN), (s, v) -> s.dot = v, s -> s.dot)
+        .documentation("A lone wire that powers only the block it is on. Any connection clears it.").add()
         .append(new KeyedCodec<>("Mounted", Codec.BOOLEAN), (s, v) -> s.mounted = v, s -> s.mounted)
         .documentation("This piece has a backing and detaches if the backing is removed.").add()
         .append(new KeyedCodec<>("Boundary", Codec.INTEGER), (s, v) -> s.boundary = v & 0xffffff, s -> s.boundary)
@@ -64,6 +66,7 @@ public final class SignalPart implements Component<ChunkStore> {
     int closed;
     int boundary;
     boolean mounted;
+    boolean dot;
 
     boolean routed() {
         return crossing || junction;
@@ -135,6 +138,7 @@ public final class SignalPart implements Component<ChunkStore> {
         copy.closed = closed;
         copy.boundary = boundary;
         copy.mounted = mounted;
+        copy.dot = dot;
         return copy;
     }
 }

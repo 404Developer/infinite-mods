@@ -531,9 +531,43 @@ final class WireBendTests {
         }
         test.later(5, () -> {
             collect(bag(8));
-            then.run();
+            emptyHand(player, then);
         });
     }
+
+    /** With no wire in hand the same key switches a wire on its own, and leaves a run alone. */
+    private void emptyHand(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var bar = hotbar.getInventory();
+        short slot = (short) Math.max(0, hotbar.getActiveSlot());
+        ItemStack oldHand = bar.getItemStack(slot);
+        bar.setItemStackForSlot(slot, new ItemStack(STONE, 1), false);
+        var lone = fixture(7, WIRE, DOWN);
+        var run = fixture(19, WIRE, DOWN);
+        put(offset(run, SOUTH, 1), WIRE, UP);
+        test.later(5, () -> {
+            boolean dot = SurfaceUse.use(world, ref, lone), line = SurfaceUse.use(world, ref, run);
+            test.expect(dot && !line && held(bar.getItemStack(slot), STONE, 1), "F without wire in hand reshapes only the lone wire");
+            test.later(4, () -> {
+                test.expect("Dark".equals(state(lone)) || "default".equalsIgnoreCase(state(lone)), "the lone wire is drawn as a dot, " + state(lone));
+                test.expect(SurfaceUse.use(world, ref, lone), "F switches it back");
+                test.later(4, () -> {
+                    test.expect("Dark15".equals(state(lone)), "the lone wire is drawn as a cross again, " + state(lone));
+                    if (ItemStack.isEmpty(oldHand)) bar.removeItemStackFromSlot(slot, false);
+                    else bar.setItemStackForSlot(slot, oldHand, false);
+                    clear();
+                    test.later(5, () -> {
+                        collect(bag(8));
+                        then.run();
+                    });
+                });
+            });
+        });
+    }
+
+    private String state(Vector3i p) { return Blocks.state(world, p.x, p.y, p.z); }
 
     private Vector3i fixture(int i, String id, Direction side) {
         var p = new Vector3i(x + i, y + 2, z + 15);

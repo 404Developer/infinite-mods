@@ -5,6 +5,7 @@ import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.signals.LeverInteraction;
 import com.hytaleinfinite.signals.SignalNetwork;
 import com.hytaleinfinite.signals.SignalPlacement;
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ final class RandomCircuitTests {
 
     /** One part, for the copy that faces east. Plates are aimed, everything else has a mounting face. */
     private record Part(int ahead, int left, int h, String id, Direction way, boolean plate) {
+        boolean wire() { return id.equals("Signals_Wire"); }
         boolean control() { return id.equals("Signals_Lever") || id.endsWith("_Button"); }
     }
 
@@ -62,7 +64,7 @@ final class RandomCircuitTests {
     private final byte[][][] expected = new byte[CIRCUITS][][];
     private final boolean[] differs = new boolean[CIRCUITS];
     private long origin;
-    private int seen, sampled, moving;
+    private int seen, sampled, moving, reshaped;
 
     RandomCircuitTests(SelfTest test, World world, int x, int z, int set) {
         this.test = test;
@@ -120,7 +122,9 @@ final class RandomCircuitTests {
         var score = new ArrayList<Press>();
         for (int step = 1; step < STEPS; step++) {
             for (int i = 0; i < parts.size(); i++) {
-                if (parts.get(i).control() && random.nextInt(24) == 0) score.add(new Press(step, i));
+                var part = parts.get(i);
+                // Using a wire changes it only while it has no connection.
+                if ((part.control() || part.wire()) && random.nextInt(24) == 0) score.add(new Press(step, i));
             }
         }
         return new Circuit(seed, parts, score);
@@ -156,7 +160,7 @@ final class RandomCircuitTests {
         origin = network.stepCount();
         seen = 0;
         sampled = 0;
-        if (run == 0) moving = 0;
+        if (run == 0) moving = reshaped = 0;
     }
 
     private void put(Board board, Part part) {
@@ -200,6 +204,10 @@ final class RandomCircuitTests {
                 if (press.step != step) continue;
                 var part = circuit.parts.get(press.part);
                 int px = boards[b].x(part), py = boards[b].y + part.h, pz = boards[b].z(part);
+                if (part.wire()) {
+                    if (LeverInteraction.use(world, px, py, pz)) reshaped++;
+                    continue;
+                }
                 var control = MachineControls.at(Blocks.type(world, px, py, pz));
                 // A button that is still down takes no second press.
                 boolean pressed = control != null && control.press(world, px, py, pz);
@@ -214,6 +222,8 @@ final class RandomCircuitTests {
         test.expect(seen == STEPS && sampled == STEPS * BOARDS && wrong == 0, "round " + round + ", run " + run + ": " + CIRCUITS
             + " random circuits, 4 copies each, agree on all " + STEPS + " steps" + (wrong == 0 ? "" : " (" + wrong + " don't)"));
         if (run == 0) test.expect(moving > STEPS * CIRCUITS / 4, "the random circuits keep changing (" + moving + " of " + STEPS * CIRCUITS + " steps)");
+        else test.expect(reshaped > 0 && reshaped % 8 == 0, "every copy switches the same lone wires between cross and dot ("
+            + reshaped / 8 + " switches)");
         for (boolean stone : new boolean[]{false, true}) for (int b = 0; b < BOARDS; b++) {
             for (var part : circuits[b / 4].parts) {
                 if (part.id.equals(STONE) == stone) test.place(boards[b].x(part), boards[b].y + part.h, boards[b].z(part), "air", UP);

@@ -157,8 +157,12 @@ final class SignalTests {
         test.place(x + 20, y, z + 3, WIRE, Direction.EAST);
         test.place(x + 19, y - 1, z + 3, WIRE, Direction.DOWN);
         test.place(x + 20, y, z + 4, WIRE, Direction.EAST);
+        // One line with a branch into each of the three controls.
         for (int i = 0; i <= 12; i++) {
-            floor(i, 9, i == 0 || i == 12 ? LEVER : WIRE);
+            floor(i, 8, i == 0 || i == 12 ? LEVER : WIRE);
+        }
+        for (int i : new int[] {2, 6, 10}) {
+            floor(i, 9, WIRE);
         }
         drive(2, "Kinetic_Gearshift");
         drive(6, "Kinetic_Clutch");
@@ -186,8 +190,8 @@ final class SignalTests {
                 && id.equals(new ItemStack(id, 1).getBlockKey()) && rest != null && rest.getCustomModelAnimation() == null,
                 name + " pairs its still item model with its own texture in hand and on belts");
         }
-        test.expect("Low_2".equals(Blocks.state(world, x, y, z + 9))
-            && Blocks.type(world, x, y, z + 9).getCustomModelAnimation() == null,
+        test.expect("Low_2".equals(Blocks.state(world, x, y, z + 8))
+            && Blocks.type(world, x, y, z + 8).getCustomModelAnimation() == null,
             "a fresh lever connects to the east wire without a throw");
         level(1, 0, 0);
         test.expect(Blocks.state(world, x + 1, y, z).equals("Dark10"), "unpowered straight wire joins both ends");
@@ -206,16 +210,16 @@ final class SignalTests {
         test.expect(Direction.of(Blocks.rotate(along, 0, 1, 0)) == Direction.EAST, "extending a wall wire stays on the wall");
         Sequencer.set(world, x + 10, y, z + 10, 0, new Step(Mode.WAIT));
         Sequencer.set(world, x + 10, y, z + 10, 1, new Step(Mode.TURN, 90, 1));
-        for (int row : new int[] {0, 2, 4, 9}) {
+        for (int row : new int[] {0, 2, 4, 8}) {
             flip(0, row);
         }
         test.expect(LeverInteraction.use(world, x + 18, y + 1, z + 3), "turn on the upper switch");
     }
 
     private void checkToggle(String state) {
-        BlockType lever = Blocks.type(world, x, y, z + 9);
+        BlockType lever = Blocks.type(world, x, y, z + 8);
         String pose = "On".equals(state) ? "Lever" : "Lever_Rest";
-        test.expect(lever != null && (state + "_2").equals(Blocks.state(world, x, y, z + 9))
+        test.expect(lever != null && (state + "_2").equals(Blocks.state(world, x, y, z + 8))
             && ("Blocks/Infinite/Signals/" + pose + "_2.blockymodel").equals(lever.getCustomModel())
             && ("Blocks/Infinite/Signals/Lever_" + state + ".blockyanim").equals(lever.getCustomModelAnimation())
             && !lever.isLooping(), "the placed lever plays one swing to " + state);
@@ -251,9 +255,9 @@ final class SignalTests {
         test.expectSpeed(x + 7, y, z + 10, 0, "live wire opens the clutch");
         test.expect(!ShiftInteraction.use(world, x + 2, y, z + 10), "a powered gearshift stays reversed");
         test.expect(sequencer().playing() == 0 && sequencer().current().mode() == Mode.WAIT, "rising edge starts a program");
-        test.expect(SignalInputs.level(world, x + 10, y, z + 10) == 6, "the sequencer reads the tenth wire");
-        flip(0, 9);
-        flip(12, 9);
+        test.expect(SignalInputs.level(world, x + 10, y, z + 10) == 5, "the sequencer reads the branch from the tenth wire");
+        flip(0, 8);
+        flip(12, 8);
         floor(5, 0, "air");
         floor(0, 4, "air");
         floor(16, 2, LEVER);
@@ -272,11 +276,11 @@ final class SignalTests {
             && "Bright10From2".equals(Blocks.state(world, x + 12, y, z + 2))
             && "Bright10From8".equals(Blocks.state(world, x + 4, y, z + 2)),
             "pulses from two levers travel toward their common centre");
-        test.expect(SignalInputs.level(world, x + 10, y, z + 10) == 14 && sequencer().playing() == 0,
+        test.expect(SignalInputs.level(world, x + 10, y, z + 10) == 13 && sequencer().playing() == 0,
             "changing switches in one step makes no false pulse");
         test.expectSpeed(x + 3, y, z + 10, -16, "another source holds the gearshift");
-        flip(0, 9);
-        flip(12, 9);
+        flip(0, 8);
+        flip(12, 8);
         floor(5, 0, WIRE);
         floor(16, 2, "air");
     }
@@ -285,16 +289,16 @@ final class SignalTests {
         checkToggle("On");
         level(15, 0, 1);
         level(12, 2, 4);
-        test.expect(sequencer().playing() == 0 && SignalInputs.level(world, x + 10, y, z + 10) == 6,
+        test.expect(sequencer().playing() == 0 && SignalInputs.level(world, x + 10, y, z + 10) == 5,
             "a handoff in the opposite order also holds Wait");
-        flip(0, 9);
+        flip(0, 8);
     }
 
     private void secondPulse() {
         test.expectSpeed(x + 3, y, z + 10, 16, "switching off restores the gearshift");
         test.expectSpeed(x + 7, y, z + 10, 16, "switching off closes the clutch");
         test.expect(sequencer().playing() == 0, "falling edge does not advance Wait");
-        flip(12, 9);
+        flip(12, 8);
     }
 
     private void running() {
@@ -305,7 +309,7 @@ final class SignalTests {
 
     private void steady() {
         test.expect(signals.solveCount() == idle, "an unchanged line needs no new solve");
-        floor(12, 9, "air");
+        floor(12, 8, "air");
     }
 
     private PoweredMachine furnace() {

@@ -43,7 +43,7 @@ final class DeterminismTests {
         new Cell(2, 3, 0, "Lever"), new Cell(2, 5, 0, "Lever"),
         // A second floor for independent pulse consumers and an observer facing a stone.
         new Cell(-4, -4, 4, "Button"), new Cell(-3, -4, 4, "Wire"), new Cell(-2, -4, 4, "Lamp"),
-        new Cell(-4, -3, 4, "Bell"), new Cell(-3, -5, 4, "Note_Block"),
+        new Cell(-4, -3, 4, "Bell"), new Cell(-4, -5, 4, "Note_Block"),
         new Cell(0, 0, 4, "Observer"), new Cell(1, 0, 4, "Rock_Stone"), new Cell(-1, 0, 4, "Display")
     );
 
@@ -221,7 +221,7 @@ final class DeterminismTests {
         use(b, -4, -4, 0);
         use(b, -5, -1, 0);
         use(b, 2, -1, 0);
-        use(b, -3, -5, 4);
+        use(b, -4, -5, 4);
     }
 
     private void use(Board b, int a, int l, int h) {
@@ -307,7 +307,7 @@ final class DeterminismTests {
             SignalTimer.at(world, b.x(-2, -4), y + 4, b.z(-2, -4)).remaining(),
             "On".equals(Blocks.state(world, b.x(-2, -4), y + 4, b.z(-2, -4))),
             "Ring".equals(Blocks.state(world, b.x(-4, -3), y + 4, b.z(-4, -3))),
-            Blocks.state(world, b.x(-3, -5), y + 4, b.z(-3, -5)), input(b, -1, 0, 4));
+            Blocks.state(world, b.x(-4, -5), y + 4, b.z(-4, -5)), input(b, -1, 0, 4));
     }
 
     private void check(int step, boolean rebuilt) {

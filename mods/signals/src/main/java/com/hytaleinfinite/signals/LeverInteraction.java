@@ -43,7 +43,7 @@ public final class LeverInteraction extends BlockInteraction {
             return SignalPart.select(world, x, y, z);
         }
         if (part == null || !part.source()) {
-            return false;
+            return SurfaceWires.reshape(world, x, y, z) != null;
         }
         if (part.button) {
             return SignalTimer.press(world, x, y, z);
