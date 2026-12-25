@@ -41,6 +41,7 @@ public final class Sensors {
         boolean wire() { return this == POST || this == RELAY; }
         boolean terminal() { return wire() || this == HOOK; }
     }
+        boolean plate() { return this == LIGHT || this == HEAVY; }
 
     private static final Map<String, Kind> KINDS = new HashMap<>();
     private static final WorldCache<Sensors> WORLDS = new WorldCache<>();

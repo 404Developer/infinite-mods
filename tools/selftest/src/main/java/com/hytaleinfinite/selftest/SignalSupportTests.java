@@ -235,6 +235,8 @@ final class SignalSupportTests {
         put(post.x, post.y, post.z + 3, "Soil_Dirt", UP);
         for (String id : List.of(LIGHT, HEAVY)) {
             Piece p = sensors.get(id);
+            long plate = BlockPos.pack(x + p.x, y + p.y + 1, z + p.z);
+            for (int press = 0; press < 4; press++) SensorInteraction.configure(world, plate, null, false); // Every item.
             DroppedItems.drop(world, x + p.x + .5, y + p.y + 1.25, z + p.z + .5, new ItemStack(ROCK, id.equals(LIGHT) ? 7 : 11));
         }
         for (Piece piece : pieces) {

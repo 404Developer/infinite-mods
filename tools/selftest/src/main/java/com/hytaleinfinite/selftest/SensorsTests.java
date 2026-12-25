@@ -380,6 +380,9 @@ final class SensorsTests {
     }
 
     private void weights() {
+        for (int i : new int[] {3, 9, 14}) {
+            for (int press = 0; press < 4; press++) SensorInteraction.configure(world, at(i, 21), null, false); // Every item.
+        }
         use(at(14, 21), new ItemStack(STICK, 1), false);
         test.expect(STICK.equals(saved(at(2, 15)).filter()), "a tripwire pair shares a saved example");
         drop(3, 21, STICK, 7);

@@ -170,11 +170,11 @@ public final class SensorInteraction extends BlockInteraction {
             s.filter = "";
         } else if (!ItemStack.isEmpty(held)) {
             s.filter = held.getItemId();
-            s.setting = kind == Kind.READER ? Math.max(1, s.setting) : 3;
+            s.setting = kind == Kind.READER ? Math.max(1, s.setting) : kind.plate() ? Math.max(3, s.setting) : 3;
         } else if (!s.filter.isEmpty()) {
             s.filter = "";
         } else {
-            s.setting = (s.setting + 1) % (kind == Kind.VIBRATION ? 5 : 4);
+            s.setting = (s.setting + 1) % (kind == Kind.VIBRATION || kind.plate() ? 5 : 4);
         }
         s.reset();
         if (kind == Kind.READER) {
@@ -272,8 +272,10 @@ public final class SensorInteraction extends BlockInteraction {
                 lines.add((s.boost ? "Boost to 15" : "Preserve strength") + " · Wrench to switch");
             }
             case HOOK -> lines.add("Half-second release · Trips when broken · Wrench to cut");
-            case LIGHT -> lines.add("One level per item or visitor · Full at 15");
-            case HEAVY -> lines.add("One level per ten, rounded up · Full at 150");
+            case LIGHT, HEAVY -> {
+                lines.add(kind == Kind.LIGHT ? "One level each · Full at 15" : "One level per ten, rounded up · Full at 150");
+                lines.add(s.setting == SensorContacts.EACH ? "Each item in a stack counts" : "A stack of items counts once");
+            }
             case VIBRATION -> {
                 lines.add("Range 8 · Crouch to move quietly");
                 lines.add(s.travel > 0 ? "Incoming " + s.echo + " in " + s.travel * 50 + " ms"
@@ -288,7 +290,8 @@ public final class SensorInteraction extends BlockInteraction {
             }
         }
         if (!kind.wire()) {
-            String mode = kind == Kind.READER ? SensorContacts.READER[s.setting & 3] : SensorContacts.GROUPS[s.setting];
+            String mode = kind == Kind.READER ? SensorContacts.READER[s.setting & 3]
+                : kind.plate() && s.setting == SensorContacts.EACH ? "Every item" : SensorContacts.GROUPS[s.setting];
             lines.add(mode + (s.filter.isEmpty() ? " · F to change or hold a sample" : " · Empty F clears sample"));
             if (!s.filter.isEmpty()) {
                 Item item = Item.getAssetMap().getAsset(s.filter);

@@ -14,7 +14,7 @@ import org.joml.Vector3i;
 /** The setting wheel, a mask of closed ports or a single item name. Never serialize a running component. */
 enum SignalPresets implements BlockPresets.Profile {
     DELAY(4), TOGGLE(2), GATE(6), NOTE(25), JUNCTION(16), TUBE(64), FILTER(1),
-    DISPENSER(Dispenser.Mode.values().length), PAD(3), RELAY(8), READER(4), SENSOR(4), VIBRATION(5), WIRE(2);
+    DISPENSER(Dispenser.Mode.values().length), PAD(3), RELAY(8), READER(4), SENSOR(4), PLATE(5), VIBRATION(5), WIRE(2);
 
     private final int choices;
     SignalPresets(int choices) { this.choices = choices; }
@@ -35,7 +35,8 @@ enum SignalPresets implements BlockPresets.Profile {
         DISPENSER.bind("Utility_Dispenser");
         PAD.bind("Target_Pad");
         RELAY.bind("Wire_Relay");
-        SENSOR.bind("Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate", "Tripwire_Hook");
+        SENSOR.bind("Tripwire_Hook");
+        PLATE.bind("Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate");
         VIBRATION.bind("Vibration_Sensor");
         READER.bind("Trapped_Reader");
         WIRE.bind("Wire");
@@ -58,7 +59,8 @@ enum SignalPresets implements BlockPresets.Profile {
         if (value < 0 || value >= choices) return null;
         var id = split < 0 ? "" : data.substring(split + 1);
         if (!id.isEmpty()) {
-            if (!(this == FILTER || this == READER && value > 0 || (this == SENSOR || this == VIBRATION) && value == 3)) return null;
+            if (!(this == FILTER || this == READER && value > 0 || (this == SENSOR || this == VIBRATION) && value == 3
+                || this == PLATE && value >= 3)) return null;
             var item = Item.getAssetMap().getAsset(id);
             if (item == null || item.isState() || !id.equals(item.getId())) return null;
         }
@@ -106,7 +108,7 @@ enum SignalPresets implements BlockPresets.Profile {
                 var device = Controls.at(world, pos);
                 yield device == null ? null : new Choice(device.setting());
             }
-            case RELAY, SENSOR, READER, VIBRATION -> {
+            case RELAY, SENSOR, PLATE, READER, VIBRATION -> {
                 var sensor = SignalSensor.at(world, pos);
                 yield sensor == null ? null : this == RELAY ? new Choice(sensor.setting | (sensor.boost ? 4 : 0))
                     : new Choice(sensor.setting, sensor.filter);
@@ -150,7 +152,7 @@ enum SignalPresets implements BlockPresets.Profile {
                 Controls.save(world, pos);
                 return true;
             }
-            case RELAY, SENSOR, READER, VIBRATION -> {
+            case RELAY, SENSOR, PLATE, READER, VIBRATION -> {
                 var sensor = SignalSensor.at(world, pos);
                 if (sensor == null || sensor.connections() != 0) return false;
                 if (this == RELAY) {

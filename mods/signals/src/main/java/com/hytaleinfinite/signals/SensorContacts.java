@@ -30,6 +30,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** Use local spatial queries. Keep movement history only for entities within earshot in this world. */
 final class SensorContacts {
     static final String[] GROUPS = {"All", "Players", "Creatures", "Dropped items", "Building"};
+    /** A weighted plate's own last setting. All that lies on it counts, and each item of a stack does. */
+    static final int EACH = 4;
     static final String[] READER = {"Viewers", "Quantity changes", "Deposits", "Withdrawals"};
     static final int RANGE = 8;
     static final int MARGIN = RANGE + 1;
@@ -158,7 +160,7 @@ final class SensorContacts {
         var store = ref.getStore();
         if (!item) {
             boolean player = store.getComponent(ref, Player.getComponentType()) != null;
-            return sensor.setting == 0 || sensor.setting == (player ? 1 : 2) ? 1 : 0;
+            return sensor.setting == 0 || sensor.setting == EACH || sensor.setting == (player ? 1 : 2) ? 1 : 0;
         }
         if (store.getComponent(ref, PickupItemComponent.getComponentType()) != null
                 || store.getComponent(ref, PropComponent.getComponentType()) != null) {
@@ -167,7 +169,7 @@ final class SensorContacts {
         var drop = store.getComponent(ref, ItemComponent.getComponentType());
         ItemStack stack = drop == null ? null : drop.getItemStack();
         return !ItemStack.isEmpty(stack) && (sensor.filter.isEmpty() || sensor.filter.equals(stack.getItemId()))
-            ? Math.min(150, stack.getQuantity()) : 0;
+            ? sensor.setting == EACH ? Math.min(150, stack.getQuantity()) : 1 : 0;
     }
 
     /** Same contacts for a pad or a low taut line. The two ends of a line sample just once. */
@@ -180,7 +182,7 @@ final class SensorContacts {
         Vector3d max = new Vector3d(Math.max(x(a), x(b)) + .5 + marginX, y(a) + .26,
             Math.max(z(a), z(b)) + .5 + marginZ);
         int sum = 0;
-        if (sensor.setting <= 2) {
+        if (sensor.setting <= 2 || sensor.setting == EACH && sensor.filter.isEmpty()) {
             for (var ref : Creatures.touching(world, min, max)) {
                 var transform = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
                 if (transform != null && transform.getPosition().y >= min.y) {
@@ -188,7 +190,7 @@ final class SensorContacts {
                 }
             }
         }
-        if (sensor.setting == 0 || sensor.setting == 3) {
+        if (sensor.setting == 0 || sensor.setting >= 3) {
             // Drops have a small radius and can rest just above the plate's hitbox.
             for (var ref : DroppedItems.within(world, min.sub(.06, .04, .06), max.add(.06, .10, .06))) {
                 sum += weight(sensor, ref, true);

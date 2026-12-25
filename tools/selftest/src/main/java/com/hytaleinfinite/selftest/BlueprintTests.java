@@ -225,7 +225,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         for (String config : List.of("Repeater 3", "Timer 2", "Pulse_Extender 2", "Comparator 1", "Daylight_Sensor 1",
                 "Bundled_Gate 5", "Note_Block 21", "Junction 10", "Item_Tube 17", "Distributor 20",
                 "Filter_Tube 0|Rock_Stone", "Wire_Relay 7", "Vibration_Sensor 3|Rock_Stone", "Tripwire_Hook 2",
-                "Trapped_Reader 1|Rock_Stone", "Light_Weighted_Pressure_Plate 2", "Heavy_Weighted_Pressure_Plate 1",
+                "Trapped_Reader 1|Rock_Stone", "Light_Weighted_Pressure_Plate 2", "Light_Weighted_Pressure_Plate 4|Rock_Stone", "Heavy_Weighted_Pressure_Plate 1",
                 "Target_Pad 2", "Utility_Dispenser 2", "Wire 1")) {
             var pair = config.split(" ");
             String id = "Signals_" + pair[0], note = "S1:" + pair[1];
