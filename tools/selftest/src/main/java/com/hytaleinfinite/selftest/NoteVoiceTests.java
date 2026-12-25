@@ -29,6 +29,11 @@ final class NoteVoiceTests {
         VOICES.put("Cloth_Block_Wool_Red", "Guitar");
         VOICES.put("Deco_Bone_Full", "Xylophone");
         VOICES.put("Metal_Iron", "Vibraphone");
+        VOICES.put("Metal_Bronze", "Vibraphone");
+        VOICES.put("Metal_Copper", "Trumpet");
+        VOICES.put("Metal_Copper_Roof_Flat", "Trumpet");
+        VOICES.put("Metal_Orbis_Copper", "Cornet");
+        VOICES.put("Ore_Copper_Stone", "Drum");
         VOICES.put("Soil_Ash", "Cowbell");
         VOICES.put("Plant_Crop_Pumpkin_Block", "Drone");
         VOICES.put("Rock_Gem_Emerald", "Bit");
@@ -74,6 +79,6 @@ final class NoteVoiceTests {
             }
             i++;
         }
-        test.expect(new HashSet<>(VOICES.values()).size() == 17, "sixteen instruments and the wood block");
+        test.expect(new HashSet<>(VOICES.values()).size() == 19, "eighteen instruments and the wood block");
     }
 }

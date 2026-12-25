@@ -81,6 +81,9 @@ final class SignalFixtures {
         if (id.startsWith("Cloth_")) return "Guitar";
         if (id.startsWith("Deco_Bone_")) return "Xylophone";
         if (id.startsWith("Plant_Hay_")) return "Banjo";
+        // Bright copper blares. The worn copper of Orbis sounds rounder.
+        if (id.startsWith("Metal_Copper")) return "Trumpet";
+        if (id.startsWith("Metal_Orbis_Copper")) return "Cornet";
         if (id.startsWith("Soil_Clay")) return id.contains("Brick") || id.contains("Cobble") ? "Drum" : "Flute";
         if (id.startsWith("Soil_Ash") || id.startsWith("Soil_Mud")) return "Cowbell";
         if (id.startsWith("Soil_")) return id.contains("Sand") || id.contains("Gravel") ? "Snare" : "Wood";

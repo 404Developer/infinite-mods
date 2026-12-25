@@ -1,11 +1,12 @@
 """The Note Block's voices beyond the first four. Each is made from its own small model of a struck,
-plucked or blown thing, two octaves from F#. `python tools/sound/notes.py` rebuilds only these.
+plucked or blown thing, two octaves from F#. `python tools/sound/notes.py` rebuilds only these, or just the ones it's given by name.
 
 A voice sits an octave or two from the written note where that suits it. Every note is set to the
 same loudness by ear (A-weighted, over its loudest tenth of a second), so no voice drowns another."""
 
 from __future__ import annotations
 
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -149,9 +150,37 @@ def pling(rng, n, f):
     return (np.sin(2 * np.pi * f * 2 * t + bite) + .5 * np.sin(2 * np.pi * f * t)) * np.exp(-t / .3)
 
 
+def brass(rng, f, length, bright, breath, wobble):
+    """Lips on a tube: the harder it's blown, the more of the high partials join in, a moment after the low ones."""
+    t = b.seconds(int(length * b.RATE))
+    slide = 1 - .018 * np.exp(-t / .022)
+    sway = 1 + wobble * np.sin(2 * np.pi * 5.4 * t) * np.clip((t - .18) / .2, 0, 1)
+    angle = 2 * np.pi * np.cumsum(f * slide * sway) / b.RATE
+    blown = (1 - np.exp(-t / .028)) * (.78 + .5 * np.exp(-t / .07)) * np.exp(-t / (length * 1.1))
+    out = np.zeros(len(t))
+    for k in range(1, 30):
+        hz = f * k
+        if hz > 8500:
+            break
+        # The bell passes what lies near its formant and rolls off above it.
+        horn = (1 + 1.6 * np.exp(-((hz - 1250) / 700) ** 2)) / (1 + (hz / bright) ** 2.4)
+        out += horn * k ** -.35 * blown ** (1 + .22 * (k - 1)) * np.sin(k * angle + .7 * k * k)
+    air = b.band(rng.standard_normal(len(t)), 700, 4200) * blown
+    return b.faded(out / np.abs(out).max() + breath * air, .006, .14)
+
+
+def trumpet(rng, n, f):
+    return brass(rng, f, .8, 3000, .012, .0035)
+
+
+def cornet(rng, n, f):
+    """The same tube, worn: rounder, with more breath in it."""
+    return b.low(brass(rng, f, .8, 1250, .03, .006), 3200)
+
+
 VOICES = {"Drum": drum, "Snare": snare, "Hat": hat, "Flute": flute, "Bell": bell, "Guitar": guitar,
           "Xylophone": xylophone, "Vibraphone": vibes, "Cowbell": cowbell, "Drone": drone, "Bit": bit,
-          "Banjo": banjo, "Pling": pling}
+          "Banjo": banjo, "Pling": pling, "Trumpet": trumpet, "Cornet": cornet}
 
 
 def note(voice: str, n: int) -> np.ndarray:
@@ -162,11 +191,11 @@ def note(voice: str, n: int) -> np.ndarray:
     return b.faded(level(sound), .001, .045)
 
 
-def build_notes() -> None:
+def build_notes(voices=tuple(VOICES)) -> None:
     # Encoding is a separate program for every file, so a few can run side by side.
     with ThreadPoolExecutor(4) as pool:
         written = []
-        for voice in VOICES:
+        for voice in voices:
             for n in range(NOTES):
                 path = f"Sounds/Infinite/Signals/{voice}_{n}.ogg"
                 written.append(pool.submit(b.write_ogg, b.SIGNALS / "Common" / path, note(voice, n)))
@@ -177,4 +206,4 @@ def build_notes() -> None:
 
 
 if __name__ == "__main__":
-    build_notes()
+    build_notes(sys.argv[1:] or tuple(VOICES))
