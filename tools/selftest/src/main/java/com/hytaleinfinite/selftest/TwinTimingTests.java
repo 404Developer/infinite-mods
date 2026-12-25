@@ -71,6 +71,11 @@ final class TwinTimingTests {
             test.step(t, () -> compare(now));
         }
         test.step(END, () -> {
+            // Stop the timers for good. Later checks count the work that the whole world does.
+            for (var rig : rigs) {
+                rig.use(-1, 0, Pair.TIMER.left);
+                rig.use(-1, 0, Pair.TIMER.twin());
+            }
             test.expect(apart.isEmpty(), "Kinetic's and Signals' timing parts answer in the same step, first apart at " + apart);
             for (int i = 0; i < rigs.size(); i++) {
                 test.expect(rises[i][0] >= 2 && rises[i][1] >= 1 && rises[i][2] == 2 && rises[i][3] == 3,

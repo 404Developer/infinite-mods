@@ -85,6 +85,8 @@ final class OldTorchTests {
                 column.addKeepLoaded();
                 // Free-standing for now, which is left alone. Their blocks arrive in the tick that they go to disk.
                 test.place(x, TOP - 6, z, TORCH, DOWN);
+                // Catches what comes off. On a busy computer it would fall out of reach in the time this waits.
+                for (int a = -2; a <= 7; a++) for (int b = -2; b <= 2; b++) test.place(x + a, TOP - 9, z + b, STONE, UP);
                 test.place(x + 4, TOP, z, TORCH, DOWN);
                 test.place(x + 8, TOP - 6, z, STONE, UP);
                 test.place(x + 9, TOP - 6, z, TORCH, EAST);

@@ -213,7 +213,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             String id = entry.getKey();
             var item = entry.getValue();
             if (!id.startsWith("Signals_") || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) continue;
-            boolean ordinary = !id.endsWith("_Piston_Head");
+            // The relays are for operators, and nobody else may put one down.
+            boolean ordinary = !id.endsWith("_Piston_Head") && !id.equals("Signals_Command_Relay") && !id.equals("Signals_Prefab_Relay");
             test.expect(BlueprintStation.supply(new ItemStack(id)) == ordinary, "printer material rule for " + id);
             if (ordinary) parts++;
         }
