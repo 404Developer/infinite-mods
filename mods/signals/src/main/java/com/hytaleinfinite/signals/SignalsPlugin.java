@@ -28,7 +28,6 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     static final SignalOutputs.Source SOURCE = (world, x, y, z) -> CONSTANT;
 
     private final Registrations registrations = new Registrations();
-    private final Config<SignalSettings> settings = withConfig("Signals", SignalSettings.CODEC);
     private List<Consumer<World>> ticks;
 
     public SignalsPlugin(@Nonnull JavaPluginInit init) {
@@ -37,7 +36,9 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
 
     @Override
     protected void setup() {
-        SignalSettings.use(settings.get());
+        // With withConfig the game would load this for us, but then it calls every reload of the mod a failure.
+        var settings = new Config<>(getDataDirectory(), "Signals", SignalSettings.CODEC);
+        SignalSettings.use(settings.load().join());
         settings.save().join();
         registrations.record(this::register);
     }

@@ -1,9 +1,11 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.common.plugin.PluginIdentifier;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.command.system.CommandManager;
+import com.hypixel.hytale.server.core.command.system.CommandSender;
 import com.hypixel.hytale.server.core.console.ConsoleSender;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -22,6 +24,9 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.signals.SensorInteraction;
 import com.hytaleinfinite.signals.SignalPlacement;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
@@ -155,7 +160,10 @@ record SignalReloadTests(SelfTest test, World world, int x, int y, int z) {
             seen[1] = drawn();
             test.expect(seen[1] >= 2, "a bend and a tripwire are drawn (" + seen[1] + ")");
         });
+        test.later(62, () -> settings("BlockedCommands\": [\"selftestkept\"]"));
         test.later(64, () -> command("reload", () -> {
+            String kept = settings(null);
+            test.expect(kept.contains("selftestkept") && kept.contains("OperatorBlocks"), "a server's own settings outlive a reload, " + kept);
             test.expect(state() == PluginState.ENABLED, "the reload command brings Signals back (" + state() + ")");
             if (state() != PluginState.ENABLED) {
                 then.run();
@@ -171,6 +179,17 @@ record SignalReloadTests(SelfTest test, World world, int x, int y, int z) {
         }));
     }
 
+    /** The settings file as it is, or first with one setting put in as a server's owner would. */
+    private String settings(@Nullable String setting) {
+        var file = PluginManager.get().getPlugin(SIGNALS).getDataDirectory().resolve("Signals.json");
+        try {
+            if (setting != null) Files.writeString(file, "{\"" + setting + "}");
+            return Files.readString(file);
+        } catch (IOException failure) {
+            return failure.toString();
+        }
+    }
+
     private int drawn() {
         return world.getEntityStore().getStore().getEntityCountFor(ItemComponent.getComponentType());
     }
@@ -181,9 +200,17 @@ record SignalReloadTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void command(String verb, Runnable next) {
-        var done = CommandManager.get().handleCommand(ConsoleSender.INSTANCE, "plugin " + verb + " " + SIGNALS);
+        var told = new ArrayList<String>();
+        var done = CommandManager.get().handleCommand(new CommandSender() {
+            @Override public void sendMessage(Message message) { told.add(message.getMessageId() + " " + message.getAnsiMessage()); }
+            @Override public String getUsername() { return ConsoleSender.INSTANCE.getUsername(); }
+            @Override public UUID getUuid() { return ConsoleSender.INSTANCE.getUuid(); }
+            @Override public boolean hasPermission(String node) { return true; }
+            @Override public boolean hasPermission(String node, boolean otherwise) { return true; }
+        }, "plugin " + verb + " " + SIGNALS);
         test.when(done::isDone, 20 * world.getTps(), () -> {
             test.expect(done.isDone() && !done.isCompletedExceptionally(), "the " + verb + " command finishes");
+            test.expect(!told.isEmpty() && told.stream().noneMatch(line -> line.toLowerCase().contains("fail")), "and the game says that it worked, " + told);
             test.later(2, next);
         });
     }
