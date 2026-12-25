@@ -235,6 +235,12 @@ final class RailCarts {
         return SignalTerrain.solid(world, offset(track.pos, out));
     }
 
+    /** Another mod's rail may take a cart that rolls onto it, and reads its speed. So the cart keeps that at the end of a line. */
+    private static boolean handles(World world, long pos) {
+        var type = Blocks.type(world, x(pos), y(pos), z(pos));
+        return RailPower.kind(type) == null && !"Rail".equals(Blocks.withoutState(type).getId());
+    }
+
     private static void move(World world, Cart cart) {
         double left = Math.min(TOP, Math.abs(cart.speed));
         boolean last = cart.speed > 0;
@@ -256,7 +262,7 @@ final class RailCarts {
                 room = Math.max(0, room - track.length() / 2);
                 double go = Math.min(left, room);
                 cart.along = fine(cart.along + (last ? go : -go));
-                if (left >= room && !asleep) cart.speed = 0;
+                if (left >= room && !asleep && !handles(world, track.pos)) cart.speed = 0;
                 return;
             }
             if (left < room) {
