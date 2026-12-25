@@ -42,6 +42,16 @@ final class SensorContacts {
     private final Set<Long> uses = new HashSet<>();
     private final Map<Ref<EntityStore>, Cry> cries = new HashMap<>();
 
+    /**
+     * It appeared here, or was teleported here. That makes no sound, however far it is from where it was. Any
+     * other change of place is a movement, even a long one: after a slow tick, everything has come a long way.
+     */
+    void arrived(Ref<EntityStore> ref, Vector3d at) {
+        before.put(ref, new Vector3d(at));
+        // The game's own search may take a tick longer to find it.
+        now.put(ref, new Vector3d(at));
+    }
+
     /** What a vibration was, by the number a comparator gives for it. */
     static final int WALKED = 1, FELL = 2, HURT = 7, CLOSED = 9, OPENED = 10, BROKEN = 12, PLACED = 13, DIED = 15;
 
@@ -202,17 +212,18 @@ final class SensorContacts {
         return Math.min(150, sum);
     }
 
-    private double motion(SignalSensor sensor, Ref<EntityStore> ref, Vector3d center, boolean item) {
+    private double motion(SignalSensor sensor, Ref<EntityStore> ref, Vector3d center, boolean item, boolean aware) {
         var store = ref.getStore();
         var transform = store.getComponent(ref, TransformComponent.getComponentType());
-        if (transform == null || weight(sensor, ref, item) == 0) {
+        if (transform == null) {
             return Double.POSITIVE_INFINITY;
         }
         Vector3d at = transform.getPosition();
-        now.computeIfAbsent(ref, ignored -> new Vector3d(at));
+        now.put(ref, new Vector3d(at));
         var previous = before.get(ref);
-        // Being hurt says more than the step it caused.
-        if (previous == null || cries.containsKey(ref)) {
+        // Being hurt says more than the step it caused. If this sensor knew all that was near a step ago,
+        // something new to it has come from further away.
+        if (weight(sensor, ref, item) == 0 || previous == null && !aware || cries.containsKey(ref)) {
             return Double.POSITIVE_INFINITY;
         }
         if (!item) {
@@ -221,11 +232,10 @@ final class SensorContacts {
                 return Double.POSITIVE_INFINITY;
             }
         }
-        double moved = previous.distanceSquared(at);
-        return moved >= .0025 && moved <= 16 ? center.distanceSquared(at) : Double.POSITIVE_INFINITY;
+        return previous == null || previous.distanceSquared(at) >= .0025 ? center.distanceSquared(at) : Double.POSITIVE_INFINITY;
     }
 
-    void listen(World world, SignalSensor sensor, long pos) {
+    void listen(World world, SignalSensor sensor, long pos, long step) {
         if (sensor.travel > 0) {
             if (--sensor.travel == 0) {
                 sensor.pulse(sensor.echo, 30);
@@ -256,14 +266,17 @@ final class SensorContacts {
         // Learn positions one block beyond the edge, so entering the radius is an audible step.
         var min = new Vector3d(center).sub(MARGIN, MARGIN, MARGIN);
         var max = new Vector3d(center).add(MARGIN, MARGIN, MARGIN);
+        boolean aware = sensor.surveyed == step - 1 && sensor.surveyedFor == sensor.setting;
+        sensor.surveyed = step;
+        sensor.surveyedFor = sensor.setting;
         if (sensor.setting <= 2) {
             for (var ref : Creatures.touching(world, min, max)) {
-                ear.hear(motion(sensor, ref, center, false), WALKED);
+                ear.hear(motion(sensor, ref, center, false, aware), WALKED);
             }
         }
         if (sensor.setting == 0 || sensor.setting == 3) {
             for (var ref : DroppedItems.within(world, min, max)) {
-                ear.hear(motion(sensor, ref, center, true), FELL);
+                ear.hear(motion(sensor, ref, center, true, aware), FELL);
             }
         }
         if (sensor.cooldown > 0) {

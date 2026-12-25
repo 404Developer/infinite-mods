@@ -1474,6 +1474,7 @@ final class SelfTest {
         last = Math.max(last, new TwinTimingTests(this, world, CARTS, 234, OZ).schedule());
         last = Math.max(last, new PistonLiquidTests(this, world, CARTS, 298, OZ).schedule());
         screens.visit(new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use);
+        screens.visit(new SlowTickTests(this, world, FLIGHTS, 304, OZ)::use);
         scheduleOrigin = 0;
         return start + last;
     }
@@ -1514,7 +1515,8 @@ final class SelfTest {
         last = Math.max(last, new NoteVoiceTests(this, world, DEVICES, 226, OZ).schedule());
         var dispensers = new DispenserParityTests(this, world, DEVICES, 278, OZ);
         last = Math.max(last, dispensers.schedule());
-        visitAfter(last, List.of(dispensers::use, tripwires::use, new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use));
+        visitAfter(last, List.of(dispensers::use, tripwires::use, new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use,
+                new SlowTickTests(this, world, FLIGHTS, 304, OZ)::use));
     }
 
     /** Every gate. The last two fixtures need a world with nothing else switching. */

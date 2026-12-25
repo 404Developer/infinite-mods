@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.BlockRotation;
 import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.BlockUpdate;
@@ -51,6 +52,7 @@ import com.hypixel.hytale.server.core.io.ProtocolVersion;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.modules.interaction.BlockPlaceUtils;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -245,6 +247,12 @@ final class PretendPlayer {
     void stand(double x, double y, double z) {
         Ref<EntityStore> entity = ref().getReference();
         entity.getStore().getComponent(entity, TransformComponent.getComponentType()).teleportPosition(new Vector3d(x, y, z));
+    }
+
+    /** The game teleports them, and their own game confirms it. */
+    void jump(double x, double y, double z) {
+        Ref<EntityStore> entity = ref().getReference();
+        entity.getStore().putComponent(entity, Teleport.getComponentType(), Teleport.createForPlayer(new Vector3d(x, y, z), new Rotation3f()));
     }
 
     @Nullable

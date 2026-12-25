@@ -95,6 +95,8 @@ public final class Sensors {
         plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Use());
         plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Hurt());
         plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Death());
+        plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Appear());
+        plugin.getEntityStoreRegistry().registerSystem(new SensorEvents.Jump());
         return world -> {
             Sensors sensors = WORLDS.get(world);
             if (sensors != null) {
@@ -289,7 +291,7 @@ public final class Sensors {
                 case VIBRATION -> {
                     listening = true;
                     s.tuned = SignalNetwork.of(world).aimed(node.pos);
-                    contacts.listen(world, s, node.pos);
+                    contacts.listen(world, s, node.pos, sampled);
                     s.observed = sampled;
                 }
                 case READER -> SensorContacts.read(world, s, node.pos, node.front);

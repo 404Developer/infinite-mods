@@ -84,8 +84,8 @@ final class VibrationToneTests {
         hear(10, "opening a chest", () -> press(visitor, CHEST, true));
         hear(7, "hurting a creature", () -> hurt(1));
         hear(15, "a creature's death", () -> hurt(1000));
-        // The first jump is too long to be a step.
-        test.later(at - 6, () -> visitor.stand(x + .5, y, z - 1));
+        // A teleport isn't a step.
+        test.later(at - 6, () -> visitor.jump(x + .5, y, z - 1));
         hear(1, "walking", () -> visitor.stand(x + .5, y, z - .3));
         test.later(at, () -> {
             visitor.stand(x - 12.5, y, z - 12.5);

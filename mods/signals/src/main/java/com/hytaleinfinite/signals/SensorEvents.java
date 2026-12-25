@@ -1,12 +1,17 @@
 package com.hytaleinfinite.signals;
 
+import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.SystemGroup;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.component.system.RefChangeSystem;
+import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -15,6 +20,8 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
@@ -73,5 +80,52 @@ final class SensorEvents {
                                      @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
             cry(ref, buffer, SensorContacts.DIED);
         }
+    }
+
+    /** A new or freshly loaded body starts out where it is. */
+    static final class Appear extends RefSystem<EntityStore> {
+        @Override public Query<EntityStore> getQuery() {
+            return Query.or(living(), Query.and(TransformComponent.getComponentType(), ItemComponent.getComponentType()));
+        }
+
+        @Override
+        public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason,
+                                  @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
+            var contacts = Sensors.listening(store.getExternalData().getWorld());
+            var at = contacts == null ? null : buffer.getComponent(ref, TransformComponent.getComponentType());
+            if (at != null) contacts.arrived(ref, at.getPosition());
+        }
+
+        @Override
+        public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason,
+                                   @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {}
+    }
+
+    /** The game's own way to put someone elsewhere. */
+    static final class Jump extends RefChangeSystem<EntityStore, Teleport> {
+        @Override public Query<EntityStore> getQuery() { return TransformComponent.getComponentType(); }
+        @Override public ComponentType<EntityStore, Teleport> componentType() { return Teleport.getComponentType(); }
+
+        private static void land(Ref<EntityStore> ref, Teleport jump, Store<EntityStore> store) {
+            var world = store.getExternalData().getWorld();
+            var contacts = jump.getWorld() == null || jump.getWorld() == world ? Sensors.listening(world) : null;
+            if (contacts != null) contacts.arrived(ref, jump.getPosition());
+        }
+
+        @Override
+        public void onComponentAdded(@Nonnull Ref<EntityStore> ref, @Nonnull Teleport jump,
+                                     @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
+            land(ref, jump, store);
+        }
+
+        @Override
+        public void onComponentSet(@Nonnull Ref<EntityStore> ref, Teleport earlier, @Nonnull Teleport jump,
+                                   @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
+            land(ref, jump, store);
+        }
+
+        @Override
+        public void onComponentRemoved(@Nonnull Ref<EntityStore> ref, @Nonnull Teleport jump,
+                                       @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {}
     }
 }
