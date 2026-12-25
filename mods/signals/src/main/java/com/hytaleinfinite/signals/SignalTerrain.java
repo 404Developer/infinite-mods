@@ -151,7 +151,7 @@ final class SignalTerrain {
         }
         // A wire or switch on one side of a display cannot feed the far side.
         String id = Blocks.withoutState(type).getId();
-        if (SignalsPlugin.DISPLAY.equals(id)) {
+        if (SignalsPlugin.DISPLAY.equals(id) || SignalFixtures.TOGGLE_LAMP.equals(id)) {
             return Cell.INSULATOR;
         }
         if (type.isCubeDrawType()) {

@@ -7317,6 +7317,8 @@ def build_signals():
     build_fixtures()
     from wooden_controls import build_wooden_controls
     build_wooden_controls()
+    from toggle_lamp import build_toggle_lamp
+    build_toggle_lamp()
     build_soldering()
     build_signal_motion()
     build_surface_wire()

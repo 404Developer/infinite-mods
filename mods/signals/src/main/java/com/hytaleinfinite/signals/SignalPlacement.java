@@ -139,7 +139,7 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         };
         for (String name : new String[] {"Wire", "Bundled_Wire", "Crossing", "Channel_Tap", "Junction",
-                "Lever", "Button", "Constant", "Lamp", "Display", "Ribbon_Display", "Note_Block", "Bell",
+                "Lever", "Button", "Constant", "Lamp", "Toggle_Lamp", "Display", "Ribbon_Display", "Note_Block", "Bell",
                 "Gate", "Trapdoor", "Wire_Post", "Wire_Relay", "Tripwire_Hook", "Pressure_Plate", "Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate",
                 "Daylight_Sensor", "Target_Pad", "Vibration_Sensor", "Trapped_Reader", "Bundled_Gate",
                 "Comparator", "Data_Latch", "Data_Register", "Diode", "Latch", "Multiplexer", "Observer",

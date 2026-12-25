@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalFittings;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -15,6 +16,7 @@ final class SignalFixtures {
     static final String BELL = "Signals_Bell";
     static final String GATE = "Signals_Gate";
     static final String HATCH = "Signals_Trapdoor";
+    static final String TOGGLE_LAMP = "Signals_Toggle_Lamp";
     private static final String[] NOTES_IN_OCTAVE = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
     private SignalFixtures() {}
@@ -26,6 +28,9 @@ final class SignalFixtures {
         SignalInputs.register(BELL, SignalFixtures::bell);
         SignalInputs.register(GATE, SignalFixtures::door);
         SignalInputs.register(HATCH, SignalFixtures::door);
+        SignalInputs.register(TOGGLE_LAMP, SignalFixtures::flip);
+        SignalReadings.register(TOGGLE_LAMP, (world, x, y, z, kind) -> kind != SignalReadings.Kind.ACTIVITY ? null
+            : new SignalReadings.Reading(kind, Blocks.state(world, x, y, z).startsWith(SignalNetwork.ON) ? 1 : 0, 1));
         Inspector.register(SignalFixtures::inspect);
     }
 
@@ -76,14 +81,14 @@ final class SignalFixtures {
         if (id.startsWith("Ore_")) return "Drum";
         if (id.contains("Crystal") || id.startsWith("Rock_Ice")) return "Glass";
         if (id.startsWith("Rock_Gold_") || id.startsWith("Metal_Gold_")) return "Bell";
+        // Bright copper blares. The worn copper of Orbis sounds rounder.
+        if (id.startsWith("Metal_Copper")) return "Trumpet";
+        if (id.startsWith("Metal_Orbis_Copper")) return "Cornet";
         if (id.startsWith("Metal_") || id.startsWith("Deco_Iron_")) return "Vibraphone";
         if (id.startsWith("Rock_Gem_")) return "Bit";
         if (id.startsWith("Cloth_")) return "Guitar";
         if (id.startsWith("Deco_Bone_")) return "Xylophone";
         if (id.startsWith("Plant_Hay_")) return "Banjo";
-        // Bright copper blares. The worn copper of Orbis sounds rounder.
-        if (id.startsWith("Metal_Copper")) return "Trumpet";
-        if (id.startsWith("Metal_Orbis_Copper")) return "Cornet";
         if (id.startsWith("Soil_Clay")) return id.contains("Brick") || id.contains("Cobble") ? "Drum" : "Flute";
         if (id.startsWith("Soil_Ash") || id.startsWith("Soil_Mud")) return "Cowbell";
         if (id.startsWith("Soil_")) return id.contains("Sand") || id.contains("Gravel") ? "Snare" : "Wood";
@@ -177,6 +182,16 @@ final class SignalFixtures {
         }
     }
 
+    /** Its state says whether it is lit and whether it is powered, so a load or a move never looks like a new pulse. */
+    private static void flip(World world, int x, int y, int z, int previous, int level) {
+        String state = Blocks.state(world, x, y, z);
+        boolean lit = state.startsWith(SignalNetwork.ON), high = level > 0;
+        if (state.endsWith("High") == high) return;
+        if (high) lit = !lit;
+        String next = high ? lit ? "OnHigh" : "High" : lit ? SignalNetwork.ON : Blocks.DEFAULT_STATE;
+        if (Blocks.setState(world, x, y, z, next) && high) LeverInteraction.sound(world, x, y, z, lit ? "On" : "Off");
+    }
+
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         var base = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (base == null) {
@@ -202,6 +217,7 @@ final class SignalFixtures {
                 lines.add(Blocks.isClear(Blocks.type(world, x, y + 1, z)) ? "F to tune" : "Muted · clear the space above");
             }
             case BELL -> lines.add("Rings once per pulse · F to ring now");
+            case TOGGLE_LAMP -> lines.add("Each pulse switches it on or off");
             case GATE, HATCH -> lines.add(SignalInputs.level(world, x, y, z) > 0 ? "Held open by signal" : "F to open or close");
             default -> { }
         }

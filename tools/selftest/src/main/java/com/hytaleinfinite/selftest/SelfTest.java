@@ -1445,6 +1445,9 @@ final class SelfTest {
         last = Math.max(last, new PistonParityTests(this, world, FLIGHTS, 196, OZ).moves());
         last = Math.max(last, new PistonParityTests(this, world, AIMS, 230, OZ).doors());
         last = Math.max(last, new PlateWeightTests(this, world, AIMS, 292, OZ).schedule());
+        last = Math.max(last, new ToggleLampTests(this, world, AIMS, 306, OZ).schedule());
+        last = Math.max(last, new StepTests(this, world, OX + 2, SY - 16, OZ + 3).schedule(215));
+        last = Math.max(last, new IndustrialLightTests(this, world, OX + 3, 58, OZ + 20).schedule());
         last = Math.max(last, new FlyingMachineTests(this, world, FLIGHTS, 240, OZ).schedule());
         last = Math.max(last, new ComparatorSideTests(this, world, FLIGHTS, 267, OZ).schedule());
         last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());
@@ -1487,6 +1490,7 @@ final class SelfTest {
         last = Math.max(last, new PistonParityTests(this, world, FLIGHTS, 196, OZ).moves());
         last = Math.max(last, new PistonParityTests(this, world, AIMS, 230, OZ).doors());
         last = Math.max(last, new PlateWeightTests(this, world, AIMS, 292, OZ).schedule());
+        last = Math.max(last, new ToggleLampTests(this, world, AIMS, 306, OZ).schedule());
         last = Math.max(last, new FlyingMachineTests(this, world, FLIGHTS, 240, OZ).schedule());
         last = Math.max(last, new ComparatorSideTests(this, world, FLIGHTS, 267, OZ).schedule());
         last = Math.max(last, new DaylightParityTests(this, world, FLIGHTS, 283, OZ).schedule());

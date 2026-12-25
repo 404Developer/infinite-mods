@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 12
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Toggle_Lamp",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Toggle_Lamp",
+      "Quantity": 6
+    }
+  ],
+  "OutputQuantity": 6,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Controls"
+      ]
+    }
+  ]
+}

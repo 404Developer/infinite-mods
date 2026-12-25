@@ -24,7 +24,7 @@ CATEGORIES = {
         "Multiplexer", "Latch", "Toggle_Gate", "Data_Latch", "Data_Register", "Bundled_Gate",
     ]),
     "Controls": ("Timer", [
-        "Lever", "Button", "Wooden_Button", "Pressure_Plate", "Wooden_Pressure_Plate", "Constant", "Torch", "Lamp", "Display",
+        "Lever", "Button", "Wooden_Button", "Pressure_Plate", "Wooden_Pressure_Plate", "Constant", "Torch", "Lamp", "Toggle_Lamp", "Display",
         "Observer", "Daylight_Sensor", "Repeater", "Comparator", "Pulse_Gate", "Pulse_Extender", "Timer",
     ]),
 }

@@ -1,0 +1,111 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Toggle_Lamp.name",
+    "Description": "signals.items.Signals_Toggle_Lamp.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Toggle_Lamp.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 2
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Toggle_Lamp.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Toggle_Lamp.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalTimer": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Toggle_Lamp_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Toggle_Lamp_On.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#FEB"
+          }
+        },
+        "High": {
+          "CustomModel": "Blocks/Infinite/Signals/Toggle_Lamp_High.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Toggle_Lamp_High.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "OnHigh": {
+          "CustomModel": "Blocks/Infinite/Signals/Toggle_Lamp_OnHigh.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Toggle_Lamp_OnHigh.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#FEB"
+          }
+        }
+      }
+    }
+  }
+}

@@ -57,6 +57,7 @@ final class RandomCircuitTests {
     private final World world;
     private final SignalNetwork network;
     private final int x, z;
+    private static final String TOGGLE_LAMP = "Signals_Toggle_Lamp";
     private final long seeds;
     private final Circuit[] circuits = new Circuit[CIRCUITS];
     private final Board[] boards = new Board[BOARDS];
@@ -115,7 +116,8 @@ final class RandomCircuitTests {
             else if (pick < 64) {
                 parts.add(new Part(a, l, h, "Signals_" + PLATES[random.nextInt(PLATES.length)], TURNS[random.nextInt(4)], true));
             } else if (pick < 72) parts.add(new Part(a, l, h, "Signals_Torch", mount, false));
-            else if (pick < 80) parts.add(new Part(a, l, h, "Signals_Lamp", UP, false));
+            else if (pick < 76) parts.add(new Part(a, l, h, "Signals_Lamp", UP, false));
+            else if (pick < 80) parts.add(new Part(a, l, h, TOGGLE_LAMP, UP, false));
             else if (pick < 88) parts.add(new Part(a, l, h, "Signals_Lever", mount, false));
             else if (pick < 90) parts.add(new Part(a, l, h, pick % 2 == 0 ? "Signals_Button" : "Signals_Wooden_Button", mount, false));
         }
@@ -172,7 +174,9 @@ final class RandomCircuitTests {
 
     private byte read(Board board, Part part) {
         int px = board.x(part), py = board.y + part.h, pz = board.z(part);
-        int level = Math.max(0, network.strength(px, py, pz));
+        // A Toggle Lamp sends nothing by itself. What it has stored is its light.
+        int level = !part.id.equals(TOGGLE_LAMP) ? Math.max(0, network.strength(px, py, pz))
+            : Blocks.state(world, px, py, pz).startsWith("On") ? 15 : 0;
         return (byte) (level << 4 | SignalInputs.level(world, px, py, pz));
     }
 

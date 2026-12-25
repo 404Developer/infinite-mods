@@ -41,7 +41,7 @@ final class SimpleSignals {
 
     static boolean candidate(String id) {
         return switch (id) {
-            case "Signals_Lamp", "Signals_Display", "Signals_Note_Block", "Signals_Bell",
+            case "Signals_Lamp", "Signals_Toggle_Lamp", "Signals_Display", "Signals_Note_Block", "Signals_Bell",
                  "Signals_Lever", "Signals_Button", "Signals_Wooden_Button" -> true;
             default -> secured(id);
         };
@@ -76,10 +76,10 @@ final class SimpleSignals {
                 && SignalFittings.control(id) != null;
         }
         if (SignalInputs.receiver(block) == null) return false;
-        // Lamp and Display are the two indicators explicitly registered as rebuildable.
+        // The lamps and the Display are the indicators explicitly registered as rebuildable.
         // Other moving fittings carry data through a different API and cannot be inferred safe.
         return switch (id) {
-            case "Signals_Lamp", "Signals_Display" -> BlockMotion.fitting(id) == null;
+            case "Signals_Lamp", "Signals_Toggle_Lamp", "Signals_Display" -> BlockMotion.fitting(id) == null;
             default -> SignalFittings.voice(id) != null;
         };
     }
