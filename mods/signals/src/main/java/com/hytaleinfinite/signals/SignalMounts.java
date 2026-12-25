@@ -73,8 +73,12 @@ final class SignalMounts {
         }
         Direction side = floor ? Direction.DOWN : SurfaceWires.turn(rotation, Direction.DOWN);
         var support = SurfaceWires.support(world, pos, side);
+        // Placement refuses the underside, so this one is from an earlier version. The block it hangs from
+        // may load after it, and nothing would ask again.
+        boolean hanging = logic != null && logic.kind == SignalLogic.Kind.TORCH && side == Direction.UP
+            && support != SurfaceWires.Support.MISSING;
         boolean attached = part != null ? part.mounted : sensor != null ? sensor.mounted : logic.mounted;
-        if (!attached) {
+        if (!attached && !hanging) {
             // Older builds allowed free-standing parts. Leave those alone until a builder
             // fits a real support. From then on the attachment survives unload and restart.
             if (support != SurfaceWires.Support.PRESENT && !id.equals(placed)) {
@@ -89,9 +93,6 @@ final class SignalMounts {
             }
             BlockEntities.markChanged(world, x, y, z);
         }
-        // Placement refuses the underside. This also returns a torch saved there by an earlier version.
-        boolean hanging = logic != null && logic.kind == SignalLogic.Kind.TORCH && side == Direction.UP
-            && support == SurfaceWires.Support.PRESENT;
         if (support == SurfaceWires.Support.MISSING || hanging) {
             if (clear(world, pos)) {
                 DroppedItems.drop(world, x + .5, y + .5, z + .5, new ItemStack(id, 1));

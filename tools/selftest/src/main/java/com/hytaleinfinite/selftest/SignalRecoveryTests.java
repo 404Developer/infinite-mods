@@ -47,6 +47,7 @@ final class SignalRecoveryTests {
 
     int schedule() {
         new SignalStreamingTests(test, world, x, z).schedule();
+        new OldTorchTests(test, world, x, z).schedule();
         test.step(0, this::clear);
         test.step(3, this::build);
         test.step(12, this::start);
