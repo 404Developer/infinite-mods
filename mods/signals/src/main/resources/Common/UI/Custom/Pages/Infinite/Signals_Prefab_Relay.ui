@@ -1,0 +1,184 @@
+// tools/art/signal_operator.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 264);
+    Background: (TexturePath: "Signals_Operator/Panel.png", Border: 12);
+
+    Group {
+      Anchor: (Left: 20, Top: 60, Width: 352, Height: 48);
+      Background: (TexturePath: "Signals_Operator/Well.png", Border: 4);
+    }
+
+    Group {
+      Anchor: (Left: 20, Top: 144, Width: 268, Height: 48);
+      Background: (TexturePath: "Signals_Operator/Well.png", Border: 4);
+    }
+
+    Group {
+      Anchor: (Left: 308, Top: 144, Width: 272, Height: 48);
+      Background: (TexturePath: "Signals_Operator/Well.png", Border: 4);
+    }
+
+    Group {
+      Anchor: (Left: 230, Top: 212, Width: 24, Height: 24);
+      Background: (TexturePath: "Signals_Operator/Well.png", Border: 4);
+    }
+
+    Group {
+      Anchor: (Left: 8, Top: 246, Width: 10, Height: 10);
+      Background: "Signals_Operator/Bolt.png";
+    }
+
+    Group {
+      Anchor: (Left: 582, Top: 246, Width: 10, Height: 10);
+      Background: "Signals_Operator/Bolt.png";
+    }
+
+    Group {
+      Anchor: (Left: 270, Top: 250, Width: 58, Height: 8);
+      Background: "Signals_Operator/Vent.png";
+    }
+
+    Group {
+      Anchor: (Left: 12, Top: 12, Width: 576, Height: 36);
+      Background: (TexturePath: "Signals_Operator/Title.png", Border: 6);
+    }
+
+    Group {
+      Anchor: (Left: 26, Top: 22, Width: 16, Height: 16);
+      Background: "Signals_Operator/Lock.png";
+    }
+
+    Label {
+      Anchor: (Left: 52, Top: 12, Width: 480, Height: 34);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #111925, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %signals.customUI.operator.prefab;
+    }
+
+    Button #Close {
+      Anchor: (Left: 552, Top: 16, Width: 28, Height: 28);
+      Style: (
+        Default: (Background: "Signals_Operator/Cross.png"),
+        Hovered: (Background: "Signals_Operator/CrossHovered.png"),
+        Pressed: (Background: "Signals_Operator/CrossPressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+      
+    }
+
+    TextField #Entry {
+      Anchor: (Left: 24, Top: 62, Width: 344, Height: 44);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #f2f8ff);
+      PlaceholderStyle: (FontSize: 15, TextColor: #8297aa);
+      PlaceholderText: %signals.customUI.operator.name;
+      MaxLength: 200;
+    }
+
+    TextField #Offset {
+      Anchor: (Left: 24, Top: 146, Width: 260, Height: 44);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #f2f8ff);
+      PlaceholderStyle: (FontSize: 15, TextColor: #8297aa);
+      PlaceholderText: %signals.customUI.operator.offset;
+      MaxLength: 20;
+    }
+
+    TextField #Size {
+      Anchor: (Left: 312, Top: 146, Width: 264, Height: 44);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #f2f8ff);
+      PlaceholderStyle: (FontSize: 15, TextColor: #8297aa);
+      PlaceholderText: %signals.customUI.operator.size;
+      MaxLength: 20;
+    }
+
+    Label {
+      Anchor: (Left: 24, Top: 114, Width: 260, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #d9e7f3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %signals.customUI.operator.offset;
+    }
+
+    Label {
+      Anchor: (Left: 312, Top: 114, Width: 264, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #d9e7f3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %signals.customUI.operator.size;
+    }
+
+    Button #Mode {
+      Anchor: (Left: 380, Top: 64, Width: 96, Height: 40);
+      Style: (
+        Default: (Background: "Signals_Operator/Key.png"),
+        Hovered: (Background: "Signals_Operator/KeyHovered.png"),
+        Pressed: (Background: "Signals_Operator/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModeText {
+      Anchor: (Left: 0, Top: -2, Width: 96, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #111925, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Turn {
+      Anchor: (Left: 482, Top: 64, Width: 96, Height: 40);
+      Style: (
+        Default: (Background: "Signals_Operator/Key.png"),
+        Hovered: (Background: "Signals_Operator/KeyHovered.png"),
+        Pressed: (Background: "Signals_Operator/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #TurnText {
+      Anchor: (Left: 0, Top: -2, Width: 96, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #111925, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Apply {
+      Anchor: (Left: 20, Top: 204, Width: 96, Height: 40);
+      Style: (
+        Default: (Background: "Signals_Operator/Key.png"),
+        Hovered: (Background: "Signals_Operator/KeyHovered.png"),
+        Pressed: (Background: "Signals_Operator/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 96, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #111925, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %signals.customUI.operator.apply;
+    }
+    }
+
+    Button #Run {
+      Anchor: (Left: 124, Top: 204, Width: 96, Height: 40);
+      Style: (
+        Default: (Background: "Signals_Operator/Key.png"),
+        Hovered: (Background: "Signals_Operator/KeyHovered.png"),
+        Pressed: (Background: "Signals_Operator/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 96, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #111925, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %signals.customUI.operator.run;
+    }
+    }
+
+    Group #Good {
+      Anchor: (Left: 234, Top: 216, Width: 16, Height: 16);
+      Background: "Signals_Operator/Good.png";
+      Visible: false;
+    }
+
+    Label #Notice {
+      Anchor: (Left: 260, Top: 202, Width: 316, Height: 44);
+      Style: (FontSize: 14, Wrap: true, TextColor: #f2f8ff, HorizontalAlignment: Start, VerticalAlignment: Center);
+      Text: "";
+    }
+  }
+}

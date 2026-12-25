@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.util.Config;
 import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -27,6 +28,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     static final SignalOutputs.Source SOURCE = (world, x, y, z) -> CONSTANT;
 
     private final Registrations registrations = new Registrations();
+    private final Config<SignalSettings> settings = withConfig("Signals", SignalSettings.CODEC);
     private List<Consumer<World>> ticks;
 
     public SignalsPlugin(@Nonnull JavaPluginInit init) {
@@ -35,6 +37,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
 
     @Override
     protected void setup() {
+        SignalSettings.use(settings.get());
+        settings.save().join();
         registrations.record(this::register);
     }
 
@@ -81,6 +85,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SurfaceWires.setup(this);
         Controls.setup(this);
         SignalFixtures.setup();
+        OperatorBlocks.setup(this);
         GameFixtures.setup(this);
         SignalPresets.setup();
         SignalOutputs.register("Signals_Constant", SOURCE);

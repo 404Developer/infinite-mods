@@ -59,7 +59,9 @@ final class OldTorchTests {
         return world.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, z);
     }
 
-    private CompletableFuture<Void> save(Ref<ChunkStore> ref, int y) {
+    private CompletableFuture<Void> save(Ref<ChunkStore> ref, int y) { return save(world, ref, x, y, z); }
+
+    static CompletableFuture<Void> save(World world, Ref<ChunkStore> ref, int x, int y, int z) {
         var saver = (IChunkSaver.Cubic) world.getChunkStore().getSaver();
         int cx = ChunkUtil.chunkCoordinate(x), cy = ChunkUtil.chunkCoordinate(y), cz = ChunkUtil.chunkCoordinate(z);
         return CompletableFuture.allOf(
@@ -69,7 +71,7 @@ final class OldTorchTests {
     }
 
     /** Wake a section, as a player who comes near does. Its parts stay asleep until then. */
-    private static void near(CompletableFuture<Ref<ChunkStore>> section) {
+    static void near(CompletableFuture<Ref<ChunkStore>> section) {
         var ref = section.join();
         ref.getStore().tryRemoveComponent(ref, ChunkStore.REGISTRY.getNonTickingComponentType());
     }

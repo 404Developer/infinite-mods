@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Command_Relay.name",
+    "Description": "signals.items.Signals_Command_Relay.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Command_Relay.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Command_Relay.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Command_Relay.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#263446",
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalOperator": {}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.operator",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Signals_Operator"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Command_Relay_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Command_Relay_On.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

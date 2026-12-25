@@ -114,7 +114,7 @@ final class SelfTest {
         new Yard(INTERFACES, new int[]{264, 296}), new Yard(SIGNALS, new int[]{200, 232, 264, 296}),
         new Yard(CIRCUITS, new int[]{200, 232, 264, 296}), new Yard(DEVICES, new int[]{200, 232, 264, 296}),
         new Yard(FLIGHTS, new int[]{200, 232, 264, 296}), new Yard(AIMS, new int[]{200, 232, 264, 296}),
-        new Yard(CARTS, new int[]{200, 232}));
+        new Yard(CARTS, new int[]{200, 232, 264}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -651,7 +651,8 @@ final class SelfTest {
                 scheduleSignalDevices();
             } else if ("signalsRails".equals(System.getProperty("infinite.test"))) {
                 var rails = new CartRailTests(this, world, CARTS, 200, OZ);
-                visitAfter(Math.max(rails.schedule(), new TwinTimingTests(this, world, CARTS, 234, OZ).schedule()), List.of(rails::use));
+                visitAfter(Math.max(rails.schedule(), new TwinTimingTests(this, world, CARTS, 234, OZ).schedule()),
+                    List.of(rails::use, new OperatorTests(this, world, CARTS, 266, OZ)::use));
             } else if ("signalsGates".equals(System.getProperty("infinite.test"))) {
                 scheduleSignalGates();
             } else if ("signalsCost".equals(System.getProperty("infinite.test"))) {
@@ -1468,6 +1469,7 @@ final class SelfTest {
         var rails = new CartRailTests(this, world, CARTS, 200, OZ);
         last = Math.max(last, rails.schedule());
         screens.visit(rails::use);
+        screens.visit(new OperatorTests(this, world, CARTS, 266, OZ)::use);
         last = Math.max(last, new TwinTimingTests(this, world, CARTS, 234, OZ).schedule());
         screens.visit(new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use);
         scheduleOrigin = 0;
