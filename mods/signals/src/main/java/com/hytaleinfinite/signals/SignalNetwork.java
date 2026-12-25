@@ -1317,13 +1317,14 @@ public final class SignalNetwork {
             return 0;
         }
         boolean counts = adjacent.logic != null && adjacent.logic.repeaterOrComparator();
-        // Only a repeater or comparator locks a repeater. A comparator also weighs wire, machines and
-        // every part that aims its output here. A switch, torch or plate only sheds power sideways.
+        // Only a repeater or comparator locks a repeater. A comparator also weighs wire, the Signal Source
+        // and every part that aims its output here. A switch, torch, plate or sensor only sheds power sideways.
         if (part.logic.kind == Kind.COMPARATOR) {
             if (adjacent.surface != null) {
                 return adjacent.surface.toward(side.opposite(), part.normal, false);
             }
-            counts |= !adjacent.source || adjacent.output != null || adjacent.aims();
+            counts |= !adjacent.source || adjacent.provider == SignalsPlugin.SOURCE || adjacent.aims()
+                || adjacent.output != null && adjacent.output.face() != null;
         }
         return counts && part.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
     }

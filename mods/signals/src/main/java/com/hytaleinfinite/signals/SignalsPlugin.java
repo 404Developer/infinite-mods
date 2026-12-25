@@ -24,6 +24,7 @@ import javax.annotation.Nonnull;
 public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driver {
     static final String DISPLAY = "Signals_Display";
     private static final SignalOutputs.Output CONSTANT = new SignalOutputs.Output(SignalInputs.MAX, null);
+    static final SignalOutputs.Source SOURCE = (world, x, y, z) -> CONSTANT;
 
     private final Registrations registrations = new Registrations();
     private List<Consumer<World>> ticks;
@@ -80,7 +81,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SignalFixtures.setup();
         GameFixtures.setup(this);
         SignalPresets.setup();
-        SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
+        SignalOutputs.register("Signals_Constant", SOURCE);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
             Blocks.setState(world, x, y, z, level == 0 ? Blocks.DEFAULT_STATE : "Level" + level));
         getCodecRegistry(Interaction.CODEC).register(LeverInteraction.ID, LeverInteraction.class, LeverInteraction.CODEC);

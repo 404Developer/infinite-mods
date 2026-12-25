@@ -219,7 +219,7 @@ final class SignalParityTests {
         final String name;
         final Rig rig;
         final int ahead;
-        int peak, wrong;
+        int peak, wrong, weighed;
 
         Trace(String name, Rig rig, int ahead) {
             this.name = name;
@@ -274,6 +274,7 @@ final class SignalParityTests {
                     int level = t.rig.level(0, 1, 0);
                     t.peak = Math.max(t.peak, level);
                     if (t.rig.level(0, 0, 1) != level || t.rig.input(0, -1, 0) != level) t.wrong++;
+                    if (t.rig.level(0, 1, -1) != 15) t.weighed++;
                 }
             });
         }
@@ -281,6 +282,8 @@ final class SignalParityTests {
             for (var t : traces) {
                 test.expect(t.peak > 0 && t.wrong == 0, t.name + " facing " + t.rig.front
                     + " powers wire and a machine through the block it sits on, peak " + t.peak + ", " + t.wrong + " of 38 readings wrong");
+                test.expect(t.weighed == 0, t.name + " facing " + t.rig.front + " gives nothing to the side of a comparator beside it, "
+                    + t.weighed + " of 38 readings changed");
             }
         });
         return 66;
@@ -290,6 +293,10 @@ final class SignalParityTests {
         rig.put(0, 0, 0, STONE);
         rig.put(0, -1, 0, "Signals_Display");
         rig.floor(0, 0, 1, WIRE);
+        rig.put(0, 0, -1, STONE);
+        rig.aim(0, 1, -1, "Signals_Comparator", EAST);
+        rig.use(0, 1, -1); // Subtract, so any strength at the side shows.
+        rig.put(-1, 1, -1, "Signals_Constant");
         switch (kind) {
             case "Signals_Trapped_Reader" -> {
                 rig.put(-1, 1, 0, "Furniture_Crude_Chest_Small");
@@ -466,6 +473,10 @@ final class SignalParityTests {
             // The pad is an ordinary output. It never powers the block it stands on.
             rig.put(-1, -2, 0, STONE);
             rig.put(-1, -1, 0, WIRE);
+            rig.put(10, -1, -1, STONE);
+            rig.aim(10, 0, -1, "Signals_Comparator", EAST);
+            rig.use(10, 0, -1);
+            rig.put(9, 0, -1, "Signals_Constant");
         });
         for (int n = 0; n < 12; n++) {
             int pad = n;
@@ -476,7 +487,7 @@ final class SignalParityTests {
                 if (score != 15) test.fail("hit the centre of pad " + pad + ", scored " + score);
             });
         }
-        int[] leak = new int[1];
+        int[] leak = new int[1], side = {0};
         for (int tick = 15; tick <= 116; tick++) {
             test.step(tick, () -> {
                 for (int n = 0; n < 12; n++) {
@@ -485,6 +496,7 @@ final class SignalParityTests {
                     if (level == 0 && first[n] != 0 && last[n] == 0) last[n] = signals.stepCount();
                 }
                 leak[0] = Math.max(leak[0], rig.level(-1, -1, 0));
+                if (rig.level(10, 0, -1) != 15) side[0]++;
             });
         }
         test.step(117, () -> {
@@ -496,6 +508,7 @@ final class SignalParityTests {
                     + " signal steps whenever it is hit, got " + steps);
             }
             test.expect(leak[0] == 0, "a target pad does not power the block below it");
+            test.expect(side[0] == 0, "a hit target gives nothing to the side of a comparator, " + side[0] + " of 102 readings changed");
         });
         return 118;
     }

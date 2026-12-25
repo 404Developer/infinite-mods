@@ -15,7 +15,8 @@ final class ComparatorSideTests {
     private enum Side {
         REPEATER("Signals_Repeater", false), DIODE("Signals_Diode", false), OR("Signals_OR", false),
         AND("Signals_AND", false), NOT("Signals_NOT", true), LATCH("Signals_Latch", true),
-        OBSERVER("Signals_Observer", false), LEVER_ONLY(LEVER, false), TORCH("Signals_Torch", false);
+        OBSERVER("Signals_Observer", false), LEVER_ONLY(LEVER, false), TORCH("Signals_Torch", false),
+        BUTTON("Signals_Button", false), WIRE("Signals_Wire", false), SOURCE("Signals_Constant", true);
 
         final String id;
         final boolean atRest;
@@ -26,7 +27,7 @@ final class ComparatorSideTests {
         }
 
         /** A switch or torch sends no signal of its own into a side. */
-        boolean counts() { return this != LEVER_ONLY && this != TORCH; }
+        boolean counts() { return this != LEVER_ONLY && this != TORCH && this != BUTTON; }
     }
 
     private final SelfTest test;
@@ -69,8 +70,9 @@ final class ComparatorSideTests {
             return;
         }
         test.step(21, () -> press(side, rig, true));
-        test.step(40, () -> expect(side, rig, side.counts() && !side.atRest, "once its switch has moved"));
-        if (side == Side.LATCH) return; // It keeps what it was told.
+        test.step(40, () -> expect(side, rig, side.counts() && (!side.atRest || side == Side.SOURCE), "once its switch has moved"));
+        // One keeps what it was told, one comes back up by itself and one has no switch.
+        if (side == Side.LATCH || side == Side.BUTTON || side == Side.SOURCE) return;
         test.step(41, () -> press(side, rig, false));
         test.step(60, () -> expect(side, rig, side.counts() && side.atRest, "once its switch is back"));
     }
@@ -97,13 +99,17 @@ final class ComparatorSideTests {
                 rig.put(1, 0, 1, LEVER);
             }
             case OBSERVER -> rig.put(0, 0, 1, side.id, NORTH);
-            case LEVER_ONLY, TORCH -> rig.put(0, 0, 1, side.id);
+            case WIRE -> {
+                rig.put(0, 0, 1, side.id);
+                rig.put(0, 0, 2, LEVER);
+            }
+            case LEVER_ONLY, TORCH, BUTTON, SOURCE -> rig.put(0, 0, 1, side.id);
         }
     }
 
     private void press(Side side, Rig rig, boolean on) {
         switch (side) {
-            case REPEATER, DIODE, NOT -> rig.use(0, 0, 2);
+            case REPEATER, DIODE, NOT, WIRE -> rig.use(0, 0, 2);
             case OR -> rig.use(1, 0, 1);
             case AND -> {
                 rig.use(-1, 0, 1);
@@ -111,7 +117,7 @@ final class ComparatorSideTests {
             }
             // The set input is on the right of the way it faces.
             case LATCH -> rig.use(1, 0, 1);
-            case LEVER_ONLY -> rig.use(0, 0, 1);
+            case LEVER_ONLY, BUTTON -> rig.use(0, 0, 1);
             default -> { }
         }
     }
