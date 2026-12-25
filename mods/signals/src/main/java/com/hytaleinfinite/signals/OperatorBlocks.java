@@ -22,6 +22,8 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.function.Function;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -124,11 +126,12 @@ final class OperatorBlocks {
             done.done(false, "An operator has to set this up first");
         } else {
             boolean command = COMMAND.equals(id(world, x(pos), y(pos), z(pos)));
-            String text = op.text;
+            String text = op.text, saver = op.saver;
+            var rights = new HashSet<>(Arrays.asList(op.rights));
             op.busy = !command;
             // Not in the middle of a signal step: it may change the very circuit that asked for it.
             world.execute(() -> {
-                if (command) CommandRun.start(world, pos, text, done);
+                if (command) CommandRun.start(world, pos, text, saver, rights, done);
                 else PrefabRun.start(world, pos, op, done);
             });
         }

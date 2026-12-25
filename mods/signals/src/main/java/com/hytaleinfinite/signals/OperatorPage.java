@@ -122,7 +122,16 @@ public final class OperatorPage extends BlockScreen {
             op.offset = from;
             op.size = across;
         }
+        if (command) {
+            var needs = CommandRun.needs(entry, playerRef);
+            if (needs == null) {
+                notice = "You may not run this command yourself";
+                return false;
+            }
+            op.rights = needs.toArray(String[]::new);
+        }
         op.text = entry;
+        op.saver = playerRef.getUuid().toString();
         op.place = OperatorBlocks.place(world, pack(x, y, z));
         notice = "Set up";
         return true;

@@ -5,12 +5,14 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.command.system.AbstractCommand;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.CommandManager;
 import com.hypixel.hytale.server.core.command.system.arguments.system.RequiredArg;
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
 import com.hypixel.hytale.server.core.command.system.arguments.types.RelativeDoublePosition;
 import com.hypixel.hytale.server.core.command.system.arguments.types.RelativeIntPosition;
+import com.hypixel.hytale.server.core.command.system.basecommands.AbstractAsyncCommand;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractWorldCommand;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
@@ -32,6 +34,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 import org.bson.BsonDocument;
@@ -44,13 +47,15 @@ import static com.hytaleinfinite.api.world.Direction.*;
 final class OperatorTests {
     private static final String COMMAND = "Signals_Command_Relay", PREFAB = "Signals_Prefab_Relay", LEVER = "Signals_Lever",
         STONE = "Rock_Stone", BRICK = "Rock_Stone_Brick", WIRE = "Signals_Wire";
-    private static final String PERMISSION = "infinite.signals.operator", BUILD = "selftest/relay_check";
+    private static final String PERMISSION = "infinite.signals.operator", BUILD = "selftest/relay_check",
+        LOUD = "selftest.relay.loud", PART = "selftest.relay.part", LONGER = "selftest.relay.longer";
 
     private final SelfTest test;
     private final World world;
     private final Rig rig, far, builder;
     private final List<String> ran = new ArrayList<>();
-    private String told = "";
+    private final List<String> names = new ArrayList<>();
+    private String told = "", inner = "";
 
     OperatorTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -77,7 +82,10 @@ final class OperatorTests {
     private final class Exact extends AbstractWorldCommand {
         private final RequiredArg<RelativeDoublePosition> at = withRequiredArg("at", "at", ArgTypes.RELATIVE_POSITION);
 
-        Exact() { super("selftestplace", "Write down a place"); }
+        Exact() {
+            super("selftestplace", "Write down a place");
+            withOptionalArg("loud", "loud", ArgTypes.BOOLEAN).setPermission(LOUD);
+        }
 
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull World where, @Nonnull Store<EntityStore> store) {
             Vector3d p = at.get(context).getRelativePosition(context, where, store);
@@ -94,11 +102,61 @@ final class OperatorTests {
         }
     }
 
+    private final class Plain extends AbstractWorldCommand {
+        Plain(String name) { super(name, "Write down that it ran"); }
+
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull World where, @Nonnull Store<EntityStore> store) {
+            ran.add(getName());
+        }
+    }
+
+    /** Has a part and a longer form, each with a right of its own. */
+    private final class Tree extends AbstractWorldCommand {
+        Tree() {
+            super("selftesttree", "Write down that it ran");
+            var part = new Plain("part");
+            part.requirePermission(PART);
+            addSubCommand(part);
+            var longer = new AbstractWorldCommand("Write down a word") {
+                private final RequiredArg<String> word = withRequiredArg("word", "word", ArgTypes.STRING);
+
+                @Override protected void execute(@Nonnull CommandContext context, @Nonnull World where, @Nonnull Store<EntityStore> store) {
+                    ran.add(word.get(context));
+                }
+            };
+            longer.requirePermission(LONGER);
+            addUsageVariant(longer);
+        }
+
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull World where, @Nonnull Store<EntityStore> store) {
+            ran.add(getName());
+        }
+    }
+
+    /** Runs another command for whoever sent it, as a server's own macros do. */
+    private final class Macro extends AbstractAsyncCommand {
+        Macro() { super("selftestmacro", "Run another command"); }
+
+        @Override @Nonnull protected CompletableFuture<Void> executeAsync(@Nonnull CommandContext context) {
+            ran.add(getName());
+            return CommandManager.get().handleCommand(context.sender(), inner);
+        }
+    }
+
     // --- The visit -----------------------------------------------------------------------------------
 
-    private void allow(boolean on) {
-        SignalSettings.use(SignalSettings.CODEC.decode(BsonDocument.parse("{\"OperatorBlocks\":" + on + "}"), new ExtraInfo()));
+    private void allow(boolean on, String... blocked) {
+        String more = blocked.length == 0 ? "" : ",\"BlockedCommands\":[\"" + String.join("\",\"", blocked) + "\"]";
+        SignalSettings.use(SignalSettings.CODEC.decode(BsonDocument.parse("{\"OperatorBlocks\":" + on + more + "}"), new ExtraInfo()));
     }
+
+    private void may(PretendPlayer visitor, boolean on, String... rights) {
+        var id = visitor.ref().getUuid();
+        if (on) PermissionsModule.get().addUserPermission(id, Set.of(rights));
+        else PermissionsModule.get().removeUserPermission(id, Set.of(rights));
+    }
+
+    private static String right(String name) { return CommandManager.get().resolveCommand(name).getPermission(); }
 
     private SignalOperator at(Rig r) { return SignalOperator.at(world, r.x(0, 0), r.oy, r.z(0, 0)); }
     private Vector3i block(Rig r) { return new Vector3i(r.ox, r.oy, r.oz); }
@@ -133,12 +191,16 @@ final class OperatorTests {
         var actor = visitor.ref().getReference();
         var store = actor.getStore();
         var commands = CommandManager.get();
-        commands.register(new Blocky());
-        commands.register(new Exact());
-        commands.register(new Broken());
+        for (var command : List.of(new Blocky(), new Exact(), new Broken(), new Plain("selftestother"), new Tree(), new Macro())) {
+            // The game would only make one up for a plugin's own command.
+            command.requirePermission("selftest.relay." + command.getName());
+            commands.register(command);
+            names.add(command.getName());
+        }
         for (String name : SignalSettings.blockedCommands()) {
             var known = commands.resolveCommand(name);
             test.expect(known != null && known.getName().equals(name), "the game still has the server command " + name);
+            if (known != null) guarded(known);
         }
         for (var r : List.of(rig, far, builder)) {
             for (int a = -2; a <= 2; a++) for (int l = -2; l <= 3; l++) r.put(a, -1, l, STONE);
@@ -150,8 +212,11 @@ final class OperatorTests {
         Runnable leave = () -> {
             if (visitor.hasPage()) visitor.dismiss();
             allow(false);
-            PermissionsModule.get().removeUserPermission(id, Set.of(PERMISSION));
-            for (String name : List.of("selftestblock", "selftestplace", "selftestbroken")) commands.getCommandRegistration().remove(name);
+            may(visitor, false, PERMISSION, LOUD, PART, LONGER, right("stop"), op());
+            for (String name : names) {
+                may(visitor, false, right(name));
+                commands.getCommandRegistration().remove(name);
+            }
             try {
                 Files.deleteIfExists(PrefabStore.get().getServerPrefabsPath().resolve(BUILD + ".prefab.json"));
             } catch (IOException ignored) {
@@ -171,10 +236,18 @@ final class OperatorTests {
                 pulse(rig, () -> {
                     test.expect(ran.isEmpty() && at(rig).answer().startsWith("An operator"), "nothing runs that no operator saved, " + at(rig).answer());
                     PermissionsModule.get().addUserPermission(id, Set.of(PERMISSION));
-                    test.later(2, () -> commands(visitor, () -> prefabs(visitor, leave)));
+                    test.later(2, () -> rights(visitor, () -> commands(visitor, () -> prefabs(visitor, leave))));
                 });
             });
         });
+    }
+
+    /** A macro is stopped at the rights of what it runs. Making oneself an operator needs none, but does need a player. */
+    private void guarded(AbstractCommand command) {
+        String name = command.getFullyQualifiedName();
+        test.expect(command.getPermission() != null || List.of("op", "op self").contains(name), "the server command " + name + " needs a right");
+        for (var part : command.getSubCommands().values()) guarded(part);
+        for (var form : command.getVariantCommands()) guarded(form);
     }
 
     private void stranger(PretendPlayer visitor) {
@@ -200,6 +273,67 @@ final class OperatorTests {
         store.invoke(actor, stone);
         test.expect(!stone.isCancelled(), "the block below one breaks as usual");
         test.later(2, () -> test.expect(!visitor.messages().isEmpty(), "they are told why, " + visitor.messages()));
+    }
+
+    // --- Whose rights a Command Relay has --------------------------------------------------------------
+
+    private static String op() { return CommandManager.get().resolveCommand("op").getSubCommand("add").getPermission(); }
+
+    /** A line they may not run themselves stays out, until they get the right. */
+    private void needs(PretendPlayer visitor, String line, String right, String what, Runnable then) {
+        set(visitor, rig, v -> v.type("Entry", line), "Apply", () -> {
+            test.expect(!at(rig).text().equals(line) && told.startsWith("You may not run"), "nobody saves " + what + " that they may not run, "
+                + at(rig).text() + " · " + told);
+            may(visitor, true, right);
+            set(visitor, rig, v -> v.type("Entry", line), "Apply", () -> {
+                ran.clear();
+                test.expect(at(rig).text().equals(line) && told.equals("Set up"), "with the right they save " + what + ", " + told);
+                pulse(rig, () -> {
+                    test.expect(ran.size() == 1 && at(rig).worked(), "and it runs, " + ran + " " + at(rig).answer());
+                    then.run();
+                });
+            });
+        });
+    }
+
+    private void rights(PretendPlayer visitor, Runnable then) {
+        needs(visitor, "selftestblock ~ ~ ~", right("selftestblock"), "a command", () -> {
+            // What they saved is the server's from then on.
+            may(visitor, false, right("selftestblock"));
+            pulse(rig, () -> {
+                test.expect(ran.size() == 2 && at(rig).worked(), "a relay goes on when its operator has gone, " + ran + " " + at(rig).answer());
+                may(visitor, true, right("selftestblock"), right("selftestplace"), right("selftestbroken"), right("selftestmacro"),
+                    right("selftesttree"), right("stop"), op());
+                needs(visitor, "selftestplace ~ ~ ~ --loud=true", LOUD, "an option", () ->
+                    needs(visitor, "selftesttree part", PART, "a part of a command", () ->
+                        needs(visitor, "selftesttree word", LONGER, "a longer form of a command", () -> macro(visitor, then))));
+            });
+        });
+    }
+
+    private void macro(PretendPlayer visitor, Runnable then) {
+        inner = "selftestother";
+        set(visitor, rig, v -> v.type("Entry", "selftestmacro"), "Apply", () -> {
+            ran.clear();
+            pulse(rig, () -> {
+                test.expect(ran.equals(List.of("selftestmacro")) && !at(rig).worked(), "a macro can't pass on a right its saver doesn't have, "
+                    + ran + " " + at(rig).answer());
+                may(visitor, true, right("selftestother"));
+                ran.clear();
+                pulse(rig, () -> {
+                    test.expect(ran.equals(List.of("selftestmacro", "selftestother")) && at(rig).worked(), "it does what they may do, "
+                        + ran + " " + at(rig).answer());
+                    allow(true, "selftestother");
+                    ran.clear();
+                    pulse(rig, () -> {
+                        test.expect(ran.equals(List.of("selftestmacro")) && !at(rig).worked(), "and never what the server blocks, " + ran + " " + at(rig).answer());
+                        allow(true);
+                        ran.clear();
+                        set(visitor, rig, v -> v.type("Entry", ""), "Apply", then);
+                    });
+                });
+            });
+        });
     }
 
     // --- Command Relay -------------------------------------------------------------------------------

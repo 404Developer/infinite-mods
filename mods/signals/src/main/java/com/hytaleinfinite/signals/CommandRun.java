@@ -8,18 +8,22 @@ import com.hypixel.hytale.server.core.command.system.ParseResult;
 import com.hypixel.hytale.server.core.command.system.ParserContext;
 import com.hypixel.hytale.server.core.command.system.Tokenizer;
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
+import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** One command from a Command Relay. It may do what an operator may, except run the server itself. */
-final class CommandRun implements CommandSender {
+/** One command from a Command Relay. It may do what the operator who saved it could, except run the server itself. */
+class CommandRun implements CommandSender {
     /** Gets the result on the world's thread. */
     interface Done { void done(boolean worked, String answer); }
 
@@ -29,36 +33,115 @@ final class CommandRun implements CommandSender {
 
     private volatile String answer = "";
     private volatile boolean refused;
+    private final Set<String> rights, blocked = new HashSet<>();
+    @Nullable private final UUID saver;
 
-    private CommandRun() {}
+    private CommandRun(Set<String> rights, String saver) {
+        this.rights = rights;
+        this.saver = id(saver);
+        for (String name : SignalSettings.blockedCommands()) block(CommandManager.get().resolveCommand(name));
+    }
 
-    static void start(World world, long pos, String text, Done done) {
+    /** Some commands have no right of their own, only their parts do. */
+    private void block(@Nullable AbstractCommand command) {
+        if (command == null) return;
+        if (command.getPermission() != null) blocked.add(command.getPermission());
+        command.getSubCommands().values().forEach(this::block);
+        command.getVariantCommands().forEach(this::block);
+    }
+
+    @Nullable
+    private static UUID id(String text) {
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException nobody) {
+            return null;
+        }
+    }
+
+    private static String line(String text) {
         String line = text.strip();
-        if (line.startsWith("/")) line = line.substring(1).strip();
-        var words = line.split("\\s+");
-        var command = line.isEmpty() ? null : CommandManager.get().resolveCommand(words[0].toLowerCase(Locale.ROOT));
+        return line.startsWith("/") ? line.substring(1).strip() : line;
+    }
+
+    @Nullable
+    private static AbstractCommand command(String line) {
+        return line.isEmpty() ? null : CommandManager.get().resolveCommand(line.split("\\s+")[0].toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether the game can take the line apart at all. */
+    @Nullable
+    private static ParserContext words(String line, ParseResult parsed) {
+        var tokens = Tokenizer.parseArguments(line, parsed);
+        var context = parsed.failed() ? null : ParserContext.of(tokens, line, parsed);
+        return parsed.failed() ? null : context;
+    }
+
+    /** The part or form of a command that the game would run for these words, found the way the game does. */
+    private static AbstractCommand meant(AbstractCommand command, ParserContext words) {
+        words.convertToSubCommand();
+        while (words.getNumPreOptSingleValueTokensBeforeListTokens() >= 0) {
+            String first = words.getPreOptionalSingleValueToken(0);
+            var part = first == null ? null : command.getSubCommand(first);
+            if (part != null) words.convertToSubCommand();
+            else part = command.getVariantByArgCount(words.getNumPreOptionalTokens());
+            if (part == null) break;
+            command = part;
+        }
+        return command;
+    }
+
+    /**
+     * The rights that the game asks for before it runs this line, or null if this player lacks one of them. A line
+     * that means nothing yet needs none. If it ever does, it goes by what the player may do then.
+     */
+    @Nullable
+    static Set<String> needs(String text, CommandSender player) {
+        String line = line(text);
+        var command = command(line);
+        var words = command == null ? null : words(line, new ParseResult());
+        if (words == null) return Set.of();
+        var asked = new HashSet<String>();
+        var all = new CommandRun(Set.of(), "") {
+            @Override public boolean hasPermission(@Nonnull String permission, boolean otherwise) {
+                asked.add(permission);
+                return true;
+            }
+        };
+        var last = meant(command, words);
+        if (!last.hasPermission(player)) return null;
+        last.hasPermission(all);
+        for (var option : words.getOptionalArgs()) {
+            var argument = last.getOptionalArgument(option.getKey());
+            if (argument == null) continue;
+            if (!argument.hasPermission(player)) return null;
+            argument.hasPermission(all);
+        }
+        return asked;
+    }
+
+    static void start(World world, long pos, String text, String saver, Set<String> rights, Done done) {
+        String line = line(text);
+        var command = command(line);
         if (command == null) {
-            done.done(false, line.isEmpty() ? "No command set" : "Unknown command " + words[0]);
+            done.done(false, line.isEmpty() ? "No command set" : "Unknown command " + line.split("\\s+")[0]);
             return;
         }
         if (SignalSettings.blockedCommands().contains(command.getName().toLowerCase(Locale.ROOT))) {
             done.done(false, "Not allowed from a block: " + command.getName());
             return;
         }
-        var sender = new CommandRun();
+        var sender = new CommandRun(rights, saver);
         try {
-            var last = command;
-            for (int i = 1; i < words.length; i++) {
-                var next = last.getSubCommand(words[i].toLowerCase(Locale.ROOT));
-                if (next == null) break;
-                last = next;
-            }
-            line = placed(line, last, pos);
-            if (last.getOptionalArgument("world") != null && !line.contains("--world")) line += " --world=" + world.getName();
             var parsed = new ParseResult();
-            var tokens = Tokenizer.parseArguments(line, parsed);
-            var context = parsed.failed() ? null : ParserContext.of(tokens, line, parsed);
-            var running = parsed.failed() ? null : command.acceptCall(sender, context, parsed);
+            var words = words(line, parsed);
+            if (words != null) {
+                var last = meant(command, words);
+                line = placed(line, last, pos);
+                if (last.getOptionalArgument("world") != null && !line.contains("--world")) line += " --world=" + world.getName();
+                words = words(line, parsed);
+            }
+            var running = parsed.failed() ? null : command.acceptCall(sender, words, parsed);
             if (parsed.failed()) {
                 parsed.sendMessages(sender);
                 done.done(false, sender.answer);
@@ -114,6 +197,11 @@ final class CommandRun implements CommandSender {
 
     @Override public String getUsername() { return "Command Relay"; }
     @Override public UUID getUuid() { return SENDER; }
-    @Override public boolean hasPermission(@Nonnull String permission) { return true; }
-    @Override public boolean hasPermission(@Nonnull String permission, boolean otherwise) { return true; }
+    @Override public boolean hasPermission(@Nonnull String permission) { return hasPermission(permission, false); }
+
+    /** A command can run others, as a server's own macros do, or ask for more on the way. */
+    @Override public boolean hasPermission(@Nonnull String permission, boolean otherwise) {
+        return !blocked.contains(permission) && (rights.contains(permission)
+            || saver != null && PermissionsModule.get().hasPermission(saver, permission, otherwise));
+    }
 }

@@ -20,6 +20,10 @@ public final class SignalOperator implements Component<ChunkStore> {
         .documentation("The command, or the name of the build.").add()
         .append(new KeyedCodec<>("Place", Codec.STRING), (s, v) -> s.place = v, s -> s.place)
         .documentation("Where an operator saved this. A copy anywhere else does nothing until one saves it there.").add()
+        .append(new KeyedCodec<>("Saver", Codec.STRING), (s, v) -> s.saver = v, s -> s.saver)
+        .documentation("The player ID of who saved this. Anything a command goes on to do needs their own rights.").add()
+        .append(new KeyedCodec<>("Rights", Codec.STRING_ARRAY), (s, v) -> s.rights = v.clone(), s -> s.rights.clone())
+        .documentation("The rights the command needs, which its saver had. It keeps these if they lose them.").add()
         .append(new KeyedCodec<>("InputHigh", Codec.BOOLEAN), (s, v) -> s.high = v, s -> s.high)
         .documentation("Whether it last had power, so that loading it doesn't run it again.").add()
         .append(new KeyedCodec<>("Worked", Codec.BOOLEAN), (s, v) -> s.worked = v, s -> s.worked)
@@ -37,6 +41,8 @@ public final class SignalOperator implements Component<ChunkStore> {
 
     String text = "";
     String place = "";
+    String saver = "";
+    String[] rights = {};
     String answer = "";
     boolean worked;
     boolean load;
@@ -60,6 +66,8 @@ public final class SignalOperator implements Component<ChunkStore> {
         var copy = new SignalOperator();
         copy.text = text;
         copy.place = place;
+        copy.saver = saver;
+        copy.rights = rights.clone();
         copy.answer = answer;
         copy.worked = worked;
         copy.load = load;
