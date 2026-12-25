@@ -92,6 +92,7 @@ final class SelfTest {
     private static final int DEVICES = CIRCUITS + 64;
     private static final int FLIGHTS = DEVICES + 32;
     private static final int AIMS = FLIGHTS + 32;
+    private static final int CARTS = AIMS + 64;
 
     private record Yard(int x, int[] heights) {}
 
@@ -112,7 +113,8 @@ final class SelfTest {
         new Yard(RECIPE_TRIALS, new int[]{43, 68, 104, 148, 180, 212, 232, 264, 296}),
         new Yard(INTERFACES, new int[]{264, 296}), new Yard(SIGNALS, new int[]{200, 232, 264, 296}),
         new Yard(CIRCUITS, new int[]{200, 232, 264, 296}), new Yard(DEVICES, new int[]{200, 232, 264, 296}),
-        new Yard(FLIGHTS, new int[]{200, 232, 264, 296}), new Yard(AIMS, new int[]{200, 232, 264, 296}));
+        new Yard(FLIGHTS, new int[]{200, 232, 264, 296}), new Yard(AIMS, new int[]{200, 232, 264, 296}),
+        new Yard(CARTS, new int[]{200, 232}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -158,6 +160,7 @@ final class SelfTest {
             case "signalsDevices" -> List.of(OX, YARD, LAB, WORKS, DEVICES, FLIGHTS, AIMS);
             case "signalsWiring" -> List.of(OX, WORKS, BOARDING_TESTS, ROUTE_TESTS);
             case "signalsGates" -> List.of(OX);
+            case "signalsRails" -> List.of(CARTS);
             case "signalsRandom" -> List.of(CIRCUITS, CIRCUITS + 32);
             case "signalsCost" -> List.of(CIRCUITS, CIRCUITS + 32, CIRCUITS + 160);
             default -> null;
@@ -646,6 +649,9 @@ final class SelfTest {
                 scheduleSignals();
             } else if ("signalsDevices".equals(System.getProperty("infinite.test"))) {
                 scheduleSignalDevices();
+            } else if ("signalsRails".equals(System.getProperty("infinite.test"))) {
+                var rails = new CartRailTests(this, world, CARTS, 200, OZ);
+                visitAfter(rails.schedule(), List.of(rails::use));
             } else if ("signalsGates".equals(System.getProperty("infinite.test"))) {
                 scheduleSignalGates();
             } else if ("signalsCost".equals(System.getProperty("infinite.test"))) {
@@ -1459,6 +1465,9 @@ final class SelfTest {
         last = Math.max(last, dispensers.schedule());
         screens.visit(dispensers::use);
         screens.visit(tripwires::use);
+        var rails = new CartRailTests(this, world, CARTS, 200, OZ);
+        last = Math.max(last, rails.schedule());
+        screens.visit(rails::use);
         screens.visit(new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use);
         scheduleOrigin = 0;
         return start + last;

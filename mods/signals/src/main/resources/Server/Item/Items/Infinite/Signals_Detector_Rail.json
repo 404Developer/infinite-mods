@@ -1,0 +1,443 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Detector_Rail.name",
+    "Description": "signals.items.Signals_Detector_Rail.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Detector_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Detector_Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Detector_Rail_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Rail",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Signals_Pressure_Plate",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 6,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#828282",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalSensor": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Rails/Detector_Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Rails/Detector_Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Rail",
+    "Support": {
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ],
+      "North": [
+        {
+          "FaceType": "Rail"
+        }
+      ],
+      "DownNorth": [
+        {
+          "FaceType": "Rail"
+        }
+      ],
+      "South": [
+        {
+          "FaceType": "Rail"
+        }
+      ],
+      "DownSouth": [
+        {
+          "FaceType": "Rail"
+        }
+      ]
+    },
+    "Supporting": {
+      "North": [
+        {
+          "FaceType": "Rail"
+        }
+      ],
+      "DownNorth": [
+        {
+          "FaceType": "Rail"
+        }
+      ],
+      "South": [
+        {
+          "FaceType": "Rail"
+        }
+      ],
+      "DownSouth": [
+        {
+          "FaceType": "Rail"
+        }
+      ]
+    },
+    "Rail": {
+      "Points": [
+        {
+          "Point": {
+            "X": 0.5,
+            "Y": 0.1,
+            "Z": 0
+          },
+          "Normal": {
+            "X": 0,
+            "Y": 1,
+            "Z": 0
+          }
+        },
+        {
+          "Point": {
+            "X": 0.5,
+            "Y": 0.1,
+            "Z": 1
+          },
+          "Normal": {
+            "X": 0,
+            "Y": 1,
+            "Z": 0
+          }
+        }
+      ]
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "CustomTemplate",
+      "TemplateShapeAssetId": "Signals_Rails",
+      "TemplateShapeBlockPatterns": {
+        "Straight": "Signals_Detector_Rail",
+        "Slope": "*Signals_Detector_Rail_State_Definitions_Slope"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "High": {
+          "CustomModel": "Blocks/Infinite/Signals/Rails/Detector_Rail_High.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Rails/Detector_Rail_High.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Rail",
+          "Support": {
+            "Down": [
+              {
+                "FaceType": "Full"
+              }
+            ],
+            "North": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownNorth": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "South": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownSouth": [
+              {
+                "FaceType": "Rail"
+              }
+            ]
+          },
+          "Supporting": {
+            "North": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownNorth": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "South": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownSouth": [
+              {
+                "FaceType": "Rail"
+              }
+            ]
+          },
+          "Rail": {
+            "Points": [
+              {
+                "Point": {
+                  "X": 0.5,
+                  "Y": 0.1,
+                  "Z": 0
+                },
+                "Normal": {
+                  "X": 0,
+                  "Y": 1,
+                  "Z": 0
+                }
+              },
+              {
+                "Point": {
+                  "X": 0.5,
+                  "Y": 0.1,
+                  "Z": 1
+                },
+                "Normal": {
+                  "X": 0,
+                  "Y": 1,
+                  "Z": 0
+                }
+              }
+            ]
+          },
+          "ConnectedBlockRuleSet": {
+            "Type": "CustomTemplate",
+            "TemplateShapeAssetId": "Signals_Rails",
+            "TemplateShapeBlockPatterns": {
+              "Straight": "*Signals_Detector_Rail_State_Definitions_High",
+              "Slope": "*Signals_Detector_Rail_State_Definitions_SlopeHigh"
+            }
+          },
+          "Light": {
+            "Color": "#611"
+          }
+        },
+        "Slope": {
+          "CustomModel": "Blocks/Infinite/Signals/Rails/Detector_Rail_Slope.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Rails/Detector_Rail_Slope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs",
+          "Support": {
+            "Down": [
+              {
+                "FaceType": "Full"
+              }
+            ],
+            "UpNorth": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "South": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownSouth": [
+              {
+                "FaceType": "Rail"
+              }
+            ]
+          },
+          "Supporting": {
+            "UpNorth": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "South": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownSouth": [
+              {
+                "FaceType": "Rail"
+              }
+            ]
+          },
+          "Rail": {
+            "Points": [
+              {
+                "Point": {
+                  "X": 0.5,
+                  "Y": 1.1,
+                  "Z": 0
+                },
+                "Normal": {
+                  "X": 0,
+                  "Y": 1,
+                  "Z": 1
+                }
+              },
+              {
+                "Point": {
+                  "X": 0.5,
+                  "Y": 0.1,
+                  "Z": 1
+                },
+                "Normal": {
+                  "X": 0,
+                  "Y": 1,
+                  "Z": 1
+                }
+              }
+            ]
+          },
+          "ConnectedBlockRuleSet": {
+            "Type": "CustomTemplate",
+            "TemplateShapeAssetId": "Signals_Rails",
+            "TemplateShapeBlockPatterns": {
+              "Straight": "Signals_Detector_Rail",
+              "Slope": "*Signals_Detector_Rail_State_Definitions_Slope"
+            }
+          }
+        },
+        "SlopeHigh": {
+          "CustomModel": "Blocks/Infinite/Signals/Rails/Detector_Rail_SlopeHigh.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Rails/Detector_Rail_SlopeHigh.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs",
+          "Support": {
+            "Down": [
+              {
+                "FaceType": "Full"
+              }
+            ],
+            "UpNorth": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "South": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownSouth": [
+              {
+                "FaceType": "Rail"
+              }
+            ]
+          },
+          "Supporting": {
+            "UpNorth": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "South": [
+              {
+                "FaceType": "Rail"
+              }
+            ],
+            "DownSouth": [
+              {
+                "FaceType": "Rail"
+              }
+            ]
+          },
+          "Rail": {
+            "Points": [
+              {
+                "Point": {
+                  "X": 0.5,
+                  "Y": 1.1,
+                  "Z": 0
+                },
+                "Normal": {
+                  "X": 0,
+                  "Y": 1,
+                  "Z": 1
+                }
+              },
+              {
+                "Point": {
+                  "X": 0.5,
+                  "Y": 0.1,
+                  "Z": 1
+                },
+                "Normal": {
+                  "X": 0,
+                  "Y": 1,
+                  "Z": 1
+                }
+              }
+            ]
+          },
+          "ConnectedBlockRuleSet": {
+            "Type": "CustomTemplate",
+            "TemplateShapeAssetId": "Signals_Rails",
+            "TemplateShapeBlockPatterns": {
+              "Straight": "*Signals_Detector_Rail_State_Definitions_High",
+              "Slope": "*Signals_Detector_Rail_State_Definitions_SlopeHigh"
+            }
+          },
+          "Light": {
+            "Color": "#611"
+          }
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Rail"
+    ]
+  }
+}

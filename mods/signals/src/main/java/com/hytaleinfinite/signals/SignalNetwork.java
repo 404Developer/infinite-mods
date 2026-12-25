@@ -45,7 +45,7 @@ import javax.annotation.Nullable;
  */
 public final class SignalNetwork {
     static final String ON = "On";
-    private static final int STEPS_PER_SECOND = 20;
+    static final int STEPS_PER_SECOND = 20;
     private static final WorldCache<SignalNetwork> WORLDS = new WorldCache<>();
 
     /** Self tests compare every partial solve with a complete one. */
@@ -76,6 +76,8 @@ public final class SignalNetwork {
     final WirePulse pulse = new WirePulse();
     final SignalMounts fittings = new SignalMounts();
     final SignalBoundary boundary = new SignalBoundary();
+    final RailPower rails = new RailPower();
+    private final RailCarts carts = new RailCarts();
     private final SurfaceRisers risers = new SurfaceRisers();
     private long solves;
     private long steps;
@@ -281,6 +283,8 @@ public final class SignalNetwork {
         }
         for (int n = due; n > 0; n--) {
             steps++;
+            // Carts roll on what the last step decided. Every detector then sees them in one place.
+            carts.step(world);
             bearings.turned(world, edits);
             boolean terrainChanged = false;
             for (Circuit circuit : circuits) {
@@ -307,6 +311,7 @@ public final class SignalNetwork {
             } else if (unsettled() || !controls.isEmpty() || !outputs.isEmpty()) {
                 stepSignals(world, new LongOpenHashSet());
             }
+            rails.step(world, this);
             // A source returning on this very step takes priority over a pending shutoff.
             for (int i = 0; i < dueLamps.size(); i++) {
                 long pos = dueLamps.getLong(i);
@@ -1104,6 +1109,7 @@ public final class SignalNetwork {
             BlockType type = Blocks.type(world, x, y, z);
             SignalPart part = SignalPart.of(type);
             Part old = parts.get(pos);
+            rails.sample(world, pos, type);
             Surface surface = null;
             if (part != null && SurfaceWires.ITEM.equals(Blocks.withoutState(type).getId())) {
                 var data = SurfaceWires.at(world, x, y, z);

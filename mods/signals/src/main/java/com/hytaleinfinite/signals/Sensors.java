@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,7 +35,7 @@ public final class Sensors {
     enum Kind {
         POST("Wire_Post"), RELAY("Wire_Relay"), HOOK("Tripwire_Hook"),
         LIGHT("Light_Weighted_Pressure_Plate"), HEAVY("Heavy_Weighted_Pressure_Plate"),
-        VIBRATION("Vibration_Sensor"), READER("Trapped_Reader");
+        VIBRATION("Vibration_Sensor"), READER("Trapped_Reader"), RAIL("Detector_Rail");
 
         final String id;
 
@@ -62,6 +63,8 @@ public final class Sensors {
     private final Long2ObjectOpenHashMap<Output> outputs = new Long2ObjectOpenHashMap<>();
     private final SensorContacts contacts = new SensorContacts();
     final SensorInteraction.Spool spool = new SensorInteraction.Spool();
+    private final LongOpenHashSet carts = new LongOpenHashSet();
+    private boolean rolled;
     private long sampled = -1;
     private long shown = -1;
     private boolean listening;
@@ -290,12 +293,22 @@ public final class Sensors {
                     s.observed = sampled;
                 }
                 case READER -> SensorContacts.read(world, s, node.pos, node.front);
+                case RAIL -> {
+                    if (!rolled) RailCarts.contacts(world, carts);
+                    rolled = true;
+                    // It looks again once a second, so it stays on for whole seconds.
+                    if (s.level == 0 || --s.hold <= 0) {
+                        if (carts.contains(node.pos)) s.pulse(15, 20);
+                        else s.level = s.hold = 0;
+                    }
+                }
             }
             if (node.kind.wire() && s.level > 0) {
                 queue.add(node);
             }
         }
         contacts.finish();
+        rolled = false;
 
         // Lossless spans start from fresh rear inputs and due relay outputs, never last step's posts.
         // A post can rise at most fifteen times. A loop containing a relay has an explicit clock edge.
@@ -398,6 +411,7 @@ public final class Sensors {
         String state = switch (node.kind) {
             case LIGHT, HEAVY -> s.level == 0 ? Blocks.DEFAULT_STATE : "Level" + s.level;
             case VIBRATION -> s.level > 0 ? "On" : s.cooldown > 0 ? "Cooldown" : Blocks.DEFAULT_STATE;
+            case RAIL -> RailPower.state(RailPower.shape(Blocks.state(world, x(pos), y(pos), z(pos))), s.level > 0);
             default -> s.level > 0 ? "On" : s.connections() > s.sleeping + s.blocked ? "Linked" : Blocks.DEFAULT_STATE;
         };
         Blocks.setState(world, x(pos), y(pos), z(pos), state);

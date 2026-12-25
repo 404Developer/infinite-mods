@@ -141,6 +141,11 @@ final class SignalTerrain {
         return cell;
     }
 
+    /** A block that carries power through itself, asked for once. */
+    static boolean solid(World world, long pos) {
+        return read(world, pos) == Cell.CONDUCTOR;
+    }
+
     private static Cell read(World world, long pos) {
         BlockType type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         if (type == null) {

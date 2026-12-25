@@ -72,6 +72,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         // These have no user settings or stock. A new position samples its own neighbours.
         BlockMotion.registerRebuildable("Signals_Lamp");
         BlockMotion.registerRebuildable(SignalFixtures.TOGGLE_LAMP);
+        RailPower.setup();
         BlockMotion.registerRebuildable("Signals_Constant");
         BlockMotion.registerRebuildable(DISPLAY);
         Tubes.setup(this);

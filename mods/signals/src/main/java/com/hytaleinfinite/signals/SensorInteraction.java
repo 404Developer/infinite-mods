@@ -300,8 +300,11 @@ public final class SensorInteraction extends BlockInteraction {
                 if (s.chest == null) lines.add("Place a chest behind the reader");
                 lines.add(s.setting == 0 ? "One level per viewer" : "Half-second pulse · One level per item changed");
             }
+            case RAIL -> { }
         }
-        if (!kind.wire()) {
+        if (kind == Kind.RAIL) {
+            lines.add(s.level > 0 ? "Cart on the rail · Looks again in " + s.hold * 50 + " ms" : "No cart on the rail");
+        } else if (!kind.wire()) {
             String mode = kind == Kind.READER ? SensorContacts.READER[s.setting & 3]
                 : kind.plate() && s.setting == SensorContacts.EACH ? "Every item" : SensorContacts.GROUPS[s.setting];
             lines.add(mode + (s.filter.isEmpty() ? " · F to change or hold a sample" : " · Empty F clears sample"));

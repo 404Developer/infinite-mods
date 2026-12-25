@@ -144,6 +144,7 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
                 "Daylight_Sensor", "Target_Pad", "Vibration_Sensor", "Trapped_Reader", "Bundled_Gate",
                 "Comparator", "Data_Latch", "Data_Register", "Diode", "Latch", "Multiplexer", "Observer",
                 "Pulse_Extender", "Pulse_Gate", "Repeater", "Timer", "Toggle_Gate", "Torch",
+                "Powered_Rail", "Detector_Rail", "Activator_Rail",
                 "AND", "AND3", "NAND", "NAND3", "NOR", "NOR3", "NOT", "OR", "OR3", "XNOR", "XOR"}) {
             WrenchInteraction.registerPart("Signals_" + name, part);
         }

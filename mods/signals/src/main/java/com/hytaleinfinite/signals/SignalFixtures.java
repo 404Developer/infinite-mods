@@ -218,6 +218,8 @@ final class SignalFixtures {
             }
             case BELL -> lines.add("Rings once per pulse · F to ring now");
             case TOGGLE_LAMP -> lines.add("Each pulse switches it on or off");
+            case RailPower.POWERED -> lines.add(RailPower.live(Blocks.state(world, x, y, z)) ? "On · Speeds carts up" : "Off · Holds carts");
+            case RailPower.ACTIVATOR -> lines.add(RailPower.live(Blocks.state(world, x, y, z)) ? "On · Puts riders out" : "Off");
             case GATE, HATCH -> lines.add(SignalInputs.level(world, x, y, z) > 0 ? "Held open by signal" : "F to open or close");
             default -> { }
         }
