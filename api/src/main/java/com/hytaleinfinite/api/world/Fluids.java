@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.dependency.Dependency;
 import com.hypixel.hytale.component.dependency.Order;
 import com.hypixel.hytale.component.dependency.SystemDependency;
+import com.hypixel.hytale.component.system.StoreSystem;
 import com.hypixel.hytale.component.system.tick.TickingSystem;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hypixel.hytale.protocol.BlockMaterial;
@@ -17,6 +18,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.component.ChunkSavingSystems;
 import com.hypixel.hytale.server.core.universe.world.storage.component.SectionSavingSystem;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Set;
@@ -41,6 +43,7 @@ public final class Fluids {
     public static void setup(@Nonnull JavaPlugin plugin) {
         leaving = plugin.getChunkStoreRegistry().registerResource(Leaving.class, Leaving::new);
         plugin.getChunkStoreRegistry().registerSystem(new Leave());
+        plugin.getChunkStoreRegistry().registerSystem(new LeaveLast());
     }
 
     /** Cells that have been drained, but whose section still holds the fluid until the game has saved it. */
@@ -61,6 +64,31 @@ public final class Fluids {
             World world = store.getExternalData().getWorld();
             // One that is saving or unloaded still has its turn to come.
             for (long cell : cells.toLongArray()) set(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell), null, 0);
+        }
+    }
+
+    /** A world that stops has no next step, so whatever still waits leaves just before the game saves for the last time. */
+    private static final class LeaveLast extends StoreSystem<ChunkStore> {
+        /** Systems go in reverse when a world stops. */
+        @Override public Set<Dependency<ChunkStore>> getDependencies() {
+            return Set.of(new SystemDependency<>(Order.AFTER, ChunkSavingSystems.WorldRemoved.class));
+        }
+
+        @Override public void onSystemAddedToStore(@Nonnull Store<ChunkStore> store) {}
+
+        @Override public void onSystemRemovedFromStore(@Nonnull Store<ChunkStore> store) {
+            var cells = store.getResource(leaving).cells;
+            if (cells.isEmpty()) return;
+            store.getResource(ChunkStore.SAVE_RESOURCE).waitForSavingChunks().handle((saved, failure) -> null).join();
+            World world = store.getExternalData().getWorld();
+            for (long cell : cells.toLongArray()) {
+                int x = BlockPos.x(cell), y = BlockPos.y(cell), z = BlockPos.z(cell);
+                var ref = Blocks.sectionRef(world, x, y, z);
+                if (ref == null) continue;
+                // Its save is over, but the world only hears of that after the last one, which would pass this section over.
+                store.getComponent(ref, ChunkSection.getComponentType()).setSaving(false);
+                set(world, x, y, z, null, 0);
+            }
         }
     }
 

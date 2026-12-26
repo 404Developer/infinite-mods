@@ -653,7 +653,7 @@ final class SelfTest {
                 var rails = new CartRailTests(this, world, CARTS, 200, OZ);
                 int last = Math.max(rails.schedule(), new TwinTimingTests(this, world, CARTS, 234, OZ).schedule());
                 last = Math.max(last, new PistonLiquidTests(this, world, CARTS, 298, OZ).schedule());
-                visitAfter(last, List.of(rails::use, new OperatorTests(this, world, CARTS, 266, OZ)::use));
+                visitAfter(last, List.of(rails::use, new OperatorTests(this, world, CARTS, 266, OZ)::use, new WorldStopTests(this, world)::use));
             } else if ("signalsGates".equals(System.getProperty("infinite.test"))) {
                 scheduleSignalGates();
             } else if ("signalsCost".equals(System.getProperty("infinite.test"))) {
@@ -1471,6 +1471,7 @@ final class SelfTest {
         last = Math.max(last, rails.schedule());
         screens.visit(rails::use);
         screens.visit(new OperatorTests(this, world, CARTS, 266, OZ)::use);
+        screens.visit(new WorldStopTests(this, world)::use);
         last = Math.max(last, new TwinTimingTests(this, world, CARTS, 234, OZ).schedule());
         last = Math.max(last, new PistonLiquidTests(this, world, CARTS, 298, OZ).schedule());
         screens.visit(new VibrationToneTests(this, world, FLIGHTS, 304, OZ)::use);
