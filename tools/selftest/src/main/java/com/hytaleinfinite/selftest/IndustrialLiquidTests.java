@@ -51,6 +51,23 @@ record IndustrialLiquidTests(SelfTest test, World world, int x, int y, int z) {
                 && WorldLiquids.source(source) && id.equals(WorldLiquids.liquid(source)) && id.equals(WorldLiquids.liquid(current)),
                 id + " has distinct active world source and current assets");
         }
+        // No liquid goes into a section while the game saves it, and everything below pours in this one step.
+        boolean known = ready;
+        test.when(this::unsaved, 20 * world.getTps(), () -> {
+            if (test.expect(unsaved(), "the game is between two saves of the yard")) pour(visitor, known, done);
+            else done.run();
+        });
+    }
+
+    private boolean unsaved() {
+        for (int a : new int[] {x, x + 30}) for (int b : new int[] {y - 2, y + 5}) for (int c : new int[] {z, z + 30}) {
+            var ref = Blocks.sectionRef(world, a, b, c);
+            if (ref != null && world.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType()).isSaving()) return false;
+        }
+        return true;
+    }
+
+    private void pour(PretendPlayer visitor, boolean ready, Runnable done) {
         clear();
         canisters(visitor);
         if (!ready) {
@@ -113,15 +130,14 @@ record IndustrialLiquidTests(SelfTest test, World world, int x, int y, int z) {
                 var section = world.getChunkStore().getStore().getComponent(Blocks.sectionRef(world, a, b, c),
                     ChunkSection.getComponentType());
                 // Model the short interval in which the asynchronous saver is reading this
-                // section. Restore the exact previous flag before the world task returns.
-                boolean saving = section.isSaving();
+                // section. No save of the game's own is under way, so clear the flag right after.
                 section.setSaving(true);
                 try {
                     test.expect(!Fluids.writeReady(world, a, b, c, WorldLiquids.sourceId(id))
                         && !CanisterUse.use(world, actor) && full.equals(items.getItemStack(slot))
                         && Fluids.fluid(world, a, b, c) == null, id + " waits for the snapshot before accepting a bucket");
                 } finally {
-                    section.setSaving(saving);
+                    section.setSaving(false);
                 }
                 try (var deny = guard(visitor, at, MachinePermissions.Kind.PLACE, id)) {
                     test.expect(!CanisterUse.use(world, actor) && full.equals(items.getItemStack(slot))
@@ -141,7 +157,7 @@ record IndustrialLiquidTests(SelfTest test, World world, int x, int y, int z) {
                         && !CanisterUse.use(world, actor) && empty.equals(items.getItemStack(slot))
                         && WorldLiquids.source(Fluids.fluid(world, a, b, c)), id + " cannot be collected during a snapshot");
                 } finally {
-                    section.setSaving(saving);
+                    section.setSaving(false);
                 }
                 try (var deny = guard(visitor, at, MachinePermissions.Kind.USE, id)) {
                     test.expect(!CanisterUse.use(world, actor) && empty.equals(items.getItemStack(slot))
