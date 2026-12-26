@@ -146,10 +146,10 @@ final class PulseTests {
             }
             case 8 -> saved(0, 13);
             case 13 -> {
-                idle = signals.solveCount();
+                idle = SelfTest.solves(signals, x, y, z);
                 test.expect(!LeverInteraction.use(world, x, y, z + 14), "pressing a held button cannot extend it");
             }
-            case 18 -> test.expect(signals.solveCount() == idle, "a running timer needs no network solve");
+            case 18 -> test.expect(idle > 0 && SelfTest.solves(signals, x, y, z) == idle, "a running timer needs no network solve");
             case 20, 22, 26 -> use(14, 14);
             case 21 -> {
                 var button = Blocks.type(world, x, y, z + 14);

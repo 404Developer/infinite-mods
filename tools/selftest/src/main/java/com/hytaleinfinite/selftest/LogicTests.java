@@ -313,11 +313,12 @@ final class LogicTests {
 
     private void checkOff() {
         test.expect(!control(3, 5).locked() && level(4, 5) == 0, "unlocking applies the present input after the selected delay");
-        idle = signals.solveCount();
+        idle = SelfTest.solves(signals, x, y, z);
     }
 
     private void quiet() {
-        test.expect(signals.solveCount() == idle, "idle logic and inventory checks do not re-solve wiring · " + idle + " to " + signals.solveCount());
+        long now = SelfTest.solves(signals, x, y, z);
+        test.expect(idle > 0 && now == idle, "idle logic and inventory checks do not re-solve wiring · " + idle + " to " + now);
     }
 
     void walk(PretendPlayer player, Runnable then) {

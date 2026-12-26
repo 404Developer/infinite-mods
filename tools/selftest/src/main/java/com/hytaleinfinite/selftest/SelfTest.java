@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.power.HandCranks;
+import com.hytaleinfinite.signals.SignalNetwork;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -2442,6 +2443,13 @@ final class SelfTest {
 
     private void expectNear(float actual, float expected, String what) {
         expect(Math.abs(actual - expected) <= Math.max(1.0e-3f, Math.abs(expected) * 1.0e-4f), what);
+    }
+
+    /** How often the circuits of one rig have been solved. The count of the whole world takes in every rig that still runs. */
+    static long solves(SignalNetwork signals, int x, int y, int z) {
+        long solves = 0;
+        for (int a = -1; a <= 23; a++) for (int b = -1; b <= 2; b++) for (int c = -1; c <= 17; c++) solves += signals.solveCount(x + a, y + b, z + c);
+        return solves;
     }
 
     boolean expect(boolean ok, String what) {

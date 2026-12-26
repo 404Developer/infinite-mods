@@ -304,11 +304,11 @@ final class SignalTests {
     private void running() {
         test.expectSpeed(x + 11, y, z + 10, 16, "a second rising edge advances Wait once");
         test.expect(sequencer().playing() == 1, "the turn is in progress");
-        idle = signals.solveCount();
+        idle = SelfTest.solves(signals, x, y, z);
     }
 
     private void steady() {
-        test.expect(signals.solveCount() == idle, "an unchanged line needs no new solve");
+        test.expect(idle > 0 && SelfTest.solves(signals, x, y, z) == idle, "an unchanged line needs no new solve");
         floor(12, 8, "air");
     }
 
