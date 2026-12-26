@@ -1,0 +1,154 @@
+# The game's commands, and those of these mods, that a Command Relay may run for an operator who has the right to them.
+# Everything else must be on the built-in list in SignalSettings. A command on neither list, or on both, fails the check.
+# A relay may set game rules and change what is in a world. It may not run the server, save or load, write files,
+# make worlds, change what goes over the network, or decide who may join, speak or do what.
+abilities: give, resetintro
+ambience: emitter, emitter add
+assets: duplicates, longest, tags
+audio: music, music clear, music force, state, state set
+augment
+beam: clear, entity, position, spawn
+block: bulk, bulk find, bulk find-here, bulk replace, get, getstate, inspectfiller, inspectphys, inspectrotation, row, set, setstate, setticking
+blockanimspeed
+blockselect
+blockset
+blockspawner: get, set
+buildertoolslegend
+camshake: damage, debug
+checkpoint: add, remove, reset
+chunk: fixheight, forcetick, height, info, lighting, load, regenerate, resend, shape, tint, tracker
+circuitry: goals
+clearblocks
+clearedithistory
+clearentities
+contractselection
+copy
+cut
+damage
+debug: shape, shape arrow, shape clear, shape cone, shape cube, shape cylinder, shape showforce, shape sphere, shape text
+debugplayerposition
+delete
+deselect
+droplist
+echo
+editline
+emote
+encounter: add
+entity: clean, clone, count, dump, effect, hidefromadventureplayers, intangible, interactable, invulnerable, nameplate, remove, resend, stats, stats add, stats dump, stats get, stats reset, stats set, stats settomax, tracker
+environment
+ephemeral
+eventtitle
+expand
+extendface
+fieldrift
+fillblocks
+fillsignature
+flip
+floodfill
+fluid: get, set, setradius
+gameflags: get, list, remove, set
+gamemode
+give: armor
+gmask: clear, load, save
+goblins: debug, labresources, reset
+heal
+help
+hide: all, show, showall
+hitbox: extents
+hitboxcollision: add, add entity, add self, remove, remove entity, remove self
+hitdetection
+hollow
+hotbar
+hub
+hudtest
+importimage
+importobj
+infinite: inspect, place
+instances: exit
+interaction: clear, run, run specific
+inventory: backpack, clear, item, see
+itemstate
+kill
+kinetic: captions, goals, network, overlay, overlay color, overlay move, overlay reset, settings
+kineticscore: add, remove, set
+kit: abilities, adamantite, debug, iron, iron weapons, pedit, workbench1, workbench2, workbench3
+knockback: apply, apply aimed, apply self, presets
+layer
+lighting: get, info
+locate: biome, prefab, region, zone
+memories: capacity, clear, level, setcount, unlockall
+messagetest
+model: reset, seasondate, set
+mount: check, dismount
+move
+neardeath
+noon
+notify
+npc: all, appearance, attack, attack clear, blackboard, blackboard blockevents, blackboard chunk, blackboard chunks, blackboard drop, blackboard entityevents, blackboard reservation, blackboard reserve, blackboard resourceview, blackboard resourceviews, blackboard view, blackboard views, clean, debug, debug clear, debug defaults, debug presets, debug set, debug show, debug toggle, dump, flock, flock grab, flock join, flock leave, flock playerleave, freeze, give, give nothing, message, path, path polygon, role, runtests, sensorstats, spawn, step, test, test probe, thaw
+objective: complete, complete objective, complete task, complete taskset, history, locationmarker, locationmarker add, locationmarker disable, locationmarker enable, panel, reachlocationmarker, reachlocationmarker add, start, start line, start objective
+packetstats
+particle: spawn
+paste
+path: add, edit, list, merge, new, nodes, update, update observationangle, update pause
+ping: clear, graph
+player: camera, camera demo, camera demo activate, camera demo deactivate, camera reset, camera sidescroller, camera topdown, effect, effect apply, effect clear, lives, lives clear, lives get, lives set, reset, respawn, stats, stats add, stats dump, stats get, stats reset, stats set, stats settomax, viewradius, viewradius get, viewradius set, zone
+point
+portal: leave, timer, timer add, toggletimer, toggleui
+pos1
+pos2
+prefab: list, load
+prefabpreview: layers, remove, spawn
+prefabspawner: get, set, weight
+recipe: forget, learn, list
+redo
+repairfillers
+replace: regex, swap
+repulsion: add, add entity, add self, remove, remove entity, remove self
+reputation: add, rank, set, value
+resetrotation
+rotate
+say
+scriptedbrushes: clear, exit, info, list, load, step
+selectchunk
+selectchunksection
+selectionhistory
+setblocks
+settimeandgohome
+shift
+shrink
+sound: 2d, 3d
+spawn: default, set
+spawnblock
+spawning: beacons, beacons add, beacons trigger, disable, enable, markers, markers add, markers autoremoveinvalidmarkers, markers debuginvalidmarkers, markers disable, markers enable, populate, stats, suppression, suppression add, suppression dump, suppression dumpall
+spawnitem
+spectate: exit, free, set, target
+stack
+stash
+submerge
+tagpattern
+time: dawn, dusk, midday, midnight, pause, set, set dawn, set dusk, set midday, set midnight
+tint
+toggleblockplacementoverride
+toggletmptags
+tp: all, back, forward, history, home, top, world
+tpcinematic
+triggervolume: assigneffect, assigngroupeffect, browse, create, disable, disabletag, effects, enable, enabletag, info, list, listtag, remove, rename, tag, test, tool, tp, unassigneffect, view
+ui-gallery
+undo
+unstuck
+updateselection
+version
+viewport
+voidevent: start
+wait
+wall
+warp: go, list, reload, remove, set
+weather: get, reset, set
+whereami
+who
+whoami
+wilderness: debug
+world: config, config pausetime, config pvp, config seed, config setspawn, config setspawn default, list, settings, settings compassupdating, settings compassupdating reset, settings compassupdating set, settings freezeallnpcs, settings freezeallnpcs reset, settings freezeallnpcs set, settings gamemode, settings gamemode reset, settings gamemode set, settings gameplayconfig, settings gameplayconfig reset, settings gameplayconfig set, settings pvp, settings pvp reset, settings pvp set, settings spawningnpc, settings spawningnpc reset, settings spawningnpc set, settings spawnmarkers, settings spawnmarkers reset, settings spawnmarkers set, settings timepaused, settings timepaused reset, settings timepaused set
+worldevent: cancel, cancel asset, cancel global, cancel uuid, enable, list, panel, reset, start, start asset, start global
+worldmap: clearmarkers, markers, markers create, markers hide, markers inview, markers list, markers override, markers override add, markers override clear, markers override remove, markers reveal, quantize, reload, viewradius, viewradius get, viewradius remove, viewradius set
+worldpath: builder, builder add, builder clear, builder goto, builder load, builder remove, builder save, builder set, builder simulate, builder stop, list, remove

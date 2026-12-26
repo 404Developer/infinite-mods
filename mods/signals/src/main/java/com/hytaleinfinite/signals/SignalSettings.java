@@ -12,12 +12,28 @@ import java.util.stream.Stream;
 
 /** Loaded once per server start. */
 public final class SignalSettings {
-    /** These run the server itself, decide who may, or act in a player's name. No setting allows them. */
-    private static final List<String> SERVER = List.of("auth", "backup", "ban", "kick", "log", "maxplayers", "network", "op", "packs", "perm",
-        "pidcheck", "plugin", "refer", "server", "setgroup", "stop", "sudo", "unban", "update", "whitelist", "workpool",
-        // The rest of it lists the worlds and sets the start, the seed, the clock and fighting between players.
-        "world add", "world load", "world pause", "world perf", "world prune", "world remove", "world rocksdb", "world save",
-        "world setdefault", "world settings", "world tps");
+    /**
+     * No setting allows these. A relay may set the rules of the game and change what is in a world. The self-test lists
+     * every command that it may run, so a new one of the game has to go here or there.
+     */
+    private static final List<String> SERVER = List.of(
+        // Who may join, speak or do what, and acting in a player's name.
+        "auth", "ban", "bindings", "discovery", "kick", "landiscovery", "maxplayers", "op", "perm", "play", "refer", "setgroup", "sudo", "unban",
+        "voice", "whitelist",
+        // The server itself, how fast it runs, and measuring it.
+        "desyncdamage", "entity lod", "entity snapshot", "interaction snapshotsource", "lighting calculation", "lighting invalidate", "log",
+        "maxviewradius", "npc benchmark", "packs", "pidcheck", "plugin", "server", "setticking", "settoolhistorysize", "sleep", "stop",
+        "time dilation", "triggervolume benchmark", "update", "workpool", "worldgen", "worldgen2",
+        // What goes over the network.
+        "chunk maxsendrate", "lighting send", "network", "networkchunksending",
+        // Saving, unloading and files.
+        "backup", "chunk marksave", "chunk savequeue", "chunk storagestats", "chunk unload", "commands", "convertprefabs", "editprefab",
+        "instances edit", "instances migrate", "lang", "npc descriptors", "prefab delete", "prefab save", "validatecpb", "worldpath save",
+        // Whole worlds.
+        "instances spawn", "world add", "world load", "world pause", "world perf", "world prune", "world remove", "world rocksdb", "world save",
+        "world setdefault", "world tps", "world settings blockticking", "world settings chunksaving", "world settings chunkstoragetype",
+        "world settings chunkunloading", "world settings disabledfluidtickers", "world settings keeploaded", "world settings playersaving",
+        "world settings pregenerate", "world settings ticking", "world settings worldgentype", "world settings worldmaptype");
     public static final BuilderCodec<SignalSettings> CODEC = BuilderCodec.builder(SignalSettings.class, SignalSettings::new)
         .documentation("Server settings for Signals.")
         .append(new KeyedCodec<>("OperatorBlocks", Codec.BOOLEAN), (s, v) -> s.operatorBlocks = v, s -> s.operatorBlocks)

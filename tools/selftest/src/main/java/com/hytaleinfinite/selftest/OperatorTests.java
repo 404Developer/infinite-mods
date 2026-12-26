@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
@@ -30,10 +31,14 @@ import com.hytaleinfinite.signals.OperatorPage;
 import com.hytaleinfinite.signals.SignalOperator;
 import com.hytaleinfinite.signals.SignalSettings;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
@@ -52,7 +57,9 @@ final class OperatorTests {
 
     /** Whoever sets the relay up may do all of this themselves. */
     private static final List<String> SERVER_RIGHTS = List.of("setgroup", "world", "world list", "world save", "world tps",
-        "world tps reset", "world config", "world config seed");
+        "world tps reset", "world config", "world config seed", "world settings", "world settings ticking", "world settings ticking set",
+        "world settings gamemode", "world settings gamemode set", "setticking", "time", "time dilation", "chunk", "chunk savequeue",
+        "voice", "voice status", "instances", "instances spawn");
 
     private final SelfTest test;
     private final World world;
@@ -214,11 +221,7 @@ final class OperatorTests {
             test.expect(known != null && known.getFullyQualifiedName().equals(name), "the game still has the server command " + name);
             if (known != null) guarded(known);
         }
-        // A new part that the game adds has to be sorted one way or the other.
-        for (String part : named("world").getSubCommands().keySet()) {
-            test.expect(SignalSettings.blockedCommands().contains("world " + part) != List.of("list", "config").contains(part),
-                "a relay may only list worlds and set where players start and whether they fight, world " + part);
-        }
+        sorted();
         for (var r : List.of(rig, far, builder)) {
             for (int a = -2; a <= 2; a++) for (int l = -2; l <= 3; l++) r.put(a, -1, l, STONE);
             r.put(0, 0, 0, r == builder ? PREFAB : COMMAND);
@@ -258,6 +261,42 @@ final class OperatorTests {
                 });
             });
         });
+    }
+
+    /** A command that the game or a mod adds has to be sorted one way or the other. */
+    private void sorted() {
+        var listed = new TreeSet<String>();
+        try (var in = OperatorTests.class.getResourceAsStream("/relay-commands.txt")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                var words = line.strip().split(": ", 2);
+                listed.add(words[0]);
+                if (words.length > 1) for (String part : words[1].split(", ")) listed.add(words[0] + " " + part);
+            }
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+        var open = new TreeSet<String>();
+        var rights = new HashSet<String>();
+        for (var command : CommandManager.get().getCommandRegistration().values()) {
+            if (!command.getName().startsWith("selftest")) sort(command, open, rights);
+        }
+        for (String name : open) {
+            test.expect(listed.contains(name), "a relay may run " + name + ", or the server keeps it to itself");
+            // A macro is stopped at the right, so one that both kinds share would stop this as well.
+            String right = named(name).getPermission();
+            test.expect(right == null || !rights.contains(right), "no command that the server keeps to itself shares the right of " + name);
+        }
+        listed.removeAll(open);
+        test.expect(listed.isEmpty(), "every command that a relay may run is still there and not blocked, " + listed);
+    }
+
+    private static void sort(AbstractCommand command, Set<String> open, Set<String> rights) {
+        String name = command.getFullyQualifiedName().strip();
+        if (SignalSettings.blockedCommands().stream().anyMatch(blocked -> (name + " ").startsWith(blocked + " "))) rights.add(command.getPermission());
+        else open.add(name);
+        for (var part : command.getSubCommands().values()) sort(part, open, rights);
+        for (var form : command.getVariantCommands()) sort(form, open, rights);
     }
 
     /** A macro is stopped at the rights of what it runs. Making oneself an operator needs none, but does need a player. */
@@ -348,10 +387,11 @@ final class OperatorTests {
                         allow(true);
                         may(visitor, true, SERVER_RIGHTS.stream().map(OperatorTests::right).toArray(String[]::new));
                         inside("world save", false, () -> inside("world tps 30", false, () -> inside("setgroup nobody Default", false, () ->
-                            inside("world list", true, () -> {
-                                ran.clear();
-                                set(visitor, rig, v -> v.type("Entry", ""), "Apply", then);
-                            }))));
+                            inside("setticking true", false, () -> inside("world settings ticking set true", false, () ->
+                                inside("world settings gamemode", true, () -> inside("world list", true, () -> {
+                                    ran.clear();
+                                    set(visitor, rig, v -> v.type("Entry", ""), "Apply", then);
+                                })))))));
                     });
                 });
             });
@@ -439,6 +479,9 @@ final class OperatorTests {
             new Case("op add someone", false, 0, "making an operator"),
             new Case("STOP", false, 0, "stopping the server"),
             Case.never("setgroup nobody Default"), Case.never("world save"), Case.never("World TPS 30"), Case.never("worlds tps reset"),
+            Case.never("setticking true"), Case.never("world settings ticking set true"), Case.never("time dilation 1"),
+            Case.never("chunk savequeue"), Case.never("voice status"), Case.never("instances spawn Nowhere"),
+            new Case("world settings gamemode set Creative", true, 0, "setting the default game mode"),
             new Case("world list", true, 0, "listing the worlds"),
             new Case("world config seed", true, 0, "reading the seed"),
             new Case("", false, 0, "no command"));
@@ -457,7 +500,14 @@ final class OperatorTests {
         var now = cases.get(n);
         set(visitor, rig, v -> v.type("Entry", now.line), "Apply", () -> {
             ran.clear();
+            var config = world.getWorldConfig();
+            var mode = config.getGameMode();
             pulse(rig, () -> {
+                if (now.line.contains("gamemode")) {
+                    test.expect(mode != GameMode.Creative && config.getGameMode() == GameMode.Creative, "a relay sets the default game mode, "
+                        + mode + " to " + config.getGameMode());
+                    config.setGameMode(mode);
+                }
                 test.expect(ran.size() == now.runs && at(rig).worked() == now.works && rig.level(1, 0, 0) == (now.works ? 1 : 0),
                     now.what + (now.works ? " works, " : " fails, ") + ran + " " + at(rig).answer());
                 if (now.what.endsWith("from a block")) test.expect(at(rig).answer().startsWith("Not allowed from a block: "), "it says so, " + at(rig).answer());
