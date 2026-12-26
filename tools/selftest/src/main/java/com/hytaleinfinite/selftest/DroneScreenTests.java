@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.equipment.Equipment;
 import com.hytaleinfinite.circuitry.transmission.DroneStation;
 import com.hytaleinfinite.circuitry.transmission.Transmission;
 import com.hytaleinfinite.circuitry.ui.ChargeStationPage;
@@ -179,7 +180,7 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
         var savedItems = stash(inventory);
         var savedHotbar = stash(hotbar);
         inventory.setItemStackForSlot((short) 2, new ItemStack(STICK, 3));
-        inventory.setItemStackForSlot((short) 3, new ItemStack(BANK, 1));
+        inventory.setItemStackForSlot((short) 3, Equipment.charged(new ItemStack(BANK, 1), 0));
         player.keepUp(true);
         player.stand(dest + .5, y + 2, row + .5);
         player.open(page);
@@ -261,6 +262,10 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
         test.later(43, () -> {
             test.expect(player.hasPage() && player.slots("Input").equals(List.of("")) && count(inventory, STICK) == 10
                     && count(inventory, BANK) == 1, "ordinary sticks cannot occupy a service socket");
+            // The labels of charged items are refreshed every two seconds, and that can fall on the step of a click.
+            var labelled = inventory.getItemStack((short) 3);
+            Equipment.updateMeters(inventory);
+            test.expect(inventory.getItemStack((short) 3) == labelled, "a charge label that is right leaves its item alone");
             player.click("Storage", 3, false);
         });
         test.later(46, () -> {

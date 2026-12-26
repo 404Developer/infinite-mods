@@ -348,7 +348,8 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect the zipline rider")) {
                             visitor.keepUp(true);
-                            later(15, () -> transit.ride(visitor, this::finish));
+                            later(15, () -> DroneScreenTests.use(this, world, visitor, LAB + 2, 226, OZ + 2,
+                                () -> transit.ride(visitor, this::finish)));
                         } else finish();
                     });
                 });
