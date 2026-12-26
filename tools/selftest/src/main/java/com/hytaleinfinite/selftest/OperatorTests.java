@@ -50,6 +50,10 @@ final class OperatorTests {
     private static final String PERMISSION = "infinite.signals.operator", BUILD = "selftest/relay_check",
         LOUD = "selftest.relay.loud", PART = "selftest.relay.part", LONGER = "selftest.relay.longer";
 
+    /** Whoever sets the relay up may do all of this themselves. */
+    private static final List<String> SERVER_RIGHTS = List.of("setgroup", "world", "world list", "world save", "world tps",
+        "world tps reset", "world config", "world config seed");
+
     private final SelfTest test;
     private final World world;
     private final Rig rig, far, builder;
@@ -156,7 +160,15 @@ final class OperatorTests {
         else PermissionsModule.get().removeUserPermission(id, Set.of(rights));
     }
 
-    private static String right(String name) { return CommandManager.get().resolveCommand(name).getPermission(); }
+    private static String right(String name) { return named(name).getPermission(); }
+
+    /** A command, or a part of one such as "world save". */
+    private static AbstractCommand named(String name) {
+        var words = name.split(" ");
+        var command = CommandManager.get().resolveCommand(words[0]);
+        for (int i = 1; i < words.length && command != null; i++) command = command.getSubCommand(words[i]);
+        return command;
+    }
 
     private SignalOperator at(Rig r) { return SignalOperator.at(world, r.x(0, 0), r.oy, r.z(0, 0)); }
     private Vector3i block(Rig r) { return new Vector3i(r.ox, r.oy, r.oz); }
@@ -198,9 +210,14 @@ final class OperatorTests {
             names.add(command.getName());
         }
         for (String name : SignalSettings.blockedCommands()) {
-            var known = commands.resolveCommand(name);
-            test.expect(known != null && known.getName().equals(name), "the game still has the server command " + name);
+            var known = named(name);
+            test.expect(known != null && known.getFullyQualifiedName().equals(name), "the game still has the server command " + name);
             if (known != null) guarded(known);
+        }
+        // A new part that the game adds has to be sorted one way or the other.
+        for (String part : named("world").getSubCommands().keySet()) {
+            test.expect(SignalSettings.blockedCommands().contains("world " + part) != List.of("list", "config").contains(part),
+                "a relay may only list worlds and set where players start and whether they fight, world " + part);
         }
         for (var r : List.of(rig, far, builder)) {
             for (int a = -2; a <= 2; a++) for (int l = -2; l <= 3; l++) r.put(a, -1, l, STONE);
@@ -213,6 +230,7 @@ final class OperatorTests {
             if (visitor.hasPage()) visitor.dismiss();
             allow(false);
             may(visitor, false, PERMISSION, LOUD, PART, LONGER, right("stop"), op());
+            may(visitor, false, SERVER_RIGHTS.stream().map(OperatorTests::right).toArray(String[]::new));
             for (String name : names) {
                 may(visitor, false, right(name));
                 commands.getCommandRegistration().remove(name);
@@ -328,11 +346,24 @@ final class OperatorTests {
                     pulse(rig, () -> {
                         test.expect(ran.equals(List.of("selftestmacro")) && !at(rig).worked(), "and never what the server blocks, " + ran + " " + at(rig).answer());
                         allow(true);
-                        ran.clear();
-                        set(visitor, rig, v -> v.type("Entry", ""), "Apply", then);
+                        may(visitor, true, SERVER_RIGHTS.stream().map(OperatorTests::right).toArray(String[]::new));
+                        inside("world save", false, () -> inside("world tps 30", false, () -> inside("setgroup nobody Default", false, () ->
+                            inside("world list", true, () -> {
+                                ran.clear();
+                                set(visitor, rig, v -> v.type("Entry", ""), "Apply", then);
+                            }))));
                     });
                 });
             });
+        });
+    }
+
+    /** The macro passes on another command, which its operator may run themselves. */
+    private void inside(String line, boolean works, Runnable then) {
+        inner = line;
+        pulse(rig, () -> {
+            test.expect(at(rig).worked() == works, "a macro " + (works ? "may run " : "can't reach ") + line + ", " + at(rig).answer());
+            then.run();
         });
     }
 
@@ -394,7 +425,10 @@ final class OperatorTests {
         });
     }
 
-    private record Case(String line, boolean works, int runs, String what) {}
+    private record Case(String line, boolean works, int runs, String what) {
+        /** One of the commands that no relay runs, whatever its operator may do. */
+        static Case never(String line) { return new Case(line, false, 0, "/" + line + " from a block"); }
+    }
 
     private void each(PretendPlayer visitor, int n, Runnable then) {
         var middle = (rig.ox + 2.5) + " " + (double) rig.oy + " " + (rig.oz + .5);
@@ -404,6 +438,9 @@ final class OperatorTests {
             new Case("selftestblock ~", false, 0, "a command with too little"),
             new Case("op add someone", false, 0, "making an operator"),
             new Case("STOP", false, 0, "stopping the server"),
+            Case.never("setgroup nobody Default"), Case.never("world save"), Case.never("World TPS 30"), Case.never("worlds tps reset"),
+            new Case("world list", true, 0, "listing the worlds"),
+            new Case("world config seed", true, 0, "reading the seed"),
             new Case("", false, 0, "no command"));
         if (n == cases.size()) {
             // Open while someone takes the permission away.
@@ -423,6 +460,7 @@ final class OperatorTests {
             pulse(rig, () -> {
                 test.expect(ran.size() == now.runs && at(rig).worked() == now.works && rig.level(1, 0, 0) == (now.works ? 1 : 0),
                     now.what + (now.works ? " works, " : " fails, ") + ran + " " + at(rig).answer());
+                if (now.what.endsWith("from a block")) test.expect(at(rig).answer().startsWith("Not allowed from a block: "), "it says so, " + at(rig).answer());
                 if (now.line.startsWith("selftestplace")) test.expect(ran.equals(List.of(middle)), "places count from the middle, " + ran + " not " + middle);
                 each(visitor, n + 1, then);
             });

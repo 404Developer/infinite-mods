@@ -39,7 +39,7 @@ class CommandRun implements CommandSender {
     private CommandRun(Set<String> rights, String saver) {
         this.rights = rights;
         this.saver = id(saver);
-        for (String name : SignalSettings.blockedCommands()) block(CommandManager.get().resolveCommand(name));
+        for (String name : SignalSettings.blockedCommands()) block(named(name));
     }
 
     /** Some commands have no right of their own, only their parts do. */
@@ -48,6 +48,20 @@ class CommandRun implements CommandSender {
         if (command.getPermission() != null) blocked.add(command.getPermission());
         command.getSubCommands().values().forEach(this::block);
         command.getVariantCommands().forEach(this::block);
+    }
+
+    /** A command by its full name, or the part that the rest of the name leads to. */
+    @Nullable
+    private static AbstractCommand named(String name) {
+        var words = name.split(" ");
+        var command = CommandManager.get().resolveCommand(words[0]);
+        for (int i = 1; i < words.length && command != null; i++) command = command.getSubCommand(words[i]);
+        return command;
+    }
+
+    private static boolean blocked(AbstractCommand command) {
+        String name = command.getFullyQualifiedName().toLowerCase(Locale.ROOT) + " ";
+        return SignalSettings.blockedCommands().stream().anyMatch(blocked -> name.startsWith(blocked + " "));
     }
 
     @Nullable
@@ -127,16 +141,16 @@ class CommandRun implements CommandSender {
             done.done(false, line.isEmpty() ? "No command set" : "Unknown command " + line.split("\\s+")[0]);
             return;
         }
-        if (SignalSettings.blockedCommands().contains(command.getName().toLowerCase(Locale.ROOT))) {
-            done.done(false, "Not allowed from a block: " + command.getName());
-            return;
-        }
         var sender = new CommandRun(rights, saver);
         try {
             var parsed = new ParseResult();
             var words = words(line, parsed);
+            var last = words == null ? command : meant(command, words);
+            if (blocked(last)) {
+                done.done(false, "Not allowed from a block: " + last.getFullyQualifiedName());
+                return;
+            }
             if (words != null) {
-                var last = meant(command, words);
                 line = placed(line, last, pos);
                 if (last.getOptionalArgument("world") != null && !line.contains("--world")) line += " --world=" + world.getName();
                 words = words(line, parsed);
