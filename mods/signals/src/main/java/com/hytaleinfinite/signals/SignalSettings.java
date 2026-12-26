@@ -32,8 +32,8 @@ public final class SignalSettings {
         // Whole worlds.
         "instances spawn", "world add", "world load", "world pause", "world perf", "world prune", "world remove", "world rocksdb", "world save",
         "world setdefault", "world tps", "world settings blockticking", "world settings chunksaving", "world settings chunkstoragetype",
-        "world settings chunkunloading", "world settings disabledfluidtickers", "world settings keeploaded", "world settings playersaving",
-        "world settings pregenerate", "world settings ticking", "world settings worldgentype", "world settings worldmaptype");
+        "world settings chunkunloading", "world settings disabledfluidtickers", "world settings playersaving", "world settings pregenerate",
+        "world settings ticking", "world settings worldgentype", "world settings worldmaptype");
     public static final BuilderCodec<SignalSettings> CODEC = BuilderCodec.builder(SignalSettings.class, SignalSettings::new)
         .documentation("Server settings for Signals.")
         .append(new KeyedCodec<>("OperatorBlocks", Codec.BOOLEAN), (s, v) -> s.operatorBlocks = v, s -> s.operatorBlocks)

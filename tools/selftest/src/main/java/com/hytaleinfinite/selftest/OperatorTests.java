@@ -58,8 +58,8 @@ final class OperatorTests {
     /** Whoever sets the relay up may do all of this themselves. */
     private static final List<String> SERVER_RIGHTS = List.of("setgroup", "world", "world list", "world save", "world tps",
         "world tps reset", "world config", "world config seed", "world settings", "world settings ticking", "world settings ticking set",
-        "world settings gamemode", "world settings gamemode set", "setticking", "time", "time dilation", "chunk", "chunk savequeue",
-        "voice", "voice status", "instances", "instances spawn");
+        "world settings gamemode", "world settings gamemode set", "world settings keeploaded", "world settings keeploaded set",
+        "setticking", "time", "time dilation", "chunk", "chunk savequeue", "voice", "voice status", "instances", "instances spawn");
 
     private final SelfTest test;
     private final World world;
@@ -482,6 +482,8 @@ final class OperatorTests {
             Case.never("setticking true"), Case.never("world settings ticking set true"), Case.never("time dilation 1"),
             Case.never("chunk savequeue"), Case.never("voice status"), Case.never("instances spawn Nowhere"),
             new Case("world settings gamemode set Creative", true, 0, "setting the default game mode"),
+            new Case("world settings keeploaded", true, 0, "reading which area stays loaded"),
+            new Case("world settings keeploaded set 0 0 0 31 319 31", true, 0, "keeping an area loaded"),
             new Case("world list", true, 0, "listing the worlds"),
             new Case("world config seed", true, 0, "reading the seed"),
             new Case("", false, 0, "no command"));
@@ -502,11 +504,19 @@ final class OperatorTests {
             ran.clear();
             var config = world.getWorldConfig();
             var mode = config.getGameMode();
+            var chunks = config.getChunkConfig();
+            var area = chunks.getKeepLoadedRegion();
             pulse(rig, () -> {
                 if (now.line.contains("gamemode")) {
                     test.expect(mode != GameMode.Creative && config.getGameMode() == GameMode.Creative, "a relay sets the default game mode, "
                         + mode + " to " + config.getGameMode());
                     config.setGameMode(mode);
+                }
+                if (now.line.contains("keeploaded set")) {
+                    var kept = chunks.getKeepLoadedRegion();
+                    test.expect(kept != null && !kept.equals(area) && kept.min.equals(0, 0, 0) && kept.max.equals(31, 319, 31), "a relay keeps an area loaded, "
+                        + area + " to " + kept);
+                    chunks.setKeepLoadedRegion(area);
                 }
                 test.expect(ran.size() == now.runs && at(rig).worked() == now.works && rig.level(1, 0, 0) == (now.works ? 1 : 0),
                     now.what + (now.works ? " works, " : " fails, ") + ran + " " + at(rig).answer());
