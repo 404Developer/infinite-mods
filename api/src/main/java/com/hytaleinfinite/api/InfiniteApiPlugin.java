@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.tick.WorldTickSystem;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockBreaks;
 import com.hytaleinfinite.api.world.BlockFrames;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.api.world.TreeGrowth;
 import javax.annotation.Nonnull;
 
@@ -42,6 +43,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         SignalInputs.setup(this);
         Assemblies.setup(this);
         TreeGrowth.setup(this);
+        Fluids.setup(this);
         ItemLookup.setup(this);
         MachineRecipes.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CanisterUse.ID, CanisterUse.class, CanisterUse.CODEC);

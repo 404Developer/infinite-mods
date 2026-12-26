@@ -61,8 +61,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
     private boolean push(World world, long tip) {
         var breaks = PistonBreaks.plan(world, load, front, tip);
         if (BlockType.getAssetMap().getAsset(headId) == null || !canShow(world, Pistons.EXTENDED)
-                || breaks == null || !lands(world, breaks, front) || !load.contains(tip) && !breaks.leaves(world, tip)
-                || !PistonBreaks.ready(world, load, front, tip)) {
+                || breaks == null || !lands(world, breaks, front) || !load.contains(tip) && !breaks.leaves(world, tip)) {
             piston.stop(Stop.BLOCKED);
             return false;
         }
@@ -140,9 +139,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
 
     private boolean retract(World world, long tip) {
         Direction back = front.opposite();
-        // Wait with the head still out, so that a save can't cost it the load.
-        if (!canShow(world, Pistons.RETRACTED) || load.stop() == Stop.NONE && !PistonBreaks.ready(world, load, back, null)
-                || !removeHead(world, tip, headId, front)) {
+        if (!canShow(world, Pistons.RETRACTED) || !removeHead(world, tip, headId, front)) {
             piston.stop(Stop.BLOCKED);
             return false;
         }

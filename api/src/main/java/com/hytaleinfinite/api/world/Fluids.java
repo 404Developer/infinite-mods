@@ -1,14 +1,25 @@
 package com.hytaleinfinite.api.world;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.dependency.Dependency;
+import com.hypixel.hytale.component.dependency.Order;
+import com.hypixel.hytale.component.dependency.SystemDependency;
+import com.hypixel.hytale.component.system.tick.TickingSystem;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.component.SectionSavingSystem;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -23,7 +34,44 @@ public final class Fluids {
     /** How high a source stands next to flowing water: above any level water spreads at. */
     private static final int SOURCE_HEIGHT = 9;
 
+    private static ResourceType<ChunkStore, Leaving> leaving;
+
     private Fluids() {}
+
+    public static void setup(@Nonnull JavaPlugin plugin) {
+        leaving = plugin.getChunkStoreRegistry().registerResource(Leaving.class, Leaving::new);
+        plugin.getChunkStoreRegistry().registerSystem(new Leave());
+    }
+
+    /** Cells that have been drained, but whose section still holds the fluid until the game has saved it. */
+    private static final class Leaving implements Resource<ChunkStore> {
+        private final LongOpenHashSet cells = new LongOpenHashSet();
+        @Override public Leaving clone() { return new Leaving(); }
+    }
+
+    /** One save can follow another at once. This gets in between them. */
+    private static final class Leave extends TickingSystem<ChunkStore> {
+        @Override public Set<Dependency<ChunkStore>> getDependencies() {
+            return Set.of(new SystemDependency<>(Order.BEFORE, SectionSavingSystem.class));
+        }
+
+        @Override public void tick(float dt, int index, @Nonnull Store<ChunkStore> store) {
+            var cells = store.getResource(leaving).cells;
+            if (cells.isEmpty()) return;
+            World world = store.getExternalData().getWorld();
+            // One that is saving or unloaded still has its turn to come.
+            for (long cell : cells.toLongArray()) set(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell), null, 0);
+        }
+    }
+
+    private static LongOpenHashSet leaving(World world) {
+        return world.getChunkStore().getStore().getResource(leaving).cells;
+    }
+
+    /** Whether a cell has been drained while its section still holds the fluid. */
+    static boolean drained(@Nonnull World world, long pos) {
+        return leaving(world).contains(pos);
+    }
 
     @Nullable
     private static FluidSection section(@Nonnull World world, int x, int y, int z) {
@@ -39,13 +87,14 @@ public final class Fluids {
             return null;
         }
         int id = section.getFluidId(x, y, z);
-        return id == Fluid.EMPTY_ID ? null : Fluid.getAssetMap().getAsset(id);
+        return id == Fluid.EMPTY_ID || drained(world, BlockPos.pack(x, y, z)) ? null : Fluid.getAssetMap().getAsset(id);
     }
 
     /** How full the block is of its fluid: 0 when it has none. */
     public static int level(@Nonnull World world, int x, int y, int z) {
         FluidSection section = section(world, x, y, z);
-        return section == null || section.getFluidId(x, y, z) == Fluid.EMPTY_ID ? 0 : section.getFluidLevel(x, y, z);
+        return section == null || section.getFluidId(x, y, z) == Fluid.EMPTY_ID || drained(world, BlockPos.pack(x, y, z))
+            ? 0 : section.getFluidLevel(x, y, z);
     }
 
     /** Whether the fluid is water, still or flowing. */
@@ -76,6 +125,7 @@ public final class Fluids {
      * Fills the block with a fluid (by its id, like {@code "Water"}) at a level, or empties it if
      * the id is null or the level is 0. A spreading fluid wakes its neighbours. Returns false when
      * a section cannot accept the change, including while a spreading fluid's palette is saving.
+     * What {@link #drain} took can always go back.
      */
     public static boolean set(@Nonnull World world, int x, int y, int z, @Nullable String fluidId, int level) {
         Ref<ChunkStore> ref = Blocks.sectionRef(world, x, y, z);
@@ -93,18 +143,37 @@ public final class Fluids {
         int before = section.getFluidId(x, y, z);
         ChunkSection chunk = world.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType());
         boolean active = spreading(before) || spreading(id);
+        var drained = leaving(world);
+        long pos = BlockPos.pack(x, y, z);
+        boolean same = id == before && (id == Fluid.EMPTY_ID || level == section.getFluidLevel(x, y, z));
         // The asynchronous saver sizes the live fluid palette before acquiring its read lock.
         // Changing the set of IDs during that window can corrupt the snapshot. Let the bucket
         // stay with its owner or the current retry after the section is available again.
-        if (active && (chunk == null || chunk.isSaving())) return false;
-        if (section.setFluid(x, y, z, id, (byte) (id == Fluid.EMPTY_ID ? 0 : level)) && active) {
-            wake(world, x, y, z);
-            for (Direction d : Direction.ALL) wake(world, x + d.dx, y + d.dy, z + d.dz);
-        }
+        if (active && (chunk == null || chunk.isSaving()) && !(same && drained.contains(pos))) return false;
+        boolean changed = !same && section.setFluid(x, y, z, id, (byte) (id == Fluid.EMPTY_ID ? 0 : level));
+        // Poured back, it's the same fluid to the section, but news to everything beside it.
+        boolean back = drained.remove(pos) && id != Fluid.EMPTY_ID;
+        if (active && (changed || back)) stir(world, x, y, z);
         if (chunk != null) {
             chunk.markNeedsSaving();
         }
         return true;
+    }
+
+    /**
+     * Empties the block now, for an owner whose timing may not depend on when the game saves. While
+     * the section is being saved the fluid already counts as gone, and leaves it right after.
+     */
+    public static boolean drain(@Nonnull World world, int x, int y, int z) {
+        if (set(world, x, y, z, null, 0)) return true;
+        if (section(world, x, y, z) == null) return false;
+        if (leaving(world).add(BlockPos.pack(x, y, z))) stir(world, x, y, z);
+        return true;
+    }
+
+    private static void stir(World world, int x, int y, int z) {
+        wake(world, x, y, z);
+        for (Direction d : Direction.ALL) wake(world, x + d.dx, y + d.dy, z + d.dz);
     }
 
     private static boolean spreading(int id) {

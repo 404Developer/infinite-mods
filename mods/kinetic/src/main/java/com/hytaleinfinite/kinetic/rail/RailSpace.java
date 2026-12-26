@@ -129,7 +129,7 @@ final class RailSpace {
             }
             if (protectedCells != null && !protectedCells.contains(cell)) continue;
             if (section.fluids != null && section.fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID
-                    && !Fluids.isWater(section.fluids.getFluid(x, y, z))
+                    && !Fluids.isWater(section.fluids.getFluid(x, y, z)) && Fluids.fluid(world, x, y, z) != null
                 || section.blocks.getFiller(x, y, z) != FillerBlockUtil.NO_FILLER
                 || Assemblies.base(world, cell) != cell || Assemblies.parts(world, cell).length != 0) return false;
             if (section.blocks.get(x, y, z) == BlockType.EMPTY_ID) continue;

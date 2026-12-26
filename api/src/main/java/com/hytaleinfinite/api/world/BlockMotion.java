@@ -1061,7 +1061,7 @@ public final class BlockMotion {
         int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
         Fluid water = null;
         int level = 0;
-        if (fluids != null && fluids.getFluidId(index) != Fluid.EMPTY_ID) {
+        if (fluids != null && fluids.getFluidId(index) != Fluid.EMPTY_ID && !Fluids.drained(world, pos)) {
             water = fluids.getFluid(index);
             if (!wet && (!cargo || water == null || !Fluids.isWater(water) && !water.getId().startsWith("Lava"))) return null;
             level = fluids.getFluidLevel(index);

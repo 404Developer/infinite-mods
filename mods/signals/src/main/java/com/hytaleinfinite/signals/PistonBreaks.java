@@ -45,14 +45,6 @@ final class PistonBreaks {
         return path;
     }
 
-    /** Whether any liquid in the way can go now. While its section is being saved it has to stay for a moment. */
-    static boolean ready(World world, PistonLoad load, Direction travel, @Nullable Long tip) {
-        for (long pos : path(load, travel, tip)) {
-            if (Fluids.fluid(world, x(pos), y(pos), z(pos)) != null && !Fluids.writeReady(world, x(pos), y(pos), z(pos), null)) return false;
-        }
-        return true;
-    }
-
     /** The game marks whatever breaks at a touch as soft. A cactus and any door taller than a block join them. */
     static boolean fragile(BlockType type) {
         if (MovementRules.current().fixed(type) || type.getExplosionConfig() != null) {
@@ -147,7 +139,7 @@ final class PistonBreaks {
             var liquid = Fluids.fluid(world, x, y, z);
             if (liquid == null) continue;
             int level = Fluids.level(world, x, y, z);
-            if (!Fluids.set(world, x, y, z, null, 0)) return false;
+            if (!Fluids.drain(world, x, y, z)) return false;
             pools.add(new Pool(cell, liquid.getId(), level));
         }
         return true;

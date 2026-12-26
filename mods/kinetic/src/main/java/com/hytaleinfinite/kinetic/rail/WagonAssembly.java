@@ -6,14 +6,12 @@ import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
-import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
-import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -458,8 +456,7 @@ final class WagonAssembly {
         int x = x(pos), y = y(pos), z = z(pos);
         var ref = Blocks.sectionRef(world, x, y, z);
         if (ref == null) return "Waiting for equipment to load";
-        var fluids = ref.getStore().getComponent(ref, FluidSection.getComponentType());
-        if (fluids != null && fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID) return "Clear fluid around the equipment";
+        if (Fluids.fluid(world, x, y, z) != null) return "Clear fluid around the equipment";
         if (RailWorkshopCargo.BURNER.equals(id))
             return Burners.at(world, x, y, z) == null ? "Waiting for the burner to load" : null;
         if (MobileWorkshop.tool(id)) {
