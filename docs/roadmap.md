@@ -2,19 +2,40 @@
 
 Checked items are implemented. Playtesting helps decide what comes next.
 
-## In development
+## Released in 0.7.0
 
 - [x] **Levers and buttons** on a wall power the wiring on the floor to their left and right.
 - [x] **Signal Torches** stand on floors and hang on walls, and can no longer flicker under a block.
 - [x] **Weighted plates, Tripwire Hooks, Trapped Storage Readers and Vibration Sensors** power the
   block underneath.
-- [x] **Signal Wire** keeps its direction beside lamps, machines and powered blocks. It climbs
-  upside-down half blocks.
+- [x] **Signal Wire** powers only the block it is on and what its ends point into. A wire on its
+  own switches between a cross and a dot. Wire climbs upside-down half blocks.
 - [x] **Observers** see every change of signal strength, and liquid appearing, leaving or changing level.
+- [x] **Daylight Sensors** follow partial shade, rain, snow and storms.
+- [x] **Vibration Sensors** tell one vibration from another and can be tuned to a single kind.
+- [x] **Wooden Signal Button** and **Wooden Signal Pressure Plate** answer to arrows. The plate
+  also feels dropped items, boats and carts.
+- [x] **Toggle Lamp** switches on or off with each pulse and stays that way without power.
+- [x] **Powered Rail**, **Detector Rail** and **Activator Rail** join Hytale's own Rail. Empty
+  carts roll on by themselves.
+- [x] **Command Relay** and **Prefab Relay** let server operators run commands and save or load
+  builds with a signal. Both are off until the server turns them on.
+- [x] **Note Blocks** have 19 voices, chosen by the block underneath.
+- [x] **Tripwires** reach across 40 blocks and trip when something breaks the line. Shears cut
+  it quietly.
+- [x] **Signal Comparators** count only wire, the Signal Source and parts aimed into their sides.
+- [x] **Weighted plates** count a dropped stack once, or every item in it.
 - [x] **Target Pad** pulses last exactly 5, 20 or 60 signal steps.
 - [x] Hytale's own **doors, trapdoors and fence gates** open while powered, and its explosives light.
 - [x] **Hoppers** draw from above whichever way they face, unless they point up. They feed any
   side of another hopper and empty droppers, dispensers and locked hoppers above them.
+- [x] **Pistons** harvest crops and break light fittings in their path, and push players, creatures
+  and loose items along. They also push into water and lava.
+- [x] **Pistons** break doors in their path and carry trapdoors and fence gates.
+- [x] **Sticky Pistons** switch their block between out and back with each short pulse.
+- [x] **Flying machines:** pistons move idle pistons, Observers, Note Blocks and Target Pads.
+- [x] **Utility Dispensers** shoot, throw, pour, light, fertilise, launch carts and boats, and
+  put armour on players.
 - [x] **Signals** can be reloaded on a running server. See
   [updating from 0.6.0](../README.md#updating-from-060) for circuits to check.
 
@@ -342,17 +363,17 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Daylight sensors with darkness mode and observers with a directional pulse
 - [x] Weighted plates, tripwire hooks, vibration sensors and storage readers with selectable filters
 - [x] Target Pads score hits from the centre to the edge
-- [ ] Weather and partial light sensing
-- [x] Bell, 25 pitches and four voices for note blocks, sliding gates and trapdoors
+- [x] Weather and partial light sensing
+- [x] Bell, 25 pitches and 19 voices for note blocks, sliding gates and trapdoors
 - [x] Signal-locked hoppers and one dropper action per rising edge
 - [x] Automatic doors, paired doors, gates and programmable dispensers
-- [ ] Additional rail controls
+- [x] Powered, detector and activator rails for Hytale's own Rail Cart
 - [x] Pistons and sticky pistons with a 12-block limit, two bonding materials and short pulses
 - [x] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
 
 **Wiring and compact logic**
 
-- [x] Surface wires across floors, walls and ceilings and around outside corners
+- [x] Signal Wire across floors, walls and ceilings and around outside corners
 - [x] Multiple mounting faces in one space, inside corners and detachment when support is removed
 - [x] Insulated wires in 16 colours, with independent channels in a bundled cable
 - [x] Select a channel for ordinary wiring or read four channels at once on a display

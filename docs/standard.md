@@ -6,7 +6,7 @@ the tools they use to inspect them.
 Everything here comes from `Infinite:API`. Depend on it in your manifest:
 
 ```json
-"Dependencies": { "Infinite:API": ">=0.6.0" }
+"Dependencies": { "Infinite:API": ">=0.7.0" }
 ```
 
 To use the Java parts, compile against the API jar (`compileOnly`) and don't bundle it. The
@@ -455,6 +455,28 @@ The move also checks the destination, supporting faces, occupants and loaded sec
 An obstructed move leaves the load in place. A block that needs a floor must have one
 in the final arrangement.
 
+Call `push` instead of `translate` when your code moves players, creatures and loose items out
+of the way itself. It ignores occupants. Signals parts fitted to the load don't stop it, and
+come off once their support has gone. To test a destination for `push`, use `vacant`, which is
+true for empty space whoever stands in it. `clear` also requires that nobody is there.
+Liquids never travel with a load. `open` is true for a cell that is empty or holds only a
+liquid. Before you call `push`, use `Fluids.drain` on any liquid in the cells that the load leaves
+or fills.
+
+`Fluids.drain(world, x, y, z)` empties a block at once, even while the game saves its section. It
+returns false only where the section isn't loaded. `Fluids.fluid` and `Fluids.level` report the
+block as empty from that moment, and the section itself lets the liquid go right after the save.
+To see whether a block holds a liquid, ask `Fluids` rather than reading the `FluidSection`.
+`Fluids.set` still returns false during a save if the block holds a spreading liquid or would get
+one. The only exception is putting back what `drain` took, at the same level.
+
+`push` can also move working parts that keep their settings, such as an idle Signals piston.
+Opt a block in during plugin setup with `BlockMotion.registerPushed(blockId, capture)`. The
+`capture` returns the settings to restore, or null while the block can't travel. `translate`
+and Kinetic's moving machinery still refuse these blocks. To inspect a source for `push`, call
+`pushable` instead of `movable`. It ignores a liquid in the same cell. Signals opts in the ordinary trapdoors and fence gates it
+registers. Its pistons break any ordinary door that is taller than one block.
+
 Plain single-block building materials can travel with their orientation and shape intact.
 The API protects unbreakable blocks, fitted parts, inventories and blocks with saved data.
 A mod can opt in a block with temporary components during plugin setup by calling
@@ -532,7 +554,7 @@ It carries the exact fraction of a step between server ticks even when the tick 
 In the loaded circuit, a lever or button supplies 15 to adjacent wires and receivers. It also
 strongly powers its mounting block if that block conducts. All six neighbours of that block
 can then receive 15. This effect stops after one block. Opaque solid cubes and Signal Lamps
-conduct. Transparent blocks, stair models and half blocks do not. A switch also feeds flat
+conduct. Transparent blocks, stair models, half blocks and Toggle Lamps do not. A switch also feeds flat
 wiring on an adjoining plane, such as floor wire beside a lever on a wall. Opposite planes
 stay separate.
 
@@ -542,9 +564,12 @@ solid cube, stair model or upside-down half block supports uphill transmission o
 further wire subtracts one, down to zero, including on a step. At a branch or loop the
 strongest path wins.
 
-A wire weakly powers its support and any conductor it points into. Adjacent receivers
-can use this level. Only other wiring and receivers registered with `registerDirectional`
-turn a wire. Other receivers and powered blocks beside it leave its direction alone.
+Signal Wire weakly powers its support and whatever its ends point into, either a conductor or a
+receiver. A receiver beside the middle of a line reads nothing from it. Other wiring, blocks
+registered with `SignalOutputs` and receivers registered with `registerDirectional` turn a
+wire. Other receivers and powered blocks beside it leave its direction alone. With one
+connection a wire runs straight on. With none it points all four ways, or nowhere once a
+player makes it a dot. Insulated Wire still powers the receivers beside it.
 Other wires cannot draw power from a weakly powered block. Changes to steps, covers and
 conducting blocks take effect on the next sample. A machine reads the maximum across its six
 neighbours. Its Probe reading shows this value. A change on a second input that leaves the
@@ -562,10 +587,10 @@ signal line waits for the missing section. A wire near an unconnected border kee
 
 Place a directional logic plate on a floor, wall or ceiling. Its local top faces away from
 the support, and the arrow follows the player's view projected onto that surface. The
-wrench rotates the plate a quarter turn around its normal and preserves settings. Surface
-Wire can occupy several supported faces of a cell. Wrench a second face to add wire from
-the inventory. Crouch and wrench to remove one face. Opposite faces stay separate unless
-another path joins them.
+wrench rotates the plate a quarter turn around its normal and preserves settings. Signal
+Wire can occupy several supported faces of a cell. Right-click the strip or the next surface
+with Signal Wire to add a face. Crouch and wrench to remove one. Opposite faces stay separate
+unless another path joins them.
 
 The torch reads its mounting block and supplies its other faces after two steps. It mounts
 on a floor or wall, never on the underside of a block.
@@ -574,12 +599,15 @@ Repeaters read the rear and supply 15 in front after two, four, six or eight ste
 incoming pulse shorter than the delay is extended to that delay. A powered repeater or
 comparator aimed into either side holds the current output. Unlocking samples the current
 rear input again. The moving lights show the pending change. Only the front bar reports the
-actual output.
+actual output. Logic plates and observers can't lock a repeater.
 
-Comparators read side levels from wire, shared outputs and repeaters or comparators facing into
-the side. They use the larger side input and pass the rear level when it meets or exceeds
-that value, or subtract it and clamp at zero. Both modes take two steps. The first wire
-receives the actual output level. A comparator reads a store directly behind it or through
+Comparators read side levels from wire, the Signal Source and any part that aims its output into
+the side: repeaters, comparators, diodes, logic plates, both outputs of a latch and observers.
+A shared output counts only if it names that face. One that broadcasts with a null face doesn't,
+and nor does a switch, torch, plate or sensor touching the side. Comparators use the larger
+side input and pass the rear level when it meets or exceeds that value, or subtract it and
+clamp at zero. Both modes take two steps. The first wire receives the actual output level.
+A comparator reads a store directly behind it or through
 one conducting cube. It uses the automatic measurement. Empty gives zero. Other readings
 give one plus fourteen times the fraction filled, rounded down. For inventories, average
 the filled fraction across slots using each stack's own limit. A processing bench counts
@@ -603,6 +631,32 @@ every twenty steps. A plate powers its neighbouring receivers directly. Only its
 block can conduct that signal to receivers on the far side. The weighted plates, Tripwire
 Hook, Trapped Storage Reader and Vibration Sensor drive the block below them in the same
 way. The Daylight Sensor and Target Pad do not.
+
+A weighted plate counts each player, creature and dropped stack once. Its Every item setting
+counts each item instead, up to 150 from one stack.
+
+Set `"Wooden": true` in a button's `InfiniteSignalPart` to hold its pulse for 30 steps instead
+of 20 and let arrows press it. An arrow resting on the button keeps it down. In a pressure
+plate's `InfiniteSignalLogic`, the same field makes the plate answer to dropped items, arrows,
+boats and carts as well as players and creatures.
+
+Two Tripwire Hooks can have 40 blocks between them, while wire posts reach 32. Anything that
+breaks the line sends 15 from both hooks for ten steps. A spool, wrench or shears cut it
+silently.
+
+A Daylight Sensor collects sky light of 15 under open sky. Past a roof, light loses one level a
+block and more through leaves, up to 14 blocks from the nearest open sky. The sensor works this
+out itself, so the same roof gives the same level wherever it is built. Transparent blocks don't
+dim it and artificial light never counts. The level also follows the time of day. At noon, rain
+or snow turns 15 into 12 and a storm turns it into 10. Weather changes nothing at night.
+
+A Vibration Sensor supplies a strength that falls with distance. A comparator reading it from
+behind gets the kind of vibration instead, for as long as the sensor is active: 1 movement,
+2 dropped item, 7 damage, 9 closed or switched off, 10 opened or switched on, 12 block broken,
+13 block placed or 15 death. The nearest vibration wins, and the higher number wins at equal
+distance. The strongest signal aimed at the sensor tunes it to the vibration with that number.
+Zero hears them all. Only parts that aim their output count, so wire, switches and torches
+beside it don't. Every such part except a comparator sends 15.
 
 An observer samples its target once per step. It pulses when the block, its rotation, its
 fluid or fluid level, or a signal level on a watched wire has changed. A Target Pad holds

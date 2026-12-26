@@ -14,32 +14,67 @@ pack.
 | **Infinite API** | `Infinite:API` | The shared standard: rotation networks, energy, items, machine recipes, the Probe, the Infinite creative tab. Every other mod needs it. |
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
 | **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item and fluid transport, processing machines and large multiblock builds. |
-| **Signals** | `Infinite:Signals` | Switches, surface wires, gates, timers and lamps for controlling machines and seeing when a line is live. |
+| **Signals** | `Infinite:Signals` | Switches, wiring, gates, timers and lamps for controlling machines and seeing when a line is live. |
 
-Version 0.6.0 includes all four mods for Hytale 0.8. Use the matching Infinite API with
-any combination of Kinetic, Circuitry and Signals. The official launcher pack is 0.0.7.
+Version 0.7.0 includes all four mods for Hytale 0.8. Use the matching Infinite API with
+any combination of Kinetic, Circuitry and Signals. The official launcher pack is 0.0.8.
 
 For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
 Search for an item to find its controls, ingredients, uses and assembly plan.
 
 ## Updating from 0.6.0
 
-Some Signals parts follow new rules. Check any circuits that use them after updating.
+Close the game and back up your worlds. Update the official pack, or replace all installed
+Infinite jars together using the [manual installation steps](#play). Some Signals parts follow new
+rules. Check any circuits that use them after updating.
 
+- **Signal Wire now powers only what it points at, so some older builds will stop working.** A
+  line powers the block it is on and whatever its ends point into. A lamp, piston, door or
+  machine beside the middle of a line used to switch on and now stays off. To fix one, do any
+  of these:
+  - Lead a branch of wire into the machine, or end the line at it.
+  - Run the line over a solid block that touches the machine.
+  - Use Insulated Wire for that line. It still powers the machines beside it.
+- **Weighted plates now count a dropped stack once.** A stack of 20 used to give the light plate
+  15 and now gives 1. If a plate in your build weighs stacks, press **F** until it says
+  **Every item**. If it also filters by an item, set that item again afterwards.
 - **Signal Torches under a block** drop as items. Under a solid block they flickered without
   stopping. Stand each one on a floor or hang it on a wall.
 - **Levers and buttons at the foot of a wall** now also power the wiring on the floor to
   their left and right.
 - **Weighted plates, Tripwire Hooks, Trapped Storage Readers and Vibration Sensors** now
   power the solid block underneath, along with any wire touching that block.
-- **Wire beside a lamp, a machine or a powered block** now keeps its direction. A line can
-  power the block ahead of it where it used to turn aside.
 - **Observers** now pulse for every change of strength in the wire they watch, and when
   liquid appears, leaves or changes level.
+- **Daylight Sensors** now follow shade and weather. A single block overhead used to switch one
+  off and now lowers it by one level. Close the sensor in on every side to keep it dark.
+- **Vibration Sensors** now also hear damage, deaths and players using switches, doors and
+  chests. A comparator behind one reads what it heard instead of how near it was. Move any
+  repeater, logic plate or Observer aimed at a sensor, or it will hear only deaths.
+- **Note Blocks** now have 19 voices, so most songs will sound different. Only Note Blocks on
+  wood, crystal, plain dirt and blocks without a voice of their own keep the old sound.
+- **Tripwires** now also send a pulse when a block is placed in the line or pushed into it.
+- **Signal Comparators** now count diodes, logic plates, latches and Observers aimed into their
+  sides, which 0.6.0 ignored. They no longer count a weighted plate, Target Pad, Tripwire Hook,
+  Trapped Storage Reader, Vibration Sensor, Analog Lever or Wireless Link right beside them. Run
+  a piece of wire from one of these into the side instead.
 - **Hoppers pointing sideways** now also empty a container or machine above them. A hopper
   below a sideways hopper drains it. Move any hopper that should only draw from behind.
-- **Hytale's own doors, trapdoors and fence gates** now open and close with the wiring beside
-  them. A powered Goblin Boom Barrel explodes, so move barrels away from wiring before you update.
+- **Pistons** now break crops, plants, torches and most Signals wiring in their path. A
+  button, lever, torch or plant on a block that moves drops as an item, where it used to hold
+  the block in place. Players, creatures, loose items, water and lava no longer stop a piston.
+- **Doors** in the way of a piston now break and drop. Trapdoors and fence gates move with the
+  load. All of them used to stop a piston, so put another block where a build relies on that.
+- **Idle pistons, Observers, Note Blocks and Target Pads** now move when a piston pushes or
+  pulls them, where they used to block it. An Observer pulses when it has been moved. Bells
+  break and drop.
+- **Utility Dispensers** set to **Use supplied item** now shoot arrows, throw bombs, pour
+  buckets and light fires, where they used to drop those items. Wrench a dispenser to **Drop**
+  before you update if you want it to keep dropping them.
+- **Sticky pistons** now pull their block back on every second short pulse. In 0.6.0, short
+  pulses never pulled it back.
+- **Hytale's own doors, trapdoors and fence gates** now open and close with a signal. A
+  powered Goblin Boom Barrel explodes, so move barrels away from wiring before you update.
 
 ## Updating from 0.5.0
 
@@ -117,11 +152,23 @@ in this version can resume after a restart.
   ingredients shown, then stay near the second station while it fits the chip. You can
   fit one of each of the six removable chips. Browse the other pages for 31 permanent
   implants. Press **U** or use `/augment menu` to control installed abilities.
-- **Surface Wire** (Signals). Run a wire around a corner. Wrench a second supported face
-  with spare wire in your inventory to add a run in the same space. Crouch and wrench to
-  peel a face off. Wrench a logic plate to turn its output without changing the settings.
+- **Signal Wire** (Signals). Right-click a floor, wall or ceiling to lay it. Click the strip
+  or the next surface to turn a corner or fit another face in the same space. Opposite faces
+  carry separate signals until a third face joins them. Crouch and use the wrench to peel off
+  one strip. Wrench a logic plate to turn its output without changing the settings.
 - **Utility Dispenser** (Signals). Press **F** to load it. Wrench it to choose transfer,
   dropping, planting or filling and emptying canisters. Each pulse handles one item.
+  - **Use supplied item** picks the action from the item. It shoots arrows and darts, throws
+    bombs and flasks, plants seeds and fertilises soil. It pours a bucket or canister of water
+    or lava, and takes the liquid back into an empty one.
+  - It also puts a cart on a rail, a boat on water and armour on a player who has that place
+    free. Most items with no use there drop. Canisters, fertiliser and lighters stay inside.
+  - Every shot leaves at the same angle. Arrows vanish where they land, and a solid block
+    right in front holds the shot back.
+  - An Igniter or Ember Charge (Circuitry) lights a fire, a Goblin Boom Barrel, a brazier or
+    a lamp. Fission and Nova Charges need a signal instead.
+  - Water runs toward the nearest drop within four blocks, even one behind or under the
+    dispenser. If it won't spread, put floor there.
 - **Hopper** (Signals). It draws from a container or loose items above it, and from straight
   behind. Pointed up, it draws only from below. Every 0.4 seconds it feeds one item through
   its spout, into any side of another hopper or a dropper. It can empty a dropper, a Utility
@@ -182,13 +229,43 @@ in this version can resume after a restart.
   fill **Send**. Empty the receiver's **Take** slots before shipping up to 15 stacks.
   A Fluid Module at each end lets the drone carry up to 128,000 mB of liquid too.
 - **Piston** and **Sticky Piston** (Signals). Power the rear or side to move up to 12 blocks.
-  Bonding Blocks slide past Resin Blocks. A sticky piston leaves the load out after one or
-  two powered steps. Three or more powered steps engage the return grip.
+  Bonding Blocks slide past Resin Blocks. A sticky piston pulls the nearest block back when
+  the signal ends.
+  - A short pulse from an Observer or Signal Pulse Gate leaves the block that a sticky piston
+    has just pushed. The next short pulse pulls it back, so each pulse switches the block
+    between out and back. A signal of three steps or more brings it back every time.
+  - Crops, plants, cactus, torches and lanterns in the path break and drop their items. So do
+    wire, Signal Torches, logic plates, levers, buttons and Signal Pressure Plates. Point a
+    piston at a pumpkin or cactus to harvest it.
+  - Plants, torches and Signals parts fitted to a block that moves come off as items.
+  - Players and creatures are pushed along, and a piston facing up lifts whoever stands on
+    its load. Nobody can hold a piston up.
+  - A piston pushes blocks, or its own head, into water, lava or any other liquid, and the liquid
+    in that space is gone. A block that stood in water leaves none behind. The space stays dry
+    until liquid beside it flows back in.
+  - Idle pistons, Observers, Note Blocks and Target Pads move and keep their settings.
+  - Extended pistons, hoppers, droppers, dispensers and item tubes block a piston. So do
+    weighted plates, Tripwire Hooks, wire posts, traps, furniture with several parts,
+    and Daylight, Vibration and Trapped Storage sensors. A piston that can't finish its stroke
+    breaks nothing.
+  - Doors in the path break and drop, including the Automatic Door. Trapdoors and fence gates
+    move with the load, open or shut, and so do the Sliding Trapdoor, Sliding Gate and Automatic
+    Gate. They shut if they land without power. An open fence gate in the way of a block swings
+    to its free side.
+  - A sticky piston leaves crops, torches, wiring and doors where they stand.
+  - An Observer pulses when a piston has moved it, so flying machines work. Join a piston and
+    an Observer with Bonding Blocks, and a sticky piston and an Observer with Resin Blocks.
+    The machine moves about one block every half second and stops at a block it can't push.
 - **Wire Post**, **Wire Relay** and **Tripwire Hook** (Signals). Right-click the start and
   end with a Wire Spool, up to 32 blocks apart. Repeat to disconnect. Press **F** on a relay
-  to set delay. Try weighted plates for counting items, a Vibration Sensor for movement
+  to set delay. Try weighted plates for counting visitors, a Vibration Sensor for movement
   and a Trapped Storage Reader for concurrent viewers or inventory changes. These sensors
   and the hook also power the solid block underneath, so wire touching it gets the signal.
+  - Join two Tripwire Hooks in a straight, level line with up to 40 blocks between them. A
+    block placed in the line or pushed into it sends a half-second pulse from both hooks. The
+    line works again once it is clear. Cutting it with a spool, wrench or Hytale's
+    shears sends nothing. Swing the shears at the line, or press **F** on either hook while
+    holding them.
 - **Workshop fittings** (Kinetic and Circuitry). Use a signal to open a Service Shutter or
   Floor Hatch or light a Strip Light. Wrench it without power to set or release a manual latch.
   The Mechanical Crafter and Assembler each support 16 shapes in six finishes.
@@ -236,6 +313,12 @@ in this version can resume after a restart.
 - **Powered Latch** and **Toggle Latch** (Kinetic). Put a button behind each and a lamp at
   its arrow. The first latch remembers the press until either side gets a signal. A side
   input wins if both arrive together. The second switches the lamp on or off with each press.
+- **Signal Timer** and **Signal Pulse Extender** (Signals). Choose 0.5, 1, 2 or 4 seconds with
+  **F** and mount them on any face. For any other time from 0.1 seconds to an hour, or to invert
+  the output, use Kinetic's Timer and Pulse Extender. On the same setting, each pair switches
+  together.
+  - Signal Latch has two opposite outputs. Kinetic's Powered Latch has one, and its latest input
+    wins. Signal Toggle Gate mounts on any face. You can also flip Kinetic's latches with **F**.
 - **Threshold Switch** (Kinetic). Place it against a chest and put a lamp against the
   opposite face. The lamp comes on at 75% full and stays on until the chest drains to 25%.
   Press **F** to set the two limits, invert the result or select a measurement. The bars show
@@ -272,30 +355,79 @@ in this version can resume after a restart.
   machine using the same automatic selection as the sensors. In compare mode (=)
   the rear level passes through if it equals or exceeds both sides. Press F for subtract
   mode (−), which takes the stronger side away from the rear signal. Feed either side
-  with wire or aim a repeater or comparator into it. Use the Probe to read the rear
-  level, the stronger side and the output.
-- **Daylight Sensor** (Signals). Set a Signal Display beside the sensor. Check it under
-  open sky, then put a solid block over it. Under cover the reading falls to 0.
-  Press **F** for darkness mode and it rises to 15. Allow a second after changing the cover.
+  with wire, or aim a repeater, comparator, diode, logic plate, latch or Observer into it.
+  A switch, torch, pressure plate, Target Pad, Tripwire Hook or Wireless Link right beside it
+  doesn't count. Neither does a Detector Rail or a Daylight, Vibration or Trapped Storage
+  sensor. Put wire or a repeater between them. Use the Probe to read the rear level, the
+  stronger side and the output.
+- **Daylight Sensor** (Signals). Set a Signal Display beside the sensor. Under open sky at
+  noon it reads 15. Put a solid block over it and the reading drops to 14, as light still
+  comes in from the sides. Close in every side and it falls to 0. Press **F** for darkness
+  mode and it rises to 15. Allow a second after changing the cover.
+  - Light loses a level for each block it travels sideways or down past a roof, and more
+    through leaves. The middle of a 5 by 5 roof gets 12. Glass doesn't dim it.
+  - At noon, rain or snow lowers an open sensor to 12, and a storm to 10. Clouds, fog and
+    lamps don't change it. Use the Probe to see the shade and weather.
+- **Vibration Sensor** (Signals). It hears movement, building, dropped items, damage, deaths and
+  players using switches, doors and chests within eight blocks. The nearer the sound, the
+  stronger its signal. Crouch to move quietly. Parts moved by a signal make no sound.
+  - Put a comparator behind it to read what it heard: 1 movement, 2 dropped item, 7 damage,
+    9 closed or switched off, 10 opened or switched on, 12 block broken, 13 block placed and
+    15 death. Closing a chest makes no sound.
+  - Aim a second comparator at the sensor to tune it. It then hears only the sound with that
+    number. With no signal it hears everything. Repeaters, logic plates and Observers always
+    send 15, so they tune it to deaths. Wire beside the sensor doesn't tune it.
+  - Press **F** to choose what it listens for, which works alongside tuning. Use the Probe to
+    see what it heard.
 - **Observer** (Signals). Place the round lens against a block to watch it. Put a lamp
   against the square output on the opposite end. Breaking or replacing the watched block
   sends one short pulse. So does any change of strength in a watched wire, or liquid
   appearing, leaving or changing level. The Probe shows the direction of both ends.
+  - Don't time a circuit with flowing liquid. Water moves about every half second and lava about
+    every two, but the exact moment differs from place to place. Use a repeater or timer instead.
 - **Signal Pressure Plate** (Signals). Place one beside a lamp. Step on it to light the lamp.
   The solid block under the plate also powers nearby wire. A stone block beside the
   plate leaves a lamp on its far side dark. The plate checks once a second for players
   and creatures. Loose items leave it up.
+- **Wooden Signal Button** and **Wooden Signal Pressure Plate** (Signals). The button stays
+  down for one and a half seconds. An arrow can press it, and one stuck in it keeps it down.
+  Dropped items, arrows, boats and carts press the plate, as well as players and creatures.
+- **Light** and **Heavy Weighted Pressure Plate** (Signals). The light plate adds one level for
+  each player, creature or dropped stack on it. The heavy plate adds one level per ten, rounded
+  up. Both stop at 15. Press **F** to choose what counts. **Every item**, the last choice, counts
+  each item in a stack. Press **F** holding an item to count only that item.
+- **Powered**, **Detector** and **Activator Rails** (Signals). These join Hytale's own Rail and
+  work with its Rail Cart. They can slope but not curve. Kinetic's Powered Rail and Detector Rail
+  are different parts, for Kinetic's own track.
+  - A Powered Rail speeds a cart up while it has power, to 8 blocks a second at most, and brakes
+    it while it doesn't. To launch a parked cart, put a solid block at one end of the rail and
+    switch the rail on. The cart leaves away from the block.
+  - An empty cart then rolls on by itself. It slows down on plain rails, follows slopes and
+    bends, pushes other carts and stops on the last rail of the line. On level track, one
+    Powered Rail carries a parked cart about seven blocks past it, and two about ten.
+  - A Detector Rail sends 15 to every side and through the block below while a cart touches it.
+    It notices a cart at once, then stays on for at least a second.
+  - An Activator Rail with power puts the rider out beside the track, and the cart rolls on.
+  - Powered and Activator Rails each pass power to eight more of their own kind along the line.
+- **Note Block** (Signals). Press **F** to tune it over two octaves and keep the space above it
+  clear. The block underneath picks one of 19 voices. Try wood for a bass, stone for a drum,
+  wool for a guitar, clay for a flute, gold for a bell or copper for a trumpet.
 - **Signal Button** and **Signal Lamp** (Signals). Put a button on a solid stone block.
   Place the first wire behind the stone and run the line to a lamp. Press Use. The button sends
   strength 15 for one second. It pops back up with a second click. Pressing it again while
   it is down leaves the pulse unchanged. The lamp lights up immediately from any side and
   goes dark a fifth of a second after the last signal ends. For a steady light, use a lever.
+- **Toggle Lamp** (Signals). Each new pulse switches it on or off, and it stays that way without
+  power. Holding the signal on counts once. A red band around the lid shows when it has power.
+  It takes a signal from any side but passes none on, so use a Signal Toggle Gate to send the
+  result to other parts. A comparator reads 15 from a lit lamp and 0 from a dark one. Pistons
+  and moving builds carry the lamp, and it keeps its light.
 - **Signal Lever** and **Signal Wire** (Signals). Look for the red wire reel in your hotbar.
-  Each placement lays one flat piece of wire. Run the line from a lever to a machine and
-  use the lever to switch it on and off. A brighter red pulse travels away from the
-  source and splits at branches. Power both ends to see the pulses meet. Only the
-  brightness changes. A lever gives the first wire strength 15 and each extra piece
-  loses one. Use the Probe to read the exact strength.
+  Each placement lays one flat piece of wire. Run the line from a lever until it
+  points into a machine, then use the lever to switch it on and off. A brighter red pulse
+  travels away from the source and splits at branches. Power both ends to see the pulses
+  meet. Only the brightness changes. A lever gives the first wire strength 15 and each extra
+  piece loses one. Use the Probe to read the exact strength.
   Wire runs along floors, walls and ceilings and wraps around outside corners.
   - To climb a staircase, lay one wire on top of each step. The wire runs up the side
     automatically. Leave the space above the lower wire clear. Full stone steps carry a
@@ -305,13 +437,20 @@ in this version can resume after a restart.
     side. A second wire on the far side stays off.
   - A switch at the foot of a wall powers wire, repeaters, gates and junctions on the floor
     to its left, right and front. A switch on the floor also powers wire on a wall beside it.
-  - Wire powers each lamp or machine it touches without turning toward it. Only other wiring,
-    and parts that take a signal from a set direction, turn a line. Add a second lamp beside
-    a line and the lamp behind the block at its end stays lit.
-  - A live line opens a clutch or reverses a gearshift. Switch off to restore straight drive.
+  - A line powers the block it is on and whatever its ends point into. A lamp or machine beside
+    the middle stays off. Lead a branch into it, or run the line over a solid block that
+    touches it. Insulated Wire also powers the machines beside it.
+  - Wire turns toward other wiring and parts that give or carry a signal, such as switches,
+    sensors, repeaters, logic plates and machines with a signal output. It doesn't turn toward
+    lamps or other machines. With one connection it runs straight on.
+  - A wire with no connections is a cross, which powers all four sides. Press **F** without wire
+    in hand to make it a dot, which powers only its block. Press **F** again for a cross.
+    Connecting a dot turns it back into a line. Blueprints keep crosses and dots.
+  - A live line pointing into a clutch opens it. A gearshift reverses. Switch off to restore
+    straight drive.
   - Switching on starts a Sequenced Gearshift or advances a Wait. Switch off and on for the
     next pulse. Holding the lever on counts once.
-  - Run the line up to the main block of a Powered Furnace, Pulverizer, Grinder, Assembler,
+  - End the line at the main block of a Powered Furnace, Pulverizer, Grinder, Assembler,
     Foundry or Centrifuge.
     Switching on pauses work. Switching off resumes the same batch. Supply energy as usual.
 
@@ -584,6 +723,87 @@ run without Signals. Keep the chunks containing your machines and their connecti
 On a running server, `plugin reload Infinite:Signals` reloads Signals on its own. Circuits,
 inputs, items and pending button releases carry on. Restart the server to update the mods.
 
+## Operator blocks
+
+Signals has two blocks for people who run a server. A **Command Relay** runs a command on each
+pulse. A **Prefab Relay** saves or loads a build. Both are off until you set `"OperatorBlocks"` to
+`true` in `mods/Infinite_Signals/Signals.json` and restart the server.
+
+Before you turn them on:
+
+- **Anyone who can send a relay a signal can run it.** Keep its switches and wiring where players
+  can't reach them.
+- Only operators and players with the `infinite.signals.operator` permission can place, open or
+  break one. With that permission, someone can save any command they may run themselves, and
+  save, replace or load builds. Give it only to people you trust with that.
+- A relay keeps working after the person who set it up loses their rights. Break it if you don't
+  want that.
+- A world you got from someone else may already hold relays that are set up. Check it first.
+
+Both work in the same way:
+
+- There is no recipe. Find them in the creative list under Signals, and remove them in creative
+  mode. Tools and machines can't break them, and pistons and moving builds can't carry them.
+- Press **F** to set one up. **Apply** keeps the settings, and **Run** keeps them and runs once.
+  The lamp on the screen is lit if the last run worked, with its answer beside it.
+- A relay runs once each time its signal switches on. Staying powered doesn't run it again, and
+  neither does loading the area.
+- A comparator reads 1 if the last run worked and 0 if it didn't. The game doesn't report how many
+  things a command affected, so there is no count. A command that fails without an error message
+  can still read 1.
+- A copy in a new place does nothing until an operator opens it there and presses **Apply**.
+- The Probe never shows the command or the name of the build.
+
+**Command Relay**
+
+- It runs one command of up to 1,024 characters, with or without the `/` in front.
+- You can only save a command that you may run yourself, options included. Otherwise the screen
+  says so and the relay keeps the command it had.
+- If the command runs others, as a server's macros do, whoever last pressed **Apply** or **Run**
+  must have the right to those when the relay runs.
+- `~` is the relay's own position, so `~ ~1 ~` is the block above it. The `_` and `c` forms of a
+  position don't work here. A command that takes an exact place counts from the middle of the block.
+- Commands that take a world use the relay's own, unless you name another with `--world`.
+- A command that acts on whoever types it needs a player named in it.
+- A relay can set the rules of the game and change what is in a world. Commands that do the jobs
+  in the table below never run, not even from a macro.
+- Of the `world` command, `world list`, `world config` and these parts of `world settings` run:
+  `gamemode` (the default game mode), `pvp`, `timepaused`, `spawningnpc`, `spawnmarkers`,
+  `freezeallnpcs`, `compassupdating`, `gameplayconfig` and `keeploaded`. The last one sets an
+  area that stays loaded, for example to keep a far-off machine running.
+- A refused command reads 0 on a comparator, and the screen says why, for example
+  `Not allowed from a block: world save`. If a macro tried to run it, the screen says
+  `You do not have permission to use this command.`
+- To block more, list full names in the same file. You can also name just one part of a command,
+  for example `"BlockedCommands": ["give", "time set"]`.
+
+Each name in this table covers all the parts of that command:
+
+| A relay can't | Commands it refuses |
+| --- | --- |
+| Decide who may join, speak or do what | `auth`, `ban`, `bindings`, `discovery`, `kick`, `landiscovery`, `maxplayers`, `op`, `perm`, `play`, `refer`, `setgroup`, `sudo`, `unban`, `voice` and `whitelist` |
+| Run the server, or change or measure its speed | `desyncdamage`, `entity lod`, `entity snapshot`, `interaction snapshotsource`, `lighting calculation`, `lighting invalidate`, `log`, `maxviewradius`, `npc benchmark`, `packs`, `pidcheck`, `plugin`, `server`, `setticking`, `settoolhistorysize`, `sleep`, `stop`, `time dilation`, `triggervolume benchmark`, `update`, `workpool`, `worldgen` and `worldgen2` |
+| Change what goes over the network | `chunk maxsendrate`, `lighting send`, `network` and `networkchunksending` |
+| Save, unload or handle files | `backup`, `chunk marksave`, `chunk savequeue`, `chunk storagestats`, `chunk unload`, `commands`, `convertprefabs`, `editprefab`, `instances edit`, `instances migrate`, `lang`, `npc descriptors`, `prefab delete`, `prefab save`, `validatecpb` and `worldpath save` |
+| Manage whole worlds | `instances spawn`, `world add`, `world load`, `world pause`, `world perf`, `world prune`, `world remove`, `world rocksdb`, `world save`, `world setdefault` and `world tps` |
+| Change how a world runs and saves | `world settings` with `blockticking`, `chunksaving`, `chunkstoragetype`, `chunkunloading`, `disabledfluidtickers`, `playersaving`, `pregenerate`, `ticking`, `worldgentype` and `worldmaptype` |
+
+**Prefab Relay**
+
+- The button beside the name switches between **Saves** and **Loads**, and the angle button turns
+  a loaded build by 90 degrees. Both take effect at once, without **Apply**.
+- A new relay is set to **Saves**. Saving again under the same name replaces the file.
+- A name can use letters, digits, `-` and `_`, with `/` for folders. Builds are Hytale's own prefab
+  files in the server's prefab folder, so its prefab tools can use them too.
+- **Lowest corner from here** is three whole numbers from -64 to 64. They lead from the relay to
+  the corner of the build with the lowest x, y and z. A turned build keeps that corner in place.
+- **Size to save** is three whole numbers from 1 to 64. Loading uses the build's own size, up to 64
+  blocks each way.
+- Air is saved too, so loading a build clears what is in its way. Creatures and dropped items
+  aren't saved.
+- It does nothing if the area includes the relay or isn't fully loaded. Pulses that arrive during a
+  save or load are lost.
+
 ## Build
 
 You need JDK 25. The build downloads the Hytale server API from Hypixel's Maven repository, so
@@ -606,7 +826,7 @@ recipes by `python tools/recipes/build.py`, and the items there are many alike o
 
 ## Make your mod work with Infinite
 
-Add `"Infinite:API": ">=0.6.0"` to your manifest's dependencies, then:
+Add `"Infinite:API": ">=0.7.0"` to your manifest's dependencies, then:
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.
