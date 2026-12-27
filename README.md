@@ -15,12 +15,43 @@ pack.
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
 | **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item and fluid transport, processing machines and large multiblock builds. |
 | **Signals** | `Infinite:Signals` | Switches, wiring, gates, timers and lamps for controlling machines and seeing when a line is live. |
+| **Rootstock** | `Infinite:Rootstock` | Grow resources, turn essence into materials, automate harvests and upgrade living equipment. |
 
-Version 0.7.0 includes all four mods for Hytale 0.8. Use the matching Infinite API with
-any combination of Kinetic, Circuitry and Signals. The official launcher pack is 0.0.8.
+[Infinite 0.8.0](https://github.com/404Developer/infinite-mods/releases/tag/v0.8.0) includes
+all five jars for Hytale 0.8.0. The official launcher pack is **Hytale: Infinite 0.0.9**.
+For a smaller installation, use Infinite API 0.8.0 with any combination of the other mods.
 
 For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
 Search for an item to find its controls, ingredients, uses and assembly plan.
+
+## Start a Rootstock farm
+
+The launcher pack includes **117 crops**. You can grow Stone for a building project,
+raise Diamond crops or collect souls to grow creature drops. Seven more crops require
+Lattice. The [Rootstock guide](https://github.com/404Developer/infinite-docs/blob/main/Rootstock.md)
+covers all 124, and the [calculator](https://github.com/404Developer/infinite-docs#rootstock)
+marks recipes that need another mod. Lattice and Glyph are optional and outside this release.
+
+1. At **Workbench → Tinkering**, combine 1 Wheat Seed Bag, 4 Plant Fiber and 1 Stick for
+   the **Rootstock Field Guide**. Hold it and click to read the lessons or search for a recipe.
+2. Mine Inferium Ore in new terrain. Combine 8 Inferium Essence with a wheat seed at the
+   same Workbench to make **Inferium Seeds**. Plant them on tilled soil near water.
+3. Build a **Grafting Bench** with 20 Stone, 18 Gold Ingots and 9 Wool Scraps under
+   **Tinkering**. Press **F** to open it. The bench runs without power. Use **Seeds** for
+   planting, **Produce** to turn a harvest into materials and **Gear** to upgrade equipment.
+4. Alternate rows of different crops and keep the surrounding beds wet for faster growth.
+   Right-click ripe crops with a Scythe to harvest them and let them regrow.
+
+For automation, use a Kinetic hand or Signals Utility Dispenser with a filled Watering
+Can. Power a Harvester with a Circuitry cable or put Coal in **Fuel**. Collect its output
+from below.
+
+## Updating from 0.7.0
+
+Close the game and back up your worlds. Update the launcher pack to **0.0.9**, or
+[replace your installed Infinite jars together](#play) and add **Infinite-Rootstock**.
+In an existing world, explore newly generated terrain for the new ores. Look for both
+Inferium and Prosperity at Y 64–88, and for Soulstone in Basalt or Volcanic Rock at Y 0–128.
 
 ## Updating from 0.6.0
 
@@ -711,7 +742,8 @@ switched on in every world. To use them in plain Hytale or another pack instead:
 
 1. Back up your world and close the game. Move any older Infinite jars out of
    `%APPDATA%\Hytale\UserData\Mods`.
-2. Download `Infinite-API`, `Infinite-Kinetic`, `Infinite-Circuitry` and `Infinite-Signals` from
+2. Download `Infinite-API`, `Infinite-Kinetic`, `Infinite-Circuitry`, `Infinite-Signals` and
+   `Infinite-Rootstock` from
    [the same release](https://github.com/404Developer/infinite-mods/releases/latest). Put them in
    that folder and enable them in your world's Mods settings.
 3. Browse the **Infinite** tab of the creative library or start at the Workbench.
@@ -826,7 +858,7 @@ recipes by `python tools/recipes/build.py`, and the items there are many alike o
 
 ## Make your mod work with Infinite
 
-Add `"Infinite:API": ">=0.7.0"` to your manifest's dependencies, then:
+For the 0.8.0 API, add `"Infinite:API": ">=0.8.0"` to your manifest's dependencies.
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.
