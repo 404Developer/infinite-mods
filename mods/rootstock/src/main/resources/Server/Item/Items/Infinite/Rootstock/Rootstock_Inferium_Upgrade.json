@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Inferium_Upgrade.name",
+    "Description": "rootstock.items.Rootstock_Inferium_Upgrade.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Inferium_Upgrade.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Inferium_Upgrade.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Inferium_Upgrade.png"
+}

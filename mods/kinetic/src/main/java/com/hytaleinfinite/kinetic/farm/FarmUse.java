@@ -116,14 +116,25 @@ public final class FarmUse extends BlockInteraction {
     }
 
     @Nullable
-    private static BlockType crop(@Nullable ItemStack seed) {
+    public static BlockType crop(@Nullable ItemStack seed) {
         if (ItemStack.isEmpty(seed) || !seed.getItemId().startsWith(SEEDS)) return null;
         String kind = seed.getItemId().substring(SEEDS.length());
         String suffix = kind.endsWith("_Eternal") ? "_Eternal" : "";
         String name = kind.substring(0, kind.length() - suffix.length());
-        if (!CROPS.contains(name)) return null;
         var crop = BlockType.getAssetMap().getAsset("Plant_Crop_" + name + "_Block" + suffix);
-        if (crop == null || crop.getFarming() == null || crop.getBlockForState("StageFinal") == null) return null;
+        if (crop == null || crop.getFarming() == null) return null;
+        if (CROPS.contains(name)) {
+            if (crop.getBlockForState("StageFinal") == null) return null;
+        } else {
+            int tag = com.hypixel.hytale.assetstore.AssetRegistry.getTagIndex("Infinite=RowCrop");
+            if (tag == com.hypixel.hytale.assetstore.AssetRegistry.TAG_NOT_FOUND || !crop.hasTag(tag)
+                    || crop.getFarming().getStages() == null) return null;
+            var stages = crop.getFarming().getStages().get(crop.getFarming().getStartingStageSet());
+            if (stages == null || stages.length < 2 || !(stages[stages.length-1] instanceof
+                    com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockStateFarmingStageData end)) return null;
+            var ripe = crop.getBlockForState(end.getState());
+            if (ripe == null || ripe.getGathering() == null || !ripe.getGathering().isHarvestable()) return null;
+        }
         var boxes = BlockBoundingBoxes.getAssetMap().getAsset(crop.getHitboxTypeIndex());
         return boxes != null && !boxes.protrudesUnitBox() ? crop : null;
     }

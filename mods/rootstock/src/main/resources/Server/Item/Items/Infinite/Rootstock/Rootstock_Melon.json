@@ -1,0 +1,25 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Melon.name",
+    "Description": "rootstock.items.Rootstock_Melon.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Melon.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Items.Foods"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Parent": "Template_Fruit",
+  "Quality": "Common",
+  "BlockType": {
+    "CustomModel": "Items/Infinite/Rootstock/Rootstock_Melon.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Infinite/Rootstock/Rootstock_Melon.png",
+        "Weight": 1
+      }
+    ],
+    "ParticleColor": "#e7515b",
+    "TextureComputedColor": "#e7515b"
+  }
+}

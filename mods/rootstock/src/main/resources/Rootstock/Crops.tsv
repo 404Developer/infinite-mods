@@ -1,0 +1,124 @@
+Air	1	Ingredient_Motes_Light		0	0
+Earth	1	Soil_Clay		0	0
+Water	1	Ingredient_Water_Essence		0	0
+Fire	1	Ingredient_Fire_Essence		0	0
+Inferium	1	Rootstock_Inferium_Essence		0	0
+Stone	1	Rock_Stone		0	0
+Dirt	1	Soil_Dirt		0	0
+Wood	1	Wood_Oak_Trunk		0	0
+Ice	1	Rock_Ice		0	0
+Slate	1	Rock_Slate		0	0
+Nature	2	Ingredient_Life_Essence		0	0
+Dye	2	Plant_Flower_Common_Blue		0	0
+Volcanic	2	Rock_Volcanic		0	0
+Charcoal	2	Ingredient_Charcoal		0	0
+Coral	2	Ingredient_Water_Essence		0	0
+Honey	2	Kinetic_Honey_Block		0	0
+Chocolate	4	Kinetic_Chocolate_Bar		0	0
+Amethyst	2	Ingredient_Crystal_Purple		0	0
+Marble	2	Rock_Marble		0	0
+Limestone	2	Rock_Lime		0	0
+Basalt	2	Rock_Basalt		0	0
+Quartz	3	Rock_Quartzite		0	0
+Glowstone	3	Ingredient_Crystal_Yellow		0	0
+Redstone	3	Ingredient_Crystal_Red		0	0
+Obsidian	3	Rock_Gem_Voidstone		0	0
+Prismarine	3	Ingredient_Crystal_Cyan		0	0
+Sculk	3	Ingredient_Crystal_Void		0	0
+Lapis	4	Ingredient_Crystal_Blue		0	0
+Void	4	Ingredient_Void_Essence		0	0
+Experience	4	Rootstock_Experience_Droplet		0	0
+Soulium	4	Rootstock_Soulium_Dust		0	0
+Copper	3	Ingredient_Bar_Copper		0	0
+Iron	3	Ingredient_Bar_Iron		0	0
+Bronze	3	Ingredient_Bar_Bronze		0	0
+Silver	3	Ingredient_Bar_Silver		0	0
+Gold	4	Ingredient_Bar_Gold		0	0
+Thorium	4	Ingredient_Bar_Thorium		0	0
+Cobalt	4	Ingredient_Bar_Cobalt		0	0
+Adamantite	5	Ingredient_Bar_Adamantite		0	0
+Mithril	5	Ingredient_Bar_Mithril		0	0
+Onyxium	5	Ingredient_Bar_Onyxium		0	0
+Prisma	5	Ingredient_Bar_Prisma		0	0
+Diamond	5	Rock_Gem_Diamond		0	0
+Emerald	5	Rock_Gem_Emerald		0	0
+Ruby	4	Rock_Gem_Ruby		0	0
+Sapphire	4	Rock_Gem_Sapphire		0	0
+Topaz	4	Rock_Gem_Topaz		0	0
+Zephyr	5	Rock_Gem_Zephyr		0	0
+Pink_Crystal	3	Ingredient_Crystal_Pink		0	0
+Green_Crystal	3	Ingredient_Crystal_Green		0	0
+White_Crystal	3	Ingredient_Crystal_White		0	0
+Pig	2	Food_Pork_Raw	Pig	8	10
+Chicken	2	Food_Chicken_Raw	Chicken	8	10
+Cow	2	Food_Beef_Raw	Cow	8	10
+Sheep	2	Ingredient_Fabric_Scrap_Wool	Sheep	8	4
+Jellyfish	2	Ingredient_Motes_Light	Jellyfish_Blue	6	5
+Fish	2	Food_Fish_Raw	Trout_Rainbow	6	10
+Frog	2	Ingredient_Tree_Sap	Frog_Green	12	10
+Crab	2	Ingredient_Chitin_Sturdy	Crab	6	10
+Armadillo	2	Ingredient_Hide_Scaled	Armadillo	6	10
+Zombie	3	Ingredient_Fabric_Scrap_Linen	Zombie	10	10
+Skeleton	3	Ingredient_Bone_Fragment	Skeleton_Fighter	10	10
+Lobber	3	Ingredient_Powder_Boom	Goblin_Lobber	10	10
+Spider	3	Ingredient_Spider_Silk	Spider	10	5
+Bat	3	Ingredient_Hide_Dark	Bat	6	10
+Rabbit	3	Ingredient_Hide_Soft	Rabbit	6	5
+Thunder_Spirit	4	Ingredient_Lightning_Essence	Spirit_Thunder	4	10
+Ember_Spirit	4	Ingredient_Fire_Essence	Spirit_Ember	10	10
+Frost_Spirit	4	Ingredient_Ice_Essence	Spirit_Frost	4	10
+Void_Spectre	4	Ingredient_Voidheart	Void_Spectre	8	10
+Burnt_Knight	5	Ingredient_Sinue_Cindersinue	Skeleton_Burnt_Knight	8	10
+Deepslate	1	Rootstock_Deepslate		0	0
+Nether	2	Rootstock_Netherrack		0	0
+Coal	2	Rootstock_Coal		0	0
+Nether_Quartz	3	Rootstock_Nether_Quartz		0	0
+Lapis_Lazuli	4	Rootstock_Lapis_Lazuli		0	0
+End	4	Rootstock_End_Stone		0	0
+Netherite	5	Rootstock_Netherite_Ingot		0	0
+Squid	2	Rootstock_Ink_Sac	Jellyfish_Cyan	6	5
+Slime	2	Rootstock_Slime_Ball	Toad_Rhino_Magma	12	10
+Turtle	2	Rootstock_Turtle_Scute	Tortoise	6	10
+Creeper	3	Rootstock_Gunpowder	Goblin_Launcher	10	10
+Phantom	3	Rootstock_Phantom_Membrane	Wraith	6	10
+Breeze	4	Rootstock_Breeze_Rod	Golem_Crystal_Thunder	4	10
+Blaze	4	Rootstock_Blaze_Rod	Golem_Crystal_Flame	10	10
+Ghast	4	Rootstock_Ghast_Tear	Golem_Crystal_Frost	4	10
+Enderman	4	Rootstock_Ender_Pearl	Shadow_Knight	8	10
+Wither_Skeleton	5	Rootstock_Coal	Skeleton_Burnt_Lancer	8	2
+Zinc	3	Kinetic_Zinc_Bar		0	0
+Brass	3	Kinetic_Brass_Billet		0	0
+Uranium	4	Circuitry_Dust_Uranium		0	0
+Plutonium	5	Circuitry_Dust_Plutonium		0	0
+Silicon	2	Circuitry_Silicon		0	0
+Quartz_Dust	3	Circuitry_Quartz_Dust		0	0
+Plastic	3	Circuitry_Plastic		0	0
+Resin	2	Circuitry_Plant_Resin		0	0
+Oil_Sand	3	Circuitry_Oil_Sand		0	0
+Carbon	3	Circuitry_Carbon_Dust		0	0
+Prism_Dust	4	Circuitry_Prism_Dust		0	0
+Phase	5	Circuitry_Phase_Crystal		0	0
+Rune	4	Circuitry_Rune_Crystal		0	0
+Echo	4	Circuitry_Echo_Shard		0	0
+Soul_Bloom	4	Circuitry_Soul_Bloom		0	0
+Star_Flakes	5	Circuitry_Star_Flakes		0	0
+Ember_Rod	4	Circuitry_Ember_Rod		0	0
+Lattice_Silicon	2	Lattice_Silicon		0	0
+Prism	3	Lattice_Prism		0	0
+Sky_Stone	3	Lattice_Sky_Stone		0	0
+Ember_Prism	4	Lattice_Ember_Prism		0	0
+Rift_Dust	5	Lattice_Rift_Dust		0	0
+Exotic_Matter	5	Circuitry_Exotic_Matter		0	0
+Phase_Crystal	4	Lattice_Phase_Crystal		0	0
+Matter_Ball	4	Lattice_Matter_Ball		0	0
+Arc_Alloy	5	Circuitry_Ingot_Arc_Alloy		0	0
+Carbide	4	Circuitry_Ingot_Carbide		0	0
+Cerametal	5	Circuitry_Ingot_Cerametal		0	0
+Electrum	4	Circuitry_Ingot_Electrum		0	0
+Mirror_Alloy	5	Circuitry_Ingot_Mirror_Alloy		0	0
+Rose_Gold	4	Circuitry_Ingot_Rose_Gold		0	0
+Silvered_Adamantite	5	Circuitry_Ingot_Silvered_Adamantite		0	0
+Spring_Steel	4	Circuitry_Ingot_Spring_Steel		0	0
+Starsteel	5	Circuitry_Ingot_Starsteel		0	0
+Steel	4	Circuitry_Ingot_Steel		0	0
+Tool_Steel	4	Circuitry_Ingot_Tool_Steel		0	0

@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Sparrow_Record.name",
+    "Description": "rootstock.items.Rootstock_Sparrow_Record.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Sparrow_Record.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Sparrow_Record.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Sparrow_Record.png",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockEssence"
+        }
+      ]
+    }
+  }
+}

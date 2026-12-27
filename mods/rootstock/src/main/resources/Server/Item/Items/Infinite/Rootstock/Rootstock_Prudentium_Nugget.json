@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prudentium_Nugget.name",
+    "Description": "rootstock.items.Rootstock_Prudentium_Nugget.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prudentium_Nugget.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Prudentium_Nugget.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Prudentium_Nugget.png"
+}

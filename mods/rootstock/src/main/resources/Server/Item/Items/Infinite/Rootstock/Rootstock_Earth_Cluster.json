@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Earth_Cluster.name",
+    "Description": "rootstock.items.Rootstock_Earth_Cluster.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Earth_Cluster.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Earth_Cluster.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Earth_Cluster.png"
+}

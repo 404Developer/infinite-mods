@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Fire_Aspect_Scroll.name",
+    "Description": "rootstock.items.Rootstock_Fire_Aspect_Scroll.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Fire_Aspect_Scroll.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Fire_Aspect_Scroll.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Fire_Aspect_Scroll.png"
+}

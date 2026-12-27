@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Speed_III_Augment.name",
+    "Description": "rootstock.items.Rootstock_Speed_III_Augment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Speed_III_Augment.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Speed_III_Augment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Speed_III_Augment.png"
+}

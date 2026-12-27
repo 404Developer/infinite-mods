@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Rotten_Flesh.name",
+    "Description": "rootstock.items.Rootstock_Rotten_Flesh.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Rotten_Flesh.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Rotten_Flesh.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Rotten_Flesh.png"
+}

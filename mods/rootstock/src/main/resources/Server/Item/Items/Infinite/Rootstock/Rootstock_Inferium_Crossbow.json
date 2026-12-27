@@ -1,0 +1,100 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Inferium_Crossbow.name",
+    "Description": "rootstock.items.Rootstock_Inferium_Crossbow.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Inferium_Crossbow.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Inferium_Crossbow.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Inferium_Crossbow.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 30,
+  "MaxDurability": 2000,
+  "Parent": "Weapon_Crossbow_Iron",
+  "Recipe": null,
+  "PlayerAnimationsId": "Crossbow",
+  "InteractionVars": {
+    "Reload_Effects": {
+      "Interactions": [
+        {
+          "Type": "RootstockRank",
+          "Family": "Quick_Charge",
+          "Level": 3,
+          "Next": {
+            "Parent": "Common_StatAmmoReload_Effects",
+            "RunTime": 0.109091
+          },
+          "Failed": {
+            "Type": "RootstockRank",
+            "Family": "Quick_Charge",
+            "Level": 2,
+            "Next": {
+              "Parent": "Common_StatAmmoReload_Effects",
+              "RunTime": 0.163636
+            },
+            "Failed": {
+              "Type": "RootstockRank",
+              "Family": "Quick_Charge",
+              "Level": 1,
+              "Next": {
+                "Parent": "Common_StatAmmoReload_Effects",
+                "RunTime": 0.218182
+              },
+              "Failed": {
+                "Parent": "Common_StatAmmoReload_Effects",
+                "RunTime": 0.272727
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Standard_Projectile_Damage": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Crossbow_Damage_Standard_Projectile",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 11
+            }
+          }
+        }
+      ]
+    },
+    "Combo_Projectile_Damage": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Crossbow_Damage_Combo_Projectile",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 14
+            }
+          }
+        }
+      ]
+    },
+    "Signature_BigArrow_Damage": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Crossbow_Damage_Signature_Projectile",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 79
+            }
+          }
+        }
+      ]
+    },
+    "Standard_Projectile_Launch": {
+      "Interactions": [
+        {
+          "Type": "RootstockVolley"
+        },
+        "Weapon_Crossbow_Shot_Standard_Projectile"
+      ]
+    }
+  }
+}

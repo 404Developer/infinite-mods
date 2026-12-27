@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Burnt_Knight_Skull.name",
+    "Description": "rootstock.items.Rootstock_Burnt_Knight_Skull.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Burnt_Knight_Skull.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Burnt_Knight_Skull.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Burnt_Knight_Skull.png"
+}

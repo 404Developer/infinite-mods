@@ -1,0 +1,50 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Supremium_Hoe.name",
+    "Description": "rootstock.items.Rootstock_Supremium_Hoe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Supremium_Hoe.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Supremium_Hoe.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Supremium_Hoe.png",
+  "Quality": "Legendary",
+  "ItemLevel": 70,
+  "MaxDurability": 0,
+  "Parent": "Tool_Hoe_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Hoe",
+  "Interactions": {
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse",
+          "Effects": {
+            "ItemAnimationId": "Till"
+          }
+        }
+      ]
+    },
+    "Primary": "Hoe_Attack",
+    "Secondary": "Hoe_Till",
+    "Ability2": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    },
+    "Ability3": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    }
+  }
+}

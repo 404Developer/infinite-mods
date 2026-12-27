@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Seed_Reprocessor.name",
+    "Description": "rootstock.items.Rootstock_Seed_Reprocessor.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Seed_Reprocessor.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a56d40",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Seed_ReprocessorWork.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#375"
+          }
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Seed_Reprocessor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Seed_Reprocessor.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockStation": {
+          "Kind": "Seed_Reprocessor",
+          "Control": 0
+        },
+        "RootstockPower": {}
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "RootstockPage"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Seed_Reprocessor",
+    "InteractionHitboxType": "Rootstock_Seed_Reprocessor"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "Energy"
+    ]
+  }
+}

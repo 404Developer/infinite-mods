@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Diamond_Sickle.name",
+    "Description": "rootstock.items.Rootstock_Diamond_Sickle.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Diamond_Sickle.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Diamond_Sickle.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Diamond_Sickle.png",
+  "Quality": "Common",
+  "ItemLevel": 20,
+  "MaxDurability": 400,
+  "Interactions": {
+    "Primary": "Hatchet_Attack"
+  },
+  "Tool": {
+    "Specs": [
+      {
+        "GatherType": "SoftBlocks",
+        "Power": 1
+      },
+      {
+        "GatherType": "Woods",
+        "Power": 0.05
+      }
+    ],
+    "DurabilityLossBlockTypes": []
+  },
+  "Parent": "Tool_Hatchet_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Hatchet"
+}

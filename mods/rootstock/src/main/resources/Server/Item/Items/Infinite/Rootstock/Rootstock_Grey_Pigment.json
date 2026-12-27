@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Grey_Pigment.name",
+    "Description": "rootstock.items.Rootstock_Grey_Pigment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Grey_Pigment.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Grey_Pigment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Grey_Pigment.png"
+}

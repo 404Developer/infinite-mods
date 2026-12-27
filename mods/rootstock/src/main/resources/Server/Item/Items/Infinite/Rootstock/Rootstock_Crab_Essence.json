@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Crab_Essence.name",
+    "Description": "rootstock.items.Rootstock_Crab_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Crab_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Crab_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Crab_Essence.png"
+}

@@ -1,0 +1,25 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Golden_Carrot.name",
+    "Description": "rootstock.items.Rootstock_Golden_Carrot.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Golden_Carrot.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Items.Foods"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Parent": "Template_Fruit",
+  "Quality": "Common",
+  "BlockType": {
+    "CustomModel": "Items/Infinite/Rootstock/Rootstock_Golden_Carrot.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Infinite/Rootstock/Rootstock_Golden_Carrot.png",
+        "Weight": 1
+      }
+    ],
+    "ParticleColor": "#ffad2a",
+    "TextureComputedColor": "#ffad2a"
+  }
+}

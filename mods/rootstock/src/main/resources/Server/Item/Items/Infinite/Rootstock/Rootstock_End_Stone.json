@@ -1,0 +1,32 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_End_Stone.name",
+    "Description": "rootstock.items.Rootstock_End_Stone.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_End_Stone.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#d8d58b",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/End_Stone.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/End_Stone.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

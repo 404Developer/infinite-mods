@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Stone_Scythe.name",
+    "Description": "rootstock.items.Rootstock_Stone_Scythe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Stone_Scythe.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Stone_Scythe.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Stone_Scythe.png",
+  "Quality": "Common",
+  "ItemLevel": 20,
+  "MaxDurability": 400,
+  "Parent": "Weapon_Sword_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Sword",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse",
+          "Effects": {
+            "ItemAnimationId": "SwingLeft"
+          }
+        }
+      ]
+    },
+    "Primary": "Root_Weapon_Sword_Primary"
+  }
+}

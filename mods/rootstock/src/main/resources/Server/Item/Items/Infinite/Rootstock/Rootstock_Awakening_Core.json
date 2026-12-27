@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Awakening_Core.name",
+    "Description": "rootstock.items.Rootstock_Awakening_Core.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Awakening_Core.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Awakening_Core.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Awakening_Core.png"
+}

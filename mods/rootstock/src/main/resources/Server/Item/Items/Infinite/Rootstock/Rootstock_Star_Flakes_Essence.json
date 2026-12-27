@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Star_Flakes_Essence.name",
+    "Description": "rootstock.items.Rootstock_Star_Flakes_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Star_Flakes_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Star_Flakes_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Star_Flakes_Essence.png"
+}

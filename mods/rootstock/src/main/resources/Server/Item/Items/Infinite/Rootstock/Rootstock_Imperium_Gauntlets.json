@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Gauntlets.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Gauntlets.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Gauntlets.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Gauntlets.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Gauntlets.png",
+  "Quality": "Epic",
+  "ItemLevel": 60,
+  "MaxDurability": 1200,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Hands",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Gloves"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.1011,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.1011,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 22,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

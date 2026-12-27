@@ -1,0 +1,17 @@
+{
+  "Model": "Items/Infinite/Rootstock/Fishing/Float.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Fishing/Float.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -0.13,
+      "Y": -0.13,
+      "Z": -0.13
+    },
+    "Max": {
+      "X": 0.13,
+      "Y": 0.13,
+      "Z": 0.13
+    }
+  }
+}

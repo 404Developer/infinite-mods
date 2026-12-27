@@ -1,0 +1,32 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulium_Ingot_Block.name",
+    "Description": "rootstock.items.Rootstock_Soulium_Ingot_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulium_Ingot_Block.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#8b5860",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Soulium_Ingot_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Soulium_Ingot_Block.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

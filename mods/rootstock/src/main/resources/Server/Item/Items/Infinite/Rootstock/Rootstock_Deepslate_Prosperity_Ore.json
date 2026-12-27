@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Deepslate_Prosperity_Ore.name",
+    "Description": "rootstock.items.Rootstock_Deepslate_Prosperity_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Deepslate_Prosperity_Ore.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#90d8ed",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Drops_Rootstock_Deepslate_Prosperity_Ore"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Deepslate_Prosperity_Ore.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Deepslate_Prosperity_Ore.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

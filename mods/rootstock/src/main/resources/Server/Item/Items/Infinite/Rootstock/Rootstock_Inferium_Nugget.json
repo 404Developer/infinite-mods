@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Inferium_Nugget.name",
+    "Description": "rootstock.items.Rootstock_Inferium_Nugget.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Inferium_Nugget.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Inferium_Nugget.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Inferium_Nugget.png"
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Zinc_Essence.name",
+    "Description": "rootstock.items.Rootstock_Zinc_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Zinc_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Zinc_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Zinc_Essence.png"
+}

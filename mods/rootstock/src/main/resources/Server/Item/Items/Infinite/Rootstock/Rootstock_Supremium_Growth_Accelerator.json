@@ -1,0 +1,41 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Supremium_Growth_Accelerator.name",
+    "Description": "rootstock.items.Rootstock_Supremium_Growth_Accelerator.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Supremium_Growth_Accelerator.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a32739",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Supremium_Growth_Accelerator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Supremium_Growth_Accelerator.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockAccelerator": {
+          "Tier": 5
+        }
+      }
+    },
+    "HitboxType": "Rootstock_Supremium_Growth_Accelerator",
+    "InteractionHitboxType": "Rootstock_Supremium_Growth_Accelerator"
+  }
+}

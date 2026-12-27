@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Experience_Droplet.name",
+    "Description": "rootstock.items.Rootstock_Experience_Droplet.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Experience_Droplet.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Experience_Droplet.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Experience_Droplet.png",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockEssence"
+        }
+      ]
+    }
+  }
+}

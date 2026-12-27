@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Inferium_Gauntlets.name",
+    "Description": "rootstock.items.Rootstock_Inferium_Gauntlets.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Inferium_Gauntlets.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Inferium_Gauntlets.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Inferium_Gauntlets.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 30,
+  "MaxDurability": 480,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Hands",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Gloves"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.0637,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.0637,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 10,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

@@ -1,0 +1,26 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Plant_Seeds_Rootstock_Prisma.name",
+    "Description": "rootstock.items.Plant_Seeds_Rootstock_Prisma.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Plant_Seeds_Rootstock_Prisma.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Plant_Seeds_Rootstock_Prisma.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Plant_Seeds_Rootstock_Prisma.png",
+  "Parent": "Template_Seeds",
+  "Quality": "Common",
+  "InteractionVars": {
+    "SeedId": {
+      "Interactions": [
+        {
+          "Parent": "Seed_Place",
+          "BlockTypeToPlace": "Plant_Crop_Rootstock_Prisma_Block"
+        }
+      ]
+    }
+  }
+}

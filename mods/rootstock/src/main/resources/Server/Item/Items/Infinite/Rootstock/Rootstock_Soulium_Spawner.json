@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulium_Spawner.name",
+    "Description": "rootstock.items.Rootstock_Soulium_Spawner.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulium_Spawner.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a56d40",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Soulium_SpawnerWork.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#375"
+          }
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Soulium_Spawner.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Soulium_Spawner.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockStation": {
+          "Kind": "Soulium_Spawner",
+          "Control": 2
+        },
+        "RootstockPower": {}
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "RootstockPage"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Soulium_Spawner",
+    "InteractionHitboxType": "Rootstock_Soulium_Spawner"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "Energy"
+    ]
+  }
+}

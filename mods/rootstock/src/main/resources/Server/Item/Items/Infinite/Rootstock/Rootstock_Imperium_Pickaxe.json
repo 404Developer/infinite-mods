@@ -1,0 +1,126 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Pickaxe.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Pickaxe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Pickaxe.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Pickaxe.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Pickaxe.png",
+  "Quality": "Epic",
+  "ItemLevel": 60,
+  "MaxDurability": 6000,
+  "Parent": "Tool_Pickaxe_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Pickaxe",
+  "Tool": {
+    "Specs": [
+      {
+        "GatherType": "Rocks",
+        "Power": 1.15,
+        "Quality": 8
+      },
+      {
+        "GatherType": "Benches",
+        "Power": 1.15,
+        "Quality": 8
+      },
+      {
+        "GatherType": "VolcanicRocks",
+        "Power": 1.15,
+        "Quality": 8
+      },
+      {
+        "GatherType": "GoblinMetal",
+        "Power": 1.15,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreCopper",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreIron",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreSilver",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreGold",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreThorium",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreCobalt",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreAdamantite",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "OreMithril",
+        "Power": 0.46,
+        "Quality": 8
+      },
+      {
+        "GatherType": "SoftBlocks",
+        "Power": 1
+      }
+    ],
+    "DurabilityLossBlockTypes": [
+      {
+        "BlockSets": [
+          "Stone",
+          "Rock",
+          "Ores",
+          "Soil",
+          "Wood"
+        ],
+        "DurabilityLossOnHit": 0.25
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse"
+        }
+      ]
+    },
+    "Primary": "Pickaxe_Attack",
+    "Ability2": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    },
+    "Ability3": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    }
+  }
+}

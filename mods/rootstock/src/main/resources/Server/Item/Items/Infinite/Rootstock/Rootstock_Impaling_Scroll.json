@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Impaling_Scroll.name",
+    "Description": "rootstock.items.Rootstock_Impaling_Scroll.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Impaling_Scroll.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Impaling_Scroll.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Impaling_Scroll.png"
+}

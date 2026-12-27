@@ -1,0 +1,32 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Netherrack.name",
+    "Description": "rootstock.items.Rootstock_Netherrack.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Netherrack.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#973843",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Netherrack.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Netherrack.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

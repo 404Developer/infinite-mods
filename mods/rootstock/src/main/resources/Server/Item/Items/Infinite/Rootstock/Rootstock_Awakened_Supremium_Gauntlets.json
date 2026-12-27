@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Awakened_Supremium_Gauntlets.name",
+    "Description": "rootstock.items.Rootstock_Awakened_Supremium_Gauntlets.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Awakened_Supremium_Gauntlets.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Gauntlets.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Gauntlets.png",
+  "Quality": "Legendary",
+  "ItemLevel": 80,
+  "MaxDurability": 0,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Hands",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Gloves"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.1261,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.1261,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 30,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0
+}

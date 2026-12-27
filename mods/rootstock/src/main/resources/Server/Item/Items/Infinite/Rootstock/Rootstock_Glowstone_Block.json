@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Glowstone_Block.name",
+    "Description": "rootstock.items.Rootstock_Glowstone_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Glowstone_Block.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#ffcb55",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Glowstone_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Glowstone_Block.png",
+        "Weight": 1
+      }
+    ],
+    "Light": {
+      "Color": "#ec8"
+    }
+  }
+}

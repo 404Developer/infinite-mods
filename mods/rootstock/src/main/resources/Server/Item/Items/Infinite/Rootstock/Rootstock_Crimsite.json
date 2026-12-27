@@ -1,0 +1,32 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Crimsite.name",
+    "Description": "rootstock.items.Rootstock_Crimsite.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Crimsite.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#91434b",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Crimsite.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Crimsite.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

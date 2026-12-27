@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Magma_Cream.name",
+    "Description": "rootstock.items.Rootstock_Magma_Cream.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Magma_Cream.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Magma_Cream.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Magma_Cream.png"
+}

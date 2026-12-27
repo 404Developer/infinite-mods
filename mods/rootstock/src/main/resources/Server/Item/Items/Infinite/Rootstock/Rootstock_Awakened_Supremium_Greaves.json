@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Awakened_Supremium_Greaves.name",
+    "Description": "rootstock.items.Rootstock_Awakened_Supremium_Greaves.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Awakened_Supremium_Greaves.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Greaves.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Greaves.png",
+  "Quality": "Legendary",
+  "ItemLevel": 80,
+  "MaxDurability": 0,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Legs",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Pants",
+      "Shoes",
+      "Overpants"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.197,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.197,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 30,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0
+}

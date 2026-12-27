@@ -1,0 +1,19 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Shears.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Shears.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Shears.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Shears.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Shears.png",
+  "Quality": "Epic",
+  "ItemLevel": 60,
+  "MaxDurability": 6000,
+  "Parent": "Tool_Shears_Basic",
+  "Recipe": null,
+  "PlayerAnimationsId": "Shears"
+}

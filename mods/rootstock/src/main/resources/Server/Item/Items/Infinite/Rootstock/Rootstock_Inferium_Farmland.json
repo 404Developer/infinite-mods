@@ -1,0 +1,78 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Inferium_Farmland.name",
+    "Description": "rootstock.items.Rootstock_Inferium_Farmland.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Inferium_Farmland.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Dirt",
+    "BlockParticleSetId": "Dirt",
+    "ParticleColor": "#eab52c",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Soils"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Inferium_Farmland.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Inferium_Farmland.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "TilledSoil": {},
+        "RootstockMoisture": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Watered": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Inferium_Farmland_Watered.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Inferium_Farmland_Watered.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fertilized": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Inferium_Farmland_Fertilized.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Inferium_Farmland_Fertilized.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fertilized_Watered": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Inferium_Farmland_Fertilized_Watered.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Inferium_Farmland_Fertilized_Watered.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Soil"
+    ],
+    "SubType": [
+      "Tilled",
+      "Planter"
+    ]
+  }
+}

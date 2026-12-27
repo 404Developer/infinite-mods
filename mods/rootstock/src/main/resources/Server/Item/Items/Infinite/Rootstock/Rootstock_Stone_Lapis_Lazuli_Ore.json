@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Stone_Lapis_Lazuli_Ore.name",
+    "Description": "rootstock.items.Rootstock_Stone_Lapis_Lazuli_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Stone_Lapis_Lazuli_Ore.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#3053e1",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Drops_Rootstock_Stone_Lapis_Lazuli_Ore"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Stone_Lapis_Lazuli_Ore.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Stone_Lapis_Lazuli_Ore.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

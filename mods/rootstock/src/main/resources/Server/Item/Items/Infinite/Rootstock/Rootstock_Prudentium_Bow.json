@@ -1,0 +1,284 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prudentium_Bow.name",
+    "Description": "rootstock.items.Rootstock_Prudentium_Bow.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prudentium_Bow.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Prudentium_Bow.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Prudentium_Bow.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 40,
+  "MaxDurability": 2800,
+  "Parent": "Weapon_Shortbow_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Bow",
+  "InteractionVars": {
+    "Primary_Shoot_Strength_0": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Strength_0"
+        },
+        {
+          "Type": "RootstockRank",
+          "Family": "Infinity",
+          "Next": {
+            "Type": "ChangeStat",
+            "Behaviour": "Set",
+            "StatModifiers": {
+              "Ammo": 1
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Strength_1": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Strength_1"
+        },
+        {
+          "Type": "RootstockRank",
+          "Family": "Infinity",
+          "Next": {
+            "Type": "ChangeStat",
+            "Behaviour": "Set",
+            "StatModifiers": {
+              "Ammo": 1
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Strength_2": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Strength_2"
+        },
+        {
+          "Type": "RootstockRank",
+          "Family": "Infinity",
+          "Next": {
+            "Type": "ChangeStat",
+            "Behaviour": "Set",
+            "StatModifiers": {
+              "Ammo": 1
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Strength_3": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Strength_3"
+        },
+        {
+          "Type": "RootstockRank",
+          "Family": "Infinity",
+          "Next": {
+            "Type": "ChangeStat",
+            "Behaviour": "Set",
+            "StatModifiers": {
+              "Ammo": 1
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Strength_4": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Strength_4"
+        },
+        {
+          "Type": "RootstockRank",
+          "Family": "Infinity",
+          "Next": {
+            "Type": "ChangeStat",
+            "Behaviour": "Set",
+            "StatModifiers": {
+              "Ammo": 1
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Damage_Strength_0": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Damage_Strength_0",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 2.5
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Damage_Strength_1": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Damage_Strength_1",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 3.5
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Damage_Strength_2": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Damage_Strength_2",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 6.5
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Damage_Strength_3": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Damage_Strength_3",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 9.5
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Damage_Strength_4": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Damage_Strength_4",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 24.5
+            }
+          }
+        }
+      ]
+    },
+    "Primary_Shoot_Charge": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Primary_Shoot_Charge",
+          "Next": {
+            "0.0": {
+              "Type": "ChangeStat",
+              "Behaviour": "Set",
+              "StatModifiers": {
+                "StaminaRegenDelay": -1
+              }
+            },
+            "0.083333": {
+              "Type": "ChangeStat",
+              "Behaviour": "Set",
+              "StatModifiers": {
+                "Ammo": 0,
+                "StaminaRegenDelay": -1
+              },
+              "Next": {
+                "Type": "Replace",
+                "Var": "Primary_Shoot_Strength_0",
+                "DefaultValue": {
+                  "Interactions": [
+                    "Weapon_Shortbow_Primary_Shoot_Strength_0"
+                  ]
+                }
+              }
+            },
+            "0.25": {
+              "Type": "ChangeStat",
+              "Behaviour": "Set",
+              "StatModifiers": {
+                "Ammo": 0,
+                "StaminaRegenDelay": -1
+              },
+              "Next": {
+                "Type": "Replace",
+                "Var": "Primary_Shoot_Strength_1",
+                "DefaultValue": {
+                  "Interactions": [
+                    "Weapon_Shortbow_Primary_Shoot_Strength_1"
+                  ]
+                }
+              }
+            },
+            "0.5": {
+              "Type": "ChangeStat",
+              "Behaviour": "Set",
+              "StatModifiers": {
+                "Ammo": 0,
+                "StaminaRegenDelay": -1
+              },
+              "Next": {
+                "Type": "Replace",
+                "Var": "Primary_Shoot_Strength_2",
+                "DefaultValue": {
+                  "Interactions": [
+                    "Weapon_Shortbow_Primary_Shoot_Strength_2"
+                  ]
+                }
+              }
+            },
+            "0.75": {
+              "Type": "ChangeStat",
+              "Behaviour": "Set",
+              "StatModifiers": {
+                "Ammo": 0,
+                "StaminaRegenDelay": -1
+              },
+              "Next": {
+                "Type": "Replace",
+                "Var": "Primary_Shoot_Strength_3",
+                "DefaultValue": {
+                  "Interactions": [
+                    "Weapon_Shortbow_Primary_Shoot_Strength_3"
+                  ]
+                }
+              }
+            },
+            "1.0": {
+              "Type": "ChangeStat",
+              "Behaviour": "Set",
+              "StatModifiers": {
+                "Ammo": 0,
+                "StaminaRegenDelay": -1
+              },
+              "Next": {
+                "Type": "Replace",
+                "Var": "Primary_Shoot_Strength_4",
+                "DefaultValue": {
+                  "Interactions": [
+                    "Weapon_Shortbow_Primary_Shoot_Strength_4"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Signature_Volley_Damage": {
+      "Interactions": [
+        {
+          "Parent": "Weapon_Shortbow_Signature_Volley_Damage",
+          "DamageCalculator": {
+            "BaseDamage": {
+              "Projectile": 18.5
+            }
+          }
+        }
+      ]
+    }
+  }
+}

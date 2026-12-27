@@ -1,0 +1,116 @@
+$C = "../../Common.ui";
+
+@Action = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 120;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #315745), Hovered: (Background: #497653), Pressed: (Background: #1e382d), Sounds: $C.@ButtonSounds);
+};
+@ButtonText = Label {
+  Style: (FontSize: 14, RenderBold: true, TextColor: #f7f4de, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+@Text = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 200;
+  @Color = #c6e1c7;
+  @Size = 14;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 25);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+@Slots = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @Cols = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @Cols;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4, SlotBackground: "Rootstock/Slot.png");
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 954, Height: 690);
+    Background: #967043;
+    Group { Anchor: (Left: 3, Top: 3, Width: 948, Height: 684); Background: #142322; }
+    Group { Anchor: (Left: 506, Top: 63, Width: 427, Height: 610); Background: #1a302c; }
+    Group { Anchor: (Left: 24, Top: 65, Width: 222, Height: 34); Background: #293d36; }
+    TextField #Search {
+      Anchor: (Left: 24, Top: 65, Width: 222, Height: 34);
+      Padding: (Left: 9, Right: 8);
+      Style: (FontSize: 15, TextColor: #fff3dc);
+      PlaceholderStyle: (FontSize: 14, TextColor: #95b79b);
+      PlaceholderText: "Search recipes";
+      MaxLength: 64;
+    }
+    @Text #Title { @X = 24; @Y = 16; @W = 360; @Size = 21; @Color = #f6d085; }
+    @Text #Status { @X = 400; @Y = 16; @W = 478; @Size = 15; @Color = #d1dfc9; }
+    @Action #Close { @X = 892; @Y = 13; @W = 39; @ButtonText #CloseText { Text: "X"; } }
+    @Action #Tab { @X = 254; @Y = 65; @W = 137; @ButtonText #TabText { Text: "Seeds"; } }
+    @Action #Tier { @X = 400; @Y = 65; @W = 88; @ButtonText #TierText { Text: "Any tier"; } }
+    @Slots #Index { @X = 24; @Y = 111; @W = 464; @H = 204; @Cols = 9; }
+    @Action #Prev { @X = 24; @Y = 323; @W = 68; @ButtonText #PrevText { Text: "Back"; } }
+    @Text #Page { @X = 108; @Y = 328; @W = 280; @Size = 14; @Color = #d1dfc9; }
+    @Action #Next { @X = 418; @Y = 323; @W = 70; @ButtonText #NextText { Text: "Next"; } }
+    @Text #Bag { @X = 24; @Y = 372; @W = 438; @Size = 15; @Color = #f6d085; }
+    @Slots #Storage { @X = 24; @Y = 405; @W = 464; @H = 204; @Cols = 9; }
+    @Slots #Hotbar { @X = 24; @Y = 623; @W = 464; @H = 48; @Cols = 9; }
+    @Text #Choice { @X = 520; @Y = 72; @W = 396; @Size = 17; @Color = #ffd392; }
+    @Text #Cost0 { @X = 520; @Y = 103; @W = 395; @Size = 14; @Color = #d1dfc9; }
+    @Text #Cost1 { @X = 520; @Y = 125; @W = 395; @Size = 14; @Color = #d1dfc9; }
+    @Text #Cost2 { @X = 520; @Y = 147; @W = 395; @Size = 14; @Color = #d1dfc9; }
+    @Text #Cost3 { @X = 520; @Y = 169; @W = 395; @Size = 14; @Color = #d1dfc9; }
+    @Text #Cost4 { @X = 520; @Y = 191; @W = 395; @Size = 14; @Color = #d1dfc9; }
+    @Action #One { @X = 520; @Y = 222; @W = 88; Visible: false; @ButtonText #OneText { Text: "Craft 1"; } }
+    @Action #Eight { @X = 615; @Y = 222; @W = 91; Visible: false; @ButtonText #EightText { Text: "Craft 8"; } }
+    @Action #Max { @X = 713; @Y = 222; @W = 90; Visible: false; @ButtonText #MaxText { Text: "Max"; } }
+    @Action #Lock { @X = 810; @Y = 222; @W = 107; Visible: false; @ButtonText #LockText { Text: "Automate"; } }
+    @Text #Feedback { @X = 520; @Y = 261; @W = 397; @Size = 14; @Color = #ffcf88; }
+    @Text #InputLabel { @X = 520; @Y = 288; @W = 300; @Size = 14; @Color = #d1dfc9; }
+    @Text #Upgrade { @X = 838; @Y = 288; @W = 83; @Size = 14; @Color = #d1dfc9; }
+    @Slots #Mod { @X = 861; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In0 { @X = 520; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In1 { @X = 572; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In2 { @X = 624; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In3 { @X = 676; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In4 { @X = 728; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In5 { @X = 780; @Y = 318; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In6 { @X = 520; @Y = 370; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In7 { @X = 572; @Y = 370; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In8 { @X = 624; @Y = 370; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In9 { @X = 676; @Y = 370; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In10 { @X = 728; @Y = 370; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #In11 { @X = 780; @Y = 370; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Action #Signal { @X = 839; @Y = 375; @W = 77; Visible: false; @ButtonText #SignalText { Text: "Signal"; } }
+    @Text #OutputLabel { @X = 520; @Y = 421; @W = 395; @Size = 14; @Color = #d1dfc9; }
+    @Slots #Out0 { @X = 520; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out1 { @X = 571; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out2 { @X = 622; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out3 { @X = 673; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out4 { @X = 724; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out5 { @X = 775; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out6 { @X = 826; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out7 { @X = 877; @Y = 449; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out8 { @X = 520; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out9 { @X = 571; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out10 { @X = 622; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out11 { @X = 673; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out12 { @X = 724; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out13 { @X = 775; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Slots #Out14 { @X = 826; @Y = 501; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Text #Worn { @X = 520; @Y = 554; @W = 400; @Size = 14; @Color = #d1dfc9; Visible: false; }
+    @Slots #Suit { @X = 520; @Y = 586; @W = 204; @H = 48; @Cols = 4; Visible: false; }
+    @Slots #Fuel { @X = 520; @Y = 586; @W = 48; @H = 48; @Cols = 1; Visible: false; }
+    @Text #FuelLabel { @X = 581; @Y = 597; @W = 330; @Color = #f6d085; Visible: false; }
+    @Action #Set { @X = 739; @Y = 592; @W = 176; Visible: false; @ButtonText #SetText { Text: "Upgrade worn set"; } }
+    @Text #Hint { @X = 520; @Y = 641; @W = 400; @Size = 14; @Color = #d1dfc9; }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulstone_Cobble_Slab.name",
+    "Description": "rootstock.items.Rootstock_Soulstone_Cobble_Slab.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulstone_Cobble_Slab.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#855b67",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Soulstone_Cobble_Slab.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Soulstone_Cobble_Slab.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Rootstock_Soulstone_Cobble_Slab",
+    "InteractionHitboxType": "Rootstock_Soulstone_Cobble_Slab"
+  }
+}

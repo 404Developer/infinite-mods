@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulium_Ore.name",
+    "Description": "rootstock.items.Rootstock_Soulium_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulium_Ore.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#bf6f55",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Drops_Rootstock_Soulium_Ore"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Soulium_Ore.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Soulium_Ore.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Fishing_Rod.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Fishing_Rod.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Fishing_Rod.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Rootstock_Fishing",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Fishing_Rod.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Fishing_Rod.png",
+  "Quality": "Epic",
+  "ItemLevel": 60,
+  "MaxDurability": 6000,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockFish",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.34,
+            "Effects": {
+              "ItemAnimationId": "SwingDown"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

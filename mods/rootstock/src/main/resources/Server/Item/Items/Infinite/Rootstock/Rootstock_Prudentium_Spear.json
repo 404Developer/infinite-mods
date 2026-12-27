@@ -1,0 +1,54 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prudentium_Spear.name",
+    "Description": "rootstock.items.Rootstock_Prudentium_Spear.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prudentium_Spear.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Prudentium_Spear.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Prudentium_Spear.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 40,
+  "MaxDurability": 2800,
+  "Parent": "Weapon_Spear_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Spear",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Charging",
+          "DisplayProgress": true,
+          "Effects": {
+            "ItemAnimationId": "ThrowCharging",
+            "ClearAnimationOnFinish": true
+          },
+          "AllowIndefiniteHold": true,
+          "Next": {
+            "0": "Spear_Stab",
+            "1": {
+              "Type": "RootstockVolley",
+              "Next": {
+                "Type": "RootstockThrow",
+                "Effects": {
+                  "ItemAnimationId": "ThrowCharged",
+                  "LocalSoundEventId": "SFX_Spear_Throw_Local",
+                  "WorldSoundEventId": "SFX_Spear_Throw"
+                },
+                "Next": {
+                  "Type": "Simple",
+                  "RunTime": 0.35
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Secondary": "Spear_Block"
+  }
+}

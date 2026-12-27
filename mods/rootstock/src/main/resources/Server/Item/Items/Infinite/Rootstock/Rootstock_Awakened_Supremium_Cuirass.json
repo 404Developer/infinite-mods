@@ -1,0 +1,54 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Awakened_Supremium_Cuirass.name",
+    "Description": "rootstock.items.Rootstock_Awakened_Supremium_Cuirass.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Awakened_Supremium_Cuirass.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Cuirass.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Cuirass.png",
+  "Quality": "Legendary",
+  "ItemLevel": 80,
+  "MaxDurability": 0,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.2916,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.2916,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 30,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0
+}

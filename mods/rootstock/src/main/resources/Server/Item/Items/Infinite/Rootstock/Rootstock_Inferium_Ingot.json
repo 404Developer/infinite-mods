@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Inferium_Ingot.name",
+    "Description": "rootstock.items.Rootstock_Inferium_Ingot.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Inferium_Ingot.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Inferium_Ingot.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Inferium_Ingot.png"
+}

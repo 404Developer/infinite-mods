@@ -1,0 +1,78 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Shovel.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Shovel.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Shovel.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Shovel.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Shovel.png",
+  "Quality": "Epic",
+  "ItemLevel": 60,
+  "MaxDurability": 6000,
+  "Parent": "Tool_Shovel_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Shovel",
+  "Tool": {
+    "Specs": [
+      {
+        "GatherType": "Soils",
+        "Power": 1.15,
+        "Quality": 8
+      },
+      {
+        "GatherType": "SoftBlocks",
+        "Power": 1
+      }
+    ],
+    "DurabilityLossBlockTypes": [
+      {
+        "BlockSets": [
+          "Stone",
+          "Rock",
+          "Ores",
+          "Soil",
+          "Wood"
+        ],
+        "DurabilityLossOnHit": 0.25
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse",
+          "Effects": {
+            "ItemAnimationId": "Dig"
+          }
+        }
+      ]
+    },
+    "Primary": {
+      "Interactions": [
+        "Shovel_Attack"
+      ]
+    },
+    "Ability2": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    },
+    "Ability3": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Blaze_Powder.name",
+    "Description": "rootstock.items.Rootstock_Blaze_Powder.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Blaze_Powder.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Blaze_Powder.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Blaze_Powder.png"
+}

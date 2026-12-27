@@ -1,0 +1,30 @@
+{
+  "Model": "Rootstock_XP_Bottle",
+  "LaunchForce": 14,
+  "Physics": {
+    "Type": "Standard",
+    "Gravity": 16,
+    "TerminalVelocityAir": 50,
+    "TerminalVelocityWater": 8,
+    "RotationMode": "VelocityDamped",
+    "Bounciness": 0
+  },
+  "Interactions": {
+    "ProjectileHit": {
+      "Interactions": [
+        {
+          "Type": "RootstockSplash"
+        },
+        "Common_Projectile_Despawn"
+      ]
+    },
+    "ProjectileMiss": {
+      "Interactions": [
+        {
+          "Type": "RootstockSplash"
+        },
+        "Common_Projectile_Despawn"
+      ]
+    }
+  }
+}

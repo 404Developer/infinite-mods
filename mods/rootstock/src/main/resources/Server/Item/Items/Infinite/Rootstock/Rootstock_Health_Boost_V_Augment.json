@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Health_Boost_V_Augment.name",
+    "Description": "rootstock.items.Rootstock_Health_Boost_V_Augment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Health_Boost_V_Augment.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Health_Boost_V_Augment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Health_Boost_V_Augment.png"
+}

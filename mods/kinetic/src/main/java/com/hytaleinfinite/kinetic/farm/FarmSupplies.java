@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.farm;
 import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockStateFarmingStageData;
 import com.hypixel.hytale.builtin.adventure.farming.states.FarmingBlock;
 import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
+import com.hypixel.hytale.assetstore.AssetRegistry;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
@@ -21,6 +22,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.TreeGrowth;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CropGrowth;
 import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Fluids;
 import java.time.Instant;
@@ -120,7 +122,18 @@ public final class FarmSupplies {
         long pos = BlockPos.pack(x, y, z);
         return BlockPos.x(pos) == x && BlockPos.y(pos) == y && BlockPos.z(pos) == z
             && Blocks.base(world, x, y - 1, z) == BlockPos.pack(x, y - 1, z)
-            && BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y - 1, z) != null;
+            && (BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y - 1, z) != null
+                || permanentBed(world, x, y - 1, z));
+    }
+
+    // A permanent tilled planter has no watering clock. Exclude decorative pots and hosted inventories.
+    private static boolean permanentBed(World world, int x, int y, int z) {
+        var soil = Blocks.type(world, x, y, z);
+        int planter = AssetRegistry.getTagIndex("SubType=Planter");
+        int tilled = AssetRegistry.getTagIndex("SubType=Tilled");
+        return soil != null && planter != AssetRegistry.TAG_NOT_FOUND && tilled != AssetRegistry.TAG_NOT_FOUND
+            && soil.hasTag(planter) && soil.hasTag(tilled) && soil.getBlockEntity() == null
+            && com.hypixel.hytale.server.core.modules.block.BlockModule.getBlockEntity(world, x, y, z) == null;
     }
 
     private static boolean watered(TilledSoilBlock soil, Instant now) {
@@ -176,6 +189,7 @@ public final class FarmSupplies {
         if (crop == null || data.getStages() == null) return null;
         String set = crop.getCurrentStageSet();
         if (set == null || !data.getStages().containsKey(set)) set = data.getStartingStageSet();
+        set = CropGrowth.stageSet(world, x, y, z, base.getId(), set);
         var steps = set == null ? null : data.getStages().get(set);
         if (steps == null) return null;
         String state = Blocks.state(world, x, y, z);

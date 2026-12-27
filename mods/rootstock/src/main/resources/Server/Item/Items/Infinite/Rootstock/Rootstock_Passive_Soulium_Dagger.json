@@ -1,0 +1,19 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Passive_Soulium_Dagger.name",
+    "Description": "rootstock.items.Rootstock_Passive_Soulium_Dagger.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Passive_Soulium_Dagger.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Passive_Soulium_Dagger.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Passive_Soulium_Dagger.png",
+  "Quality": "Common",
+  "ItemLevel": 20,
+  "MaxDurability": 400,
+  "Parent": "Weapon_Daggers_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Daggers"
+}

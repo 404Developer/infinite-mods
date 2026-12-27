@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Machine_Frame.name",
+    "Description": "rootstock.items.Rootstock_Machine_Frame.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Machine_Frame.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Machine_Frame.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Machine_Frame.png"
+}

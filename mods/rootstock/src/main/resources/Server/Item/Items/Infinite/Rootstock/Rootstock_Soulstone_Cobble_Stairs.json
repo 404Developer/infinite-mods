@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulstone_Cobble_Stairs.name",
+    "Description": "rootstock.items.Rootstock_Soulstone_Cobble_Stairs.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulstone_Cobble_Stairs.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#855b67",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Soulstone_Cobble_Stairs.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Soulstone_Cobble_Stairs.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Rootstock_Soulstone_Cobble_Stairs",
+    "InteractionHitboxType": "Rootstock_Soulstone_Cobble_Stairs"
+  }
+}

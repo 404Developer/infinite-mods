@@ -1,0 +1,26 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Plant_Seeds_Rootstock_Soul_Bloom.name",
+    "Description": "rootstock.items.Plant_Seeds_Rootstock_Soul_Bloom.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Plant_Seeds_Rootstock_Soul_Bloom.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Plant_Seeds_Rootstock_Soul_Bloom.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Plant_Seeds_Rootstock_Soul_Bloom.png",
+  "Parent": "Template_Seeds",
+  "Quality": "Common",
+  "InteractionVars": {
+    "SeedId": {
+      "Interactions": [
+        {
+          "Parent": "Seed_Place",
+          "BlockTypeToPlace": "Plant_Crop_Rootstock_Soul_Bloom_Block"
+        }
+      ]
+    }
+  }
+}

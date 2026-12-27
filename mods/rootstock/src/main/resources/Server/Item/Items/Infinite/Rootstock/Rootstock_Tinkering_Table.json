@@ -1,0 +1,62 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Tinkering_Table.name",
+    "Description": "rootstock.items.Rootstock_Tinkering_Table.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Tinkering_Table.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a56d40",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Tinkering_Table.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Tinkering_Table.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockStation": {
+          "Kind": "Tinkering_Table",
+          "Control": 0
+        }
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "RootstockPage"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Tinkering_Table",
+    "InteractionHitboxType": "Rootstock_Tinkering_Table"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

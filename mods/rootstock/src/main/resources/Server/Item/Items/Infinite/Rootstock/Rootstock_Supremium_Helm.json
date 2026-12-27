@@ -1,0 +1,56 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Supremium_Helm.name",
+    "Description": "rootstock.items.Rootstock_Supremium_Helm.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Supremium_Helm.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Supremium_Helm.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Supremium_Helm.png",
+  "Quality": "Legendary",
+  "ItemLevel": 70,
+  "MaxDurability": 1750,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Ear",
+      "EarAccessory",
+      "Haircut",
+      "HeadAccessory"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.1562,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.1562,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 26,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

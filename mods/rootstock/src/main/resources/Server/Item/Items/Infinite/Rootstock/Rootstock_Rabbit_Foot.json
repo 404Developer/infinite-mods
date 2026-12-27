@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Rabbit_Foot.name",
+    "Description": "rootstock.items.Rootstock_Rabbit_Foot.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Rabbit_Foot.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Rabbit_Foot.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Rabbit_Foot.png"
+}

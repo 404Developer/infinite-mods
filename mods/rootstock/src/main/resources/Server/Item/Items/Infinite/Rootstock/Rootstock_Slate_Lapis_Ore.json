@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Slate_Lapis_Ore.name",
+    "Description": "rootstock.items.Rootstock_Slate_Lapis_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Slate_Lapis_Ore.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#374ace",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Drops_Rootstock_Slate_Lapis_Ore"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Slate_Lapis_Ore.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Slate_Lapis_Ore.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

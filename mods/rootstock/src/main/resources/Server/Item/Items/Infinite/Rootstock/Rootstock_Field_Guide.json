@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Field_Guide.name",
+    "Description": "rootstock.items.Rootstock_Field_Guide.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Field_Guide.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Field_Guide.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Field_Guide.png",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockRead"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockRead"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Plant_Seeds_Wheat",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

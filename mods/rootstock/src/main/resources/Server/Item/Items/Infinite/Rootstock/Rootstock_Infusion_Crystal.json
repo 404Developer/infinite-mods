@@ -1,0 +1,15 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Infusion_Crystal.name",
+    "Description": "rootstock.items.Rootstock_Infusion_Crystal.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Infusion_Crystal.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Infusion_Crystal.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Infusion_Crystal.png",
+  "MaxDurability": 1000
+}

@@ -1,0 +1,52 @@
+{
+  "Container": {
+    "Type": "Multiple",
+    "Containers": [
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Rootstock_Iron_Essence",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "RootstockBonus",
+        "Item": {
+          "ItemId": "Rootstock_Fertilized_Essence",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 10
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Rootstock_Iron_Essence",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 20
+      },
+      {
+        "Type": "RootstockBonus",
+        "Item": {
+          "ItemId": "Plant_Seeds_Rootstock_Iron",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 20
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Plant_Seeds_Rootstock_Iron",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      }
+    ]
+  }
+}

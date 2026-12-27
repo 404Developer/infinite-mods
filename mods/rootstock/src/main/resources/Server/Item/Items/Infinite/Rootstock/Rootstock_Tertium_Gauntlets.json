@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Tertium_Gauntlets.name",
+    "Description": "rootstock.items.Rootstock_Tertium_Gauntlets.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Tertium_Gauntlets.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Tertium_Gauntlets.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Tertium_Gauntlets.png",
+  "Quality": "Rare",
+  "ItemLevel": 50,
+  "MaxDurability": 850,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Hands",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Gloves"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.0886,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.0886,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 18,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

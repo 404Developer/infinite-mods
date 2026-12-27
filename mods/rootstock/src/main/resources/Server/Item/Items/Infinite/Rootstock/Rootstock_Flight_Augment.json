@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Flight_Augment.name",
+    "Description": "rootstock.items.Rootstock_Flight_Augment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Flight_Augment.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Flight_Augment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Flight_Augment.png"
+}

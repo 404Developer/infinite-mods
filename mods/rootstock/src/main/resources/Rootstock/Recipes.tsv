@@ -1,0 +1,1492 @@
+Craft	0	Rootstock_Field_Guide	1		Rootstock_Blank_Book:1,Rootstock_Inferium_Essence:1
+Craft	0	Soil_Dirt_Tilled	1	till	Soil_Dirt:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Blank_Book	1		Kinetic_Paper:3,Ingredient_Leather_Medium:1
+Craft	0	Rootstock_Blank_Book	1		Glyph_Paper:3,Ingredient_Leather_Medium:1
+Craft	0	Rootstock_Blank_Book	1		Plant_Reeds_Water:3,Ingredient_Leather_Medium:1
+Pack	0	Rootstock_Prosperity_Nugget	9		Rootstock_Prosperity_Ingot:1
+Pack	0	Rootstock_Prosperity_Ingot	1		Rootstock_Prosperity_Nugget:9
+Pack	0	Rootstock_Prosperity_Block	1		Rootstock_Prosperity_Shard:9
+Pack	0	Rootstock_Prosperity_Shard	9		Rootstock_Prosperity_Block:1
+Craft	0	Rootstock_Prosperity_Ingot	1		Ingredient_Bar_Iron:1,Rootstock_Prosperity_Shard:4
+Pack	0	Rootstock_Prosperity_Ingot_Block	1		Rootstock_Prosperity_Ingot:9
+Pack	0	Rootstock_Prosperity_Ingot	9		Rootstock_Prosperity_Ingot_Block:1
+Craft	0	Rootstock_Prosperity_Gemstone	1		Rock_Gem_Diamond:1,Rootstock_Prosperity_Shard:4
+Pack	0	Rootstock_Prosperity_Gemstone_Block	1		Rootstock_Prosperity_Gemstone:9
+Pack	0	Rootstock_Prosperity_Gemstone	9		Rootstock_Prosperity_Gemstone_Block:1
+Pack	0	Rootstock_Soulium_Nugget	9		Rootstock_Soulium_Ingot:1
+Pack	0	Rootstock_Soulium_Ingot	1		Rootstock_Soulium_Nugget:9
+Pack	0	Rootstock_Soulium_Block	1		Rootstock_Soulium_Dust:9
+Pack	0	Rootstock_Soulium_Dust	9		Rootstock_Soulium_Block:1
+Craft	0	Rootstock_Soulium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Soulium_Dust:2
+Pack	0	Rootstock_Soulium_Ingot_Block	1		Rootstock_Soulium_Ingot:9
+Pack	0	Rootstock_Soulium_Ingot	9		Rootstock_Soulium_Ingot_Block:1
+Craft	0	Rootstock_Soulium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Soulium_Dust:2
+Pack	0	Rootstock_Soulium_Gemstone_Block	1		Rootstock_Soulium_Gemstone:9
+Pack	0	Rootstock_Soulium_Gemstone	9		Rootstock_Soulium_Gemstone_Block:1
+Craft	0	Rootstock_Inferium_Farmland	1		Soil_Dirt_Tilled:1,Rootstock_Inferium_Essence:1
+Craft	0	Rootstock_Inferium_Farmland	1	till	Soil_Dirt:1,Rootstock_Inferium_Essence:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Inferium_Growth_Accelerator	3		Rootstock_Inferium_Essence:4,Rock_Stone:4,Rootstock_Inferium_Gemstone:1
+Craft	0	Rootstock_Inferium_Upgrade	1		Rootstock_Inferium_Essence:4,Rootstock_Inferium_Ingot:4,Rootstock_Upgrade_Base:1
+Pack	0	Rootstock_Inferium_Nugget	9		Rootstock_Inferium_Ingot:1
+Pack	0	Rootstock_Inferium_Ingot	1		Rootstock_Inferium_Nugget:9
+Pack	0	Rootstock_Inferium_Block	1		Rootstock_Inferium_Essence:9
+Pack	0	Rootstock_Inferium_Essence	9		Rootstock_Inferium_Block:1
+Craft	0	Rootstock_Inferium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Inferium_Essence:2
+Pack	0	Rootstock_Inferium_Ingot_Block	1		Rootstock_Inferium_Ingot:9
+Pack	0	Rootstock_Inferium_Ingot	9		Rootstock_Inferium_Ingot_Block:1
+Craft	0	Rootstock_Inferium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Inferium_Essence:2
+Pack	0	Rootstock_Inferium_Gemstone_Block	1		Rootstock_Inferium_Gemstone:9
+Pack	0	Rootstock_Inferium_Gemstone	9		Rootstock_Inferium_Gemstone_Block:1
+Craft	0	Rootstock_Prudentium_Farmland	1		Soil_Dirt_Tilled:1,Rootstock_Prudentium_Essence:1
+Craft	0	Rootstock_Prudentium_Farmland	1	till	Soil_Dirt:1,Rootstock_Prudentium_Essence:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Prudentium_Growth_Accelerator	3		Rootstock_Prudentium_Essence:4,Rock_Stone:4,Rootstock_Prudentium_Gemstone:1
+Craft	0	Rootstock_Prudentium_Upgrade	1		Rootstock_Prudentium_Essence:4,Rootstock_Prudentium_Ingot:4,Rootstock_Inferium_Upgrade:1
+Refine	2	Rootstock_Prudentium_Essence	1	crystal	Rootstock_Inferium_Essence:4
+Refine	2	Rootstock_Inferium_Essence	4		Rootstock_Prudentium_Essence:1
+Refine	2	Rootstock_Prudentium_Block	1	crystal	Rootstock_Inferium_Block:4
+Refine	2	Rootstock_Inferium_Block	4		Rootstock_Prudentium_Block:1
+Pack	0	Rootstock_Prudentium_Nugget	9		Rootstock_Prudentium_Ingot:1
+Pack	0	Rootstock_Prudentium_Ingot	1		Rootstock_Prudentium_Nugget:9
+Pack	0	Rootstock_Prudentium_Block	1		Rootstock_Prudentium_Essence:9
+Pack	0	Rootstock_Prudentium_Essence	9		Rootstock_Prudentium_Block:1
+Craft	0	Rootstock_Prudentium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Prudentium_Essence:2
+Pack	0	Rootstock_Prudentium_Ingot_Block	1		Rootstock_Prudentium_Ingot:9
+Pack	0	Rootstock_Prudentium_Ingot	9		Rootstock_Prudentium_Ingot_Block:1
+Craft	0	Rootstock_Prudentium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Prudentium_Essence:2
+Pack	0	Rootstock_Prudentium_Gemstone_Block	1		Rootstock_Prudentium_Gemstone:9
+Pack	0	Rootstock_Prudentium_Gemstone	9		Rootstock_Prudentium_Gemstone_Block:1
+Craft	0	Rootstock_Tertium_Farmland	1		Soil_Dirt_Tilled:1,Rootstock_Tertium_Essence:1
+Craft	0	Rootstock_Tertium_Farmland	1	till	Soil_Dirt:1,Rootstock_Tertium_Essence:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Tertium_Growth_Accelerator	3		Rootstock_Tertium_Essence:4,Rock_Stone:4,Rootstock_Tertium_Gemstone:1
+Craft	0	Rootstock_Tertium_Upgrade	1		Rootstock_Tertium_Essence:4,Rootstock_Tertium_Ingot:4,Rootstock_Prudentium_Upgrade:1
+Refine	3	Rootstock_Tertium_Essence	1	crystal	Rootstock_Prudentium_Essence:4
+Refine	3	Rootstock_Prudentium_Essence	4		Rootstock_Tertium_Essence:1
+Refine	3	Rootstock_Tertium_Block	1	crystal	Rootstock_Prudentium_Block:4
+Refine	3	Rootstock_Prudentium_Block	4		Rootstock_Tertium_Block:1
+Pack	0	Rootstock_Tertium_Nugget	9		Rootstock_Tertium_Ingot:1
+Pack	0	Rootstock_Tertium_Ingot	1		Rootstock_Tertium_Nugget:9
+Pack	0	Rootstock_Tertium_Block	1		Rootstock_Tertium_Essence:9
+Pack	0	Rootstock_Tertium_Essence	9		Rootstock_Tertium_Block:1
+Craft	0	Rootstock_Tertium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Tertium_Essence:2
+Pack	0	Rootstock_Tertium_Ingot_Block	1		Rootstock_Tertium_Ingot:9
+Pack	0	Rootstock_Tertium_Ingot	9		Rootstock_Tertium_Ingot_Block:1
+Craft	0	Rootstock_Tertium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Tertium_Essence:2
+Pack	0	Rootstock_Tertium_Gemstone_Block	1		Rootstock_Tertium_Gemstone:9
+Pack	0	Rootstock_Tertium_Gemstone	9		Rootstock_Tertium_Gemstone_Block:1
+Craft	0	Rootstock_Imperium_Farmland	1		Soil_Dirt_Tilled:1,Rootstock_Imperium_Essence:1
+Craft	0	Rootstock_Imperium_Farmland	1	till	Soil_Dirt:1,Rootstock_Imperium_Essence:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Imperium_Growth_Accelerator	3		Rootstock_Imperium_Essence:4,Rock_Stone:4,Rootstock_Imperium_Gemstone:1
+Craft	0	Rootstock_Imperium_Upgrade	1		Rootstock_Imperium_Essence:4,Rootstock_Imperium_Ingot:4,Rootstock_Tertium_Upgrade:1
+Refine	4	Rootstock_Imperium_Essence	1	crystal	Rootstock_Tertium_Essence:4
+Refine	4	Rootstock_Tertium_Essence	4		Rootstock_Imperium_Essence:1
+Refine	4	Rootstock_Imperium_Block	1	crystal	Rootstock_Tertium_Block:4
+Refine	4	Rootstock_Tertium_Block	4		Rootstock_Imperium_Block:1
+Pack	0	Rootstock_Imperium_Nugget	9		Rootstock_Imperium_Ingot:1
+Pack	0	Rootstock_Imperium_Ingot	1		Rootstock_Imperium_Nugget:9
+Pack	0	Rootstock_Imperium_Block	1		Rootstock_Imperium_Essence:9
+Pack	0	Rootstock_Imperium_Essence	9		Rootstock_Imperium_Block:1
+Craft	0	Rootstock_Imperium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Imperium_Essence:2
+Pack	0	Rootstock_Imperium_Ingot_Block	1		Rootstock_Imperium_Ingot:9
+Pack	0	Rootstock_Imperium_Ingot	9		Rootstock_Imperium_Ingot_Block:1
+Craft	0	Rootstock_Imperium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Imperium_Essence:2
+Pack	0	Rootstock_Imperium_Gemstone_Block	1		Rootstock_Imperium_Gemstone:9
+Pack	0	Rootstock_Imperium_Gemstone	9		Rootstock_Imperium_Gemstone_Block:1
+Craft	0	Rootstock_Supremium_Farmland	1		Soil_Dirt_Tilled:1,Rootstock_Supremium_Essence:1
+Craft	0	Rootstock_Supremium_Farmland	1	till	Soil_Dirt:1,Rootstock_Supremium_Essence:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Supremium_Growth_Accelerator	3		Rootstock_Supremium_Essence:4,Rock_Stone:4,Rootstock_Supremium_Gemstone:1
+Craft	0	Rootstock_Supremium_Upgrade	1		Rootstock_Supremium_Essence:4,Rootstock_Supremium_Ingot:4,Rootstock_Imperium_Upgrade:1
+Refine	5	Rootstock_Supremium_Essence	1	crystal	Rootstock_Imperium_Essence:4
+Refine	5	Rootstock_Imperium_Essence	4		Rootstock_Supremium_Essence:1
+Refine	5	Rootstock_Supremium_Block	1	crystal	Rootstock_Imperium_Block:4
+Refine	5	Rootstock_Imperium_Block	4		Rootstock_Supremium_Block:1
+Pack	0	Rootstock_Supremium_Nugget	9		Rootstock_Supremium_Ingot:1
+Pack	0	Rootstock_Supremium_Ingot	1		Rootstock_Supremium_Nugget:9
+Pack	0	Rootstock_Supremium_Block	1		Rootstock_Supremium_Essence:9
+Pack	0	Rootstock_Supremium_Essence	9		Rootstock_Supremium_Block:1
+Craft	0	Rootstock_Supremium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Supremium_Essence:2
+Pack	0	Rootstock_Supremium_Ingot_Block	1		Rootstock_Supremium_Ingot:9
+Pack	0	Rootstock_Supremium_Ingot	9		Rootstock_Supremium_Ingot_Block:1
+Craft	0	Rootstock_Supremium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Supremium_Essence:2
+Pack	0	Rootstock_Supremium_Gemstone_Block	1		Rootstock_Supremium_Gemstone:9
+Pack	0	Rootstock_Supremium_Gemstone	9		Rootstock_Supremium_Gemstone_Block:1
+Craft	0	Rootstock_Awakened_Supremium_Farmland	1		Soil_Dirt_Tilled:1,Rootstock_Awakened_Supremium_Essence:1
+Craft	0	Rootstock_Awakened_Supremium_Farmland	1	till	Soil_Dirt:1,Rootstock_Awakened_Supremium_Essence:1,Tool_Hoe_Crude:1
+Craft	0	Rootstock_Awakened_Supremium_Growth_Accelerator	3		Rootstock_Awakened_Supremium_Essence:4,Rock_Stone:4,Rootstock_Awakened_Supremium_Gemstone:1
+Pack	0	Rootstock_Awakened_Supremium_Nugget	9		Rootstock_Awakened_Supremium_Ingot:1
+Pack	0	Rootstock_Awakened_Supremium_Ingot	1		Rootstock_Awakened_Supremium_Nugget:9
+Pack	0	Rootstock_Awakened_Supremium_Block	1		Rootstock_Awakened_Supremium_Essence:9
+Pack	0	Rootstock_Awakened_Supremium_Essence	9		Rootstock_Awakened_Supremium_Block:1
+Craft	0	Rootstock_Awakened_Supremium_Ingot	1		Rootstock_Prosperity_Ingot:1,Rootstock_Awakened_Supremium_Essence:2
+Pack	0	Rootstock_Awakened_Supremium_Ingot_Block	1		Rootstock_Awakened_Supremium_Ingot:9
+Pack	0	Rootstock_Awakened_Supremium_Ingot	9		Rootstock_Awakened_Supremium_Ingot_Block:1
+Craft	0	Rootstock_Awakened_Supremium_Gemstone	1		Rootstock_Prosperity_Gemstone:1,Rootstock_Awakened_Supremium_Essence:2
+Pack	0	Rootstock_Awakened_Supremium_Gemstone_Block	1		Rootstock_Awakened_Supremium_Gemstone:9
+Pack	0	Rootstock_Awakened_Supremium_Gemstone	9		Rootstock_Awakened_Supremium_Gemstone_Block:1
+Craft	0	Rootstock_Prosperity_Seed_Base	1		Plant_Seeds_Wheat:1,Rootstock_Prosperity_Shard:4
+Craft	0	Rootstock_Soulium_Seed_Base	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Soulium_Dust:2
+Craft	0	Rootstock_Infusion_Crystal	1		Rootstock_Prosperity_Shard:4,Rootstock_Inferium_Essence:4,Rock_Gem_Diamond:1
+Craft	0	Rootstock_Master_Infusion_Crystal	1		Rootstock_Prosperity_Shard:4,Rootstock_Supremium_Essence:4,Rootstock_Supremium_Gemstone:1
+Furnace	0	Rootstock_Clear_Glass	1		Soil_Sand_White:1
+Craft	0	Rootstock_Clear_Glass	1		Potion_Empty:1
+Craft	0	Rootstock_Soul_Glass	1		Rootstock_Soul_Dust:4,Rootstock_Clear_Glass:1
+Craft	0	Rootstock_Soul_Jar	1		Rootstock_Soulium_Ingot:1,Rootstock_Soul_Glass:3
+Craft	0	Rootstock_Experience_Capsule	1		Rootstock_Soulium_Ingot:2,Rootstock_Soul_Glass:2
+Craft	0	Rootstock_Full_Experience_Capsule	1		Rootstock_Experience_Capsule:1,Rootstock_Experience_Droplet:120
+Craft	0	Rootstock_Experience_Bottle	1		Potion_Empty:1,Rootstock_Experience_Droplet:1
+Craft	0	Rootstock_Blank_Skull	4		Rootstock_Soul_Dust:4,Ingredient_Bone_Fragment:9
+Produce	0	Rootstock_Skeleton_Skull	1		Rootstock_Blank_Skull:1,Rootstock_Skeleton_Essence:8
+Soul_Extractor	0	Rootstock_Skeleton_Soul_Jar	1	extract:60	Rootstock_Soul_Jar:1,Rootstock_Skeleton_Skull:1
+Produce	0	Rootstock_Zombie_Skull	1		Rootstock_Blank_Skull:1,Rootstock_Zombie_Essence:8
+Soul_Extractor	0	Rootstock_Zombie_Soul_Jar	1	extract:60	Rootstock_Soul_Jar:1,Rootstock_Zombie_Skull:1
+Produce	0	Rootstock_Lobber_Skull	1		Rootstock_Blank_Skull:1,Rootstock_Lobber_Essence:8
+Soul_Extractor	0	Rootstock_Lobber_Soul_Jar	1	extract:60	Rootstock_Soul_Jar:1,Rootstock_Lobber_Skull:1
+Produce	0	Rootstock_Burnt_Knight_Skull	1		Rootstock_Blank_Skull:1,Rootstock_Burnt_Knight_Essence:8
+Soul_Extractor	0	Rootstock_Burnt_Knight_Soul_Jar	1	extract:60	Rootstock_Soul_Jar:1,Rootstock_Burnt_Knight_Skull:1
+Produce	0	Rootstock_Creeper_Skull	1		Rootstock_Blank_Skull:1,Rootstock_Creeper_Essence:8
+Soul_Extractor	0	Rootstock_Creeper_Soul_Jar	1	extract:60	Rootstock_Soul_Jar:1,Rootstock_Creeper_Skull:1
+Produce	0	Rootstock_Wither_Skeleton_Skull	1		Rootstock_Blank_Skull:1,Rootstock_Wither_Skeleton_Essence:8
+Soul_Extractor	0	Rootstock_Wither_Skeleton_Soul_Jar	1	extract:60	Rootstock_Soul_Jar:1,Rootstock_Wither_Skeleton_Skull:1
+Craft	0	Rootstock_Record_Player	1		Wood_Oak_Trunk:8,Rock_Gem_Diamond:1
+Craft	0	Rootstock_Blank_Record	1		Rootstock_Creeper_Essence:4,Rootstock_Skeleton_Essence:4,Ingredient_Bar_Iron:1
+Produce	0	Rootstock_Bat_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Grey:1
+Produce	0	Rootstock_Bat_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Grey_Pigment:1
+Produce	0	Rootstock_Chick_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Yellow:1
+Produce	0	Rootstock_Chick_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Yellow_Pigment:1
+Produce	0	Rootstock_Bunny_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Orange:1
+Produce	0	Rootstock_Bunny_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Orange_Pigment:1
+Produce	0	Rootstock_Frog_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Lime:1
+Produce	0	Rootstock_Frog_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Lime_Pigment:1
+Produce	0	Rootstock_Fox_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Red:1
+Produce	0	Rootstock_Fox_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Red_Pigment:1
+Produce	0	Rootstock_Duck_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Cyan:1
+Produce	0	Rootstock_Duck_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Cyan_Pigment:1
+Produce	0	Rootstock_Owl_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Purple:1
+Produce	0	Rootstock_Owl_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Purple_Pigment:1
+Produce	0	Rootstock_Flamingo_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Scarlet:1
+Produce	0	Rootstock_Flamingo_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Scarlet_Pigment:1
+Produce	0	Rootstock_Raven_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Black:1
+Produce	0	Rootstock_Raven_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Black_Pigment:1
+Produce	0	Rootstock_Lamb_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_White:1
+Produce	0	Rootstock_Lamb_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_White_Pigment:1
+Produce	0	Rootstock_Sparrow_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Ocean:1
+Produce	0	Rootstock_Sparrow_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Ocean_Pigment:1
+Produce	0	Rootstock_Gecko_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Soil_Clay_Green:1
+Produce	0	Rootstock_Gecko_Record	1		Rootstock_Blank_Record:1,Rootstock_Creeper_Essence:1,Rootstock_Skeleton_Essence:1,Rootstock_Green_Pigment:1
+Produce	0	Rootstock_Golem_Frost_Record	1		Rootstock_Blank_Record:1,Rootstock_Deepslate_Essence:1,Rootstock_End_Essence:1,Soil_Clay_Cyan:1
+Produce	0	Rootstock_Golem_Frost_Record	1		Rootstock_Blank_Record:1,Rootstock_Deepslate_Essence:1,Rootstock_End_Essence:1,Rootstock_Cyan_Pigment:1
+Produce	0	Rootstock_Golem_Earth_Record	1		Rootstock_Blank_Record:1,Rootstock_Copper_Essence:1,Rootstock_Gold_Essence:1,Soil_Clay_Cyan:1
+Produce	0	Rootstock_Golem_Earth_Record	1		Rootstock_Blank_Record:1,Rootstock_Copper_Essence:1,Rootstock_Gold_Essence:1,Rootstock_Cyan_Pigment:1
+Produce	0	Rootstock_Golem_Sand_Record	1		Rootstock_Blank_Record:1,Rootstock_Copper_Essence:1,Rootstock_Gold_Essence:1,Soil_Clay_Orange:1
+Produce	0	Rootstock_Golem_Sand_Record	1		Rootstock_Blank_Record:1,Rootstock_Copper_Essence:1,Rootstock_Gold_Essence:1,Rootstock_Orange_Pigment:1
+Produce	0	Rootstock_Chicken_Record	1		Rootstock_Blank_Record:1,Rootstock_Chicken_Essence:1,Rootstock_Zombie_Essence:1,Soil_Clay_Red:1
+Produce	0	Rootstock_Chicken_Record	1		Rootstock_Blank_Record:1,Rootstock_Chicken_Essence:1,Rootstock_Zombie_Essence:1,Rootstock_Red_Pigment:1
+Produce	0	Rootstock_Wolf_Record	1		Rootstock_Blank_Record:1,Rootstock_Stone_Essence:1,Rootstock_Enderman_Essence:1,Soil_Clay_Cyan:1
+Produce	0	Rootstock_Wolf_Record	1		Rootstock_Blank_Record:1,Rootstock_Stone_Essence:1,Rootstock_Enderman_Essence:1,Rootstock_Cyan_Pigment:1
+Produce	0	Rootstock_Emberwulf_Record	1		Rootstock_Blank_Record:1,Rootstock_Nether_Essence:1,Rootstock_Netherite_Essence:1,Rootstock_Gold_Essence:1
+Produce	0	Rootstock_Bear_Grizzly_Record	1		Rootstock_Blank_Record:1,Rootstock_Copper_Essence:1,Rootstock_Stone_Essence:1,Soil_Clay_Cyan:1
+Produce	0	Rootstock_Bear_Grizzly_Record	1		Rootstock_Blank_Record:1,Rootstock_Copper_Essence:1,Rootstock_Stone_Essence:1,Rootstock_Cyan_Pigment:1
+Produce	0	Rootstock_Bison_Record	1		Rootstock_Blank_Record:1,Rootstock_Stone_Essence:1,Rootstock_Copper_Essence:1,Rootstock_Diamond_Essence:1
+Produce	0	Rootstock_Moose_Bull_Record	1		Rootstock_Blank_Record:1,Rootstock_Ghast_Essence:1,Rootstock_Nether_Essence:1,Soil_Clay_White:1
+Produce	0	Rootstock_Moose_Bull_Record	1		Rootstock_Blank_Record:1,Rootstock_Ghast_Essence:1,Rootstock_Nether_Essence:1,Rootstock_White_Pigment:1
+Craft	0	Rootstock_Blank_Augment	1		Rootstock_Prosperity_Shard:6,Ingredient_Bar_Iron:3
+Craft	0	Rootstock_Upgrade_Base	1		Rootstock_Prosperity_Shard:4,Rootstock_Prosperity_Ingot:4,Rock_Gem_Diamond:1
+Craft	0	Rootstock_Mystical_Fertilizer	4		Rootstock_Inferium_Essence:4,Ingredient_Bone_Fragment:4,Rock_Gem_Diamond:1
+Craft	0	Rootstock_Mystical_Fertilizer	8		Rootstock_Inferium_Essence:4,Rootstock_Fertilized_Essence:4,Rock_Gem_Diamond:1
+Craft	0	Rootstock_Soulium_Dagger	1	dagger	Rootstock_Soulium_Dust:2,Rootstock_Soulium_Ingot:2,Weapon_Sword_Iron:1
+Craft	0	Rootstock_Passive_Soulium_Dagger	1	dagger	Rootstock_Soulium_Dagger:1,Rootstock_Soulium_Ingot:2,Rootstock_Soulium_Gemstone:2,Rootstock_Pig_Soul_Jar:1,Rootstock_Chicken_Soul_Jar:1,Rootstock_Cow_Soul_Jar:1,Rootstock_Sheep_Soul_Jar:1
+Craft	0	Rootstock_Hostile_Soulium_Dagger	1	dagger	Rootstock_Soulium_Dagger:1,Rootstock_Soulium_Ingot:2,Rootstock_Soulium_Gemstone:2,Rootstock_Zombie_Soul_Jar:1,Rootstock_Skeleton_Soul_Jar:1,Rootstock_Creeper_Soul_Jar:1,Rootstock_Spider_Soul_Jar:1
+Craft	0	Rootstock_Tinkering_Table	1		Rock_Stone:7,Rootstock_Soulium_Dust:2
+Craft	0	Rootstock_Machine_Frame	1		Ingredient_Bar_Iron:4,Ingredient_Crystal_Red:4,Rock_Stone:1
+Craft	0	Rootstock_Awakening_Core	1		Rootstock_Soulstone:20,Rootstock_Soul_Glass:4,Ingredient_Bar_Gold:18,Rootstock_Supremium_Gemstone:1
+Craft	0	Rootstock_Enchanter	1		Rootstock_Soulstone:3,Rootstock_Soulium_Ingot:1,Rock_Gem_Sapphire:1
+Craft	0	Rootstock_Harvester	1		Ingredient_Bar_Iron:4,Rootstock_Soulium_Ingot:2,Rootstock_Diamond_Scythe:2,Rootstock_Machine_Frame:1
+Craft	0	Rootstock_Ore_Infuser	1		Ingredient_Bar_Iron:4,Rootstock_Soulium_Ingot:2,Tool_Pickaxe_Iron:2,Rootstock_Machine_Frame:1
+Craft	0	Rootstock_Seed_Reprocessor	1		Ingredient_Bar_Iron:4,Rootstock_Soulium_Ingot:2,Tool_Hoe_Iron:2,Rootstock_Machine_Frame:1
+Craft	0	Rootstock_Soul_Extractor	1		Ingredient_Bar_Iron:4,Rootstock_Soulium_Ingot:2,Rootstock_Soulium_Dagger:2,Rootstock_Machine_Frame:1
+Craft	0	Rootstock_Soulium_Spawner	1		Ingredient_Bar_Iron:4,Rootstock_Soulium_Ingot:2,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Machine_Frame:1
+Craft	0	Rootstock_Furnace	1		Ingredient_Bar_Iron:4,Rootstock_Prosperity_Ingot:2,Bench_Furnace:2,Rootstock_Machine_Frame:1
+Craft	0	Rootstock_Witherproof_Block	1		Rootstock_Soulstone:1,Rootstock_Wither_Skeleton_Essence:4
+Craft	0	Rootstock_Witherproof_Glass	1		Rootstock_Soul_Glass:1,Rootstock_Wither_Skeleton_Essence:4
+Craft	0	Rootstock_Witherproof_Bricks	4		Rootstock_Witherproof_Block:4
+Craft	0	Rootstock_Soulstone_Stairs	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Slab	2		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Wall	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Smooth_Slab	2		Rootstock_Soulstone_Smooth:1
+Craft	0	Rootstock_Soulstone_Bricks_Stairs	1		Rootstock_Soulstone_Bricks:1
+Craft	0	Rootstock_Soulstone_Bricks_Stairs	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Bricks_Slab	2		Rootstock_Soulstone_Bricks:1
+Craft	0	Rootstock_Soulstone_Bricks_Slab	2		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Bricks_Wall	1		Rootstock_Soulstone_Bricks:1
+Craft	0	Rootstock_Soulstone_Bricks_Wall	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Cobble_Stairs	1		Rootstock_Soulstone_Cobble:1
+Craft	0	Rootstock_Soulstone_Cobble_Slab	2		Rootstock_Soulstone_Cobble:1
+Craft	0	Rootstock_Soulstone_Cobble_Wall	1		Rootstock_Soulstone_Cobble:1
+Pack	0	Rootstock_Soulstone_Bricks	4		Rootstock_Soulstone:4
+Pack	0	Rootstock_Soulstone_Slab	6		Rootstock_Soulstone:3
+Pack	0	Rootstock_Soulstone_Stairs	4		Rootstock_Soulstone:6
+Pack	0	Rootstock_Soulstone_Bricks_Slab	6		Rootstock_Soulstone_Bricks:3
+Pack	0	Rootstock_Soulstone_Bricks_Stairs	4		Rootstock_Soulstone_Bricks:6
+Pack	0	Rootstock_Soulstone_Bricks_Wall	6		Rootstock_Soulstone_Bricks:6
+Pack	0	Rootstock_Soulstone_Cobble_Slab	6		Rootstock_Soulstone_Cobble:3
+Pack	0	Rootstock_Soulstone_Cobble_Stairs	4		Rootstock_Soulstone_Cobble:6
+Pack	0	Rootstock_Soulstone_Cobble_Wall	6		Rootstock_Soulstone_Cobble:6
+Pack	0	Rootstock_Soulstone_Smooth_Slab	6		Rootstock_Soulstone_Smooth:3
+Craft	0	Rootstock_Soulstone_Cobble	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Bricks	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Chiseled_Bricks	1		Rootstock_Soulstone:1
+Craft	0	Rootstock_Soulstone_Chiseled_Bricks	1		Rootstock_Soulstone_Bricks:1
+Furnace	0	Rootstock_Soulstone	1		Rootstock_Soulstone_Cobble:1
+Furnace	0	Rootstock_Soulstone_Smooth	1		Rootstock_Soulstone:1
+Furnace	0	Rootstock_Soulstone_Cracked_Bricks	1		Rootstock_Soulstone_Bricks:1
+Craft	0	Weapon_Spear_Thorium	1		Ingredient_Bar_Thorium:5,Ingredient_Stick:4,Ingredient_Leather_Medium:2
+Craft	0	Rootstock_Nether_Quartz_Block	1		Rootstock_Nether_Quartz:4
+Craft	0	Rootstock_Glowstone_Block	1		Ingredient_Crystal_Yellow:4
+Craft	0	Rootstock_Golden_Apple	1		Plant_Fruit_Apple:1,Ingredient_Bar_Gold:8
+Craft	0	Rootstock_Golden_Carrot	9		Plant_Crop_Carrot_Item:9,Ingredient_Bar_Gold:8
+Craft	0	Rootstock_Blaze_Powder	2		Rootstock_Blaze_Rod:1
+Craft	0	Rootstock_Wind_Charge	4		Rootstock_Breeze_Rod:1
+Craft	0	Rootstock_Sugar	1		Plant_Reeds_Water:1
+Craft	0	Rootstock_Magma_Cream	1		Rootstock_Slime_Ball:1,Rootstock_Blaze_Powder:1
+Craft	0	Rootstock_Rabbit_Foot	1		Ingredient_Hide_Light:1,Ingredient_Bone_Fragment:1
+Craft	0	Rootstock_Rotten_Flesh	1		Ingredient_Fabric_Scrap_Linen:1,Ingredient_Bone_Fragment:1
+Craft	0	Rootstock_Deepslate	1		Rock_Slate:1,Rock_Basalt:1
+Craft	0	Rock_Slate	1		Rootstock_Deepslate:1
+Craft	0	Rootstock_Netherrack	1		Rock_Volcanic:1,Soil_Sand_Ashen:1
+Craft	0	Rock_Volcanic	1		Rootstock_Netherrack:1
+Craft	0	Rootstock_End_Stone	1		Rock_Kenolite:1,Ingredient_Void_Essence:1
+Craft	0	Rock_Kenolite	1		Rootstock_End_Stone:1
+Craft	0	Ingredient_Charcoal	1		Rootstock_Coal:1
+Craft	0	Rootstock_Coal	1		Ingredient_Charcoal:1
+Craft	0	Rock_Quartzite	1		Rootstock_Nether_Quartz:1
+Craft	0	Rootstock_Nether_Quartz	1		Rock_Quartzite:1
+Craft	0	Ingredient_Crystal_Blue	1		Rootstock_Lapis_Lazuli:1
+Craft	0	Rootstock_Lapis_Lazuli	1		Ingredient_Crystal_Blue:1
+Craft	0	Glyph_Ink	1		Rootstock_Ink_Sac:1
+Craft	0	Rootstock_Ink_Sac	1		Glyph_Ink:1
+Craft	0	Ingredient_Tree_Sap	1		Rootstock_Slime_Ball:1
+Craft	0	Rootstock_Slime_Ball	1		Ingredient_Tree_Sap:1
+Craft	0	Ingredient_Hide_Scaled	1		Rootstock_Turtle_Scute:1
+Craft	0	Rootstock_Turtle_Scute	1		Ingredient_Hide_Scaled:1
+Craft	0	Ingredient_Powder_Boom	1		Rootstock_Gunpowder:1
+Craft	0	Rootstock_Gunpowder	1		Ingredient_Powder_Boom:1
+Craft	0	Ingredient_Hide_Dark	1		Rootstock_Phantom_Membrane:1
+Craft	0	Rootstock_Phantom_Membrane	1		Ingredient_Hide_Dark:1
+Craft	0	Ingredient_Lightning_Essence	1		Rootstock_Breeze_Rod:1
+Craft	0	Rootstock_Breeze_Rod	1		Ingredient_Lightning_Essence:1
+Craft	0	Ingredient_Fire_Essence	1		Rootstock_Blaze_Rod:1
+Craft	0	Rootstock_Blaze_Rod	1		Ingredient_Fire_Essence:1
+Craft	0	Ingredient_Ice_Essence	1		Rootstock_Ghast_Tear:1
+Craft	0	Rootstock_Ghast_Tear	1		Ingredient_Ice_Essence:1
+Craft	0	Ingredient_Voidheart	1		Rootstock_Ender_Pearl:1
+Craft	0	Rootstock_Ender_Pearl	1		Ingredient_Voidheart:1
+Craft	0	Rootstock_Netherite_Ingot	1		Ingredient_Bar_Adamantite:4,Ingredient_Bar_Gold:4
+Pack	0	Rootstock_Netherite_Block	1		Rootstock_Netherite_Ingot:9
+Pack	0	Rootstock_Netherite_Ingot	9		Rootstock_Netherite_Block:1
+Craft	0	Rootstock_Adamantite_Sickle	1	smith	Rootstock_Diamond_Sickle:1,Rootstock_Netherite_Ingot:1,Rootstock_Upgrade_Base:1
+Craft	0	Rootstock_Adamantite_Scythe	1	smith	Rootstock_Diamond_Scythe:1,Rootstock_Netherite_Ingot:1,Rootstock_Upgrade_Base:1
+Craft	0	Rootstock_Air_Cluster	1		Potion_Empty:1,Soil_Gravel:1,Soil_Dirt:1,Soil_Clay:1
+Craft	0	Rootstock_Earth_Cluster	1		Soil_Grass:1,Soil_Gravel:1,Soil_Dirt:1,Soil_Clay:1
+Craft	0	Rootstock_Water_Cluster	1	empty_canister	Infinite_Canister_Water:1,Soil_Gravel:1,Soil_Dirt:1,Soil_Clay:1
+Craft	0	Rootstock_Fire_Cluster	1	empty_canister	Infinite_Canister_Lava:1,Soil_Gravel:1,Soil_Dirt:1,Soil_Clay:1
+Craft	0	Rootstock_Nature_Cluster	1		Plant_Crop_Pumpkin_Item:1,Plant_Crop_Potato_Item:1,Plant_Cactus_1:1,Plant_Reeds_Water:1
+Craft	0	Rootstock_Dye_Cluster	1		Plant_Flower_Common_Cyan:1,Plant_Flower_Common_Orange:1,Plant_Flower_Common_Pink:1,Plant_Flower_Common_Lime:1
+Craft	0	Rootstock_Volcanic_Cluster	1		Rock_Volcanic:4,Rootstock_Prosperity_Shard:4
+Craft	0	Rootstock_Coral_Cluster	1		Plant_Coral_Block_Pink:1,Plant_Coral_Block_Blue:1,Plant_Coral_Block_Red:1,Plant_Coral_Block_Yellow:1
+Craft	0	Rootstock_Honey_Cluster	1		Kinetic_Honey_Bottle:2,Kinetic_Honey_Block:2
+Craft	0	Rootstock_Prismarine_Cluster	1		Ingredient_Crystal_Cyan:2,Rock_Quartzite:2
+Craft	0	Rootstock_Void_Cluster	1		Ingredient_Void_Essence:4,Rootstock_Prosperity_Shard:4
+Craft	0	Rootstock_Nether_Cluster	1		Rootstock_Netherrack:1,Soil_Sand_Ashen:1,Rock_Volcanic_Brick:1,Plant_Crop_Mushroom_Cap_Red:1
+Craft	0	Rootstock_End_Cluster	1		Rootstock_End_Stone:2,Plant_Fruit_Spiral:1,Soil_Clay_Purple:1
+Seed_Reprocessor	0	Rootstock_Air_Essence	2		Plant_Seeds_Rootstock_Air:1
+Seeds	1	Plant_Seeds_Rootstock_Air	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Air_Cluster:4,Rootstock_Inferium_Essence:4
+Produce	1	Ingredient_Motes_Light	2		Rootstock_Air_Essence:4
+Seed_Reprocessor	0	Rootstock_Earth_Essence	2		Plant_Seeds_Rootstock_Earth:1
+Seeds	1	Plant_Seeds_Rootstock_Earth	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Earth_Cluster:4,Rootstock_Inferium_Essence:4
+Produce	1	Soil_Clay	2		Rootstock_Earth_Essence:4
+Seed_Reprocessor	0	Rootstock_Water_Essence	2		Plant_Seeds_Rootstock_Water:1
+Seeds	1	Plant_Seeds_Rootstock_Water	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Water_Cluster:4,Rootstock_Inferium_Essence:4
+Produce	1	Ingredient_Water_Essence	2		Rootstock_Water_Essence:4
+Seed_Reprocessor	0	Rootstock_Fire_Essence	2		Plant_Seeds_Rootstock_Fire:1
+Seeds	1	Plant_Seeds_Rootstock_Fire	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Fire_Cluster:4,Rootstock_Inferium_Essence:4
+Produce	1	Ingredient_Fire_Essence	2		Rootstock_Fire_Essence:4
+Seed_Reprocessor	0	Rootstock_Inferium_Essence	2		Plant_Seeds_Rootstock_Inferium:1
+Seeds	1	Plant_Seeds_Rootstock_Inferium	1		Plant_Seeds_Wheat:1,Rootstock_Inferium_Essence:8
+Seed_Reprocessor	0	Rootstock_Stone_Essence	2		Plant_Seeds_Rootstock_Stone:1
+Seeds	1	Plant_Seeds_Rootstock_Stone	1		Rootstock_Prosperity_Seed_Base:1,Rock_Stone:4,Rootstock_Inferium_Essence:4
+Produce	1	Rock_Stone	20		Rootstock_Stone_Essence:8,Rootstock_Coal_Essence:1
+Seed_Reprocessor	0	Rootstock_Dirt_Essence	2		Plant_Seeds_Rootstock_Dirt:1
+Seeds	1	Plant_Seeds_Rootstock_Dirt	1		Rootstock_Prosperity_Seed_Base:1,Soil_Dirt:4,Rootstock_Inferium_Essence:4
+Produce	1	Soil_Dirt	24		Rootstock_Dirt_Essence:8
+Seed_Reprocessor	0	Rootstock_Wood_Essence	2		Plant_Seeds_Rootstock_Wood:1
+Seeds	1	Plant_Seeds_Rootstock_Wood	1		Rootstock_Prosperity_Seed_Base:1,Wood_Oak_Trunk:4,Rootstock_Inferium_Essence:4
+Produce	1	Wood_Oak_Trunk	16		Rootstock_Wood_Essence:3
+Seed_Reprocessor	0	Rootstock_Ice_Essence	2		Plant_Seeds_Rootstock_Ice:1
+Seeds	1	Plant_Seeds_Rootstock_Ice	1		Rootstock_Prosperity_Seed_Base:1,Rock_Ice:4,Rootstock_Inferium_Essence:4
+Produce	1	Rock_Ice	24		Rootstock_Ice_Essence:8
+Seed_Reprocessor	0	Rootstock_Slate_Essence	2		Plant_Seeds_Rootstock_Slate:1
+Seeds	1	Plant_Seeds_Rootstock_Slate	1		Rootstock_Prosperity_Seed_Base:1,Rock_Slate:4,Rootstock_Inferium_Essence:4
+Produce	1	Rock_Slate	20		Rootstock_Slate_Essence:8,Rootstock_Charcoal_Essence:1
+Seed_Reprocessor	0	Rootstock_Nature_Essence	2		Plant_Seeds_Rootstock_Nature:1
+Seeds	2	Plant_Seeds_Rootstock_Nature	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Nature_Cluster:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Life_Essence	4		Rootstock_Nature_Essence:4
+Seed_Reprocessor	0	Rootstock_Dye_Essence	2		Plant_Seeds_Rootstock_Dye:1
+Seeds	2	Plant_Seeds_Rootstock_Dye	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Dye_Cluster:4,Rootstock_Prudentium_Essence:4
+Produce	2	Plant_Flower_Common_Blue	6		Rootstock_Dye_Essence:3
+Seed_Reprocessor	0	Rootstock_Volcanic_Essence	2		Plant_Seeds_Rootstock_Volcanic:1
+Seeds	2	Plant_Seeds_Rootstock_Volcanic	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Volcanic_Cluster:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rock_Volcanic	16		Rootstock_Volcanic_Essence:8
+Seed_Reprocessor	0	Rootstock_Charcoal_Essence	2		Plant_Seeds_Rootstock_Charcoal:1
+Seeds	2	Plant_Seeds_Rootstock_Charcoal	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Charcoal:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Charcoal	12		Rootstock_Charcoal_Essence:8
+Seed_Reprocessor	0	Rootstock_Coral_Essence	2		Plant_Seeds_Rootstock_Coral:1
+Seeds	2	Plant_Seeds_Rootstock_Coral	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Coral_Cluster:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Water_Essence	4		Rootstock_Coral_Essence:4
+Seed_Reprocessor	0	Rootstock_Honey_Essence	2		Plant_Seeds_Rootstock_Honey:1
+Seeds	2	Plant_Seeds_Rootstock_Honey	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Honey_Cluster:4,Rootstock_Prudentium_Essence:4
+Produce	2	Kinetic_Honey_Block	2		Rootstock_Honey_Essence:3
+Seed_Reprocessor	0	Rootstock_Chocolate_Essence	2		Plant_Seeds_Rootstock_Chocolate:1
+Seeds	4	Plant_Seeds_Rootstock_Chocolate	1		Rootstock_Prosperity_Seed_Base:1,Kinetic_Chocolate_Bar:4,Rootstock_Imperium_Essence:4
+Produce	4	Kinetic_Chocolate_Bar	4		Rootstock_Chocolate_Essence:8
+Seed_Reprocessor	0	Rootstock_Amethyst_Essence	2		Plant_Seeds_Rootstock_Amethyst:1
+Seeds	2	Plant_Seeds_Rootstock_Amethyst	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Purple:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Crystal_Purple	20		Rootstock_Amethyst_Essence:8
+Seed_Reprocessor	0	Rootstock_Marble_Essence	2		Plant_Seeds_Rootstock_Marble:1
+Seeds	2	Plant_Seeds_Rootstock_Marble	1		Rootstock_Prosperity_Seed_Base:1,Rock_Marble:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rock_Marble	6		Rootstock_Marble_Essence:3
+Seed_Reprocessor	0	Rootstock_Limestone_Essence	2		Plant_Seeds_Rootstock_Limestone:1
+Seeds	2	Plant_Seeds_Rootstock_Limestone	1		Rootstock_Prosperity_Seed_Base:1,Rock_Lime:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rock_Lime	16		Rootstock_Limestone_Essence:8
+Seed_Reprocessor	0	Rootstock_Basalt_Essence	2		Plant_Seeds_Rootstock_Basalt:1
+Seeds	2	Plant_Seeds_Rootstock_Basalt	1		Rootstock_Prosperity_Seed_Base:1,Rock_Basalt:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rock_Basalt	16		Rootstock_Basalt_Essence:8
+Seed_Reprocessor	0	Rootstock_Quartz_Essence	2		Plant_Seeds_Rootstock_Quartz:1
+Seeds	3	Plant_Seeds_Rootstock_Quartz	1		Rootstock_Prosperity_Seed_Base:1,Rock_Quartzite:4,Rootstock_Tertium_Essence:4
+Produce	3	Rock_Quartzite	12		Rootstock_Quartz_Essence:8
+Seed_Reprocessor	0	Rootstock_Glowstone_Essence	2		Plant_Seeds_Rootstock_Glowstone:1
+Seeds	3	Plant_Seeds_Rootstock_Glowstone	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Yellow:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_Yellow	12		Rootstock_Glowstone_Essence:8
+Seed_Reprocessor	0	Rootstock_Redstone_Essence	2		Plant_Seeds_Rootstock_Redstone:1
+Seeds	3	Plant_Seeds_Rootstock_Redstone	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Red:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_Red	12		Rootstock_Redstone_Essence:8
+Seed_Reprocessor	0	Rootstock_Obsidian_Essence	2		Plant_Seeds_Rootstock_Obsidian:1
+Seeds	3	Plant_Seeds_Rootstock_Obsidian	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Voidstone:4,Rootstock_Tertium_Essence:4
+Produce	3	Rock_Gem_Voidstone	8		Rootstock_Obsidian_Essence:8
+Seed_Reprocessor	0	Rootstock_Prismarine_Essence	2		Plant_Seeds_Rootstock_Prismarine:1
+Seeds	3	Plant_Seeds_Rootstock_Prismarine	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Prismarine_Cluster:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_Cyan	8		Rootstock_Prismarine_Essence:3
+Seed_Reprocessor	0	Rootstock_Sculk_Essence	2		Plant_Seeds_Rootstock_Sculk:1
+Seeds	3	Plant_Seeds_Rootstock_Sculk	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Void:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_Void	8		Rootstock_Sculk_Essence:8
+Seed_Reprocessor	0	Rootstock_Lapis_Essence	2		Plant_Seeds_Rootstock_Lapis:1
+Seeds	4	Plant_Seeds_Rootstock_Lapis	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Blue:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Crystal_Blue	12		Rootstock_Lapis_Essence:8
+Seed_Reprocessor	0	Rootstock_Void_Essence	2		Plant_Seeds_Rootstock_Void:1
+Seeds	4	Plant_Seeds_Rootstock_Void	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Void_Cluster:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Void_Essence	4		Rootstock_Void_Essence:8
+Seed_Reprocessor	0	Rootstock_Experience_Essence	2		Plant_Seeds_Rootstock_Experience:1
+Seeds	4	Plant_Seeds_Rootstock_Experience	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Full_Experience_Capsule:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Experience_Droplet	8		Rootstock_Experience_Essence:8
+Seed_Reprocessor	0	Rootstock_Soulium_Essence	2		Plant_Seeds_Rootstock_Soulium:1
+Seeds	4	Plant_Seeds_Rootstock_Soulium	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Soulium_Dust:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Soulium_Dust	4		Rootstock_Soulium_Essence:8
+Seed_Reprocessor	0	Rootstock_Copper_Essence	2		Plant_Seeds_Rootstock_Copper:1
+Seeds	3	Plant_Seeds_Rootstock_Copper	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Copper:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Bar_Copper	6		Rootstock_Copper_Essence:8
+Seed_Reprocessor	0	Rootstock_Iron_Essence	2		Plant_Seeds_Rootstock_Iron:1
+Seeds	3	Plant_Seeds_Rootstock_Iron	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Iron:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Bar_Iron	6		Rootstock_Iron_Essence:8
+Seed_Reprocessor	0	Rootstock_Bronze_Essence	2		Plant_Seeds_Rootstock_Bronze:1
+Seeds	3	Plant_Seeds_Rootstock_Bronze	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Bronze:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Bar_Bronze	4		Rootstock_Bronze_Essence:8
+Seed_Reprocessor	0	Rootstock_Silver_Essence	2		Plant_Seeds_Rootstock_Silver:1
+Seeds	3	Plant_Seeds_Rootstock_Silver	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Silver:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Bar_Silver	4		Rootstock_Silver_Essence:8
+Seed_Reprocessor	0	Rootstock_Gold_Essence	2		Plant_Seeds_Rootstock_Gold:1
+Seeds	4	Plant_Seeds_Rootstock_Gold	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Gold:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Bar_Gold	4		Rootstock_Gold_Essence:8
+Seed_Reprocessor	0	Rootstock_Thorium_Essence	2		Plant_Seeds_Rootstock_Thorium:1
+Seeds	4	Plant_Seeds_Rootstock_Thorium	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Thorium:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Bar_Thorium	4		Rootstock_Thorium_Essence:8
+Seed_Reprocessor	0	Rootstock_Cobalt_Essence	2		Plant_Seeds_Rootstock_Cobalt:1
+Seeds	4	Plant_Seeds_Rootstock_Cobalt	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Cobalt:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Bar_Cobalt	3		Rootstock_Cobalt_Essence:8
+Seed_Reprocessor	0	Rootstock_Adamantite_Essence	2		Plant_Seeds_Rootstock_Adamantite:1
+Seeds	5	Plant_Seeds_Rootstock_Adamantite	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Adamantite:4,Rootstock_Supremium_Essence:4
+Produce	5	Ingredient_Bar_Adamantite	2		Rootstock_Adamantite_Essence:8
+Seed_Reprocessor	0	Rootstock_Mithril_Essence	2		Plant_Seeds_Rootstock_Mithril:1
+Seeds	5	Plant_Seeds_Rootstock_Mithril	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Mithril:4,Rootstock_Supremium_Essence:4
+Produce	5	Ingredient_Bar_Mithril	1		Rootstock_Mithril_Essence:8
+Seed_Reprocessor	0	Rootstock_Onyxium_Essence	2		Plant_Seeds_Rootstock_Onyxium:1
+Seeds	5	Plant_Seeds_Rootstock_Onyxium	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Onyxium:4,Rootstock_Supremium_Essence:4
+Produce	5	Ingredient_Bar_Onyxium	1		Rootstock_Onyxium_Essence:8
+Seed_Reprocessor	0	Rootstock_Prisma_Essence	2		Plant_Seeds_Rootstock_Prisma:1
+Seeds	5	Plant_Seeds_Rootstock_Prisma	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Bar_Prisma:4,Rootstock_Supremium_Essence:4
+Produce	5	Ingredient_Bar_Prisma	1		Rootstock_Prisma_Essence:8
+Seed_Reprocessor	0	Rootstock_Diamond_Essence	2		Plant_Seeds_Rootstock_Diamond:1
+Seeds	5	Plant_Seeds_Rootstock_Diamond	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Diamond:4,Rootstock_Supremium_Essence:4
+Produce	5	Rock_Gem_Diamond	1		Rootstock_Diamond_Essence:9
+Seed_Reprocessor	0	Rootstock_Emerald_Essence	2		Plant_Seeds_Rootstock_Emerald:1
+Seeds	5	Plant_Seeds_Rootstock_Emerald	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Emerald:4,Rootstock_Supremium_Essence:4
+Produce	5	Rock_Gem_Emerald	1		Rootstock_Emerald_Essence:9
+Seed_Reprocessor	0	Rootstock_Ruby_Essence	2		Plant_Seeds_Rootstock_Ruby:1
+Seeds	4	Plant_Seeds_Rootstock_Ruby	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Ruby:4,Rootstock_Imperium_Essence:4
+Produce	4	Rock_Gem_Ruby	6		Rootstock_Ruby_Essence:8
+Seed_Reprocessor	0	Rootstock_Sapphire_Essence	2		Plant_Seeds_Rootstock_Sapphire:1
+Seeds	4	Plant_Seeds_Rootstock_Sapphire	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Sapphire:4,Rootstock_Imperium_Essence:4
+Produce	4	Rock_Gem_Sapphire	6		Rootstock_Sapphire_Essence:8
+Seed_Reprocessor	0	Rootstock_Topaz_Essence	2		Plant_Seeds_Rootstock_Topaz:1
+Seeds	4	Plant_Seeds_Rootstock_Topaz	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Topaz:4,Rootstock_Imperium_Essence:4
+Produce	4	Rock_Gem_Topaz	1		Rootstock_Topaz_Essence:9
+Seed_Reprocessor	0	Rootstock_Zephyr_Essence	2		Plant_Seeds_Rootstock_Zephyr:1
+Seeds	5	Plant_Seeds_Rootstock_Zephyr	1		Rootstock_Prosperity_Seed_Base:1,Rock_Gem_Zephyr:4,Rootstock_Supremium_Essence:4
+Produce	5	Rock_Gem_Zephyr	1		Rootstock_Zephyr_Essence:9
+Seed_Reprocessor	0	Rootstock_Pink_Crystal_Essence	2		Plant_Seeds_Rootstock_Pink_Crystal:1
+Seeds	3	Plant_Seeds_Rootstock_Pink_Crystal	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Pink:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_Pink	8		Rootstock_Pink_Crystal_Essence:8
+Seed_Reprocessor	0	Rootstock_Green_Crystal_Essence	2		Plant_Seeds_Rootstock_Green_Crystal:1
+Seeds	3	Plant_Seeds_Rootstock_Green_Crystal	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_Green:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_Green	8		Rootstock_Green_Crystal_Essence:8
+Seed_Reprocessor	0	Rootstock_White_Crystal_Essence	2		Plant_Seeds_Rootstock_White_Crystal:1
+Seeds	3	Plant_Seeds_Rootstock_White_Crystal	1		Rootstock_Prosperity_Seed_Base:1,Ingredient_Crystal_White:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Crystal_White	8		Rootstock_White_Crystal_Essence:8
+Seed_Reprocessor	0	Rootstock_Pig_Essence	2		Plant_Seeds_Rootstock_Pig:1
+Soul_Extractor	0	Rootstock_Pig_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Food_Pork_Raw:1
+Soulium_Spawner	0	Rootstock_Pig_Soul_Jar	1	spawn	Rootstock_Pig_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Pig	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Pig_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Food_Pork_Raw	6		Rootstock_Pig_Essence:3
+Seed_Reprocessor	0	Rootstock_Chicken_Essence	2		Plant_Seeds_Rootstock_Chicken:1
+Soul_Extractor	0	Rootstock_Chicken_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Food_Chicken_Raw:1
+Soulium_Spawner	0	Rootstock_Chicken_Soul_Jar	1	spawn	Rootstock_Chicken_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Chicken	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Chicken_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Food_Chicken_Raw	6		Rootstock_Chicken_Essence:3
+Seed_Reprocessor	0	Rootstock_Cow_Essence	2		Plant_Seeds_Rootstock_Cow:1
+Soul_Extractor	0	Rootstock_Cow_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Food_Beef_Raw:1
+Soulium_Spawner	0	Rootstock_Cow_Soul_Jar	1	spawn	Rootstock_Cow_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Cow	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Cow_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Food_Beef_Raw	6		Rootstock_Cow_Essence:3
+Seed_Reprocessor	0	Rootstock_Sheep_Essence	2		Plant_Seeds_Rootstock_Sheep:1
+Soul_Extractor	0	Rootstock_Sheep_Soul_Jar	1	extract:4	Rootstock_Soul_Jar:1,Ingredient_Fabric_Scrap_Wool:1
+Soulium_Spawner	0	Rootstock_Sheep_Soul_Jar	1	spawn	Rootstock_Sheep_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Sheep	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Sheep_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Fabric_Scrap_Wool	6		Rootstock_Sheep_Essence:8
+Seed_Reprocessor	0	Rootstock_Jellyfish_Essence	2		Plant_Seeds_Rootstock_Jellyfish:1
+Soul_Extractor	0	Rootstock_Jellyfish_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Motes_Light:1
+Soulium_Spawner	0	Rootstock_Jellyfish_Soul_Jar	1	spawn	Rootstock_Jellyfish_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Jellyfish	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Jellyfish_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Motes_Light	6		Rootstock_Jellyfish_Essence:3
+Seed_Reprocessor	0	Rootstock_Fish_Essence	2		Plant_Seeds_Rootstock_Fish:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Food_Fish_Raw:1
+Soulium_Spawner	0	Rootstock_Fish_Soul_Jar	1	spawn	Rootstock_Fish_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Fish	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Fish_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Food_Fish_Raw	6		Rootstock_Fish_Essence:3
+Seed_Reprocessor	0	Rootstock_Frog_Essence	2		Plant_Seeds_Rootstock_Frog:1
+Soul_Extractor	0	Rootstock_Frog_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Tree_Sap:1
+Soulium_Spawner	0	Rootstock_Frog_Soul_Jar	1	spawn	Rootstock_Frog_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Frog	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Frog_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Tree_Sap	6		Rootstock_Frog_Essence:3
+Seed_Reprocessor	0	Rootstock_Crab_Essence	2		Plant_Seeds_Rootstock_Crab:1
+Soul_Extractor	0	Rootstock_Crab_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Chitin_Sturdy:1
+Soulium_Spawner	0	Rootstock_Crab_Soul_Jar	1	spawn	Rootstock_Crab_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Crab	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Crab_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Chitin_Sturdy	4		Rootstock_Crab_Essence:8
+Seed_Reprocessor	0	Rootstock_Armadillo_Essence	2		Plant_Seeds_Rootstock_Armadillo:1
+Soul_Extractor	0	Rootstock_Armadillo_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Hide_Scaled:1
+Soulium_Spawner	0	Rootstock_Armadillo_Soul_Jar	1	spawn	Rootstock_Armadillo_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Armadillo	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Armadillo_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Ingredient_Hide_Scaled	4		Rootstock_Armadillo_Essence:8
+Seed_Reprocessor	0	Rootstock_Zombie_Essence	2		Plant_Seeds_Rootstock_Zombie:1
+Soul_Extractor	0	Rootstock_Zombie_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Fabric_Scrap_Linen:1
+Soulium_Spawner	0	Rootstock_Zombie_Soul_Jar	1	spawn	Rootstock_Zombie_Essence:16
+Seeds	3	Plant_Seeds_Rootstock_Zombie	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Zombie_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Fabric_Scrap_Linen	12		Rootstock_Zombie_Essence:3
+Seed_Reprocessor	0	Rootstock_Skeleton_Essence	2		Plant_Seeds_Rootstock_Skeleton:1
+Soul_Extractor	0	Rootstock_Skeleton_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Bone_Fragment:1
+Soulium_Spawner	0	Rootstock_Skeleton_Soul_Jar	1	spawn	Rootstock_Skeleton_Essence:16
+Seeds	3	Plant_Seeds_Rootstock_Skeleton	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Skeleton_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Bone_Fragment	12		Rootstock_Skeleton_Essence:8
+Seed_Reprocessor	0	Rootstock_Lobber_Essence	2		Plant_Seeds_Rootstock_Lobber:1
+Soul_Extractor	0	Rootstock_Lobber_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Powder_Boom:1
+Soulium_Spawner	0	Rootstock_Lobber_Soul_Jar	1	spawn	Rootstock_Lobber_Essence:16
+Seeds	3	Plant_Seeds_Rootstock_Lobber	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Lobber_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Powder_Boom	6		Rootstock_Lobber_Essence:3
+Seed_Reprocessor	0	Rootstock_Spider_Essence	2		Plant_Seeds_Rootstock_Spider:1
+Soul_Extractor	0	Rootstock_Spider_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Spider_Silk:1
+Soulium_Spawner	0	Rootstock_Spider_Soul_Jar	1	spawn	Rootstock_Spider_Essence:16
+Seeds	3	Plant_Seeds_Rootstock_Spider	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Spider_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Spider_Silk	8		Rootstock_Spider_Essence:3
+Seed_Reprocessor	0	Rootstock_Bat_Essence	2		Plant_Seeds_Rootstock_Bat:1
+Soul_Extractor	0	Rootstock_Bat_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Hide_Dark:1
+Soulium_Spawner	0	Rootstock_Bat_Soul_Jar	1	spawn	Rootstock_Bat_Essence:12
+Seeds	3	Plant_Seeds_Rootstock_Bat	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Bat_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Hide_Dark	6		Rootstock_Bat_Essence:3
+Seed_Reprocessor	0	Rootstock_Rabbit_Essence	2		Plant_Seeds_Rootstock_Rabbit:1
+Soul_Extractor	0	Rootstock_Rabbit_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Hide_Soft:1
+Soulium_Spawner	0	Rootstock_Rabbit_Soul_Jar	1	spawn	Rootstock_Rabbit_Essence:16
+Seeds	3	Plant_Seeds_Rootstock_Rabbit	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Rabbit_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Ingredient_Hide_Soft	8		Rootstock_Rabbit_Essence:3
+Seed_Reprocessor	0	Rootstock_Thunder_Spirit_Essence	2		Plant_Seeds_Rootstock_Thunder_Spirit:1
+Soul_Extractor	0	Rootstock_Thunder_Spirit_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Lightning_Essence:1
+Soulium_Spawner	0	Rootstock_Thunder_Spirit_Soul_Jar	1	spawn	Rootstock_Thunder_Spirit_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Thunder_Spirit	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Thunder_Spirit_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Lightning_Essence	2		Rootstock_Thunder_Spirit_Essence:3
+Seed_Reprocessor	0	Rootstock_Ember_Spirit_Essence	2		Plant_Seeds_Rootstock_Ember_Spirit:1
+Soul_Extractor	0	Rootstock_Ember_Spirit_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Fire_Essence:1
+Soulium_Spawner	0	Rootstock_Ember_Spirit_Soul_Jar	1	spawn	Rootstock_Ember_Spirit_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Ember_Spirit	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Ember_Spirit_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Fire_Essence	2		Rootstock_Ember_Spirit_Essence:3
+Seed_Reprocessor	0	Rootstock_Frost_Spirit_Essence	2		Plant_Seeds_Rootstock_Frost_Spirit:1
+Soul_Extractor	0	Rootstock_Frost_Spirit_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Ice_Essence:1
+Soulium_Spawner	0	Rootstock_Frost_Spirit_Soul_Jar	1	spawn	Rootstock_Frost_Spirit_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Frost_Spirit	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Frost_Spirit_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Ice_Essence	2		Rootstock_Frost_Spirit_Essence:3
+Seed_Reprocessor	0	Rootstock_Void_Spectre_Essence	2		Plant_Seeds_Rootstock_Void_Spectre:1
+Soul_Extractor	0	Rootstock_Void_Spectre_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Voidheart:1
+Soulium_Spawner	0	Rootstock_Void_Spectre_Soul_Jar	1	spawn	Rootstock_Void_Spectre_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Void_Spectre	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Void_Spectre_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Ingredient_Voidheart	4		Rootstock_Void_Spectre_Essence:8
+Seed_Reprocessor	0	Rootstock_Burnt_Knight_Essence	2		Plant_Seeds_Rootstock_Burnt_Knight:1
+Soul_Extractor	0	Rootstock_Burnt_Knight_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Sinue_Cindersinue:1
+Soulium_Spawner	0	Rootstock_Burnt_Knight_Soul_Jar	1	spawn	Rootstock_Burnt_Knight_Essence:32
+Seeds	5	Plant_Seeds_Rootstock_Burnt_Knight	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Burnt_Knight_Soul_Jar:4,Rootstock_Supremium_Essence:4
+Produce	5	Ingredient_Sinue_Cindersinue	2		Rootstock_Burnt_Knight_Essence:3
+Seed_Reprocessor	0	Rootstock_Deepslate_Essence	2		Plant_Seeds_Rootstock_Deepslate:1
+Seeds	1	Plant_Seeds_Rootstock_Deepslate	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Deepslate:4,Rootstock_Inferium_Essence:4
+Produce	1	Rootstock_Deepslate	20		Rootstock_Deepslate_Essence:8,Rootstock_Coal_Essence:1
+Seed_Reprocessor	0	Rootstock_Nether_Essence	2		Plant_Seeds_Rootstock_Nether:1
+Seeds	2	Plant_Seeds_Rootstock_Nether	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Nether_Cluster:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rootstock_Netherrack	24		Rootstock_Nether_Essence:8
+Seed_Reprocessor	0	Rootstock_Coal_Essence	2		Plant_Seeds_Rootstock_Coal:1
+Seeds	2	Plant_Seeds_Rootstock_Coal	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Coal:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rootstock_Coal	12		Rootstock_Coal_Essence:8
+Seed_Reprocessor	0	Rootstock_Nether_Quartz_Essence	2		Plant_Seeds_Rootstock_Nether_Quartz:1
+Seeds	3	Plant_Seeds_Rootstock_Nether_Quartz	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Nether_Quartz:4,Rootstock_Tertium_Essence:4
+Produce	3	Rootstock_Nether_Quartz	12		Rootstock_Nether_Quartz_Essence:8
+Seed_Reprocessor	0	Rootstock_Lapis_Lazuli_Essence	2		Plant_Seeds_Rootstock_Lapis_Lazuli:1
+Seeds	4	Plant_Seeds_Rootstock_Lapis_Lazuli	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Lapis_Lazuli:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Lapis_Lazuli	12		Rootstock_Lapis_Lazuli_Essence:8
+Seed_Reprocessor	0	Rootstock_End_Essence	2		Plant_Seeds_Rootstock_End:1
+Seeds	4	Plant_Seeds_Rootstock_End	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_End_Cluster:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_End_Stone	24		Rootstock_End_Essence:8
+Seed_Reprocessor	0	Rootstock_Netherite_Essence	2		Plant_Seeds_Rootstock_Netherite:1
+Seeds	5	Plant_Seeds_Rootstock_Netherite	1		Rootstock_Prosperity_Seed_Base:1,Rootstock_Netherite_Ingot:4,Rootstock_Supremium_Essence:4
+Produce	5	Rootstock_Netherite_Ingot	1		Rootstock_Netherite_Essence:8
+Seed_Reprocessor	0	Rootstock_Squid_Essence	2		Plant_Seeds_Rootstock_Squid:1
+Soul_Extractor	0	Rootstock_Squid_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Rootstock_Ink_Sac:1
+Soulium_Spawner	0	Rootstock_Squid_Soul_Jar	1	spawn	Rootstock_Squid_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Squid	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Squid_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rootstock_Ink_Sac	6		Rootstock_Squid_Essence:3
+Seed_Reprocessor	0	Rootstock_Slime_Essence	2		Plant_Seeds_Rootstock_Slime:1
+Soul_Extractor	0	Rootstock_Slime_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Slime_Ball:1
+Soulium_Spawner	0	Rootstock_Slime_Soul_Jar	1	spawn	Rootstock_Slime_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Slime	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Slime_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rootstock_Slime_Ball	8		Rootstock_Slime_Essence:3
+Seed_Reprocessor	0	Rootstock_Turtle_Essence	2		Plant_Seeds_Rootstock_Turtle:1
+Soul_Extractor	0	Rootstock_Turtle_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Turtle_Scute:1
+Soulium_Spawner	0	Rootstock_Turtle_Soul_Jar	1	spawn	Rootstock_Turtle_Essence:12
+Seeds	2	Plant_Seeds_Rootstock_Turtle	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Turtle_Soul_Jar:4,Rootstock_Prudentium_Essence:4
+Produce	2	Rootstock_Turtle_Scute	4		Rootstock_Turtle_Essence:8
+Seed_Reprocessor	0	Rootstock_Creeper_Essence	2		Plant_Seeds_Rootstock_Creeper:1
+Soul_Extractor	0	Rootstock_Creeper_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Gunpowder:1
+Soulium_Spawner	0	Rootstock_Creeper_Soul_Jar	1	spawn	Rootstock_Creeper_Essence:16
+Seeds	3	Plant_Seeds_Rootstock_Creeper	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Creeper_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Rootstock_Gunpowder	6		Rootstock_Creeper_Essence:3
+Seed_Reprocessor	0	Rootstock_Phantom_Essence	2		Plant_Seeds_Rootstock_Phantom:1
+Soul_Extractor	0	Rootstock_Phantom_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Phantom_Membrane:1
+Soulium_Spawner	0	Rootstock_Phantom_Soul_Jar	1	spawn	Rootstock_Phantom_Essence:12
+Seeds	3	Plant_Seeds_Rootstock_Phantom	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Phantom_Soul_Jar:4,Rootstock_Tertium_Essence:4
+Produce	3	Rootstock_Phantom_Membrane	4		Rootstock_Phantom_Essence:8
+Seed_Reprocessor	0	Rootstock_Breeze_Essence	2		Plant_Seeds_Rootstock_Breeze:1
+Soul_Extractor	0	Rootstock_Breeze_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Breeze_Rod:1
+Soulium_Spawner	0	Rootstock_Breeze_Soul_Jar	1	spawn	Rootstock_Breeze_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Breeze	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Breeze_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Breeze_Rod	4		Rootstock_Breeze_Essence:8
+Seed_Reprocessor	0	Rootstock_Blaze_Essence	2		Plant_Seeds_Rootstock_Blaze:1
+Soul_Extractor	0	Rootstock_Blaze_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Blaze_Rod:1
+Soulium_Spawner	0	Rootstock_Blaze_Soul_Jar	1	spawn	Rootstock_Blaze_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Blaze	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Blaze_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Blaze_Rod	6		Rootstock_Blaze_Essence:8
+Seed_Reprocessor	0	Rootstock_Ghast_Essence	2		Plant_Seeds_Rootstock_Ghast:1
+Soul_Extractor	0	Rootstock_Ghast_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Ghast_Tear:1
+Soulium_Spawner	0	Rootstock_Ghast_Soul_Jar	1	spawn	Rootstock_Ghast_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Ghast	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Ghast_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Ghast_Tear	2		Rootstock_Ghast_Essence:8
+Seed_Reprocessor	0	Rootstock_Enderman_Essence	2		Plant_Seeds_Rootstock_Enderman:1
+Soul_Extractor	0	Rootstock_Enderman_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Ender_Pearl:1
+Soulium_Spawner	0	Rootstock_Enderman_Soul_Jar	1	spawn	Rootstock_Enderman_Essence:24
+Seeds	4	Plant_Seeds_Rootstock_Enderman	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Enderman_Soul_Jar:4,Rootstock_Imperium_Essence:4
+Produce	4	Rootstock_Ender_Pearl	4		Rootstock_Enderman_Essence:8
+Seed_Reprocessor	0	Rootstock_Wither_Skeleton_Essence	2		Plant_Seeds_Rootstock_Wither_Skeleton:1
+Soul_Extractor	0	Rootstock_Wither_Skeleton_Soul_Jar	1	extract:2	Rootstock_Soul_Jar:1,Rootstock_Coal:1
+Soulium_Spawner	0	Rootstock_Wither_Skeleton_Soul_Jar	1	spawn	Rootstock_Wither_Skeleton_Essence:32
+Seeds	5	Plant_Seeds_Rootstock_Wither_Skeleton	1		Rootstock_Soulium_Seed_Base:1,Rootstock_Wither_Skeleton_Soul_Jar:4,Rootstock_Supremium_Essence:4
+Seed_Reprocessor	0	Rootstock_Zinc_Essence	2		Plant_Seeds_Rootstock_Zinc:1
+Seeds	3	Plant_Seeds_Rootstock_Zinc	1		Rootstock_Prosperity_Seed_Base:1,Kinetic_Zinc_Bar:4,Rootstock_Tertium_Essence:4
+Produce	3	Kinetic_Zinc_Bar	4		Rootstock_Zinc_Essence:8
+Seed_Reprocessor	0	Rootstock_Brass_Essence	2		Plant_Seeds_Rootstock_Brass:1
+Seeds	3	Plant_Seeds_Rootstock_Brass	1		Rootstock_Prosperity_Seed_Base:1,Kinetic_Brass_Billet:4,Rootstock_Tertium_Essence:4
+Produce	3	Kinetic_Brass_Billet	4		Rootstock_Brass_Essence:8
+Seed_Reprocessor	0	Rootstock_Uranium_Essence	2		Plant_Seeds_Rootstock_Uranium:1
+Seeds	4	Plant_Seeds_Rootstock_Uranium	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Dust_Uranium:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Dust_Uranium	2		Rootstock_Uranium_Essence:8
+Seed_Reprocessor	0	Rootstock_Plutonium_Essence	2		Plant_Seeds_Rootstock_Plutonium:1
+Seeds	5	Plant_Seeds_Rootstock_Plutonium	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Dust_Plutonium:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Dust_Plutonium	1		Rootstock_Plutonium_Essence:9
+Seed_Reprocessor	0	Rootstock_Silicon_Essence	2		Plant_Seeds_Rootstock_Silicon:1
+Seeds	2	Plant_Seeds_Rootstock_Silicon	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Silicon:4,Rootstock_Prudentium_Essence:4
+Produce	2	Circuitry_Silicon	8		Rootstock_Silicon_Essence:3
+Seed_Reprocessor	0	Rootstock_Quartz_Dust_Essence	2		Plant_Seeds_Rootstock_Quartz_Dust:1
+Seeds	3	Plant_Seeds_Rootstock_Quartz_Dust	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Quartz_Dust:4,Rootstock_Tertium_Essence:4
+Produce	3	Circuitry_Quartz_Dust	8		Rootstock_Quartz_Dust_Essence:8
+Seed_Reprocessor	0	Rootstock_Plastic_Essence	2		Plant_Seeds_Rootstock_Plastic:1
+Seeds	3	Plant_Seeds_Rootstock_Plastic	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Plastic:4,Rootstock_Tertium_Essence:4
+Produce	3	Circuitry_Plastic	4		Rootstock_Plastic_Essence:8
+Seed_Reprocessor	0	Rootstock_Resin_Essence	2		Plant_Seeds_Rootstock_Resin:1
+Seeds	2	Plant_Seeds_Rootstock_Resin	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Plant_Resin:4,Rootstock_Prudentium_Essence:4
+Produce	2	Circuitry_Plant_Resin	8		Rootstock_Resin_Essence:3
+Seed_Reprocessor	0	Rootstock_Oil_Sand_Essence	2		Plant_Seeds_Rootstock_Oil_Sand:1
+Seeds	3	Plant_Seeds_Rootstock_Oil_Sand	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Oil_Sand:4,Rootstock_Tertium_Essence:4
+Produce	3	Circuitry_Oil_Sand	4		Rootstock_Oil_Sand_Essence:8
+Seed_Reprocessor	0	Rootstock_Carbon_Essence	2		Plant_Seeds_Rootstock_Carbon:1
+Seeds	3	Plant_Seeds_Rootstock_Carbon	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Carbon_Dust:4,Rootstock_Tertium_Essence:4
+Produce	3	Circuitry_Carbon_Dust	8		Rootstock_Carbon_Essence:8
+Seed_Reprocessor	0	Rootstock_Prism_Dust_Essence	2		Plant_Seeds_Rootstock_Prism_Dust:1
+Seeds	4	Plant_Seeds_Rootstock_Prism_Dust	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Prism_Dust:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Prism_Dust	4		Rootstock_Prism_Dust_Essence:8
+Seed_Reprocessor	0	Rootstock_Phase_Essence	2		Plant_Seeds_Rootstock_Phase:1
+Seeds	5	Plant_Seeds_Rootstock_Phase	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Phase_Crystal:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Phase_Crystal	1		Rootstock_Phase_Essence:9
+Seed_Reprocessor	0	Rootstock_Rune_Essence	2		Plant_Seeds_Rootstock_Rune:1
+Seeds	4	Plant_Seeds_Rootstock_Rune	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Rune_Crystal:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Rune_Crystal	2		Rootstock_Rune_Essence:8
+Seed_Reprocessor	0	Rootstock_Echo_Essence	2		Plant_Seeds_Rootstock_Echo:1
+Seeds	4	Plant_Seeds_Rootstock_Echo	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Echo_Shard:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Echo_Shard	2		Rootstock_Echo_Essence:8
+Seed_Reprocessor	0	Rootstock_Soul_Bloom_Essence	2		Plant_Seeds_Rootstock_Soul_Bloom:1
+Seeds	4	Plant_Seeds_Rootstock_Soul_Bloom	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Soul_Bloom:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Soul_Bloom	2		Rootstock_Soul_Bloom_Essence:8
+Seed_Reprocessor	0	Rootstock_Star_Flakes_Essence	2		Plant_Seeds_Rootstock_Star_Flakes:1
+Seeds	5	Plant_Seeds_Rootstock_Star_Flakes	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Star_Flakes:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Star_Flakes	1		Rootstock_Star_Flakes_Essence:9
+Seed_Reprocessor	0	Rootstock_Ember_Rod_Essence	2		Plant_Seeds_Rootstock_Ember_Rod:1
+Seeds	4	Plant_Seeds_Rootstock_Ember_Rod	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ember_Rod:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ember_Rod	3		Rootstock_Ember_Rod_Essence:8
+Seed_Reprocessor	0	Rootstock_Lattice_Silicon_Essence	2		Plant_Seeds_Rootstock_Lattice_Silicon:1
+Seeds	2	Plant_Seeds_Rootstock_Lattice_Silicon	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Silicon:4,Rootstock_Prudentium_Essence:4
+Produce	2	Lattice_Silicon	8		Rootstock_Lattice_Silicon_Essence:3
+Seed_Reprocessor	0	Rootstock_Prism_Essence	2		Plant_Seeds_Rootstock_Prism:1
+Seeds	3	Plant_Seeds_Rootstock_Prism	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Prism:4,Rootstock_Tertium_Essence:4
+Produce	3	Lattice_Prism	6		Rootstock_Prism_Essence:8
+Seed_Reprocessor	0	Rootstock_Sky_Stone_Essence	2		Plant_Seeds_Rootstock_Sky_Stone:1
+Seeds	3	Plant_Seeds_Rootstock_Sky_Stone	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Sky_Stone:4,Rootstock_Tertium_Essence:4
+Produce	3	Lattice_Sky_Stone	16		Rootstock_Sky_Stone_Essence:8
+Seed_Reprocessor	0	Rootstock_Ember_Prism_Essence	2		Plant_Seeds_Rootstock_Ember_Prism:1
+Seeds	4	Plant_Seeds_Rootstock_Ember_Prism	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Ember_Prism:4,Rootstock_Imperium_Essence:4
+Produce	4	Lattice_Ember_Prism	4		Rootstock_Ember_Prism_Essence:8
+Seed_Reprocessor	0	Rootstock_Rift_Dust_Essence	2		Plant_Seeds_Rootstock_Rift_Dust:1
+Seeds	5	Plant_Seeds_Rootstock_Rift_Dust	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Rift_Dust:4,Rootstock_Supremium_Essence:4
+Produce	5	Lattice_Rift_Dust	1		Rootstock_Rift_Dust_Essence:9
+Seed_Reprocessor	0	Rootstock_Exotic_Matter_Essence	2		Plant_Seeds_Rootstock_Exotic_Matter:1
+Seeds	5	Plant_Seeds_Rootstock_Exotic_Matter	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Exotic_Matter:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Exotic_Matter	1		Rootstock_Exotic_Matter_Essence:9
+Seed_Reprocessor	0	Rootstock_Phase_Crystal_Essence	2		Plant_Seeds_Rootstock_Phase_Crystal:1
+Seeds	4	Plant_Seeds_Rootstock_Phase_Crystal	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Phase_Crystal:4,Rootstock_Imperium_Essence:4
+Produce	4	Lattice_Phase_Crystal	6		Rootstock_Phase_Crystal_Essence:8
+Seed_Reprocessor	0	Rootstock_Matter_Ball_Essence	2		Plant_Seeds_Rootstock_Matter_Ball:1
+Seeds	4	Plant_Seeds_Rootstock_Matter_Ball	1		Rootstock_Prosperity_Seed_Base:1,Lattice_Matter_Ball:4,Rootstock_Imperium_Essence:4
+Produce	4	Lattice_Matter_Ball	4		Rootstock_Matter_Ball_Essence:8
+Seed_Reprocessor	0	Rootstock_Arc_Alloy_Essence	2		Plant_Seeds_Rootstock_Arc_Alloy:1
+Seeds	5	Plant_Seeds_Rootstock_Arc_Alloy	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Arc_Alloy:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Ingot_Arc_Alloy	2		Rootstock_Arc_Alloy_Essence:8
+Seed_Reprocessor	0	Rootstock_Carbide_Essence	2		Plant_Seeds_Rootstock_Carbide:1
+Seeds	4	Plant_Seeds_Rootstock_Carbide	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Carbide:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ingot_Carbide	4		Rootstock_Carbide_Essence:8
+Seed_Reprocessor	0	Rootstock_Cerametal_Essence	2		Plant_Seeds_Rootstock_Cerametal:1
+Seeds	5	Plant_Seeds_Rootstock_Cerametal	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Cerametal:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Ingot_Cerametal	2		Rootstock_Cerametal_Essence:8
+Seed_Reprocessor	0	Rootstock_Electrum_Essence	2		Plant_Seeds_Rootstock_Electrum:1
+Seeds	4	Plant_Seeds_Rootstock_Electrum	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Electrum:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ingot_Electrum	4		Rootstock_Electrum_Essence:8
+Seed_Reprocessor	0	Rootstock_Mirror_Alloy_Essence	2		Plant_Seeds_Rootstock_Mirror_Alloy:1
+Seeds	5	Plant_Seeds_Rootstock_Mirror_Alloy	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Mirror_Alloy:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Ingot_Mirror_Alloy	2		Rootstock_Mirror_Alloy_Essence:8
+Seed_Reprocessor	0	Rootstock_Rose_Gold_Essence	2		Plant_Seeds_Rootstock_Rose_Gold:1
+Seeds	4	Plant_Seeds_Rootstock_Rose_Gold	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Rose_Gold:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ingot_Rose_Gold	3		Rootstock_Rose_Gold_Essence:8
+Seed_Reprocessor	0	Rootstock_Silvered_Adamantite_Essence	2		Plant_Seeds_Rootstock_Silvered_Adamantite:1
+Seeds	5	Plant_Seeds_Rootstock_Silvered_Adamantite	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Silvered_Adamantite:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Ingot_Silvered_Adamantite	2		Rootstock_Silvered_Adamantite_Essence:8
+Seed_Reprocessor	0	Rootstock_Spring_Steel_Essence	2		Plant_Seeds_Rootstock_Spring_Steel:1
+Seeds	4	Plant_Seeds_Rootstock_Spring_Steel	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Spring_Steel:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ingot_Spring_Steel	4		Rootstock_Spring_Steel_Essence:8
+Seed_Reprocessor	0	Rootstock_Starsteel_Essence	2		Plant_Seeds_Rootstock_Starsteel:1
+Seeds	5	Plant_Seeds_Rootstock_Starsteel	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Starsteel:4,Rootstock_Supremium_Essence:4
+Produce	5	Circuitry_Ingot_Starsteel	2		Rootstock_Starsteel_Essence:8
+Seed_Reprocessor	0	Rootstock_Steel_Essence	2		Plant_Seeds_Rootstock_Steel:1
+Seeds	4	Plant_Seeds_Rootstock_Steel	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Steel:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ingot_Steel	3		Rootstock_Steel_Essence:8
+Seed_Reprocessor	0	Rootstock_Tool_Steel_Essence	2		Plant_Seeds_Rootstock_Tool_Steel:1
+Seeds	4	Plant_Seeds_Rootstock_Tool_Steel	1		Rootstock_Prosperity_Seed_Base:1,Circuitry_Ingot_Tool_Steel:4,Rootstock_Imperium_Essence:4
+Produce	4	Circuitry_Ingot_Tool_Steel	4		Rootstock_Tool_Steel_Essence:8
+Soul_Extractor	0	Rootstock_Chicken_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Food_Egg:1
+Soul_Extractor	0	Rootstock_Chicken_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Feathers_Light:1
+Soul_Extractor	0	Rootstock_Cow_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Leather_Medium:1
+Soul_Extractor	0	Rootstock_Cow_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Hide_Medium:1
+Soul_Extractor	0	Rootstock_Rabbit_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Food_Wildmeat_Raw:1
+Soul_Extractor	0	Rootstock_Skeleton_Soul_Jar	1	extract:2	Rootstock_Soul_Jar:1,Weapon_Arrow_Crude:1
+Soul_Extractor	0	Rootstock_Spider_Soul_Jar	1	extract:20	Rootstock_Soul_Jar:1,Ingredient_Sac_Venom:1
+Soul_Extractor	0	Rootstock_Burnt_Knight_Soul_Jar	1	extract:2	Rootstock_Soul_Jar:1,Ingredient_Charcoal:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Fish_Trout_Rainbow_Item:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Fish_Catfish_Item:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Fish_Bluegill_Item:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Fish_Frostgill_Item:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Fish_Salmon_Item:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Fish_Clownfish_Item:1
+Soul_Extractor	0	Rootstock_Fish_Soul_Jar	1	extract:20	Rootstock_Soul_Jar:1,Fish_Pufferfish_Item:1
+Soul_Extractor	0	Rootstock_Zombie_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Rootstock_Rotten_Flesh:1
+Soul_Extractor	0	Rootstock_Rabbit_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Rootstock_Rabbit_Foot:1
+Soul_Extractor	0	Rootstock_Squid_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Motes_Light:1
+Soul_Extractor	0	Rootstock_Squid_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Fish_Jellyfish_Cyan_Item:1
+Soul_Extractor	0	Rootstock_Jellyfish_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Fish_Jellyfish_Blue_Item:1
+Soul_Extractor	0	Rootstock_Sheep_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Ingredient_Bolt_Wool:1
+Soul_Extractor	0	Rootstock_Sheep_Soul_Jar	1	extract:10	Rootstock_Soul_Jar:1,Food_Wildmeat_Raw:1
+Soul_Extractor	0	Rootstock_Rabbit_Soul_Jar	1	extract:5	Rootstock_Soul_Jar:1,Ingredient_Hide_Light:1
+Produce	2	Ingredient_Leather_Medium	6		Rootstock_Cow_Essence:3
+Produce	2	Food_Egg	8		Rootstock_Chicken_Essence:3
+Produce	2	Ingredient_Feathers_Light	8		Rootstock_Chicken_Essence:3
+Produce	3	Ingredient_Sac_Venom	4		Rootstock_Spider_Essence:8
+Produce	3	Weapon_Arrow_Crude	8		Rootstock_Skeleton_Essence:3
+Produce	3	Food_Wildmeat_Raw	6		Rootstock_Rabbit_Essence:3
+Produce	1	Infinite_Canister_Water	1		Infinite_Canister:1,Rootstock_Water_Essence:4
+Produce	1	*Container_Bucket_State_Filled_Water	1		Container_Bucket:1,Rootstock_Water_Essence:4
+Produce	1	Infinite_Canister_Lava	1		Infinite_Canister:1,Rootstock_Fire_Essence:4
+Produce	2	Infinite_Canister_Milk	1		Infinite_Canister:1,Rootstock_Cow_Essence:4
+Produce	2	*Container_Bucket_State_Filled_Milk	1		Container_Bucket:1,Rootstock_Cow_Essence:4
+Produce	1	Wood_Amber_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Apple_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Ash_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Aspen_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Azure_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Bamboo_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Banyan_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Beech_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Birch_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Bottletree_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Burnt_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Camphor_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Cedar_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Crystal_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Dry_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Fig_Blue_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Fir_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Fire_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Gumboab_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Ice_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Jungle_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Maple_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Palm_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Palo_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Petrified_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Poisoned_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Redwood_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Sadwillow_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Sallow_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Spiral_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Stormbark_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Windwillow_Trunk	16		Rootstock_Wood_Essence:3
+Produce	1	Wood_Wisteria_Wild_Trunk	16		Rootstock_Wood_Essence:3
+Produce	2	Plant_Sapling_Amber	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Apple	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Ash	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Aspen	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Azure	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Bamboo	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Banyan	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Beech	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Birch	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Bottletree	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Camphor	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Cedar	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Crystal	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Dry	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Fig_Blue	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Fire	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Gumboab	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Ice	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Jungle	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Maple	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Oak	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Palm	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Palo	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Petrified	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Poisoned	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Redwood	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Sadwillow	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Sallow	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Spiral	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Stormbark	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Windwillow	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Wisteria_Wild	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Spruce	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Sapling_Spruce_Frozen	8		Rootstock_Wood_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Leaves_Amber	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Apple	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Ash	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Aspen	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Azure	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Bamboo	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Banyan	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Beech	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Birch	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Bottle	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Burnt	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Camphor	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Cedar	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Crystal	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Dry	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Fig_Blue	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Fir	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Fire	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Gumboab	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Jungle	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Maple	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Oak	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Palm	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Palo	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Petrified	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Poisoned	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Redwood	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Sadwillow	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Sallow	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Spiral	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Stormbark	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Windwillow	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Wisteria_Wild	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Autumn	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Bramble	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Dead	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Fir_Tip	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Fir_Red	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Fir_Snow	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Frostwood	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Goldentree	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Palm_Arid	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Palm_Oasis	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Leaves_Snow	24		Rootstock_Nature_Essence:2,Rootstock_Wood_Essence:1
+Produce	2	Plant_Crop_Aubergine_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Carrot_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Cauliflower_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Chilli_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Corn_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Cotton_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Lettuce_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Onion_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Potato_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Pumpkin_Item	16		Rootstock_Nature_Essence:8
+Produce	2	Plant_Crop_Rice_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Tomato_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Turnip_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Wheat_Item	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Apple	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Azure	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Berries_Red	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Coconut	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Mango	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Pinkberry	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Poison	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Spiral	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Fruit_Windwillow	8		Rootstock_Nature_Essence:3
+Produce	2	Plant_Crop_Mushroom_Cap_Brown	8		Rootstock_Nature_Essence:2,Rootstock_Dirt_Essence:1
+Produce	2	Plant_Crop_Mushroom_Cap_Red	8		Rootstock_Nature_Essence:2,Rootstock_Dirt_Essence:1
+Produce	2	Plant_Crop_Mushroom_Cap_Green	8		Rootstock_Nature_Essence:2,Rootstock_Dirt_Essence:1
+Produce	2	Plant_Crop_Mushroom_Cap_White	8		Rootstock_Nature_Essence:2,Rootstock_Dirt_Essence:1
+Produce	2	Plant_Crop_Mushroom_Common_Blue	8		Rootstock_Nature_Essence:2,Rootstock_Dirt_Essence:1
+Produce	2	Plant_Crop_Mushroom_Common_Lime	8		Rootstock_Nature_Essence:2,Rootstock_Dirt_Essence:1
+Produce	2	Plant_Cactus_1	16		Rootstock_Nature_Essence:7
+Produce	2	Plant_Reeds_Water	16		Rootstock_Nature_Essence:6
+Produce	2	Plant_Vine_Hanging	12		Rootstock_Nature_Essence:3
+Produce	2	Plant_Seaweed_Grass	8		Rootstock_Nature_Essence:2,Rootstock_Water_Essence:1
+Produce	2	Plant_Seaweed_Grass_Green	8		Rootstock_Nature_Essence:2,Rootstock_Water_Essence:1
+Produce	2	Plant_Seaweed_Wet_Stack	8		Rootstock_Nature_Essence:2,Rootstock_Water_Essence:1
+Produce	2	Plant_Seaweed_Winter_Blue	8		Rootstock_Nature_Essence:2,Rootstock_Water_Essence:1
+Produce	2	Plant_Seaweed_Arid_Red	8		Rootstock_Nature_Essence:2,Rootstock_Water_Essence:1
+Produce	2	Plant_Coral_Block_Blue	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Blue:1
+Produce	2	Plant_Coral_Bush_Blue	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Blue:1
+Produce	2	Plant_Coral_Model_Blue	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Blue:1
+Produce	2	Plant_Flower_Common_Cyan	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Cyan	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Cyan:1
+Produce	2	Plant_Coral_Bush_Cyan	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Cyan:1
+Produce	2	Plant_Coral_Model_Cyan	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Cyan:1
+Produce	2	Plant_Flower_Common_Grey	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Grey	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Grey:1
+Produce	2	Plant_Coral_Bush_Grey	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Grey:1
+Produce	2	Plant_Coral_Model_Grey	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Grey:1
+Produce	2	Plant_Flower_Common_Lime	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Lime	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Lime:1
+Produce	2	Plant_Coral_Bush_Lime	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Lime:1
+Produce	2	Plant_Coral_Model_Lime	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Lime:1
+Produce	2	Plant_Flower_Common_Orange	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Orange	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Orange:1
+Produce	2	Plant_Coral_Bush_Orange	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Orange:1
+Produce	2	Plant_Coral_Model_Orange	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Orange:1
+Produce	2	Plant_Flower_Common_Pink	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Pink	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Pink:1
+Produce	2	Plant_Coral_Bush_Pink	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Pink:1
+Produce	2	Plant_Coral_Model_Pink	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Pink:1
+Produce	2	Plant_Flower_Common_Purple	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Purple	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Purple:1
+Produce	2	Plant_Coral_Bush_Purple	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Purple:1
+Produce	2	Plant_Coral_Model_Purple	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Purple:1
+Produce	2	Plant_Flower_Common_Red	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Red	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Red:1
+Produce	2	Plant_Coral_Bush_Red	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Red:1
+Produce	2	Plant_Coral_Model_Red	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Red:1
+Produce	2	Plant_Flower_Common_Violet	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Violet	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Violet:1
+Produce	2	Plant_Coral_Bush_Violet	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Violet:1
+Produce	2	Plant_Coral_Model_Violet	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Violet:1
+Produce	2	Plant_Flower_Common_White	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_White	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_White:1
+Produce	2	Plant_Coral_Bush_White	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_White:1
+Produce	2	Plant_Coral_Model_White	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_White:1
+Produce	2	Plant_Flower_Common_Yellow	6		Rootstock_Dye_Essence:3
+Produce	2	Plant_Coral_Block_Yellow	12		Rootstock_Coral_Essence:8,Plant_Flower_Common_Yellow:1
+Produce	2	Plant_Coral_Bush_Yellow	8		Rootstock_Coral_Essence:4,Plant_Flower_Common_Yellow:1
+Produce	2	Plant_Coral_Model_Yellow	6		Rootstock_Coral_Essence:4,Plant_Flower_Common_Yellow:1
+Produce	2	Rootstock_Beige_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Beige	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Beige	8		Rootstock_Beige_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Black_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Black	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Black	8		Rootstock_Black_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Blue_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Blue	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Blue	8		Rootstock_Blue_Pigment:1,Soil_Clay:8
+Produce	2	Plant_Coral_Block_Blue	12		Rootstock_Coral_Essence:8,Rootstock_Blue_Pigment:1
+Produce	2	Plant_Coral_Bush_Blue	8		Rootstock_Coral_Essence:4,Rootstock_Blue_Pigment:1
+Produce	2	Plant_Coral_Model_Blue	6		Rootstock_Coral_Essence:4,Rootstock_Blue_Pigment:1
+Produce	2	Rootstock_Cyan_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Cyan	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Cyan	8		Rootstock_Cyan_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Green_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Green	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Green	8		Rootstock_Green_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Grey_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Grey	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Grey	8		Rootstock_Grey_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_GreyLight_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_GreyLight	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_GreyLight	8		Rootstock_GreyLight_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Lime_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Lime	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Lime	8		Rootstock_Lime_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Ocean_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Ocean	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Ocean	8		Rootstock_Ocean_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Orange_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Orange	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Orange	8		Rootstock_Orange_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Pink_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Pink	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Pink	8		Rootstock_Pink_Pigment:1,Soil_Clay:8
+Produce	2	Plant_Coral_Block_Pink	12		Rootstock_Coral_Essence:8,Rootstock_Pink_Pigment:1
+Produce	2	Plant_Coral_Bush_Pink	8		Rootstock_Coral_Essence:4,Rootstock_Pink_Pigment:1
+Produce	2	Plant_Coral_Model_Pink	6		Rootstock_Coral_Essence:4,Rootstock_Pink_Pigment:1
+Produce	2	Rootstock_Purple_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Purple	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Purple	8		Rootstock_Purple_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Red_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Red	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Red	8		Rootstock_Red_Pigment:1,Soil_Clay:8
+Produce	2	Plant_Coral_Block_Red	12		Rootstock_Coral_Essence:8,Rootstock_Red_Pigment:1
+Produce	2	Plant_Coral_Bush_Red	8		Rootstock_Coral_Essence:4,Rootstock_Red_Pigment:1
+Produce	2	Plant_Coral_Model_Red	6		Rootstock_Coral_Essence:4,Rootstock_Red_Pigment:1
+Produce	2	Rootstock_Scarlet_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Scarlet	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Scarlet	8		Rootstock_Scarlet_Pigment:1,Soil_Clay:8
+Produce	2	Plant_Coral_Block_Purple	12		Rootstock_Coral_Essence:8,Rootstock_Scarlet_Pigment:1
+Produce	2	Plant_Coral_Bush_Purple	8		Rootstock_Coral_Essence:4,Rootstock_Scarlet_Pigment:1
+Produce	2	Plant_Coral_Model_Purple	6		Rootstock_Coral_Essence:4,Rootstock_Scarlet_Pigment:1
+Produce	2	Rootstock_White_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_White	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_White	8		Rootstock_White_Pigment:1,Soil_Clay:8
+Produce	2	Rootstock_Yellow_Pigment	6		Rootstock_Dye_Essence:3
+Produce	2	Soil_Clay_Yellow	8		Rootstock_Dye_Essence:1,Soil_Clay:8
+Craft	0	Soil_Clay_Yellow	8		Rootstock_Yellow_Pigment:1,Soil_Clay:8
+Produce	2	Plant_Coral_Block_Yellow	12		Rootstock_Coral_Essence:8,Rootstock_Yellow_Pigment:1
+Produce	2	Plant_Coral_Bush_Yellow	8		Rootstock_Coral_Essence:4,Rootstock_Yellow_Pigment:1
+Produce	2	Plant_Coral_Model_Yellow	6		Rootstock_Coral_Essence:4,Rootstock_Yellow_Pigment:1
+Produce	2	Fish_Bluegill_Item	6		Rootstock_Fish_Essence:3
+Produce	2	Fish_Trout_Rainbow_Item	6		Rootstock_Fish_Essence:3
+Produce	2	Fish_Clownfish_Item	6		Rootstock_Fish_Essence:3
+Produce	2	Fish_Pufferfish_Item	6		Rootstock_Fish_Essence:8
+Produce	2	Fish_Catfish_Item	6		Rootstock_Fish_Essence:3
+Produce	2	Fish_Salmon_Item	6		Rootstock_Fish_Essence:3
+Produce	2	Kinetic_Honey_Bottle	1		Potion_Empty:1,Rootstock_Honey_Essence:1
+Produce	3	Lattice_Prism_Dust	3		Rootstock_Prism_Essence:3
+Produce	3	Lattice_Calculation_Press	1		Rootstock_Prism_Essence:8,Lattice_Prism:1
+Produce	3	Lattice_Logic_Press	1		Rootstock_Prism_Essence:8,Ingredient_Bar_Gold:1
+Produce	3	Lattice_Engineering_Press	1		Rootstock_Prism_Essence:8,Rock_Gem_Diamond:1
+Produce	3	Lattice_Silicon_Press	1		Rootstock_Prism_Essence:8,Lattice_Silicon:1
+Produce	3	Lattice_Sky_Dust	3		Rootstock_Sky_Stone_Essence:3
+Produce	4	Lattice_Phase_Dust	3		Rootstock_Phase_Crystal_Essence:3
+Produce	2	Glyph_Ink	3		Rootstock_Charcoal_Essence:1,Rootstock_Nature_Essence:1
+Produce	2	Kinetic_Paper	8		Rootstock_Nature_Essence:3,Rootstock_Wood_Essence:1
+Produce	2	Glyph_Paper	8		Rootstock_Nature_Essence:3,Rootstock_Wood_Essence:1
+Produce	3	Signals_Resin_Block	2		Rootstock_Frog_Essence:2,Rootstock_Wood_Essence:1,Rootstock_Glowstone_Essence:1
+Produce	2	Circuitry_Raw_Resin	8		Rootstock_Resin_Essence:3
+Produce	2	Kinetic_Sealing_Wax	2		Rootstock_Honey_Essence:1,Rootstock_Nature_Essence:1
+Soulium_Spawner	0	Plant_Seeds_Rootstock_Honey	1	spawn:Finch_Green	Rootstock_Honey_Essence:12
+Soulium_Spawner	0	Plant_Seeds_Rootstock_Prismarine	1	spawn:Shark_Hammerhead	Rootstock_Prismarine_Essence:16
+Produce	1	Soil_Sand	16		Rootstock_Fire_Essence:2,Rootstock_Dirt_Essence:2
+Produce	1	Soil_Sand_Red	16		Rootstock_Fire_Essence:2,Rootstock_Dirt_Essence:2
+Produce	1	Soil_Gravel	16		Rootstock_Dirt_Essence:2,Rootstock_Stone_Essence:2
+Produce	1	Soil_Mud	12		Rootstock_Dirt_Essence:4,Rootstock_Water_Essence:1
+Produce	2	Soil_Grass	20		Rootstock_Dirt_Essence:8,Rootstock_Nature_Essence:1
+Produce	1	Soil_Clay	24		Rootstock_Water_Essence:2,Rootstock_Dirt_Essence:2
+Produce	2	Rock_Basalt	20		Rootstock_Volcanic_Essence:8,Rootstock_Ice_Essence:1
+Produce	2	Rock_Calcite	20		Rootstock_Stone_Essence:8,Rootstock_Amethyst_Essence:1
+Produce	1	Rock_Sandstone	20		Rootstock_Stone_Essence:8,Rootstock_Fire_Essence:1
+Produce	1	Rock_Shale	20		Rootstock_Slate_Essence:8,Rootstock_Dirt_Essence:1
+Produce	2	Rock_Magma_Cooled	20		Rootstock_Volcanic_Essence:8,Rootstock_Water_Essence:1
+Produce	2	Ingredient_Charcoal	12		Rootstock_Wood_Essence:8,Rootstock_Charcoal_Essence:1
+Produce	1	Soil_Snow	12		Rootstock_Ice_Essence:4
+Produce	1	Rock_Stone_Cobble	24		Rootstock_Stone_Essence:8
+Produce	1	Rock_Slate_Cobble	24		Rootstock_Slate_Essence:8
+Produce	3	Rock_Aqua	16		Rootstock_Stone_Essence:4,Rootstock_Nether_Quartz_Essence:1
+Produce	3	Rock_Marble	16		Rootstock_Stone_Essence:4,Rootstock_Nether_Quartz_Essence:1
+Produce	3	Rock_Chalk	16		Rootstock_Stone_Essence:4,Rootstock_Nether_Quartz_Essence:1
+Produce	3	Rootstock_Asurine	16		Rootstock_Stone_Essence:8,Rootstock_Zinc_Essence:1
+Furnace	0	Kinetic_Zinc_Bar	1		Rootstock_Asurine:8
+Produce	3	Rootstock_Crimsite	16		Rootstock_Stone_Essence:8,Rootstock_Iron_Essence:1
+Furnace	0	Ingredient_Bar_Iron	1		Rootstock_Crimsite:8
+Produce	4	Rootstock_Ochrum	16		Rootstock_Stone_Essence:8,Rootstock_Gold_Essence:1
+Furnace	0	Ingredient_Bar_Gold	1		Rootstock_Ochrum:8
+Produce	3	Rootstock_Veridium	16		Rootstock_Stone_Essence:8,Rootstock_Copper_Essence:1
+Furnace	0	Ingredient_Bar_Copper	1		Rootstock_Veridium:8
+Produce	2	Kinetic_Masonry_Lime_Hewn	6		Rootstock_Limestone_Essence:3
+Produce	2	Wood_Bamboo_Trunk	12		Rootstock_Nature_Essence:3
+Produce	2	Plant_Flower_Water_Duckweed	8		Rootstock_Nature_Essence:7
+Produce	2	Plant_Fruit_Poison	1		Rootstock_Nature_Essence:1,Plant_Crop_Potato_Item:1
+Produce	4	Plant_Fruit_Spiral	8		Rootstock_End_Essence:2,Rootstock_Nature_Essence:1
+Produce	4	Rock_Kenolite	8		Rootstock_End_Essence:4
+Produce	2	Soil_Dirt_Lush	12		Rootstock_Dirt_Essence:4,Rootstock_Nature_Essence:1
+Produce	2	Soil_Dirt_Poisoned	20		Rootstock_Dirt_Essence:6,Rootstock_Nature_Essence:3
+Produce	1	Rock_Stone_Stalactite_Small	16		Rootstock_Stone_Essence:4,Rootstock_Water_Essence:1
+Produce	1	Rock_Stone_Stalactite_Large	12		Rootstock_Stone_Essence:4,Rootstock_Water_Essence:1
+Produce	1	Rock_Shale	12		Rootstock_Stone_Essence:4,Rootstock_Fire_Essence:1
+Produce	1	Soil_Pebbles	8		Rootstock_Stone_Essence:2,Rootstock_Fire_Essence:2
+Produce	1	Rock_Ice_Permafrost	20		Rootstock_Ice_Essence:9
+Produce	2	Rock_Volcanic_Cobble	24		Rootstock_Nether_Essence:8,Rootstock_Stone_Essence:1
+Produce	2	Rock_Basalt	20		Rootstock_Nether_Essence:8,Rootstock_Ice_Essence:1
+Produce	2	Rock_Volcanic_Brick	8		Rootstock_Nether_Essence:4
+Produce	2	Soil_Sand_Ashen	16		Rootstock_Nether_Essence:8,Rootstock_Fire_Essence:1
+Produce	2	Soil_Dirt_Burnt	16		Rootstock_Nether_Essence:8,Rootstock_Earth_Essence:1
+Produce	2	Plant_Reeds_Poison	8		Rootstock_Nether_Essence:2,Rootstock_Nature_Essence:1
+Produce	2	Plant_Crop_Mushroom_Block_Red	4		Rootstock_Nature_Essence:2,Rootstock_Nether_Essence:1
+Produce	2	Soil_Grass_Burnt	20		Rootstock_Nether_Essence:6,Rootstock_Nature_Essence:3
+Produce	2	Wood_Fire_Trunk	12		Rootstock_Wood_Essence:2,Rootstock_Nether_Essence:1
+Produce	2	Plant_Crop_Mushroom_Block_Blue	4		Rootstock_Nature_Essence:2,Rootstock_Nether_Essence:1
+Produce	2	Soil_Grass_Cold	20		Rootstock_Nether_Essence:6,Rootstock_Nature_Essence:3
+Produce	2	Wood_Azure_Trunk	12		Rootstock_Wood_Essence:2,Rootstock_Nether_Essence:1
+Produce	1	Rock_Slate_Cobble	24		Rootstock_Deepslate_Essence:8
+Produce	2	Ingredient_Charcoal	12		Rootstock_Wood_Essence:8,Rootstock_Coal_Essence:1
+Produce	2	Ingredient_Tree_Sap	6		Rootstock_Nature_Essence:5
+Produce	2	Kinetic_Sealing_Wax	6		Rootstock_Honey_Essence:3
+Produce	3	Ingredient_Crystal_White	8		Rootstock_Prismarine_Essence:3
+Produce	2	Food_Wildmeat_Raw	6		Rootstock_Sheep_Essence:3
+Produce	3	Ingredient_Hide_Light	3		Rootstock_Rabbit_Essence:3
+Produce	2	Ingredient_Motes_Light	4		Rootstock_Squid_Essence:3
+Produce	4	Rootstock_Magma_Cream	6		Rootstock_Slime_Essence:4,Rootstock_Blaze_Essence:1
+Produce	3	Rootstock_Rabbit_Foot	3		Rootstock_Rabbit_Essence:3
+Produce	3	Rootstock_Rotten_Flesh	12		Rootstock_Zombie_Essence:3
+Produce	4	Rock_Magma_Cooled	6		Rootstock_Slime_Essence:4,Rootstock_Blaze_Essence:1
+Produce	4	Ingredient_Rune_Shard	3		Rootstock_Enderman_Essence:8,Rootstock_Blaze_Essence:1
+Produce	3	Rock_Gem_Voidstone	16		Rootstock_Sculk_Essence:3
+Produce	3	Plant_Vine_Wall_Poisoned	12		Rootstock_Sculk_Essence:3
+Produce	3	Ingredient_Void_Essence	3		Rootstock_Sculk_Essence:8
+Produce	3	Signals_Vibration_Sensor	2		Rootstock_Sculk_Essence:7
+Produce	3	Signals_Bell	2		Rootstock_Sculk_Essence:7
+Produce	3	Ingredient_Chitin_Sturdy	1		Rootstock_Fish_Essence:4,Rootstock_Prismarine_Essence:5
+Produce	5	Ingredient_Life_Essence_Concentrated	1		Rootstock_Diamond_Essence:4,Rootstock_Prismarine_Essence:2,Rootstock_Squid_Essence:2,Ingredient_Chitin_Sturdy:1
+Produce	2	Rootstock_Melon	16		Rootstock_Nature_Essence:9
+Produce	1	Rootstock_Beige_Concrete	8		Rootstock_Water_Essence:1,Soil_Clay_Beige:8
+Produce	1	Soil_Clay_Smooth_Black	8		Rootstock_Water_Essence:1,Soil_Clay_Black:8
+Produce	1	Soil_Clay_Smooth_Blue	8		Rootstock_Water_Essence:1,Soil_Clay_Blue:8
+Produce	1	Soil_Clay_Smooth_Cyan	8		Rootstock_Water_Essence:1,Soil_Clay_Cyan:8
+Produce	1	Soil_Clay_Smooth_Green	8		Rootstock_Water_Essence:1,Soil_Clay_Green:8
+Produce	1	Soil_Clay_Smooth_Grey	8		Rootstock_Water_Essence:1,Soil_Clay_Grey:8
+Produce	1	Rootstock_GreyLight_Concrete	8		Rootstock_Water_Essence:1,Soil_Clay_GreyLight:8
+Produce	1	Soil_Clay_Smooth_Lime	8		Rootstock_Water_Essence:1,Soil_Clay_Lime:8
+Produce	1	Rootstock_Ocean_Concrete	8		Rootstock_Water_Essence:1,Soil_Clay_Ocean:8
+Produce	1	Soil_Clay_Smooth_Orange	8		Rootstock_Water_Essence:1,Soil_Clay_Orange:8
+Produce	1	Soil_Clay_Smooth_Pink	8		Rootstock_Water_Essence:1,Soil_Clay_Pink:8
+Produce	1	Soil_Clay_Smooth_Purple	8		Rootstock_Water_Essence:1,Soil_Clay_Purple:8
+Produce	1	Soil_Clay_Smooth_Red	8		Rootstock_Water_Essence:1,Soil_Clay_Red:8
+Produce	1	Rootstock_Scarlet_Concrete	8		Rootstock_Water_Essence:1,Soil_Clay_Scarlet:8
+Produce	1	Soil_Clay_Smooth_White	8		Rootstock_Water_Essence:1,Soil_Clay_White:8
+Produce	1	Soil_Clay_Smooth_Yellow	8		Rootstock_Water_Essence:1,Soil_Clay_Yellow:8
+Ore_Infuser	0	Ore_Iron_Basalt	1		Rock_Basalt:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Ore_Iron_Basalt:1
+Ore_Infuser	0	Ore_Iron_Sandstone	1		Rock_Sandstone:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Ore_Iron_Sandstone:1
+Ore_Infuser	0	Ore_Iron_Shale	1		Rock_Shale:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Ore_Iron_Shale:1
+Ore_Infuser	0	Ore_Iron_Slate	1		Rock_Slate:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Ore_Iron_Slate:1
+Ore_Infuser	0	Ore_Iron_Stone	1		Rock_Stone:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Ore_Iron_Stone:1
+Ore_Infuser	0	Ore_Iron_Volcanic	1		Rock_Volcanic:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Ore_Iron_Volcanic:1
+Ore_Infuser	0	Ore_Silver_Basalt	1		Rock_Basalt:1,Rootstock_Silver_Essence:4
+Furnace	0	Ingredient_Bar_Silver	1		Ore_Silver_Basalt:1
+Ore_Infuser	0	Ore_Silver_Sandstone	1		Rock_Sandstone:1,Rootstock_Silver_Essence:4
+Furnace	0	Ingredient_Bar_Silver	1		Ore_Silver_Sandstone:1
+Ore_Infuser	0	Ore_Silver_Shale	1		Rock_Shale:1,Rootstock_Silver_Essence:4
+Furnace	0	Ingredient_Bar_Silver	1		Ore_Silver_Shale:1
+Ore_Infuser	0	Ore_Silver_Slate	1		Rock_Slate:1,Rootstock_Silver_Essence:4
+Furnace	0	Ingredient_Bar_Silver	1		Ore_Silver_Slate:1
+Ore_Infuser	0	Ore_Silver_Stone	1		Rock_Stone:1,Rootstock_Silver_Essence:4
+Furnace	0	Ingredient_Bar_Silver	1		Ore_Silver_Stone:1
+Ore_Infuser	0	Ore_Silver_Volcanic	1		Rock_Volcanic:1,Rootstock_Silver_Essence:4
+Furnace	0	Ingredient_Bar_Silver	1		Ore_Silver_Volcanic:1
+Ore_Infuser	0	Ore_Gold_Basalt	1		Rock_Basalt:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Ore_Gold_Basalt:1
+Ore_Infuser	0	Ore_Gold_Calcite	1		Rock_Calcite:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Ore_Gold_Calcite:1
+Ore_Infuser	0	Ore_Gold_Sandstone	1		Rock_Sandstone:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Ore_Gold_Sandstone:1
+Ore_Infuser	0	Ore_Gold_Shale	1		Rock_Shale:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Ore_Gold_Shale:1
+Ore_Infuser	0	Ore_Gold_Stone	1		Rock_Stone:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Ore_Gold_Stone:1
+Ore_Infuser	0	Ore_Gold_Volcanic	1		Rock_Volcanic:1,Rootstock_Gold_Essence:4
+Furnace	0	Ingredient_Bar_Gold	1		Ore_Gold_Volcanic:1
+Ore_Infuser	0	Ore_Copper_Sandstone	1		Rock_Sandstone:1,Rootstock_Copper_Essence:4
+Furnace	0	Ingredient_Bar_Copper	1		Ore_Copper_Sandstone:1
+Ore_Infuser	0	Ore_Copper_Shale	1		Rock_Shale:1,Rootstock_Copper_Essence:4
+Furnace	0	Ingredient_Bar_Copper	1		Ore_Copper_Shale:1
+Ore_Infuser	0	Ore_Copper_Stone	1		Rock_Stone:1,Rootstock_Copper_Essence:4
+Furnace	0	Ingredient_Bar_Copper	1		Ore_Copper_Stone:1
+Ore_Infuser	0	Ore_Thorium_Mud	1		Soil_Mud:1,Rootstock_Thorium_Essence:6
+Furnace	0	Ingredient_Bar_Thorium	1		Ore_Thorium_Mud:1
+Ore_Infuser	0	Ore_Thorium_Sandstone	1		Rock_Sandstone:1,Rootstock_Thorium_Essence:6
+Furnace	0	Ingredient_Bar_Thorium	1		Ore_Thorium_Sandstone:1
+Ore_Infuser	0	Ore_Cobalt_Shale	1		Rock_Shale:1,Rootstock_Cobalt_Essence:6
+Furnace	0	Ingredient_Bar_Cobalt	1		Ore_Cobalt_Shale:1
+Ore_Infuser	0	Ore_Cobalt_Slate	1		Rock_Slate:1,Rootstock_Cobalt_Essence:6
+Furnace	0	Ingredient_Bar_Cobalt	1		Ore_Cobalt_Slate:1
+Ore_Infuser	0	Ore_Adamantite_Magma	1		Rock_Magma_Cooled:1,Rootstock_Adamantite_Essence:8
+Furnace	0	Ingredient_Bar_Adamantite	1		Ore_Adamantite_Magma:1
+Ore_Infuser	0	Ore_Mithril_Stone	1		Rock_Stone:1,Rootstock_Mithril_Essence:8
+Furnace	0	Ingredient_Bar_Mithril	1		Ore_Mithril_Stone:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Basalt	1		Rock_Basalt:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Basalt:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Calcite	1		Rock_Calcite:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Calcite:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Lime	1		Rock_Lime:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Lime:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Sandstone	1		Rock_Sandstone:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Sandstone:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Shale	1		Rock_Shale:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Shale:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Slate	1		Rock_Slate:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Slate:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Stone	1		Rock_Stone:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Stone:1
+Ore_Infuser	0	Kinetic_Zinc_Ore_Volcanic	1		Rock_Volcanic:1,Rootstock_Zinc_Essence:4
+Furnace	0	Kinetic_Zinc_Bar	1		Kinetic_Zinc_Ore_Volcanic:1
+Ore_Infuser	0	Circuitry_Uranium_Ore	1		Rock_Stone:1,Rootstock_Uranium_Essence:6
+Furnace	0	Circuitry_Dust_Uranium	1		Circuitry_Uranium_Ore:1
+Ore_Infuser	0	Ore_Onyxium	1		Rock_Stone:1,Rootstock_Onyxium_Essence:8
+Furnace	0	Ingredient_Bar_Onyxium	1		Ore_Onyxium:1
+Ore_Infuser	0	Ore_Prisma	1		Rock_Stone:1,Rootstock_Prisma_Essence:8
+Furnace	0	Ingredient_Bar_Prisma	1		Ore_Prisma:1
+Ore_Infuser	0	Rootstock_Stone_Diamond_Ore	1		Rock_Stone:1,Rootstock_Diamond_Essence:8
+Furnace	0	Rock_Gem_Diamond	1		Rootstock_Stone_Diamond_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Diamond_Ore	1		Rock_Slate:1,Rootstock_Diamond_Essence:8
+Furnace	0	Rock_Gem_Diamond	1		Rootstock_Slate_Diamond_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Emerald_Ore	1		Rock_Stone:1,Rootstock_Emerald_Essence:8
+Furnace	0	Rock_Gem_Emerald	1		Rootstock_Stone_Emerald_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Emerald_Ore	1		Rock_Slate:1,Rootstock_Emerald_Essence:8
+Furnace	0	Rock_Gem_Emerald	1		Rootstock_Slate_Emerald_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Charcoal_Ore	1		Rock_Stone:1,Rootstock_Charcoal_Essence:3
+Furnace	0	Ingredient_Charcoal	1		Rootstock_Stone_Charcoal_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Charcoal_Ore	1		Rock_Slate:1,Rootstock_Charcoal_Essence:3
+Furnace	0	Ingredient_Charcoal	1		Rootstock_Slate_Charcoal_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Lapis_Ore	1		Rock_Stone:1,Rootstock_Lapis_Essence:6
+Furnace	0	Ingredient_Crystal_Blue	1		Rootstock_Stone_Lapis_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Lapis_Ore	1		Rock_Slate:1,Rootstock_Lapis_Essence:6
+Furnace	0	Ingredient_Crystal_Blue	1		Rootstock_Slate_Lapis_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Redstone_Ore	1		Rock_Stone:1,Rootstock_Redstone_Essence:4
+Furnace	0	Ingredient_Crystal_Red	1		Rootstock_Stone_Redstone_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Redstone_Ore	1		Rock_Slate:1,Rootstock_Redstone_Essence:4
+Furnace	0	Ingredient_Crystal_Red	1		Rootstock_Slate_Redstone_Ore:1
+Ore_Infuser	0	Rootstock_Volcanic_Quartz_Ore	1		Rock_Volcanic:1,Rootstock_Quartz_Essence:4
+Furnace	0	Rock_Quartzite	1		Rootstock_Volcanic_Quartz_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Copper_Ore	1		Rock_Slate:1,Rootstock_Copper_Essence:4
+Furnace	0	Ingredient_Bar_Copper	1		Rootstock_Slate_Copper_Ore:1
+Ore_Infuser	0	Rootstock_Slate_Gold_Ore	1		Rock_Slate:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Rootstock_Slate_Gold_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Coal_Ore	1		Rock_Stone:1,Rootstock_Coal_Essence:3
+Furnace	0	Rootstock_Coal	1		Rootstock_Stone_Coal_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Lapis_Lazuli_Ore	1		Rock_Stone:1,Rootstock_Lapis_Lazuli_Essence:6
+Furnace	0	Rootstock_Lapis_Lazuli	1		Rootstock_Stone_Lapis_Lazuli_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Prism_Ore	1		Rock_Stone:1,Rootstock_Prism_Essence:4
+Furnace	0	Lattice_Prism	1		Rootstock_Stone_Prism_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Ruby_Ore	1		Rock_Stone:1,Rootstock_Ruby_Essence:6
+Furnace	0	Rock_Gem_Ruby	1		Rootstock_Stone_Ruby_Ore:1
+Ore_Infuser	0	Rootstock_Stone_Sapphire_Ore	1		Rock_Stone:1,Rootstock_Sapphire_Essence:6
+Furnace	0	Rock_Gem_Sapphire	1		Rootstock_Stone_Sapphire_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Coal_Ore	1		Rootstock_Deepslate:1,Rootstock_Coal_Essence:3
+Furnace	0	Rootstock_Coal	1		Rootstock_Deepslate_Coal_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Iron_Ore	1		Rootstock_Deepslate:1,Rootstock_Iron_Essence:4
+Furnace	0	Ingredient_Bar_Iron	1		Rootstock_Deepslate_Iron_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Copper_Ore	1		Rootstock_Deepslate:1,Rootstock_Copper_Essence:4
+Furnace	0	Ingredient_Bar_Copper	1		Rootstock_Deepslate_Copper_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Gold_Ore	1		Rootstock_Deepslate:1,Rootstock_Gold_Essence:6
+Furnace	0	Ingredient_Bar_Gold	1		Rootstock_Deepslate_Gold_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Redstone_Ore	1		Rootstock_Deepslate:1,Rootstock_Redstone_Essence:4
+Furnace	0	Ingredient_Crystal_Red	1		Rootstock_Deepslate_Redstone_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Lapis_Lazuli_Ore	1		Rootstock_Deepslate:1,Rootstock_Lapis_Lazuli_Essence:6
+Furnace	0	Rootstock_Lapis_Lazuli	1		Rootstock_Deepslate_Lapis_Lazuli_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Diamond_Ore	1		Rootstock_Deepslate:1,Rootstock_Diamond_Essence:8
+Furnace	0	Rock_Gem_Diamond	1		Rootstock_Deepslate_Diamond_Ore:1
+Ore_Infuser	0	Rootstock_Deepslate_Emerald_Ore	1		Rootstock_Deepslate:1,Rootstock_Emerald_Essence:8
+Furnace	0	Rock_Gem_Emerald	1		Rootstock_Deepslate_Emerald_Ore:1
+Ore_Infuser	0	Rootstock_Netherrack_Nether_Quartz_Ore	1		Rootstock_Netherrack:1,Rootstock_Nether_Quartz_Essence:4
+Furnace	0	Rootstock_Nether_Quartz	1		Rootstock_Netherrack_Nether_Quartz_Ore:1
+Ore_Infuser	0	Rootstock_Netherrack_Gold_Ore	1		Rootstock_Netherrack:1,Rootstock_Gold_Essence:4
+Furnace	0	Ingredient_Bar_Gold	1		Rootstock_Netherrack_Gold_Ore:1
+Furnace	0	Rootstock_Prosperity_Shard	1		Rootstock_Prosperity_Ore:1
+Furnace	0	Rootstock_Inferium_Essence	1		Rootstock_Inferium_Ore:1
+Furnace	0	Rootstock_Soulium_Dust	1		Rootstock_Soulium_Ore:1
+Furnace	0	Rootstock_Soul_Dust	1		Rootstock_Soulstone_Smooth:1
+Furnace	0	Rootstock_Prosperity_Shard	1		Rootstock_Deepslate_Prosperity_Ore:1
+Furnace	0	Rootstock_Inferium_Essence	1		Rootstock_Deepslate_Inferium_Ore:1
+Furnace	0	Food_Wildmeat_Cooked	1		Food_Beef_Raw:1
+Furnace	0	Food_Wildmeat_Cooked	1		Food_Chicken_Raw:1
+Furnace	0	Food_Wildmeat_Cooked	1		Food_Pork_Raw:1
+Furnace	0	Food_Fish_Grilled	1		Food_Fish_Raw:1
+Furnace	0	Food_Wildmeat_Cooked	1		Food_Wildmeat_Raw:1
+Awaken	6	Rootstock_Awakened_Supremium_Block	1		Rootstock_Supremium_Block:1,Rootstock_Cognizant_Dust:4,Rootstock_Air_Essence:10,Rootstock_Earth_Essence:10,Rootstock_Water_Essence:10,Rootstock_Fire_Essence:10
+Awaken	6	Rootstock_Awakened_Supremium_Upgrade	1		Rootstock_Supremium_Upgrade:1,Rootstock_Awakened_Supremium_Ingot:4,Rootstock_Air_Essence:20,Rootstock_Earth_Essence:20,Rootstock_Water_Essence:20,Rootstock_Fire_Essence:20
+Augments	1	Rootstock_Absorption_I_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Golden_Apple:4,Rootstock_Inferium_Essence:4
+Augments	2	Rootstock_Absorption_II_Augment	1		Rootstock_Absorption_I_Augment:1,Rootstock_Golden_Apple:4,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Absorption_III_Augment	1		Rootstock_Absorption_II_Augment:1,Rootstock_Golden_Apple:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Absorption_IV_Augment	1		Rootstock_Absorption_III_Augment:1,Rootstock_Golden_Apple:4,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Absorption_V_Augment	1		Rootstock_Absorption_IV_Augment:1,Rootstock_Golden_Apple:4,Rootstock_Supremium_Essence:4
+Augments	1	Rootstock_Health_Boost_I_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Golden_Apple:2,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Inferium_Essence:4
+Augments	2	Rootstock_Health_Boost_II_Augment	1		Rootstock_Health_Boost_I_Augment:1,Rootstock_Golden_Apple:2,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Health_Boost_III_Augment	1		Rootstock_Health_Boost_II_Augment:1,Rootstock_Golden_Apple:2,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Health_Boost_IV_Augment	1		Rootstock_Health_Boost_III_Augment:1,Rootstock_Golden_Apple:2,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Health_Boost_V_Augment	1		Rootstock_Health_Boost_IV_Augment:1,Rootstock_Golden_Apple:2,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Supremium_Essence:4
+Augments	1	Rootstock_Luck_I_Augment	1		Rootstock_Blank_Augment:1,Ingredient_Bar_Gold:4,Rootstock_Inferium_Essence:4
+Augments	3	Rootstock_Luck_II_Augment	1		Rootstock_Luck_I_Augment:1,Ingredient_Bar_Gold:4,Rootstock_Tertium_Essence:4
+Augments	5	Rootstock_Luck_III_Augment	1		Rootstock_Luck_II_Augment:1,Ingredient_Bar_Gold:4,Rootstock_Supremium_Essence:4
+Augments	2	Rootstock_Speed_I_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Sugar:4,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Speed_II_Augment	1		Rootstock_Speed_I_Augment:1,Rootstock_Sugar:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Speed_III_Augment	1		Rootstock_Speed_II_Augment:1,Rootstock_Sugar:4,Rootstock_Imperium_Essence:4
+Augments	2	Rootstock_Jump_Boost_I_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Rabbit_Foot:4,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Jump_Boost_II_Augment	1		Rootstock_Jump_Boost_I_Augment:1,Rootstock_Rabbit_Foot:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Jump_Boost_III_Augment	1		Rootstock_Jump_Boost_II_Augment:1,Rootstock_Rabbit_Foot:4,Rootstock_Imperium_Essence:4
+Augments	3	Rootstock_Haste_I_Augment	1		Rootstock_Blank_Augment:1,Ingredient_Crystal_Red:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Haste_II_Augment	1		Rootstock_Haste_I_Augment:1,Ingredient_Crystal_Red:4,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Haste_III_Augment	1		Rootstock_Haste_II_Augment:1,Ingredient_Crystal_Red:4,Rootstock_Supremium_Essence:4
+Augments	3	Rootstock_Strength_I_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Nether_Quartz_Block:2,Weapon_Sword_Iron:2,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Strength_II_Augment	1		Rootstock_Strength_I_Augment:1,Rootstock_Nether_Quartz_Block:2,Weapon_Sword_Iron:2,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Strength_III_Augment	1		Rootstock_Strength_II_Augment:1,Rootstock_Nether_Quartz_Block:2,Weapon_Sword_Thorium:2,Rootstock_Supremium_Essence:4
+Augments	2	Rootstock_Mining_AOE_I_Augment	1		Rootstock_Blank_Augment:1,Tool_Pickaxe_Iron:4,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Mining_AOE_II_Augment	1		Rootstock_Mining_AOE_I_Augment:1,Tool_Pickaxe_Iron:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Mining_AOE_III_Augment	1		Rootstock_Mining_AOE_II_Augment:1,Tool_Pickaxe_Thorium:4,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Mining_AOE_IV_Augment	1		Rootstock_Mining_AOE_III_Augment:1,Tool_Pickaxe_Thorium:4,Rootstock_Supremium_Essence:4
+Augments	3	Rootstock_Attack_AOE_I_Augment	1		Rootstock_Blank_Augment:1,Weapon_Sword_Iron:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Attack_AOE_II_Augment	1		Rootstock_Attack_AOE_I_Augment:1,Weapon_Sword_Iron:4,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Attack_AOE_III_Augment	1		Rootstock_Attack_AOE_II_Augment:1,Weapon_Sword_Thorium:4,Rootstock_Supremium_Essence:4
+Augments	2	Rootstock_Tilling_AOE_I_Augment	1		Rootstock_Blank_Augment:1,Tool_Hoe_Iron:4,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Tilling_AOE_II_Augment	1		Rootstock_Tilling_AOE_I_Augment:1,Tool_Hoe_Iron:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Tilling_AOE_III_Augment	1		Rootstock_Tilling_AOE_II_Augment:1,Tool_Hoe_Thorium:4,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Tilling_AOE_IV_Augment	1		Rootstock_Tilling_AOE_III_Augment:1,Tool_Hoe_Thorium:4,Rootstock_Supremium_Essence:4
+Augments	1	Rootstock_Pathing_AOE_I_Augment	1		Rootstock_Blank_Augment:1,Tool_Shovel_Iron:4,Rootstock_Inferium_Essence:4
+Augments	2	Rootstock_Pathing_AOE_II_Augment	1		Rootstock_Pathing_AOE_I_Augment:1,Tool_Shovel_Iron:4,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Pathing_AOE_III_Augment	1		Rootstock_Pathing_AOE_II_Augment:1,Tool_Shovel_Thorium:4,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Pathing_AOE_IV_Augment	1		Rootstock_Pathing_AOE_III_Augment:1,Tool_Shovel_Thorium:4,Rootstock_Imperium_Essence:4
+Augments	1	Rootstock_Nausea_Resistance_Augment	1	empty_canister	Rootstock_Blank_Augment:1,Ingredient_Leather_Light:2,Infinite_Canister_Milk:2,Rootstock_Inferium_Essence:4
+Augments	2	Rootstock_Night_Vision_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Golden_Carrot:4,Rootstock_Prudentium_Essence:4
+Augments	2	Rootstock_Water_Breathing_Augment	1		Rootstock_Blank_Augment:1,Fish_Pufferfish_Item:4,Rootstock_Prudentium_Essence:4
+Augments	2	Rootstock_Blindness_Resistance_Augment	1		Rootstock_Blank_Augment:1,Furniture_Crude_Torch:2,Rootstock_Glowstone_Block:2,Rootstock_Prudentium_Essence:4
+Augments	3	Rootstock_Fire_Resistance_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Magma_Cream:4,Rootstock_Tertium_Essence:4
+Augments	3	Rootstock_Step_Assist_Augment	1		Rootstock_Blank_Augment:1,Rock_Stone_Stairs:4,Rootstock_Tertium_Essence:4
+Augments	3	Rootstock_No_Fall_Damage_Augment	1		Rootstock_Blank_Augment:1,Rock_Gem_Diamond:2,Ingredient_Fabric_Scrap_Wool:2,Rootstock_Tertium_Essence:4
+Augments	3	Rootstock_Slow_Falling_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Phantom_Membrane:4,Rootstock_Tertium_Essence:4
+Augments	3	Rootstock_Weakness_Resistance_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Nether_Quartz_Block:2,Tool_Hatchet_Iron:2,Rootstock_Tertium_Essence:4
+Augments	3	Rootstock_Slowness_Resistance_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Rabbit_Foot:2,Rootstock_Sugar:2,Rootstock_Tertium_Essence:4
+Augments	4	Rootstock_Poison_Resistance_Augment	1	empty_canister	Rootstock_Blank_Augment:1,Infinite_Canister_Milk:4,Rootstock_Imperium_Essence:4
+Augments	4	Rootstock_Mining_Fatigue_Resistance_Augment	1		Rootstock_Blank_Augment:1,Ingredient_Bar_Gold:2,Tool_Pickaxe_Iron:2,Rootstock_Imperium_Essence:4
+Augments	4	Rootstock_Hunger_Resistance_Augment	1		Rootstock_Blank_Augment:1,Food_Pie_Pumpkin:2,Food_Salad_Mushroom:2,Rootstock_Imperium_Essence:4
+Augments	5	Rootstock_Wither_Resistance_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Wither_Skeleton_Skull:2,Rootstock_Cognizant_Dust:2,Rootstock_Supremium_Essence:4
+Augments	5	Rootstock_Flight_Augment	1		Rootstock_Blank_Augment:1,Rootstock_Cognizant_Dust:4,Rootstock_Supremium_Essence:4
+Craft	0	Rootstock_Wood_Sickle	1		Ingredient_Stick:1,Wood_Oak_Trunk:3
+Craft	0	Rootstock_Wood_Scythe	1		Ingredient_Stick:3,Wood_Oak_Trunk:2
+Craft	0	Rootstock_Stone_Sickle	1		Ingredient_Stick:1,Rock_Stone:3
+Craft	0	Rootstock_Stone_Scythe	1		Ingredient_Stick:3,Rock_Stone:2
+Craft	0	Rootstock_Copper_Sickle	1		Ingredient_Stick:1,Ingredient_Bar_Copper:3
+Craft	0	Rootstock_Copper_Scythe	1		Ingredient_Stick:3,Ingredient_Bar_Copper:2
+Craft	0	Rootstock_Iron_Sickle	1		Ingredient_Stick:1,Ingredient_Bar_Iron:3
+Craft	0	Rootstock_Iron_Scythe	1		Ingredient_Stick:3,Ingredient_Bar_Iron:2
+Craft	0	Rootstock_Gold_Sickle	1		Ingredient_Stick:1,Ingredient_Bar_Gold:3
+Craft	0	Rootstock_Gold_Scythe	1		Ingredient_Stick:3,Ingredient_Bar_Gold:2
+Craft	0	Rootstock_Diamond_Sickle	1		Ingredient_Stick:1,Rock_Gem_Diamond:3
+Craft	0	Rootstock_Diamond_Scythe	1		Ingredient_Stick:3,Rock_Gem_Diamond:2
+Craft	0	Rootstock_Watering_Can	1		Ingredient_Bar_Iron:4,Container_Bucket:1,Ingredient_Bone_Fragment:1
+Craft	0	Rootstock_Fishing_Rod	1		Ingredient_Stick:3,Ingredient_Spider_Silk:2
+Gear	1	Rootstock_Inferium_Pickaxe	1	Pickaxe	Tool_Pickaxe_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Pickaxe	1	Pickaxe	Tool_Pickaxe_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Pickaxe	1	Pickaxe	Tool_Pickaxe_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Pickaxe	1	Pickaxe	Tool_Pickaxe_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Pickaxe	1	Pickaxe	Tool_Pickaxe_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Pickaxe	1	Pickaxe	Rootstock_Supremium_Pickaxe:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Axe	1	Axe	Tool_Hatchet_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Axe	1	Axe	Tool_Hatchet_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Axe	1	Axe	Tool_Hatchet_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Axe	1	Axe	Tool_Hatchet_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Axe	1	Axe	Tool_Hatchet_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Axe	1	Axe	Rootstock_Supremium_Axe:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Shovel	1	Shovel	Tool_Shovel_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Shovel	1	Shovel	Tool_Shovel_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Shovel	1	Shovel	Tool_Shovel_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Shovel	1	Shovel	Tool_Shovel_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Shovel	1	Shovel	Tool_Shovel_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Shovel	1	Shovel	Rootstock_Supremium_Shovel:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Hoe	1	Hoe	Tool_Hoe_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Hoe	1	Hoe	Tool_Hoe_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Hoe	1	Hoe	Tool_Hoe_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Hoe	1	Hoe	Tool_Hoe_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Hoe	1	Hoe	Tool_Hoe_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Hoe	1	Hoe	Rootstock_Supremium_Hoe:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Sword	1	Sword	Weapon_Sword_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Sword	1	Sword	Weapon_Sword_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Sword	1	Sword	Weapon_Sword_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Sword	1	Sword	Weapon_Sword_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Sword	1	Sword	Weapon_Sword_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Sword	1	Sword	Rootstock_Supremium_Sword:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Spear	1	Spear	Weapon_Spear_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Spear	1	Spear	Weapon_Spear_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Spear	1	Spear	Weapon_Spear_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Spear	1	Spear	Weapon_Spear_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Spear	1	Spear	Weapon_Spear_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Spear	1	Spear	Rootstock_Supremium_Spear:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Bow	1	Bow	Weapon_Shortbow_Thorium:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Bow	1	Bow	Weapon_Shortbow_Thorium:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Bow	1	Bow	Weapon_Shortbow_Thorium:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Bow	1	Bow	Weapon_Shortbow_Thorium:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Bow	1	Bow	Weapon_Shortbow_Thorium:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Bow	1	Bow	Rootstock_Supremium_Bow:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Crossbow	1	Crossbow	Weapon_Crossbow_Iron:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Crossbow	1	Crossbow	Weapon_Crossbow_Iron:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Crossbow	1	Crossbow	Weapon_Crossbow_Iron:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Crossbow	1	Crossbow	Weapon_Crossbow_Iron:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Crossbow	1	Crossbow	Weapon_Crossbow_Iron:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Crossbow	1	Crossbow	Rootstock_Supremium_Crossbow:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Staff	1	Staff	Weapon_Staff_Crystal_Flame:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Staff	1	Staff	Weapon_Staff_Crystal_Flame:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Staff	1	Staff	Weapon_Staff_Crystal_Flame:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Staff	1	Staff	Weapon_Staff_Crystal_Flame:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Staff	1	Staff	Weapon_Staff_Crystal_Flame:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Staff	1	Staff	Rootstock_Supremium_Staff:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Shears	1	Shears	Tool_Shears_Basic:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Shears	1	Shears	Tool_Shears_Basic:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Shears	1	Shears	Tool_Shears_Basic:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Shears	1	Shears	Tool_Shears_Basic:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Shears	1	Shears	Tool_Shears_Basic:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Shears	1	Shears	Rootstock_Supremium_Shears:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Watering_Can	1	Watering_Can	Rootstock_Watering_Can:1,Rootstock_Prosperity_Ingot:4,Rootstock_Mystical_Fertilizer:4,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Watering_Can	1	Watering_Can	Rootstock_Watering_Can:1,Rootstock_Prosperity_Ingot:8,Rootstock_Mystical_Fertilizer:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Watering_Can	1	Watering_Can	Rootstock_Watering_Can:1,Rootstock_Prosperity_Ingot:12,Rootstock_Mystical_Fertilizer:12,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Watering_Can	1	Watering_Can	Rootstock_Watering_Can:1,Rootstock_Prosperity_Ingot:16,Rootstock_Mystical_Fertilizer:16,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Watering_Can	1	Watering_Can	Rootstock_Watering_Can:1,Rootstock_Prosperity_Ingot:20,Rootstock_Mystical_Fertilizer:20,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Watering_Can	1	Watering_Can	Rootstock_Supremium_Watering_Can:1,Rootstock_Awakened_Supremium_Ingot:4,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Fishing_Rod	1	Fishing_Rod	Rootstock_Fishing_Rod:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Fishing_Rod	1	Fishing_Rod	Rootstock_Fishing_Rod:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Fishing_Rod	1	Fishing_Rod	Rootstock_Fishing_Rod:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Fishing_Rod	1	Fishing_Rod	Rootstock_Fishing_Rod:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Fishing_Rod	1	Fishing_Rod	Rootstock_Fishing_Rod:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Fishing_Rod	1	Fishing_Rod	Rootstock_Supremium_Fishing_Rod:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Sickle	1	Sickle	Rootstock_Diamond_Sickle:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Sickle	1	Sickle	Rootstock_Diamond_Sickle:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Sickle	1	Sickle	Rootstock_Diamond_Sickle:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Sickle	1	Sickle	Rootstock_Diamond_Sickle:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Sickle	1	Sickle	Rootstock_Diamond_Sickle:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Sickle	1	Sickle	Rootstock_Supremium_Sickle:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Scythe	1	Scythe	Rootstock_Diamond_Scythe:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Scythe	1	Scythe	Rootstock_Diamond_Scythe:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Scythe	1	Scythe	Rootstock_Diamond_Scythe:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Scythe	1	Scythe	Rootstock_Diamond_Scythe:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Scythe	1	Scythe	Rootstock_Diamond_Scythe:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Scythe	1	Scythe	Rootstock_Supremium_Scythe:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Helm	1	Helm	Armor_Thorium_Head:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Helm	1	Helm	Armor_Thorium_Head:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Helm	1	Helm	Armor_Thorium_Head:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Helm	1	Helm	Armor_Thorium_Head:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Helm	1	Helm	Armor_Thorium_Head:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Helm	1	Helm	Rootstock_Supremium_Helm:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Cuirass	1	Cuirass	Armor_Thorium_Chest:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Cuirass	1	Cuirass	Armor_Thorium_Chest:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Cuirass	1	Cuirass	Armor_Thorium_Chest:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Cuirass	1	Cuirass	Armor_Thorium_Chest:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Cuirass	1	Cuirass	Armor_Thorium_Chest:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Cuirass	1	Cuirass	Rootstock_Supremium_Cuirass:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Gauntlets	1	Gauntlets	Armor_Thorium_Hands:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Gauntlets	1	Gauntlets	Armor_Thorium_Hands:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Gauntlets	1	Gauntlets	Armor_Thorium_Hands:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Gauntlets	1	Gauntlets	Armor_Thorium_Hands:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Gauntlets	1	Gauntlets	Armor_Thorium_Hands:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Gauntlets	1	Gauntlets	Rootstock_Supremium_Gauntlets:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Gear	1	Rootstock_Inferium_Greaves	1	Greaves	Armor_Thorium_Legs:1,Rootstock_Prosperity_Ingot:2,Rootstock_Prosperity_Gemstone:2,Rootstock_Inferium_Essence:8
+Gear	2	Rootstock_Prudentium_Greaves	1	Greaves	Armor_Thorium_Legs:1,Rootstock_Prosperity_Ingot:4,Rootstock_Prosperity_Gemstone:4,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8
+Gear	3	Rootstock_Tertium_Greaves	1	Greaves	Armor_Thorium_Legs:1,Rootstock_Prosperity_Ingot:6,Rootstock_Prosperity_Gemstone:6,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8
+Gear	4	Rootstock_Imperium_Greaves	1	Greaves	Armor_Thorium_Legs:1,Rootstock_Prosperity_Ingot:8,Rootstock_Prosperity_Gemstone:8,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8
+Gear	5	Rootstock_Supremium_Greaves	1	Greaves	Armor_Thorium_Legs:1,Rootstock_Prosperity_Ingot:10,Rootstock_Prosperity_Gemstone:10,Rootstock_Inferium_Essence:8,Rootstock_Prudentium_Essence:8,Rootstock_Tertium_Essence:8,Rootstock_Imperium_Essence:8,Rootstock_Supremium_Essence:8
+Gear	6	Rootstock_Awakened_Supremium_Greaves	1	Greaves	Rootstock_Supremium_Greaves:1,Rootstock_Awakened_Supremium_Ingot:2,Rootstock_Awakened_Supremium_Gemstone:2,Rootstock_Air_Essence:40,Rootstock_Earth_Essence:40,Rootstock_Water_Essence:40,Rootstock_Fire_Essence:40
+Enchanter	0	Rootstock_Mystical_Enlightenment_Scroll	1	spell	Rootstock_Supremium_Essence:3,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Soul_Siphoning_Scroll	1	spell	Rootstock_Soulium_Dust:8,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Aqua_Affinity_Scroll	1	spell	Plant_Flower_Water_Duckweed:6,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Bane_Of_Arthropods_Scroll	1	spell	Ingredient_Sac_Venom:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Blast_Protection_Scroll	1	spell	Rootstock_Gunpowder:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Breach_Scroll	1	spell	Ingredient_Bar_Copper:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Channeling_Scroll	1	spell	Ingredient_Lightning_Essence:1,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Density_Scroll	1	spell	Ingredient_Bar_Iron:18,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Depth_Strider_Scroll	1	spell	Ingredient_Crystal_Cyan:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Efficiency_Scroll	1	spell	Ingredient_Crystal_Red:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Feather_Falling_Scroll	1	spell	Ingredient_Feathers_Light:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Fire_Aspect_Scroll	1	spell	Rootstock_Blaze_Rod:8,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Fire_Protection_Scroll	1	spell	Rootstock_Magma_Cream:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Flame_Scroll	1	spell	Rootstock_Blaze_Powder:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Fortune_Scroll	1	spell	Ingredient_Bar_Gold:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Frost_Walker_Scroll	1	spell	Rock_Ice:24,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Impaling_Scroll	1	spell	Ingredient_Bar_Iron:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Infinity_Scroll	1	spell	Weapon_Arrow_Iron:32,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Knockback_Scroll	1	spell	Kinetic_Mechanical_Piston:4,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Looting_Scroll	1	spell	Rock_Gem_Emerald:8,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Loyalty_Scroll	1	spell	Ingredient_Strap_Leather:6,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Luck_Of_The_Sea_Scroll	1	spell	Rootstock_Lapis_Lazuli:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Lunge_Scroll	1	spell	Ingredient_Powder_Boom:32,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Lure_Scroll	1	spell	Food_Fish_Raw:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Mending_Scroll	1	spell	Rootstock_Wither_Skeleton_Skull:3,Rootstock_Experience_Essence:256,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Multishot_Scroll	1	spell	Weapon_Shortbow_Iron:3,Rootstock_Experience_Essence:128,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Piercing_Scroll	1	spell	Ingredient_Crystal_Purple:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Power_Scroll	1	spell	Soil_Pebbles:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Projectile_Protection_Scroll	1	spell	Ingredient_Bone_Fragment:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Protection_Scroll	1	spell	Ingredient_Leather_Medium:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Punch_Scroll	1	spell	Ingredient_Spider_Silk:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Quick_Charge_Scroll	1	spell	Rootstock_Sugar:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Respiration_Scroll	1	spell	Potion_Empty:18,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Riptide_Scroll	1	spell	Rootstock_Ender_Pearl:4,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Sharpness_Scroll	1	spell	Rootstock_Nether_Quartz:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Silk_Touch_Scroll	1	spell	Rootstock_Slime_Ball:32,Rootstock_Experience_Essence:128,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Smite_Scroll	1	spell	Rootstock_Rotten_Flesh:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Soul_Speed_Scroll	1	spell	Soil_Dirt_Burnt:16,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Sweeping_Edge_Scroll	1	spell	Rock_Gem_Diamond:4,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Swift_Sneak_Scroll	1	spell	Kinetic_Chocolate_Bar:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Thorns_Scroll	1	spell	Plant_Flower_Common_Red:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Unbreaking_Scroll	1	spell	Rock_Gem_Voidstone:12,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1
+Enchanter	0	Rootstock_Wind_Burst_Scroll	1	spell	Rootstock_Wind_Charge:20,Rootstock_Experience_Essence:64,Rootstock_Blank_Book:1

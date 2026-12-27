@@ -1,0 +1,34 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Frosted_Ice.name",
+    "Description": "rootstock.items.Rootstock_Frosted_Ice.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Frosted_Ice.png",
+  "MaxStack": 100,
+  "Categories": [],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Ice",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#83cde5",
+    "CustomModel": "Blocks/Infinite/Rootstock/Frosted_Ice.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Frosted_Ice.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockFrost": {}
+      }
+    },
+    "HitboxType": "Rootstock_Frosted_Ice",
+    "InteractionHitboxType": "Rootstock_Frosted_Ice"
+  },
+  "Quality": "Technical",
+  "Variant": true
+}

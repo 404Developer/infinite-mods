@@ -1,0 +1,56 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Tertium_Helm.name",
+    "Description": "rootstock.items.Rootstock_Tertium_Helm.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Tertium_Helm.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Tertium_Helm.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Tertium_Helm.png",
+  "Quality": "Rare",
+  "ItemLevel": 50,
+  "MaxDurability": 850,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Ear",
+      "EarAccessory",
+      "Haircut",
+      "HeadAccessory"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.1219,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.1219,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 18,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

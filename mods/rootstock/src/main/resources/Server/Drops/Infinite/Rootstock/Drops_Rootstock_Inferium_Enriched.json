@@ -1,0 +1,25 @@
+{
+  "Container": {
+    "Type": "Multiple",
+    "Containers": [
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Rootstock_Inferium_Essence",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "RootstockBonus",
+        "Item": {
+          "ItemId": "Plant_Seeds_Rootstock_Inferium",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 20
+      }
+    ]
+  }
+}

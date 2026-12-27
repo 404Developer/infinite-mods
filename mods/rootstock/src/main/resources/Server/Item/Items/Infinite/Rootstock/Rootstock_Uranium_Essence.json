@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Uranium_Essence.name",
+    "Description": "rootstock.items.Rootstock_Uranium_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Uranium_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Uranium_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Uranium_Essence.png"
+}

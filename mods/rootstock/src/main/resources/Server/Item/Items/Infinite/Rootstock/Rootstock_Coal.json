@@ -1,0 +1,20 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Coal.name",
+    "Description": "rootstock.items.Rootstock_Coal.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Coal.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Coal.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Coal.png",
+  "ResourceTypes": [
+    {
+      "Id": "Fuel"
+    }
+  ],
+  "FuelQuality": 6
+}

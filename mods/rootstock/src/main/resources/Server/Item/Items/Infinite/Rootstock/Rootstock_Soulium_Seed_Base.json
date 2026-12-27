@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulium_Seed_Base.name",
+    "Description": "rootstock.items.Rootstock_Soulium_Seed_Base.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulium_Seed_Base.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Soulium_Seed_Base.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Soulium_Seed_Base.png"
+}

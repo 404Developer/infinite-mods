@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Supremium_Essence.name",
+    "Description": "rootstock.items.Rootstock_Supremium_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Supremium_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Supremium_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Supremium_Essence.png",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse"
+        }
+      ]
+    }
+  }
+}

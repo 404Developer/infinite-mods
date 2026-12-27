@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Lobber_Skull.name",
+    "Description": "rootstock.items.Rootstock_Lobber_Skull.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Lobber_Skull.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Lobber_Skull.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Lobber_Skull.png"
+}

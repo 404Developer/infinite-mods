@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Silvered_Adamantite_Essence.name",
+    "Description": "rootstock.items.Rootstock_Silvered_Adamantite_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Silvered_Adamantite_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Silvered_Adamantite_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Silvered_Adamantite_Essence.png"
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Rose_Gold_Essence.name",
+    "Description": "rootstock.items.Rootstock_Rose_Gold_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Rose_Gold_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Rose_Gold_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Rose_Gold_Essence.png"
+}

@@ -1,0 +1,26 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Plant_Seeds_Rootstock_Zinc.name",
+    "Description": "rootstock.items.Plant_Seeds_Rootstock_Zinc.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Plant_Seeds_Rootstock_Zinc.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Plant_Seeds_Rootstock_Zinc.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Plant_Seeds_Rootstock_Zinc.png",
+  "Parent": "Template_Seeds",
+  "Quality": "Common",
+  "InteractionVars": {
+    "SeedId": {
+      "Interactions": [
+        {
+          "Parent": "Seed_Place",
+          "BlockTypeToPlace": "Plant_Crop_Rootstock_Zinc_Block"
+        }
+      ]
+    }
+  }
+}

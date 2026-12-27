@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "duration": 108,
+  "holdLastKeyframe": false,
+  "nodeAnimations": {
+    "R-Arm": {
+      "position": [
+        {
+          "time": 0,
+          "delta": {
+            "x": -47.36,
+            "y": -31.9,
+            "z": 63.41
+          },
+          "interpolationType": "smooth"
+        },
+        {
+          "time": 27,
+          "delta": {
+            "x": -47.36,
+            "y": -31.72,
+            "z": 63.41
+          },
+          "interpolationType": "smooth"
+        },
+        {
+          "time": 54,
+          "delta": {
+            "x": -47.36,
+            "y": -31.9,
+            "z": 63.41
+          },
+          "interpolationType": "smooth"
+        },
+        {
+          "time": 81,
+          "delta": {
+            "x": -47.36,
+            "y": -32.08,
+            "z": 63.41
+          },
+          "interpolationType": "smooth"
+        }
+      ],
+      "orientation": [
+        {
+          "time": 0,
+          "delta": {
+            "x": -0.4092878951616041,
+            "y": 0.13036217533534486,
+            "z": -0.05401405307884688,
+            "w": 0.9014274972364325
+          },
+          "interpolationType": "smooth"
+        }
+      ],
+      "shapeStretch": [],
+      "shapeVisible": [],
+      "shapeUvOffset": []
+    },
+    "R-Forearm": {
+      "position": [],
+      "orientation": [
+        {
+          "time": 0,
+          "delta": {
+            "x": -0.25038,
+            "y": 0.0,
+            "z": 0.0,
+            "w": 0.968148
+          },
+          "interpolationType": "smooth"
+        }
+      ],
+      "shapeStretch": [],
+      "shapeVisible": [],
+      "shapeUvOffset": []
+    },
+    "R-Hand": {
+      "position": [],
+      "orientation": [
+        {
+          "time": 0,
+          "delta": {
+            "x": 0.135967532149285,
+            "y": 0.002379275836065308,
+            "z": -0.02181637700261038,
+            "w": 0.9904698382066562
+          },
+          "interpolationType": "smooth"
+        }
+      ],
+      "shapeStretch": [],
+      "shapeVisible": [],
+      "shapeUvOffset": []
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "Container": {
+    "Type": "Multiple",
+    "Containers": [
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Rootstock_Inferium_Essence",
+          "QuantityMin": 3,
+          "QuantityMax": 3
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Rootstock_Inferium_Essence",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 50
+      },
+      {
+        "Type": "RootstockBonus",
+        "Item": {
+          "ItemId": "Plant_Seeds_Rootstock_Inferium",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 20
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Plant_Seeds_Rootstock_Inferium",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      }
+    ]
+  }
+}

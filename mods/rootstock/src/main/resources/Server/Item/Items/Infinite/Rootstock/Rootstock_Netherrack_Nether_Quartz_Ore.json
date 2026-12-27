@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Netherrack_Nether_Quartz_Ore.name",
+    "Description": "rootstock.items.Rootstock_Netherrack_Nether_Quartz_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Netherrack_Nether_Quartz_Ore.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#ffd5cd",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Drops_Rootstock_Netherrack_Nether_Quartz_Ore"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Netherrack_Nether_Quartz_Ore.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Netherrack_Nether_Quartz_Ore.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

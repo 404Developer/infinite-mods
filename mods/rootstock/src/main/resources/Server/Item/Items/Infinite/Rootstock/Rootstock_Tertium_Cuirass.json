@@ -1,0 +1,54 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Tertium_Cuirass.name",
+    "Description": "rootstock.items.Rootstock_Tertium_Cuirass.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Tertium_Cuirass.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Tertium_Cuirass.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Tertium_Cuirass.png",
+  "Quality": "Rare",
+  "ItemLevel": 50,
+  "MaxDurability": 850,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.205,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.205,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 18,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Gemstone.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Gemstone.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Gemstone.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Gemstone.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Gemstone.png"
+}

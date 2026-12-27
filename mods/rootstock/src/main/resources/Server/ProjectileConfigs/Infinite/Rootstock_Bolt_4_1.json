@@ -1,0 +1,45 @@
+{
+  "Parent": "Projectile_Config_Fireball",
+  "LaunchForce": 32,
+  "SpawnRotationOffset": {
+    "Pitch": 0,
+    "Yaw": 0,
+    "Roll": 0
+  },
+  "SpawnOffset": {
+    "X": 0,
+    "Y": 0,
+    "Z": 0
+  },
+  "Interactions": {
+    "ProjectileHit": {
+      "Interactions": [
+        {
+          "Parent": "DamageEntityParent_Hit_Interrupt",
+          "DamageCalculator": {
+            "Class": "Light",
+            "BaseDamage": {
+              "Projectile": 26
+            }
+          },
+          "DamageEffects": {
+            "WorldParticles": [
+              {
+                "SystemId": "Explosion_Small",
+                "Scale": 0.6799999999999999
+              }
+            ],
+            "WorldSoundEventId": "SFX_Staff_Flame_Fireball_Impact"
+          }
+        },
+        "Common_Projectile_Despawn"
+      ]
+    },
+    "ProjectileMiss": {
+      "Interactions": [
+        "Common_Projectile_Miss",
+        "Common_Projectile_Despawn"
+      ]
+    }
+  }
+}

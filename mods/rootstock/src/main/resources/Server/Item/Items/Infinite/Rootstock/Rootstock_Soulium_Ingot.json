@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulium_Ingot.name",
+    "Description": "rootstock.items.Rootstock_Soulium_Ingot.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulium_Ingot.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Soulium_Ingot.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Soulium_Ingot.png"
+}

@@ -296,7 +296,11 @@ final class Dispenser {
             if (program == Mode.USE) {
                 // Choose one slot and one action. A blocked canister must never spend the next seed instead.
                 int first = Integer.lowestOneBit(slots);
-                var item = device.supply().getItemStack((short) Integer.numberOfTrailingZeros(first));
+                short slot = (short) Integer.numberOfTrailingZeros(first);
+                var result = DispensedItems.use(world, dest, front, device.supply(), slot);
+                if (result == DispensedItems.Result.USED) return null;
+                if (result == DispensedItems.Result.BLOCKED) return "Check supplies, charge and target";
+                var item = device.supply().getItemStack(slot);
                 if (ItemStack.isEmpty(item)) return "Check supplies";
                 boolean full = LiquidMeasure.drain(item) != null;
                 if ((full || LiquidMeasure.empty(item)) && plain(item)

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Gunpowder.name",
+    "Description": "rootstock.items.Rootstock_Gunpowder.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Gunpowder.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Gunpowder.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Gunpowder.png"
+}

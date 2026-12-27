@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Blank_Record.name",
+    "Description": "rootstock.items.Rootstock_Blank_Record.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Blank_Record.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Blank_Record.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Blank_Record.png"
+}

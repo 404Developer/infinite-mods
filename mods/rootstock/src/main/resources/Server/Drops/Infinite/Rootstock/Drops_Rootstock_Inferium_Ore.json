@@ -1,0 +1,10 @@
+{
+  "Container": {
+    "Type": "Single",
+    "Item": {
+      "ItemId": "Rootstock_Inferium_Essence",
+      "QuantityMin": 2,
+      "QuantityMax": 4
+    }
+  }
+}

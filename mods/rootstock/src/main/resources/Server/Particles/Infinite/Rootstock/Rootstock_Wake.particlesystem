@@ -1,0 +1,8 @@
+{
+  "CullDistance": 48,
+  "Spawners": [
+    {
+      "SpawnerId": "Water_Splash_Circle"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Netherrack_Gold_Ore.name",
+    "Description": "rootstock.items.Rootstock_Netherrack_Gold_Ore.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Netherrack_Gold_Ore.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#ffb723",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Drops_Rootstock_Netherrack_Gold_Ore"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Netherrack_Gold_Ore.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Netherrack_Gold_Ore.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

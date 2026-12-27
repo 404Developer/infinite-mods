@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Red_Pigment.name",
+    "Description": "rootstock.items.Rootstock_Red_Pigment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Red_Pigment.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Red_Pigment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Red_Pigment.png"
+}

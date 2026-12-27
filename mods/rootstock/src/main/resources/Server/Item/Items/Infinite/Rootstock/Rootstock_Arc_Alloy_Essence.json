@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Arc_Alloy_Essence.name",
+    "Description": "rootstock.items.Rootstock_Arc_Alloy_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Arc_Alloy_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Arc_Alloy_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Arc_Alloy_Essence.png"
+}

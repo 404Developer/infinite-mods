@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Onyxium_Essence.name",
+    "Description": "rootstock.items.Rootstock_Onyxium_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Onyxium_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Onyxium_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Onyxium_Essence.png"
+}

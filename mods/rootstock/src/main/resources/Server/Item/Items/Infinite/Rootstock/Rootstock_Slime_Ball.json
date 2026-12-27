@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Slime_Ball.name",
+    "Description": "rootstock.items.Rootstock_Slime_Ball.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Slime_Ball.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Slime_Ball.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Slime_Ball.png"
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Enderman_Essence.name",
+    "Description": "rootstock.items.Rootstock_Enderman_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Enderman_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Enderman_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Enderman_Essence.png"
+}

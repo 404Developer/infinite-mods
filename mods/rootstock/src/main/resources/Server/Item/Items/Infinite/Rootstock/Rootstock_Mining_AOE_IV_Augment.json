@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Mining_AOE_IV_Augment.name",
+    "Description": "rootstock.items.Rootstock_Mining_AOE_IV_Augment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Mining_AOE_IV_Augment.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Mining_AOE_IV_Augment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Mining_AOE_IV_Augment.png"
+}

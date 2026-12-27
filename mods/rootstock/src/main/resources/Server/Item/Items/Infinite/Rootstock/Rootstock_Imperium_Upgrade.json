@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Imperium_Upgrade.name",
+    "Description": "rootstock.items.Rootstock_Imperium_Upgrade.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Imperium_Upgrade.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Imperium_Upgrade.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Imperium_Upgrade.png"
+}

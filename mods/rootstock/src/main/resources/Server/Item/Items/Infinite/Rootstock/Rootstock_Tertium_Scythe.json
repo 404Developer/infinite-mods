@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Tertium_Scythe.name",
+    "Description": "rootstock.items.Rootstock_Tertium_Scythe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Tertium_Scythe.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Tertium_Scythe.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Tertium_Scythe.png",
+  "Quality": "Rare",
+  "ItemLevel": 50,
+  "MaxDurability": 4000,
+  "Parent": "Weapon_Sword_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Sword",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse",
+          "Effects": {
+            "ItemAnimationId": "SwingLeft"
+          }
+        }
+      ]
+    },
+    "Primary": "Root_Weapon_Sword_Primary"
+  }
+}

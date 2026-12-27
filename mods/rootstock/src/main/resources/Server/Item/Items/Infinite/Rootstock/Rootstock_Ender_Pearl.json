@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Ender_Pearl.name",
+    "Description": "rootstock.items.Rootstock_Ender_Pearl.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Ender_Pearl.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Ender_Pearl.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Ender_Pearl.png"
+}

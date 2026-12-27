@@ -1,0 +1,482 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Plant_Crop_Rootstock_Fish_Block.name",
+    "Description": "rootstock.items.Plant_Crop_Rootstock_Fish_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Plant_Crop_Rootstock_Fish_Block.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Blocks.Plants"
+  ],
+  "PlayerAnimationsId": "Item",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Plant",
+    "BlockParticleSetId": "Grass",
+    "ParticleColor": "#72b4c0",
+    "Flags": {
+      "IsStackable": false
+    },
+    "Support": {
+      "Down": [
+        {
+          "TagId": "SubType=Tilled"
+        },
+        {
+          "TagId": "SubType=Planter"
+        }
+      ]
+    },
+    "State": {
+      "Definitions": {
+        "Stage0": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Bloom_0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Bloom_0.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Small",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "Stage1": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Bloom_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Bloom_1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Small",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "Stage2": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Small",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "Stage3": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Medium",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "Stage4": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Medium",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "Stage5": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod1.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_63ddd6",
+              "DetachedFromModel": false
+            }
+          ],
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "Stage6": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod1.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_63ddd6",
+              "DetachedFromModel": false
+            }
+          ],
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Fish"
+            }
+          }
+        },
+        "RipeDefault": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod1.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_63ddd6",
+              "DetachedFromModel": false
+            }
+          ],
+          "InteractionHint": "server.interactionHints.harvest",
+          "Gathering": {
+            "Harvest": {
+              "DropList": "Drops_Rootstock_Fish_Default"
+            },
+            "Soft": {
+              "DropList": "Drops_Rootstock_Fish_Default_Break"
+            }
+          }
+        },
+        "RipeEnriched": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod1.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_63ddd6",
+              "DetachedFromModel": false
+            }
+          ],
+          "InteractionHint": "server.interactionHints.harvest",
+          "Gathering": {
+            "Harvest": {
+              "DropList": "Drops_Rootstock_Fish_Enriched"
+            },
+            "Soft": {
+              "DropList": "Drops_Rootstock_Fish_Enriched_Break"
+            }
+          }
+        },
+        "RipeMatched": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Fish_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Fish_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod1.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_63ddd6",
+              "DetachedFromModel": false
+            }
+          ],
+          "InteractionHint": "server.interactionHints.harvest",
+          "Gathering": {
+            "Harvest": {
+              "DropList": "Drops_Rootstock_Fish_Matched"
+            },
+            "Soft": {
+              "DropList": "Drops_Rootstock_Fish_Matched_Break"
+            }
+          }
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "FarmingBlock": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Bloom_0.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Bloom_0.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Plant_Small",
+    "Gathering": {
+      "Soft": {
+        "IsWeaponBreakable": false,
+        "ItemId": "Plant_Seeds_Rootstock_Fish"
+      }
+    },
+    "Farming": {
+      "Stages": {
+        "Default": [
+          {
+            "Type": "BlockState",
+            "State": "Stage0",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage1",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage2",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage3",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage4",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage5",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage6",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "RipeDefault",
+            "SoundEventId": "SFX_Crops_Grow_Stage_Complete"
+          }
+        ],
+        "Enriched": [
+          {
+            "Type": "BlockState",
+            "State": "Stage0",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage1",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage2",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage3",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage4",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage5",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage6",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "RipeEnriched",
+            "SoundEventId": "SFX_Crops_Grow_Stage_Complete"
+          }
+        ],
+        "Matched": [
+          {
+            "Type": "BlockState",
+            "State": "Stage0",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage1",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage2",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage3",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage4",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage5",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage6",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "RipeMatched",
+            "SoundEventId": "SFX_Crops_Grow_Stage_Complete"
+          }
+        ]
+      },
+      "StartingStageSet": "Default",
+      "StageSetAfterHarvest": "Default",
+      "ActiveGrowthModifiers": [
+        "Water",
+        "LightLevel"
+      ]
+    }
+  },
+  "Quality": "Technical",
+  "Tags": {
+    "Type": [
+      "Plant"
+    ],
+    "Family": [
+      "Crop"
+    ],
+    "WaterBreakable": [],
+    "Infinite": [
+      "RowCrop"
+    ]
+  }
+}

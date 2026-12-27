@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CropGrowth;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.api.world.StockFitting;
@@ -563,6 +564,8 @@ final class FieldWork {
         if (set == null || !data.getStages().containsKey(set)) {
             set = data.getStartingStageSet();
         }
+        set = CropGrowth.stageSet(world, at.x(), at.y(), at.z(), crop.getId(), set);
+        if (set == null) return null;
         FarmingStageData[] steps = data.getStages().get(set);
         if (steps == null) {
             return null;

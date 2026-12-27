@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulium_Nugget.name",
+    "Description": "rootstock.items.Rootstock_Soulium_Nugget.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulium_Nugget.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Soulium_Nugget.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Soulium_Nugget.png"
+}

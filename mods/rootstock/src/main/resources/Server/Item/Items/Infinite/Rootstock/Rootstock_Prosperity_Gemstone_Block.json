@@ -1,0 +1,32 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prosperity_Gemstone_Block.name",
+    "Description": "rootstock.items.Rootstock_Prosperity_Gemstone_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prosperity_Gemstone_Block.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#79cdf6",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Prosperity_Gemstone_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Prosperity_Gemstone_Block.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

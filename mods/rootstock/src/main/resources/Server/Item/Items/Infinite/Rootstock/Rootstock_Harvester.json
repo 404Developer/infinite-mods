@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Harvester.name",
+    "Description": "rootstock.items.Rootstock_Harvester.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Harvester.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a56d40",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/HarvesterWork.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#375"
+          }
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Harvester.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Harvester.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockStation": {
+          "Kind": "Harvester",
+          "Control": 2
+        },
+        "RootstockPower": {}
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "RootstockPage"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Harvester",
+    "InteractionHitboxType": "Rootstock_Harvester"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "Energy"
+    ]
+  }
+}

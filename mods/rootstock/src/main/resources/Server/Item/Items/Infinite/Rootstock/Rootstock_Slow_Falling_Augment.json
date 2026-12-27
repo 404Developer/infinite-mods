@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Slow_Falling_Augment.name",
+    "Description": "rootstock.items.Rootstock_Slow_Falling_Augment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Slow_Falling_Augment.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Slow_Falling_Augment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Slow_Falling_Augment.png"
+}

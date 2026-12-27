@@ -1,0 +1,213 @@
+{
+  "Parent": "Sword",
+  "Animations": {
+    "Idle": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.5,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Idle.blockyanim"
+    },
+    "Walk": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Walk.blockyanim"
+    },
+    "WalkBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Walk_Backward.blockyanim"
+    },
+    "Run": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.9,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Run.blockyanim"
+    },
+    "RunBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.9,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Run_Backward.blockyanim"
+    },
+    "Sprint": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1.1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Sprint.blockyanim"
+    },
+    "Crouch": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.5,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Crouch.blockyanim",
+      "BlendingDuration": 0.1
+    },
+    "CrouchWalk": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.8,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Crouch_Walk.blockyanim",
+      "BlendingDuration": 0.1
+    },
+    "CrouchWalkBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.8,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Crouch_Walk_Backward.blockyanim",
+      "BlendingDuration": 0.1
+    },
+    "FluidIdle": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.3,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Idle.blockyanim"
+    },
+    "FluidWalk": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Walk.blockyanim"
+    },
+    "FluidWalkBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Walk_Backward.blockyanim"
+    },
+    "FluidRun": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Run.blockyanim"
+    },
+    "FlyIdle": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.5,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Fly/Fly_Idle.blockyanim"
+    },
+    "Fly": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Fly/Fly.blockyanim"
+    },
+    "FlyBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Fly/Fly_Backward.blockyanim"
+    },
+    "FlyFast": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Fly/Fly_Fast.blockyanim"
+    },
+    "SwimIdle": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Idle.blockyanim"
+    },
+    "Swim": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim.blockyanim"
+    },
+    "SwimBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Backward.blockyanim"
+    },
+    "SwimFast": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Fast.blockyanim"
+    },
+    "SwimJump": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": false,
+      "Speed": 0.8,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Jump.blockyanim",
+      "BlendingDuration": 0.1
+    },
+    "SwimFloat": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Float.blockyanim"
+    },
+    "SwimSink": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Sink.blockyanim"
+    },
+    "SwimDive": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Dive.blockyanim"
+    },
+    "SwimDiveBackward": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Dive_Backward.blockyanim"
+    },
+    "SwimDiveFast": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.6,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Swim/Swim_Dive_Fast.blockyanim"
+    },
+    "ClimbIdle": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 0.5,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Climb/Climb_Idle.blockyanim"
+    },
+    "ClimbUp": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Climb/Climb_Up.blockyanim"
+    },
+    "ClimbDown": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Climb/Climb_Down.blockyanim"
+    },
+    "ClimbLeft": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Climb/Climb_Left.blockyanim"
+    },
+    "ClimbRight": {
+      "FirstPerson": "Characters/Animations/Items/Infinite/Rootstock/Fishing_Steady.blockyanim",
+      "Looping": true,
+      "Speed": 1,
+      "ThirdPerson": "Characters/Animations/Items/Main_Handed/Sword/Climb/Climb_Right.blockyanim"
+    }
+  },
+  "WiggleWeights": {
+    "X": 0,
+    "Y": 0,
+    "Z": 0,
+    "Pitch": 0,
+    "Roll": 0,
+    "XDeceleration": 0.1,
+    "YDeceleration": 0.1,
+    "ZDeceleration": 0.1,
+    "PitchDeceleration": 0.1,
+    "RollDeceleration": 0.1
+  }
+}

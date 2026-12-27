@@ -1,0 +1,123 @@
+{
+  "RenderMode": "Erosion",
+  "ParticleRotationInfluence": "Billboard",
+  "MaxConcurrentParticles": 2,
+  "LightInfluence": 0.2,
+  "LinearFiltering": true,
+  "EmitOffset": {
+    "X": {
+      "Min": -0.37,
+      "Max": 0.37
+    },
+    "Y": {
+      "Min": 0.22,
+      "Max": 0.76
+    },
+    "Z": {
+      "Min": -0.37,
+      "Max": 0.37
+    }
+  },
+  "ParticleLifeSpan": {
+    "Min": 1.15,
+    "Max": 1.95
+  },
+  "SpawnRate": {
+    "Min": 0.45,
+    "Max": 1.15
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": 68,
+      "Max": 90
+    },
+    "Speed": {
+      "Min": 0.009,
+      "Max": 0.016
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Basic/Glow.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.095,
+          "Max": 0.095
+        },
+        "Y": {
+          "Min": 0.095,
+          "Max": 0.095
+        }
+      },
+      "Opacity": 1,
+      "Color": "#ffffff"
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Y": {
+            "Min": 0,
+            "Max": 0
+          }
+        },
+        "Opacity": 0,
+        "Color": "#78cafa"
+      },
+      "32": {
+        "Scale": {
+          "X": {
+            "Min": 0.88,
+            "Max": 0.88
+          },
+          "Y": {
+            "Min": 0.88,
+            "Max": 0.88
+          }
+        },
+        "Opacity": 0.85,
+        "Color": "#78cafa"
+      },
+      "63": {
+        "Scale": {
+          "X": {
+            "Min": 0.46,
+            "Max": 0.46
+          },
+          "Y": {
+            "Min": 0.46,
+            "Max": 0.46
+          }
+        },
+        "Opacity": 0.6,
+        "Color": "#fff4d1"
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.02,
+            "Max": 0.02
+          },
+          "Y": {
+            "Min": 0.02,
+            "Max": 0.02
+          }
+        },
+        "Opacity": 0,
+        "Color": "#78cafa"
+      }
+    }
+  }
+}

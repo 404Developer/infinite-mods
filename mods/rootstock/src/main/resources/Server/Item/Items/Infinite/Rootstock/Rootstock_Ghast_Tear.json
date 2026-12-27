@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Ghast_Tear.name",
+    "Description": "rootstock.items.Rootstock_Ghast_Tear.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Ghast_Tear.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Ghast_Tear.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Ghast_Tear.png"
+}

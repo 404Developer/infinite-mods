@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Lobber_Soul_Jar.name",
+    "Description": "rootstock.items.Rootstock_Lobber_Soul_Jar.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Lobber_Soul_Jar.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Lobber_Soul_Jar.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Lobber_Soul_Jar.png",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockEssence"
+        }
+      ]
+    }
+  }
+}

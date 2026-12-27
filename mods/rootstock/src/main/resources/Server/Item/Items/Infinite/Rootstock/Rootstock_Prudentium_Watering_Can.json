@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prudentium_Watering_Can.name",
+    "Description": "rootstock.items.Rootstock_Prudentium_Watering_Can.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prudentium_Watering_Can.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Watering_Can",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Prudentium_Watering_Can.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Prudentium_Watering_Can.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 40,
+  "MaxDurability": 2800,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": false,
+      "Settings": {
+        "Adventure": {
+          "Cooldown": {
+            "Id": "RootstockWater",
+            "Cooldown": 0.25
+          }
+        },
+        "Creative": {
+          "Cooldown": {
+            "Id": "RootstockWater",
+            "Cooldown": 0.25
+          }
+        }
+      },
+      "Interactions": [
+        {
+          "Type": "RootstockWater",
+          "Effects": {
+            "ItemAnimationId": "Water"
+          }
+        }
+      ]
+    },
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockWater",
+          "Effects": {
+            "ItemAnimationId": "Water"
+          }
+        }
+      ]
+    }
+  }
+}

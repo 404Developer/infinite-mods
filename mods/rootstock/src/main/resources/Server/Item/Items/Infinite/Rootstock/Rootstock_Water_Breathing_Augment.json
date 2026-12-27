@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Water_Breathing_Augment.name",
+    "Description": "rootstock.items.Rootstock_Water_Breathing_Augment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Water_Breathing_Augment.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Water_Breathing_Augment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Water_Breathing_Augment.png"
+}

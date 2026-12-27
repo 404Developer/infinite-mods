@@ -1,0 +1,8 @@
+{
+  "CullDistance": 16,
+  "Spawners": [
+    {
+      "SpawnerId": "Rootstock_Pollen_Ace275"
+    }
+  ]
+}

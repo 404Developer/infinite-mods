@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Breach_Scroll.name",
+    "Description": "rootstock.items.Rootstock_Breach_Scroll.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Breach_Scroll.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Breach_Scroll.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Breach_Scroll.png"
+}

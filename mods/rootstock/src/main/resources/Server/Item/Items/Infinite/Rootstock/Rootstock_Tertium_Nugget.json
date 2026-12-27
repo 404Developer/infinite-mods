@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Tertium_Nugget.name",
+    "Description": "rootstock.items.Rootstock_Tertium_Nugget.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Tertium_Nugget.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Tertium_Nugget.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Tertium_Nugget.png"
+}

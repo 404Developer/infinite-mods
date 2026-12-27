@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_End_Cluster.name",
+    "Description": "rootstock.items.Rootstock_End_Cluster.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_End_Cluster.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_End_Cluster.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_End_Cluster.png"
+}

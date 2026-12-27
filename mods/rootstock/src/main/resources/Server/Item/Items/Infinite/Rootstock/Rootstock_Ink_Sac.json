@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Ink_Sac.name",
+    "Description": "rootstock.items.Rootstock_Ink_Sac.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Ink_Sac.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Ink_Sac.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Ink_Sac.png"
+}

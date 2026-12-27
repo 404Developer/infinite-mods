@@ -1,0 +1,14 @@
+{
+  "CullDistance": 48,
+  "Spawners": [
+    {
+      "SpawnerId": "Water_Splash_Circle"
+    },
+    {
+      "SpawnerId": "Water_Splash_Drops"
+    },
+    {
+      "SpawnerId": "Watering_Can_Hit"
+    }
+  ]
+}

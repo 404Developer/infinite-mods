@@ -1,0 +1,2018 @@
+# Infinite Rootstock
+
+interactionHints.open = 按 [{key}] 互动
+jar.empty = 清空灵魂罐
+jar.input = 托盘中只放一个非空灵魂罐。灵魂会消失。
+species.Goblin_Launcher = 哥布林发射器
+species.Fish = 鱼
+
+# Stations
+
+items.Rootstock_Grafting_Bench.name = 嫁接台
+items.Rootstock_Grafting_Bench.description = 可搜索配方并批量制作种子。每颗种子的用料不变。装入觉醒核心后即可制作 6 阶物品。无需供能。 工作台的 制品 页始终可以制作 Inferium 种子。启用 SeedCraftingRecipes 后，该页可按原价制作所有已启用的种子。从顶部或侧面向托盘输入原料。按 Automate 开始自动合成，按 Unlock 停止。 · 粗制锄图标代表任意可用的 Hytale 或 Rootstock 锄头。每块消耗 1 点耐久，永不损坏的锄头除外。 · 在 Gear 页升级活体装备。
+items.Rootstock_Tinkering_Table.name = 改装台
+items.Rootstock_Tinkering_Table.description = 第 1 格放装备，第 2 格放卷轴或强化件。按 Apply 应用卷轴所存的附魔等级。按 Remove 将最后安装的强化件退回输出格。 Remove 也能取下过去安装但现在已不兼容的强化件。卸下任意强化件都会将两个方向的偏移量归零。
+items.Rootstock_Seed_Reprocessor.name = 种子回收机
+items.Rootstock_Seed_Reprocessor.description = 1 个原料槽。每颗 Rootstock 种子均可回收 2 份对应精华，包括 Inferium 种子。接入能源或将燃料放入 Fuel 槽。输出槽满时机器暂停，腾出空间后从原进度继续。从顶部输入原料，从侧面输入燃料。从底部取出产物。新机器的输出槽可放 1 组物品。旧存档保留输出槽的容量和物品。能量不足时保留进度。能量充足时，原料槽为空会重置进度。
+items.Rootstock_Soul_Extractor.name = 灵魂提取器
+items.Rootstock_Soul_Extractor.description = 将对应生物的掉落物放入第 1 槽，灵魂罐放入第 2 槽。接入能源或将燃料放入 Fuel 槽。每轮消耗一件，罐满后移至输出槽。先取走装满的灵魂罐，才能放入下一个。顶部输入掉落物，侧面输入灵魂罐。煤炭和木炭从顶部输入可提取灵魂，从侧面输入则用作燃料。若掉落物可用于多种配方，请先选中所需配方并按 Automate 锁定。从底部取出产物。新机器的输出槽可放 1 组物品。旧存档保留输出槽的容量和物品。
+items.Rootstock_Harvester.name = 收割机
+items.Rootstock_Harvester.description = 没有原料槽。接入能源或将燃料放入 Fuel 槽。与作物等高，朝向 3 × 3 农田。第 102 刻检查首格，之后每 101 刻检查一格（每秒 20 刻）。空地耗能 0 E，生长期 10 E，收获 40 E。优先补满 15 格内的同类物品堆，溢出物掉在作物旁，照常补种。默认 Low，高电平时暂停。任一面均可输入燃料，从底部取出收获物。
+items.Rootstock_Soulium_Spawner.name = 魂质召唤器
+items.Rootstock_Soulium_Spawner.description = 1 个原料槽。接入能源或将燃料放入 Fuel 槽。默认模式为 Low。在 3 格内留出空间。鱼、水母和鲨鱼需要水。附近每种生物上限为 32 只。召唤失败消耗一轮能量，保留精华。从顶部输入原料，从侧面输入燃料。新机器的输出槽可放 1 组物品。旧存档保留输出槽的容量和物品。能量不足时保留进度。能量充足时，原料槽为空会重置进度。 · 需要 2× 焦黑骷髅戟兵头骨
+items.Rootstock_Ore_Infuser.name = 矿石灌注机
+items.Rootstock_Ore_Infuser.description = 2 个原料槽。接入能源或将燃料放入 Fuel 槽。侧面端口送入第 1 槽，顶部端口送入第 2 槽。一个入口送岩石，另一个送精华。按 Automate 锁定配方。从侧面输入燃料。每步燃料最多提供该步能耗两倍的能量。重新加载世界后，正在燃烧的燃料所剩能量会保留。从底部取出产物。新机器的输出槽可放 1 组物品。旧存档保留输出槽的容量和物品。能量不足时保留进度。能量充足时，原料不足会重置进度。
+items.Rootstock_Furnace.name = Rootstock 熔炉
+items.Rootstock_Furnace.description = 1 个原料槽。接入能源或将燃料放入 Fuel 槽。可冶炼矿石或烹饪肉类。木棍提供 2,000 E，原木 6,000 E，煤炭或木炭 32,000 E，生物燃料压块 48,000 E。其他燃料每点 FuelQuality 提供 400 E。从顶部输入原料，从侧面输入燃料。从底部取出产物。新机器的输出槽可放 1 组物品。旧存档保留输出槽的容量和物品。能量不足时保留进度。能量充足时，原料槽为空会重置进度。
+items.Rootstock_Enchanter.name = 附魔台
+items.Rootstock_Enchanter.description = 把装备放入 GEAR 栏即可直接附魔。制作卷轴时留空该栏并放入空白书。用 Level 选择等级，再按 Enchant。Highest 会选择材料足够的最高等级。Automate 会锁定配方和等级。从顶部或侧面向托盘输入原料。按 Unlock 停止自动合成。
+
+# Ores and building blocks
+
+items.Rootstock_Prosperity_Ore.name = 繁荣矿石
+items.Rootstock_Prosperity_Ore.description = 石头、板岩、页岩、方解石、石灰岩或砂岩 · Y 64–88 · 开采 → 1–4× 繁荣碎片 + 2–5 点经验 · 精准采集 → 完整方块，无经验 · Rootstock 熔炉 → 1× 繁荣碎片 · 仅在新生成的地形中出现。两种矿石变体在每片 16 × 16 的区域内合计尝试生成 12 次，每次最多 8 格。
+items.Rootstock_Inferium_Ore.name = Inferium矿石
+items.Rootstock_Inferium_Ore.description = 石头、板岩、页岩、方解石、石灰岩或砂岩 · Y 64–128 · 开采 → 2–4× Inferium精华 + 2–5 点经验 · 精准采集 → 完整方块，无经验 · Rootstock 熔炉 → 1× Inferium精华 · 仅在新生成的地形中出现。两种矿石变体在每片 16 × 16 的区域内合计尝试生成 16 次，每次最多 8 格。
+items.Rootstock_Soulstone.name = 灵魂石
+items.Rootstock_Soulstone.description = 玄武岩或火山岩 · Y 0–128 · 开采 → 灵魂圆石 · 精准采集 → 灵魂石 · Rootstock 熔炉 · 灵魂石 → 平滑灵魂石 → 灵魂粉 · 仅在新生成的地形中出现。每片 16 × 16 的区域内尝试生成灵魂石矿脉 4 次，每次最多 64 格。默认每格有 5% 的概率生成魂质矿石。
+items.Rootstock_Soulium_Ore.name = 魂质矿石
+items.Rootstock_Soulium_Ore.description = 玄武岩或火山岩 · 灵魂石 · Y 0–128 · 开采 → 1–3× 魂质粉 + 3–7 点经验 · 精准采集 → 完整方块，无经验 · Rootstock 熔炉 → 1× 魂质粉 · 仅在新生成的地形中出现。每片 16 × 16 的区域内尝试生成灵魂石矿脉 4 次，每次最多 64 格。默认每格有 5% 的概率生成魂质矿石。
+items.Rootstock_Frosted_Ice.name = 霜冰
+items.Rootstock_Frosted_Ice.description = 冰霜行者在水源上方形成的薄冰。所有人都能从上面走过。薄冰会在 3 至 6 秒后融化，无法采集。
+items.Rootstock_Soul_Glass.name = 灵魂玻璃
+items.Rootstock_Soul_Glass.description = Craft · 4× 灵魂粉 + 1× 透明玻璃 → 1× 灵魂玻璃
+items.Rootstock_Witherproof_Block.name = 防凋零方块
+items.Rootstock_Witherproof_Block.description = Craft · 1× 灵魂石 + 4× 焦黑骷髅戟兵精华 → 1× 防凋零方块
+items.Rootstock_Witherproof_Bricks.name = 防凋零石砖
+items.Rootstock_Witherproof_Bricks.description = Craft · 4× 防凋零方块 → 4× 防凋零石砖
+items.Rootstock_Witherproof_Glass.name = 防凋零玻璃
+items.Rootstock_Witherproof_Glass.description = Craft · 1× 灵魂玻璃 + 4× 焦黑骷髅戟兵精华 → 1× 防凋零玻璃
+items.Rootstock_Soulstone_Stairs.name = 灵魂石楼梯
+items.Rootstock_Soulstone_Stairs.description = Craft · 1× 灵魂石 → 1× 灵魂石楼梯 · Pack · 6× 灵魂石 → 4× 灵魂石楼梯
+items.Rootstock_Soulstone_Slab.name = 灵魂石台阶
+items.Rootstock_Soulstone_Slab.description = Craft · 1× 灵魂石 → 2× 灵魂石台阶 · Pack · 3× 灵魂石 → 6× 灵魂石台阶
+items.Rootstock_Soulstone_Wall.name = 灵魂石墙
+items.Rootstock_Soulstone_Wall.description = Craft · 1× 灵魂石 → 1× 灵魂石墙
+items.Rootstock_Soulstone_Smooth.name = 平滑灵魂石
+items.Rootstock_Soulstone_Smooth.description = Rootstock 熔炉 · 1× 灵魂石 → 1× 平滑灵魂石
+items.Rootstock_Soulstone_Bricks.name = 灵魂石砖
+items.Rootstock_Soulstone_Bricks.description = Craft · 1× 灵魂石 → 1× 灵魂石砖 · Pack · 4× 灵魂石 → 4× 灵魂石砖
+items.Rootstock_Soulstone_Bricks_Stairs.name = 灵魂石砖楼梯
+items.Rootstock_Soulstone_Bricks_Stairs.description = Craft · 1× 灵魂石砖 / 1× 灵魂石 → 1× 灵魂石砖楼梯 · Pack · 6× 灵魂石砖 → 4× 灵魂石砖楼梯
+items.Rootstock_Soulstone_Bricks_Slab.name = 灵魂石砖台阶
+items.Rootstock_Soulstone_Bricks_Slab.description = Craft · 1× 灵魂石砖 / 1× 灵魂石 → 2× 灵魂石砖台阶 · Pack · 3× 灵魂石砖 → 6× 灵魂石砖台阶
+items.Rootstock_Soulstone_Bricks_Wall.name = 灵魂石砖墙
+items.Rootstock_Soulstone_Bricks_Wall.description = Craft · 1× 灵魂石砖 / 1× 灵魂石 → 1× 灵魂石砖墙 · Pack · 6× 灵魂石砖 → 6× 灵魂石砖墙
+items.Rootstock_Soulstone_Cobble.name = 灵魂圆石
+items.Rootstock_Soulstone_Cobble.description = Craft · 1× 灵魂石 → 1× 灵魂圆石 · Rootstock 熔炉 · 1× 灵魂圆石 → 1× 灵魂石
+items.Rootstock_Soulstone_Cobble_Stairs.name = 灵魂圆石楼梯
+items.Rootstock_Soulstone_Cobble_Stairs.description = Craft · 1× 灵魂圆石 → 1× 灵魂圆石楼梯 · Pack · 6× 灵魂圆石 → 4× 灵魂圆石楼梯
+items.Rootstock_Soulstone_Cobble_Slab.name = 灵魂圆石台阶
+items.Rootstock_Soulstone_Cobble_Slab.description = Craft · 1× 灵魂圆石 → 2× 灵魂圆石台阶 · Pack · 3× 灵魂圆石 → 6× 灵魂圆石台阶
+items.Rootstock_Soulstone_Cobble_Wall.name = 灵魂圆石墙
+items.Rootstock_Soulstone_Cobble_Wall.description = Craft · 1× 灵魂圆石 → 1× 灵魂圆石墙 · Pack · 6× 灵魂圆石 → 6× 灵魂圆石墙
+items.Rootstock_Soulstone_Cracked_Bricks.name = 裂纹灵魂石砖
+items.Rootstock_Soulstone_Cracked_Bricks.description = Rootstock 熔炉 · 1× 灵魂石砖 → 1× 裂纹灵魂石砖
+
+# Materials and components
+
+items.Rootstock_Prosperity_Shard.name = 繁荣碎片
+items.Rootstock_Prosperity_Shard.description = 用 4 枚碎片和一颗小麦种子制作繁荣种子基底。将种子换成铁锭或钻石可制作装备部件。
+items.Rootstock_Soulium_Dust.name = 魂质粉
+items.Rootstock_Soulium_Dust.description = 用 2 份魂质粉把繁荣锭转化为魂质锭，或把繁荣种子基底转化为魂质种子基底。
+items.Rootstock_Soul_Dust.name = 灵魂粉
+items.Rootstock_Soul_Dust.description = Rootstock 熔炉 · 1× 平滑灵魂石 → 1× 灵魂粉 · Craft · 4× 灵魂粉 + 1× 透明玻璃 → 1× 灵魂玻璃
+items.Rootstock_Fertilized_Essence.name = 肥沃精华
+items.Rootstock_Fertilized_Essence.description = 右键生长中的作物可推进 2 至 5 个阶段。给空间充足的树苗施肥，每次有效施肥都会消耗 1 份精华，有 45% 的概率增加完整生长进度的一半。Kinetic 机械手和 Signals 发射器每次有效施肥消耗 1 份。用 Use 或 Drop 模式对准植物。目标已成熟、受阻或无权限时不消耗肥料。留出 4 份可制作 8 份神秘肥料。仍需满足作物对耕地、下方方块（crux）和环境的要求。
+items.Rootstock_Mystical_Fertilizer.name = 神秘肥料
+items.Rootstock_Mystical_Fertilizer.description = 右键使作物立即成熟，或让空间充足的 Hytale 原生树苗立即开始长成大树。Kinetic 机械手和 Signals 发射器每次有效施肥消耗 1 份。用 Use 或 Drop 模式对准植物。目标已成熟、受阻或无权限时不消耗肥料。使用骨片可制作 4 份，改用肥沃精华可制作 8 份。仍需满足作物对耕地、下方方块（crux）和环境的要求。
+items.Rootstock_Cognizant_Dust.name = 觉知粉
+items.Rootstock_Cognizant_Dust.description = 用带有神秘启迪的 Inferium 阶或更高阶 Rootstock 剑、斧或长柄镰刀击败首领。制作飞行强化件或觉醒一个 Supremium 块都需要 4 份。
+items.Rootstock_Experience_Droplet.name = 经验液滴
+items.Rootstock_Experience_Droplet.description = 右键使用可获得8至12点经验。蹲下时右键使用整组。 在 Craft 页用 120 滴装满一个经验胶囊。每颗经验种子需要 4 个装满的胶囊。
+items.Rootstock_Machine_Frame.name = 机器框架
+items.Rootstock_Machine_Frame.description = 每台需要供能的机器都需要一个。用 4 个铁锭、4 枚红色水晶碎片和一块石头制作。新建的耗能机器可输出 1 组物品，收割机为 15 组。旧存档保留输出槽的容量和物品。升级、燃料和输出各有独立槽位。物品端口和手动放入遵循相同的输入限制。可取出旧存档中多余输入槽内的物品。锁定附加模组的配方后，会按所需原料数量开放额外的输入槽。
+items.Rootstock_Awakening_Core.name = 觉醒核心
+items.Rootstock_Awakening_Core.description = 装入嫁接台后即可觉醒 Supremium 方块、升级件和装备。核心留在台内，可反复使用。
+items.Rootstock_Blank_Augment.name = 空白强化件
+items.Rootstock_Blank_Augment.description = 第 1 级需要空白强化件。在 Augments 页制作更高级的强化件需要前一级的成品。若已安装，请先在改装台上卸下。
+items.Rootstock_Upgrade_Base.name = 机器升级基底
+items.Rootstock_Upgrade_Base.description = 在嫁接台加入 4 个 Inferium 锭和 4 份 Inferium 精华，制成一阶机器升级件。 · 也可用于将钻石镰刀或长柄镰刀升级为精金工具。
+items.Rootstock_Prosperity_Seed_Base.name = 繁荣种子基底
+items.Rootstock_Prosperity_Seed_Base.description = 在 Seeds 页加入 4 份作物原料和 4 份同阶精华。制作生物种子时，要先加入 2 份魂质粉。
+items.Rootstock_Soulium_Seed_Base.name = 魂质种子基底
+items.Rootstock_Soulium_Seed_Base.description = 在 Seeds 页加入 4 罐同一种生物的灵魂和 4 份作物同阶精华。灵魂罐必须装满。
+items.Rootstock_Infusion_Crystal.name = 灌注水晶
+items.Rootstock_Infusion_Crystal.description = 在 Refine 页将 4 份散装精华合成 1 份高一级的精华。默认可用 1,000 次。升级精华块需要大师灌注水晶。
+items.Rootstock_Master_Infusion_Crystal.name = 大师灌注水晶
+items.Rootstock_Master_Infusion_Crystal.description = 在 Refine 页把 4 个同类精华块合成 1 个高一级的精华块时必须使用。也可用于散装精华。可无限使用，工作台会优先使用它。
+items.Rootstock_Prosperity_Ingot.name = 繁荣锭
+items.Rootstock_Prosperity_Ingot.description = Craft · 1× 铁锭 + 4× 繁荣碎片 → 1× 繁荣锭 · 在第 1–5 阶，每件装备每升一阶需要 2 个繁荣锭，洒水壶需要 4 个。
+items.Rootstock_Prosperity_Gemstone.name = 繁荣宝石
+items.Rootstock_Prosperity_Gemstone.description = Craft · 1× 钻石 + 4× 繁荣碎片 → 1× 繁荣宝石 · 在第 1–5 阶，每件装备每升一阶需要 2 颗繁荣宝石。洒水壶改用 4 份神秘肥料。
+items.Rootstock_Soulium_Ingot.name = 魂质锭
+items.Rootstock_Soulium_Ingot.description = Craft · 1× 繁荣锭 + 2× 魂质粉 → 1× 魂质锭
+items.Rootstock_Soulium_Gemstone.name = 魂质宝石
+items.Rootstock_Soulium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× 魂质粉 → 1× 魂质宝石
+items.Rootstock_Inferium_Ingot.name = Inferium锭
+items.Rootstock_Inferium_Ingot.description = Craft · 1× 繁荣锭 + 2× Inferium精华 → 1× Inferium锭
+items.Rootstock_Inferium_Gemstone.name = Inferium宝石
+items.Rootstock_Inferium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× Inferium精华 → 1× Inferium宝石
+items.Rootstock_Prudentium_Ingot.name = Prudentium锭
+items.Rootstock_Prudentium_Ingot.description = Craft · 1× 繁荣锭 + 2× Prudentium精华 → 1× Prudentium锭
+items.Rootstock_Prudentium_Gemstone.name = Prudentium宝石
+items.Rootstock_Prudentium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× Prudentium精华 → 1× Prudentium宝石
+items.Rootstock_Tertium_Ingot.name = Tertium锭
+items.Rootstock_Tertium_Ingot.description = Craft · 1× 繁荣锭 + 2× Tertium精华 → 1× Tertium锭
+items.Rootstock_Tertium_Gemstone.name = Tertium宝石
+items.Rootstock_Tertium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× Tertium精华 → 1× Tertium宝石
+items.Rootstock_Imperium_Ingot.name = Imperium锭
+items.Rootstock_Imperium_Ingot.description = Craft · 1× 繁荣锭 + 2× Imperium精华 → 1× Imperium锭
+items.Rootstock_Imperium_Gemstone.name = Imperium宝石
+items.Rootstock_Imperium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× Imperium精华 → 1× Imperium宝石
+items.Rootstock_Supremium_Ingot.name = Supremium锭
+items.Rootstock_Supremium_Ingot.description = Craft · 1× 繁荣锭 + 2× Supremium精华 → 1× Supremium锭
+items.Rootstock_Supremium_Gemstone.name = Supremium宝石
+items.Rootstock_Supremium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× Supremium精华 → 1× Supremium宝石
+items.Rootstock_Awakened_Supremium_Ingot.name = 觉醒Supremium锭
+items.Rootstock_Awakened_Supremium_Ingot.description = Craft · 1× 繁荣锭 + 2× 觉醒Supremium精华 → 1× 觉醒Supremium锭
+items.Rootstock_Awakened_Supremium_Gemstone.name = 觉醒Supremium宝石
+items.Rootstock_Awakened_Supremium_Gemstone.description = Craft · 1× 繁荣宝石 + 2× 觉醒Supremium精华 → 1× 觉醒Supremium宝石
+items.Rootstock_Air_Cluster.name = 风晶簇
+items.Rootstock_Air_Cluster.description = Craft · 1× 空药水瓶 + 1× 砂砾 + 1× 泥土 + 1× 黏土 · 制作种子需要4个。
+items.Rootstock_Earth_Cluster.name = 大地晶簇
+items.Rootstock_Earth_Cluster.description = Craft · 1× 草方块 + 1× 砂砾 + 1× 泥土 + 1× 黏土 · 制作种子需要4个。
+items.Rootstock_Water_Cluster.name = 水晶簇
+items.Rootstock_Water_Cluster.description = Craft · 1× 水罐 + 1× 砂砾 + 1× 泥土 + 1× 黏土 · 返还空罐。
+items.Rootstock_Fire_Cluster.name = 火晶簇
+items.Rootstock_Fire_Cluster.description = Craft · 1× 熔岩罐 + 1× 砂砾 + 1× 泥土 + 1× 黏土 · 返还空罐。
+items.Rootstock_Nature_Cluster.name = 自然晶簇
+items.Rootstock_Nature_Cluster.description = Craft · 1× 南瓜 + 1× 马铃薯 + 1× 底部仙人掌 + 1× 高水流芦苇 · 制作种子需要4个。
+items.Rootstock_Dye_Cluster.name = 染料晶簇
+items.Rootstock_Dye_Cluster.description = Craft · 1× 青色干枯花朵 + 1× 菊花 + 1× 普通粉色花朵 + 1× 丛林花朵 · 制作种子需要4个。
+items.Rootstock_Volcanic_Cluster.name = 火山岩晶簇
+items.Rootstock_Volcanic_Cluster.description = Craft · 4× 火山岩 + 4× 繁荣碎片。每颗火山岩种子需要 4 个晶簇。
+items.Rootstock_Coral_Cluster.name = 珊瑚晶簇
+items.Rootstock_Coral_Cluster.description = Craft · 1× 粉色珊瑚块 + 1× 蓝色珊瑚块 + 1× 红色珊瑚块 + 1× 黄色珊瑚块 · 制作种子需要4个。
+items.Rootstock_Honey_Cluster.name = 蜂蜜晶簇
+items.Rootstock_Honey_Cluster.description = Craft · 2× 蜂蜜瓶 + 2× 蜂蜜块 · 制作种子需要4个。
+items.Rootstock_Prismarine_Cluster.name = 海晶石晶簇
+items.Rootstock_Prismarine_Cluster.description = Craft · 2× 青色水晶碎片 + 2× 石英岩 · 制作种子需要4个。
+items.Rootstock_Void_Cluster.name = 虚空晶簇
+items.Rootstock_Void_Cluster.description = Craft · 4× 虚空之精华 + 4× 繁荣碎片。每颗虚空种子需要 4 个晶簇。
+
+# Soul jars and experience capsules
+
+items.Rootstock_Experience_Capsule.name = 经验胶囊
+items.Rootstock_Experience_Capsule.description = 容量为 1,200 XP。经验先填充当前选中的辅助栏胶囊，再填充背包中的胶囊，然后用于经验修补，最后进入个人储备。右键存入经验至上一级，蹲下右键取出经验至下一级。
+items.Rootstock_Full_Experience_Capsule.name = 装满的经验胶囊
+items.Rootstock_Full_Experience_Capsule.description = 蹲下时右键取出经验，最多升至下一级。 用 4 个装满的胶囊、一份繁荣种子基底和 4 份 Imperium 精华制作经验种子。
+items.Rootstock_Soul_Jar.name = 灵魂罐
+items.Rootstock_Soul_Jar.description = 使用魂质匕首时随身携带，也可在灵魂提取器中填充。右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 在托盘中单独放入一个装有灵魂的罐子，未满或已满均可。罐内的灵魂会全部消失。输出槽会得到一个空罐，背包里的灵魂罐不受影响。 · 每格只能放一个罐子。
+items.Rootstock_Pig_Soul_Jar.name = 猪灵魂罐
+items.Rootstock_Pig_Soul_Jar.description = 用匕首收集 8 个灵魂，或在灵魂提取器中放入空罐和 16× 生猪肉。用 4 个满罐制作猪种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Chicken_Soul_Jar.name = 鸡灵魂罐
+items.Rootstock_Chicken_Soul_Jar.description = 用匕首收集 8 个灵魂，或在灵魂提取器中放入空罐和 16× 生鸡肉。用 4 个满罐制作鸡种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Cow_Soul_Jar.name = 牛灵魂罐
+items.Rootstock_Cow_Soul_Jar.description = 用匕首收集 8 个灵魂，或在灵魂提取器中放入空罐和 16× 生牛肉。用 4 个满罐制作牛种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Sheep_Soul_Jar.name = 羊灵魂罐
+items.Rootstock_Sheep_Soul_Jar.description = 8 个灵魂 · 温顺生物魂质匕首 · 灵魂提取器 · 40× 羊毛碎团 或 16× 羊毛卷 或 16× 生野味 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Jellyfish_Soul_Jar.name = 蓝色水母灵魂罐
+items.Rootstock_Jellyfish_Soul_Jar.description = 蓝色水母或绿色水母 · 用匕首收集 6 个灵魂，或在灵魂提取器中放入空罐和 24× 光之微粒。用 4 个满罐制作蓝色水母种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Fish_Soul_Jar.name = 鱼灵魂罐
+items.Rootstock_Fish_Soul_Jar.description = 用匕首收集 6 个灵魂，或在灵魂提取器中放入空罐和 12× 生鱼肉。用 4 个满罐制作鱼种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Frog_Soul_Jar.name = 青蛙灵魂罐
+items.Rootstock_Frog_Soul_Jar.description = 用匕首收集 12 个灵魂，或在灵魂提取器中放入空罐和 24× 树液。用 4 个满罐制作青蛙种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Crab_Soul_Jar.name = 螃蟹灵魂罐
+items.Rootstock_Crab_Soul_Jar.description = 用匕首收集 6 个灵魂，或在灵魂提取器中放入空罐和 12× 坚韧甲壳。用 4 个满罐制作螃蟹种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Armadillo_Soul_Jar.name = 犰狳灵魂罐
+items.Rootstock_Armadillo_Soul_Jar.description = 用匕首收集 6 个灵魂，或在灵魂提取器中放入空罐和 12× 鳞皮。用 4 个满罐制作犰狳种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Zombie_Soul_Jar.name = 僵尸灵魂罐
+items.Rootstock_Zombie_Soul_Jar.description = 用匕首收集 10 个灵魂，或在灵魂提取器中放入空罐和 20× 亚麻布片。用 4 个满罐制作僵尸种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Skeleton_Soul_Jar.name = 骷髅灵魂罐
+items.Rootstock_Skeleton_Soul_Jar.description = 用匕首收集 10 个灵魂，或在灵魂提取器中放入空罐和 20× 骨片。用 4 个满罐制作骷髅种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Lobber_Soul_Jar.name = 哥布林投弹手灵魂罐
+items.Rootstock_Lobber_Soul_Jar.description = 用匕首收集 10 个灵魂，或在灵魂提取器中放入空罐和 20× 爆炸粉末。用 4 个满罐制作哥布林投弹手种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Spider_Soul_Jar.name = 蜘蛛灵魂罐
+items.Rootstock_Spider_Soul_Jar.description = 用匕首收集 10 个灵魂，或在灵魂提取器中放入空罐和 40× 蛛丝。用 4 个满罐制作蜘蛛种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Bat_Soul_Jar.name = 蝙蝠灵魂罐
+items.Rootstock_Bat_Soul_Jar.description = 用匕首收集 6 个灵魂，或在灵魂提取器中放入空罐和 12× 深色兽皮。用 4 个满罐制作蝙蝠种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Rabbit_Soul_Jar.name = 兔子灵魂罐
+items.Rootstock_Rabbit_Soul_Jar.description = 用匕首收集 6 个灵魂，或在灵魂提取器中放入空罐和 24× 软皮。用 4 个满罐制作兔子种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Thunder_Spirit_Soul_Jar.name = 雷灵灵魂罐
+items.Rootstock_Thunder_Spirit_Soul_Jar.description = 用匕首收集 4 个灵魂，或在灵魂提取器中放入空罐和 8× 雷电精华。用 4 个满罐制作雷灵种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Ember_Spirit_Soul_Jar.name = 烬灵灵魂罐
+items.Rootstock_Ember_Spirit_Soul_Jar.description = 用匕首收集 10 个灵魂，或在灵魂提取器中放入空罐和 20× 火之精华。用 4 个满罐制作烬灵种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Frost_Spirit_Soul_Jar.name = 霜灵灵魂罐
+items.Rootstock_Frost_Spirit_Soul_Jar.description = 用匕首收集 4 个灵魂，或在灵魂提取器中放入空罐和 8× 寒冰精华。用 4 个满罐制作霜灵种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Void_Spectre_Soul_Jar.name = 虚空幽魂灵魂罐
+items.Rootstock_Void_Spectre_Soul_Jar.description = 用匕首收集 8 个灵魂，或在灵魂提取器中放入空罐和 16× 虚空之心。用 4 个满罐制作虚空幽魂种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+items.Rootstock_Burnt_Knight_Soul_Jar.name = 焦黑骷髅骑士灵魂罐
+items.Rootstock_Burnt_Knight_Soul_Jar.description = 用匕首收集 8 个灵魂，或在灵魂提取器中放入空罐和 16× 余烬之筋。用 4 个满罐制作焦黑骷髅骑士种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Tools and weapons
+
+items.Rootstock_Soulium_Dagger.name = 魂质匕首
+items.Rootstock_Soulium_Dagger.description = 只有魂质匕首能在击杀时收集灵魂。携带灵魂罐，用匕首完成最后一击即可收集一个灵魂。每罐只能收集同一种生物的灵魂。
+items.Rootstock_Passive_Soulium_Dagger.name = 温顺生物魂质匕首
+items.Rootstock_Passive_Soulium_Dagger.description = Craft · 1× 魂质匕首 + 2× 魂质锭 + 2× 魂质宝石 · 满罐 · 猪、鸡、牛、羊 · 击杀匹配的生物可获得 1.5 个灵魂。 保留原有磨损和物品数据。
+items.Rootstock_Hostile_Soulium_Dagger.name = 敌对生物魂质匕首
+items.Rootstock_Hostile_Soulium_Dagger.description = Craft · 1× 魂质匕首 + 2× 魂质锭 + 2× 魂质宝石 · 满罐 · 僵尸、骷髅、哥布林发射器、蜘蛛 · 击杀匹配的生物可获得 1.5 个灵魂。 保留原有磨损和物品数据。
+items.Rootstock_Wood_Sickle.name = 木材镰刀
+items.Rootstock_Wood_Sickle.description = Craft · 1× 木棍 + 3× 橡木原木 · 左键点击植物，清除 3 × 3 × 3 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Wood_Scythe.name = 木材长柄镰刀
+items.Rootstock_Wood_Scythe.description = Craft · 3× 木棍 + 2× 橡木原木 · 右键点击一次，只收获同一高度 3 × 3 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1 格，垂直额外延伸 0.25 格。
+items.Rootstock_Stone_Sickle.name = 石头镰刀
+items.Rootstock_Stone_Sickle.description = Craft · 1× 木棍 + 3× 石头 · 左键点击植物，清除 3 × 3 × 3 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Stone_Scythe.name = 石头长柄镰刀
+items.Rootstock_Stone_Scythe.description = Craft · 3× 木棍 + 2× 石头 · 右键点击一次，只收获同一高度 3 × 3 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1 格，垂直额外延伸 0.25 格。
+items.Rootstock_Copper_Sickle.name = 铜镰刀
+items.Rootstock_Copper_Sickle.description = Craft · 1× 木棍 + 3× 铜锭 · 左键点击植物，清除 3 × 3 × 3 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Copper_Scythe.name = 铜长柄镰刀
+items.Rootstock_Copper_Scythe.description = Craft · 3× 木棍 + 2× 铜锭 · 右键点击一次，只收获同一高度 3 × 3 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1 格，垂直额外延伸 0.25 格。
+items.Rootstock_Iron_Sickle.name = 铁镰刀
+items.Rootstock_Iron_Sickle.description = Craft · 1× 木棍 + 3× 铁锭 · 左键点击植物，清除 5 × 5 × 5 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Iron_Scythe.name = 铁长柄镰刀
+items.Rootstock_Iron_Scythe.description = Craft · 3× 木棍 + 2× 铁锭 · 右键点击一次，只收获同一高度 5 × 5 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1.25 格，垂直额外延伸 0.25 格。
+items.Rootstock_Gold_Sickle.name = 金镰刀
+items.Rootstock_Gold_Sickle.description = Craft · 1× 木棍 + 3× 金锭 · 左键点击植物，清除 5 × 5 × 5 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Gold_Scythe.name = 金长柄镰刀
+items.Rootstock_Gold_Scythe.description = Craft · 3× 木棍 + 2× 金锭 · 右键点击一次，只收获同一高度 5 × 5 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1.25 格，垂直额外延伸 0.25 格。
+items.Rootstock_Diamond_Sickle.name = 钻石镰刀
+items.Rootstock_Diamond_Sickle.description = Craft · 1× 木棍 + 3× 钻石 · 左键点击植物，清除 7 × 7 × 7 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Diamond_Scythe.name = 钻石长柄镰刀
+items.Rootstock_Diamond_Scythe.description = Craft · 3× 木棍 + 2× 钻石 · 右键点击一次，只收获同一高度 7 × 7 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1.5 格，垂直额外延伸 0.25 格。
+items.Rootstock_Adamantite_Sickle.name = 精金镰刀
+items.Rootstock_Adamantite_Sickle.description = Craft · 1× 钻石镰刀 + 1× 下界合金锭 + 1× 机器升级基底 · 保留剩余耐久百分比及物品数据。 · 左键点击植物，清除 7 × 7 × 7 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Adamantite_Scythe.name = 精金长柄镰刀
+items.Rootstock_Adamantite_Scythe.description = Craft · 1× 钻石长柄镰刀 + 1× 下界合金锭 + 1× 机器升级基底 · 保留剩余耐久百分比及物品数据。 · 右键点击一次，只收获同一高度 7 × 7 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1.5 格，垂直额外延伸 0.25 格。
+items.Rootstock_Watering_Can.name = 洒水壶
+items.Rootstock_Watering_Can.description = 3 × 3 · 每次喷洒有 25% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 1 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。手持时仅可手动浇水。 · Craft · 4× 铁锭 + 1× 木桶 + 1× 骨头碎片
+items.Rootstock_Fishing_Rod.name = 钓竿
+items.Rootstock_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 冒险模式下每次拉拽消耗 5 点耐久。
+items.Rootstock_Inferium_Pickaxe.name = Inferium镐
+items.Rootstock_Inferium_Pickaxe.description = Gear · 钍镐 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Prudentium_Pickaxe.name = Prudentium镐
+items.Rootstock_Prudentium_Pickaxe.description = Gear · Inferium镐 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。
+items.Rootstock_Tertium_Pickaxe.name = Tertium镐
+items.Rootstock_Tertium_Pickaxe.description = Gear · Prudentium镐 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。
+items.Rootstock_Imperium_Pickaxe.name = Imperium镐
+items.Rootstock_Imperium_Pickaxe.description = Gear · Tertium镐 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。
+items.Rootstock_Supremium_Pickaxe.name = Supremium镐
+items.Rootstock_Supremium_Pickaxe.description = Gear · Imperium镐 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。
+items.Rootstock_Awakened_Supremium_Pickaxe.name = 觉醒Supremium镐
+items.Rootstock_Awakened_Supremium_Pickaxe.description = Gear · Supremium镐 · 需要 觉醒核心。 强化槽位 · 2。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。
+items.Rootstock_Inferium_Axe.name = Inferium斧
+items.Rootstock_Inferium_Axe.description = Gear · 钍手斧 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 近战伤害为基础武器的 11/10 倍。
+items.Rootstock_Prudentium_Axe.name = Prudentium斧
+items.Rootstock_Prudentium_Axe.description = Gear · Inferium斧 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。近战伤害为基础武器的 13/10 倍。
+items.Rootstock_Tertium_Axe.name = Tertium斧
+items.Rootstock_Tertium_Axe.description = Gear · Prudentium斧 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。近战伤害为基础武器的 16/10 倍。
+items.Rootstock_Imperium_Axe.name = Imperium斧
+items.Rootstock_Imperium_Axe.description = Gear · Tertium斧 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。近战伤害为基础武器的 20/10 倍。
+items.Rootstock_Supremium_Axe.name = Supremium斧
+items.Rootstock_Supremium_Axe.description = Gear · Imperium斧 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。近战伤害为基础武器的 27/10 倍。
+items.Rootstock_Awakened_Supremium_Axe.name = 觉醒Supremium斧
+items.Rootstock_Awakened_Supremium_Axe.description = Gear · Supremium斧 · 需要 觉醒核心。 强化槽位 · 2。装上范围采掘强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。近战伤害为基础武器的 32/10 倍。
+items.Rootstock_Inferium_Shovel.name = Inferium铲
+items.Rootstock_Inferium_Shovel.description = Gear · 钍铲 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围铺路强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。右键点击上方无阻挡的泥土或草地铺路，蹲下铺整片。
+items.Rootstock_Prudentium_Shovel.name = Prudentium铲
+items.Rootstock_Prudentium_Shovel.description = Gear · Inferium铲 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件或范围铺路强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。右键点击上方无阻挡的泥土或草地铺路，蹲下铺整片。
+items.Rootstock_Tertium_Shovel.name = Tertium铲
+items.Rootstock_Tertium_Shovel.description = Gear · Prudentium铲 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件或范围铺路强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。右键点击上方无阻挡的泥土或草地铺路，蹲下铺整片。
+items.Rootstock_Imperium_Shovel.name = Imperium铲
+items.Rootstock_Imperium_Shovel.description = Gear · Tertium铲 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件或范围铺路强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。右键点击上方无阻挡的泥土或草地铺路，蹲下铺整片。
+items.Rootstock_Supremium_Shovel.name = Supremium铲
+items.Rootstock_Supremium_Shovel.description = Gear · Imperium铲 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1。装上范围采掘强化件或范围铺路强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。右键点击上方无阻挡的泥土或草地铺路，蹲下铺整片。
+items.Rootstock_Awakened_Supremium_Shovel.name = 觉醒Supremium铲
+items.Rootstock_Awakened_Supremium_Shovel.description = Gear · Supremium铲 · 需要 觉醒核心。 强化槽位 · 2。装上范围采掘强化件或范围铺路强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。左键或右键采掘，蹲下只挖一格。右键点击上方无阻挡的泥土或草地铺路，蹲下铺整片。
+items.Rootstock_Inferium_Hoe.name = Inferium锄
+items.Rootstock_Inferium_Hoe.description = Gear · 钍锄 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 使用技能 1 翻耕土壤。 强化槽位 · 1
+items.Rootstock_Prudentium_Hoe.name = Prudentium锄
+items.Rootstock_Prudentium_Hoe.description = Gear · Inferium锄 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 使用技能 1 翻耕土壤。 强化槽位 · 1。装上范围耕地强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。使用范围耕地时，站立只耕一格，蹲下耕整片。
+items.Rootstock_Tertium_Hoe.name = Tertium锄
+items.Rootstock_Tertium_Hoe.description = Gear · Prudentium锄 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 使用技能 1 翻耕土壤。 强化槽位 · 1。装上范围耕地强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。使用范围耕地时，站立只耕一格，蹲下耕整片。
+items.Rootstock_Imperium_Hoe.name = Imperium锄
+items.Rootstock_Imperium_Hoe.description = Gear · Tertium锄 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 使用技能 1 翻耕土壤。 强化槽位 · 1。装上范围耕地强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。使用范围耕地时，站立只耕一格，蹲下耕整片。
+items.Rootstock_Supremium_Hoe.name = Supremium锄
+items.Rootstock_Supremium_Hoe.description = Gear · Imperium锄 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 使用技能 1 翻耕土壤。 强化槽位 · 1。装上范围耕地强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。使用范围耕地时，站立只耕一格，蹲下耕整片。
+items.Rootstock_Awakened_Supremium_Hoe.name = 觉醒Supremium锄
+items.Rootstock_Awakened_Supremium_Hoe.description = Gear · Supremium锄 · 需要 觉醒核心。 使用技能 1 翻耕土壤。 强化槽位 · 2。装上范围耕地强化件后，按 Ability 2（↔）或 Ability 3（↕）移动范围中心。 · 蹲下调整可反向移动。使用范围耕地时，站立只耕一格，蹲下耕整片。
+items.Rootstock_Inferium_Sword.name = Inferium剑
+items.Rootstock_Inferium_Sword.description = Gear · 钍剑 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 近战伤害为基础武器的 8/7 倍。
+items.Rootstock_Prudentium_Sword.name = Prudentium剑
+items.Rootstock_Prudentium_Sword.description = Gear · Inferium剑 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 近战伤害为基础武器的 10/7 倍。
+items.Rootstock_Tertium_Sword.name = Tertium剑
+items.Rootstock_Tertium_Sword.description = Gear · Prudentium剑 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 近战伤害为基础武器的 13/7 倍。
+items.Rootstock_Imperium_Sword.name = Imperium剑
+items.Rootstock_Imperium_Sword.description = Gear · Tertium剑 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 近战伤害为基础武器的 17/7 倍。
+items.Rootstock_Supremium_Sword.name = Supremium剑
+items.Rootstock_Supremium_Sword.description = Gear · Imperium剑 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 近战伤害为基础武器的 24/7 倍。
+items.Rootstock_Awakened_Supremium_Sword.name = 觉醒Supremium剑
+items.Rootstock_Awakened_Supremium_Sword.description = Gear · Supremium剑 · 需要 觉醒核心。 强化槽位 · 2 · 近战伤害为基础武器的 29/7 倍。
+items.Rootstock_Inferium_Spear.name = Inferium矛
+items.Rootstock_Inferium_Spear.description = 点按左键突刺，按住左键至少 1 秒后松开即可投掷。矛飞出时会腾出原槽位。同一支矛会自动飞回，优先回到原槽位。若已占用，则放入其他空位。背包已满时请腾出空间。忠诚附魔可加快返回速度。 · Gear · 钍矛 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 刺击伤害为基础长矛的 5/4 倍。
+items.Rootstock_Prudentium_Spear.name = Prudentium矛
+items.Rootstock_Prudentium_Spear.description = 点按左键突刺，按住左键至少 1 秒后松开即可投掷。矛飞出时会腾出原槽位。同一支矛会自动飞回，优先回到原槽位。若已占用，则放入其他空位。背包已满时请腾出空间。忠诚附魔可加快返回速度。 · Gear · Inferium矛 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 刺击伤害为基础长矛的 7/4 倍。
+items.Rootstock_Tertium_Spear.name = Tertium矛
+items.Rootstock_Tertium_Spear.description = 点按左键突刺，按住左键至少 1 秒后松开即可投掷。矛飞出时会腾出原槽位。同一支矛会自动飞回，优先回到原槽位。若已占用，则放入其他空位。背包已满时请腾出空间。忠诚附魔可加快返回速度。 · Gear · Prudentium矛 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 刺击伤害为基础长矛的 10/4 倍。
+items.Rootstock_Imperium_Spear.name = Imperium矛
+items.Rootstock_Imperium_Spear.description = 点按左键突刺，按住左键至少 1 秒后松开即可投掷。矛飞出时会腾出原槽位。同一支矛会自动飞回，优先回到原槽位。若已占用，则放入其他空位。背包已满时请腾出空间。忠诚附魔可加快返回速度。 · Gear · Tertium矛 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 刺击伤害为基础长矛的 14/4 倍。
+items.Rootstock_Supremium_Spear.name = Supremium矛
+items.Rootstock_Supremium_Spear.description = 点按左键突刺，按住左键至少 1 秒后松开即可投掷。矛飞出时会腾出原槽位。同一支矛会自动飞回，优先回到原槽位。若已占用，则放入其他空位。背包已满时请腾出空间。忠诚附魔可加快返回速度。 · Gear · Imperium矛 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 刺击伤害为基础长矛的 21/4 倍。
+items.Rootstock_Awakened_Supremium_Spear.name = 觉醒Supremium矛
+items.Rootstock_Awakened_Supremium_Spear.description = 点按左键突刺，按住左键至少 1 秒后松开即可投掷。矛飞出时会腾出原槽位。同一支矛会自动飞回，优先回到原槽位。若已占用，则放入其他空位。背包已满时请腾出空间。忠诚附魔可加快返回速度。 · Gear · Supremium矛 · 需要 觉醒核心。 强化槽位 · 2 · 刺击伤害为基础长矛的 26/4 倍。
+items.Rootstock_Inferium_Bow.name = Inferium弓
+items.Rootstock_Inferium_Bow.description = Gear · 钍短弓 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 拉弓速度 ×1.1。弹射物伤害 +1。
+items.Rootstock_Prudentium_Bow.name = Prudentium弓
+items.Rootstock_Prudentium_Bow.description = Gear · Inferium弓 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 拉弓速度 ×1.2。弹射物伤害 +1.5。
+items.Rootstock_Tertium_Bow.name = Tertium弓
+items.Rootstock_Tertium_Bow.description = Gear · Prudentium弓 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 拉弓速度 ×1.35。弹射物伤害 +2。
+items.Rootstock_Imperium_Bow.name = Imperium弓
+items.Rootstock_Imperium_Bow.description = Gear · Tertium弓 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 拉弓速度 ×1.55。弹射物伤害 +2.5。
+items.Rootstock_Supremium_Bow.name = Supremium弓
+items.Rootstock_Supremium_Bow.description = Gear · Imperium弓 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 拉弓速度 ×1.8。弹射物伤害 +3。
+items.Rootstock_Awakened_Supremium_Bow.name = 觉醒Supremium弓
+items.Rootstock_Awakened_Supremium_Bow.description = Gear · Supremium弓 · 需要 觉醒核心。 强化槽位 · 2 · 拉弓速度 ×2.1。弹射物伤害 +4。
+items.Rootstock_Inferium_Crossbow.name = Inferium弩
+items.Rootstock_Inferium_Crossbow.description = Gear · 铁制手弩 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 装填速度 ×1.1。弹射物伤害 +1。
+items.Rootstock_Prudentium_Crossbow.name = Prudentium弩
+items.Rootstock_Prudentium_Crossbow.description = Gear · Inferium弩 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 装填速度 ×1.2。弹射物伤害 +1.5。
+items.Rootstock_Tertium_Crossbow.name = Tertium弩
+items.Rootstock_Tertium_Crossbow.description = Gear · Prudentium弩 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 装填速度 ×1.35。弹射物伤害 +2。
+items.Rootstock_Imperium_Crossbow.name = Imperium弩
+items.Rootstock_Imperium_Crossbow.description = Gear · Tertium弩 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 装填速度 ×1.55。弹射物伤害 +2.5。
+items.Rootstock_Supremium_Crossbow.name = Supremium弩
+items.Rootstock_Supremium_Crossbow.description = Gear · Imperium弩 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1 · 装填速度 ×1.8。弹射物伤害 +3。
+items.Rootstock_Awakened_Supremium_Crossbow.name = 觉醒Supremium弩
+items.Rootstock_Awakened_Supremium_Crossbow.description = Gear · Supremium弩 · 需要 觉醒核心。 强化槽位 · 2 · 装填速度 ×2.1。弹射物伤害 +4。
+items.Rootstock_Inferium_Shears.name = Inferium剪刀
+items.Rootstock_Inferium_Shears.description = Gear · 粗制剪刀 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Prudentium_Shears.name = Prudentium剪刀
+items.Rootstock_Prudentium_Shears.description = Gear · Inferium剪刀 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Tertium_Shears.name = Tertium剪刀
+items.Rootstock_Tertium_Shears.description = Gear · Prudentium剪刀 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Imperium_Shears.name = Imperium剪刀
+items.Rootstock_Imperium_Shears.description = Gear · Tertium剪刀 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Supremium_Shears.name = Supremium剪刀
+items.Rootstock_Supremium_Shears.description = Gear · Imperium剪刀 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Awakened_Supremium_Shears.name = 觉醒Supremium剪刀
+items.Rootstock_Awakened_Supremium_Shears.description = Gear · Supremium剪刀 · 需要 觉醒核心。 强化槽位 · 2
+items.Rootstock_Inferium_Watering_Can.name = Inferium洒水壶
+items.Rootstock_Inferium_Watering_Can.description = 3 × 3 · 每次喷洒有 25% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 1 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。按 Ability 1 或蹲下对空右键切换自动浇水。保持选中洒水壶并瞄准目标。 · Gear · 洒水壶 + 8× Inferium精华 + 4× 繁荣锭 + 4× 神秘肥料。
+items.Rootstock_Prudentium_Watering_Can.name = Prudentium洒水壶
+items.Rootstock_Prudentium_Watering_Can.description = 5 × 5 · 每次喷洒有 30% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 2 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。按 Ability 1 或蹲下对空右键切换自动浇水。保持选中洒水壶并瞄准目标。 · Gear · Inferium洒水壶 + 8× Prudentium精华 + 4× 繁荣锭 + 4× 神秘肥料。
+items.Rootstock_Tertium_Watering_Can.name = Tertium洒水壶
+items.Rootstock_Tertium_Watering_Can.description = 7 × 7 · 每次喷洒有 35% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 3 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。按 Ability 1 或蹲下对空右键切换自动浇水。保持选中洒水壶并瞄准目标。 · Gear · Prudentium洒水壶 + 8× Tertium精华 + 4× 繁荣锭 + 4× 神秘肥料。
+items.Rootstock_Imperium_Watering_Can.name = Imperium洒水壶
+items.Rootstock_Imperium_Watering_Can.description = 9 × 9 · 每次喷洒有 40% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 4 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。按 Ability 1 或蹲下对空右键切换自动浇水。保持选中洒水壶并瞄准目标。 · Gear · Tertium洒水壶 + 8× Imperium精华 + 4× 繁荣锭 + 4× 神秘肥料。
+items.Rootstock_Supremium_Watering_Can.name = Supremium洒水壶
+items.Rootstock_Supremium_Watering_Can.description = 11 × 11 · 每次喷洒有 45% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 5 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。按 Ability 1 或蹲下对空右键切换自动浇水。保持选中洒水壶并瞄准目标。 · Gear · Imperium洒水壶 + 8× Supremium精华 + 4× 繁荣锭 + 4× 神秘肥料。
+items.Rootstock_Awakened_Supremium_Watering_Can.name = 觉醒Supremium洒水壶
+items.Rootstock_Awakened_Supremium_Watering_Can.description = 13 × 13 · 每次喷洒有 50% 的概率让上下各 3 格内光照达到 9 级的每株作物或树苗尝试自然生长一次。无论是否触发生长，上下各 6 格内的耕地都会湿润。右键水源或水源正下方的方块装水一次，升级后仍保持满水。单击或按住右键浇水，蹲下只浇一格。手持每秒最多喷洒 4 次。开启 FakePlayerWatering 时，Kinetic 机械手与 Signals 发射器（Use supplied item）对同一目标每秒合计最多喷洒 2 次，洒水壶会保留。按 Ability 1 或蹲下对空右键切换自动浇水。保持选中洒水壶并瞄准目标。
+items.Rootstock_Inferium_Fishing_Rod.name = Inferium钓竿
+items.Rootstock_Inferium_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 冒险模式下每次拉拽消耗 5 点耐久。 · Gear · 钓竿 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Prudentium_Fishing_Rod.name = Prudentium钓竿
+items.Rootstock_Prudentium_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 冒险模式下每次拉拽消耗 5 点耐久。 · Gear · Inferium钓竿 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Tertium_Fishing_Rod.name = Tertium钓竿
+items.Rootstock_Tertium_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 冒险模式下每次拉拽消耗 5 点耐久。 · Gear · Prudentium钓竿 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Imperium_Fishing_Rod.name = Imperium钓竿
+items.Rootstock_Imperium_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 冒险模式下每次拉拽消耗 5 点耐久。 · Gear · Tertium钓竿 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Supremium_Fishing_Rod.name = Supremium钓竿
+items.Rootstock_Supremium_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 用这根钓竿拉拽生物不消耗耐久。 · Gear · Imperium钓竿 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Awakened_Supremium_Fishing_Rod.name = 觉醒Supremium钓竿
+items.Rootstock_Awakened_Supremium_Fishing_Rod.description = 瞄准开阔水面，右键抛竿。保持选中同一根钓竿。鱼会从不同方向游近。浮漂溅起水花并下沉时，趁它还在水下再次右键收竿。提前收竿会取消本次垂钓。等待时间随机，雨水、饵钓附魔和高阶钓竿可缩短等待。高阶钓竿能钓到更多种类的鱼。宝藏概率取决于水域和幸运等级。 · 瞄准能受到伤害的活物右键抛竿，无法钩住玩家。鱼钩命中时造成一次 2 点基础伤害。再次右键将目标向自己拉近一小段，切换快捷栏槽位即可松钩。没有渔获或钓鱼经验。 · 用这根钓竿拉拽生物不消耗耐久。
+items.Rootstock_Inferium_Sickle.name = Inferium镰刀
+items.Rootstock_Inferium_Sickle.description = 左键点击植物，清除 7 × 7 × 7 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。 · Gear · 钻石镰刀 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Prudentium_Sickle.name = Prudentium镰刀
+items.Rootstock_Prudentium_Sickle.description = 左键点击植物，清除 9 × 9 × 9 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。 · Gear · Inferium镰刀 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Tertium_Sickle.name = Tertium镰刀
+items.Rootstock_Tertium_Sickle.description = 左键点击植物，清除 11 × 11 × 11 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。 · Gear · Prudentium镰刀 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Imperium_Sickle.name = Imperium镰刀
+items.Rootstock_Imperium_Sickle.description = 左键点击植物，清除 13 × 13 × 13 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。 · Gear · Tertium镰刀 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Supremium_Sickle.name = Supremium镰刀
+items.Rootstock_Supremium_Sickle.description = 左键点击植物，清除 15 × 15 × 15 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。 · Gear · Imperium镰刀 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Awakened_Supremium_Sickle.name = 觉醒Supremium镰刀
+items.Rootstock_Awakened_Supremium_Sickle.description = 左键点击植物，清除 17 × 17 × 17 立方体内的植物，包括各生长阶段的作物、树叶、藤蔓、树苗和花。每多清除一株硬度为零的植物，有 33% 的概率消耗 1 点耐久。蹲下不会缩小范围。
+items.Rootstock_Inferium_Scythe.name = Inferium长柄镰刀
+items.Rootstock_Inferium_Scythe.description = 右键点击一次，只收获同一高度 7 × 7 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1.5 格，垂直额外延伸 0.25 格。 近战伤害为基础武器的 9/8 倍。 · Gear · 钻石长柄镰刀 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Prudentium_Scythe.name = Prudentium长柄镰刀
+items.Rootstock_Prudentium_Scythe.description = 右键点击一次，只收获同一高度 9 × 9 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 1.75 格，垂直额外延伸 0.25 格。 近战伤害为基础武器的 11/8 倍。 · Gear · Inferium长柄镰刀 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Tertium_Scythe.name = Tertium长柄镰刀
+items.Rootstock_Tertium_Scythe.description = 右键点击一次，只收获同一高度 11 × 11 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 2 格，垂直额外延伸 0.25 格。 近战伤害为基础武器的 14/8 倍。 · Gear · Prudentium长柄镰刀 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Imperium_Scythe.name = Imperium长柄镰刀
+items.Rootstock_Imperium_Scythe.description = 右键点击一次，只收获同一高度 13 × 13 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 2.25 格，垂直额外延伸 0.25 格。 近战伤害为基础武器的 18/8 倍。 · Gear · Tertium长柄镰刀 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Supremium_Scythe.name = Supremium长柄镰刀
+items.Rootstock_Supremium_Scythe.description = 右键点击一次，只收获同一高度 15 × 15 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 2.5 格，垂直额外延伸 0.25 格。 近战伤害为基础武器的 25/8 倍。 · Gear · Imperium长柄镰刀 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。
+items.Rootstock_Awakened_Supremium_Scythe.name = 觉醒Supremium长柄镰刀
+items.Rootstock_Awakened_Supremium_Scythe.description = 右键点击一次，只收获同一高度 17 × 17 正方形内的成熟作物。收获后作物会再次生长。蹲下不会缩小范围。左键攻击。攻击完全恢复后，命中还会横扫附近的活体目标，造成 67% 的基础伤害和 0.4 击退。横扫范围水平额外延伸 2.75 格，垂直额外延伸 0.25 格。 · 近战伤害为基础武器的 30/8 倍。
+
+# Storage blocks
+
+items.Rootstock_Prosperity_Block.name = 繁荣碎片块
+items.Rootstock_Prosperity_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 繁荣碎片。
+items.Rootstock_Prosperity_Ingot_Block.name = 繁荣锭块
+items.Rootstock_Prosperity_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 繁荣锭。
+items.Rootstock_Prosperity_Gemstone_Block.name = 繁荣宝石块
+items.Rootstock_Prosperity_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 繁荣宝石。
+items.Rootstock_Soulium_Block.name = 魂质粉块
+items.Rootstock_Soulium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 魂质粉。
+items.Rootstock_Soulium_Ingot_Block.name = 魂质锭块
+items.Rootstock_Soulium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 魂质锭。
+items.Rootstock_Soulium_Gemstone_Block.name = 魂质宝石块
+items.Rootstock_Soulium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 魂质宝石。
+items.Rootstock_Inferium_Block.name = Inferium精华块
+items.Rootstock_Inferium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Inferium精华。 升级此块需要大师灌注水晶。
+items.Rootstock_Inferium_Ingot_Block.name = Inferium锭块
+items.Rootstock_Inferium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Inferium锭。
+items.Rootstock_Inferium_Gemstone_Block.name = Inferium宝石块
+items.Rootstock_Inferium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Inferium宝石。
+items.Rootstock_Prudentium_Block.name = Prudentium精华块
+items.Rootstock_Prudentium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Prudentium精华。 升级此块需要大师灌注水晶。
+items.Rootstock_Prudentium_Ingot_Block.name = Prudentium锭块
+items.Rootstock_Prudentium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Prudentium锭。
+items.Rootstock_Prudentium_Gemstone_Block.name = Prudentium宝石块
+items.Rootstock_Prudentium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Prudentium宝石。
+items.Rootstock_Tertium_Block.name = Tertium精华块
+items.Rootstock_Tertium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Tertium精华。 升级此块需要大师灌注水晶。
+items.Rootstock_Tertium_Ingot_Block.name = Tertium锭块
+items.Rootstock_Tertium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Tertium锭。
+items.Rootstock_Tertium_Gemstone_Block.name = Tertium宝石块
+items.Rootstock_Tertium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Tertium宝石。
+items.Rootstock_Imperium_Block.name = Imperium精华块
+items.Rootstock_Imperium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Imperium精华。 升级此块需要大师灌注水晶。
+items.Rootstock_Imperium_Ingot_Block.name = Imperium锭块
+items.Rootstock_Imperium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Imperium锭。
+items.Rootstock_Imperium_Gemstone_Block.name = Imperium宝石块
+items.Rootstock_Imperium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Imperium宝石。
+items.Rootstock_Supremium_Block.name = Supremium精华块
+items.Rootstock_Supremium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Supremium精华。
+items.Rootstock_Supremium_Ingot_Block.name = Supremium锭块
+items.Rootstock_Supremium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Supremium锭。
+items.Rootstock_Supremium_Gemstone_Block.name = Supremium宝石块
+items.Rootstock_Supremium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× Supremium宝石。
+items.Rootstock_Awakened_Supremium_Block.name = 觉醒Supremium精华块
+items.Rootstock_Awakened_Supremium_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 觉醒Supremium精华。
+items.Rootstock_Awakened_Supremium_Ingot_Block.name = 觉醒Supremium锭块
+items.Rootstock_Awakened_Supremium_Ingot_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 觉醒Supremium锭。
+items.Rootstock_Awakened_Supremium_Gemstone_Block.name = 觉醒Supremium宝石块
+items.Rootstock_Awakened_Supremium_Gemstone_Block.description = 在嫁接台的 Pack 页压缩或还原 9× 觉醒Supremium宝石。
+
+# Essence
+
+items.Rootstock_Inferium_Essence.name = Inferium精华
+items.Rootstock_Inferium_Essence.description = 用 8 份精华和一颗小麦种子开始种植。在 Refine 页用灌注水晶把 4 份转为 1 份 Prudentium 精华。 右键已耕作的泥土或已灌注的耕地。改变阶级消耗 1 份精华，同阶无效且不消耗。更换已灌注耕地的阶级时，有 25% 的概率返还 1 份原阶精华。
+items.Rootstock_Prudentium_Essence.name = Prudentium精华
+items.Rootstock_Prudentium_Essence.description = 用于 2 阶作物和装备。在 Refine 页使用灌注水晶，每 4 份制成 1 份Tertium精华。 右键已耕作的泥土或已灌注的耕地。改变阶级消耗 1 份精华，同阶无效且不消耗。更换已灌注耕地的阶级时，有 25% 的概率返还 1 份原阶精华。
+items.Rootstock_Tertium_Essence.name = Tertium精华
+items.Rootstock_Tertium_Essence.description = 用于 3 阶作物和装备。在 Refine 页使用灌注水晶，每 4 份制成 1 份Imperium精华。 右键已耕作的泥土或已灌注的耕地。改变阶级消耗 1 份精华，同阶无效且不消耗。更换已灌注耕地的阶级时，有 25% 的概率返还 1 份原阶精华。
+items.Rootstock_Imperium_Essence.name = Imperium精华
+items.Rootstock_Imperium_Essence.description = 用于 4 阶作物和装备。在 Refine 页使用灌注水晶，每 4 份制成 1 份Supremium精华。 右键已耕作的泥土或已灌注的耕地。改变阶级消耗 1 份精华，同阶无效且不消耗。更换已灌注耕地的阶级时，有 25% 的概率返还 1 份原阶精华。
+items.Rootstock_Supremium_Essence.name = Supremium精华
+items.Rootstock_Supremium_Essence.description = 每颗 5 阶种子需要 4 份。也可将 9 份压成一个方块用于觉醒。 右键已耕作的泥土或已灌注的耕地。改变阶级消耗 1 份精华，同阶无效且不消耗。更换已灌注耕地的阶级时，有 25% 的概率返还 1 份原阶精华。
+items.Rootstock_Awakened_Supremium_Essence.name = 觉醒Supremium精华
+items.Rootstock_Awakened_Supremium_Essence.description = 拆解一个觉醒 Supremium 块可获得 9 份。每个繁荣锭或繁荣宝石需要 2 份来觉醒。 右键已耕作的泥土或已灌注的耕地。改变阶级消耗 1 份精华，同阶无效且不消耗。更换已灌注耕地的阶级时，有 25% 的概率返还 1 份原阶精华。
+items.Rootstock_Air_Essence.name = 风精华
+items.Rootstock_Air_Essence.description = Produce · 4× 精华 → 2× 光之微粒 · 每个 Supremium 块觉醒时需要 10 份。
+items.Rootstock_Earth_Essence.name = 大地精华
+items.Rootstock_Earth_Essence.description = Produce · 4× 精华 → 2× 黏土 · 每个 Supremium 块觉醒时需要 10 份。
+items.Rootstock_Water_Essence.name = 水精华
+items.Rootstock_Water_Essence.description = Produce · 4× 精华 → 2× 水之精华 · 每个 Supremium 块觉醒时需要 10 份。用 4 份精华将空罐或木桶装满水。
+items.Rootstock_Fire_Essence.name = 火精华
+items.Rootstock_Fire_Essence.description = Produce · 4× 精华 → 2× 火之精华 · 每个 Supremium 块觉醒时需要 10 份。用 4 份精华将空罐装满熔岩。
+items.Rootstock_Stone_Essence.name = 石头精华
+items.Rootstock_Stone_Essence.description = Produce · 8× 石头精华 + 1× 煤炭精华 → 20× 石头
+items.Rootstock_Dirt_Essence.name = 泥土精华
+items.Rootstock_Dirt_Essence.description = Produce · 8× 精华 → 24× 泥土
+items.Rootstock_Wood_Essence.name = 木材精华
+items.Rootstock_Wood_Essence.description = 种一株木材作物就能获得制作全部 34 种原木所需的精华。在 Produce 页搜索树名，用 3 份木材精华换取 16 个所选种类的原木。
+items.Rootstock_Ice_Essence.name = 冰精华
+items.Rootstock_Ice_Essence.description = Produce · 8× 精华 → 24× 冰
+items.Rootstock_Slate_Essence.name = 板岩精华
+items.Rootstock_Slate_Essence.description = Produce · 8× 板岩精华 + 1× 木炭精华 → 20× 板岩
+items.Rootstock_Nature_Essence.name = 自然精华
+items.Rootstock_Nature_Essence.description = Produce · 4× 精华 → 4× 生命精华
+items.Rootstock_Dye_Essence.name = 染料精华
+items.Rootstock_Dye_Essence.description = Produce · 3× 精华 → 6× 蓝色木槿
+items.Rootstock_Volcanic_Essence.name = 火山岩精华
+items.Rootstock_Volcanic_Essence.description = Produce · 8× 精华 → 16× 火山岩
+items.Rootstock_Charcoal_Essence.name = 木炭精华
+items.Rootstock_Charcoal_Essence.description = Produce · 8× 精华 → 12× 木炭
+items.Rootstock_Coral_Essence.name = 珊瑚精华
+items.Rootstock_Coral_Essence.description = Produce · 4× 精华 → 4× 水之精华
+items.Rootstock_Honey_Essence.name = 蜂蜜精华
+items.Rootstock_Honey_Essence.description = Produce · 3× 精华 → 2× 蜂蜜块 需要 Kinetic。
+items.Rootstock_Amethyst_Essence.name = 紫水晶精华
+items.Rootstock_Amethyst_Essence.description = Produce · 8× 精华 → 20× 紫色水晶碎片
+items.Rootstock_Marble_Essence.name = 大理石精华
+items.Rootstock_Marble_Essence.description = Produce · 3× 精华 → 6× 大理石
+items.Rootstock_Limestone_Essence.name = 石灰岩精华
+items.Rootstock_Limestone_Essence.description = Produce · 8× 精华 → 16× 石灰岩
+items.Rootstock_Basalt_Essence.name = 玄武岩精华
+items.Rootstock_Basalt_Essence.description = Produce · 8× 精华 → 16× 玄武岩
+items.Rootstock_Quartz_Essence.name = 石英精华
+items.Rootstock_Quartz_Essence.description = Produce · 8× 精华 → 12× 石英岩
+items.Rootstock_Glowstone_Essence.name = 萤石精华
+items.Rootstock_Glowstone_Essence.description = Produce · 8× 精华 → 12× 黄色水晶碎片
+items.Rootstock_Redstone_Essence.name = 红石精华
+items.Rootstock_Redstone_Essence.description = Produce · 8× 精华 → 12× 红色水晶碎片
+items.Rootstock_Obsidian_Essence.name = 黑曜石精华
+items.Rootstock_Obsidian_Essence.description = Produce · 8× 精华 → 8× 虚空石
+items.Rootstock_Prismarine_Essence.name = 海晶石精华
+items.Rootstock_Prismarine_Essence.description = Produce · 3× 海晶石精华 → 8× 青色水晶碎片
+items.Rootstock_Sculk_Essence.name = 幽匿精华
+items.Rootstock_Sculk_Essence.description = Produce · 8× 精华 → 8× 虚空水晶碎片
+items.Rootstock_Lapis_Essence.name = 青金石精华
+items.Rootstock_Lapis_Essence.description = Produce · 8× 精华 → 12× 蓝色水晶碎片
+items.Rootstock_Void_Essence.name = 虚空精华
+items.Rootstock_Void_Essence.description = Produce · 8× 精华 → 4× 虚空之精华
+items.Rootstock_Experience_Essence.name = 经验精华
+items.Rootstock_Experience_Essence.description = 每级附魔消耗 64、128 或 256 份精华。在 Produce 页可用 8 份换取 8 滴经验。
+items.Rootstock_Soulium_Essence.name = 魂质精华
+items.Rootstock_Soulium_Essence.description = Produce · 8× 精华 → 4× 魂质粉
+items.Rootstock_Copper_Essence.name = 铜精华
+items.Rootstock_Copper_Essence.description = Produce · 8× 精华 → 6× 铜锭
+items.Rootstock_Iron_Essence.name = 铁精华
+items.Rootstock_Iron_Essence.description = Produce · 8× 精华 → 6× 铁锭
+items.Rootstock_Bronze_Essence.name = 青铜精华
+items.Rootstock_Bronze_Essence.description = Produce · 8× 精华 → 4× 青铜锭
+items.Rootstock_Silver_Essence.name = 银精华
+items.Rootstock_Silver_Essence.description = Produce · 8× 精华 → 4× 银锭
+items.Rootstock_Gold_Essence.name = 金精华
+items.Rootstock_Gold_Essence.description = Produce · 8× 精华 → 4× 金锭
+items.Rootstock_Thorium_Essence.name = 钍精华
+items.Rootstock_Thorium_Essence.description = Produce · 8× 精华 → 4× 钍锭
+items.Rootstock_Cobalt_Essence.name = 钴精华
+items.Rootstock_Cobalt_Essence.description = Produce · 8× 精华 → 3× 钴锭
+items.Rootstock_Adamantite_Essence.name = 精金精华
+items.Rootstock_Adamantite_Essence.description = Produce · 8× 精华 → 2× 精金锭
+items.Rootstock_Mithril_Essence.name = 秘银精华
+items.Rootstock_Mithril_Essence.description = Produce · 8× 精华 → 1× 秘银锭
+items.Rootstock_Onyxium_Essence.name = 缟玛瑙金属精华
+items.Rootstock_Onyxium_Essence.description = Produce · 8× 精华 → 1× 缟玛瑙金属锭
+items.Rootstock_Prisma_Essence.name = 棱彩金属精华
+items.Rootstock_Prisma_Essence.description = Produce · 8× 精华 → 1× 棱彩金属锭
+items.Rootstock_Diamond_Essence.name = 钻石精华
+items.Rootstock_Diamond_Essence.description = Produce · 9× 精华 → 1× 钻石
+items.Rootstock_Emerald_Essence.name = 绿宝石精华
+items.Rootstock_Emerald_Essence.description = Produce · 9× 精华 → 1× 绿宝石
+items.Rootstock_Ruby_Essence.name = 红宝石精华
+items.Rootstock_Ruby_Essence.description = Produce · 8× 精华 → 6× 红宝石
+items.Rootstock_Sapphire_Essence.name = 蓝宝石精华
+items.Rootstock_Sapphire_Essence.description = Produce · 8× 精华 → 6× 蓝宝石
+items.Rootstock_Topaz_Essence.name = 黄玉精华
+items.Rootstock_Topaz_Essence.description = Produce · 9× 精华 → 1× 黄玉
+items.Rootstock_Zephyr_Essence.name = 西风石精华
+items.Rootstock_Zephyr_Essence.description = Produce · 9× 精华 → 1× 西风石
+items.Rootstock_Pink_Crystal_Essence.name = 粉色水晶精华
+items.Rootstock_Pink_Crystal_Essence.description = Produce · 8× 精华 → 8× 粉色水晶碎片
+items.Rootstock_Green_Crystal_Essence.name = 绿色水晶精华
+items.Rootstock_Green_Crystal_Essence.description = Produce · 8× 精华 → 8× 绿色水晶碎片
+items.Rootstock_White_Crystal_Essence.name = 白色水晶精华
+items.Rootstock_White_Crystal_Essence.description = Produce · 8× 精华 → 8× 白色水晶碎片
+items.Rootstock_Pig_Essence.name = 猪精华
+items.Rootstock_Pig_Essence.description = Produce · 3× 精华 → 6× 生猪肉 · 12× 精华 → 魂质召唤器
+items.Rootstock_Chicken_Essence.name = 鸡精华
+items.Rootstock_Chicken_Essence.description = Produce · 3× 精华 → 6× 生鸡肉 / 8× 鸡蛋 / 8× 白色羽毛 · 12× 精华 → 魂质召唤器
+items.Rootstock_Cow_Essence.name = 牛精华
+items.Rootstock_Cow_Essence.description = Produce · 3× 精华 → 6× 生牛肉 / 6× 中型皮革 · 12× 精华 → 魂质召唤器。用 4 份精华将空罐或木桶装满牛奶。
+items.Rootstock_Sheep_Essence.name = 羊精华
+items.Rootstock_Sheep_Essence.description = Produce · 8× 羊精华 → 6× 羊毛碎团 · 魂质召唤器 · 12× 精华 → 绵羊
+items.Rootstock_Jellyfish_Essence.name = 蓝色水母精华
+items.Rootstock_Jellyfish_Essence.description = Produce · 3× 精华 → 6× 光之微粒 · 12× 精华 → 魂质召唤器 · 蓝色水母 90%, 绿色水母 10%
+items.Rootstock_Fish_Essence.name = 鱼精华
+items.Rootstock_Fish_Essence.description = Produce · 3× 精华 → 6× 生鱼肉 · 12× 精华 → 魂质召唤器
+items.Rootstock_Frog_Essence.name = 青蛙精华
+items.Rootstock_Frog_Essence.description = Produce · 3× 精华 → 6× 树液 · 12× 精华 → 魂质召唤器
+items.Rootstock_Crab_Essence.name = 螃蟹精华
+items.Rootstock_Crab_Essence.description = Produce · 8× 精华 → 4× 坚韧甲壳 · 12× 精华 → 魂质召唤器
+items.Rootstock_Armadillo_Essence.name = 犰狳精华
+items.Rootstock_Armadillo_Essence.description = Produce · 8× 犰狳精华 → 4× 鳞片兽皮 · 魂质召唤器 · 12× 精华 → 犰狳
+items.Rootstock_Zombie_Essence.name = 僵尸精华
+items.Rootstock_Zombie_Essence.description = Produce · 3× 僵尸精华 → 12× 亚麻布残片 · 魂质召唤器 · 16× 精华 → 僵尸
+items.Rootstock_Skeleton_Essence.name = 骷髅精华
+items.Rootstock_Skeleton_Essence.description = Produce · 8× 精华 → 12× 骨片 · 16× 精华 → 魂质召唤器
+items.Rootstock_Lobber_Essence.name = 哥布林投弹手精华
+items.Rootstock_Lobber_Essence.description = Produce · 3× 精华 → 6× 爆炸粉末 · 16× 精华 → 魂质召唤器
+items.Rootstock_Spider_Essence.name = 蜘蛛精华
+items.Rootstock_Spider_Essence.description = Produce · 3× 精华 → 8× 蛛丝 · 16× 精华 → 魂质召唤器
+items.Rootstock_Bat_Essence.name = 蝙蝠精华
+items.Rootstock_Bat_Essence.description = Produce · 3× 精华 → 6× 深色兽皮 · 12× 精华 → 魂质召唤器
+items.Rootstock_Rabbit_Essence.name = 兔子精华
+items.Rootstock_Rabbit_Essence.description = Produce · 3× 精华 → 8× 软皮 · 16× 精华 → 魂质召唤器
+items.Rootstock_Thunder_Spirit_Essence.name = 雷灵精华
+items.Rootstock_Thunder_Spirit_Essence.description = Produce · 3× 精华 → 2× 雷电精华 · 24× 精华 → 魂质召唤器
+items.Rootstock_Ember_Spirit_Essence.name = 烬灵精华
+items.Rootstock_Ember_Spirit_Essence.description = Produce · 3× 精华 → 2× 火之精华 · 24× 精华 → 魂质召唤器
+items.Rootstock_Frost_Spirit_Essence.name = 霜灵精华
+items.Rootstock_Frost_Spirit_Essence.description = Produce · 3× 精华 → 2× 寒冰精华 · 24× 精华 → 魂质召唤器
+items.Rootstock_Void_Spectre_Essence.name = 虚空幽魂精华
+items.Rootstock_Void_Spectre_Essence.description = Produce · 8× 精华 → 4× 虚空之心 · 24× 精华 → 魂质召唤器
+items.Rootstock_Burnt_Knight_Essence.name = 焦黑骷髅骑士精华
+items.Rootstock_Burnt_Knight_Essence.description = Produce · 3× 精华 → 2× 余烬之筋 · 32× 精华 → 魂质召唤器
+items.Rootstock_Zinc_Essence.name = 锌精华
+items.Rootstock_Zinc_Essence.description = Produce · 8× 精华 → 4× 锌锭 需要 Kinetic。
+items.Rootstock_Brass_Essence.name = 黄铜精华
+items.Rootstock_Brass_Essence.description = Produce · 8× 精华 → 4× 黄铜坯 需要 Kinetic。
+items.Rootstock_Uranium_Essence.name = 铀精华
+items.Rootstock_Uranium_Essence.description = Produce · 8× 精华 → 2× 铀粉 需要 Circuitry。
+items.Rootstock_Plutonium_Essence.name = 钚精华
+items.Rootstock_Plutonium_Essence.description = Produce · 9× 精华 → 1× 钚粉 需要 Circuitry。
+items.Rootstock_Silicon_Essence.name = 硅精华
+items.Rootstock_Silicon_Essence.description = Produce · 3× 精华 → 8× 硅 需要 Circuitry。
+items.Rootstock_Quartz_Dust_Essence.name = 石英粉精华
+items.Rootstock_Quartz_Dust_Essence.description = Produce · 8× 精华 → 8× 石英粉 需要 Circuitry。
+items.Rootstock_Plastic_Essence.name = 塑料精华
+items.Rootstock_Plastic_Essence.description = Produce · 8× 精华 → 4× 塑料 需要 Circuitry。
+items.Rootstock_Resin_Essence.name = 树脂精华
+items.Rootstock_Resin_Essence.description = Produce · 3× 精华 → 8× 植物树脂 需要 Circuitry。
+items.Rootstock_Oil_Sand_Essence.name = 油砂精华
+items.Rootstock_Oil_Sand_Essence.description = Produce · 8× 精华 → 4× 油砂 需要 Circuitry。
+items.Rootstock_Carbon_Essence.name = 碳精华
+items.Rootstock_Carbon_Essence.description = Produce · 8× 精华 → 8× 碳粉 需要 Circuitry。
+items.Rootstock_Prism_Dust_Essence.name = 棱镜粉精华
+items.Rootstock_Prism_Dust_Essence.description = Produce · 8× 精华 → 4× 棱镜粉 需要 Circuitry。
+items.Rootstock_Phase_Essence.name = 相位精华
+items.Rootstock_Phase_Essence.description = Produce · 9× 精华 → 1× Circuitry 相位水晶 需要 Circuitry。
+items.Rootstock_Rune_Essence.name = 符文精华
+items.Rootstock_Rune_Essence.description = Produce · 8× 精华 → 2× 符文水晶 需要 Circuitry。
+items.Rootstock_Echo_Essence.name = 回响精华
+items.Rootstock_Echo_Essence.description = Produce · 8× 精华 → 2× 回响碎片 需要 Circuitry。
+items.Rootstock_Soul_Bloom_Essence.name = 灵魂花精华
+items.Rootstock_Soul_Bloom_Essence.description = Produce · 8× 精华 → 2× 灵魂花 需要 Circuitry。
+items.Rootstock_Star_Flakes_Essence.name = 星屑精华
+items.Rootstock_Star_Flakes_Essence.description = Produce · 9× 精华 → 1× 星屑 需要 Circuitry。
+items.Rootstock_Ember_Rod_Essence.name = 余烬棒精华
+items.Rootstock_Ember_Rod_Essence.description = Produce · 8× 精华 → 3× 余烬棒 需要 Circuitry。
+items.Rootstock_Lattice_Silicon_Essence.name = Lattice 硅精华
+items.Rootstock_Lattice_Silicon_Essence.description = Produce · 3× 精华 → 8× Lattice 硅 需要 Lattice。
+items.Rootstock_Prism_Essence.name = 棱镜精华
+items.Rootstock_Prism_Essence.description = Produce · 8× 精华 → 4× 棱镜 需要 Lattice。
+items.Rootstock_Phase_Crystal_Essence.name = 相位水晶精华
+items.Rootstock_Phase_Crystal_Essence.description = Produce · 8× 精华 → 6× Lattice 相位水晶 需要 Lattice。
+items.Rootstock_Matter_Ball_Essence.name = 物质球精华
+items.Rootstock_Matter_Ball_Essence.description = Produce · 8× 精华 → 4× 物质球 需要 Lattice。
+items.Rootstock_Arc_Alloy_Essence.name = 电弧合金精华
+items.Rootstock_Arc_Alloy_Essence.description = Produce · 8× 精华 → 2× 电弧合金锭 需要 Circuitry。
+items.Rootstock_Carbide_Essence.name = 碳化物精华
+items.Rootstock_Carbide_Essence.description = Produce · 8× 精华 → 4× 碳化钴锭 需要 Circuitry。
+items.Rootstock_Cerametal_Essence.name = 金属陶瓷精华
+items.Rootstock_Cerametal_Essence.description = Produce · 8× 精华 → 2× 金属陶瓷锭 需要 Circuitry。
+items.Rootstock_Electrum_Essence.name = 琥珀金精华
+items.Rootstock_Electrum_Essence.description = Produce · 8× 精华 → 4× 琥珀金锭 需要 Circuitry。
+items.Rootstock_Mirror_Alloy_Essence.name = 镜面合金精华
+items.Rootstock_Mirror_Alloy_Essence.description = Produce · 8× 精华 → 2× 镜面合金锭 需要 Circuitry。
+items.Rootstock_Rose_Gold_Essence.name = 玫瑰金精华
+items.Rootstock_Rose_Gold_Essence.description = Produce · 8× 精华 → 3× 玫瑰金锭 需要 Circuitry。
+items.Rootstock_Silvered_Adamantite_Essence.name = 镀银精金精华
+items.Rootstock_Silvered_Adamantite_Essence.description = Produce · 8× 精华 → 2× 镀银精金锭 需要 Circuitry。
+items.Rootstock_Spring_Steel_Essence.name = 弹簧钢精华
+items.Rootstock_Spring_Steel_Essence.description = Produce · 8× 精华 → 4× 弹簧钢锭 需要 Circuitry。
+items.Rootstock_Starsteel_Essence.name = 星钢精华
+items.Rootstock_Starsteel_Essence.description = Produce · 8× 精华 → 2× 星钢锭 需要 Circuitry。
+items.Rootstock_Steel_Essence.name = 钢精华
+items.Rootstock_Steel_Essence.description = Produce · 8× 精华 → 3× 钢锭 需要 Circuitry。
+items.Rootstock_Tool_Steel_Essence.name = 工具钢精华
+items.Rootstock_Tool_Steel_Essence.description = Produce · 8× 精华 → 4× 工具钢锭 需要 Circuitry。
+items.Rootstock_Chocolate_Essence.name = 巧克力精华
+items.Rootstock_Chocolate_Essence.description = Produce · 8× 精华 → 4× 巧克力棒 需要 Kinetic。
+
+# Farmland and growth accelerators
+
+items.Rootstock_Inferium_Farmland.name = Inferium耕地
+items.Rootstock_Inferium_Farmland.description = 一阶作物额外种子的掉落概率为 20%。Inferium 每次收获 1 份精华。其他一阶作物另有 20% 的概率额外掉落一份精华。永久保持耕作状态，可在播种前浇水。灌注或换阶保留剩余浇水时间。检查时，露天降雨或周围 4 格内（含对角，同高或高 1 格）的静水或流水会把湿度补至 7，否则降低 1。屋顶挡雨，降雪和沙尘暴不补水。重新加载后保留湿度。右键换阶消耗 1 份精华，有 25% 的概率返还 1 份原阶精华。 · Craft · 1× Inferium精华 + (1× 耕地 / 1× 泥土 + 任意锄头（消耗 1 点耐久）)
+items.Rootstock_Inferium_Growth_Accelerator.name = Inferium生长加速器
+items.Rootstock_Inferium_Growth_Accelerator.description = 默认约每 10 秒检查上方 2 至 11 格内的第一株作物或树苗。需要至少 9 级光照。周围 3 × 3 耕地全部湿润时，按行交替种植不同作物，每次有 1/3 的概率推进一个阶段。斜对角有相同作物，或横纵两个方向都有相同作物时，概率为 1/6。单独一格干燥耕地上的概率为 1/13。空间充足的树苗有 1/7 的概率增加完整生长进度的一半。 · Infinite Probe 显示范围 9 + 2 = 11
+items.Rootstock_Prudentium_Farmland.name = Prudentium耕地
+items.Rootstock_Prudentium_Farmland.description = 2 阶作物额外种子和精华的掉落概率各为 20%。Inferium 每次收获 1–2 份精华。永久保持耕作状态，可在播种前浇水。灌注或换阶保留剩余浇水时间。检查时，露天降雨或周围 4 格内（含对角，同高或高 1 格）的静水或流水会把湿度补至 7，否则降低 1。屋顶挡雨，降雪和沙尘暴不补水。重新加载后保留湿度。右键换阶消耗 1 份精华，有 25% 的概率返还 1 份原阶精华。 · Craft · 1× Prudentium精华 + (1× 耕地 / 1× 泥土 + 任意锄头（消耗 1 点耐久）)
+items.Rootstock_Prudentium_Growth_Accelerator.name = Prudentium生长加速器
+items.Rootstock_Prudentium_Growth_Accelerator.description = 默认约每 10 秒检查上方 2 至 20 格内的第一株作物或树苗。需要至少 9 级光照。周围 3 × 3 耕地全部湿润时，按行交替种植不同作物，每次有 1/3 的概率推进一个阶段。斜对角有相同作物，或横纵两个方向都有相同作物时，概率为 1/6。单独一格干燥耕地上的概率为 1/13。空间充足的树苗有 1/7 的概率增加完整生长进度的一半。 · Infinite Probe 显示范围 18 + 2 = 20
+items.Rootstock_Tertium_Farmland.name = Tertium耕地
+items.Rootstock_Tertium_Farmland.description = 3 阶作物额外种子和精华的掉落概率各为 20%。Inferium 每次收获 2 份精华。永久保持耕作状态，可在播种前浇水。灌注或换阶保留剩余浇水时间。检查时，露天降雨或周围 4 格内（含对角，同高或高 1 格）的静水或流水会把湿度补至 7，否则降低 1。屋顶挡雨，降雪和沙尘暴不补水。重新加载后保留湿度。右键换阶消耗 1 份精华，有 25% 的概率返还 1 份原阶精华。 · Craft · 1× Tertium精华 + (1× 耕地 / 1× 泥土 + 任意锄头（消耗 1 点耐久）)
+items.Rootstock_Tertium_Growth_Accelerator.name = Tertium生长加速器
+items.Rootstock_Tertium_Growth_Accelerator.description = 默认约每 10 秒检查上方 2 至 29 格内的第一株作物或树苗。需要至少 9 级光照。周围 3 × 3 耕地全部湿润时，按行交替种植不同作物，每次有 1/3 的概率推进一个阶段。斜对角有相同作物，或横纵两个方向都有相同作物时，概率为 1/6。单独一格干燥耕地上的概率为 1/13。空间充足的树苗有 1/7 的概率增加完整生长进度的一半。 · Infinite Probe 显示范围 27 + 2 = 29
+items.Rootstock_Imperium_Farmland.name = Imperium耕地
+items.Rootstock_Imperium_Farmland.description = 4 阶作物额外种子和精华的掉落概率各为 20%。Inferium 每次收获 2–3 份精华。永久保持耕作状态，可在播种前浇水。灌注或换阶保留剩余浇水时间。检查时，露天降雨或周围 4 格内（含对角，同高或高 1 格）的静水或流水会把湿度补至 7，否则降低 1。屋顶挡雨，降雪和沙尘暴不补水。重新加载后保留湿度。右键换阶消耗 1 份精华，有 25% 的概率返还 1 份原阶精华。 · Craft · 1× Imperium精华 + (1× 耕地 / 1× 泥土 + 任意锄头（消耗 1 点耐久）)
+items.Rootstock_Imperium_Growth_Accelerator.name = Imperium生长加速器
+items.Rootstock_Imperium_Growth_Accelerator.description = 默认约每 10 秒检查上方 2 至 38 格内的第一株作物或树苗。需要至少 9 级光照。周围 3 × 3 耕地全部湿润时，按行交替种植不同作物，每次有 1/3 的概率推进一个阶段。斜对角有相同作物，或横纵两个方向都有相同作物时，概率为 1/6。单独一格干燥耕地上的概率为 1/13。空间充足的树苗有 1/7 的概率增加完整生长进度的一半。 · Infinite Probe 显示范围 36 + 2 = 38
+items.Rootstock_Supremium_Farmland.name = Supremium耕地
+items.Rootstock_Supremium_Farmland.description = 5 阶作物额外种子和精华的掉落概率各为 20%。Inferium 每次收获 3 份精华。永久保持耕作状态，可在播种前浇水。灌注或换阶保留剩余浇水时间。检查时，露天降雨或周围 4 格内（含对角，同高或高 1 格）的静水或流水会把湿度补至 7，否则降低 1。屋顶挡雨，降雪和沙尘暴不补水。重新加载后保留湿度。右键换阶消耗 1 份精华，有 25% 的概率返还 1 份原阶精华。 · Craft · 1× Supremium精华 + (1× 耕地 / 1× 泥土 + 任意锄头（消耗 1 点耐久）)
+items.Rootstock_Supremium_Growth_Accelerator.name = Supremium生长加速器
+items.Rootstock_Supremium_Growth_Accelerator.description = 默认约每 10 秒检查上方 2 至 47 格内的第一株作物或树苗。需要至少 9 级光照。周围 3 × 3 耕地全部湿润时，按行交替种植不同作物，每次有 1/3 的概率推进一个阶段。斜对角有相同作物，或横纵两个方向都有相同作物时，概率为 1/6。单独一格干燥耕地上的概率为 1/13。空间充足的树苗有 1/7 的概率增加完整生长进度的一半。 · Infinite Probe 显示范围 45 + 2 = 47
+items.Rootstock_Awakened_Supremium_Farmland.name = 觉醒Supremium耕地
+items.Rootstock_Awakened_Supremium_Farmland.description = 即使开启 RequiresEffectiveFarmland 也适合所有作物。额外种子概率 20%。Inferium 每次收获 3 或 4 份精华，平均 3.5 份。其他作物另有 20% 的独立概率额外掉落一份精华。永久保持耕作状态，可在播种前浇水。灌注或换阶保留剩余浇水时间。检查时，露天降雨或周围 4 格内（含对角，同高或高 1 格）的静水或流水会把湿度补至 7，否则降低 1。屋顶挡雨，降雪和沙尘暴不补水。重新加载后保留湿度。右键换阶消耗 1 份精华，有 25% 的概率返还 1 份原阶精华。 · Craft · 1× 觉醒Supremium精华 + (1× 耕地 / 1× 泥土 + 任意锄头（消耗 1 点耐久）)
+items.Rootstock_Awakened_Supremium_Growth_Accelerator.name = 觉醒Supremium生长加速器
+items.Rootstock_Awakened_Supremium_Growth_Accelerator.description = 默认约每 10 秒检查上方 2 至 56 格内的第一株作物或树苗。需要至少 9 级光照。周围 3 × 3 耕地全部湿润时，按行交替种植不同作物，每次有 1/3 的概率推进一个阶段。斜对角有相同作物，或横纵两个方向都有相同作物时，概率为 1/6。单独一格干燥耕地上的概率为 1/13。空间充足的树苗有 1/7 的概率增加完整生长进度的一半。 · Infinite Probe 显示范围 54 + 2 = 56
+
+# Machine upgrades
+
+items.Rootstock_Inferium_Upgrade.name = Inferium机器升级件
+items.Rootstock_Inferium_Upgrade.description = 提高机器速度，储能上限提高至 160000 E。收割机覆盖 5 × 5 的区域。 首格耗时 85 刻，之后每格 84 刻（每秒 20 刻）。即使安装了提速升级，配方的最后一步仍需消耗能量。
+items.Rootstock_Prudentium_Upgrade.name = Prudentium机器升级件
+items.Rootstock_Prudentium_Upgrade.description = 提高机器速度，储能上限提高至 240000 E。收割机覆盖 7 × 7 的区域。 首格耗时 64 刻，之后每格 63 刻（每秒 20 刻）。即使安装了提速升级，配方的最后一步仍需消耗能量。
+items.Rootstock_Tertium_Upgrade.name = Tertium机器升级件
+items.Rootstock_Tertium_Upgrade.description = 提高机器速度，储能上限提高至 320000 E。收割机覆盖 9 × 9 的区域。 首格耗时 42 刻，之后每格 41 刻（每秒 20 刻）。即使安装了提速升级，配方的最后一步仍需消耗能量。
+items.Rootstock_Imperium_Upgrade.name = Imperium机器升级件
+items.Rootstock_Imperium_Upgrade.description = 提高机器速度，储能上限提高至 400000 E。收割机覆盖 11 × 11 的区域。 首格耗时 14 刻，之后每格 13 刻（每秒 20 刻）。即使安装了提速升级，配方的最后一步仍需消耗能量。
+items.Rootstock_Supremium_Upgrade.name = Supremium机器升级件
+items.Rootstock_Supremium_Upgrade.description = 提高机器速度，储能上限提高至 480000 E。收割机覆盖 13 × 13 的区域。 首格耗时 4 刻，之后每格 3 刻（每秒 20 刻）。即使安装了提速升级，配方的最后一步仍需消耗能量。
+items.Rootstock_Awakened_Supremium_Upgrade.name = 觉醒Supremium机器升级件
+items.Rootstock_Awakened_Supremium_Upgrade.description = 提高机器速度，储能上限提高至 560000 E。收割机覆盖 15 × 15 的区域。 首格耗时 2 刻，之后每格 1 刻（每秒 20 刻）。即使安装了提速升级，配方的最后一步仍需消耗能量。
+
+# Seeds
+
+items.Plant_Seeds_Rootstock_Air.name = 风种子
+items.Plant_Seeds_Rootstock_Air.description = 种在Inferium耕地上可额外收获。 Produce · 4× 精华 → 2× 光之微粒
+items.Plant_Seeds_Rootstock_Earth.name = 大地种子
+items.Plant_Seeds_Rootstock_Earth.description = 种在Inferium耕地上可额外收获。 Produce · 4× 精华 → 2× 黏土
+items.Plant_Seeds_Rootstock_Water.name = 水种子
+items.Plant_Seeds_Rootstock_Water.description = 种在Inferium耕地上可额外收获。 Produce · 4× 精华 → 2× 水之精华
+items.Plant_Seeds_Rootstock_Fire.name = 火种子
+items.Plant_Seeds_Rootstock_Fire.description = 种在Inferium耕地上可额外收获。 Produce · 4× 精华 → 2× 火之精华
+items.Plant_Seeds_Rootstock_Inferium.name = Inferium种子
+items.Plant_Seeds_Rootstock_Inferium.description = 工作台 → 制品 或嫁接台 → Seeds · 用1袋小麦种子和8份Inferium精华制作种子。 种在翻过的土壤上。耕地等级越高，收获的 Inferium 精华越多。将多余的种子放入种子回收机，每颗可得 2 份 Inferium 精华。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Seeds_Rootstock_Stone.name = 石头种子
+items.Plant_Seeds_Rootstock_Stone.description = 种在Inferium耕地上可额外收获。 Produce · 8× 石头精华 + 1× 煤炭精华 → 20× 石头
+items.Plant_Seeds_Rootstock_Dirt.name = 泥土种子
+items.Plant_Seeds_Rootstock_Dirt.description = 种在Inferium耕地上可额外收获。 Produce · 8× 精华 → 24× 泥土
+items.Plant_Seeds_Rootstock_Wood.name = 木材种子
+items.Plant_Seeds_Rootstock_Wood.description = 种在Inferium耕地上可额外收获。 · Seeds · 1× 繁荣种子基底 + 4× 原木（可混用） + 4× Inferium精华
+items.Plant_Seeds_Rootstock_Ice.name = 冰种子
+items.Plant_Seeds_Rootstock_Ice.description = 种在Inferium耕地上可额外收获。 Produce · 8× 精华 → 24× 冰
+items.Plant_Seeds_Rootstock_Slate.name = 板岩种子
+items.Plant_Seeds_Rootstock_Slate.description = 种在Inferium耕地上可额外收获。 Produce · 8× 板岩精华 + 1× 木炭精华 → 20× 板岩
+items.Plant_Seeds_Rootstock_Nature.name = 自然种子
+items.Plant_Seeds_Rootstock_Nature.description = 种在Prudentium耕地上可额外收获。 Produce · 4× 精华 → 4× 生命精华
+items.Plant_Seeds_Rootstock_Dye.name = 染料种子
+items.Plant_Seeds_Rootstock_Dye.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 蓝色木槿
+items.Plant_Seeds_Rootstock_Volcanic.name = 火山岩种子
+items.Plant_Seeds_Rootstock_Volcanic.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 精华 → 16× 火山岩
+items.Plant_Seeds_Rootstock_Charcoal.name = 木炭种子
+items.Plant_Seeds_Rootstock_Charcoal.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 精华 → 12× 木炭
+items.Plant_Seeds_Rootstock_Coral.name = 珊瑚种子
+items.Plant_Seeds_Rootstock_Coral.description = 种在Prudentium耕地上可额外收获。 Produce · 4× 精华 → 4× 水之精华
+items.Plant_Seeds_Rootstock_Honey.name = 蜂蜜种子
+items.Plant_Seeds_Rootstock_Honey.description = 种在Prudentium耕地上可额外收获。 需要 Kinetic。 Produce · 3× 精华 → 2× 蜂蜜块
+items.Plant_Seeds_Rootstock_Amethyst.name = 紫水晶种子
+items.Plant_Seeds_Rootstock_Amethyst.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 精华 → 20× 紫色水晶碎片
+items.Plant_Seeds_Rootstock_Marble.name = 大理石种子
+items.Plant_Seeds_Rootstock_Marble.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 大理石
+items.Plant_Seeds_Rootstock_Limestone.name = 石灰岩种子
+items.Plant_Seeds_Rootstock_Limestone.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 精华 → 16× 石灰岩
+items.Plant_Seeds_Rootstock_Basalt.name = 玄武岩种子
+items.Plant_Seeds_Rootstock_Basalt.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 精华 → 16× 玄武岩
+items.Plant_Seeds_Rootstock_Quartz.name = 石英种子
+items.Plant_Seeds_Rootstock_Quartz.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 12× 石英岩
+items.Plant_Seeds_Rootstock_Glowstone.name = 萤石种子
+items.Plant_Seeds_Rootstock_Glowstone.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 12× 黄色水晶碎片
+items.Plant_Seeds_Rootstock_Redstone.name = 红石种子
+items.Plant_Seeds_Rootstock_Redstone.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 12× 红色水晶碎片
+items.Plant_Seeds_Rootstock_Obsidian.name = 黑曜石种子
+items.Plant_Seeds_Rootstock_Obsidian.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 8× 虚空石
+items.Plant_Seeds_Rootstock_Prismarine.name = 海晶石种子
+items.Plant_Seeds_Rootstock_Prismarine.description = 种在Tertium耕地上可额外收获。 Produce · 3× 海晶石精华 → 8× 青色水晶碎片
+items.Plant_Seeds_Rootstock_Sculk.name = 幽匿种子
+items.Plant_Seeds_Rootstock_Sculk.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 8× 虚空水晶碎片
+items.Plant_Seeds_Rootstock_Lapis.name = 青金石种子
+items.Plant_Seeds_Rootstock_Lapis.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 12× 蓝色水晶碎片
+items.Plant_Seeds_Rootstock_Void.name = 虚空种子
+items.Plant_Seeds_Rootstock_Void.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 4× 虚空之精华
+items.Plant_Seeds_Rootstock_Experience.name = 经验种子
+items.Plant_Seeds_Rootstock_Experience.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 8× 经验液滴
+items.Plant_Seeds_Rootstock_Soulium.name = 魂质种子
+items.Plant_Seeds_Rootstock_Soulium.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 4× 魂质粉
+items.Plant_Seeds_Rootstock_Copper.name = 铜种子
+items.Plant_Seeds_Rootstock_Copper.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 6× 铜锭
+items.Plant_Seeds_Rootstock_Iron.name = 铁种子
+items.Plant_Seeds_Rootstock_Iron.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 6× 铁锭
+items.Plant_Seeds_Rootstock_Bronze.name = 青铜种子
+items.Plant_Seeds_Rootstock_Bronze.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 4× 青铜锭
+items.Plant_Seeds_Rootstock_Silver.name = 银种子
+items.Plant_Seeds_Rootstock_Silver.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 4× 银锭
+items.Plant_Seeds_Rootstock_Gold.name = 金种子
+items.Plant_Seeds_Rootstock_Gold.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 4× 金锭
+items.Plant_Seeds_Rootstock_Thorium.name = 钍种子
+items.Plant_Seeds_Rootstock_Thorium.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 4× 钍锭
+items.Plant_Seeds_Rootstock_Cobalt.name = 钴种子
+items.Plant_Seeds_Rootstock_Cobalt.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 3× 钴锭
+items.Plant_Seeds_Rootstock_Adamantite.name = 精金种子
+items.Plant_Seeds_Rootstock_Adamantite.description = 种在Supremium耕地上可额外收获。 Produce · 8× 精华 → 2× 精金锭
+items.Plant_Seeds_Rootstock_Mithril.name = 秘银种子
+items.Plant_Seeds_Rootstock_Mithril.description = 种在Supremium耕地上可额外收获。 Produce · 8× 精华 → 1× 秘银锭
+items.Plant_Seeds_Rootstock_Onyxium.name = 缟玛瑙金属种子
+items.Plant_Seeds_Rootstock_Onyxium.description = 种在Supremium耕地上可额外收获。 Produce · 8× 精华 → 1× 缟玛瑙金属锭
+items.Plant_Seeds_Rootstock_Prisma.name = 棱彩金属种子
+items.Plant_Seeds_Rootstock_Prisma.description = 种在Supremium耕地上可额外收获。 Produce · 8× 精华 → 1× 棱彩金属锭
+items.Plant_Seeds_Rootstock_Diamond.name = 钻石种子
+items.Plant_Seeds_Rootstock_Diamond.description = 种在Supremium耕地上可额外收获。 Produce · 9× 精华 → 1× 钻石
+items.Plant_Seeds_Rootstock_Emerald.name = 绿宝石种子
+items.Plant_Seeds_Rootstock_Emerald.description = 种在Supremium耕地上可额外收获。 Produce · 9× 精华 → 1× 绿宝石
+items.Plant_Seeds_Rootstock_Ruby.name = 红宝石种子
+items.Plant_Seeds_Rootstock_Ruby.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 6× 红宝石
+items.Plant_Seeds_Rootstock_Sapphire.name = 蓝宝石种子
+items.Plant_Seeds_Rootstock_Sapphire.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 6× 蓝宝石
+items.Plant_Seeds_Rootstock_Topaz.name = 黄玉种子
+items.Plant_Seeds_Rootstock_Topaz.description = 种在Imperium耕地上可额外收获。 Produce · 9× 精华 → 1× 黄玉
+items.Plant_Seeds_Rootstock_Zephyr.name = 西风石种子
+items.Plant_Seeds_Rootstock_Zephyr.description = 种在Supremium耕地上可额外收获。 Produce · 9× 精华 → 1× 西风石
+items.Plant_Seeds_Rootstock_Pink_Crystal.name = 粉色水晶种子
+items.Plant_Seeds_Rootstock_Pink_Crystal.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 8× 粉色水晶碎片
+items.Plant_Seeds_Rootstock_Green_Crystal.name = 绿色水晶种子
+items.Plant_Seeds_Rootstock_Green_Crystal.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 8× 绿色水晶碎片
+items.Plant_Seeds_Rootstock_White_Crystal.name = 白色水晶种子
+items.Plant_Seeds_Rootstock_White_Crystal.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 8× 白色水晶碎片
+items.Plant_Seeds_Rootstock_Pig.name = 猪种子
+items.Plant_Seeds_Rootstock_Pig.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 生猪肉
+items.Plant_Seeds_Rootstock_Chicken.name = 鸡种子
+items.Plant_Seeds_Rootstock_Chicken.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 生鸡肉 / 8× 鸡蛋 / 8× 白色羽毛
+items.Plant_Seeds_Rootstock_Cow.name = 牛种子
+items.Plant_Seeds_Rootstock_Cow.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 生牛肉 / 6× 中型皮革
+items.Plant_Seeds_Rootstock_Sheep.name = 羊种子
+items.Plant_Seeds_Rootstock_Sheep.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 羊精华 → 6× 羊毛碎团
+items.Plant_Seeds_Rootstock_Jellyfish.name = 蓝色水母种子
+items.Plant_Seeds_Rootstock_Jellyfish.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 光之微粒
+items.Plant_Seeds_Rootstock_Fish.name = 鱼种子
+items.Plant_Seeds_Rootstock_Fish.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 生鱼肉
+items.Plant_Seeds_Rootstock_Frog.name = 青蛙种子
+items.Plant_Seeds_Rootstock_Frog.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 精华 → 6× 树液
+items.Plant_Seeds_Rootstock_Crab.name = 螃蟹种子
+items.Plant_Seeds_Rootstock_Crab.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 精华 → 4× 坚韧甲壳
+items.Plant_Seeds_Rootstock_Armadillo.name = 犰狳种子
+items.Plant_Seeds_Rootstock_Armadillo.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 犰狳精华 → 4× 鳞片兽皮
+items.Plant_Seeds_Rootstock_Zombie.name = 僵尸种子
+items.Plant_Seeds_Rootstock_Zombie.description = 种在Tertium耕地上可额外收获。 Produce · 3× 僵尸精华 → 12× 亚麻布残片
+items.Plant_Seeds_Rootstock_Skeleton.name = 骷髅种子
+items.Plant_Seeds_Rootstock_Skeleton.description = 种在Tertium耕地上可额外收获。 Produce · 8× 精华 → 12× 骨片
+items.Plant_Seeds_Rootstock_Lobber.name = 哥布林投弹手种子
+items.Plant_Seeds_Rootstock_Lobber.description = 种在Tertium耕地上可额外收获。 Produce · 3× 精华 → 6× 爆炸粉末
+items.Plant_Seeds_Rootstock_Spider.name = 蜘蛛种子
+items.Plant_Seeds_Rootstock_Spider.description = 种在Tertium耕地上可额外收获。 Produce · 3× 精华 → 8× 蛛丝
+items.Plant_Seeds_Rootstock_Bat.name = 蝙蝠种子
+items.Plant_Seeds_Rootstock_Bat.description = 种在Tertium耕地上可额外收获。 Produce · 3× 精华 → 6× 深色兽皮
+items.Plant_Seeds_Rootstock_Rabbit.name = 兔子种子
+items.Plant_Seeds_Rootstock_Rabbit.description = 种在Tertium耕地上可额外收获。 Produce · 3× 精华 → 8× 软皮
+items.Plant_Seeds_Rootstock_Thunder_Spirit.name = 雷灵种子
+items.Plant_Seeds_Rootstock_Thunder_Spirit.description = 种在Imperium耕地上可额外收获。 Produce · 3× 精华 → 2× 雷电精华
+items.Plant_Seeds_Rootstock_Ember_Spirit.name = 烬灵种子
+items.Plant_Seeds_Rootstock_Ember_Spirit.description = 种在Imperium耕地上可额外收获。 Produce · 3× 精华 → 2× 火之精华
+items.Plant_Seeds_Rootstock_Frost_Spirit.name = 霜灵种子
+items.Plant_Seeds_Rootstock_Frost_Spirit.description = 种在Imperium耕地上可额外收获。 Produce · 3× 精华 → 2× 寒冰精华
+items.Plant_Seeds_Rootstock_Void_Spectre.name = 虚空幽魂种子
+items.Plant_Seeds_Rootstock_Void_Spectre.description = 种在Imperium耕地上可额外收获。 Produce · 8× 精华 → 4× 虚空之心
+items.Plant_Seeds_Rootstock_Burnt_Knight.name = 焦黑骷髅骑士种子
+items.Plant_Seeds_Rootstock_Burnt_Knight.description = 种在Supremium耕地上可额外收获。 Produce · 3× 精华 → 2× 余烬之筋
+items.Plant_Seeds_Rootstock_Zinc.name = 锌种子
+items.Plant_Seeds_Rootstock_Zinc.description = 种在Tertium耕地上可额外收获。 需要 Kinetic。 Produce · 8× 精华 → 4× 锌锭
+items.Plant_Seeds_Rootstock_Brass.name = 黄铜种子
+items.Plant_Seeds_Rootstock_Brass.description = 种在Tertium耕地上可额外收获。 需要 Kinetic。 Produce · 8× 精华 → 4× 黄铜坯
+items.Plant_Seeds_Rootstock_Uranium.name = 铀种子
+items.Plant_Seeds_Rootstock_Uranium.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 铀粉
+items.Plant_Seeds_Rootstock_Plutonium.name = 钚种子
+items.Plant_Seeds_Rootstock_Plutonium.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 9× 精华 → 1× 钚粉
+items.Plant_Seeds_Rootstock_Silicon.name = 硅种子
+items.Plant_Seeds_Rootstock_Silicon.description = 种在Prudentium耕地上可额外收获。 需要 Circuitry。 Produce · 3× 精华 → 8× 硅
+items.Plant_Seeds_Rootstock_Quartz_Dust.name = 石英粉种子
+items.Plant_Seeds_Rootstock_Quartz_Dust.description = 种在Tertium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 8× 石英粉
+items.Plant_Seeds_Rootstock_Plastic.name = 塑料种子
+items.Plant_Seeds_Rootstock_Plastic.description = 种在Tertium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 塑料
+items.Plant_Seeds_Rootstock_Resin.name = 树脂种子
+items.Plant_Seeds_Rootstock_Resin.description = 种在Prudentium耕地上可额外收获。 需要 Circuitry。 Produce · 3× 精华 → 8× 植物树脂
+items.Plant_Seeds_Rootstock_Oil_Sand.name = 油砂种子
+items.Plant_Seeds_Rootstock_Oil_Sand.description = 种在Tertium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 油砂
+items.Plant_Seeds_Rootstock_Carbon.name = 碳种子
+items.Plant_Seeds_Rootstock_Carbon.description = 种在Tertium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 8× 碳粉
+items.Plant_Seeds_Rootstock_Prism_Dust.name = 棱镜粉种子
+items.Plant_Seeds_Rootstock_Prism_Dust.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 棱镜粉
+items.Plant_Seeds_Rootstock_Phase.name = 相位种子
+items.Plant_Seeds_Rootstock_Phase.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 9× 精华 → 1× Circuitry 相位水晶
+items.Plant_Seeds_Rootstock_Rune.name = 符文种子
+items.Plant_Seeds_Rootstock_Rune.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 符文水晶
+items.Plant_Seeds_Rootstock_Echo.name = 回响种子
+items.Plant_Seeds_Rootstock_Echo.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 回响碎片
+items.Plant_Seeds_Rootstock_Soul_Bloom.name = 灵魂花种子
+items.Plant_Seeds_Rootstock_Soul_Bloom.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 灵魂花
+items.Plant_Seeds_Rootstock_Star_Flakes.name = 星屑种子
+items.Plant_Seeds_Rootstock_Star_Flakes.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 9× 精华 → 1× 星屑
+items.Plant_Seeds_Rootstock_Ember_Rod.name = 余烬棒种子
+items.Plant_Seeds_Rootstock_Ember_Rod.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 3× 余烬棒
+items.Plant_Seeds_Rootstock_Lattice_Silicon.name = Lattice 硅种子
+items.Plant_Seeds_Rootstock_Lattice_Silicon.description = 种在Prudentium耕地上可额外收获。 需要 Lattice。 Produce · 3× 精华 → 8× Lattice 硅
+items.Plant_Seeds_Rootstock_Prism.name = 棱镜种子
+items.Plant_Seeds_Rootstock_Prism.description = 种在Tertium耕地上可额外收获。 需要 Lattice。 Produce · 8× 精华 → 4× 棱镜
+items.Plant_Seeds_Rootstock_Phase_Crystal.name = 相位水晶种子
+items.Plant_Seeds_Rootstock_Phase_Crystal.description = 种在Imperium耕地上可额外收获。 需要 Lattice。 Produce · 8× 精华 → 6× Lattice 相位水晶
+items.Plant_Seeds_Rootstock_Matter_Ball.name = 物质球种子
+items.Plant_Seeds_Rootstock_Matter_Ball.description = 种在Imperium耕地上可额外收获。 需要 Lattice。 Produce · 8× 精华 → 4× 物质球
+items.Plant_Seeds_Rootstock_Arc_Alloy.name = 电弧合金种子
+items.Plant_Seeds_Rootstock_Arc_Alloy.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 电弧合金锭
+items.Plant_Seeds_Rootstock_Carbide.name = 碳化物种子
+items.Plant_Seeds_Rootstock_Carbide.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 碳化钴锭
+items.Plant_Seeds_Rootstock_Cerametal.name = 金属陶瓷种子
+items.Plant_Seeds_Rootstock_Cerametal.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 金属陶瓷锭
+items.Plant_Seeds_Rootstock_Electrum.name = 琥珀金种子
+items.Plant_Seeds_Rootstock_Electrum.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 琥珀金锭
+items.Plant_Seeds_Rootstock_Mirror_Alloy.name = 镜面合金种子
+items.Plant_Seeds_Rootstock_Mirror_Alloy.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 镜面合金锭
+items.Plant_Seeds_Rootstock_Rose_Gold.name = 玫瑰金种子
+items.Plant_Seeds_Rootstock_Rose_Gold.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 3× 玫瑰金锭
+items.Plant_Seeds_Rootstock_Silvered_Adamantite.name = 镀银精金种子
+items.Plant_Seeds_Rootstock_Silvered_Adamantite.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 镀银精金锭
+items.Plant_Seeds_Rootstock_Spring_Steel.name = 弹簧钢种子
+items.Plant_Seeds_Rootstock_Spring_Steel.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 弹簧钢锭
+items.Plant_Seeds_Rootstock_Starsteel.name = 星钢种子
+items.Plant_Seeds_Rootstock_Starsteel.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 2× 星钢锭
+items.Plant_Seeds_Rootstock_Steel.name = 钢种子
+items.Plant_Seeds_Rootstock_Steel.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 3× 钢锭
+items.Plant_Seeds_Rootstock_Tool_Steel.name = 工具钢种子
+items.Plant_Seeds_Rootstock_Tool_Steel.description = 种在Imperium耕地上可额外收获。 需要 Circuitry。 Produce · 8× 精华 → 4× 工具钢锭
+items.Plant_Seeds_Rootstock_Chocolate.name = 巧克力种子
+items.Plant_Seeds_Rootstock_Chocolate.description = 种在Imperium耕地上可额外收获。 需要 Kinetic。 Produce · 8× 精华 → 4× 巧克力棒
+
+# Crops
+
+items.Plant_Crop_Rootstock_Air_Block.name = 风作物
+items.Plant_Crop_Rootstock_Air_Block.description = 成熟后可收获风精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Earth_Block.name = 大地作物
+items.Plant_Crop_Rootstock_Earth_Block.description = 成熟后可收获大地精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Water_Block.name = 水作物
+items.Plant_Crop_Rootstock_Water_Block.description = 成熟后可收获水精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Fire_Block.name = 火作物
+items.Plant_Crop_Rootstock_Fire_Block.description = 成熟后可收获火精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Inferium_Block.name = Inferium作物
+items.Plant_Crop_Rootstock_Inferium_Block.description = 成熟后可收获Inferium精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Stone_Block.name = 石头作物
+items.Plant_Crop_Rootstock_Stone_Block.description = 成熟后可收获石头精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Dirt_Block.name = 泥土作物
+items.Plant_Crop_Rootstock_Dirt_Block.description = 成熟后可收获泥土精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Wood_Block.name = 木材作物
+items.Plant_Crop_Rootstock_Wood_Block.description = 成熟后可收获木材精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Ice_Block.name = 冰作物
+items.Plant_Crop_Rootstock_Ice_Block.description = 成熟后可收获冰精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Slate_Block.name = 板岩作物
+items.Plant_Crop_Rootstock_Slate_Block.description = 成熟后可收获板岩精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Nature_Block.name = 自然作物
+items.Plant_Crop_Rootstock_Nature_Block.description = 成熟后可收获自然精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Dye_Block.name = 染料作物
+items.Plant_Crop_Rootstock_Dye_Block.description = 成熟后可收获染料精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Volcanic_Block.name = 火山岩作物
+items.Plant_Crop_Rootstock_Volcanic_Block.description = 成熟后可收获火山岩精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Charcoal_Block.name = 木炭作物
+items.Plant_Crop_Rootstock_Charcoal_Block.description = 成熟后可收获木炭精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Coral_Block.name = 珊瑚作物
+items.Plant_Crop_Rootstock_Coral_Block.description = 成熟后可收获珊瑚精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Honey_Block.name = 蜂蜜作物
+items.Plant_Crop_Rootstock_Honey_Block.description = 成熟后可收获蜂蜜精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Amethyst_Block.name = 紫水晶作物
+items.Plant_Crop_Rootstock_Amethyst_Block.description = 成熟后可收获紫水晶精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Marble_Block.name = 大理石作物
+items.Plant_Crop_Rootstock_Marble_Block.description = 成熟后可收获大理石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Limestone_Block.name = 石灰岩作物
+items.Plant_Crop_Rootstock_Limestone_Block.description = 成熟后可收获石灰岩精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Basalt_Block.name = 玄武岩作物
+items.Plant_Crop_Rootstock_Basalt_Block.description = 成熟后可收获玄武岩精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Quartz_Block.name = 石英作物
+items.Plant_Crop_Rootstock_Quartz_Block.description = 成熟后可收获石英精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Glowstone_Block.name = 萤石作物
+items.Plant_Crop_Rootstock_Glowstone_Block.description = 成熟后可收获萤石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Redstone_Block.name = 红石作物
+items.Plant_Crop_Rootstock_Redstone_Block.description = 成熟后可收获红石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Obsidian_Block.name = 黑曜石作物
+items.Plant_Crop_Rootstock_Obsidian_Block.description = 成熟后可收获黑曜石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Prismarine_Block.name = 海晶石作物
+items.Plant_Crop_Rootstock_Prismarine_Block.description = 成熟后可收获海晶石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Sculk_Block.name = 幽匿作物
+items.Plant_Crop_Rootstock_Sculk_Block.description = 成熟后可收获幽匿精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Lapis_Block.name = 青金石作物
+items.Plant_Crop_Rootstock_Lapis_Block.description = 成熟后可收获青金石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Void_Block.name = 虚空作物
+items.Plant_Crop_Rootstock_Void_Block.description = 成熟后可收获虚空精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Experience_Block.name = 经验作物
+items.Plant_Crop_Rootstock_Experience_Block.description = 成熟后可收获经验精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Soulium_Block.name = 魂质作物
+items.Plant_Crop_Rootstock_Soulium_Block.description = 成熟后可收获魂质精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Copper_Block.name = 铜作物
+items.Plant_Crop_Rootstock_Copper_Block.description = 成熟后可收获铜精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Iron_Block.name = 铁作物
+items.Plant_Crop_Rootstock_Iron_Block.description = 成熟后可收获铁精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Bronze_Block.name = 青铜作物
+items.Plant_Crop_Rootstock_Bronze_Block.description = 成熟后可收获青铜精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Silver_Block.name = 银作物
+items.Plant_Crop_Rootstock_Silver_Block.description = 成熟后可收获银精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Gold_Block.name = 金作物
+items.Plant_Crop_Rootstock_Gold_Block.description = 成熟后可收获金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Thorium_Block.name = 钍作物
+items.Plant_Crop_Rootstock_Thorium_Block.description = 成熟后可收获钍精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Cobalt_Block.name = 钴作物
+items.Plant_Crop_Rootstock_Cobalt_Block.description = 成熟后可收获钴精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Adamantite_Block.name = 精金作物
+items.Plant_Crop_Rootstock_Adamantite_Block.description = 成熟后可收获精金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Mithril_Block.name = 秘银作物
+items.Plant_Crop_Rootstock_Mithril_Block.description = 成熟后可收获秘银精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Onyxium_Block.name = 缟玛瑙金属作物
+items.Plant_Crop_Rootstock_Onyxium_Block.description = 成熟后可收获缟玛瑙金属精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Prisma_Block.name = 棱彩金属作物
+items.Plant_Crop_Rootstock_Prisma_Block.description = 成熟后可收获棱彩金属精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Diamond_Block.name = 钻石作物
+items.Plant_Crop_Rootstock_Diamond_Block.description = 成熟后可收获钻石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Emerald_Block.name = 绿宝石作物
+items.Plant_Crop_Rootstock_Emerald_Block.description = 成熟后可收获绿宝石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Ruby_Block.name = 红宝石作物
+items.Plant_Crop_Rootstock_Ruby_Block.description = 成熟后可收获红宝石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Sapphire_Block.name = 蓝宝石作物
+items.Plant_Crop_Rootstock_Sapphire_Block.description = 成熟后可收获蓝宝石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Topaz_Block.name = 黄玉作物
+items.Plant_Crop_Rootstock_Topaz_Block.description = 成熟后可收获黄玉精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Zephyr_Block.name = 西风石作物
+items.Plant_Crop_Rootstock_Zephyr_Block.description = 成熟后可收获西风石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Pink_Crystal_Block.name = 粉色水晶作物
+items.Plant_Crop_Rootstock_Pink_Crystal_Block.description = 成熟后可收获粉色水晶精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Green_Crystal_Block.name = 绿色水晶作物
+items.Plant_Crop_Rootstock_Green_Crystal_Block.description = 成熟后可收获绿色水晶精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_White_Crystal_Block.name = 白色水晶作物
+items.Plant_Crop_Rootstock_White_Crystal_Block.description = 成熟后可收获白色水晶精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Pig_Block.name = 猪作物
+items.Plant_Crop_Rootstock_Pig_Block.description = 成熟后可收获猪精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Chicken_Block.name = 鸡作物
+items.Plant_Crop_Rootstock_Chicken_Block.description = 成熟后可收获鸡精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Cow_Block.name = 牛作物
+items.Plant_Crop_Rootstock_Cow_Block.description = 成熟后可收获牛精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Sheep_Block.name = 羊作物
+items.Plant_Crop_Rootstock_Sheep_Block.description = 成熟后可收获羊精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Jellyfish_Block.name = 蓝色水母作物
+items.Plant_Crop_Rootstock_Jellyfish_Block.description = 成熟后可收获蓝色水母精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Fish_Block.name = 鱼作物
+items.Plant_Crop_Rootstock_Fish_Block.description = 成熟后可收获鱼精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Frog_Block.name = 青蛙作物
+items.Plant_Crop_Rootstock_Frog_Block.description = 成熟后可收获青蛙精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Crab_Block.name = 螃蟹作物
+items.Plant_Crop_Rootstock_Crab_Block.description = 成熟后可收获螃蟹精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Armadillo_Block.name = 犰狳作物
+items.Plant_Crop_Rootstock_Armadillo_Block.description = 成熟后可收获犰狳精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Zombie_Block.name = 僵尸作物
+items.Plant_Crop_Rootstock_Zombie_Block.description = 成熟后可收获僵尸精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Skeleton_Block.name = 骷髅作物
+items.Plant_Crop_Rootstock_Skeleton_Block.description = 成熟后可收获骷髅精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Lobber_Block.name = 哥布林投弹手作物
+items.Plant_Crop_Rootstock_Lobber_Block.description = 成熟后可收获哥布林投弹手精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Spider_Block.name = 蜘蛛作物
+items.Plant_Crop_Rootstock_Spider_Block.description = 成熟后可收获蜘蛛精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Bat_Block.name = 蝙蝠作物
+items.Plant_Crop_Rootstock_Bat_Block.description = 成熟后可收获蝙蝠精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Rabbit_Block.name = 兔子作物
+items.Plant_Crop_Rootstock_Rabbit_Block.description = 成熟后可收获兔子精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Thunder_Spirit_Block.name = 雷灵作物
+items.Plant_Crop_Rootstock_Thunder_Spirit_Block.description = 成熟后可收获雷灵精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Ember_Spirit_Block.name = 烬灵作物
+items.Plant_Crop_Rootstock_Ember_Spirit_Block.description = 成熟后可收获烬灵精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Frost_Spirit_Block.name = 霜灵作物
+items.Plant_Crop_Rootstock_Frost_Spirit_Block.description = 成熟后可收获霜灵精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Void_Spectre_Block.name = 虚空幽魂作物
+items.Plant_Crop_Rootstock_Void_Spectre_Block.description = 成熟后可收获虚空幽魂精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Burnt_Knight_Block.name = 焦黑骷髅骑士作物
+items.Plant_Crop_Rootstock_Burnt_Knight_Block.description = 成熟后可收获焦黑骷髅骑士精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Zinc_Block.name = 锌作物
+items.Plant_Crop_Rootstock_Zinc_Block.description = 成熟后可收获锌精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Brass_Block.name = 黄铜作物
+items.Plant_Crop_Rootstock_Brass_Block.description = 成熟后可收获黄铜精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Uranium_Block.name = 铀作物
+items.Plant_Crop_Rootstock_Uranium_Block.description = 成熟后可收获铀精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Plutonium_Block.name = 钚作物
+items.Plant_Crop_Rootstock_Plutonium_Block.description = 成熟后可收获钚精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Silicon_Block.name = 硅作物
+items.Plant_Crop_Rootstock_Silicon_Block.description = 成熟后可收获硅精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Quartz_Dust_Block.name = 石英粉作物
+items.Plant_Crop_Rootstock_Quartz_Dust_Block.description = 成熟后可收获石英粉精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Plastic_Block.name = 塑料作物
+items.Plant_Crop_Rootstock_Plastic_Block.description = 成熟后可收获塑料精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Resin_Block.name = 树脂作物
+items.Plant_Crop_Rootstock_Resin_Block.description = 成熟后可收获树脂精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Oil_Sand_Block.name = 油砂作物
+items.Plant_Crop_Rootstock_Oil_Sand_Block.description = 成熟后可收获油砂精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Carbon_Block.name = 碳作物
+items.Plant_Crop_Rootstock_Carbon_Block.description = 成熟后可收获碳精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Prism_Dust_Block.name = 棱镜粉作物
+items.Plant_Crop_Rootstock_Prism_Dust_Block.description = 成熟后可收获棱镜粉精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Phase_Block.name = 相位作物
+items.Plant_Crop_Rootstock_Phase_Block.description = 成熟后可收获相位精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Rune_Block.name = 符文作物
+items.Plant_Crop_Rootstock_Rune_Block.description = 成熟后可收获符文精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Echo_Block.name = 回响作物
+items.Plant_Crop_Rootstock_Echo_Block.description = 成熟后可收获回响精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Soul_Bloom_Block.name = 灵魂花作物
+items.Plant_Crop_Rootstock_Soul_Bloom_Block.description = 成熟后可收获灵魂花精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Star_Flakes_Block.name = 星屑作物
+items.Plant_Crop_Rootstock_Star_Flakes_Block.description = 成熟后可收获星屑精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Ember_Rod_Block.name = 余烬棒作物
+items.Plant_Crop_Rootstock_Ember_Rod_Block.description = 成熟后可收获余烬棒精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Lattice_Silicon_Block.name = Lattice 硅作物
+items.Plant_Crop_Rootstock_Lattice_Silicon_Block.description = 成熟后可收获Lattice 硅精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Prism_Block.name = 棱镜作物
+items.Plant_Crop_Rootstock_Prism_Block.description = 成熟后可收获棱镜精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Phase_Crystal_Block.name = 相位水晶作物
+items.Plant_Crop_Rootstock_Phase_Crystal_Block.description = 成熟后可收获相位水晶精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Matter_Ball_Block.name = 物质球作物
+items.Plant_Crop_Rootstock_Matter_Ball_Block.description = 成熟后可收获物质球精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Arc_Alloy_Block.name = 电弧合金作物
+items.Plant_Crop_Rootstock_Arc_Alloy_Block.description = 成熟后可收获电弧合金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Carbide_Block.name = 碳化物作物
+items.Plant_Crop_Rootstock_Carbide_Block.description = 成熟后可收获碳化物精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Cerametal_Block.name = 金属陶瓷作物
+items.Plant_Crop_Rootstock_Cerametal_Block.description = 成熟后可收获金属陶瓷精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Electrum_Block.name = 琥珀金作物
+items.Plant_Crop_Rootstock_Electrum_Block.description = 成熟后可收获琥珀金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Mirror_Alloy_Block.name = 镜面合金作物
+items.Plant_Crop_Rootstock_Mirror_Alloy_Block.description = 成熟后可收获镜面合金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Rose_Gold_Block.name = 玫瑰金作物
+items.Plant_Crop_Rootstock_Rose_Gold_Block.description = 成熟后可收获玫瑰金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Silvered_Adamantite_Block.name = 镀银精金作物
+items.Plant_Crop_Rootstock_Silvered_Adamantite_Block.description = 成熟后可收获镀银精金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Spring_Steel_Block.name = 弹簧钢作物
+items.Plant_Crop_Rootstock_Spring_Steel_Block.description = 成熟后可收获弹簧钢精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Starsteel_Block.name = 星钢作物
+items.Plant_Crop_Rootstock_Starsteel_Block.description = 成熟后可收获星钢精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Steel_Block.name = 钢作物
+items.Plant_Crop_Rootstock_Steel_Block.description = 成熟后可收获钢精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Tool_Steel_Block.name = 工具钢作物
+items.Plant_Crop_Rootstock_Tool_Steel_Block.description = 成熟后可收获工具钢精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Plant_Crop_Rootstock_Chocolate_Block.name = 巧克力作物
+items.Plant_Crop_Rootstock_Chocolate_Block.description = 成熟后可收获巧克力精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Augments
+
+items.Rootstock_Absorption_I_Augment.name = 伤害吸收强化件 I
+items.Rootstock_Absorption_I_Augment.description = 适用装备 · 任意活体护甲。至少需要 Inferium 阶。 · 提供 20 点护盾。仅最高等级生效，每游玩 8 分钟刷新一次。 · 在改装台选择 Apply。
+items.Rootstock_Absorption_II_Augment.name = 伤害吸收强化件 II
+items.Rootstock_Absorption_II_Augment.description = 适用装备 · 任意活体护甲。至少需要 Prudentium 阶。 · 提供 40 点护盾。仅最高等级生效，每游玩 8 分钟刷新一次。 · 在改装台选择 Apply。 · Augments · 1× 伤害吸收强化件 I
+items.Rootstock_Absorption_III_Augment.name = 伤害吸收强化件 III
+items.Rootstock_Absorption_III_Augment.description = 适用装备 · 任意活体护甲。至少需要 Tertium 阶。 · 提供 60 点护盾。仅最高等级生效，每游玩 8 分钟刷新一次。 · 在改装台选择 Apply。 · Augments · 1× 伤害吸收强化件 II
+items.Rootstock_Absorption_IV_Augment.name = 伤害吸收强化件 IV
+items.Rootstock_Absorption_IV_Augment.description = 适用装备 · 任意活体护甲。至少需要 Imperium 阶。 · 提供 80 点护盾。仅最高等级生效，每游玩 8 分钟刷新一次。 · 在改装台选择 Apply。 · Augments · 1× 伤害吸收强化件 III
+items.Rootstock_Absorption_V_Augment.name = 伤害吸收强化件 V
+items.Rootstock_Absorption_V_Augment.description = 适用装备 · 任意活体护甲。至少需要 Supremium 阶。 · 提供 100 点护盾。仅最高等级生效，每游玩 8 分钟刷新一次。 · 在改装台选择 Apply。 · Augments · 1× 伤害吸收强化件 IV
+items.Rootstock_Health_Boost_I_Augment.name = 生命提升强化件 I
+items.Rootstock_Health_Boost_I_Augment.description = 适用装备 · 任意活体护甲。至少需要 Inferium 阶。 · 生命上限 +20。仅最高等级生效。 · 在改装台选择 Apply。
+items.Rootstock_Health_Boost_II_Augment.name = 生命提升强化件 II
+items.Rootstock_Health_Boost_II_Augment.description = 适用装备 · 任意活体护甲。至少需要 Prudentium 阶。 · 生命上限 +40。仅最高等级生效。 · 在改装台选择 Apply。 · Augments · 1× 生命提升强化件 I
+items.Rootstock_Health_Boost_III_Augment.name = 生命提升强化件 III
+items.Rootstock_Health_Boost_III_Augment.description = 适用装备 · 任意活体护甲。至少需要 Tertium 阶。 · 生命上限 +60。仅最高等级生效。 · 在改装台选择 Apply。 · Augments · 1× 生命提升强化件 II
+items.Rootstock_Health_Boost_IV_Augment.name = 生命提升强化件 IV
+items.Rootstock_Health_Boost_IV_Augment.description = 适用装备 · 任意活体护甲。至少需要 Imperium 阶。 · 生命上限 +80。仅最高等级生效。 · 在改装台选择 Apply。 · Augments · 1× 生命提升强化件 III
+items.Rootstock_Health_Boost_V_Augment.name = 生命提升强化件 V
+items.Rootstock_Health_Boost_V_Augment.description = 适用装备 · 任意活体护甲。至少需要 Supremium 阶。 · 生命上限 +100。仅最高等级生效。 · 在改装台选择 Apply。 · Augments · 1× 生命提升强化件 IV
+items.Rootstock_Luck_I_Augment.name = 幸运强化件 I
+items.Rootstock_Luck_I_Augment.description = 适用装备 · 任意活体护甲。至少需要 Inferium 阶。 · 仅穿戴中最高等级的幸运会与时运、抢夺或海之眷顾相加，只计算一次。 · 在改装台选择 Apply。
+items.Rootstock_Luck_II_Augment.name = 幸运强化件 II
+items.Rootstock_Luck_II_Augment.description = 适用装备 · 任意活体护甲。至少需要 Tertium 阶。 · 仅穿戴中最高等级的幸运会与时运、抢夺或海之眷顾相加，只计算一次。 · 在改装台选择 Apply。 · Augments · 1× 幸运强化件 I
+items.Rootstock_Luck_III_Augment.name = 幸运强化件 III
+items.Rootstock_Luck_III_Augment.description = 适用装备 · 任意活体护甲。至少需要 Supremium 阶。 · 仅穿戴中最高等级的幸运会与时运、抢夺或海之眷顾相加，只计算一次。 · 在改装台选择 Apply。 · Augments · 1× 幸运强化件 II
+items.Rootstock_Speed_I_Augment.name = 迅捷强化件 I
+items.Rootstock_Speed_I_Augment.description = 适用装备 · 护腿。至少需要 Prudentium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Speed_II_Augment.name = 迅捷强化件 II
+items.Rootstock_Speed_II_Augment.description = 适用装备 · 护腿。至少需要 Tertium 阶。在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 1× 迅捷强化件 I
+items.Rootstock_Speed_III_Augment.name = 迅捷强化件 III
+items.Rootstock_Speed_III_Augment.description = 适用装备 · 护腿。至少需要 Imperium 阶。在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 1× 迅捷强化件 II
+items.Rootstock_Jump_Boost_I_Augment.name = 跳跃提升强化件 I
+items.Rootstock_Jump_Boost_I_Augment.description = 适用装备 · 护腿。至少需要 Prudentium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Jump_Boost_II_Augment.name = 跳跃提升强化件 II
+items.Rootstock_Jump_Boost_II_Augment.description = 适用装备 · 护腿。至少需要 Tertium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 1× 跳跃提升强化件 I
+items.Rootstock_Jump_Boost_III_Augment.name = 跳跃提升强化件 III
+items.Rootstock_Jump_Boost_III_Augment.description = 适用装备 · 护腿。至少需要 Imperium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 1× 跳跃提升强化件 II
+items.Rootstock_Haste_I_Augment.name = 急迫强化件 I
+items.Rootstock_Haste_I_Augment.description = 适用装备 · 胸甲。至少需要 Tertium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Haste_II_Augment.name = 急迫强化件 II
+items.Rootstock_Haste_II_Augment.description = 适用装备 · 胸甲。至少需要 Imperium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 1× 急迫强化件 I
+items.Rootstock_Haste_III_Augment.name = 急迫强化件 III
+items.Rootstock_Haste_III_Augment.description = 适用装备 · 胸甲。至少需要 Supremium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 1× 急迫强化件 II
+items.Rootstock_Strength_I_Augment.name = 力量强化件 I
+items.Rootstock_Strength_I_Augment.description = 适用装备 · 剑。至少需要 Tertium 阶。 · 剑伤害 +5。 · 在改装台选择 Apply。
+items.Rootstock_Strength_II_Augment.name = 力量强化件 II
+items.Rootstock_Strength_II_Augment.description = 适用装备 · 剑。至少需要 Imperium 阶。 · 剑伤害 +10。 · 在改装台选择 Apply。 · Augments · 1× 力量强化件 I
+items.Rootstock_Strength_III_Augment.name = 力量强化件 III
+items.Rootstock_Strength_III_Augment.description = 适用装备 · 剑。至少需要 Supremium 阶。 · 剑伤害 +20。 · 在改装台选择 Apply。 · Augments · 1× 力量强化件 II
+items.Rootstock_Mining_AOE_I_Augment.name = 范围采掘强化件 I
+items.Rootstock_Mining_AOE_I_Augment.description = 镐 / 斧 / 铲 · Prudentium 及以上。选择 Apply。左键或右键挖掉第一格后，立即破坏同一平面 3 × 3 范围内符合条件的方块。跳过带方块实体的方块、需要其他工具的方块和硬度差超过 5 点的较硬方块。蹲下只挖一格。按 Ability 2 将中心向右移一格（↔）。按 Ability 3，在地面或天花板上向前移一格，在墙面上向上移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。
+items.Rootstock_Mining_AOE_II_Augment.name = 范围采掘强化件 II
+items.Rootstock_Mining_AOE_II_Augment.description = 镐 / 斧 / 铲 · Tertium 及以上。选择 Apply。左键或右键挖掉第一格后，立即破坏同一平面 5 × 5 范围内符合条件的方块。跳过带方块实体的方块、需要其他工具的方块和硬度差超过 5 点的较硬方块。蹲下只挖一格。按 Ability 2 将中心向右移一格（↔）。按 Ability 3，在地面或天花板上向前移一格，在墙面上向上移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围采掘强化件 I
+items.Rootstock_Mining_AOE_III_Augment.name = 范围采掘强化件 III
+items.Rootstock_Mining_AOE_III_Augment.description = 镐 / 斧 / 铲 · Imperium 及以上。选择 Apply。左键或右键挖掉第一格后，立即破坏同一平面 7 × 7 范围内符合条件的方块。跳过带方块实体的方块、需要其他工具的方块和硬度差超过 5 点的较硬方块。蹲下只挖一格。按 Ability 2 将中心向右移一格（↔）。按 Ability 3，在地面或天花板上向前移一格，在墙面上向上移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围采掘强化件 II
+items.Rootstock_Mining_AOE_IV_Augment.name = 范围采掘强化件 IV
+items.Rootstock_Mining_AOE_IV_Augment.description = 镐 / 斧 / 铲 · Supremium 及以上。选择 Apply。左键或右键挖掉第一格后，立即破坏同一平面 9 × 9 范围内符合条件的方块。跳过带方块实体的方块、需要其他工具的方块和硬度差超过 5 点的较硬方块。蹲下只挖一格。按 Ability 2 将中心向右移一格（↔）。按 Ability 3，在地面或天花板上向前移一格，在墙面上向上移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围采掘强化件 III
+items.Rootstock_Attack_AOE_I_Augment.name = 范围攻击强化件 I
+items.Rootstock_Attack_AOE_I_Augment.description = 适用装备 · 剑。至少需要 Tertium 阶。 · 攻击范围向四周各扩大 1.5 格，上下各扩大 0.25 格。造成 10 点伤害并击退敌人。 · 在改装台选择 Apply。
+items.Rootstock_Attack_AOE_II_Augment.name = 范围攻击强化件 II
+items.Rootstock_Attack_AOE_II_Augment.description = 适用装备 · 剑。至少需要 Imperium 阶。 · 攻击范围向四周各扩大 3 格，上下各扩大 0.5 格。造成 15 点伤害并击退敌人。 · 在改装台选择 Apply。 · Augments · 1× 范围攻击强化件 I
+items.Rootstock_Attack_AOE_III_Augment.name = 范围攻击强化件 III
+items.Rootstock_Attack_AOE_III_Augment.description = 适用装备 · 剑。至少需要 Supremium 阶。 · 攻击范围向四周各扩大 4.5 格，上下各扩大 0.75 格。造成 20 点伤害并击退敌人。 · 在改装台选择 Apply。 · Augments · 1× 范围攻击强化件 II
+items.Rootstock_Tilling_AOE_I_Augment.name = 范围耕地强化件 I
+items.Rootstock_Tilling_AOE_I_Augment.description = 锄 · Prudentium 及以上。选择 Apply。用 Ability 1 立即翻耕上方无阻挡的泥土或草地。站立时只耕一格，蹲下时耕作范围为 3 × 3。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。
+items.Rootstock_Tilling_AOE_II_Augment.name = 范围耕地强化件 II
+items.Rootstock_Tilling_AOE_II_Augment.description = 锄 · Tertium 及以上。选择 Apply。用 Ability 1 立即翻耕上方无阻挡的泥土或草地。站立时只耕一格，蹲下时耕作范围为 5 × 5。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围耕地强化件 I
+items.Rootstock_Tilling_AOE_III_Augment.name = 范围耕地强化件 III
+items.Rootstock_Tilling_AOE_III_Augment.description = 锄 · Imperium 及以上。选择 Apply。用 Ability 1 立即翻耕上方无阻挡的泥土或草地。站立时只耕一格，蹲下时耕作范围为 7 × 7。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围耕地强化件 II
+items.Rootstock_Tilling_AOE_IV_Augment.name = 范围耕地强化件 IV
+items.Rootstock_Tilling_AOE_IV_Augment.description = 锄 · Supremium 及以上。选择 Apply。用 Ability 1 立即翻耕上方无阻挡的泥土或草地。站立时只耕一格，蹲下时耕作范围为 9 × 9。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围耕地强化件 III
+items.Rootstock_Pathing_AOE_I_Augment.name = 范围铺路强化件 I
+items.Rootstock_Pathing_AOE_I_Augment.description = 铲 · Inferium 及以上。选择 Apply。右键点击上方无阻挡的泥土或草地，立即铺路。站立时只铺一格，蹲下时铺路范围为 3 × 3。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。
+items.Rootstock_Pathing_AOE_II_Augment.name = 范围铺路强化件 II
+items.Rootstock_Pathing_AOE_II_Augment.description = 铲 · Prudentium 及以上。选择 Apply。右键点击上方无阻挡的泥土或草地，立即铺路。站立时只铺一格，蹲下时铺路范围为 5 × 5。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围铺路强化件 I
+items.Rootstock_Pathing_AOE_III_Augment.name = 范围铺路强化件 III
+items.Rootstock_Pathing_AOE_III_Augment.description = 铲 · Tertium 及以上。选择 Apply。右键点击上方无阻挡的泥土或草地，立即铺路。站立时只铺一格，蹲下时铺路范围为 7 × 7。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围铺路强化件 II
+items.Rootstock_Pathing_AOE_IV_Augment.name = 范围铺路强化件 IV
+items.Rootstock_Pathing_AOE_IV_Augment.description = 铲 · Imperium 及以上。选择 Apply。右键点击上方无阻挡的泥土或草地，立即铺路。站立时只铺一格，蹲下时铺路范围为 9 × 9。按 Ability 2 将中心向右移一格（↔）。按 Ability 3 将中心向前移一格（↕）。蹲下调整可反向移动。工具会保存两个方向的偏移量，上限为已安装强化件的最大作用半径。每种操作按自己的半径限制偏移量。卸下任意强化件都会将两个方向的偏移量归零。 · Augments · 1× 范围铺路强化件 III
+items.Rootstock_Nausea_Resistance_Augment.name = 反胃抗性强化件
+items.Rootstock_Nausea_Resistance_Augment.description = 适用装备 · 头盔。至少需要 Inferium 阶。在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 2× 牛奶罐 → 2× 空罐
+items.Rootstock_Night_Vision_Augment.name = 夜视强化件
+items.Rootstock_Night_Vision_Augment.description = 适用于 Prudentium 阶及以上的活体头盔。在改装台选择 Apply。戴上头盔后，光源会随你移动，照亮周围。
+items.Rootstock_Water_Breathing_Augment.name = 水下呼吸强化件
+items.Rootstock_Water_Breathing_Augment.description = 适用装备 · 头盔。至少需要 Prudentium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Blindness_Resistance_Augment.name = 失明抗性强化件
+items.Rootstock_Blindness_Resistance_Augment.description = 适用装备 · 头盔。至少需要 Prudentium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Fire_Resistance_Augment.name = 火焰抗性强化件
+items.Rootstock_Fire_Resistance_Augment.description = 适用装备 · 任意护甲。至少需要 Tertium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Step_Assist_Augment.name = 自动登阶强化件
+items.Rootstock_Step_Assist_Augment.description = 适用装备 · 护腿。至少需要 Tertium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_No_Fall_Damage_Augment.name = 免疫摔落伤害强化件
+items.Rootstock_No_Fall_Damage_Augment.description = 适用装备 · 护腿。至少需要 Tertium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Slow_Falling_Augment.name = 缓降强化件
+items.Rootstock_Slow_Falling_Augment.description = 适用装备 · 护腿。至少需要 Tertium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Weakness_Resistance_Augment.name = 虚弱抗性强化件
+items.Rootstock_Weakness_Resistance_Augment.description = 适用装备 · 胸甲。至少需要 Tertium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Slowness_Resistance_Augment.name = 迟缓抗性强化件
+items.Rootstock_Slowness_Resistance_Augment.description = 适用装备 · 护腿。至少需要 Tertium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Poison_Resistance_Augment.name = 中毒抗性强化件
+items.Rootstock_Poison_Resistance_Augment.description = 适用装备 · 任意护甲。至少需要 Imperium 阶。在改装台依次放入活体装备和强化件，选择 Apply。 · Augments · 4× 牛奶罐 → 4× 空罐
+items.Rootstock_Mining_Fatigue_Resistance_Augment.name = 挖掘疲劳抗性强化件
+items.Rootstock_Mining_Fatigue_Resistance_Augment.description = 适用装备 · 任意护甲。至少需要 Imperium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Hunger_Resistance_Augment.name = 饥饿抗性强化件
+items.Rootstock_Hunger_Resistance_Augment.description = 适用装备 · 头盔。至少需要 Imperium 阶。 在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Wither_Resistance_Augment.name = 凋零抗性强化件
+items.Rootstock_Wither_Resistance_Augment.description = 适用装备 · 任意护甲。至少需要 Supremium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+items.Rootstock_Flight_Augment.name = 飞行强化件
+items.Rootstock_Flight_Augment.description = 适用装备 · 胸甲。至少需要 Supremium 阶。在改装台依次放入活体装备和强化件，选择 Apply。
+
+# Armour
+
+items.Rootstock_Inferium_Helm.name = Inferium头盔
+items.Rootstock_Inferium_Helm.description = 点击头盔栏旁的闭眼图标即可隐藏或显示头盔。 · Gear · 钍头盔 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 10 点生命值。 强化槽位 · 1
+items.Rootstock_Prudentium_Helm.name = Prudentium头盔
+items.Rootstock_Prudentium_Helm.description = 点击头盔栏旁的闭眼图标即可隐藏或显示头盔。 · Gear · Inferium头盔 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 14 点生命值。 强化槽位 · 1
+items.Rootstock_Tertium_Helm.name = Tertium头盔
+items.Rootstock_Tertium_Helm.description = 点击头盔栏旁的闭眼图标即可隐藏或显示头盔。 · Gear · Prudentium头盔 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 18 点生命值。 强化槽位 · 1
+items.Rootstock_Imperium_Helm.name = Imperium头盔
+items.Rootstock_Imperium_Helm.description = 点击头盔栏旁的闭眼图标即可隐藏或显示头盔。 · Gear · Tertium头盔 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 22 点生命值。 强化槽位 · 1
+items.Rootstock_Supremium_Helm.name = Supremium头盔
+items.Rootstock_Supremium_Helm.description = 点击头盔栏旁的闭眼图标即可隐藏或显示头盔。 · Gear · Imperium头盔 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 26 点生命值。 强化槽位 · 1 服务器开启 UnbreakableSupremiumArmor 后不会损坏（默认关闭）。
+items.Rootstock_Awakened_Supremium_Helm.name = 觉醒Supremium头盔
+items.Rootstock_Awakened_Supremium_Helm.description = 点击头盔栏旁的闭眼图标即可隐藏或显示头盔。 · Gear · Supremium头盔 · 需要 觉醒核心。 穿戴时增加 30 点生命值。 强化槽位 · 2 永不损坏。穿戴全套时，附近光照达到 9 级的作物有额外生长机会。
+items.Rootstock_Inferium_Cuirass.name = Inferium胸甲
+items.Rootstock_Inferium_Cuirass.description = Gear · 钍胸甲 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 10 点生命值。 强化槽位 · 1
+items.Rootstock_Prudentium_Cuirass.name = Prudentium胸甲
+items.Rootstock_Prudentium_Cuirass.description = Gear · Inferium胸甲 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 14 点生命值。 强化槽位 · 1
+items.Rootstock_Tertium_Cuirass.name = Tertium胸甲
+items.Rootstock_Tertium_Cuirass.description = Gear · Prudentium胸甲 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 18 点生命值。 强化槽位 · 1
+items.Rootstock_Imperium_Cuirass.name = Imperium胸甲
+items.Rootstock_Imperium_Cuirass.description = Gear · Tertium胸甲 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 22 点生命值。 强化槽位 · 1
+items.Rootstock_Supremium_Cuirass.name = Supremium胸甲
+items.Rootstock_Supremium_Cuirass.description = Gear · Imperium胸甲 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 26 点生命值。 强化槽位 · 1 服务器开启 UnbreakableSupremiumArmor 后不会损坏（默认关闭）。
+items.Rootstock_Awakened_Supremium_Cuirass.name = 觉醒Supremium胸甲
+items.Rootstock_Awakened_Supremium_Cuirass.description = Gear · Supremium胸甲 · 需要 觉醒核心。 穿戴时增加 30 点生命值。 强化槽位 · 2 永不损坏。穿戴全套时，附近光照达到 9 级的作物有额外生长机会。
+items.Rootstock_Inferium_Gauntlets.name = Inferium护手
+items.Rootstock_Inferium_Gauntlets.description = Gear · 钍护手 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 10 点生命值。 强化槽位 · 1
+items.Rootstock_Prudentium_Gauntlets.name = Prudentium护手
+items.Rootstock_Prudentium_Gauntlets.description = Gear · Inferium护手 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 14 点生命值。 强化槽位 · 1
+items.Rootstock_Tertium_Gauntlets.name = Tertium护手
+items.Rootstock_Tertium_Gauntlets.description = Gear · Prudentium护手 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 18 点生命值。 强化槽位 · 1
+items.Rootstock_Imperium_Gauntlets.name = Imperium护手
+items.Rootstock_Imperium_Gauntlets.description = Gear · Tertium护手 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 22 点生命值。 强化槽位 · 1
+items.Rootstock_Supremium_Gauntlets.name = Supremium护手
+items.Rootstock_Supremium_Gauntlets.description = Gear · Imperium护手 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 26 点生命值。 强化槽位 · 1 服务器开启 UnbreakableSupremiumArmor 后不会损坏（默认关闭）。
+items.Rootstock_Awakened_Supremium_Gauntlets.name = 觉醒Supremium护手
+items.Rootstock_Awakened_Supremium_Gauntlets.description = Gear · Supremium护手 · 需要 觉醒核心。 穿戴时增加 30 点生命值。 强化槽位 · 2 永不损坏。穿戴全套时，附近光照达到 9 级的作物有额外生长机会。
+items.Rootstock_Inferium_Greaves.name = Inferium护腿
+items.Rootstock_Inferium_Greaves.description = Gear · 钍护腿 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 10 点生命值。 强化槽位 · 1
+items.Rootstock_Prudentium_Greaves.name = Prudentium护腿
+items.Rootstock_Prudentium_Greaves.description = Gear · Inferium护腿 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 14 点生命值。 强化槽位 · 1
+items.Rootstock_Tertium_Greaves.name = Tertium护腿
+items.Rootstock_Tertium_Greaves.description = Gear · Prudentium护腿 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 18 点生命值。 强化槽位 · 1
+items.Rootstock_Imperium_Greaves.name = Imperium护腿
+items.Rootstock_Imperium_Greaves.description = Gear · Tertium护腿 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 22 点生命值。 强化槽位 · 1
+items.Rootstock_Supremium_Greaves.name = Supremium护腿
+items.Rootstock_Supremium_Greaves.description = Gear · Imperium护腿 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 穿戴时增加 26 点生命值。 强化槽位 · 1 服务器开启 UnbreakableSupremiumArmor 后不会损坏（默认关闭）。
+items.Rootstock_Awakened_Supremium_Greaves.name = 觉醒Supremium护腿
+items.Rootstock_Awakened_Supremium_Greaves.description = Gear · Supremium护腿 · 需要 觉醒核心。 穿戴时增加 30 点生命值。 强化槽位 · 2 永不损坏。穿戴全套时，附近光照达到 9 级的作物有额外生长机会。
+
+# Enchantment scrolls
+
+items.Rootstock_Mystical_Enlightenment_Scroll.name = 神秘启迪卷轴
+items.Rootstock_Mystical_Enlightenment_Scroll.description = 仅适用于 Inferium 阶及以上的 Rootstock 剑、斧或长柄镰刀 · 最高5级 · 从 Inferium 到觉醒 Supremium · 觉知粉 · I · Feastmaster ×4 / Ember Dragon ×6 · 每级 · 3× Supremium精华 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Soul_Siphoning_Scroll.name = 灵魂汲取卷轴
+items.Rootstock_Soul_Siphoning_Scroll.description = 仅适用于魂质匕首 · 最高5级 · 携带灵魂罐。每级增加匕首通常收集量的 10%，适用于普通、温顺生物、敌对生物和创造模式魂质匕首。创造模式匕首已能装满所有匹配的罐子。 · 每级 · 8× 魂质粉 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Mending_Scroll.name = 经验修补卷轴
+items.Rootstock_Mending_Scroll.description = 有耐久度的装备 · 最高1级 · 胶囊装满后，每点经验修复 2 点耐久。先修复手持物品，再修复穿戴的护甲。 · 每级 · 3× 焦黑骷髅戟兵头骨 + 256× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Fortune_Scroll.name = 时运卷轴
+items.Rootstock_Fortune_Scroll.description = 镐 · 最高3级 · Hytale 和 Rootstock 矿石的掉落倍率最高为时运与幸运的等级之和加 1。经验值不变。 · 只计入所穿护甲上最高等级的幸运效果。 · 每级 · 12× 金锭 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Sharpness_Scroll.name = 锋利卷轴
+items.Rootstock_Sharpness_Scroll.description = 剑、斧、长柄镰刀、匕首、矛 · 最高5级 · 每级伤害+3。 · 每级 · 16× 下界石英 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Efficiency_Scroll.name = 效率卷轴
+items.Rootstock_Efficiency_Scroll.description = 镐、斧、铲、锄、剪刀 · 最高5级 · 每级对方块的伤害+25%。 · 每级 · 16× 红色水晶碎片 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Protection_Scroll.name = 保护卷轴
+items.Rootstock_Protection_Scroll.description = 护甲 · 最高4级 · 每级减伤4%，总计至多80%。 · 每级 · 16× 中型皮革 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Looting_Scroll.name = 抢夺卷轴
+items.Rootstock_Looting_Scroll.description = 剑、斧、长柄镰刀、匕首、矛、弓、弩、法杖 · 最高3级 · 每种可堆叠材料判定一次，额外数量上限为抢夺与幸运的等级之和。装备和装有物品的容器除外。单独判定是否掉落 1 份 Inferium 精华，默认概率为 20%。 · 只计入所穿护甲上最高等级的幸运效果。 · 每级 · 8× 绿宝石 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+
+# Nuggets
+items.Rootstock_Prosperity_Nugget.name = 繁荣粒
+items.Rootstock_Prosperity_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Soulium_Nugget.name = 魂质粒
+items.Rootstock_Soulium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Inferium_Nugget.name = Inferium粒
+items.Rootstock_Inferium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Prudentium_Nugget.name = Prudentium粒
+items.Rootstock_Prudentium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Tertium_Nugget.name = Tertium粒
+items.Rootstock_Tertium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Imperium_Nugget.name = Imperium粒
+items.Rootstock_Imperium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Supremium_Nugget.name = Supremium粒
+items.Rootstock_Supremium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+items.Rootstock_Awakened_Supremium_Nugget.name = 觉醒Supremium粒
+items.Rootstock_Awakened_Supremium_Nugget.description = 在 Pack 页可将9粒合成1锭，也可将1锭拆为9粒。
+
+# Living staves
+items.Rootstock_Inferium_Staff.name = Inferium法杖
+items.Rootstock_Inferium_Staff.description = 点按左键发射弹丸，按住后松开可增强威力。蓄满力需要 1.5 秒。发射无需火精华。 · Gear · 烈焰水晶法杖 + 8× Inferium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Prudentium_Staff.name = Prudentium法杖
+items.Rootstock_Prudentium_Staff.description = 点按左键发射弹丸，按住后松开可增强威力。蓄满力需要 1.5 秒。发射无需火精华。 · Gear · Inferium法杖 + 8× Prudentium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Tertium_Staff.name = Tertium法杖
+items.Rootstock_Tertium_Staff.description = 点按左键发射弹丸，按住后松开可增强威力。蓄满力需要 1.5 秒。发射无需火精华。 · Gear · Prudentium法杖 + 8× Tertium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Imperium_Staff.name = Imperium法杖
+items.Rootstock_Imperium_Staff.description = 点按左键发射弹丸，按住后松开可增强威力。蓄满力需要 1.5 秒。发射无需火精华。 · Gear · Tertium法杖 + 8× Imperium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Supremium_Staff.name = Supremium法杖
+items.Rootstock_Supremium_Staff.description = 点按左键发射弹丸，按住后松开可增强威力。蓄满力需要 1.5 秒。发射无需火精华。 · Gear · Imperium法杖 + 8× Supremium精华 + 2× 繁荣锭 + 2× 繁荣宝石。 强化槽位 · 1
+items.Rootstock_Awakened_Supremium_Staff.name = 觉醒Supremium法杖
+items.Rootstock_Awakened_Supremium_Staff.description = 点按左键发射弹丸，按住后松开可增强威力。蓄满力需要 1.5 秒。发射无需火精华。 · Gear · Supremium法杖 · 需要 觉醒核心。 强化槽位 · 2
+
+# Trophies, wildlife records and consumables
+items.Rootstock_Blank_Skull.name = 空白头颅
+items.Rootstock_Blank_Skull.description = 在 Produce 页将空白头骨与 8 份对应精华合成。每个成品头骨可提取 3 个灵魂。
+items.Rootstock_Record_Player.name = 唱片机
+items.Rootstock_Record_Player.description = Craft · 8× 原木（可混用） + 1× 钻石 · 手持唱片按 F 播放 22 秒。随时再按 F 取出。播放期间信号强度为 15。播放结束后唱片留在机内，此时物品端口可将其取出。 生物声音的大小由音效音量控制。
+
+items.Rootstock_Blank_Record.name = 空白唱片
+items.Rootstock_Blank_Record.description = Craft · 4× 哥布林发射器精华 + 4× 骷髅精华 + 1× 铁锭 → 1× 空白唱片 · 在 Produce 页从 21 张生物声音唱片中任选一张制作。
+items.Rootstock_Creative_Soulium_Dagger.name = 创造模式魂质匕首
+items.Rootstock_Creative_Soulium_Dagger.description = 创造模式。击败可收集灵魂的生物，装满随身携带的空罐及装有同种灵魂的罐子。
+items.Rootstock_Experience_Bottle.name = 经验瓶
+items.Rootstock_Experience_Bottle.description = 右键投掷一瓶，蹲下时也只投一瓶。瓶子撞碎后释放 3–11 点经验。光点会飞向 8 格内最近的玩家，可填充经验胶囊。未拾取的光点会在 5 分钟后或世界卸载时消失。
+items.Rootstock_Skeleton_Skull.name = 骷髅头颅
+items.Rootstock_Skeleton_Skull.description = 灵魂提取器每消耗一个头颅，就能向罐中注入3个对应生物的灵魂。
+items.Rootstock_Zombie_Skull.name = 僵尸头颅
+items.Rootstock_Zombie_Skull.description = 灵魂提取器每消耗一个头颅，就能向罐中注入3个对应生物的灵魂。
+items.Rootstock_Lobber_Skull.name = 哥布林投弹手头骨
+items.Rootstock_Lobber_Skull.description = 灵魂提取器每消耗一个头颅，就能向罐中注入3个对应生物的灵魂。
+items.Rootstock_Burnt_Knight_Skull.name = 焦黑骷髅骑士头骨
+items.Rootstock_Burnt_Knight_Skull.description = 灵魂提取器每消耗一个头颅，就能向罐中注入3个对应生物的灵魂。
+items.Rootstock_Bat_Record.name = 蝙蝠唱片
+items.Rootstock_Bat_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 1
+items.Rootstock_Chick_Record.name = 小鸡唱片
+items.Rootstock_Chick_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 2
+items.Rootstock_Bunny_Record.name = 幼兔唱片
+items.Rootstock_Bunny_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 3
+items.Rootstock_Frog_Record.name = 青蛙唱片
+items.Rootstock_Frog_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 4
+items.Rootstock_Fox_Record.name = 狐狸唱片
+items.Rootstock_Fox_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 5
+items.Rootstock_Duck_Record.name = 鸭唱片
+items.Rootstock_Duck_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 6
+items.Rootstock_Owl_Record.name = 猫头鹰唱片
+items.Rootstock_Owl_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 7
+items.Rootstock_Flamingo_Record.name = 火烈鸟唱片
+items.Rootstock_Flamingo_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 8
+items.Rootstock_Raven_Record.name = 渡鸦唱片
+items.Rootstock_Raven_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 9
+items.Rootstock_Lamb_Record.name = 羊羔唱片
+items.Rootstock_Lamb_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 10
+items.Rootstock_Sparrow_Record.name = 麻雀唱片
+items.Rootstock_Sparrow_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 11
+items.Rootstock_Gecko_Record.name = 壁虎唱片
+items.Rootstock_Gecko_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 12
+items.Rootstock_Golem_Frost_Record.name = 冰霜魔像唱片
+items.Rootstock_Golem_Frost_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 13
+items.Rootstock_Golem_Earth_Record.name = 大地魔像唱片
+items.Rootstock_Golem_Earth_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 14
+items.Rootstock_Golem_Sand_Record.name = 沙砾魔像唱片
+items.Rootstock_Golem_Sand_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 15
+items.Rootstock_Chicken_Record.name = 鸡唱片
+items.Rootstock_Chicken_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 1
+items.Rootstock_Wolf_Record.name = 狼唱片
+items.Rootstock_Wolf_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 2
+items.Rootstock_Emberwulf_Record.name = 余烬魔狼唱片
+items.Rootstock_Emberwulf_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 3
+items.Rootstock_Bear_Grizzly_Record.name = 灰熊唱片
+items.Rootstock_Bear_Grizzly_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 4
+items.Rootstock_Bison_Record.name = 野牛唱片
+items.Rootstock_Bison_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 5
+items.Rootstock_Moose_Bull_Record.name = 公驼鹿唱片
+items.Rootstock_Moose_Bull_Record.description = 收录 22 秒的生物声音。右键试听，每 22 秒可试听一次。对准唱片机按 F 播放或取出。请调节音效音量。 · 比较器 6
+
+# Additional enchantment scrolls
+items.Rootstock_Aqua_Affinity_Scroll.name = 水下速掘卷轴
+items.Rootstock_Aqua_Affinity_Scroll.description = 头盔 · 最高1级 · 每级 · 6× 浮萍 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Bane_Of_Arthropods_Scroll.name = 节肢杀手卷轴
+items.Rootstock_Bane_Of_Arthropods_Scroll.description = 剑、斧、长柄镰刀、匕首、矛 · 最高5级 · 每级 · 12× 毒液囊 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Blast_Protection_Scroll.name = 爆炸保护卷轴
+items.Rootstock_Blast_Protection_Scroll.description = 护甲 · 最高4级 · 每级 · 12× 火药 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Breach_Scroll.name = 破甲卷轴
+items.Rootstock_Breach_Scroll.description = 剑、斧、长柄镰刀 · 最高4级 · 每级 · 12× 铜锭 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Channeling_Scroll.name = 引雷卷轴
+items.Rootstock_Channeling_Scroll.description = 矛、法杖 · 最高1级 · 每级 · 1× 雷电精粹 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Density_Scroll.name = 致密卷轴
+items.Rootstock_Density_Scroll.description = 剑、斧、长柄镰刀 · 最高5级 · 每级 · 18× 铁锭 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Depth_Strider_Scroll.name = 深海探索者卷轴
+items.Rootstock_Depth_Strider_Scroll.description = 护腿 · 最高3级 · 每级 · 12× 青色水晶碎片 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Feather_Falling_Scroll.name = 摔落缓冲卷轴
+items.Rootstock_Feather_Falling_Scroll.description = 护腿 · 最高4级 · 每级 · 16× 白色羽毛 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Fire_Aspect_Scroll.name = 火焰附加卷轴
+items.Rootstock_Fire_Aspect_Scroll.description = 剑、斧、长柄镰刀、匕首、矛 · 最高2级 · 每级 · 8× 余烬魔像棒 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Fire_Protection_Scroll.name = 火焰保护卷轴
+items.Rootstock_Fire_Protection_Scroll.description = 护甲 · 最高4级 · 每级 · 12× 岩浆膏 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Flame_Scroll.name = 火矢卷轴
+items.Rootstock_Flame_Scroll.description = 弓、弩、法杖 · 最高1级 · 每级 · 16× 余烬魔像粉 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Frost_Walker_Scroll.name = 冰霜行者卷轴
+items.Rootstock_Frost_Walker_Scroll.description = 护腿 · 最高2级 · 在水源上方形成所有人都能走过的冰路。I 级半径 3 格，II 级 4 格。冰会在 3 至 6 秒后融化。蹲下可潜水。 · 每级 · 24× 冰 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Impaling_Scroll.name = 穿刺卷轴
+items.Rootstock_Impaling_Scroll.description = 矛 · 最高5级 · 每级 · 12× 铁锭 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Infinity_Scroll.name = 无限卷轴
+items.Rootstock_Infinity_Scroll.description = 仅适用于 Rootstock 弓 · 最高1级 · 先备好一支箭，每次射击后都会补回。 · 每级 · 32× 铁箭 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Knockback_Scroll.name = 击退卷轴
+items.Rootstock_Knockback_Scroll.description = 剑、斧、长柄镰刀、匕首、矛 · 最高2级 · 每级 · 4× 机械活塞 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Loyalty_Scroll.name = 忠诚卷轴
+items.Rootstock_Loyalty_Scroll.description = 仅适用于 Rootstock 矛 · 最高3级 · 矛掷出后会自动飞回。忠诚附魔可加快返回速度。 · 每级 · 6× 皮革条 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Luck_Of_The_Sea_Scroll.name = 海之眷顾卷轴
+items.Rootstock_Luck_Of_The_Sea_Scroll.description = 钓鱼竿 · 最高3级 · 在开阔水域，每次成功收竿有 5% 的概率钓到宝藏。海之眷顾 III 将概率提高到 11%，若穿戴的护甲还有幸运 III，则提高到 17%。其他水域的概率为 0%。 · 只计入所穿护甲上最高等级的幸运效果。 · 每级 · 16× 青金石 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Lunge_Scroll.name = 突进卷轴
+items.Rootstock_Lunge_Scroll.description = 仅适用于 Rootstock 矛 · 最高3级 · 蓄力投掷会让你向瞄准方向冲刺。 · 每级 · 32× 炸药粉 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Lure_Scroll.name = 饵钓卷轴
+items.Rootstock_Lure_Scroll.description = 钓鱼竿 · 最高3级 · 缩短咬钩前的随机等待时间。注意浮漂何时下沉。 · 每级 · 16× 生鱼 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Multishot_Scroll.name = 多重射击卷轴
+items.Rootstock_Multishot_Scroll.description = 仅适用于 Rootstock 弩 · 最高1级 · 每次射击额外发射两枚弹体。 · 每级 · 3× 铁短弓 + 128× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Piercing_Scroll.name = 穿透卷轴
+items.Rootstock_Piercing_Scroll.description = 弩 · 最高4级 · 每级 · 12× 紫色水晶碎片 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Power_Scroll.name = 力量卷轴
+items.Rootstock_Power_Scroll.description = 弓、弩、法杖 · 最高5级 · 每级 · 12× 鹅卵石 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Projectile_Protection_Scroll.name = 弹射物保护卷轴
+items.Rootstock_Projectile_Protection_Scroll.description = 护甲 · 最高4级 · 每级 · 12× 骨头碎片 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Punch_Scroll.name = 冲击卷轴
+items.Rootstock_Punch_Scroll.description = 弓、弩、法杖 · 最高2级 · 每级 · 12× 蜘蛛丝 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Quick_Charge_Scroll.name = 快速装填卷轴
+items.Rootstock_Quick_Charge_Scroll.description = 仅适用于 Rootstock 弩 · 最高3级 · 缩短装填时间。 · 每级 · 16× 糖 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Respiration_Scroll.name = 水下呼吸卷轴
+items.Rootstock_Respiration_Scroll.description = 头盔 · 最高3级 · 每级 · 18× 空药水瓶 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Riptide_Scroll.name = 激流卷轴
+items.Rootstock_Riptide_Scroll.description = 仅适用于 Rootstock 矛 · 最高3级 · 在水中蓄力投矛可向前冲刺。 · 每级 · 4× 暗影骑士珍珠 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Silk_Touch_Scroll.name = 精准采集卷轴
+items.Rootstock_Silk_Touch_Scroll.description = 镐 · 最高1级 · 完整采集合适的矿石和岩石，包括灵魂石。采集时不获得经验。 · 每级 · 32× 黏液球 + 128× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Smite_Scroll.name = 亡灵杀手卷轴
+items.Rootstock_Smite_Scroll.description = 剑、斧、长柄镰刀、匕首、矛 · 最高5级 · 每级 · 16× 腐肉 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Soul_Speed_Scroll.name = 灵魂疾行卷轴
+items.Rootstock_Soul_Speed_Scroll.description = 护腿 · 最高3级 · 每级 · 16× 焦土 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Sweeping_Edge_Scroll.name = 横扫之刃卷轴
+items.Rootstock_Sweeping_Edge_Scroll.description = 剑、斧、长柄镰刀、匕首、矛 · 最高3级 · 每级 · 4× 钻石 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Swift_Sneak_Scroll.name = 迅捷潜行卷轴
+items.Rootstock_Swift_Sneak_Scroll.description = 护腿 · 最高3级 · 每级 · 12× 巧克力棒 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Thorns_Scroll.name = 荆棘卷轴
+items.Rootstock_Thorns_Scroll.description = 护甲 · 最高3级 · 每级 · 12× 红色干旱花朵 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Unbreaking_Scroll.name = 耐久卷轴
+items.Rootstock_Unbreaking_Scroll.description = 有耐久度的装备 · 最高3级 · 每级增加100%的基础耐久度。 · 每级 · 12× 虚空石 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+items.Rootstock_Wind_Burst_Scroll.name = 风爆卷轴
+items.Rootstock_Wind_Burst_Scroll.description = 剑、斧、长柄镰刀 · 最高3级 · 每级 · 20× 风弹 + 64× 经验精华 · 每张卷轴 · 1× 空白书
+
+# Infused ores and Soulstone
+items.Rootstock_Stone_Diamond_Ore.name = 石头钻石矿石
+items.Rootstock_Stone_Diamond_Ore.description = 矿石灌注机 · 1× 石头 + 8× 钻石精华 · 开采获得钻石
+items.Rootstock_Slate_Diamond_Ore.name = 板岩钻石矿石
+items.Rootstock_Slate_Diamond_Ore.description = 矿石灌注机 · 1× 板岩 + 8× 钻石精华 · 开采获得钻石
+items.Rootstock_Stone_Emerald_Ore.name = 石头绿宝石矿石
+items.Rootstock_Stone_Emerald_Ore.description = 矿石灌注机 · 1× 石头 + 8× 绿宝石精华 · 开采获得绿宝石
+items.Rootstock_Slate_Emerald_Ore.name = 板岩绿宝石矿石
+items.Rootstock_Slate_Emerald_Ore.description = 矿石灌注机 · 1× 板岩 + 8× 绿宝石精华 · 开采获得绿宝石
+items.Rootstock_Stone_Charcoal_Ore.name = 石头木炭矿石
+items.Rootstock_Stone_Charcoal_Ore.description = 矿石灌注机 · 1× 石头 + 3× 木炭精华 · 开采获得木炭
+items.Rootstock_Slate_Charcoal_Ore.name = 板岩木炭矿石
+items.Rootstock_Slate_Charcoal_Ore.description = 矿石灌注机 · 1× 板岩 + 3× 木炭精华 · 开采获得木炭
+items.Rootstock_Stone_Lapis_Ore.name = 石头青金石矿石
+items.Rootstock_Stone_Lapis_Ore.description = 矿石灌注机 · 1× 石头 + 6× 青金石精华 · 开采获得蓝色水晶碎片
+items.Rootstock_Slate_Lapis_Ore.name = 板岩青金石矿石
+items.Rootstock_Slate_Lapis_Ore.description = 矿石灌注机 · 1× 板岩 + 6× 青金石精华 · 开采获得蓝色水晶碎片
+items.Rootstock_Stone_Redstone_Ore.name = 石头红石矿石
+items.Rootstock_Stone_Redstone_Ore.description = 矿石灌注机 · 1× 石头 + 4× 红石精华 · 开采获得红色水晶碎片
+items.Rootstock_Slate_Redstone_Ore.name = 板岩红石矿石
+items.Rootstock_Slate_Redstone_Ore.description = 矿石灌注机 · 1× 板岩 + 4× 红石精华 · 开采获得红色水晶碎片
+items.Rootstock_Volcanic_Quartz_Ore.name = 火山岩石英矿石
+items.Rootstock_Volcanic_Quartz_Ore.description = 矿石灌注机 · 1× 火山岩 + 4× 石英精华 · 开采获得石英岩
+items.Rootstock_Slate_Copper_Ore.name = 板岩铜矿石
+items.Rootstock_Slate_Copper_Ore.description = 矿石灌注机 · 1× 板岩 + 4× 铜精华 · 开采获得铜锭
+items.Rootstock_Slate_Gold_Ore.name = 板岩金矿石
+items.Rootstock_Slate_Gold_Ore.description = 矿石灌注机 · 1× 板岩 + 6× 金精华 · 开采获得金锭
+items.Rootstock_Soulstone_Chiseled_Bricks.name = 錾制灵魂石砖
+items.Rootstock_Soulstone_Chiseled_Bricks.description = Craft · 1× 灵魂石 / 1× 灵魂石砖 → 1× 錾制灵魂石砖
+items.Rootstock_Soulstone_Smooth_Slab.name = 平滑灵魂石台阶
+items.Rootstock_Soulstone_Smooth_Slab.description = Craft · 1× 平滑灵魂石 → 2× 平滑灵魂石台阶 · Pack · 3× 平滑灵魂石 → 6× 平滑灵魂石台阶
+
+# Additional Lattice and Circuitry crops
+items.Rootstock_Sky_Stone_Essence.name = 天石精华
+items.Rootstock_Sky_Stone_Essence.description = Produce · 8× 精华 → 16× 天石 · Lattice
+items.Plant_Seeds_Rootstock_Sky_Stone.name = 天石种子
+items.Plant_Seeds_Rootstock_Sky_Stone.description = 种在Tertium耕地上可额外收获。 需要 Lattice。 Produce · 8× 精华 → 16× 天石
+items.Plant_Crop_Rootstock_Sky_Stone_Block.name = 天石作物
+items.Plant_Crop_Rootstock_Sky_Stone_Block.description = 成熟后可收获天石精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Rootstock_Ember_Prism_Essence.name = 余烬棱镜精华
+items.Rootstock_Ember_Prism_Essence.description = Produce · 8× 精华 → 4× 余烬棱镜 · Lattice
+items.Plant_Seeds_Rootstock_Ember_Prism.name = 余烬棱镜种子
+items.Plant_Seeds_Rootstock_Ember_Prism.description = 种在Imperium耕地上可额外收获。 需要 Lattice。 Produce · 8× 精华 → 4× 余烬棱镜
+items.Plant_Crop_Rootstock_Ember_Prism_Block.name = 余烬棱镜作物
+items.Plant_Crop_Rootstock_Ember_Prism_Block.description = 成熟后可收获余烬棱镜精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Rootstock_Rift_Dust_Essence.name = 裂隙粉尘精华
+items.Rootstock_Rift_Dust_Essence.description = Produce · 9× 精华 → 1× 裂隙粉尘 · Lattice
+items.Plant_Seeds_Rootstock_Rift_Dust.name = 裂隙粉尘种子
+items.Plant_Seeds_Rootstock_Rift_Dust.description = 种在Supremium耕地上可额外收获。 需要 Lattice。 Produce · 9× 精华 → 1× 裂隙粉尘
+items.Plant_Crop_Rootstock_Rift_Dust_Block.name = 裂隙粉尘作物
+items.Plant_Crop_Rootstock_Rift_Dust_Block.description = 成熟后可收获裂隙粉尘精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+items.Rootstock_Exotic_Matter_Essence.name = 奇异物质精华
+items.Rootstock_Exotic_Matter_Essence.description = Produce · 9× 精华 → 1× 奇异物质 · Circuitry
+items.Plant_Seeds_Rootstock_Exotic_Matter.name = 奇异物质种子
+items.Plant_Seeds_Rootstock_Exotic_Matter.description = 种在Supremium耕地上可额外收获。 需要 Circuitry。 Produce · 9× 精华 → 1× 奇异物质
+items.Plant_Crop_Rootstock_Exotic_Matter_Block.name = 奇异物质作物
+items.Plant_Crop_Rootstock_Exotic_Matter_Block.description = 成熟后可收获奇异物质精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Block
+items.Rootstock_Clear_Glass.name = 透明玻璃
+items.Rootstock_Clear_Glass.description = Rootstock 熔炉 · 1× 白沙 → 1× 透明玻璃 · Craft · 1× 空药水瓶 → 1× 透明玻璃 · Craft · 4× 灵魂粉 + 1× 透明玻璃 → 1× 灵魂玻璃
+
+# Skull
+items.Rootstock_Creeper_Skull.name = 哥布林发射器头骨
+items.Rootstock_Creeper_Skull.description = Produce · 1× 空白头颅 + 8× 哥布林发射器精华 · 灵魂提取器每消耗一个头颅，就能向罐中注入3个对应生物的灵魂。
+items.Rootstock_Wither_Skeleton_Skull.name = 焦黑骷髅戟兵头骨
+items.Rootstock_Wither_Skeleton_Skull.description = Produce · 1× 空白头颅 + 8× 焦黑骷髅戟兵精华 · 灵魂提取器每消耗一个头颅，就能向罐中注入3个对应生物的灵魂。
+
+# Block
+items.Rootstock_Deepslate.name = 深板岩
+items.Rootstock_Deepslate.description = Craft · 1× 板岩 + 1× 玄武岩 → 1× 深板岩 · Produce · 8× 深板岩精华 + 1× 煤炭精华 → 20× 深板岩
+items.Rootstock_Netherrack.name = 下界岩
+items.Rootstock_Netherrack.description = Craft · 1× 火山岩 + 1× 灰烬沙 → 1× 下界岩 · Produce · 8× 下界精华 → 24× 下界岩
+items.Rootstock_End_Stone.name = 末地石
+items.Rootstock_End_Stone.description = Craft · 1× 虚土岩 + 1× 虚空精粹 → 1× 末地石 · Produce · 8× 末地精华 → 24× 末地石
+
+# Material
+items.Rootstock_Coal.name = 煤炭
+items.Rootstock_Coal.description = Craft · 1× 木炭 → 1× 煤炭 · 每份煤炭为 Rootstock 机器提供 32,000 E。
+items.Rootstock_Nether_Quartz.name = 下界石英
+items.Rootstock_Nether_Quartz.description = Craft · 1× 石英岩 → 1× 下界石英 · Produce · 8× 下界石英精华 → 12× 下界石英
+items.Rootstock_Lapis_Lazuli.name = 青金石
+items.Rootstock_Lapis_Lazuli.description = 嫁接台 → Craft · 1× 蓝色水晶碎片 → 1× 青金石 · Produce · 8× 青金石精华（宝石） → 12× 青金石 · Rootstock 的青金石矿石不会自然生成。
+items.Rootstock_Ink_Sac.name = 墨囊
+items.Rootstock_Ink_Sac.description = Craft · 1× Glyph 墨水 → 1× 墨囊 (Glyph) · Produce · 3× 青色水母精华 → 6× 墨囊
+items.Rootstock_Slime_Ball.name = 黏液球
+items.Rootstock_Slime_Ball.description = Craft · 1× 树汁 → 1× 黏液球 · Produce · 3× 岩浆犀蟾精华 → 8× 黏液球
+items.Rootstock_Turtle_Scute.name = 陆龟鳞甲
+items.Rootstock_Turtle_Scute.description = Craft · 1× 鳞片兽皮 → 1× 陆龟鳞甲 · Produce · 8× 陆龟精华 → 4× 陆龟鳞甲
+items.Rootstock_Gunpowder.name = 火药
+items.Rootstock_Gunpowder.description = Craft · 1× 炸药粉 → 1× 火药 · Produce · 3× 哥布林发射器精华 → 6× 火药
+items.Rootstock_Phantom_Membrane.name = 幻灵膜
+items.Rootstock_Phantom_Membrane.description = Craft · 1× 暗影兽皮 → 1× 幻灵膜 · Produce · 8× 幻灵精华 → 4× 幻灵膜
+items.Rootstock_Breeze_Rod.name = 雷霆魔像棒
+items.Rootstock_Breeze_Rod.description = Craft · 1× 雷电精粹 → 1× 雷霆魔像棒 · Produce · 8× 雷霆魔像精华 → 4× 雷霆魔像棒
+items.Rootstock_Blaze_Rod.name = 余烬魔像棒
+items.Rootstock_Blaze_Rod.description = Craft · 1× 火焰精粹 → 1× 余烬魔像棒 · Produce · 8× 余烬魔像精华 → 6× 余烬魔像棒
+items.Rootstock_Ghast_Tear.name = 寒霜魔像之泪
+items.Rootstock_Ghast_Tear.description = Craft · 1× 寒冰精粹 → 1× 寒霜魔像之泪 · Produce · 8× 寒霜魔像精华 → 2× 寒霜魔像之泪
+items.Rootstock_Ender_Pearl.name = 暗影骑士珍珠
+items.Rootstock_Ender_Pearl.description = Craft · 1× 虚空之心 → 1× 暗影骑士珍珠 · Produce · 8× 暗影骑士精华 → 4× 暗影骑士珍珠
+items.Rootstock_Netherite_Ingot.name = 下界合金锭
+items.Rootstock_Netherite_Ingot.description = Craft · 4× 精金锭 + 4× 金锭 → 1× 下界合金锭 · Produce · 8× 下界合金精华 → 1× 下界合金锭
+
+# Block
+items.Rootstock_Netherite_Block.name = 下界合金块
+items.Rootstock_Netherite_Block.description = Pack · 9× 下界合金锭 → 1× 下界合金块 · Pack · 1× 下界合金块 → 9× 下界合金锭
+
+# Material
+items.Rootstock_Nether_Cluster.name = 下界晶簇
+items.Rootstock_Nether_Cluster.description = Craft · 1× 下界岩 + 1× 灰烬沙 + 1× 火山岩砖 + 1× 红帽蘑菇 · 4× 下界晶簇 → 下界种子
+items.Rootstock_End_Cluster.name = 末地晶簇
+items.Rootstock_End_Cluster.description = Craft · 2× 末地石 + 1× 螺旋树果 + 1× 紫色黏土 · 4× 末地晶簇 → 末地种子
+
+# Seed
+items.Plant_Seeds_Rootstock_Deepslate.name = 深板岩种子
+items.Plant_Seeds_Rootstock_Deepslate.description = 种在Inferium耕地上可额外收获。 Produce · 8× 深板岩精华 + 1× 煤炭精华 → 20× 深板岩
+
+# Crop
+items.Plant_Crop_Rootstock_Deepslate_Block.name = 深板岩作物
+items.Plant_Crop_Rootstock_Deepslate_Block.description = 成熟后可收获深板岩精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Deepslate_Essence.name = 深板岩精华
+items.Rootstock_Deepslate_Essence.description = Produce · 8× 深板岩精华 + 1× 煤炭精华 → 20× 深板岩
+
+# Seed
+items.Plant_Seeds_Rootstock_Nether.name = 下界种子
+items.Plant_Seeds_Rootstock_Nether.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 下界精华 → 24× 下界岩
+
+# Crop
+items.Plant_Crop_Rootstock_Nether_Block.name = 下界作物
+items.Plant_Crop_Rootstock_Nether_Block.description = 成熟后可收获下界精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Nether_Essence.name = 下界精华
+items.Rootstock_Nether_Essence.description = Produce · 8× 下界精华 → 24× 下界岩
+
+# Seed
+items.Plant_Seeds_Rootstock_Coal.name = 煤炭种子
+items.Plant_Seeds_Rootstock_Coal.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 煤炭精华 → 12× 煤炭
+
+# Crop
+items.Plant_Crop_Rootstock_Coal_Block.name = 煤炭作物
+items.Plant_Crop_Rootstock_Coal_Block.description = 成熟后可收获煤炭精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Coal_Essence.name = 煤炭精华
+items.Rootstock_Coal_Essence.description = Produce · 8× 煤炭精华 → 12× 煤炭
+
+# Seed
+items.Plant_Seeds_Rootstock_Nether_Quartz.name = 下界石英种子
+items.Plant_Seeds_Rootstock_Nether_Quartz.description = 种在Tertium耕地上可额外收获。 Produce · 8× 下界石英精华 → 12× 下界石英
+
+# Crop
+items.Plant_Crop_Rootstock_Nether_Quartz_Block.name = 下界石英作物
+items.Plant_Crop_Rootstock_Nether_Quartz_Block.description = 成熟后可收获下界石英精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Nether_Quartz_Essence.name = 下界石英精华
+items.Rootstock_Nether_Quartz_Essence.description = Produce · 8× 下界石英精华 → 12× 下界石英
+
+# Seed
+items.Plant_Seeds_Rootstock_Lapis_Lazuli.name = 青金石种子（宝石）
+items.Plant_Seeds_Rootstock_Lapis_Lazuli.description = 种在Imperium耕地上可额外收获。 Produce · 8× 青金石精华（宝石） → 12× 青金石
+
+# Crop
+items.Plant_Crop_Rootstock_Lapis_Lazuli_Block.name = 青金石作物（宝石）
+items.Plant_Crop_Rootstock_Lapis_Lazuli_Block.description = 成熟后可收获青金石精华（宝石）。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Lapis_Lazuli_Essence.name = 青金石精华（宝石）
+items.Rootstock_Lapis_Lazuli_Essence.description = Produce · 8× 青金石精华（宝石） → 12× 青金石
+
+# Seed
+items.Plant_Seeds_Rootstock_End.name = 末地种子
+items.Plant_Seeds_Rootstock_End.description = 种在Imperium耕地上可额外收获。 Produce · 8× 末地精华 → 24× 末地石
+
+# Crop
+items.Plant_Crop_Rootstock_End_Block.name = 末地作物
+items.Plant_Crop_Rootstock_End_Block.description = 成熟后可收获末地精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_End_Essence.name = 末地精华
+items.Rootstock_End_Essence.description = Produce · 8× 末地精华 → 24× 末地石
+
+# Seed
+items.Plant_Seeds_Rootstock_Netherite.name = 下界合金种子
+items.Plant_Seeds_Rootstock_Netherite.description = 种在Supremium耕地上可额外收获。 Produce · 8× 下界合金精华 → 1× 下界合金锭
+
+# Crop
+items.Plant_Crop_Rootstock_Netherite_Block.name = 下界合金作物
+items.Plant_Crop_Rootstock_Netherite_Block.description = 成熟后可收获下界合金精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Netherite_Essence.name = 下界合金精华
+items.Rootstock_Netherite_Essence.description = Produce · 8× 下界合金精华 → 1× 下界合金锭
+
+# Seed
+items.Plant_Seeds_Rootstock_Squid.name = 青色水母种子
+items.Plant_Seeds_Rootstock_Squid.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 青色水母精华 → 6× 墨囊
+
+# Crop
+items.Plant_Crop_Rootstock_Squid_Block.name = 青色水母作物
+items.Plant_Crop_Rootstock_Squid_Block.description = 成熟后可收获青色水母精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Squid_Essence.name = 青色水母精华
+items.Rootstock_Squid_Essence.description = Produce · 3× 青色水母精华 → 6× 墨囊 · 魂质召唤器 · 12× 精华 → 青色水母 90%, 黄色水母 10%
+
+# Jar
+items.Rootstock_Squid_Soul_Jar.name = 青色水母灵魂罐
+items.Rootstock_Squid_Soul_Jar.description = 青色水母或黄色水母 · 6 个灵魂 · 温顺生物魂质匕首 · 灵魂提取器 · 24× 墨囊 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Slime.name = 岩浆犀蟾种子
+items.Plant_Seeds_Rootstock_Slime.description = 种在Prudentium耕地上可额外收获。 Produce · 3× 岩浆犀蟾精华 → 8× 黏液球
+
+# Crop
+items.Plant_Crop_Rootstock_Slime_Block.name = 岩浆犀蟾作物
+items.Plant_Crop_Rootstock_Slime_Block.description = 成熟后可收获岩浆犀蟾精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Slime_Essence.name = 岩浆犀蟾精华
+items.Rootstock_Slime_Essence.description = Produce · 3× 岩浆犀蟾精华 → 8× 黏液球 · 魂质召唤器 · 12× 精华 → 岩浆犀蟾
+
+# Jar
+items.Rootstock_Slime_Soul_Jar.name = 岩浆犀蟾灵魂罐
+items.Rootstock_Slime_Soul_Jar.description = 岩浆犀蟾 · 12 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 24× 黏液球 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Turtle.name = 陆龟种子
+items.Plant_Seeds_Rootstock_Turtle.description = 种在Prudentium耕地上可额外收获。 Produce · 8× 陆龟精华 → 4× 陆龟鳞甲
+
+# Crop
+items.Plant_Crop_Rootstock_Turtle_Block.name = 陆龟作物
+items.Plant_Crop_Rootstock_Turtle_Block.description = 成熟后可收获陆龟精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Turtle_Essence.name = 陆龟精华
+items.Rootstock_Turtle_Essence.description = Produce · 8× 陆龟精华 → 4× 陆龟鳞甲 · 魂质召唤器 · 12× 精华 → 陆龟
+
+# Jar
+items.Rootstock_Turtle_Soul_Jar.name = 陆龟灵魂罐
+items.Rootstock_Turtle_Soul_Jar.description = 陆龟 · 6 个灵魂 · 温顺生物魂质匕首 · 灵魂提取器 · 12× 陆龟鳞甲 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Creeper.name = 哥布林发射器种子
+items.Plant_Seeds_Rootstock_Creeper.description = 种在Tertium耕地上可额外收获。 Produce · 3× 哥布林发射器精华 → 6× 火药
+
+# Crop
+items.Plant_Crop_Rootstock_Creeper_Block.name = 哥布林发射器作物
+items.Plant_Crop_Rootstock_Creeper_Block.description = 成熟后可收获哥布林发射器精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Creeper_Essence.name = 哥布林发射器精华
+items.Rootstock_Creeper_Essence.description = Produce · 3× 哥布林发射器精华 → 6× 火药 · 魂质召唤器 · 16× 精华 → 哥布林发射器
+
+# Jar
+items.Rootstock_Creeper_Soul_Jar.name = 哥布林发射器灵魂罐
+items.Rootstock_Creeper_Soul_Jar.description = 哥布林发射器 · 10 个灵魂 · 灵魂提取器 · 20× 火药 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Phantom.name = 幻灵种子
+items.Plant_Seeds_Rootstock_Phantom.description = 种在Tertium耕地上可额外收获。 Produce · 8× 幻灵精华 → 4× 幻灵膜
+
+# Crop
+items.Plant_Crop_Rootstock_Phantom_Block.name = 幻灵作物
+items.Plant_Crop_Rootstock_Phantom_Block.description = 成熟后可收获幻灵精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Phantom_Essence.name = 幻灵精华
+items.Rootstock_Phantom_Essence.description = Produce · 8× 幻灵精华 → 4× 幻灵膜 · 魂质召唤器 · 12× 精华 → 幻灵
+
+# Jar
+items.Rootstock_Phantom_Soul_Jar.name = 幻灵灵魂罐
+items.Rootstock_Phantom_Soul_Jar.description = 幻灵 · 6 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 12× 幻灵膜 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Breeze.name = 雷霆魔像种子
+items.Plant_Seeds_Rootstock_Breeze.description = 种在Imperium耕地上可额外收获。 Produce · 8× 雷霆魔像精华 → 4× 雷霆魔像棒
+
+# Crop
+items.Plant_Crop_Rootstock_Breeze_Block.name = 雷霆魔像作物
+items.Plant_Crop_Rootstock_Breeze_Block.description = 成熟后可收获雷霆魔像精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Breeze_Essence.name = 雷霆魔像精华
+items.Rootstock_Breeze_Essence.description = Produce · 8× 雷霆魔像精华 → 4× 雷霆魔像棒 · 魂质召唤器 · 24× 精华 → 雷霆魔像
+
+# Jar
+items.Rootstock_Breeze_Soul_Jar.name = 雷霆魔像灵魂罐
+items.Rootstock_Breeze_Soul_Jar.description = 雷霆魔像 · 4 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 8× 雷霆魔像棒 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Blaze.name = 余烬魔像种子
+items.Plant_Seeds_Rootstock_Blaze.description = 种在Imperium耕地上可额外收获。 Produce · 8× 余烬魔像精华 → 6× 余烬魔像棒
+
+# Crop
+items.Plant_Crop_Rootstock_Blaze_Block.name = 余烬魔像作物
+items.Plant_Crop_Rootstock_Blaze_Block.description = 成熟后可收获余烬魔像精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Blaze_Essence.name = 余烬魔像精华
+items.Rootstock_Blaze_Essence.description = Produce · 8× 余烬魔像精华 → 6× 余烬魔像棒 · 魂质召唤器 · 24× 精华 → 余烬魔像
+
+# Jar
+items.Rootstock_Blaze_Soul_Jar.name = 余烬魔像灵魂罐
+items.Rootstock_Blaze_Soul_Jar.description = 余烬魔像 · 10 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 20× 余烬魔像棒 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Ghast.name = 寒霜魔像种子
+items.Plant_Seeds_Rootstock_Ghast.description = 种在Imperium耕地上可额外收获。 Produce · 8× 寒霜魔像精华 → 2× 寒霜魔像之泪
+
+# Crop
+items.Plant_Crop_Rootstock_Ghast_Block.name = 寒霜魔像作物
+items.Plant_Crop_Rootstock_Ghast_Block.description = 成熟后可收获寒霜魔像精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Ghast_Essence.name = 寒霜魔像精华
+items.Rootstock_Ghast_Essence.description = Produce · 8× 寒霜魔像精华 → 2× 寒霜魔像之泪 · 魂质召唤器 · 24× 精华 → 寒霜魔像
+
+# Jar
+items.Rootstock_Ghast_Soul_Jar.name = 寒霜魔像灵魂罐
+items.Rootstock_Ghast_Soul_Jar.description = 寒霜魔像 · 4 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 8× 寒霜魔像之泪 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Enderman.name = 暗影骑士种子
+items.Plant_Seeds_Rootstock_Enderman.description = 种在Imperium耕地上可额外收获。 Produce · 8× 暗影骑士精华 → 4× 暗影骑士珍珠
+
+# Crop
+items.Plant_Crop_Rootstock_Enderman_Block.name = 暗影骑士作物
+items.Plant_Crop_Rootstock_Enderman_Block.description = 成熟后可收获暗影骑士精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Enderman_Essence.name = 暗影骑士精华
+items.Rootstock_Enderman_Essence.description = Produce · 8× 暗影骑士精华 → 4× 暗影骑士珍珠 · 魂质召唤器 · 24× 精华 → 暗影骑士
+
+# Jar
+items.Rootstock_Enderman_Soul_Jar.name = 暗影骑士灵魂罐
+items.Rootstock_Enderman_Soul_Jar.description = 暗影骑士 · 8 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 16× 暗影骑士珍珠 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Seed
+items.Plant_Seeds_Rootstock_Wither_Skeleton.name = 焦黑骷髅戟兵种子
+items.Plant_Seeds_Rootstock_Wither_Skeleton.description = 种在Supremium耕地上可额外收获。 Craft · 1× 灵魂石 + 4× 焦黑骷髅戟兵精华 → 1× 防凋零方块
+
+# Crop
+items.Plant_Crop_Rootstock_Wither_Skeleton_Block.name = 焦黑骷髅戟兵作物
+items.Plant_Crop_Rootstock_Wither_Skeleton_Block.description = 成熟后可收获焦黑骷髅戟兵精华。保留植株可再次生长，破坏植株可收回种子。从第 0 阶段到第 7 阶段。自然生长需要至少 9 级光照。水平距离 128 格内有玩家时，每株已加载的作物平均每 68.27 秒检查一次。
+
+# Essence
+items.Rootstock_Wither_Skeleton_Essence.name = 焦黑骷髅戟兵精华
+items.Rootstock_Wither_Skeleton_Essence.description = Craft · 1× 灵魂石 + 4× 焦黑骷髅戟兵精华 → 1× 防凋零方块 · 魂质召唤器 · 32× 精华 → 焦黑骷髅戟兵
+
+# Jar
+items.Rootstock_Wither_Skeleton_Soul_Jar.name = 焦黑骷髅戟兵灵魂罐
+items.Rootstock_Wither_Skeleton_Soul_Jar.description = 焦黑骷髅戟兵 · 8 个灵魂 · 敌对生物魂质匕首 · 灵魂提取器 · 80× 煤炭 · 4 个满罐可制作一颗种子。 · 右键仅查看罐内的灵魂数量，蹲下时也一样。 · 嫁接台 → Craft → 清空灵魂罐 · 输入托盘里只能放这一个罐子。罐内的灵魂会全部消失。 · 每格只能放一个罐子。
+
+# Material
+items.Rootstock_Beige_Pigment.name = 米色颜料
+items.Rootstock_Beige_Pigment.description = Produce · 3× 染料精华 → 6× 米色颜料 · Craft · 1× 米色颜料 + 8× 黏土 → 8× 米黄色黏土
+items.Rootstock_Black_Pigment.name = 黑色颜料
+items.Rootstock_Black_Pigment.description = Produce · 3× 染料精华 → 6× 黑色颜料 · Craft · 1× 黑色颜料 + 8× 黏土 → 8× 黑色黏土
+items.Rootstock_Blue_Pigment.name = 蓝色颜料
+items.Rootstock_Blue_Pigment.description = Produce · 3× 染料精华 → 6× 蓝色颜料 · Craft · 1× 蓝色颜料 + 8× 黏土 → 8× 蓝色黏土
+items.Rootstock_Cyan_Pigment.name = 青色颜料
+items.Rootstock_Cyan_Pigment.description = Produce · 3× 染料精华 → 6× 青色颜料 · Craft · 1× 青色颜料 + 8× 黏土 → 8× 青色黏土
+items.Rootstock_Green_Pigment.name = 绿色颜料
+items.Rootstock_Green_Pigment.description = Produce · 3× 染料精华 → 6× 绿色颜料 · Craft · 1× 绿色颜料 + 8× 黏土 → 8× 绿色黏土
+items.Rootstock_Grey_Pigment.name = 灰色颜料
+items.Rootstock_Grey_Pigment.description = Produce · 3× 染料精华 → 6× 灰色颜料 · Craft · 1× 灰色颜料 + 8× 黏土 → 8× 灰色黏土
+items.Rootstock_GreyLight_Pigment.name = 浅灰色颜料
+items.Rootstock_GreyLight_Pigment.description = Produce · 3× 染料精华 → 6× 浅灰色颜料 · Craft · 1× 浅灰色颜料 + 8× 黏土 → 8× 浅灰色黏土
+items.Rootstock_Lime_Pigment.name = 黄绿色颜料
+items.Rootstock_Lime_Pigment.description = Produce · 3× 染料精华 → 6× 黄绿色颜料 · Craft · 1× 黄绿色颜料 + 8× 黏土 → 8× 黄绿色黏土
+items.Rootstock_Ocean_Pigment.name = 海蓝色颜料
+items.Rootstock_Ocean_Pigment.description = Produce · 3× 染料精华 → 6× 海蓝色颜料 · Craft · 1× 海蓝色颜料 + 8× 黏土 → 8× 洋流黏土
+items.Rootstock_Orange_Pigment.name = 橙色颜料
+items.Rootstock_Orange_Pigment.description = Produce · 3× 染料精华 → 6× 橙色颜料 · Craft · 1× 橙色颜料 + 8× 黏土 → 8× 橙色黏土
+items.Rootstock_Pink_Pigment.name = 粉色颜料
+items.Rootstock_Pink_Pigment.description = Produce · 3× 染料精华 → 6× 粉色颜料 · Craft · 1× 粉色颜料 + 8× 黏土 → 8× 粉色黏土
+items.Rootstock_Purple_Pigment.name = 紫色颜料
+items.Rootstock_Purple_Pigment.description = Produce · 3× 染料精华 → 6× 紫色颜料 · Craft · 1× 紫色颜料 + 8× 黏土 → 8× 紫色黏土
+items.Rootstock_Red_Pigment.name = 红色颜料
+items.Rootstock_Red_Pigment.description = Produce · 3× 染料精华 → 6× 红色颜料 · Craft · 1× 红色颜料 + 8× 黏土 → 8× 红色黏土
+items.Rootstock_Scarlet_Pigment.name = 猩红色颜料
+items.Rootstock_Scarlet_Pigment.description = Produce · 3× 染料精华 → 6× 猩红色颜料 · Craft · 1× 猩红色颜料 + 8× 黏土 → 8× 绯红色黏土
+items.Rootstock_White_Pigment.name = 白色颜料
+items.Rootstock_White_Pigment.description = Produce · 3× 染料精华 → 6× 白色颜料 · Craft · 1× 白色颜料 + 8× 黏土 → 8× 白色黏土
+items.Rootstock_Yellow_Pigment.name = 黄色颜料
+items.Rootstock_Yellow_Pigment.description = Produce · 3× 染料精华 → 6× 黄色颜料 · Craft · 1× 黄色颜料 + 8× 黏土 → 8× 黄色黏土
+
+# Fruit
+items.Rootstock_Melon.name = 西瓜
+items.Rootstock_Melon.description = Produce · 9× 自然精华 → 16× 西瓜
+
+# Block
+items.Rootstock_Beige_Concrete.name = 米色混凝土
+items.Rootstock_Beige_Concrete.description = Produce · 1× 水精华 + 8× 米黄色黏土 → 8× 米色混凝土
+items.Rootstock_GreyLight_Concrete.name = 浅灰色混凝土
+items.Rootstock_GreyLight_Concrete.description = Produce · 1× 水精华 + 8× 浅灰色黏土 → 8× 浅灰色混凝土
+items.Rootstock_Ocean_Concrete.name = 海蓝色混凝土
+items.Rootstock_Ocean_Concrete.description = Produce · 1× 水精华 + 8× 洋流黏土 → 8× 海蓝色混凝土
+items.Rootstock_Scarlet_Concrete.name = 猩红色混凝土
+items.Rootstock_Scarlet_Concrete.description = Produce · 1× 水精华 + 8× 绯红色黏土 → 8× 猩红色混凝土
+items.Rootstock_Stone_Coal_Ore.name = 石头煤炭矿石
+items.Rootstock_Stone_Coal_Ore.description = 矿石灌注机 · 1× 石头 + 3× 煤炭精华 · Rootstock 熔炉 → 煤炭
+items.Rootstock_Stone_Lapis_Lazuli_Ore.name = 石头青金石矿石（宝石）
+items.Rootstock_Stone_Lapis_Lazuli_Ore.description = 矿石灌注机 · 1× 石头 + 6× 青金石精华（宝石） · Rootstock 熔炉 → 青金石 · Rootstock 的青金石矿石不会自然生成。
+items.Rootstock_Deepslate_Coal_Ore.name = 深板岩煤炭矿石
+items.Rootstock_Deepslate_Coal_Ore.description = 矿石灌注机 · 1× 深板岩 + 3× 煤炭精华 · Rootstock 熔炉 → 煤炭
+items.Rootstock_Deepslate_Iron_Ore.name = 深板岩铁矿石
+items.Rootstock_Deepslate_Iron_Ore.description = 矿石灌注机 · 1× 深板岩 + 4× 铁精华 · Rootstock 熔炉 → 铁锭
+items.Rootstock_Deepslate_Copper_Ore.name = 深板岩铜矿石
+items.Rootstock_Deepslate_Copper_Ore.description = 矿石灌注机 · 1× 深板岩 + 4× 铜精华 · Rootstock 熔炉 → 铜锭
+items.Rootstock_Deepslate_Gold_Ore.name = 深板岩金矿石
+items.Rootstock_Deepslate_Gold_Ore.description = 矿石灌注机 · 1× 深板岩 + 6× 金精华 · Rootstock 熔炉 → 金锭
+items.Rootstock_Deepslate_Redstone_Ore.name = 深板岩红石矿石
+items.Rootstock_Deepslate_Redstone_Ore.description = 矿石灌注机 · 1× 深板岩 + 4× 红石精华 · Rootstock 熔炉 → 红色水晶碎片
+items.Rootstock_Deepslate_Lapis_Lazuli_Ore.name = 深板岩青金石矿石
+items.Rootstock_Deepslate_Lapis_Lazuli_Ore.description = 矿石灌注机 · 1× 深板岩 + 6× 青金石精华（宝石） · Rootstock 熔炉 → 青金石 · Rootstock 的青金石矿石不会自然生成。
+items.Rootstock_Deepslate_Diamond_Ore.name = 深板岩钻石矿石
+items.Rootstock_Deepslate_Diamond_Ore.description = 矿石灌注机 · 1× 深板岩 + 8× 钻石精华 · Rootstock 熔炉 → 钻石
+items.Rootstock_Deepslate_Emerald_Ore.name = 深板岩绿宝石矿石
+items.Rootstock_Deepslate_Emerald_Ore.description = 矿石灌注机 · 1× 深板岩 + 8× 绿宝石精华 · Rootstock 熔炉 → 绿宝石
+items.Rootstock_Netherrack_Nether_Quartz_Ore.name = 下界岩下界石英矿石
+items.Rootstock_Netherrack_Nether_Quartz_Ore.description = 矿石灌注机 · 1× 下界岩 + 4× 下界石英精华 · Rootstock 熔炉 → 下界石英
+items.Rootstock_Netherrack_Gold_Ore.name = 下界岩金矿石
+items.Rootstock_Netherrack_Gold_Ore.description = 矿石灌注机 · 1× 下界岩 + 4× 金精华 · Rootstock 熔炉 → 金锭
+
+# Block
+items.Rootstock_Nether_Quartz_Block.name = 下界石英块
+items.Rootstock_Nether_Quartz_Block.description = Craft · 4× 下界石英 → 1× 下界石英块
+items.Rootstock_Glowstone_Block.name = 萤石块
+items.Rootstock_Glowstone_Block.description = Craft · 4× 黄色水晶碎片 → 1× 萤石块
+
+# Fruit
+items.Rootstock_Golden_Apple.name = 金苹果
+items.Rootstock_Golden_Apple.description = Craft · 1× 苹果 + 8× 金锭 → 1× 金苹果
+items.Rootstock_Golden_Carrot.name = 金胡萝卜
+items.Rootstock_Golden_Carrot.description = Craft · 9× 胡萝卜 + 8× 金锭 → 9× 金胡萝卜
+
+# Material
+items.Rootstock_Magma_Cream.name = 岩浆膏
+items.Rootstock_Magma_Cream.description = Craft · 1× 黏液球 + 1× 余烬魔像粉 → 1× 岩浆膏 · Produce · 4× 岩浆犀蟾精华 + 1× 余烬魔像精华 → 6× 岩浆膏
+items.Rootstock_Rabbit_Foot.name = 兔子脚
+items.Rootstock_Rabbit_Foot.description = Craft · 1× 轻型兽皮 + 1× 骨头碎片 → 1× 兔子脚 · Produce · 3× 兔子精华 → 3× 兔子脚
+items.Rootstock_Rotten_Flesh.name = 腐肉
+items.Rootstock_Rotten_Flesh.description = Craft · 1× 亚麻布残片 + 1× 骨头碎片 → 1× 腐肉 · Produce · 3× 僵尸精华 → 12× 腐肉
+items.Rootstock_Sugar.name = 糖
+items.Rootstock_Sugar.description = Craft · 1× 高水流芦苇 → 1× 糖
+items.Rootstock_Blaze_Powder.name = 余烬魔像粉
+items.Rootstock_Blaze_Powder.description = Craft · 1× 余烬魔像棒 → 2× 余烬魔像粉
+items.Rootstock_Wind_Charge.name = 风弹
+items.Rootstock_Wind_Charge.description = Craft · 1× 雷霆魔像棒 → 4× 风弹
+
+# Block
+items.Rootstock_Asurine.name = 皓蓝石
+items.Rootstock_Asurine.description = Produce · 8× 石头精华 + 1× 锌精华 → 16× 皓蓝石 · Rootstock 熔炉 · 8× 皓蓝石 → 1× 锌锭 (Kinetic)
+items.Rootstock_Crimsite.name = 绯红岩
+items.Rootstock_Crimsite.description = Produce · 8× 石头精华 + 1× 铁精华 → 16× 绯红岩 · Rootstock 熔炉 · 8× 绯红岩 → 1× 铁锭
+items.Rootstock_Ochrum.name = 赭金岩
+items.Rootstock_Ochrum.description = Produce · 8× 石头精华 + 1× 金精华 → 16× 赭金岩 · Rootstock 熔炉 · 8× 赭金岩 → 1× 金锭
+items.Rootstock_Veridium.name = 翠绿岩
+items.Rootstock_Veridium.description = Produce · 8× 石头精华 + 1× 铜精华 → 16× 翠绿岩 · Rootstock 熔炉 · 8× 翠绿岩 → 1× 铜锭
+items.Rootstock_Stone_Prism_Ore.name = 石头棱镜矿石
+items.Rootstock_Stone_Prism_Ore.description = 矿石灌注机 · 1× 石头 + 4× 棱镜精华 · Rootstock 熔炉 → 棱镜 (Lattice)
+items.Rootstock_Stone_Ruby_Ore.name = 石头红宝石矿石
+items.Rootstock_Stone_Ruby_Ore.description = 矿石灌注机 · 1× 石头 + 6× 红宝石精华 · Rootstock 熔炉 → 红宝石
+items.Rootstock_Stone_Sapphire_Ore.name = 石头蓝宝石矿石
+items.Rootstock_Stone_Sapphire_Ore.description = 矿石灌注机 · 1× 石头 + 6× 蓝宝石精华 · Rootstock 熔炉 → 蓝宝石
+
+# Block
+items.Rootstock_Deepslate_Prosperity_Ore.name = 深板岩繁荣矿石
+items.Rootstock_Deepslate_Prosperity_Ore.description = 石头、板岩、页岩、方解石、石灰岩或砂岩 · Y 4–63 · 开采 → 1–4× 繁荣碎片 + 2–5 点经验 · 精准采集 → 完整方块，无经验 · Rootstock 熔炉 → 1× 繁荣碎片 · 仅在新生成的地形中出现。两种矿石变体在每片 16 × 16 的区域内合计尝试生成 12 次，每次最多 8 格。
+items.Rootstock_Deepslate_Inferium_Ore.name = 深板岩Inferium矿石
+items.Rootstock_Deepslate_Inferium_Ore.description = 石头、板岩、页岩、方解石、石灰岩或砂岩 · Y 32–63 · 开采 → 2–4× Inferium精华 + 2–5 点经验 · 精准采集 → 完整方块，无经验 · Rootstock 熔炉 → 1× Inferium精华 · 仅在新生成的地形中出现。两种矿石变体在每片 16 × 16 的区域内合计尝试生成 16 次，每次最多 8 格。
+
+# Guide
+items.Rootstock_Blank_Book.name = 空白书
+items.Rootstock_Blank_Book.description = Craft · 1× 中型皮革 + (3× 高水流芦苇 或 3× 纸 [Kinetic / Glyph]) · 在附魔台留空 GEAR 栏。制作任意等级的卷轴都只消耗一本书。
+items.Rootstock_Field_Guide.name = Rootstock 田野指南
+items.Rootstock_Field_Guide.description = 左键或右键打开指南。 · 工作台 → 制品 · 1× 小麦种子袋 + 4× 植物纤维 + 1× 木棍 · 嫁接台 → Craft · 1× 空白书 + 1× Inferium精华 · 手持 Infinite Probe 右键作物，查看阶级、生长阶段、耕地需求、未满足的条件、额外种子概率和精华加成。Kinetic、Circuitry 和 Lattice 催熟前会检查作物的生长条件和下方耕地的阶级。若高度表从 Y −64 开始，将表中数值加 64 即为 Hytale 的高度。
+
+# Field Guide lessons
+guide.lesson.0.title = 第一批种子
+guide.lesson.0.line1 = 在工作台的 制品 页制作 Inferium 种子或嫁接台。
+guide.lesson.0.line2 = 按 F 打开嫁接台，在 Seeds 页搜索 Inferium。
+guide.lesson.0.line3 = 用1袋小麦种子和8份Inferium精华制作种子。
+guide.lesson.1.title = 种植与收获
+guide.lesson.1.line1 = 手持与作物同阶的精华右键耕地。觉醒 Supremium 耕地适合所有作物。
+guide.lesson.1.line2 = 把生长加速器放在耕地下方，用 Infinite Probe 查看范围。自然生长需要至少 9 级光照。
+guide.lesson.1.line3 = 不同作物交替成行种植，保持周围 3 × 3 耕地湿润。成熟后采收，保留植株就能再次生长。
+guide.lesson.2.title = 农具
+guide.lesson.2.line1 = 手持镰刀左键点击植物，清除立方体范围内的植物，包括幼苗。
+guide.lesson.2.line2 = 手持长柄镰刀右键点击，只收获成熟作物。收获后作物会再次生长。
+guide.lesson.2.line3 = 右键水源或其正下方的方块，给洒水壶装一次水即可。
+guide.lesson.3.title = 批量制作
+guide.lesson.3.line1 = 制作钻石种子时，先准备繁荣种子基底。
+guide.lesson.3.line2 = 每份种子再加入4颗钻石和4份Supremium精华。
+guide.lesson.3.line3 = 选择 Craft 8 可制作8批，每批用量不变。
+guide.lesson.4.title = 精华提炼
+guide.lesson.4.line1 = 散装精华可用任一种灌注水晶。升级精华块必须用大师灌注水晶。
+guide.lesson.4.line2 = 在 Refine 页把 4 份散装精华合成 1 份高一级的精华。
+guide.lesson.4.line3 = 1份Supremium精华需要256份Inferium精华。
+guide.lesson.5.title = 收集灵魂
+guide.lesson.5.line1 = 灵魂提取器 · 第 1 槽放生牛肉，第 2 槽放灵魂罐。
+guide.lesson.5.line2 = 16 块生牛肉可装满一罐，共 8 个牛灵魂。取走满罐后才能放入下一个。
+guide.lesson.5.line3 = 用4个满罐、1个魂质种子基底和4份Prudentium精华制作牛种子。
+guide.lesson.6.title = 农业机械
+guide.lesson.6.line1 = 熔炉从顶部输入矿石，从侧面输入燃料，也可以接入能源。
+guide.lesson.6.line2 = 在 Low 模式下，收割机和魂质召唤器收到高电平信号时暂停。
+guide.lesson.6.line3 = 每颗 Rootstock 种子均可回收 2 份对应精华，包括 Inferium 种子。
+guide.lesson.7.title = 活体装备
+guide.lesson.7.line1 = 只能在嫁接台的 Gear 页升级活体装备。
+guide.lesson.7.line2 = 每件装备按提升的阶数消耗材料，跳过的阶级也要计入。
+guide.lesson.7.line3 = 选择 Upgrade worn set 升级身上穿戴的护甲。
+guide.lesson.8.title = 安装强化件
+guide.lesson.8.line1 = 在改装台的第 1 格放入 Supremium 胸甲。
+guide.lesson.8.line2 = 在第 2 格放入幸运强化件 III，选择 Apply。仅最高等级生效。
+guide.lesson.8.line3 = 按 Remove 将最后安装的强化件退回输出槽，并将两个方向的偏移量归零。
+guide.lesson.9.title = 装备附魔
+guide.lesson.9.line1 = 在附魔台的 GEAR 栏放入装备，或留空该栏并用一本空白书制作卷轴。
+guide.lesson.9.line2 = 用 Level 选择等级，按 Enchant 附魔。按 Highest 选择材料足够的最高等级。
+guide.lesson.9.line3 = 在改装台的第 1 格放装备，第 2 格放卷轴，按 Apply 应用卷轴所存的等级。
+guide.lesson.10.title = 装备觉醒
+guide.lesson.10.line1 = 在嫁接台安装觉醒核心。
+guide.lesson.10.line2 = 用觉知粉和四种元素精华唤醒Supremium块。
+guide.lesson.10.line3 = 保留Supremium装备，用于最后一次升级。

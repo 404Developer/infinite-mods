@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Soulstone.name",
+    "Description": "rootstock.items.Rootstock_Soulstone.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Soulstone.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#754858",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "ItemId": "Rootstock_Soulstone_Cobble"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Soulstone.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Soulstone.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

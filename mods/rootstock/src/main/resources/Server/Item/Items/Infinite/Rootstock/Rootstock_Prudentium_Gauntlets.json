@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prudentium_Gauntlets.name",
+    "Description": "rootstock.items.Rootstock_Prudentium_Gauntlets.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prudentium_Gauntlets.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Prudentium_Gauntlets.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Prudentium_Gauntlets.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 40,
+  "MaxDurability": 640,
+  "ItemSoundSetId": "ISS_Armor_Heavy",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Hands",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Gloves"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.0762,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.0762,
+          "CalculationType": "Percent"
+        }
+      ]
+    },
+    "StatModifiers": {
+      "Health": [
+        {
+          "Amount": 14,
+          "CalculationType": "Additive"
+        }
+      ]
+    }
+  },
+  "DurabilityLossOnHit": 0.5
+}

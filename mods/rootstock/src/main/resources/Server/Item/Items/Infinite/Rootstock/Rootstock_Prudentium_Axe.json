@@ -1,0 +1,71 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Prudentium_Axe.name",
+    "Description": "rootstock.items.Rootstock_Prudentium_Axe.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Prudentium_Axe.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Prudentium_Axe.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Prudentium_Axe.png",
+  "Quality": "Uncommon",
+  "ItemLevel": 40,
+  "MaxDurability": 2800,
+  "Parent": "Tool_Hatchet_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Hatchet",
+  "Tool": {
+    "Specs": [
+      {
+        "GatherType": "Woods",
+        "Power": 0.68,
+        "Quality": 6
+      },
+      {
+        "GatherType": "SoftBlocks",
+        "Power": 1
+      }
+    ],
+    "DurabilityLossBlockTypes": [
+      {
+        "BlockSets": [
+          "Stone",
+          "Rock",
+          "Ores",
+          "Soil",
+          "Wood"
+        ],
+        "DurabilityLossOnHit": 0.25
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse"
+        }
+      ]
+    },
+    "Primary": "Hatchet_Attack",
+    "Ability2": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    },
+    "Ability3": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    }
+  }
+}

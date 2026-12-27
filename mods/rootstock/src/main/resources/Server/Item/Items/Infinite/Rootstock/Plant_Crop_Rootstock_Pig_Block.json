@@ -1,0 +1,482 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Plant_Crop_Rootstock_Pig_Block.name",
+    "Description": "rootstock.items.Plant_Crop_Rootstock_Pig_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Plant_Crop_Rootstock_Pig_Block.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Blocks.Plants"
+  ],
+  "PlayerAnimationsId": "Item",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Plant",
+    "BlockParticleSetId": "Grass",
+    "ParticleColor": "#e18c89",
+    "Flags": {
+      "IsStackable": false
+    },
+    "Support": {
+      "Down": [
+        {
+          "TagId": "SubType=Tilled"
+        },
+        {
+          "TagId": "SubType=Planter"
+        }
+      ]
+    },
+    "State": {
+      "Definitions": {
+        "Stage0": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Bloom_0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Bloom_0.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Small",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "Stage1": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Bloom_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Bloom_1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Small",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "Stage2": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Small",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "Stage3": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Medium",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "Stage4": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Plant_Medium",
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "Stage5": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod0.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_Ff7863",
+              "DetachedFromModel": false
+            }
+          ],
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "Stage6": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod0.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_Ff7863",
+              "DetachedFromModel": false
+            }
+          ],
+          "Gathering": {
+            "Soft": {
+              "IsWeaponBreakable": false,
+              "ItemId": "Plant_Seeds_Rootstock_Pig"
+            }
+          }
+        },
+        "RipeDefault": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod0.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_Ff7863",
+              "DetachedFromModel": false
+            }
+          ],
+          "InteractionHint": "server.interactionHints.harvest",
+          "Gathering": {
+            "Harvest": {
+              "DropList": "Drops_Rootstock_Pig_Default"
+            },
+            "Soft": {
+              "DropList": "Drops_Rootstock_Pig_Default_Break"
+            }
+          }
+        },
+        "RipeEnriched": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod0.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_Ff7863",
+              "DetachedFromModel": false
+            }
+          ],
+          "InteractionHint": "server.interactionHints.harvest",
+          "Gathering": {
+            "Harvest": {
+              "DropList": "Drops_Rootstock_Pig_Enriched"
+            },
+            "Soft": {
+              "DropList": "Drops_Rootstock_Pig_Enriched_Break"
+            }
+          }
+        },
+        "RipeMatched": {
+          "CustomModel": "Blocks/Infinite/Rootstock/Pig_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Rootstock/Pig_Plant.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Nod0.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "HitboxType": "Plant_Medium",
+          "Particles": [
+            {
+              "SystemId": "Rootstock_Pollen_Ff7863",
+              "DetachedFromModel": false
+            }
+          ],
+          "InteractionHint": "server.interactionHints.harvest",
+          "Gathering": {
+            "Harvest": {
+              "DropList": "Drops_Rootstock_Pig_Matched"
+            },
+            "Soft": {
+              "DropList": "Drops_Rootstock_Pig_Matched_Break"
+            }
+          }
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "FarmingBlock": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Bloom_0.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Bloom_0.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Plant_Small",
+    "Gathering": {
+      "Soft": {
+        "IsWeaponBreakable": false,
+        "ItemId": "Plant_Seeds_Rootstock_Pig"
+      }
+    },
+    "Farming": {
+      "Stages": {
+        "Default": [
+          {
+            "Type": "BlockState",
+            "State": "Stage0",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage1",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage2",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage3",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage4",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage5",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage6",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "RipeDefault",
+            "SoundEventId": "SFX_Crops_Grow_Stage_Complete"
+          }
+        ],
+        "Enriched": [
+          {
+            "Type": "BlockState",
+            "State": "Stage0",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage1",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage2",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage3",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage4",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage5",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage6",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "RipeEnriched",
+            "SoundEventId": "SFX_Crops_Grow_Stage_Complete"
+          }
+        ],
+        "Matched": [
+          {
+            "Type": "BlockState",
+            "State": "Stage0",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage1",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage2",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage3",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage4",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage5",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "Stage6",
+            "Duration": {
+              "Min": 7000,
+              "Max": 10500
+            }
+          },
+          {
+            "Type": "BlockState",
+            "State": "RipeMatched",
+            "SoundEventId": "SFX_Crops_Grow_Stage_Complete"
+          }
+        ]
+      },
+      "StartingStageSet": "Default",
+      "StageSetAfterHarvest": "Default",
+      "ActiveGrowthModifiers": [
+        "Water",
+        "LightLevel"
+      ]
+    }
+  },
+  "Quality": "Technical",
+  "Tags": {
+    "Type": [
+      "Plant"
+    ],
+    "Family": [
+      "Crop"
+    ],
+    "WaterBreakable": [],
+    "Infinite": [
+      "RowCrop"
+    ]
+  }
+}

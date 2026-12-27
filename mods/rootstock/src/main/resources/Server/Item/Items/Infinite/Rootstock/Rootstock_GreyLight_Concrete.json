@@ -1,0 +1,32 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_GreyLight_Concrete.name",
+    "Description": "rootstock.items.Rootstock_GreyLight_Concrete.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_GreyLight_Concrete.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#b9b4bd",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/GreyLight_Concrete.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/GreyLight_Concrete.png",
+        "Weight": 1
+      }
+    ]
+  }
+}

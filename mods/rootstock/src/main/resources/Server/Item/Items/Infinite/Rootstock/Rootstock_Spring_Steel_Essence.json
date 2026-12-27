@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Spring_Steel_Essence.name",
+    "Description": "rootstock.items.Rootstock_Spring_Steel_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Spring_Steel_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Spring_Steel_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Spring_Steel_Essence.png"
+}

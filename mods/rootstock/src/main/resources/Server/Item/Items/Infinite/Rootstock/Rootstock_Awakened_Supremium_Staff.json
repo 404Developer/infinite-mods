@@ -1,0 +1,104 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Awakened_Supremium_Staff.name",
+    "Description": "rootstock.items.Rootstock_Awakened_Supremium_Staff.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Awakened_Supremium_Staff.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Staff.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Staff.png",
+  "Quality": "Legendary",
+  "ItemLevel": 80,
+  "MaxDurability": 0,
+  "Recipe": null,
+  "PlayerAnimationsId": "Staff",
+  "Weapon": {},
+  "Tags": {
+    "Type": [
+      "Weapon"
+    ],
+    "Family": [
+      "Magic"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Weapons_Wood",
+  "Reticle": "DefaultMelee",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Tags": {
+        "Attack": [
+          "Ranged"
+        ]
+      },
+      "Interactions": [
+        {
+          "Type": "Charging",
+          "DisplayProgress": true,
+          "AllowIndefiniteHold": true,
+          "Effects": {
+            "ItemAnimationId": "CastSummonCharging",
+            "ClearAnimationOnFinish": true
+          },
+          "Next": {
+            "0.0": {
+              "Type": "RootstockBolt",
+              "Charge": 0,
+              "Effects": {
+                "ItemAnimationId": "CastSummon",
+                "WorldSoundEventId": "SFX_Staff_Flame_Fireball_Launch",
+                "LocalSoundEventId": "SFX_Staff_Flame_Fireball_Launch_Local"
+              },
+              "Next": {
+                "Type": "Simple",
+                "RunTime": 0.45
+              }
+            },
+            "0.5": {
+              "Type": "RootstockBolt",
+              "Charge": 1,
+              "Effects": {
+                "ItemAnimationId": "CastSummonCharged",
+                "WorldSoundEventId": "SFX_Staff_Flame_Fireball_Launch",
+                "LocalSoundEventId": "SFX_Staff_Flame_Fireball_Launch_Local"
+              },
+              "Next": {
+                "Type": "Simple",
+                "RunTime": 0.45
+              }
+            },
+            "1.0": {
+              "Type": "RootstockBolt",
+              "Charge": 2,
+              "Effects": {
+                "ItemAnimationId": "CastSummonCharged",
+                "WorldSoundEventId": "SFX_Staff_Flame_Fireball_Launch",
+                "LocalSoundEventId": "SFX_Staff_Flame_Fireball_Launch_Local"
+              },
+              "Next": {
+                "Type": "Simple",
+                "RunTime": 0.45
+              }
+            },
+            "1.5": {
+              "Type": "RootstockBolt",
+              "Charge": 3,
+              "Effects": {
+                "ItemAnimationId": "CastSummonCharged",
+                "WorldSoundEventId": "SFX_Staff_Flame_Fireball_Launch",
+                "LocalSoundEventId": "SFX_Staff_Flame_Fireball_Launch_Local"
+              },
+              "Next": {
+                "Type": "Simple",
+                "RunTime": 0.45
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

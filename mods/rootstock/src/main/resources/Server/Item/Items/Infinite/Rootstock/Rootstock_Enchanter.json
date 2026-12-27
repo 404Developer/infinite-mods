@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Enchanter.name",
+    "Description": "rootstock.items.Rootstock_Enchanter.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Enchanter.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a56d40",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/EnchanterWork.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#375"
+          }
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Enchanter.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Enchanter.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockStation": {
+          "Kind": "Enchanter",
+          "Control": 0
+        }
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "RootstockPage"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Enchanter",
+    "InteractionHitboxType": "Rootstock_Enchanter"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

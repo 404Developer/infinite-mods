@@ -1,0 +1,228 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Record_Player.name",
+    "Description": "rootstock.items.Rootstock_Record_Player.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Record_Player.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#985936",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Record_Player.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Record_Player.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockPlayer": {}
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Playing1": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing2": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing3": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing4": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing5": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing6": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing7": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing8": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing9": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing10": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing11": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing12": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing13": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing14": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing15": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing16": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing17": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing18": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing19": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing20": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        },
+        "Playing21": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Turntable.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#475"
+          }
+        }
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "RootstockRecord"
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Record_Player",
+    "InteractionHitboxType": "Rootstock_Record_Player"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

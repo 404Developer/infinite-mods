@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Ore_Infuser.name",
+    "Description": "rootstock.items.Rootstock_Ore_Infuser.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Ore_Infuser.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#a56d40",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Rootstock/Ore_InfuserWork.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Light": {
+            "Color": "#852"
+          }
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Rootstock/Ore_Infuser.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Rootstock/Ore_Infuser.png",
+        "Weight": 1
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "RootstockStation": {
+          "Kind": "Ore_Infuser",
+          "Control": 0
+        },
+        "RootstockPower": {}
+      }
+    },
+    "InteractionHint": "rootstock.interactionHints.open",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "RootstockPage"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Rootstock_Ore_Infuser",
+    "InteractionHitboxType": "Rootstock_Ore_Infuser"
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "Energy"
+    ]
+  }
+}

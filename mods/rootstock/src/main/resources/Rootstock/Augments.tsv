@@ -1,0 +1,55 @@
+Absorption_I	1	armor
+Absorption_II	2	armor
+Absorption_III	3	armor
+Absorption_IV	4	armor
+Absorption_V	5	armor
+Health_Boost_I	1	armor
+Health_Boost_II	2	armor
+Health_Boost_III	3	armor
+Health_Boost_IV	4	armor
+Health_Boost_V	5	armor
+Luck_I	1	armor
+Luck_II	3	armor
+Luck_III	5	armor
+Speed_I	2	Greaves
+Speed_II	3	Greaves
+Speed_III	4	Greaves
+Jump_Boost_I	2	Greaves
+Jump_Boost_II	3	Greaves
+Jump_Boost_III	4	Greaves
+Haste_I	3	Cuirass
+Haste_II	4	Cuirass
+Haste_III	5	Cuirass
+Strength_I	3	Sword
+Strength_II	4	Sword
+Strength_III	5	Sword
+Mining_AOE_I	2	Pickaxe Axe Shovel
+Mining_AOE_II	3	Pickaxe Axe Shovel
+Mining_AOE_III	4	Pickaxe Axe Shovel
+Mining_AOE_IV	5	Pickaxe Axe Shovel
+Attack_AOE_I	3	Sword
+Attack_AOE_II	4	Sword
+Attack_AOE_III	5	Sword
+Tilling_AOE_I	2	Hoe
+Tilling_AOE_II	3	Hoe
+Tilling_AOE_III	4	Hoe
+Tilling_AOE_IV	5	Hoe
+Pathing_AOE_I	1	Shovel
+Pathing_AOE_II	2	Shovel
+Pathing_AOE_III	3	Shovel
+Pathing_AOE_IV	4	Shovel
+Nausea_Resistance	1	Helm
+Night_Vision	2	Helm
+Water_Breathing	2	Helm
+Blindness_Resistance	2	Helm
+Fire_Resistance	3	armor
+Step_Assist	3	Greaves
+No_Fall_Damage	3	Greaves
+Slow_Falling	3	Greaves
+Weakness_Resistance	3	Cuirass
+Slowness_Resistance	3	Greaves
+Poison_Resistance	4	armor
+Mining_Fatigue_Resistance	4	armor
+Hunger_Resistance	4	Helm
+Wither_Resistance	5	armor
+Flight	5	Cuirass

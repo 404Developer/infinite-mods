@@ -1,0 +1,19 @@
+{
+  "AudioCategory": "AudioCat_SFX",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Rootstock/Bat.ogg"
+      ],
+      "Looping": false,
+      "Volume": 0,
+      "RandomSettings": {
+        "MaxStartOffset": 0
+      }
+    }
+  ],
+  "Volume": 0,
+  "MaxInstance": 6,
+  "Parent": "SFX_Attn_Moderate",
+  "SpatialBlend": 1
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Deepslate_Essence.name",
+    "Description": "rootstock.items.Rootstock_Deepslate_Essence.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Deepslate_Essence.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Deepslate_Essence.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Deepslate_Essence.png"
+}

@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Yellow_Pigment.name",
+    "Description": "rootstock.items.Rootstock_Yellow_Pigment.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Yellow_Pigment.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Rootstock/Rootstock_Yellow_Pigment.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Yellow_Pigment.png"
+}

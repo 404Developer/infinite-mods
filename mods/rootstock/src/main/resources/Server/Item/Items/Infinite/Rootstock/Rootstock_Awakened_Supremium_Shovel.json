@@ -1,0 +1,67 @@
+{
+  "TranslationProperties": {
+    "Name": "rootstock.items.Rootstock_Awakened_Supremium_Shovel.name",
+    "Description": "rootstock.items.Rootstock_Awakened_Supremium_Shovel.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Rootstock_Awakened_Supremium_Shovel.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Model": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Shovel.blockymodel",
+  "Texture": "Items/Infinite/Rootstock/Rootstock_Awakened_Supremium_Shovel.png",
+  "Quality": "Legendary",
+  "ItemLevel": 80,
+  "MaxDurability": 0,
+  "Parent": "Tool_Shovel_Thorium",
+  "Recipe": null,
+  "PlayerAnimationsId": "Shovel",
+  "Tool": {
+    "Specs": [
+      {
+        "GatherType": "Soils",
+        "Power": 2,
+        "Quality": 10
+      },
+      {
+        "GatherType": "SoftBlocks",
+        "Power": 1
+      }
+    ],
+    "DurabilityLossBlockTypes": []
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockUse",
+          "Effects": {
+            "ItemAnimationId": "Dig"
+          }
+        }
+      ]
+    },
+    "Primary": {
+      "Interactions": [
+        "Shovel_Attack"
+      ]
+    },
+    "Ability2": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    },
+    "Ability3": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "RootstockAim"
+        }
+      ]
+    }
+  }
+}

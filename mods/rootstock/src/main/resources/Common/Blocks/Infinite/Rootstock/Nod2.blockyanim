@@ -1,0 +1,320 @@
+{
+  "formatVersion": 1,
+  "duration": 160,
+  "holdLastKeyframe": false,
+  "nodeAnimations": {
+    "Motion": {
+      "position": [
+        {
+          "time": 0,
+          "delta": {
+            "x": 0,
+            "y": 0.0,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 10,
+          "delta": {
+            "x": 0,
+            "y": 0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 20,
+          "delta": {
+            "x": 0,
+            "y": 0.19,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 30,
+          "delta": {
+            "x": 0,
+            "y": 0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 40,
+          "delta": {
+            "x": 0,
+            "y": 0.0,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50,
+          "delta": {
+            "x": 0,
+            "y": -0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 60,
+          "delta": {
+            "x": 0,
+            "y": -0.19,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 70,
+          "delta": {
+            "x": 0,
+            "y": -0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 80,
+          "delta": {
+            "x": 0,
+            "y": -0.0,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 90,
+          "delta": {
+            "x": 0,
+            "y": 0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 100,
+          "delta": {
+            "x": 0,
+            "y": 0.19,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 110,
+          "delta": {
+            "x": 0,
+            "y": 0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 120,
+          "delta": {
+            "x": 0,
+            "y": 0.0,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 130,
+          "delta": {
+            "x": 0,
+            "y": -0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 140,
+          "delta": {
+            "x": 0,
+            "y": -0.19,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 150,
+          "delta": {
+            "x": 0,
+            "y": -0.1344,
+            "z": 0
+          },
+          "interpolationType": "linear"
+        }
+      ],
+      "orientation": [
+        {
+          "time": 0,
+          "delta": {
+            "x": 0,
+            "y": 0.0,
+            "z": 0,
+            "w": 1.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 10,
+          "delta": {
+            "x": 0,
+            "y": 0.011769,
+            "z": 0,
+            "w": 0.999931
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 20,
+          "delta": {
+            "x": 0,
+            "y": 0.020697,
+            "z": 0,
+            "w": 0.999786
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 30,
+          "delta": {
+            "x": 0,
+            "y": 0.024991,
+            "z": 0,
+            "w": 0.999688
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 40,
+          "delta": {
+            "x": 0,
+            "y": 0.024432,
+            "z": 0,
+            "w": 0.999701
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50,
+          "delta": {
+            "x": 0,
+            "y": 0.020154,
+            "z": 0,
+            "w": 0.999797
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 60,
+          "delta": {
+            "x": 0,
+            "y": 0.013857,
+            "z": 0,
+            "w": 0.999904
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 70,
+          "delta": {
+            "x": 0,
+            "y": 0.006932,
+            "z": 0,
+            "w": 0.999976
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 80,
+          "delta": {
+            "x": 0,
+            "y": 0.0,
+            "z": 0,
+            "w": 1.0
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 90,
+          "delta": {
+            "x": 0,
+            "y": -0.006932,
+            "z": 0,
+            "w": 0.999976
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 100,
+          "delta": {
+            "x": 0,
+            "y": -0.013857,
+            "z": 0,
+            "w": 0.999904
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 110,
+          "delta": {
+            "x": 0,
+            "y": -0.020154,
+            "z": 0,
+            "w": 0.999797
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 120,
+          "delta": {
+            "x": 0,
+            "y": -0.024432,
+            "z": 0,
+            "w": 0.999701
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 130,
+          "delta": {
+            "x": 0,
+            "y": -0.024991,
+            "z": 0,
+            "w": 0.999688
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 140,
+          "delta": {
+            "x": 0,
+            "y": -0.020697,
+            "z": 0,
+            "w": 0.999786
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 150,
+          "delta": {
+            "x": 0,
+            "y": -0.011769,
+            "z": 0,
+            "w": 0.999931
+          },
+          "interpolationType": "linear"
+        }
+      ],
+      "shapeStretch": [],
+      "shapeVisible": [],
+      "shapeUvOffset": []
+    }
+  }
+}
