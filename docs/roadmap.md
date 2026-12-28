@@ -2,6 +2,22 @@
 
 Checked items are implemented. Playtesting helps decide what comes next.
 
+## Stowage in development
+
+- [x] **First trip home** with a Field Chest, a single-variant Drawer, a Store Controller and
+  a Return Tag. Preview the surplus, missing supplies and remainders before confirming.
+- [x] **Field and Iron Packs** with an in-place upgrade, protected slots, a packing list
+  and swappable Pickup, Deposit and Restock fittings.
+- [x] **Local inventory access** through Infinite item ports, with one-stack previews for
+  compatible external inventories and a read-only view of the physical stores.
+- [x] **Kinetic Stock Links** count each drawer once when the network sees it directly
+  and through a Store Controller. An order exceeding the physical stock leaves both stores intact.
+- [ ] Repeat the workshop and restart trials with matching Hytale server and game assets.
+  Verify controls, labels, open screens, reconnects and dropped packs with real clients.
+- [ ] Agree and test storage bus behaviour with Lattice when a partner build is available.
+- [ ] Continue with paired and portable stores, higher tiers, wearable packs, wider networks
+  and upgrades in the [Stowage plan](stowage/README.md).
+
 ## Released in 0.7.0
 
 - [x] **Levers and buttons** on a wall power the wiring on the floor to their left and right.

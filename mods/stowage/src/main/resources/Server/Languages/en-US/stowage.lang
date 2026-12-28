@@ -1,0 +1,23 @@
+# Infinite Stowage
+interactionHints.open = Press [{key}] to open
+
+items.Stowage_Field_Chest.name = Field Chest
+items.Stowage_Field_Chest.description = Store 27 stacks. Use to open and transfer supplies.
+items.Stowage_Drawer.name = Drawer
+items.Stowage_Drawer.description = Store 32 stacks of one variant. Lock the sample to remember it when empty.
+items.Stowage_Store_Controller.name = Store Controller
+items.Stowage_Store_Controller.description = Place beside chests and drawers. Use with a Return Tag to preview your trip.
+items.Stowage_Field_Pack.name = Field Pack
+items.Stowage_Field_Pack.description = Secondary opens 27 slots. Fit one module or apply an Iron Kit.
+items.Stowage_Iron_Pack.name = Iron Pack
+items.Stowage_Iron_Pack.description = Secondary opens 54 slots and two sockets. Upgrade a Field Pack with an Iron Kit.
+items.Stowage_Iron_Kit.name = Iron Kit
+items.Stowage_Iron_Kit.description = Open a Field Pack and click this kit to reinforce it without unpacking.
+items.Stowage_Return_Tag.name = Return Tag
+items.Stowage_Return_Tag.description = Use a Store Controller to bind and preview. Secondary on other inventories previews one stack.
+items.Stowage_Pickup.name = Pickup
+items.Stowage_Pickup.description = Collect matching supplies into a carried pack. Seed it or add a packing list entry.
+items.Stowage_Deposit.name = Deposit
+items.Stowage_Deposit.description = Stow surplus in matching stores. Your packing list sets the reserve.
+items.Stowage_Restock.name = Restock
+items.Stowage_Restock.description = Collect missing supplies up to the packing list targets.

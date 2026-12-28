@@ -1,0 +1,43 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Iron_Pack.name",
+    "Description": "stowage.items.Stowage_Iron_Pack.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Iron_Pack.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Stowage/Iron_Pack.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Iron_Pack.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Tags": {
+    "Infinite": [
+      "PortableStorage"
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageOpenPack"
+        }
+      ]
+    }
+  }
+}

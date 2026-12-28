@@ -35,6 +35,17 @@ public interface ItemPort {
     }
 
     /**
+     * Physical sources for counting and withdrawing stock through this port. An aggregate can
+     * expose one live, restricted port per backing inventory, each with its own storageBase.
+     * Keep the original face, filters, permissions and lifetime checks on every source. The
+     * returned views are for the current operation only. Do not count the parent as well.
+     */
+    @Nonnull
+    default List<ItemPort> stockSources() {
+        return List.of(this);
+    }
+
+    /**
      * Whether this sequence of stacks fits together, in order, without changing the port.
      * Simulating each insert separately could count the same free slot twice. A port with
      * multiple inputs can opt in by testing against a private copy of its actual storage.

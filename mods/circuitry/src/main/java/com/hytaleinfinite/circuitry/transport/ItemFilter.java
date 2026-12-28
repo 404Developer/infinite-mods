@@ -238,6 +238,14 @@ public final class ItemFilter implements Component<ChunkStore> {
 
         @Override public long storageBase(long adjacentBase) { return backing.storageBase(base); }
 
+        @Override public List<ItemPort> stockSources() {
+            if (!live()) return List.of();
+            var sources = backing.stockSources();
+            if (sources.size() == 1 && sources.getFirst() == backing) return List.of(this);
+            return sources.stream().<ItemPort>map(part ->
+                new Gated(world, start, filters, target, base, part, products)).toList();
+        }
+
         private boolean accepts(ItemStack item, boolean withdrawal) {
             for (ItemFilter filter : filters) {
                 if (withdrawal && filter.inputOnly()) continue;

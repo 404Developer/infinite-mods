@@ -933,6 +933,12 @@ Pass the adjacent block's resolved base to `storageBase` when counting stock. Or
 return it unchanged. A filter can return the position of its backing inventory so a second
 connection to the same chest doesn't count its contents twice.
 
+The development build adds `ItemPort.stockSources()` for stock readers. The default returns
+the port itself. A controller can return a live withdrawal view for each physical store.
+Count only those views, using each view's `storageBase` to combine duplicate routes.
+Keep the chosen view for the corresponding withdrawal and re-query for the next operation.
+A pass-through filter must apply the original restrictions to each view it exposes.
+
 To give a block ports, implement `ItemPorts` on one of its components:
 
 ```java
@@ -1116,6 +1122,10 @@ and the final change has a null `current()`. Reconnect to a replacement station.
   they've crushed.
 - `Containers` (new in 0.3) moves items from a slot of one container to a slot of another, or to a
   port, as many as fit, and never loses any.
+- In the development build, `Containers.holdsItems(stack)` recognises both native containers with
+  positive capacity and items that declare `"Tags": {"Infinite": ["PortableStorage"]}`.
+  Use this tag on a bag with a custom save format so other mods can prevent nesting even when
+  the bag is empty. It grants no access to the contents.
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
   component: `new ScatterOnBreak<>(type, MyMachine::contents) {}`.
 

@@ -287,7 +287,7 @@ tasks.register<Exec>("checkMods") {
     doLast {
         // The server reports problems in its log but still exits cleanly, so read the log. A
         // problem is a warning or error, with the lines that follow it, that mentions our mods.
-        val ours = Regex("infinite|kinetic|circuitry|rootstock|glyph|\\bsignals\\b", RegexOption.IGNORE_CASE)
+        val ours = Regex("infinite|kinetic|circuitry|rootstock|glyph|stowage|\\bsignals\\b", RegexOption.IGNORE_CASE)
         val entry = Regex("""^\[\d{4}/\d{2}/\d{2} [\d:]+\s+(\w+)]""")
         val colour = Regex("\u001B\\[[0-9;]*m")
         val problems = mutableListOf<String>()
@@ -315,6 +315,9 @@ tasks.register<Exec>("checkMods") {
             problems.forEach { logger.error(it + "\n") }
             throw GradleException("${problems.size} problem(s) with the Infinite mods; full log: $log")
         }
+        // A mismatched server and Assets.zip can stop validation before any plugin reports an error.
+        val code = executionResult.get().exitValue
+        if (code != 0) throw GradleException("Hytale validation exited with code $code. Check the server and Assets.zip versions. See $log")
         logger.lifecycle("All Infinite mods loaded cleanly (log: $log)")
     }
 }
@@ -326,7 +329,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph")
+        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "stowage", "stowageFamily")
         require(suite in suites) { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
@@ -340,10 +343,11 @@ tasks.register("selfTest") {
         config.parentFile.mkdirs()
         // Exercise a flooded Thermal exit with dry land two chunks east on the two-boot run.
         val seed = if (suite == "acceleratorRestart") 202612211430L else 1796794473443L
+        val worldGen = if (suite.startsWith("stowage")) """{"Type": "Void"}""" else """{"Type": "HytaleAssets", "Config": "Default"}"""
         config.writeText("""
             {
               "Version": 5, "Seed": $seed,
-              "WorldGen": {"Type": "HytaleAssets", "Config": "Default"}, "WorldMap": {"Type": "WorldGen"},
+              "WorldGen": $worldGen, "WorldMap": {"Type": "WorldGen"},
               "IsSpawningNPC": false, "IsBlockSpawnersEnabled": false, "IsSpawnMarkersEnabled": false,
               "Plugin": {"WorldEvents": {"EnableWorldEvents": false}}
             }
@@ -404,9 +408,14 @@ tasks.register("selfTest") {
                 }
             """.trimIndent())
         }
-        val tested = if (suite == "direct") listOf(":api", ":kinetic").map {
+        val subset = when (suite) {
+            "direct" -> listOf(":api", ":kinetic")
+            "stowage" -> listOf(":api", ":stowage")
+            else -> null
+        }
+        val tested = subset?.map {
             project(it).tasks.named<Jar>("jar").get().archiveFile.get().asFile
-        } else modJars.get()
+        } ?: modJars.get()
         (tested + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
             .forEach { it.copyTo(mods.resolve(it.name), overwrite = true) }
         // Retain the actual server inputs beside its log, including suites with a smaller mod set.
@@ -446,7 +455,10 @@ tasks.register("selfTest") {
             if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
             check(installedJars() == jarManifest.readText()) { "Server jar set changed during $scenario" }
         }
-        if (suite == "glyph") {
+        if (suite.startsWith("stowage")) {
+            runServer(suite + "Freeze")
+            runServer(suite + "Resume")
+        } else if (suite == "glyph") {
             runServer("glyphFreeze")
             runServer("glyphResume")
         } else if (suite == "rootstock") {
