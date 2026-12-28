@@ -1,0 +1,110 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Link_Port.name",
+    "Description": "glyph.items.Glyph_Link_Port.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Link_Port.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Link_Port.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Link_Port.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Link_Port"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Link_Port",
+    "InteractionHitboxType": "Glyph_Link_Port",
+    "State": {
+      "Definitions": {
+        "Listening": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Port_Listening.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Link_Port.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Glyph": [
+      "Link"
+    ]
+  }
+}

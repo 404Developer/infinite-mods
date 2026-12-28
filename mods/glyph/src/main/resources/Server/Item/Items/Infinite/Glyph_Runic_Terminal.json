@@ -1,0 +1,88 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Runic_Terminal.name",
+    "Description": "glyph.items.Glyph_Runic_Terminal.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Runic_Terminal.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Runic_Terminal.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Runic_Terminal.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Runic_Terminal"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.terminal",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Runic_Terminal",
+    "InteractionHitboxType": "Glyph_Runic_Terminal",
+    "State": {
+      "Definitions": {
+        "Live": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Runic_Terminal_Live.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Runic_Terminal.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Glyph": [
+      "Terminal"
+    ]
+  }
+}

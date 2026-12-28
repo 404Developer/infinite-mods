@@ -6,6 +6,9 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         mavenCentral()
+        maven("https://maven.squiddev.cc") {
+            content { includeModule("cc.tweaked", "cobalt") }
+        }
         // Hypixel's own repository, for the server library the mods compile against. It is never bundled.
         maven("https://maven.hytale.com/release") {
             name = "Hytale"

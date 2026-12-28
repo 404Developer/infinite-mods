@@ -1,0 +1,72 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Field_Case.name",
+    "Description": "glyph.items.Glyph_Field_Case.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Field_Case.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Glyph/Field_Case.blockymodel",
+  "Texture": "Items/Infinite/Glyph/Field_Case.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true,
+  "Container": {
+    "Capacity": 27
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "OpenItemStackContainer"
+        }
+      ]
+    }
+  }
+}

@@ -17,6 +17,8 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
+import com.hypixel.hytale.server.core.ui.PatchStyle;
+import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.server.core.ui.ItemGridSlot;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
@@ -142,6 +144,9 @@ public abstract class BlockScreen extends CustomUIPage {
 
     /** An edit to a declared text control, including an empty string when the player clears it. */
     protected void input(@Nonnull String field, @Nonnull String value) {}
+
+    /** Extra bindings for controls such as alternate clicks and text submission. */
+    protected void bindControls(@Nonnull UIEventBuilder events) {}
 
     /** True for a button whose action depends on which results the player is seeing. */
     protected boolean requiresCurrentView(@Nonnull String button) { return false; }
@@ -271,6 +276,7 @@ public abstract class BlockScreen extends CustomUIPage {
             events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#" + field,
                 EventData.of(Click.BUTTON, field).append(Click.VALUE, "#" + field + ".Value"), false);
         }
+        bindControls(events);
         bindButton(events, CLOSE);
         unconfirmed.set(1);
         OPEN.add(this);
@@ -535,6 +541,33 @@ public abstract class BlockScreen extends CustomUIPage {
         public void inputValue(@Nonnull String element, @Nonnull String value) {
             ui.set(element + ".Value", value);
             changed = true;
+        }
+
+        /** Rich label text. A stable value key lets frequently refreshed screens skip unchanged lines. */
+        public void spans(@Nonnull String element, @Nonnull String key, @Nonnull com.hypixel.hytale.server.core.Message text) {
+            String property = element + ".TextSpans";
+            if (!key.equals(shown.put(property, key))) {
+                ui.set(property, text);
+                changed = true;
+            }
+        }
+
+        /** A solid patch behind a control. Send only the colours which have changed. */
+        public void background(@Nonnull String element, @Nonnull String colour) {
+            String property = element + ".Background";
+            if (!colour.equals(shown.put(property, colour))) {
+                ui.setObject(property, new PatchStyle().setColor(Value.of(colour)));
+                changed = true;
+            }
+        }
+
+        /** A textured patch. Include its texture, region and tint in the stable key. */
+        public void background(@Nonnull String element, @Nonnull String key, @Nonnull PatchStyle style) {
+            String property = element + ".Background";
+            if (!key.equals(shown.put(property, key))) {
+                ui.setObject(property, style);
+                changed = true;
+            }
         }
 
         /** What a label says. */

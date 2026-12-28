@@ -1,0 +1,1016 @@
+@adventure.txt
+Dawn Relay
+Restore the light at the Star Spire. Send adventure, then try west and punch tree. Craft planks, look for clues and use inventory to check your pack. The story has its own items.
+Type save for a checkpoint, load to return or quit to leave. If you see No readable save, your current trip continues.
+
+@alias.txt
+Short names
+Send alias to see your current shortcuts.
+alias crates list
+Now crates shows the current folder. Send alias crates to remove the shortcut. Aliases last for this shell session.
+
+@apis.txt
+Send apis for available Lua libraries. Try help events, help fs or help term to begin.
+A program can load a module beside itself. Save this in greet.lua
+  return function() print("Hello") end
+In a second program run
+  local greet = require("greet")
+  greet()
+
+@bg.txt
+A background tab
+On a Gilded machine send bg gps host to leave a beacon running while the shell stays open.
+Send tabs to find its number. Send tab 2 to switch to the second tab. Stop interrupts the selected program.
+
+@bit.txt
+Use bit32 to work with groups of bits.
+  print(bit32.band(7, 3))
+  print(bit32.lshift(1, 4))
+For bundled wire, colors.combine and colors.test can be easier to read. Try help bundled.
+
+@bundled.txt
+Lay Signals Bundled Wire between two machines. Use a solid surface. If it leaves the right side, try
+  local c = colors.combine(colors.white, colors.black)
+  rs.setBundledOutput("right", c)
+At the other end try
+  print(rs.testBundledInput("left", colors.black))
+Send a value of 0 on your output to disconnect your colours. Other senders can still light the same channels.
+
+@cd.txt
+Change the current folder
+  mkdir jobs
+  cd jobs
+  list
+  cd ..
+A leading slash starts at the internal drive. Send cd / to return to its root.
+
+@changelog.md
+Infinite Glyph 0.9.0
+Program a Terminal, drive a Rover or connect a Pocket over radio. Type help modems for a first wireless test. Use Tools to set Auto-start on a placed computer.
+Visit help whatsnew for workshop features.
+
+@chat.txt
+Chat over Radio or Data Cable
+Attach a modem to each computer. On one send
+  chat host orchard
+On another send
+  chat join orchard Ada
+Type a message and press Enter. Up recalls your last message. A reply leaves your draft in place.
+Try /users for the guest list, /me waves for an action, /nick Red Maple to change your name and /help for all commands.
+Use /logout to leave. Keep the host running. Stop on the host asks everyone to disconnect.
+
+@clear.txt
+Send clear or clear screen to erase the visible text and return to the first cell. Your files remain on the drive.
+Send clear palette to restore the 16 original colours without moving the cursor or erasing text.
+Send clear all to reset the colours and erase the screen together.
+To do this in a program use
+  term.clear()
+  term.setCursorPos(1, 1)
+
+@colors.txt
+Sixteen named inks
+Use colors.red, colors.lightBlue or colors.white with term.setTextColor. Save the previous colour and restore it when you finish.
+  local old = term.getTextColor()
+  term.setTextColor(colors.cyan)
+  print("Lake")
+  term.setTextColor(old)
+For a row of colour codes, try help term.
+
+@colours.txt
+The colours library accepts colours.grey and colours.lightGrey. Try
+  term.setTextColour(colours.lime)
+  print("Ready")
+The short codes used by term.blit run from 0 to f. Use colours.toBlit to turn a colour number into a code.
+
+@commands.txt
+Runic Terminal
+Send commands for the available operations.
+  exec getpos
+  exec dimension
+  exec getblock ~ ~ ~
+Ask the server operator for a Rune Relay or Runic Terminal. To turn a plain Relay into a Terminal, put it in Rover Cargo with seven Gold Bars and one Cyan Crystal. Choose Refit.
+Runic commands require an authorised local boot. An operator can restrict command names. Permissions are checked on each command.
+See help commandsapi and help exec.
+
+@commandsapi.txt
+On a Runic Terminal try
+  local x,y,z = commands.getBlockPosition()
+  local b = commands.getBlockInfo(x,y,z)
+  print(b.name)
+Use commands.getDimension() to find the current world name. For another loaded world, add its name as the last argument to getBlockInfo or getBlockInfos. Each block must be loaded and accessible.
+Give getBlockInfos two opposite corners in either order, up to 4096 blocks including the corners. The list starts at the lowest coordinates and advances X first, then Z, then Y.
+Find the nearest two accessible chickens within ten blocks.
+  local flock = commands.getEntities("@e[type=hytale:chicken,distance=..10,sort=nearest,limit=2]")
+  for _,bird in ipairs(flock) do
+    print(bird.displayName,bird.health,bird.maxHealth)
+  end
+Use @a for all players or @p for the nearest. Search loaded worlds or add distance, coordinates or a box to stay in this world.
+Read name for the type, displayName for the label, role for the raw role or username, dimension for the world and Pos for X, Y and Z.
+commands.exec returns a success flag, reply lines and a count on success.
+commands.execAsync returns a task number. Wait for task_complete with the matching number.
+Any player can send a computer_command event to a running Runic Terminal. Try this program first.
+  os.setComputerLabel("East Gate")
+  local _,kind,where,count=os.pullEvent("computer_command")
+  print(kind,where,count)
+Then type this in game chat
+/glyph queue @"East Gate" bell "stair 2" 3
+The three values arrive as strings. Treat all such messages as player input. See help operators.
+
+@copy.txt
+Keep a second copy
+  copy rom/apis/fs.lua example.lua
+  cat example.lua
+For several files choose an existing folder.
+  mkdir backup
+  cp *.lua backup
+Check space with drive. Existing files are kept.
+
+@coroutine.txt
+A Lua coroutine pauses at yield.
+  local task = coroutine.create(function()
+    coroutine.yield("waiting")
+    return "finished"
+  end)
+  print(coroutine.resume(task))
+  print(coroutine.resume(task))
+Use parallel.waitForAll to give several tasks access to the same event stream.
+
+@craft.txt
+Craft from Rover cargo
+Load two copper bars and one cyan crystal. Send craft 1 Glyph_Logic_Core to make the cores. Keep room for the outputs.
+A limit of zero tests the recipe without spending any material.
+  craft 0 Glyph_Logic_Core
+  craft all Glyph_Logic_Core
+In Lua, call turtle.getLastCraftCount() after turtle.craft to see how many primary output items the Rover made. Recipe checks and failed attempts reset the count to zero.
+For regular Workbench recipes, select an empty slot to receive the result there first. If needed, the Rover continues through Cargo and wraps from slot 16 to slot 1.
+Use turtle.craft(0) to check, 1 to 64 to limit batches, or turtle.craft("all") for every available batch. The default limit is 64.
+Use all to repeat a recipe until it runs out of material or space.
+  print(turtle.craft(0, "Glyph_Logic_Core"))
+See help workbench for bench recipes. Use help refit to keep an existing machine and its files.
+To make a signed head, put a fresh Display or Gilded Terminal together with eight Bone Fragments or one Pile of Skulls in the same 3 by 3 area of Cargo. Leave the other slots empty. Use a machine without a drive. Send the matching command.
+  craft 1 Glyph_Lenskeeper_Head
+  craft 1 Glyph_Archivist_Head
+The Lenskeeper uses a Display. The Archivist uses a fresh Gilded Terminal. Wear the result in the head slot or place it to watch it look around.
+
+@credits.md
+Infinite Glyph
+Workshop hardware, illustrations and programs by the Hytale Infinite project. Lua execution uses Cobalt. Chime streaming uses the Xiph Vorbis library.
+The plugin distribution includes third-party notices.
+
+@dance.txt
+Send dance 4 on a Rover for four turns in place. It faces the original direction at the end. Turns cost no fuel. Use dance 16 for the old sixteen beats.
+
+Send dance with no number to keep moving until a keypress. Start in the centre of a clear five-by-five floor with room overhead. Jumps cost two moves. Squares and full sideways steps cost four. A sideways step travels up to two blocks and returns. Without fuel it spins. A Dock with a recording can play along. Open Keys and press Down to finish where the Rover is, even in the air. Check its position and facing afterwards.
+Use Stop if you need the Rover for another job.
+
+@delete.txt
+Delete a file or a whole folder
+  delete scratch.lua
+Check the path with list first. Deleting a folder also removes its contents. Use copy if you need a backup. The command rm scratch/*.tmp removes every matching file.
+
+@disk.txt
+Connect a Disk Dock and insert a Disk.
+  local side = "left"
+  if disk.hasData(side) then
+    print(disk.getID(side))
+    print(disk.getMountPath(side))
+  end
+Change left to the side shown by peripherals. Close open files before removing the Disk.
+disk.getAudioTitle(side) gives false for an empty Dock and nil for a Disk without audio. Check disk.isPresent(side) first.
+With two Docks, the second Disk keeps its path when you remove the first one. Check the path again after a restart.
+Put a writable Disk in the Dock and a pigment in hotbar slot 1. Use Dye Disk to change the case. The files and label stay on the Disk.
+For a new Disk put a sheet of Glyph Paper and a Copper Bar in Rover Cargo. Add pigments to mix a colour or leave them out for blue. Run turtle.craft(1). Try help refit to wash it.
+You can also insert a Terminal, Pocket or Rover to edit its files. A computer keeps its full storage space. Only a Disk returns a Disk ID.
+
+@dj.txt
+Send dj play to pick a connected Dock with DFPWM audio at random. Send dj play left to choose the left Dock.
+Send dj stop to stop queueing samples. A buffer already sent may finish playing.
+
+@drive.txt
+Check space on a volume
+  drive /
+  drive rom
+  drive disk
+Use the name of the mounted folder. The reported space is in bytes. Tiny files and folders use a minimum allocation.
+
+@drives.txt
+Each computer has internal storage. The rom folder holds read-only system files. A Dock can mount a removable Disk as disk, disk2 or another available name.
+A red light means the Dock holds an unreadable item. Use disk.hasData("left") to check the Dock on the left before reading. Use eject left to remove the stack.
+  print(fs.isDriveRoot("/"))
+  print(fs.getDrive("rom/help"))
+Use help copy and help move for transfers.
+
+@dye.txt
+Colour a Rover
+Open Cargo and put a petal, crystal or Lattice paintball in the highlighted slot. Click Dye Rover. Azure Petals give Light Blue and Storm Petals give Gray. Each of the 16 Lattice colours has a matching finish.
+  local ok, reason = turtle.dye()
+  print(ok, reason or turtle.getColour())
+An unchanged finish spends nothing. A natural finish has no colour value. Water or Lattice Solvent cleans the shell.
+To paint an adjacent Rover, select a pigment and call turtle.place() facing that Rover. Read the finish with turtle.inspect().
+  local ok, block = turtle.inspect()
+  if ok and block.rover then print(block.rover.finish) end
+A packed Rover can be cleaned above a Kinetic Cauldron. Select it and call turtle.placeDown(). A rinse uses 250 mB of water. The clean Rover stays in cargo.
+
+@earth.txt
+Real clocks and world time
+  print(os.time())
+  print(os.date("!%Y-%m-%d"))
+The first line uses the world clock. The second prints the real date in UTC.
+Use os.epoch("utc") for a timestamp in milliseconds.
+
+@edit.txt
+Send edit hello.lua to load a file in the editor. Enter your Lua code, choose Save and send hello to run the saved program.
+Run tests the editor contents directly. Save any changes you want to keep before leaving the page.
+Each page holds 16384 characters. Use Add page to continue and Back or Next to review. Pages join exactly, so add your own line breaks. Save and Run include all pages.
+To edit inside the terminal, use edit --screen hello.lua. On a Display try monitor right edit hello.lua.
+Use Keys to type. Tab completes Lua names. Press F2 to save or F5 to run. Ctrl opens the menu. Use arrows and Enter or click an action. Exit twice to discard changes.
+Print sends the file to a connected Press. Load paper and ink before printing.
+
+@eject.txt
+Close your files, then send eject left to remove media from the Disk Dock on the left.
+Send peripherals to check the side first. The Disk drops beside the Dock. Pick it up to keep it.
+
+@equip.txt
+With a Radio in Rover cargo slot 2, send
+  equip left 2
+The command equip 2 left also works.
+Radio, Rift Radio and Chime stack to 64. Fitting one leaves the others in the selected slot. Open the channels again after refitting a Radio.
+A Pocket can use equip Glyph_Chime if you carry a Chime. Leave room for the old upgrade when swapping.
+See help unequip for removal.
+
+@events.txt
+An event wakes a waiting program.
+  while true do
+    local name, value = os.pullEvent()
+    print(name, value)
+  end
+Choose Stop to leave. To wait only for input changes use os.pullEvent("redstone"). For radio packets use modem_message. For named network messages use rednet_message.
+
+@excavate.txt
+Clear people, creatures and valuables from the dig site. Use a Quarry Rover with a pickaxe. Put an empty chest directly behind it and carry fuel. Allow space ahead and to the right.
+  excavate 2 1
+Clear a two by two square one layer below the Rover, come home and unload non-fuel items. The second number limits depth. Use excavate 2 below to start underneath without a short depth limit.
+  excavate 2
+This also clears the surface at Rover height. It opens the block below the start and works down until blocked. It may swing at a creature in the way. Keep the return path clear.
+With full Cargo or low fuel it returns home. It keeps one fuel stack on supply trips. Add fuel to Cargo if it waits. The final unload includes spare fuel. The total counts items delivered, including supplies.
+
+@exec.txt
+On a Runic Terminal try
+  exec testforblock ~ ~ ~ Glyph_Runic_Terminal
+A tilde means the current coordinate. Use ~1 or ~-1 for an offset. A Rune Relay measures offsets from its own position.
+  local r = peripheral.find("command")
+  r.setCommand("getpos")
+  print(r.runCommand())
+
+@exit.txt
+Send exit to leave the current shell. In a Lua prompt type exit() instead. A Gilded machine can switch to another running tab when a shell closes.
+
+@falling.txt
+Glassfall runs on Pocket Terminals. Send falling and choose Keys. Use Left and Right to aim, Up to rotate, Down to lower and Space to drop. Finish a band to score.
+P pauses. R retries after the board fills. Q leaves. If you see Resize, enlarge the window to the size shown to continue.
+Send falling classic to choose speed 1 to 9. Use the number keys or Left and Right, then Enter. Down or S drops a piece. Space pauses and resumes. A and D move, W rotates. Enter after a loss reopens the speed picker.
+
+@fg.txt
+Send fg lua on a Gilded machine to open a Lua prompt in a new tab and switch to it. Choose Next tab to return to the old shell.
+Use bg when you want the original shell to stay in front.
+
+@fs.txt
+Read and write a virtual file
+  local f = assert(fs.open("count", "w"))
+  f.writeLine("42")
+  f.close()
+  local r = assert(fs.open("count", "r"))
+  print(r.readLine())
+  r.close()
+Open with rb for bytes or a for appending. Check fs.exists before opening an optional file.
+At the end, read and readLine return no values. Saving the result in a variable gives nil. A blank line returns an empty string. readAll returns an empty string when nothing is left.
+Use r+ to edit an existing file in place. Append handles always write at the end and cannot seek.
+Use fs.find("library/*.lua") to search. A name keeps up to 255 characters per folder or file. Opening a path removes * and ? from names. Use ordinary names for saving.
+Close files when finished. Tabs share 128 open files by default. Writes are visible to other programs immediately. Ejecting a Disk closes all its open files. Reopen them when you insert it again.
+
+@go.txt
+Move a fuelled Rover
+  go forward 2 right forward
+The first two steps are straight. The Rover turns right and travels one more block. A turn costs no fuel.
+  go fd 2 rt fd
+Both routes are the same. Use fd or forwards for forward, bk for back, dn for down, lt for left and rt for right. Uppercase works too.
+An obstacle makes go wait and retry. Clear the path or choose Stop. Each successful step costs one fuel. With no fuel, the route ends. Claims and world limits can also stop it.
+  go --once forward
+Use --once to stop at the first failed move. Each direction runs as you reach it. Check the whole route before you send it.
+Use help turn and help refuel.
+
+@gps.txt
+Send gps local for the computer position when a Radio is attached.
+To measure a Radio position, set up four stations with Radios. Place three in a triangle and one at a different height. Send gps host on each, then gps locate at the receiver.
+Keep all stations loaded in the same world. A parked Rover with a Radio can host too. Stop the host before moving it. The counter shows how many requests it has answered.
+If gps locate shows two possible positions, put a fourth host outside the plane of the other three.
+
+@gpsapi.txt
+Measure distance to nearby beacons with
+  local x,y,z = gps.locate(3)
+  if x then print(x,y,z) end
+The timeout is in seconds. Use gps.locate(3,true) to see distances and possible locations. If it returns nil, check your station heights and range.
+gps.locateLocal() reports the local computer position with a wireless modem attached.
+
+@hello.txt
+Send hello Ada to print a greeting.
+For your own greeting open the editor and Run
+  print("Hello, workshop!")
+Choose Save to keep your program.
+
+@help.txt
+Send help index for topics or help modems for a first wireless test. Send help index r to see topics beginning with r.
+Use Keys on long pages. Up, Down and the wheel move one line. PgUp and PgDn turn a page. Home and End go to the top or bottom.
+Left and Right jump between headings or turn pages. Click the left or right half to turn a page. Q or Esc returns to the prompt.
+Try help programming for a first script. Send help whatsnew for a page with headings.
+
+@helpapi.txt
+Look up a page from a program
+  local page = help.lookup("modems")
+  print(page)
+Use help.topics() for all names. You can put your own notes first with
+  help.setPath("notes:/rom/help")
+Save the notes as text files with a .txt ending.
+
+@http.txt
+Public web addresses are allowed by default. The server operator can limit destinations or disable web access.
+  local ok, why = http.checkURL(url)
+  if ok then
+    local r = assert(http.get(url))
+    print(r.getResponseCode())
+    r.close()
+  end
+Use http.get{url=url, timeout=5} to set a timeout in seconds. The default is 30.
+A reply can contain 16 MiB after decompression. A request may send 4 MiB including headers.
+WebSockets carry messages up to 128 KiB. socket.receive(3) waits up to three seconds.
+For workshop messages use help rednet. Radios work without internet access.
+
+@id.txt
+Send id to see the machine number and label. The number is useful as a rednet address.
+Try id left for a Disk Dock on the left. It shows a Disk number and label, a recording title or a message for an empty Dock. A docked computer is a non-disk data source.
+On a fresh server the first computer is 0. Disks have a separate sequence, also starting at 0. Keep numbers.properties with the server save.
+  print(os.getComputerID())
+  print(os.getComputerLabel())
+Use help label to name your workshop.
+
+@intro.txt
+Welcome to Infinite Glyph
+Type hello in the command field and choose Send. Try this in the editor and choose Run
+  print("Hello from computer", os.getComputerID())
+Save as hello.lua to keep the program. Use help index to browse the handbook.
+Run executes Lua. Send enters a command.
+ls cd cat edit cp mv rm mkdir clear id label
+Send programs for the full list.
+Save startup.lua to run it on boot.
+
+@io.txt
+Lua file streams
+  local f = assert(io.open("log", "a"))
+  f:write("Gate opened\n")
+  f:close()
+  for row in io.lines("log") do print(row) end
+Use a colon for io file methods. An fs handle uses a dot instead. Both use the computer's virtual drives.
+Use io.stderr:write("Check fuel") to show an error in red on a colour Terminal. It leaves your text colour unchanged afterwards.
+In binary mode, writing the number 65 stores the byte for A. Write the string "65" to store both digits. io.output("note.bin") opens a binary file. Keep the previous output so you can switch back.
+
+@keys.txt
+Open Keys for arrows and individual keystrokes.
+While read() is waiting, click to place the cursor or drag with the left button. Use Up and Down to cycle suggestions. Tab or Right accepts one. With no suggestions, Up and Down recall earlier lines if the program supplies a history.
+  local _,key = os.pullEvent("key")
+  print(keys.getName(key))
+Compare the number to keys.up or keys.enter. For printable characters wait for char. Releasing a key sends key_up.
+Paste text into Keys to send one paste event. It uses the first line, up to 512 terminal bytes. For longer text and more lines use the editor and Transfer.
+For a chord, choose Hold keys before you press
+Shift and type a letter. Choose Release to lift
+all held keys. Ctrl, Shift and Alt can be held.
+After half a second the last ordinary key repeats.
+The third value of the key event is true on
+repeats. Closing the panel releases the keys.
+Use Hold keys, Ctrl, then type t to interrupt
+a program after half a second. Use r to reboot
+or s to shut down. Release early to cancel.
+Choose Drag and click the first cell, then move
+over the screen. Release ends the drag. Choose
+Middle before a click to send button 3. The
+scroll buttons use the last cell you crossed.
+
+@label.txt
+Give a Terminal a name
+  label set "North Gate"
+  label get
+  label clear
+Quote names with spaces. For a Disk in a Dock on your left, try label set left "Map Box" and label get left.
+Check the Dock name with peripherals first. A misspelled Dock name or an empty Dock leaves both labels alone. Use id to find the computer number.
+
+@list.txt
+Send list for files in this folder. Try list rom/programs to explore installed commands or list disk after inserting a Disk.
+The shortcut ls also works. Use cd for navigation and type to read a file.
+
+@lua.txt
+Send lua for an interactive prompt. Try these lines in order.
+  x = 6
+  x * 7
+  exit()
+Type exit for a reminder. Only exit() leaves the prompt. Choose Keys, then Up to recall an entry. Blank lines stay out of history.
+If a function from an earlier entry fails, lua[1] means the first compiled input. Look for its definition above the caret.
+For longer programs use the editor and Save. Run a file by typing its name at the shell prompt.
+
+@math.txt
+Math in Lua
+  print(math.floor(3.8))
+  print(math.sqrt(81))
+  print(math.random(1, 6))
+Trigonometric functions take radians. Use math.rad(90) for a quarter turn.
+
+@mkdir.txt
+Create several folders in one command. Use quotes around names with spaces.
+  mkdir jobs/north jobs/south "old logs"
+  cd jobs/north
+  list
+Use fs.makeDir("jobs/north") from Lua.
+
+@modems.txt
+Attach a Radio to each Terminal. No router needed.
+Send peripherals to check both connections.
+Receiver first
+  local r = peripheral.find("modem")
+  r.open(1761)
+  print(os.pullEvent("modem_message"))
+Sender
+  local r = peripheral.find("modem")
+  r.transmit(1761, 13, "north gate")
+Open up to 128 channels from 0 to 65535.
+The outer lights show an open channel.
+Use a placed radio to see its range, active
+computers and open channels. The arrows
+show more channels. The two ends talk directly.
+Use a Rift Radio at either end to reach a
+different loaded world. Distance is then nil.
+Reopen them after replacing a Radio.
+Two Radios on one Terminal can exchange messages.
+Two Terminals can share one Link Port. Opening
+or closing a channel affects both faces. Wired
+distances count a step at each end of the cable.
+The port stays tuned through a Terminal reboot
+while the block remains loaded.
+Each shared socket has its own name such as
+monitor_0. Use peripherals to check the name.
+Use r.getRange(). The larger range applies.
+Send numbers, booleans, strings or tables.
+Each receiver gets a separate copy. References
+within a table stay connected. Functions and
+metatables stay on the sender. A packet can
+carry up to 128 KiB including its encoding.
+On a stopped Rover, the gold lamp on each fitted Radio or Rift Radio shows whether it has open channels. Refitting a Radio closes its channels.
+See help rednet for addressed messages.
+
+@monitor.txt
+Run a program on a Display
+  monitor scale right 0.5
+  monitor right hello Ada
+Use half steps from 0.5 through 5. Smaller letters fit more text. Changing the size clears the Display.
+Replace right with the side or network name shown by peripherals. Try monitor right paint map.nfp on a Gilded Display.
+Use help monitors to write to a Display from Lua.
+On a Gilded Display, monitor_touch comes first. A program listening for mouse_click gets button 1, then mouse_up after a 0.1 second timer.
+A monitor_resize can arrive before mouse_up. Listen for term_resize to redraw. Handle peripheral_detach to save work if the Display is removed.
+
+@monitors.txt
+Build a rectangle of matching Displays up to eight wide and six high. Face them the same way.
+  local m = assert(peripheral.find("monitor"))
+  m.setTextScale(0.5)
+  m.setCursorPos(1, 1)
+  m.write("Workshop open")
+One Display has 7 columns and 5 rows at scale 1 or 15 columns and 10 rows at 0.5. Use m.getSize() after a monitor_resize event. Resizing clears the wall.
+For 29 by 12 per panel at scale 1, call m.setFineGrid(true). Return with m.setFineGrid(false).
+All writers share a cursor, colours and palette. Give each writer a row and set its cursor before every update. Pad shorter lines with spaces. Clear and scroll affect the whole wall.
+On Gilded Displays, monitor_touch provides the side, column and row. The top left is 1, 1.
+
+@motd.txt
+Send motd to show a workshop tip. For your own messages, save one per line in news.txt and send
+  set motd.path /news.txt
+  motd
+Empty lines count as messages. If there are no messages, missingno appears. Use set motd.path nil to restore the built-in tips. Some holidays have a special greeting.
+
+@move.txt
+Move or rename a file
+  move old.lua new.lua
+Move all matching files to an existing folder
+  mv downloads/*.lua programs
+A move within one drive can reuse its file space. Moving to another drive needs room at the destination. Try drive disk before moving a large folder.
+
+@multishell.txt
+On Gilded computers, use New tab or send bg lua. Send tabs for a list and tab 2 to switch. Choose Next tab to cycle.
+Send multishell to start another group of tabs inside this one. Use exit in each inner shell to return.
+  local tab = multishell.getCurrent()
+  multishell.setTitle(tab, "Control")
+Use shell.switchTab(tab) to select a tab. If you need a success flag, use multishell.setFocus(tab).
+A running program shows its filename without the .lua extension. When it finishes, the previous title returns.
+Only the selected tab receives your typing. Background tasks keep receiving timers.
+
+@operators.txt
+Use these commands in game chat with the appropriate server permissions.
+/glyph dump
+/glyph dump #123
+Replace 123 with the saved computer ID shown by id. The first column in dump is a temporary instance number. Use that number alone for a single loaded copy. You can also select @label or @"East Gate".
+/glyph view #123
+Watch a computer across worlds. Reboot to take control if you are not the operator. This restarts startup.lua. Cargo stays local.
+/glyph tp #123
+Travel to a clear spot near the computer.
+/glyph shutdown #123
+/glyph turn-on #123
+Always check your selection. Omitting all selectors from the two power commands targets every loaded computer across worlds.
+Combine filters inside @c[family=runic,distance=..40]. Use id, instance, label, family or distance. Families include normal, gilded and runic.
+/glyph track start
+/glyph track dump fs_count peripheral_count
+/glyph track stop
+Start records computer activity for you. Dump sorts by the first field. Stop keeps the results for later dumps. Starting again after stopping clears your old recording.
+For player messages see help commandsapi.
+
+@os.txt
+Send about to see the Lua compatibility level and host on the first line, then the installed Infinite Glyph version. Programs can read these with os.glyphVersion() and os.version().
+Computer events and time
+  local timer = os.startTimer(2)
+  repeat
+    local _,n = os.pullEvent("timer")
+  until n == timer
+  print("Two seconds")
+Timers use 0.05-second steps. Alarms follow
+world time. A timer and alarm can have the
+same ID. Use os.cancelTimer for a timer and
+os.cancelAlarm for an alarm.
+Use os.getComputerID() for the machine number. Try help events and help time.
+
+@paint.txt
+On a colour computer send paint crest.nfp. Pick a colour with either mouse button, then draw with that button. The right brush starts as an eraser.
+Use the bottom row to save, undo or quit. Use help paintutils to show the image again.
+
+@paintutils.txt
+Paint on the current terminal
+  paintutils.drawFilledBox(1,1,8,4,colors.blue)
+  paintutils.drawLine(1,1,8,4,colors.cyan)
+To show your saved painting try
+  local img = paintutils.loadImage("crest.nfp")
+  if img then paintutils.drawImage(img,1,1) end
+
+@parallel.txt
+Run two functions with shared events.
+  local function alarm() sleep(5) end
+  local function key() os.pullEvent("key") end
+  parallel.waitForAny(alarm, key)
+  print("Done")
+waitForAny returns when one function ends. waitForAll waits for every function. Make long loops yield.
+
+@pastebin.txt
+With no custom service, the server must allow https://pastebin.com to get a paste. Uploads also need an operator key. To use another approved service instead, set pastebin.url.
+  set pastebin.url <service URL>
+  pastebin get <id> example.lua
+  cat example.lua
+pastebin put example.lua sends the whole file to the service. An unlisted paste can be read by anyone with the link. Share only what you intend. Inspect downloads before running them.
+
+@peripheral.txt
+Find a connected device in Lua.
+  for _,s in ipairs(peripheral.getNames()) do
+    print(s, peripheral.getType(s))
+  end
+Use peripheral.wrap("right") for one side or peripheral.find("monitor") for a Display.
+Link Ports and Link Plates are both modem and peripheral_hub. Radio and Rift Radio are modem only.
+  local port = peripheral.find("peripheral_hub", function(side)
+    return peripheral.hasType(side,"modem")
+  end)
+  if port then print(table.concat(port.getNamesRemote(),", ")) end
+A missing name returns one nil from getType, getMethods, wrap and call. With no matches, find returns no values.
+Each wrapper has its own Lua table. To pick a particular device, match its name. A Press touching the Terminal and wired through a Link Port can have two names.
+  local printer = peripheral.find("printer", function(name)
+    return name:match("^printer_") ~= nil
+  end)
+  if printer then print(peripheral.getName(printer)) end
+A change can send peripheral or peripheral_detach.
+Use pairs(tank.tanks()) for fluid_storage. Empty slots have no entry. Each full or partly filled slot gives name, amount and capacity in mB.
+With a Water tank on the right and an empty Basin on the left, try
+  local tank = peripheral.wrap("right")
+  print(tank.pushFluid("left",1250,"Water"))
+The limit covers all reservoirs together. Use tank.pullFluid("left",nil,"Water") to bring the water back.
+
+@peripherals.txt
+Send peripherals to see local sides and network names. The six sides are front, back, top, bottom, left and right, relative to the computer.
+Some server add-ons expose several named devices through one block. Use peripheral.wrap(name) to select one or peripheral.find(type) to find a match.
+Connect distant devices with a Link Port at each end of a line of Data Cable. Radios carry messages between computers. Use help modems.
+Open a Link Port to see its network names. The copper socket is the front. Hide stops sharing a face while the cable still carries messages. Use Share to reconnect. Other ports and directly adjacent computers may still reach the device.
+For a single face, see help plate. A second port on the same network can share your computer back to itself.
+
+@plate.txt
+At the Workbench, choose Tinkering and use a Logic Core and Fibre for a Link Plate.
+Put just one Link Plate in Rover Cargo and choose Refit to turn it into a Link Port. Repeat with a Link Port to get the plate back.
+Mount it against a machine. Carry a Data Cable, open the plate and choose Fit cable. Or open a cable beside the machine and choose Fit plate.
+Join the cable to your wired network. Only the mounted face can share a device. Hide turns off sharing. Use Share to undo it.
+Take cable leaves the plate. Take plate leaves the cable. Removing the support also leaves the cable.
+A Quarry Rover can use turtle.place() to put the parts together. Two turtle.dig() calls collect the cable, then the plate.
+
+@pocket.txt
+Try help stand for a desk that runs your Pocket with a device underneath.
+Hold a Pocket Terminal and use it. After you close the screen, it keeps running while you carry it in your hotbar or normal storage.
+A Gilded Pocket has a built-in Radio on the back. Use equip Glyph_Chime to fit a carried Chime and unequip to restore the Radio.
+Save startup.lua and choose Reboot to start a new program on boot.
+Returning a powered Pocket to the same player runs startup.lua from the beginning. Switch it off first to prevent this. Open a Pocket after editing it in a Dock.
+
+@stand.txt
+Script Stand
+At Workbench Tinkering use one Print Frame, two Iron Bars, one Copper Bar and one Cyan Crystal.
+Place the stand on a chest. Insert a Pocket Terminal, choose Open Pocket and run
+  local chest = assert(peripheral.wrap("bottom"))
+  print(chest.size())
+The back slot still works. Use the stand again to take the Pocket out. Save before moving it. A powered Pocket boots startup.lua again on the stand.
+Try a Print, Folio or Journal instead. Next and Previous turn pages for everyone and send a short signal. A comparator reads 1 to 15 as you turn through a book. An empty stand reads 0 and a single page or Pocket reads 15.
+
+@printers.txt
+Load Ink in slot 1. Put Paper or a Print in slots 2 to 7. Take Prints from slots 8 to 13.
+On a Rover, use turtle.getItemDetail(1, true).printout for a sheet in slot 1. Read pages to count sheets and bound to check for a Journal.
+Check the top for paper and the front for finished Prints. A Signals comparator can read how full a Press, Dock or Rover is.
+Feed Paper or a Print from above. Feed Ink from the sides. Collect finished Prints from below. A Rover above the Press can use turtle.dropDown() and a Rover below can use turtle.suckUp().
+Starting a page spends one of each. A Print keeps its title and text so you can add to it. If endPage() returns false, free an output slot and retry endPage().
+Choose one of 16 swatches beside Ink, or pick a colour from Lua before starting a page.
+  local p = assert(peripheral.find("printer"))
+  p.setInkColour(colors.blue)
+  assert(p.newPage())
+  p.setPageTitle("Gate")
+  p.write("Open at dawn")
+  assert(p.endPage())
+A page is 25 by 21 cells. To add another colour, reload the Print, choose a new swatch, start a page and use p.setCursorPos(1,2) to write on line two. Hold a Print and use it to read or bind pages.
+To bind in Rover cargo, keep the ingredients inside a single 3 by 3 area. Place two Prints and one Fibre in slots 6, 7 and 10. Leave the rest empty. Send craft 1 Glyph_Folio. The Folio goes in slot 6. To seal it, add Fibre and Leather in slots 10 and 11 and send craft 1 Glyph_Journal.
+Use a Print Frame to exhibit a Print, Folio or Journal. Choose Next or Previous. Everyone sees the open page. Use a Rover facing the frame to insert a page with turtle.drop(1) or take it with turtle.suck(1).
+
+@programming.txt
+Set the filename to counter.lua. Enter these lines and choose Save.
+  for n = 1,5 do
+    print("Count", n)
+    sleep(1)
+  end
+Send counter to run it again. The file startup.lua runs when the computer boots. Choose Stop to interrupt a running job.
+
+@programs.txt
+Send programs to see available commands. Rover, Pocket and Runic machines have extra programs. Try help index for topics, apis for libraries or list rom/programs to see the built-in files.
+Use edit name.lua and Save to create your own program.
+
+@reboot.txt
+Send reboot for a one-second goodbye before restarting. Use Reboot or call os.reboot() for an immediate restart. Save your changes first.
+Use help startup for automatic jobs. A Runic Terminal keeps its approval across restarts while it stays in place.
+
+@redirection.txt
+Beacon Run
+Send redirection 1 on a Gilded computer. Guide the spark to the green beacon. Place a turn on a path and tap again to rotate. Right-click removes a turn. Choose Launch to test the route.
+There are thirteen puzzles. If the screen shrinks below 24 by 12, the spark waits until the board fits. Q still quits.
+Tap the speed or press F to change pace. Tap Pause or press P to stop the spark, then repeat to resume. Tap X at the top right to leave.
+
+@rednet.txt
+Put a Radio on the right of each computer. Run these lines at the receiver first.
+  rednet.open("right")
+  print(rednet.receive("post"))
+At the other computer run
+  rednet.open("right")
+  rednet.broadcast("Hello", "post")
+Use rednet.send(id, value, "post") for one destination. Use chat for a room or repeat for extra range.
+Use rednet.host("post","workshop") to register a name. Allow two seconds to check for duplicates. On another computer, rednet.lookup("post","workshop") returns its ID.
+Use rednet.lookup("post","localhost") to check whether this computer hosts post. Pass 0 as the third argument for a quick check of direct links. Leave it out to ask through repeaters.
+If you see "Hostname in use", choose another name for that protocol. To give up a name on the original host, call rednet.unhost("post").
+
+@redstone.txt
+Connect Signals hardware to a Terminal.
+  redstone probe
+  redstone right 8
+  redstone set left true
+  redstone set back blue false
+  redstone pulse front 2 0.5
+Probe lists active sides and incoming wire colours. Use redstone probe all to check all six levels and masks.
+The pulse above runs twice. Each period is 0.25 seconds at 15 and 0.25 seconds at 0, including the last pause.
+To pulse only blue, send redstone pulse front blue 2 0.1. Blue stays on for 0.1 seconds each time with a 0.1 second gap. Stop switches off the pulsing output. Other wire colours stay as they were.
+From Lua try
+  print(rs.getAnalogInput("left"))
+  rs.setAnalogOutput("right", 8)
+Levels run from 0 to 15. Zero switches a side off. For remote circuits try help redstoneapi.
+
+@redstoneapi.txt
+A Signal Relay exposes all six of its sides. Connect one using Link Ports and Data Cable.
+Stand facing the Terminal. Put the relay beside it on your right, also facing you. Both touching faces are called "right". The Terminal names sides from your view and the relay looks out toward you.
+  local r = peripheral.find("redstone_relay")
+  while true do
+    print(r.getAnalogInput("right"))
+    os.pullEvent("redstone")
+  end
+Any connected input can wake the loop. Read each side you need again after a change.
+
+@refit.txt
+Refit in Rover Cargo
+Leave only one packed machine and the parts for one job. Click Refit. The upgraded computer stays in its slot with its serial and files.
+A Link Plate by itself becomes a Link Port. A Link Port by itself becomes a Link Plate.
+A plain server-issued Rune Relay, seven Gold Bars and one Cyan Crystal make a Runic Terminal. This consumes the Relay. Command permissions stay the same.
+When adding a back part to a powered Pocket, stay within eight blocks. It pauses in Cargo. Return it to your inventory to resume the program with the new peripheral. Save first before changing chassis or leaving the workshop.
+You can check the layout from Lua without spending anything.
+  local ok, reason = turtle.craft(0, "refit")
+  if ok then print(turtle.craft(1, "refit")) else print(reason) end
+To fit two arms, put a pickaxe, a regular Rover and a Radio in slots 1, 2 and 3. It faces you, so the pickaxe fits its right arm and the Radio goes on its left. Leave out either part to install just one. Use empty mounts.
+Put a Radio, Rift Radio or Chime directly above a Pocket Terminal. Try slots 1 and 5. A stack supplies one part.
+For a new colour put only a packed Rover or Pocket and your pigments in Cargo. Choose Refit. Each pigment slot supplies one unit. The swatch shows the mix and the casing uses the nearest enamel. A Rover can also mix a Disk with pigments using turtle.craft(1).
+For a rinse use only the packed machine and a Kinetic Soaked Sponge. Choose Refit. For a Disk use turtle.craft(1) instead. You keep the sponge.
+For rainbow bands add a Stick and Red, Orange, Yellow, Green, Blue and Purple to a packed Rover. Choose Refit. Use Azure, Pink and White with the Stick for trans pride bands or the Stick alone to take the bands off.
+For a Gilded Terminal or Pocket, put the regular model and seven Gold Bars anywhere in cargo. To gild a Rover use fourteen Gold Bars. It keeps the tools already fitted.
+To give a Terminal tracks, add one Small Crude Chest and seven Iron Bars. For a Gilded Terminal use seven Gold Bars instead. Fit the arms in a separate step.
+
+@refuel.txt
+On servers with free travel, refuel shows unlimited. The Rover keeps its stored fuel and leaves fuel items in Cargo.
+Put fuel in cargo. Send refuel 1 to use one item or refuel all to try all slots. A charcoal adds 80 moves.
+A full lava canister gives up to 1,000 moves and returns an empty canister.
+The shell checks occupied slots in order from slot 1. The last slot checked stays selected. A canister counts as one item even if the empty canister returns to the same slot.
+  refuel --selected 1
+Start at the selected slot, wrap around once and restore your selection. Use refuel --selected all to try all slots in that order.
+  print(turtle.getFuelLevel())
+  print(turtle.getFuelLimit())
+Use turtle.refuel(0) to test the selected stack without consuming an item.
+With valid fuel selected, turtle.refuel() also returns true at a full tank and keeps every item.
+Check Cargo before waiting for supplies. To wait for a change, call os.pullEvent("turtle_inventory"). Then check the slots again. Several changes can arrive together.
+
+@rename.txt
+Send rename sample.lua example.lua to give a file a new name. The destination must be unused. A move on the same drive keeps the original file dates.
+For a label on the computer itself, see help label.
+
+@repeat.txt
+Attach a Radio to a third Terminal within range of both endpoints. Send repeat on the middle computer. Leave it powered and loaded.
+The modem count includes wired links and Radios. Each distinct rednet packet adds one to the message count even if it goes out on several ports. To relay raw modem messages, write a receiver and a transmitter on separate channels.
+
+@rs.txt
+rs is a short name for the redstone library.
+  rs.setOutput("front", true)
+  sleep(1)
+  rs.setOutput("front", false)
+Connect a Signals input to the front face to see this pulse. Try help bundled for colour channels.
+
+@set.txt
+Send set to see settings, or set shell.allow_startup to read one.
+  set shell.allow_startup false
+  set shell.allow_startup nil
+The first change disables local startup files. The second reports unset and restores the default. Press a key to see more of a long list. Use help settings to change settings from Lua.
+For a phrase, use double quotes around the whole value. Extra words are ignored. Use settings.set in Lua for tables or text like "true" that set reads as a boolean.
+
+@settings.txt
+Settings belong to one computer.
+  settings.set("gate.open", true)
+  assert(settings.save())
+  print(settings.get("gate.open"))
+Use settings.unset to remove an override. To save a change made with Lua, call settings.save(). The set command saves changes for you.
+After setting_changed, read the name, new override and previous value. A reset sends nil for the new override. Use settings.get(name) to see the default again.
+Try set list.show_hidden true to include dot files. Change edit.default_extension or paint.default_extension for new files. An empty extension keeps the exact name. Use set motd.enable false to skip the welcome message at boot.
+On a Gilded or Runic screen, set bios.use_multishell false and reboot to turn off tabs. Change it back to true and reboot to restore them. With bios.strict_globals on, use local names or write intentionally to _G.
+
+@shell.txt
+Choose Send to run a command such as list or id. Choose Run for the Lua editor. Choose Keys when a program needs arrows or single characters.
+In Keys, type the start of a command. Tab accepts a suggestion. Up and Down switch between suggestions.
+Try dir for list, clr for clear or rs for redstone.
+Send shell for a new shell, exit to leave it, and programs to list available commands.
+Try help shellapi to launch programs from Lua.
+
+@shellapi.txt
+Run a command from your program
+  shell.run("list rom")
+Pass separate arguments to keep spaces intact
+  shell.execute("hello", "North Gate")
+Use text for every shell.execute argument. For a number use tostring(n). With shell.run, double quotes start a separate argument, even next to another word.
+When a command offers argument suggestions, Tab adds a space after the program name. In Lua, shell.complete can return nil if there is no suggestion.
+Use shell.dir() to check the current directory and shell.resolve("notes") to get a path relative to it.
+When you run cd or alias inside another shell, the change belongs to that shell. Exit to return to the old folder and shortcuts.
+The first matching program on shell.path() wins. Use an absolute path like /rom/programs/list.lua to run a specific file.
+For a custom interpreter, put #!reader on line one. The reader program gets the script's absolute path, then the arguments.
+Inside reader, arg[0] is the interpreter name and shell.getRunningProgram() identifies the script you launched. A chain can have up to 99 interpreter lines. Use #!reader directly to keep quoted arguments together.
+
+@shutdown.txt
+Save your work first. Send shutdown for a one-second goodbye before powering off. A program can call os.shutdown() immediately.
+Open the Terminal again to boot. For a fresh start while using the screen, choose Reboot.
+
+@speaker.md
+Play a recording on a Chime
+Connect a Chime and send speaker play pulse.dfpwm. For WAV files, use one channel at 48000 Hz with 8-bit PCM or DFPWM. Try speaker play signal.wav right for the Chime on the right.
+For your own recording at a permitted web address, replace the path with its direct HTTP or HTTPS URL. The Terminal reads the file into memory. Server web rules still apply.
+For a sound effect try speaker sound SFX_Metal_Hit 0.4 1 right. The numbers are volume from 0 to 3 and pitch from 0 to 2.
+Use speaker stop right to clear just the right Chime or speaker stop to clear every connected Chime.
+A client can finish a buffer already sent. For recordings on a Disk, try help dj.
+
+@speakers.txt
+Chimes accept effects and signed audio samples. Find one with
+  local chime = assert(peripheral.find("speaker"))
+  print(peripheral.getName(chime))
+  chime.playNote("bell", .4, 12)
+Use a volume from 0 to 3 and pitch from 0 to 24. A Chime accepts eight notes per tick. Use playSound with a game effect ID such as SFX_Glyph_Note_Pling. Only one effect fits per tick. It returns false while samples play. An unknown effect may be silent.
+Use playAudio with a table of samples from -128 to 127. If it returns false, wait for speaker_audio_empty before trying again. Call stop to clear the queue.
+
+@string.txt
+Text in Lua
+  local label = "North Gate"
+  print(#label)
+  print(label:upper())
+  print(label:sub(1, 5))
+Use two dots to join strings. A format string can pad a number with leading zeroes.
+  print(string.format("Bay %02d", 3))
+
+@table.txt
+Use a table to keep a list.
+  local jobs = {"north", "east"}
+  table.insert(jobs, "west")
+  table.sort(jobs)
+  print(table.concat(jobs, ", "))
+Use ipairs for a sequence starting at 1. Use pairs to visit named fields too.
+
+@term.txt
+Terminal cells start at 1, 1.
+  local w,h = term.getSize()
+  print(w,h)
+  term.setCursorPos(1,3)
+  term.blit("Gate", "bb00", "ffff")
+In blit the three strings have equal lengths. The second supplies text inks. The third supplies backgrounds. Use help colors for more.
+Use write to wrap whole words and term.write to draw on one row. print separates values with a tab. Join text with .. if you want your own spacing.
+
+@textutils.txt
+Convert a table to text for a file.
+  local s = textutils.serialize({count=7})
+  local t = textutils.unserialize(s)
+  print(t.count)
+Use serializeJSON and unserializeJSON for JSON. Use textutils.pagedPrint to read long output one part at a time.
+
+@time.txt
+Send time for the current day and hour in this world. In a Lua program use
+  print(os.day(), os.time())
+  print(textutils.formatTime(os.time(), true))
+Use sleep(2) to wait two seconds or os.startTimer when you also want to listen for input.
+If you see "Too long without yielding", do less work each time through your loop. Use sleep(0) between batches or wait for an event.
+For the server's local time zone and offset, run
+  local name, offset = os.zone()
+  print(name, offset)
+For a UTC date, use os.date("!%F %T %z", seconds). The small z prints the offset. A capital Z gives the calendar identifier ISO. Keep isdst when converting a local date table back to seconds.
+
+@tunnel.txt
+Use a pickaxe. Check above the Rover and on both sides before digging. Keep people, animals and valuables clear. Leave room in Cargo.
+  tunnel 3
+Clear three rows, each three blocks wide and two high. The Rover starts at the bottom centre of row one and ends at row three, two blocks ahead. Allow eight fuel.
+At a gap under a wide row the Rover tries to place its selected item. Put building blocks in that slot. Check the selection first. A blocked step can cause a swing at a creature. Progress appears every 25 successful digs or hits and at the end.
+  tunnel 3 return
+Clear the same rows and come home. This uses ten fuel. It leaves gaps in the floor alone. Choose return for the previous round trip.
+  tunnel 3 narrow
+Move three blocks forward, clearing only the path and the space overhead. The Rover stays at the far end.
+Add fuel to cargo if the Rover pauses. Protected blocks and obstacles may stop it.
+If up or down returns false, read the second result. Too high to move and Too low to move mark the height limits. The failed step keeps your fuel.
+
+@turn.txt
+Send turn left or turn right to rotate a Rover in place. A turn costs no fuel.
+  turn lt 2 rt
+Two left turns and a right leave the Rover facing left from its starting direction. Use lt or rt in either case.
+  turtle.turnLeft()
+  turtle.turnRight()
+Look through the Rover's eyes to identify its left and right. When facing south it turns right towards west. Its outputs turn with it. See help go for travel instructions.
+
+@turtle.txt
+The turtle API controls Rovers.
+  local ok,b = turtle.inspect()
+  if ok then print(b.name, b.group) end
+  if ok and b.fluid then print(b.fluid.name, b.fluid.source) end
+  print(turtle.getFuelLevel())
+  print(turtle.getSelectedSlot())
+Use inspectUp or inspectDown to check a liquid above or below. A Water or Lava source has state.level 0. A Copper Sign in water keeps its own name and has state.waterlogged set to true.
+Pure liquids do not obstruct detect. An empty selected slot matches clear space in compare. With a block selected, compare checks the block type in front.
+Number cargo slots from 1 to 16. Use turtle.getItemDetail(1,true) for resource tags. For specific jobs see help orchard, help excavate or help tunnel.
+For any Disk, including the Archive Disk, check item and item.tags["Glyph=Disk"] on the detailed result. Other Glyph families are Terminal, Pocket, Rover, Display, Print, Radio and Link.
+Inspect plants and materials for hints such as block.tags["RoverTool=Sword"]. Check whether digging succeeds. Growth and claims still matter.
+Select shears above a tamed adult sheep and call turtle.placeDown(). Leave space for wool. Use an empty bucket above a tamed cow for milk. Give each animal time to recover.
+With Circuitry, face a Compost Bin and use turtle.place() with Packed Wheat. After seven layers wait for ripening and use an empty slot to take fertilizer.
+With Kinetic, face a full Apiary and call turtle.place() with an empty potion bottle. Reserve space for the honey. Use a tankard or bucket for water in a Cauldron.
+Above open water, select a Wooden Boat and call turtle.placeDown(). Leave space around its hull. The boat stays in cargo on dry ground.
+Movement, turning, tool use and most other physical actions take 0.4 seconds each. A queued stroke waits for the previous one to finish.
+The highlight in Cargo follows the slot chosen with turtle.select. Refuel with charcoal in that slot.
+Select an empty canister and use turtle.placeDown() to scoop a source below. Select the full canister to pour it back. Use buckets for water. A stack needs space for the returning item.
+Use turtle.dig("right") with a right-hand hoe to till bare dirt ahead. Wood and crude tools lose one durability after a successful stroke. The last stroke removes them. Fit other standard tools at full durability.
+
+Fit a sword for wool and webs, a hoe for cactus, or a hoe or shovel for ripe and carved pumpkins. A web can leave no drop. Any fitted pickaxe, hoe, sword, axe or shovel can cut a single block of leaves, bamboo, grass or flowers.
+Select a Copper Sign and leave a message in front of the Rover.
+  assert(turtle.place("East gate\nClosed"))
+One or two lines start on the second row. The sign holds four lines of 15 characters. Use placeUp or placeDown for a sign above or below.
+Pickups start at the selected slot and wrap to 1. A Quarry can move workshop devices with turtle.dig() and turtle.place(). Use peripheral.wrap("front").turnOn() to start a Terminal after placement.
+Leave headroom above passengers. A Rover can lift a rider and cross light grass. A blocked move costs no fuel. Drop, suck and transferTo move up to 64 items at a time.
+For loose items, turtle.suck() takes from the first stack that fits. Use turtle.sweep(8) to collect up to eight items across several stacks. Both start at the selected slot and wrap around.
+Use sweepUp or sweepDown for loose items above or below. Facing an inventory, sweep works like suck.
+A new Gilded Rover from the Workbench starts with a sword on the right and resists blasts. Use turtle.attack("right") on an adjacent NPC. Use turtle.attackUp() above or turtle.attackDown() below.
+Standard swords deal 9 base damage, axes 6, and picks, hoes and shovels 3. Omit the side to try the left tool first. A protected location can prevent the attack. Use help refit for upgrades and help dye for coloured panels.
+
+@type.txt
+Use type to check for a file or directory. Use cat to read a file.
+  type rom/help
+  cat rom/help/turtle.txt
+For long pages of documentation, use help followed by the topic name.
+
+@unequip.txt
+On a Rover send unequip left or unequip right to select the first empty Cargo slot and return the part. If Cargo has no empty slots, a matching stack can still take the part.
+
+Use unequip right 10 to start at slot 10. Leave it empty to receive the part. Use unequip right selected to start at the highlighted slot and leave it selected.
+On a Pocket send unequip to remove the back upgrade. Leave room in your inventory. A Gilded Pocket returns to its built-in Radio.
+Use help case for carrying extra inventory on a Rover.
+
+@case.txt
+Make a Field Case in Workbench Tinkering with a Logic Core, two Copper Bars and three Light Leather. Open it in hand or fit one to either side of a Rover. Each case holds 27 stacks.
+Place a Field Case in slot 1 and a stack of dirt in slot 2. Send equip left 1, then run this program.
+  local bag=assert(peripheral.wrap("left"))
+  assert(turtle.select(2))
+  print(bag.pullItems())
+  for slot,item in pairs(bag.list()) do print(slot,item.name,item.count) end
+  print(bag.pushItems(1))
+pullItems() loads from the selected cargo slot. pushItems(1) unloads the first case slot. You can also use a named inventory. Try bag.pushItems("front",1,5) with a chest in front. Cases cannot load other cases.
+
+To load a rail kart or boat, park it one block ahead. Select a Field Case and run turtle.place(). Use turtle.drop(32) with a stack selected to load up to 32 items, or turtle.suck(8) to take up to eight back. To recover the loaded case, select an empty slot and run turtle.place() again. For a boat directly below, use placeDown, dropDown and suckDown.
+
+@archive.txt
+An Archive Disk holds two programs from the Archivist. Look for it in high-tier Zone 1 Goblin chests, Goblin portal caches and ancient Hollows portal chests.
+Insert it into a Disk Dock beside a Terminal. With the first Disk mounted as disk, try these commands one at a time.
+  disk/firefly
+  disk/survey
+  copy disk/firefly.lua mygame.lua
+  edit mygame.lua
+Use the arrow keys to collect lights in Firefly. Press Q to leave. Survey lists nearby peripherals. The Archive Disk is read-only. Edit the copy on your computer.
+
+@vector.txt
+A vector holds three coordinates.
+  local a = vector.new(2, 0, 1)
+  local b = vector.new(5, 4, 1)
+  local delta = b - a
+  print(delta:length())
+That distance is five blocks. Use delta:normalize() for the direction.
+
+@wget.txt
+The server must allow the destination service. To download a program, send wget followed by the URL and a filename. Then inspect the file with type.
+wget run immediately runs a download with your machine's access to its connected devices. Use only trusted programs.
+
+@whatsnew.md
+# Workshop notes
+* A Pocket keeps listening when you close the screen. Try `help pocket`.
+* A Signal Relay can wake a program across Data Cable. Try `help redstoneapi`.
+* A full Disk can rename a file in place.
+* An Orchard Rover can till and sow. Try `help orchard`.
+
+# Chat rooms
+Put a Radio on each of three Terminals. Start a room with `chat host orchard`. On the other two, send `chat join orchard Ada` and `chat join orchard Ben`.
+* In Keys, press Enter to send your line or Up to recall an earlier one.
+* Use `/users` to see who is here.
+* Send `/logout` to leave.
+
+# Rover equipment
+Use `unequip right` to select the first empty slot or `unequip right selected` to keep the current selection. Try `help unequip` for numbered slots.
+
+# Reading a long page
+Up and Down scroll by line. Use Left and Right to jump between headings. Home returns to the top and End shows the last lines. Q closes the reader.
+
+@window.txt
+Draw a smaller area of the current screen.
+  local w = window.create(term.current(),1,2,14,3)
+  w.write("North gate")
+  w.setVisible(false)
+  w.setVisible(true)
+A window has its own cursor and palette. Switch between windows with setVisible. A hidden window keeps its colours while you draw elsewhere. Save the old terminal when using term.redirect so you can restore it.
+
+@workbench.txt
+To start building, use Tinkering at the Workbench. Make two Logic Cores with two copper bars and a cyan crystal. Use one core, three iron bars and a cyan crystal for a Terminal.
+On a Rover try help craft for automatic crafting. Fit a Workbench to expose a workbench peripheral.
+
+@worm.txt
+Lantern Garden
+Send worm and use the Keys panel to steer with the arrows. Tap in the direction you want to travel. Collect seeds and avoid the walls.
+P pauses, R retries after a crash and Q leaves the garden. If you see Resize, restore the original window size. Your score and pause stay in place.
+Send worm classic to pick a fixed speed from 1 to 3. Up and Down change it. Press Enter or tap Start. Use the arrows or W A S D to steer.
+
+@orchard.txt
+Face an Orchard Rover at an empty cell above bare dirt. Put wheat seeds in slot 1. Leave slot 2 empty. Run these lines once
+  turtle.select(2)
+  assert(turtle.place())
+  turtle.select(1)
+  assert(turtle.place())
+The hoe tills first. The next action spends one packet. When the wheat ripens, use turtle.dig("right") with the hoe on the right. Leave room in cargo for the crop.
+
+@rom.txt
+The rom folder holds read-only system files. Use list rom to see programs, help pages, APIs and modules. Copy a file to writable storage before editing it.
+
+@startup.txt
+New Terminals and Gilded Terminals start when placed. In Tools, the operator can turn on Auto-start for a placed computer. It boots when its area loads, including after a restart. Power off lasts until the next load.
+Save a Lua program as startup.lua, then reboot. A file named startup takes priority over startup.lua. Files directly inside the startup folder run next in name order, including names starting with a dot.
+By default, only Runic Terminals skip Disk startup. The first Dock with a startup file or folder takes priority over local files. Even an empty startup folder counts.
+Use only trusted Disks. Before connecting a shared Dock, send set shell.allow_disk_startup false. Send set shell.allow_startup false as well to disable local startup.
+
+@tabs.txt
+New tab opens a Gilded shell. Next tab changes the selected tab. Send tabs for the titles or tab 2 for the second tab.
+See help bg, help fg and help multishell for program controls.
+
+@import.txt
+Enter a filename and text in the editor. Send import, then choose Transfer. Press Q in Keys to leave before you transfer. You can also use Transfer at the shell prompt. Files arrive in the current folder with their names only.
+For more files, choose Add file before changing the name and text. Add the same name to update it. Clear empties the selection. Transfer includes the current editor and clears the selection when sent.
+Select up to 32 names of at most 128 characters. Stay below 512 KiB total unless the server changes this limit. Answer no to cancel a whole batch, yes to replace the listed files.
+A running program receives one file_transfer event. Use the second value's getFiles() to list the readers. Each has getName(), readAll(), seek() and close().
+If the computer reports an unread transfer, check the destination first. Return to the prompt, send import and choose Transfer again.
+
+@folio.txt
+Hold a Print and use it to read. Put a second Print or Folio in the next hotbar slot. Add pages consumes one Fibre and combines the pages in order, up to 16.
+Bind journal seals just the held pages with one Fibre and one Leather. You can read the Journal afterward.
+
+@radio.txt
+A Radio on each computer reaches 64 blocks at low altitude. Above Y 96 the higher antenna adds range. At Y 319 it reaches 384 blocks. A Rift Radio at either end removes the range limit and connects loaded worlds.
+See help modems for a channel test and help chat for a conversation.

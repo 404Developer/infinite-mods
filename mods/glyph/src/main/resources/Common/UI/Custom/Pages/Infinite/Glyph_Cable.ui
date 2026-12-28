@@ -1,0 +1,130 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 928, Height: 594);
+    Background: #c8ada0;
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 584); Background: #23212b; }
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 4); Background: #b26530; }
+    Group { Anchor: (Left: 26, Top: 5, Width: 120, Height: 4); Background: #59f8d4; }
+    @Line #Title { @X = 26; @Y = 24; @W = 460; @Size = 20; @Color = #ffe6c1; }
+    @Line #State { @X = 500; @Y = 25; @W = 341; @Color = #74f6d4; }
+    @Key #Close { @X = 858; @Y = 18; @W = 44; @Cap { Text: "X"; } }
+
+    @Line { @X = 28; @Y = 68; @W = 854; @Size = 17; Text: "Choose the machine face to fit a Link Plate from your inventory."; }
+    @Line { @X = 28; @Y = 96; @W = 858; Text: "The cable stays in place. Its other faces can still connect to nearby cables and ports."; }
+    @Line { @X = 46; @Y = 142; @W = 180; @Color = #f2bb77; Text: "FACE"; }
+    @Line { @X = 164; @Y = 142; @W = 180; @Color = #f2bb77; Text: "DEVICE"; }
+    @Line { @X = 380; @Y = 142; @W = 180; @Color = #f2bb77; Text: "NETWORK NAME"; }
+    @Line { @X = 646; @Y = 142; @W = 180; @Color = #f2bb77; Text: "ACCESS"; }
+
+    Group { Anchor: (Left: 26, Top: 172, Width: 876, Height: 54); Background: #11292c; }
+    @Line { @X = 46; @Y = 188; @W = 104; @Color = #ffe6c1; Text: "Down"; }
+    @Line #Device0 { @X = 164; @Y = 188; @W = 204; }
+    @Line #Address0 { @X = 380; @Y = 188; @W = 252; @Color = #74f6d4; }
+    @Line #Sharing0 { @X = 646; @Y = 188; @W = 108; }
+    @Key #Share0 { @X = 768; @Y = 182; @W = 118; Visible: false; @Cap #Toggle0 { Text: "Hide"; } }
+
+    Group { Anchor: (Left: 26, Top: 231, Width: 876, Height: 54); Background: #11292c; }
+    @Line { @X = 46; @Y = 247; @W = 104; @Color = #ffe6c1; Text: "Up"; }
+    @Line #Device1 { @X = 164; @Y = 247; @W = 204; }
+    @Line #Address1 { @X = 380; @Y = 247; @W = 252; @Color = #74f6d4; }
+    @Line #Sharing1 { @X = 646; @Y = 247; @W = 108; }
+    @Key #Share1 { @X = 768; @Y = 241; @W = 118; Visible: false; @Cap #Toggle1 { Text: "Hide"; } }
+
+    Group { Anchor: (Left: 26, Top: 290, Width: 876, Height: 54); Background: #11292c; }
+    @Line { @X = 46; @Y = 306; @W = 104; @Color = #ffe6c1; Text: "North"; }
+    @Line #Device2 { @X = 164; @Y = 306; @W = 204; }
+    @Line #Address2 { @X = 380; @Y = 306; @W = 252; @Color = #74f6d4; }
+    @Line #Sharing2 { @X = 646; @Y = 306; @W = 108; }
+    @Key #Share2 { @X = 768; @Y = 300; @W = 118; Visible: false; @Cap #Toggle2 { Text: "Hide"; } }
+
+    Group { Anchor: (Left: 26, Top: 349, Width: 876, Height: 54); Background: #11292c; }
+    @Line { @X = 46; @Y = 365; @W = 104; @Color = #ffe6c1; Text: "South"; }
+    @Line #Device3 { @X = 164; @Y = 365; @W = 204; }
+    @Line #Address3 { @X = 380; @Y = 365; @W = 252; @Color = #74f6d4; }
+    @Line #Sharing3 { @X = 646; @Y = 365; @W = 108; }
+    @Key #Share3 { @X = 768; @Y = 359; @W = 118; Visible: false; @Cap #Toggle3 { Text: "Hide"; } }
+
+    Group { Anchor: (Left: 26, Top: 408, Width: 876, Height: 54); Background: #11292c; }
+    @Line { @X = 46; @Y = 424; @W = 104; @Color = #ffe6c1; Text: "West"; }
+    @Line #Device4 { @X = 164; @Y = 424; @W = 204; }
+    @Line #Address4 { @X = 380; @Y = 424; @W = 252; @Color = #74f6d4; }
+    @Line #Sharing4 { @X = 646; @Y = 424; @W = 108; }
+    @Key #Share4 { @X = 768; @Y = 418; @W = 118; Visible: false; @Cap #Toggle4 { Text: "Hide"; } }
+
+    Group { Anchor: (Left: 26, Top: 467, Width: 876, Height: 54); Background: #11292c; }
+    @Line { @X = 46; @Y = 483; @W = 104; @Color = #ffe6c1; Text: "East"; }
+    @Line #Device5 { @X = 164; @Y = 483; @W = 204; }
+    @Line #Address5 { @X = 380; @Y = 483; @W = 252; @Color = #74f6d4; }
+    @Line #Sharing5 { @X = 646; @Y = 483; @W = 108; }
+    @Key #Share5 { @X = 768; @Y = 477; @W = 118; Visible: false; @Cap #Toggle5 { Text: "Hide"; } }
+    @Line { @X = 28; @Y = 548; @W = 858; @Color = #f2bb77; Text: "Use peripherals on a connected Terminal to check the devices it can reach."; }
+  }
+}

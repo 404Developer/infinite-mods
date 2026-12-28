@@ -421,7 +421,12 @@ final class PretendPlayer {
         game.handle(new CustomPageEvent(CustomPageEventType.Dismiss, null));
     }
 
+    private volatile java.util.function.Consumer<Packet> packetObserver;
+    void observePackets(java.util.function.Consumer<Packet> observer) { packetObserver = observer; }
+
     private void receive(Packet packet) {
+        var observer = packetObserver;
+        if (observer != null) observer.accept(packet);
         if (packet instanceof com.hypixel.hytale.protocol.packets.assets.UpdateFluidFX update
                 && update.type == com.hypixel.hytale.protocol.UpdateType.AddOrUpdate && update.fluidFX != null) {
             fluids.putAll(update.fluidFX);
@@ -569,7 +574,9 @@ final class PretendPlayer {
             int dot = command.selector.lastIndexOf('.');
             String part = dot < 0 ? command.selector : command.selector.substring(0, dot);
             BsonValue value = BsonDocument.parse(command.data).get("0");
-            if (command.selector.endsWith(".Slots")) {
+            if (command.selector.endsWith(".AutoFocus")) {
+                texts.put(part+".AutoFocus",Boolean.toString(value.asBoolean().getValue()));
+            } else if (command.selector.endsWith(".Slots")) {
                 slots.put(part, value.asArray().stream().map(slot -> stack(slot.asDocument())).toList());
             } else if (command.selector.endsWith(".Text") || command.selector.endsWith(".Value") && value.isString()) {
                 texts.put(part, value.asString().getValue());

@@ -1,0 +1,752 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Gilded_Pocket_Terminal.name",
+    "Description": "glyph.items.Glyph_Gilded_Pocket_Terminal.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Gilded_Pocket_Terminal.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Gold",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel",
+  "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ],
+    "Glyph": [
+      "Pocket"
+    ]
+  },
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "GlyphHandheld"
+        }
+      ]
+    }
+  },
+  "ItemAppearanceConditions": {
+    "Glyph_Pocket": [
+      {
+        "Condition": [
+          1,
+          1
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_1.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          2,
+          2
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_2.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          3,
+          3
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_3.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          4,
+          4
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_4.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          5,
+          5
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_5.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          6,
+          6
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_6.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          7,
+          7
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_7.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          8,
+          8
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_8.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          9,
+          9
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_9.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          10,
+          10
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_10.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          11,
+          11
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_11.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          12,
+          12
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_12.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          13,
+          13
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_13.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          14,
+          14
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_14.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          15,
+          15
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_15.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          16,
+          16
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_16.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          17,
+          17
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_17.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          18,
+          18
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_18.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          19,
+          19
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_19.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          20,
+          20
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_20.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          21,
+          21
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_21.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          22,
+          22
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_22.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          23,
+          23
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_23.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          24,
+          24
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_24.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          25,
+          25
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_25.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          26,
+          26
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_26.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          27,
+          27
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_27.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          28,
+          28
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_28.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          29,
+          29
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_29.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          30,
+          30
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_30.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          31,
+          31
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_31.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          32,
+          32
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_32.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          33,
+          33
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_33.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          34,
+          34
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_34.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          35,
+          35
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_35.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          36,
+          36
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_36.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          37,
+          37
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_37.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          38,
+          38
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_38.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          39,
+          39
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_39.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          40,
+          40
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_40.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          41,
+          41
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_41.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          42,
+          42
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_42.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          43,
+          43
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_43.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          44,
+          44
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_44.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          45,
+          45
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_45.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          46,
+          46
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_46.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          47,
+          47
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_47.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          48,
+          48
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_48.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          49,
+          49
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_49.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          50,
+          50
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_50.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          51,
+          51
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_51.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          52,
+          52
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_52.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          53,
+          53
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_53.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          54,
+          54
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_54.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          55,
+          55
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_55.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          56,
+          56
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_56.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          57,
+          57
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_57.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          58,
+          58
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_58.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          59,
+          59
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_59.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          60,
+          60
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_60.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          61,
+          61
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_61.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          62,
+          62
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_62.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          63,
+          63
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_63.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          64,
+          64
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_64.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          65,
+          65
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_65.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          66,
+          66
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_66.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          67,
+          67
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_67.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          68,
+          68
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_68.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          69,
+          69
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_69.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          70,
+          70
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_70.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          71,
+          71
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_71.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          72,
+          72
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_72.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          73,
+          73
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_73.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          74,
+          74
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_74.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          75,
+          75
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_75.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          76,
+          76
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_76.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          77,
+          77
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_77.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          78,
+          78
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_78.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          79,
+          79
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_79.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          80,
+          80
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_80.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          81,
+          81
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_81.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          82,
+          82
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_82.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          83,
+          83
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_83.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      },
+      {
+        "Condition": [
+          84,
+          84
+        ],
+        "Texture": "Items/Infinite/Glyph/Gilded_Pocket_Terminal_84.png",
+        "Model": "Items/Infinite/Glyph/Gilded_Pocket_Terminal.blockymodel"
+      }
+    ]
+  }
+}

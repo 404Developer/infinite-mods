@@ -211,6 +211,19 @@ public final class SignalNetwork {
         return inputs.get(pos) & SignalInputs.MAX;
     }
 
+    private static int bundledOutput(@Nullable Part part, Direction face) {
+        if (part == null || part.output == null || part.dormant) return -1;
+        return part.output.bundled(face);
+    }
+
+    /** Only a bundle lying in the plane of this contact can carry its channels. */
+    int bundled(long pos, Direction face) {
+        Part adjacent = parts.get(BlockPos.offset(pos, face));
+        if (adjacent == null || adjacent.dormant) return 0;
+        if (adjacent.bundle() && adjacent.normal.axis() != face.axis()) return adjacent.cable.mask();
+        return Math.max(0, bundledOutput(adjacent, face.opposite()));
+    }
+
     int input(long pos, Direction face) {
         return (inputs.get(pos) >>> faceShift(face)) & SignalInputs.MAX;
     }
@@ -741,6 +754,7 @@ public final class SignalNetwork {
         }
 
         int powerTo(Direction side) {
+            if (output != null) return output.toward(side);
             if (crossing && side.axis() == leftFace().axis()) {
                 return across;
             }
@@ -1521,7 +1535,17 @@ public final class SignalNetwork {
             } else if (part.output == null) {
                 connect(world, circuit, part);
             }
-            if (part.bitwise()) {
+            if (part.bundle() && !part.dormant) {
+                int bits = 0;
+                for (Direction side : part.sides) {
+                    Part neighbour = parts.get(BlockPos.offset(part.pos, side));
+                    bits |= Math.max(0, bundledOutput(neighbour, side.opposite()));
+                }
+                if (bits != 0) {
+                    part.cable.drive(bits);
+                    part.changedChannels(SignalInputs.MAX, queue);
+                }
+            } else if (part.bitwise()) {
                 Part front = part.links[2];
                 if (front != null && part.logic.channels() != 0) {
                     front.cable.drive(part.logic.channels());
@@ -1911,7 +1935,7 @@ public final class SignalNetwork {
                 visible = false;
             }
             if (part.bundle()) {
-                visible = false; // A plain machine or powered solid has no bundled terminal.
+                visible = bundledOutput(occupied, side.opposite()) >= 0;
             }
             part.links[i] = other;
             // A switch only grows a lead where an actual cable meets its base.

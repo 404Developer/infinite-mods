@@ -1,0 +1,668 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 928, Height: 594);
+    Background: #c8ada0;
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 584); Background: #23212b; }
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 4); Background: #b26530; }
+    Group { Anchor: (Left: 26, Top: 5, Width: 120, Height: 4); Background: #59f8d4; }
+    @Line #Title { @X = 26; @Y = 24; @W = 460; @Size = 20; @Color = #ffe6c1; }
+    @Line #State { @X = 500; @Y = 25; @W = 341; @Color = #74f6d4; }
+    @Key #Close { @X = 858; @Y = 18; @W = 44; @Cap { Text: "X"; } }
+
+    Group { Anchor: (Left: 43, Top: 81, Width: 382, Height: 463); Background: #16131b; }
+    Group { Anchor: (Left: 37, Top: 76, Width: 382, Height: 462); Background: #a67954; }
+    Group { Anchor: (Left: 32, Top: 70, Width: 382, Height: 462); Background: #f7e9d2; }
+    Group { Anchor: (Left: 44, Top: 70, Width: 4, Height: 462); Background: #e4c4a3; }
+    @Line #BookTitle { @X = 69; @Y = 82; @W = 318; @Size = 21; @Color = #773c29; }
+    Group { Anchor: (Left: 69, Top: 113, Width: 313, Height: 2); Background: #c48a54; }
+    @Line #Letter0 { @X = 69; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter1 { @X = 81; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter2 { @X = 93; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter3 { @X = 105; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter4 { @X = 117; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter5 { @X = 129; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter6 { @X = 141; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter7 { @X = 153; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter8 { @X = 165; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter9 { @X = 177; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter10 { @X = 189; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter11 { @X = 201; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter12 { @X = 213; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter13 { @X = 225; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter14 { @X = 237; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter15 { @X = 249; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter16 { @X = 261; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter17 { @X = 273; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter18 { @X = 285; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter19 { @X = 297; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter20 { @X = 309; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter21 { @X = 321; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter22 { @X = 333; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter23 { @X = 345; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter24 { @X = 357; @Y = 123; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter25 { @X = 69; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter26 { @X = 81; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter27 { @X = 93; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter28 { @X = 105; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter29 { @X = 117; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter30 { @X = 129; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter31 { @X = 141; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter32 { @X = 153; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter33 { @X = 165; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter34 { @X = 177; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter35 { @X = 189; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter36 { @X = 201; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter37 { @X = 213; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter38 { @X = 225; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter39 { @X = 237; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter40 { @X = 249; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter41 { @X = 261; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter42 { @X = 273; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter43 { @X = 285; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter44 { @X = 297; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter45 { @X = 309; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter46 { @X = 321; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter47 { @X = 333; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter48 { @X = 345; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter49 { @X = 357; @Y = 142; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter50 { @X = 69; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter51 { @X = 81; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter52 { @X = 93; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter53 { @X = 105; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter54 { @X = 117; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter55 { @X = 129; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter56 { @X = 141; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter57 { @X = 153; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter58 { @X = 165; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter59 { @X = 177; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter60 { @X = 189; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter61 { @X = 201; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter62 { @X = 213; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter63 { @X = 225; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter64 { @X = 237; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter65 { @X = 249; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter66 { @X = 261; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter67 { @X = 273; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter68 { @X = 285; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter69 { @X = 297; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter70 { @X = 309; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter71 { @X = 321; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter72 { @X = 333; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter73 { @X = 345; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter74 { @X = 357; @Y = 161; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter75 { @X = 69; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter76 { @X = 81; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter77 { @X = 93; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter78 { @X = 105; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter79 { @X = 117; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter80 { @X = 129; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter81 { @X = 141; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter82 { @X = 153; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter83 { @X = 165; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter84 { @X = 177; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter85 { @X = 189; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter86 { @X = 201; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter87 { @X = 213; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter88 { @X = 225; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter89 { @X = 237; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter90 { @X = 249; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter91 { @X = 261; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter92 { @X = 273; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter93 { @X = 285; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter94 { @X = 297; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter95 { @X = 309; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter96 { @X = 321; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter97 { @X = 333; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter98 { @X = 345; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter99 { @X = 357; @Y = 180; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter100 { @X = 69; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter101 { @X = 81; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter102 { @X = 93; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter103 { @X = 105; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter104 { @X = 117; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter105 { @X = 129; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter106 { @X = 141; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter107 { @X = 153; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter108 { @X = 165; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter109 { @X = 177; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter110 { @X = 189; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter111 { @X = 201; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter112 { @X = 213; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter113 { @X = 225; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter114 { @X = 237; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter115 { @X = 249; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter116 { @X = 261; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter117 { @X = 273; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter118 { @X = 285; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter119 { @X = 297; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter120 { @X = 309; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter121 { @X = 321; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter122 { @X = 333; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter123 { @X = 345; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter124 { @X = 357; @Y = 199; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter125 { @X = 69; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter126 { @X = 81; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter127 { @X = 93; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter128 { @X = 105; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter129 { @X = 117; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter130 { @X = 129; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter131 { @X = 141; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter132 { @X = 153; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter133 { @X = 165; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter134 { @X = 177; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter135 { @X = 189; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter136 { @X = 201; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter137 { @X = 213; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter138 { @X = 225; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter139 { @X = 237; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter140 { @X = 249; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter141 { @X = 261; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter142 { @X = 273; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter143 { @X = 285; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter144 { @X = 297; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter145 { @X = 309; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter146 { @X = 321; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter147 { @X = 333; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter148 { @X = 345; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter149 { @X = 357; @Y = 218; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter150 { @X = 69; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter151 { @X = 81; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter152 { @X = 93; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter153 { @X = 105; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter154 { @X = 117; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter155 { @X = 129; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter156 { @X = 141; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter157 { @X = 153; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter158 { @X = 165; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter159 { @X = 177; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter160 { @X = 189; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter161 { @X = 201; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter162 { @X = 213; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter163 { @X = 225; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter164 { @X = 237; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter165 { @X = 249; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter166 { @X = 261; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter167 { @X = 273; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter168 { @X = 285; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter169 { @X = 297; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter170 { @X = 309; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter171 { @X = 321; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter172 { @X = 333; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter173 { @X = 345; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter174 { @X = 357; @Y = 237; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter175 { @X = 69; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter176 { @X = 81; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter177 { @X = 93; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter178 { @X = 105; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter179 { @X = 117; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter180 { @X = 129; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter181 { @X = 141; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter182 { @X = 153; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter183 { @X = 165; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter184 { @X = 177; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter185 { @X = 189; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter186 { @X = 201; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter187 { @X = 213; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter188 { @X = 225; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter189 { @X = 237; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter190 { @X = 249; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter191 { @X = 261; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter192 { @X = 273; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter193 { @X = 285; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter194 { @X = 297; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter195 { @X = 309; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter196 { @X = 321; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter197 { @X = 333; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter198 { @X = 345; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter199 { @X = 357; @Y = 256; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter200 { @X = 69; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter201 { @X = 81; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter202 { @X = 93; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter203 { @X = 105; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter204 { @X = 117; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter205 { @X = 129; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter206 { @X = 141; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter207 { @X = 153; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter208 { @X = 165; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter209 { @X = 177; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter210 { @X = 189; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter211 { @X = 201; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter212 { @X = 213; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter213 { @X = 225; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter214 { @X = 237; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter215 { @X = 249; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter216 { @X = 261; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter217 { @X = 273; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter218 { @X = 285; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter219 { @X = 297; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter220 { @X = 309; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter221 { @X = 321; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter222 { @X = 333; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter223 { @X = 345; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter224 { @X = 357; @Y = 275; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter225 { @X = 69; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter226 { @X = 81; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter227 { @X = 93; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter228 { @X = 105; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter229 { @X = 117; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter230 { @X = 129; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter231 { @X = 141; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter232 { @X = 153; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter233 { @X = 165; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter234 { @X = 177; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter235 { @X = 189; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter236 { @X = 201; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter237 { @X = 213; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter238 { @X = 225; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter239 { @X = 237; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter240 { @X = 249; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter241 { @X = 261; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter242 { @X = 273; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter243 { @X = 285; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter244 { @X = 297; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter245 { @X = 309; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter246 { @X = 321; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter247 { @X = 333; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter248 { @X = 345; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter249 { @X = 357; @Y = 294; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter250 { @X = 69; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter251 { @X = 81; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter252 { @X = 93; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter253 { @X = 105; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter254 { @X = 117; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter255 { @X = 129; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter256 { @X = 141; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter257 { @X = 153; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter258 { @X = 165; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter259 { @X = 177; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter260 { @X = 189; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter261 { @X = 201; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter262 { @X = 213; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter263 { @X = 225; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter264 { @X = 237; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter265 { @X = 249; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter266 { @X = 261; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter267 { @X = 273; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter268 { @X = 285; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter269 { @X = 297; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter270 { @X = 309; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter271 { @X = 321; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter272 { @X = 333; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter273 { @X = 345; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter274 { @X = 357; @Y = 313; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter275 { @X = 69; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter276 { @X = 81; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter277 { @X = 93; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter278 { @X = 105; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter279 { @X = 117; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter280 { @X = 129; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter281 { @X = 141; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter282 { @X = 153; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter283 { @X = 165; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter284 { @X = 177; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter285 { @X = 189; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter286 { @X = 201; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter287 { @X = 213; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter288 { @X = 225; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter289 { @X = 237; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter290 { @X = 249; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter291 { @X = 261; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter292 { @X = 273; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter293 { @X = 285; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter294 { @X = 297; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter295 { @X = 309; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter296 { @X = 321; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter297 { @X = 333; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter298 { @X = 345; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter299 { @X = 357; @Y = 332; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter300 { @X = 69; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter301 { @X = 81; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter302 { @X = 93; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter303 { @X = 105; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter304 { @X = 117; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter305 { @X = 129; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter306 { @X = 141; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter307 { @X = 153; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter308 { @X = 165; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter309 { @X = 177; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter310 { @X = 189; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter311 { @X = 201; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter312 { @X = 213; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter313 { @X = 225; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter314 { @X = 237; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter315 { @X = 249; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter316 { @X = 261; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter317 { @X = 273; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter318 { @X = 285; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter319 { @X = 297; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter320 { @X = 309; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter321 { @X = 321; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter322 { @X = 333; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter323 { @X = 345; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter324 { @X = 357; @Y = 351; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter325 { @X = 69; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter326 { @X = 81; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter327 { @X = 93; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter328 { @X = 105; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter329 { @X = 117; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter330 { @X = 129; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter331 { @X = 141; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter332 { @X = 153; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter333 { @X = 165; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter334 { @X = 177; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter335 { @X = 189; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter336 { @X = 201; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter337 { @X = 213; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter338 { @X = 225; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter339 { @X = 237; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter340 { @X = 249; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter341 { @X = 261; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter342 { @X = 273; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter343 { @X = 285; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter344 { @X = 297; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter345 { @X = 309; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter346 { @X = 321; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter347 { @X = 333; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter348 { @X = 345; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter349 { @X = 357; @Y = 370; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter350 { @X = 69; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter351 { @X = 81; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter352 { @X = 93; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter353 { @X = 105; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter354 { @X = 117; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter355 { @X = 129; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter356 { @X = 141; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter357 { @X = 153; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter358 { @X = 165; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter359 { @X = 177; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter360 { @X = 189; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter361 { @X = 201; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter362 { @X = 213; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter363 { @X = 225; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter364 { @X = 237; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter365 { @X = 249; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter366 { @X = 261; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter367 { @X = 273; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter368 { @X = 285; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter369 { @X = 297; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter370 { @X = 309; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter371 { @X = 321; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter372 { @X = 333; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter373 { @X = 345; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter374 { @X = 357; @Y = 389; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter375 { @X = 69; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter376 { @X = 81; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter377 { @X = 93; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter378 { @X = 105; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter379 { @X = 117; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter380 { @X = 129; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter381 { @X = 141; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter382 { @X = 153; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter383 { @X = 165; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter384 { @X = 177; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter385 { @X = 189; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter386 { @X = 201; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter387 { @X = 213; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter388 { @X = 225; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter389 { @X = 237; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter390 { @X = 249; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter391 { @X = 261; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter392 { @X = 273; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter393 { @X = 285; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter394 { @X = 297; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter395 { @X = 309; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter396 { @X = 321; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter397 { @X = 333; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter398 { @X = 345; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter399 { @X = 357; @Y = 408; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter400 { @X = 69; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter401 { @X = 81; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter402 { @X = 93; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter403 { @X = 105; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter404 { @X = 117; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter405 { @X = 129; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter406 { @X = 141; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter407 { @X = 153; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter408 { @X = 165; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter409 { @X = 177; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter410 { @X = 189; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter411 { @X = 201; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter412 { @X = 213; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter413 { @X = 225; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter414 { @X = 237; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter415 { @X = 249; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter416 { @X = 261; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter417 { @X = 273; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter418 { @X = 285; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter419 { @X = 297; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter420 { @X = 309; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter421 { @X = 321; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter422 { @X = 333; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter423 { @X = 345; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter424 { @X = 357; @Y = 427; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter425 { @X = 69; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter426 { @X = 81; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter427 { @X = 93; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter428 { @X = 105; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter429 { @X = 117; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter430 { @X = 129; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter431 { @X = 141; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter432 { @X = 153; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter433 { @X = 165; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter434 { @X = 177; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter435 { @X = 189; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter436 { @X = 201; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter437 { @X = 213; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter438 { @X = 225; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter439 { @X = 237; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter440 { @X = 249; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter441 { @X = 261; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter442 { @X = 273; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter443 { @X = 285; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter444 { @X = 297; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter445 { @X = 309; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter446 { @X = 321; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter447 { @X = 333; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter448 { @X = 345; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter449 { @X = 357; @Y = 446; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter450 { @X = 69; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter451 { @X = 81; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter452 { @X = 93; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter453 { @X = 105; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter454 { @X = 117; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter455 { @X = 129; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter456 { @X = 141; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter457 { @X = 153; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter458 { @X = 165; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter459 { @X = 177; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter460 { @X = 189; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter461 { @X = 201; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter462 { @X = 213; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter463 { @X = 225; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter464 { @X = 237; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter465 { @X = 249; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter466 { @X = 261; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter467 { @X = 273; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter468 { @X = 285; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter469 { @X = 297; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter470 { @X = 309; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter471 { @X = 321; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter472 { @X = 333; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter473 { @X = 345; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter474 { @X = 357; @Y = 465; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter475 { @X = 69; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter476 { @X = 81; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter477 { @X = 93; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter478 { @X = 105; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter479 { @X = 117; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter480 { @X = 129; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter481 { @X = 141; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter482 { @X = 153; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter483 { @X = 165; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter484 { @X = 177; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter485 { @X = 189; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter486 { @X = 201; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter487 { @X = 213; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter488 { @X = 225; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter489 { @X = 237; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter490 { @X = 249; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter491 { @X = 261; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter492 { @X = 273; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter493 { @X = 285; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter494 { @X = 297; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter495 { @X = 309; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter496 { @X = 321; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter497 { @X = 333; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter498 { @X = 345; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter499 { @X = 357; @Y = 484; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter500 { @X = 69; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter501 { @X = 81; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter502 { @X = 93; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter503 { @X = 105; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter504 { @X = 117; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter505 { @X = 129; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter506 { @X = 141; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter507 { @X = 153; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter508 { @X = 165; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter509 { @X = 177; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter510 { @X = 189; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter511 { @X = 201; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter512 { @X = 213; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter513 { @X = 225; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter514 { @X = 237; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter515 { @X = 249; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter516 { @X = 261; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter517 { @X = 273; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter518 { @X = 285; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter519 { @X = 297; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter520 { @X = 309; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter521 { @X = 321; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter522 { @X = 333; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter523 { @X = 345; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+    @Line #Letter524 { @X = 357; @Y = 503; @H = 19; @Size = 14; @W = 12; @Color = #382a2c; }
+
+    @Line #FrameLabel { @X = 438; @Y = 76; @W = 450; @Color = #f3bb80; Text: "DISPLAY A PRINT, FOLIO, JOURNAL OR ROVER"; }
+      @Well { @X = 438; @Y = 110; }
+      @Well { @X = 438; @Y = 198; }
+      @Well { @X = 490; @Y = 198; }
+      @Well { @X = 542; @Y = 198; }
+      @Well { @X = 594; @Y = 198; }
+      @Well { @X = 646; @Y = 198; }
+      @Well { @X = 698; @Y = 198; }
+      @Well { @X = 750; @Y = 198; }
+      @Well { @X = 802; @Y = 198; }
+      @Well { @X = 854; @Y = 198; }
+      @Well { @X = 438; @Y = 250; }
+      @Well { @X = 490; @Y = 250; }
+      @Well { @X = 542; @Y = 250; }
+      @Well { @X = 594; @Y = 250; }
+      @Well { @X = 646; @Y = 250; }
+      @Well { @X = 698; @Y = 250; }
+      @Well { @X = 750; @Y = 250; }
+      @Well { @X = 802; @Y = 250; }
+      @Well { @X = 854; @Y = 250; }
+      @Well { @X = 438; @Y = 302; }
+      @Well { @X = 490; @Y = 302; }
+      @Well { @X = 542; @Y = 302; }
+      @Well { @X = 594; @Y = 302; }
+      @Well { @X = 646; @Y = 302; }
+      @Well { @X = 698; @Y = 302; }
+      @Well { @X = 750; @Y = 302; }
+      @Well { @X = 802; @Y = 302; }
+      @Well { @X = 854; @Y = 302; }
+      @Well { @X = 438; @Y = 354; }
+      @Well { @X = 490; @Y = 354; }
+      @Well { @X = 542; @Y = 354; }
+      @Well { @X = 594; @Y = 354; }
+      @Well { @X = 646; @Y = 354; }
+      @Well { @X = 698; @Y = 354; }
+      @Well { @X = 750; @Y = 354; }
+      @Well { @X = 802; @Y = 354; }
+      @Well { @X = 854; @Y = 354; }
+      @Well { @X = 438; @Y = 422; }
+      @Well { @X = 490; @Y = 422; }
+      @Well { @X = 542; @Y = 422; }
+      @Well { @X = 594; @Y = 422; }
+      @Well { @X = 646; @Y = 422; }
+      @Well { @X = 698; @Y = 422; }
+      @Well { @X = 750; @Y = 422; }
+      @Well { @X = 802; @Y = 422; }
+      @Well { @X = 854; @Y = 422; }
+
+    @Tray #Slot0 { @X = 438; @Y = 110; }
+    @Key #Previous { @X = 536; @Y = 117; @W = 157; Visible: false; @Cap { Text: "Previous"; } }
+    @Key #Next { @X = 709; @Y = 117; @W = 157; Visible: false; @Cap { Text: "Next"; } }
+    @Key #OpenPocket { @X = 536; @Y = 117; @W = 330; Visible: false; @Cap { Text: "Open Pocket"; } }
+    @Tray #Storage { @X = 438; @Y = 198; @W = 464; @H = 204; @N = 9; }
+    @Tray #Hotbar { @X = 438; @Y = 422; @W = 464; @N = 9; }
+    @Line #FrameHint { @X = 438; @Y = 500; @W = 458; Text: "Visitors see the page you leave open."; }
+  }
+}

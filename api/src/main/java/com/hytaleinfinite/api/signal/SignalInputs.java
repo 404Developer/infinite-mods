@@ -70,6 +70,9 @@ public final class SignalInputs {
         void tick(World world);
         int input(World world, long pos);
 
+        /** Drivers without a channel layer read zero. */
+        default int bundled(World world, long pos, Direction face) { return 0; }
+
         /** Older drivers have no separate face readings. */
         default int input(World world, long pos, Direction face) { return 0; }
     }
@@ -126,6 +129,7 @@ public final class SignalInputs {
             }
         }
         @Override public int input(World world, long pos) { return wiring.input(world, pos); }
+        @Override public int bundled(World world, long pos, Direction face) { return wiring.bundled(world, pos, face); }
         @Override public int input(World world, long pos, Direction face) { return wiring.input(world, pos, face); }
     }
 
@@ -142,6 +146,11 @@ public final class SignalInputs {
     /** Standalone meters can update their displays themselves when no wiring mod is sampling them. */
     public static boolean hasDriver() {
         return driver != null;
+    }
+
+    /** Last settled mask on a bundle connected to this face. */
+    public static int bundled(World world, long pos, Direction face) {
+        return driver == null ? 0 : driver.bundled(world, pos, face) & 0xffff;
     }
 
     /** Strongest accepted input at a machine, zero without wiring. Call from the world's thread. */

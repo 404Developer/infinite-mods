@@ -1,0 +1,622 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Link_Plate.name",
+    "Description": "glyph.items.Glyph_Link_Plate.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Link_Plate.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Link_Plate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Link_Plate.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Link_Plate"
+        }
+      }
+    },
+    "VariantRotation": "Pipe",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Link_Plate",
+    "InteractionHitboxType": "Glyph_Link_Plate",
+    "State": {
+      "Definitions": {
+        "Join0": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_0.blockymodel",
+          "HitboxType": "Glyph_Link_Plate0",
+          "InteractionHitboxType": "Glyph_Link_Plate0"
+        },
+        "Join2": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_2.blockymodel",
+          "HitboxType": "Glyph_Link_Plate2",
+          "InteractionHitboxType": "Glyph_Link_Plate2"
+        },
+        "Join4": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_4.blockymodel",
+          "HitboxType": "Glyph_Link_Plate4",
+          "InteractionHitboxType": "Glyph_Link_Plate4"
+        },
+        "Join6": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_6.blockymodel",
+          "HitboxType": "Glyph_Link_Plate6",
+          "InteractionHitboxType": "Glyph_Link_Plate6"
+        },
+        "Join8": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_8.blockymodel",
+          "HitboxType": "Glyph_Link_Plate8",
+          "InteractionHitboxType": "Glyph_Link_Plate8"
+        },
+        "Join10": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_10.blockymodel",
+          "HitboxType": "Glyph_Link_Plate10",
+          "InteractionHitboxType": "Glyph_Link_Plate10"
+        },
+        "Join12": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_12.blockymodel",
+          "HitboxType": "Glyph_Link_Plate12",
+          "InteractionHitboxType": "Glyph_Link_Plate12"
+        },
+        "Join14": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_14.blockymodel",
+          "HitboxType": "Glyph_Link_Plate14",
+          "InteractionHitboxType": "Glyph_Link_Plate14"
+        },
+        "Join16": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_16.blockymodel",
+          "HitboxType": "Glyph_Link_Plate16",
+          "InteractionHitboxType": "Glyph_Link_Plate16"
+        },
+        "Join18": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_18.blockymodel",
+          "HitboxType": "Glyph_Link_Plate18",
+          "InteractionHitboxType": "Glyph_Link_Plate18"
+        },
+        "Join20": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_20.blockymodel",
+          "HitboxType": "Glyph_Link_Plate20",
+          "InteractionHitboxType": "Glyph_Link_Plate20"
+        },
+        "Join22": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_22.blockymodel",
+          "HitboxType": "Glyph_Link_Plate22",
+          "InteractionHitboxType": "Glyph_Link_Plate22"
+        },
+        "Join24": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_24.blockymodel",
+          "HitboxType": "Glyph_Link_Plate24",
+          "InteractionHitboxType": "Glyph_Link_Plate24"
+        },
+        "Join26": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_26.blockymodel",
+          "HitboxType": "Glyph_Link_Plate26",
+          "InteractionHitboxType": "Glyph_Link_Plate26"
+        },
+        "Join28": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_28.blockymodel",
+          "HitboxType": "Glyph_Link_Plate28",
+          "InteractionHitboxType": "Glyph_Link_Plate28"
+        },
+        "Join30": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_30.blockymodel",
+          "HitboxType": "Glyph_Link_Plate30",
+          "InteractionHitboxType": "Glyph_Link_Plate30"
+        },
+        "Join32": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_32.blockymodel",
+          "HitboxType": "Glyph_Link_Plate32",
+          "InteractionHitboxType": "Glyph_Link_Plate32"
+        },
+        "Join34": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_34.blockymodel",
+          "HitboxType": "Glyph_Link_Plate34",
+          "InteractionHitboxType": "Glyph_Link_Plate34"
+        },
+        "Join36": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_36.blockymodel",
+          "HitboxType": "Glyph_Link_Plate36",
+          "InteractionHitboxType": "Glyph_Link_Plate36"
+        },
+        "Join38": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_38.blockymodel",
+          "HitboxType": "Glyph_Link_Plate38",
+          "InteractionHitboxType": "Glyph_Link_Plate38"
+        },
+        "Join40": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_40.blockymodel",
+          "HitboxType": "Glyph_Link_Plate40",
+          "InteractionHitboxType": "Glyph_Link_Plate40"
+        },
+        "Join42": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_42.blockymodel",
+          "HitboxType": "Glyph_Link_Plate42",
+          "InteractionHitboxType": "Glyph_Link_Plate42"
+        },
+        "Join44": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_44.blockymodel",
+          "HitboxType": "Glyph_Link_Plate44",
+          "InteractionHitboxType": "Glyph_Link_Plate44"
+        },
+        "Join46": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_46.blockymodel",
+          "HitboxType": "Glyph_Link_Plate46",
+          "InteractionHitboxType": "Glyph_Link_Plate46"
+        },
+        "Join48": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_48.blockymodel",
+          "HitboxType": "Glyph_Link_Plate48",
+          "InteractionHitboxType": "Glyph_Link_Plate48"
+        },
+        "Join50": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_50.blockymodel",
+          "HitboxType": "Glyph_Link_Plate50",
+          "InteractionHitboxType": "Glyph_Link_Plate50"
+        },
+        "Join52": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_52.blockymodel",
+          "HitboxType": "Glyph_Link_Plate52",
+          "InteractionHitboxType": "Glyph_Link_Plate52"
+        },
+        "Join54": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_54.blockymodel",
+          "HitboxType": "Glyph_Link_Plate54",
+          "InteractionHitboxType": "Glyph_Link_Plate54"
+        },
+        "Join56": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_56.blockymodel",
+          "HitboxType": "Glyph_Link_Plate56",
+          "InteractionHitboxType": "Glyph_Link_Plate56"
+        },
+        "Join58": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_58.blockymodel",
+          "HitboxType": "Glyph_Link_Plate58",
+          "InteractionHitboxType": "Glyph_Link_Plate58"
+        },
+        "Join60": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_60.blockymodel",
+          "HitboxType": "Glyph_Link_Plate60",
+          "InteractionHitboxType": "Glyph_Link_Plate60"
+        },
+        "Join62": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_62.blockymodel",
+          "HitboxType": "Glyph_Link_Plate62",
+          "InteractionHitboxType": "Glyph_Link_Plate62"
+        },
+        "Join0Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_0.blockymodel",
+          "HitboxType": "Glyph_Link_Plate0",
+          "InteractionHitboxType": "Glyph_Link_Plate0",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join2Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_2.blockymodel",
+          "HitboxType": "Glyph_Link_Plate2",
+          "InteractionHitboxType": "Glyph_Link_Plate2",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join4Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_4.blockymodel",
+          "HitboxType": "Glyph_Link_Plate4",
+          "InteractionHitboxType": "Glyph_Link_Plate4",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join6Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_6.blockymodel",
+          "HitboxType": "Glyph_Link_Plate6",
+          "InteractionHitboxType": "Glyph_Link_Plate6",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join8Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_8.blockymodel",
+          "HitboxType": "Glyph_Link_Plate8",
+          "InteractionHitboxType": "Glyph_Link_Plate8",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join10Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_10.blockymodel",
+          "HitboxType": "Glyph_Link_Plate10",
+          "InteractionHitboxType": "Glyph_Link_Plate10",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join12Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_12.blockymodel",
+          "HitboxType": "Glyph_Link_Plate12",
+          "InteractionHitboxType": "Glyph_Link_Plate12",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join14Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_14.blockymodel",
+          "HitboxType": "Glyph_Link_Plate14",
+          "InteractionHitboxType": "Glyph_Link_Plate14",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join16Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_16.blockymodel",
+          "HitboxType": "Glyph_Link_Plate16",
+          "InteractionHitboxType": "Glyph_Link_Plate16",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join18Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_18.blockymodel",
+          "HitboxType": "Glyph_Link_Plate18",
+          "InteractionHitboxType": "Glyph_Link_Plate18",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join20Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_20.blockymodel",
+          "HitboxType": "Glyph_Link_Plate20",
+          "InteractionHitboxType": "Glyph_Link_Plate20",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join22Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_22.blockymodel",
+          "HitboxType": "Glyph_Link_Plate22",
+          "InteractionHitboxType": "Glyph_Link_Plate22",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join24Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_24.blockymodel",
+          "HitboxType": "Glyph_Link_Plate24",
+          "InteractionHitboxType": "Glyph_Link_Plate24",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join26Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_26.blockymodel",
+          "HitboxType": "Glyph_Link_Plate26",
+          "InteractionHitboxType": "Glyph_Link_Plate26",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join28Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_28.blockymodel",
+          "HitboxType": "Glyph_Link_Plate28",
+          "InteractionHitboxType": "Glyph_Link_Plate28",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join30Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_30.blockymodel",
+          "HitboxType": "Glyph_Link_Plate30",
+          "InteractionHitboxType": "Glyph_Link_Plate30",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join32Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_32.blockymodel",
+          "HitboxType": "Glyph_Link_Plate32",
+          "InteractionHitboxType": "Glyph_Link_Plate32",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join34Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_34.blockymodel",
+          "HitboxType": "Glyph_Link_Plate34",
+          "InteractionHitboxType": "Glyph_Link_Plate34",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join36Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_36.blockymodel",
+          "HitboxType": "Glyph_Link_Plate36",
+          "InteractionHitboxType": "Glyph_Link_Plate36",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join38Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_38.blockymodel",
+          "HitboxType": "Glyph_Link_Plate38",
+          "InteractionHitboxType": "Glyph_Link_Plate38",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join40Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_40.blockymodel",
+          "HitboxType": "Glyph_Link_Plate40",
+          "InteractionHitboxType": "Glyph_Link_Plate40",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join42Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_42.blockymodel",
+          "HitboxType": "Glyph_Link_Plate42",
+          "InteractionHitboxType": "Glyph_Link_Plate42",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join44Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_44.blockymodel",
+          "HitboxType": "Glyph_Link_Plate44",
+          "InteractionHitboxType": "Glyph_Link_Plate44",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join46Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_46.blockymodel",
+          "HitboxType": "Glyph_Link_Plate46",
+          "InteractionHitboxType": "Glyph_Link_Plate46",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join48Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_48.blockymodel",
+          "HitboxType": "Glyph_Link_Plate48",
+          "InteractionHitboxType": "Glyph_Link_Plate48",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join50Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_50.blockymodel",
+          "HitboxType": "Glyph_Link_Plate50",
+          "InteractionHitboxType": "Glyph_Link_Plate50",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join52Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_52.blockymodel",
+          "HitboxType": "Glyph_Link_Plate52",
+          "InteractionHitboxType": "Glyph_Link_Plate52",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join54Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_54.blockymodel",
+          "HitboxType": "Glyph_Link_Plate54",
+          "InteractionHitboxType": "Glyph_Link_Plate54",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join56Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_56.blockymodel",
+          "HitboxType": "Glyph_Link_Plate56",
+          "InteractionHitboxType": "Glyph_Link_Plate56",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join58Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_58.blockymodel",
+          "HitboxType": "Glyph_Link_Plate58",
+          "InteractionHitboxType": "Glyph_Link_Plate58",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join60Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_60.blockymodel",
+          "HitboxType": "Glyph_Link_Plate60",
+          "InteractionHitboxType": "Glyph_Link_Plate60",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Join62Listening": {
+          "CustomModel": "Blocks/Infinite/Glyph/Link_Plate_62.blockymodel",
+          "HitboxType": "Glyph_Link_Plate62",
+          "InteractionHitboxType": "Glyph_Link_Plate62",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Listening": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Link_Plate_Listening.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Link_Plate.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Glyph": [
+      "Link"
+    ]
+  }
+}

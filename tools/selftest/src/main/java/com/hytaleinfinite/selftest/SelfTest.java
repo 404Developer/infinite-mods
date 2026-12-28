@@ -206,6 +206,7 @@ final class SelfTest {
             return;
         }
         boolean direct = "direct".equals(System.getProperty("infinite.test"));
+        boolean glyph = System.getProperty("infinite.test", "").startsWith("glyph");
         boolean rootstock = System.getProperty("infinite.test", "").startsWith("rootstock");
         boolean reload = "signalsReload".equals(System.getProperty("infinite.test"));
         boolean gate = System.getProperty("infinite.test", "").startsWith("gate");
@@ -215,7 +216,7 @@ final class SelfTest {
         boolean fission = System.getProperty("infinite.test", "").startsWith("fission");
         boolean restart = "circuitryFreeze".equals(System.getProperty("infinite.test"))
             || "circuitryResume".equals(System.getProperty("infinite.test"));
-        if (direct || rootstock || reload || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
+        if (direct || glyph || rootstock || reload || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
                 var ref = center.getNow(null);
@@ -227,7 +228,9 @@ final class SelfTest {
                 var column = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
                 column.addKeepLoaded();
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
-                if (rootstock) later(4, () -> new RootstockTests(this, world, OX + 2, DY + 3, OZ + 2)
+                if (glyph) later(4, () -> new GlyphTests(this, world, OX + 2, DY + 3, OZ + 2)
+                    .run("glyphResume".equals(System.getProperty("infinite.test")), this::finish));
+                else if (rootstock) later(4, () -> new RootstockTests(this, world, OX + 2, DY + 3, OZ + 2)
                     .run("rootstockResume".equals(System.getProperty("infinite.test")), this::finish));
                 else if (restart) later(4, () -> new CircuitryRestartTests(this, world, OX, DY, OZ)
                     .run("circuitryResume".equals(System.getProperty("infinite.test")), this::finish));
@@ -249,9 +252,10 @@ final class SelfTest {
             // The full gate run includes the original transfer, a terminal, a two-hop trip and a mail round.
             // The resumed rift also scans three full 33³ shells for vetoed and approved pulls.
             int deadline = rift ? 1200 + 3 * (282 + 3 * world.getTps()) : "gate".equals(System.getProperty("infinite.test")) ? 2600
+                : glyph ? 2100 + ("glyphFreeze".equals(System.getProperty("infinite.test")) ? 150 : 90) * world.getTps()
                 : restart || reload ? 1200 + 24 * world.getTps() : 1200;
             step(deadline, () -> {
-                fail(rootstock ? "Rootstock test timed out" : rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : reload ? "Signals reload timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
+                fail(glyph ? "Glyph workshop timed out" : rootstock ? "Rootstock test timed out" : rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : reload ? "Signals reload timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -961,7 +965,7 @@ final class SelfTest {
             // Both plants need a nearby player, including the small one beyond the far wall.
             case "fissionFreeze", "fissionResume" -> wake(OX, new int[]{DY, DY + 32, DY + 64})
                 | wake(OX + 64, new int[]{DY + 64});
-            case "rootstockFreeze", "rootstockResume", "grid", "direct", "signalsReload", "acceleratorResume", "circuitryFreeze", "circuitryResume", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
+            case "glyphFreeze", "glyphResume", "rootstockFreeze", "rootstockResume", "grid", "direct", "signalsReload", "acceleratorResume", "circuitryFreeze", "circuitryResume", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };

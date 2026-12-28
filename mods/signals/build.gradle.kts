@@ -2,7 +2,7 @@ plugins {
     id("infinite.mod")
 }
 
-version = "0.8.0"
+version = "0.9.0"
 
 infiniteMod {
     name = "Signals"
@@ -11,7 +11,7 @@ infiniteMod {
     mainClass = "com.hytaleinfinite.signals.SignalsPlugin"
     dependencies.putAll(
         mapOf(
-            "Infinite:API" to ">=0.8.0",
+            "Infinite:API" to ">=0.9.0",
             "Hytale:BlockModule" to "*",
             "Hytale:Crafting" to "*",
             "Hytale:InteractionModule" to "*",

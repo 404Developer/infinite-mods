@@ -16,13 +16,27 @@ pack.
 | **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item and fluid transport, processing machines and large multiblock builds. |
 | **Signals** | `Infinite:Signals` | Switches, wiring, gates, timers and lamps for controlling machines and seeing when a line is live. |
 | **Rootstock** | `Infinite:Rootstock` | Grow resources, turn essence into materials, automate harvests and upgrade living equipment. |
+| **[Glyph](mods/glyph/README.md)** | `Infinite:Glyph` | Program Lua Terminals and Rovers, link machines by radio or cable, and build Display walls. |
 
-[Infinite 0.8.0](https://github.com/404Developer/infinite-mods/releases/tag/v0.8.0) includes
-all five jars for Hytale 0.8.0. The official launcher pack is **Hytale: Infinite 0.0.9**.
-For a smaller installation, use Infinite API 0.8.0 with any combination of the other mods.
+[Infinite 0.9.0](https://github.com/404Developer/infinite-mods/releases/tag/v0.9.0) includes
+all six jars for Hytale 0.8.x. The official launcher pack is **Hytale: Infinite 0.0.10**.
+For a smaller installation, use Infinite API 0.9.0 with any combination of the other mods.
 
 For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
 Search for an item to find its controls, ingredients, uses and assembly plan.
+
+## Program a Glyph Terminal
+
+1. At **Workbench → Tinkering**, combine two Copper Bars and a Cyan Crystal for two Logic Cores.
+2. Use one Logic Core, three Iron Bars and one Cyan Crystal to craft a Terminal.
+3. Place the Terminal, press **F** and type `lua print("Hello!")`. Press **Enter** to run it.
+4. Type `edit startup.lua` to save a program that runs on boot. The operator can set
+   **Auto-start** in **Tools**. The computer runs while its area is loaded.
+
+The [Glyph guide](mods/glyph/README.md) covers programs, file transfers, Rover tools,
+Displays, radios and Signals. Before sharing a server, review the guide's web and Runic
+settings. Public web addresses are allowed by default. Set `-Dinfinite.glyph.httpEnabled=false`
+to turn off web access. Local radio and cable networks still work.
 
 ## Start a Rootstock farm
 
@@ -30,7 +44,7 @@ The launcher pack includes **117 crops**. You can grow Stone for a building proj
 raise Diamond crops or collect souls to grow creature drops. Seven more crops require
 Lattice. The [Rootstock guide](https://github.com/404Developer/infinite-docs/blob/main/Rootstock.md)
 covers all 124, and the [calculator](https://github.com/404Developer/infinite-docs#rootstock)
-marks recipes that need another mod. Lattice and Glyph are optional and outside this release.
+marks recipes that need another mod. The pack includes Glyph. Lattice remains optional.
 
 1. At **Workbench → Tinkering**, combine 1 Wheat Seed Bag, 4 Plant Fiber and 1 Stick for
    the **Rootstock Field Guide**. Hold it and click to read the lessons or search for a recipe.
@@ -46,9 +60,15 @@ For automation, use a Kinetic hand or Signals Utility Dispenser with a filled Wa
 Can. Power a Harvester with a Circuitry cable or put Coal in **Fuel**. Collect its output
 from below.
 
+## Updating from 0.8.0
+
+Close Hytale or stop the server and back up your worlds. Update the launcher pack to
+**0.0.10**. For a manual update, [replace the Infinite jars together](#play) and add
+**Infinite-Glyph**. Enable Glyph in existing worlds where you want to use it.
+
 ## Updating from 0.7.0
 
-Close the game and back up your worlds. Update the launcher pack to **0.0.9**, or
+Close the game and back up your worlds. Update the launcher pack to **0.0.10**, or
 [replace your installed Infinite jars together](#play) and add **Infinite-Rootstock**.
 In an existing world, explore newly generated terrain for the new ores. Look for both
 Inferium and Prosperity at Y 64–88, and for Soulstone in Basalt or Volcanic Rock at Y 0–128.
@@ -742,8 +762,8 @@ switched on in every world. To use them in plain Hytale or another pack instead:
 
 1. Back up your world and close the game. Move any older Infinite jars out of
    `%APPDATA%\Hytale\UserData\Mods`.
-2. Download `Infinite-API`, `Infinite-Kinetic`, `Infinite-Circuitry`, `Infinite-Signals` and
-   `Infinite-Rootstock` from
+2. Download `Infinite-API`, `Infinite-Kinetic`, `Infinite-Circuitry`, `Infinite-Signals`,
+   `Infinite-Rootstock` and `Infinite-Glyph` from
    [the same release](https://github.com/404Developer/infinite-mods/releases/latest). Put them in
    that folder and enable them in your world's Mods settings.
 3. Browse the **Infinite** tab of the creative library or start at the Workbench.
@@ -846,6 +866,7 @@ compiling needs no game install; the tasks that run the mods need Hytale install
 ./gradlew deploy     # copies them into the Hytale: Infinite pack's instance in the launcher
 ./gradlew checkMods  # loads them in the real server and fails on any plugin or asset error
 ./gradlew selfTest   # starts a headless server with a world, builds test machines, checks them
+./gradlew selfTest -PkineticTest=glyph  # checks the Glyph workshop and restarts the server
 ```
 
 `checkMods` and `selfTest` find Hytale in its default install folder; pass `-Phytale.home=<folder>`
@@ -858,7 +879,7 @@ recipes by `python tools/recipes/build.py`, and the items there are many alike o
 
 ## Make your mod work with Infinite
 
-For the 0.8.0 API, add `"Infinite:API": ">=0.8.0"` to your manifest's dependencies.
+For the 0.9.0 API, add `"Infinite:API": ">=0.9.0"` to your manifest's dependencies.
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.

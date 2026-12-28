@@ -1,0 +1,178 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 928, Height: 594);
+    Background: #c8ada0;
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 584); Background: #23212b; }
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 4); Background: #b26530; }
+    Group { Anchor: (Left: 26, Top: 5, Width: 120, Height: 4); Background: #59f8d4; }
+    @Line #Title { @X = 26; @Y = 24; @W = 460; @Size = 20; @Color = #ffe6c1; }
+    @Line #State { @X = 500; @Y = 25; @W = 341; @Color = #74f6d4; }
+    @Key #Close { @X = 858; @Y = 18; @W = 44; @Cap { Text: "X"; } }
+
+    Group { Anchor: (Left: 26, Top: 70, Width: 308, Height: 334); Background: #11292c; }
+    Group #Local { Visible: false; Anchor: (Left: 116, Top: 90, Width: 128, Height: 128); Background: "Glyph/Radio.png"; }
+    Group #Rift { Visible: false; Anchor: (Left: 116, Top: 90, Width: 128, Height: 128); Background: "Glyph/Rift_Radio.png"; }
+    @Line { @X = 49; @Y = 239; @W = 260; @Color = #f2bb77; Text: "RANGE"; }
+    @Line #Range { @X = 49; @Y = 266; @W = 263; @H = 28; @Size = 21; @Color = #fff0d9; }
+    @Line #Position { @X = 49; @Y = 308; @W = 263; }
+    @Line #Connected { @X = 49; @Y = 352; @W = 263; @Color = #74f6d4; }
+    @Line { @X = 362; @Y = 78; @W = 328; @Color = #f2bb77; Text: "OPEN CHANNELS"; }
+    @Line #PageNumber { @X = 710; @Y = 78; @W = 96; }
+    @Key #Previous { @X = 797; @Y = 72; @W = 48; Visible: false; @Cap { Text: "<"; } }
+    @Key #Next { @X = 854; @Y = 72; @W = 48; Visible: false; @Cap { Text: ">"; } }
+
+    Group { Anchor: (Left: 362, Top: 121, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp0 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel0 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 499, Top: 121, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp1 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel1 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 636, Top: 121, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp2 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel2 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 773, Top: 121, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp3 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel3 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 362, Top: 194, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp4 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel4 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 499, Top: 194, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp5 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel5 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 636, Top: 194, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp6 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel6 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 773, Top: 194, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp7 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel7 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 362, Top: 267, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp8 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel8 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 499, Top: 267, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp9 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel9 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 636, Top: 267, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp10 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel10 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 773, Top: 267, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp11 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel11 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 362, Top: 340, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp12 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel12 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 499, Top: 340, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp13 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel13 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 636, Top: 340, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp14 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel14 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 773, Top: 340, Width: 129, Height: 64); Background: #152124;
+      Group #Lamp15 { Visible: false; Anchor: (Left: 15, Top: 28, Width: 8, Height: 8); Background: #59f8d4; }
+      @Line #Channel15 { @X = 38; @Y = 17; @W = 84; @H = 30; @Size = 20; }
+    }
+
+    Group { Anchor: (Left: 26, Top: 428, Width: 876, Height: 1); Background: #80583e; }
+    @Line { @X = 32; @Y = 447; @W = 847; @Color = #f2bb77; Text: "CONNECT TWO COMPUTERS"; }
+    @Line { @X = 32; @Y = 476; @W = 857; @Size = 16; Text: "Place a radio next to each Terminal. They talk directly. Run peripherals to find the side."; }
+    @Line #Reach { @X = 32; @Y = 506; @W = 857; @Size = 16; }
+    @Line { @X = 32; @Y = 539; @W = 851; @Size = 16; @Color = #74f6d4; Text: "Run help modems for a first message. Open the receiving channel before sending."; }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Rune_Relay.name",
+    "Description": "glyph.items.Glyph_Rune_Relay.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Rune_Relay.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Rune_Relay.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Rune_Relay.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Rune_Relay"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Rune_Relay",
+    "InteractionHitboxType": "Glyph_Rune_Relay",
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Rune_Relay.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  }
+}

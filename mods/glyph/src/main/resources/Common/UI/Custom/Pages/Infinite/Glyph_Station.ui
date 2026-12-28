@@ -1,0 +1,2082 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+Group {
+  LayoutMode: Middle;
+  Group #Station {
+    Anchor: (Width: 746, Height: 534);
+    LayoutMode: Full;
+  Button #Close { Visible: false; }
+  Group #Face {
+    Anchor: (Left: 0, Top: 0, Width: 746, Height: 488);
+    Visible: false;
+    LayoutMode: Full;
+    Background: #11191d;
+    Group { Anchor: (Left: 6, Top: 6, Width: 734, Height: 476); Background: #081416; }
+    Group #WideScreen0 { Anchor: (Left: 16, Top: 16, Width: 714, Height: 456); LayoutMode: Full; Visible: false;
+      @PanelCell #WideB0x0 { @X = 0; @Y = 0; @W = 14; @H = 24; @Character #WideC0x0 { @Size = 20; } }
+      @PanelCell #WideB0x1 { @X = 14; @Y = 0; @W = 14; @H = 24; @Character #WideC0x1 { @Size = 20; } }
+      @PanelCell #WideB0x2 { @X = 28; @Y = 0; @W = 14; @H = 24; @Character #WideC0x2 { @Size = 20; } }
+      @PanelCell #WideB0x3 { @X = 42; @Y = 0; @W = 14; @H = 24; @Character #WideC0x3 { @Size = 20; } }
+      @PanelCell #WideB0x4 { @X = 56; @Y = 0; @W = 14; @H = 24; @Character #WideC0x4 { @Size = 20; } }
+      @PanelCell #WideB0x5 { @X = 70; @Y = 0; @W = 14; @H = 24; @Character #WideC0x5 { @Size = 20; } }
+      @PanelCell #WideB0x6 { @X = 84; @Y = 0; @W = 14; @H = 24; @Character #WideC0x6 { @Size = 20; } }
+      @PanelCell #WideB0x7 { @X = 98; @Y = 0; @W = 14; @H = 24; @Character #WideC0x7 { @Size = 20; } }
+      @PanelCell #WideB0x8 { @X = 112; @Y = 0; @W = 14; @H = 24; @Character #WideC0x8 { @Size = 20; } }
+      @PanelCell #WideB0x9 { @X = 126; @Y = 0; @W = 14; @H = 24; @Character #WideC0x9 { @Size = 20; } }
+      @PanelCell #WideB0x10 { @X = 140; @Y = 0; @W = 14; @H = 24; @Character #WideC0x10 { @Size = 20; } }
+      @PanelCell #WideB0x11 { @X = 154; @Y = 0; @W = 14; @H = 24; @Character #WideC0x11 { @Size = 20; } }
+      @PanelCell #WideB0x12 { @X = 168; @Y = 0; @W = 14; @H = 24; @Character #WideC0x12 { @Size = 20; } }
+      @PanelCell #WideB0x13 { @X = 182; @Y = 0; @W = 14; @H = 24; @Character #WideC0x13 { @Size = 20; } }
+      @PanelCell #WideB0x14 { @X = 196; @Y = 0; @W = 14; @H = 24; @Character #WideC0x14 { @Size = 20; } }
+      @PanelCell #WideB0x15 { @X = 210; @Y = 0; @W = 14; @H = 24; @Character #WideC0x15 { @Size = 20; } }
+      @PanelCell #WideB0x16 { @X = 224; @Y = 0; @W = 14; @H = 24; @Character #WideC0x16 { @Size = 20; } }
+      @PanelCell #WideB0x17 { @X = 238; @Y = 0; @W = 14; @H = 24; @Character #WideC0x17 { @Size = 20; } }
+      @PanelCell #WideB0x18 { @X = 252; @Y = 0; @W = 14; @H = 24; @Character #WideC0x18 { @Size = 20; } }
+      @PanelCell #WideB0x19 { @X = 266; @Y = 0; @W = 14; @H = 24; @Character #WideC0x19 { @Size = 20; } }
+      @PanelCell #WideB0x20 { @X = 280; @Y = 0; @W = 14; @H = 24; @Character #WideC0x20 { @Size = 20; } }
+      @PanelCell #WideB0x21 { @X = 294; @Y = 0; @W = 14; @H = 24; @Character #WideC0x21 { @Size = 20; } }
+      @PanelCell #WideB0x22 { @X = 308; @Y = 0; @W = 14; @H = 24; @Character #WideC0x22 { @Size = 20; } }
+      @PanelCell #WideB0x23 { @X = 322; @Y = 0; @W = 14; @H = 24; @Character #WideC0x23 { @Size = 20; } }
+      @PanelCell #WideB0x24 { @X = 336; @Y = 0; @W = 14; @H = 24; @Character #WideC0x24 { @Size = 20; } }
+      @PanelCell #WideB0x25 { @X = 350; @Y = 0; @W = 14; @H = 24; @Character #WideC0x25 { @Size = 20; } }
+      @PanelCell #WideB0x26 { @X = 364; @Y = 0; @W = 14; @H = 24; @Character #WideC0x26 { @Size = 20; } }
+      @PanelCell #WideB0x27 { @X = 378; @Y = 0; @W = 14; @H = 24; @Character #WideC0x27 { @Size = 20; } }
+      @PanelCell #WideB0x28 { @X = 392; @Y = 0; @W = 14; @H = 24; @Character #WideC0x28 { @Size = 20; } }
+      @PanelCell #WideB0x29 { @X = 406; @Y = 0; @W = 14; @H = 24; @Character #WideC0x29 { @Size = 20; } }
+      @PanelCell #WideB0x30 { @X = 420; @Y = 0; @W = 14; @H = 24; @Character #WideC0x30 { @Size = 20; } }
+      @PanelCell #WideB0x31 { @X = 434; @Y = 0; @W = 14; @H = 24; @Character #WideC0x31 { @Size = 20; } }
+      @PanelCell #WideB0x32 { @X = 448; @Y = 0; @W = 14; @H = 24; @Character #WideC0x32 { @Size = 20; } }
+      @PanelCell #WideB0x33 { @X = 462; @Y = 0; @W = 14; @H = 24; @Character #WideC0x33 { @Size = 20; } }
+      @PanelCell #WideB0x34 { @X = 476; @Y = 0; @W = 14; @H = 24; @Character #WideC0x34 { @Size = 20; } }
+      @PanelCell #WideB0x35 { @X = 490; @Y = 0; @W = 14; @H = 24; @Character #WideC0x35 { @Size = 20; } }
+      @PanelCell #WideB0x36 { @X = 504; @Y = 0; @W = 14; @H = 24; @Character #WideC0x36 { @Size = 20; } }
+      @PanelCell #WideB0x37 { @X = 518; @Y = 0; @W = 14; @H = 24; @Character #WideC0x37 { @Size = 20; } }
+      @PanelCell #WideB0x38 { @X = 532; @Y = 0; @W = 14; @H = 24; @Character #WideC0x38 { @Size = 20; } }
+      @PanelCell #WideB0x39 { @X = 546; @Y = 0; @W = 14; @H = 24; @Character #WideC0x39 { @Size = 20; } }
+      @PanelCell #WideB0x40 { @X = 560; @Y = 0; @W = 14; @H = 24; @Character #WideC0x40 { @Size = 20; } }
+      @PanelCell #WideB0x41 { @X = 574; @Y = 0; @W = 14; @H = 24; @Character #WideC0x41 { @Size = 20; } }
+      @PanelCell #WideB0x42 { @X = 588; @Y = 0; @W = 14; @H = 24; @Character #WideC0x42 { @Size = 20; } }
+      @PanelCell #WideB0x43 { @X = 602; @Y = 0; @W = 14; @H = 24; @Character #WideC0x43 { @Size = 20; } }
+      @PanelCell #WideB0x44 { @X = 616; @Y = 0; @W = 14; @H = 24; @Character #WideC0x44 { @Size = 20; } }
+      @PanelCell #WideB0x45 { @X = 630; @Y = 0; @W = 14; @H = 24; @Character #WideC0x45 { @Size = 20; } }
+      @PanelCell #WideB0x46 { @X = 644; @Y = 0; @W = 14; @H = 24; @Character #WideC0x46 { @Size = 20; } }
+      @PanelCell #WideB0x47 { @X = 658; @Y = 0; @W = 14; @H = 24; @Character #WideC0x47 { @Size = 20; } }
+      @PanelCell #WideB0x48 { @X = 672; @Y = 0; @W = 14; @H = 24; @Character #WideC0x48 { @Size = 20; } }
+      @PanelCell #WideB0x49 { @X = 686; @Y = 0; @W = 14; @H = 24; @Character #WideC0x49 { @Size = 20; } }
+      @PanelCell #WideB0x50 { @X = 700; @Y = 0; @W = 14; @H = 24; @Character #WideC0x50 { @Size = 20; } }
+      @PanelCell #WideB0x51 { @X = 0; @Y = 24; @W = 14; @H = 24; @Character #WideC0x51 { @Size = 20; } }
+      @PanelCell #WideB0x52 { @X = 14; @Y = 24; @W = 14; @H = 24; @Character #WideC0x52 { @Size = 20; } }
+      @PanelCell #WideB0x53 { @X = 28; @Y = 24; @W = 14; @H = 24; @Character #WideC0x53 { @Size = 20; } }
+      @PanelCell #WideB0x54 { @X = 42; @Y = 24; @W = 14; @H = 24; @Character #WideC0x54 { @Size = 20; } }
+      @PanelCell #WideB0x55 { @X = 56; @Y = 24; @W = 14; @H = 24; @Character #WideC0x55 { @Size = 20; } }
+      @PanelCell #WideB0x56 { @X = 70; @Y = 24; @W = 14; @H = 24; @Character #WideC0x56 { @Size = 20; } }
+      @PanelCell #WideB0x57 { @X = 84; @Y = 24; @W = 14; @H = 24; @Character #WideC0x57 { @Size = 20; } }
+      @PanelCell #WideB0x58 { @X = 98; @Y = 24; @W = 14; @H = 24; @Character #WideC0x58 { @Size = 20; } }
+      @PanelCell #WideB0x59 { @X = 112; @Y = 24; @W = 14; @H = 24; @Character #WideC0x59 { @Size = 20; } }
+      @PanelCell #WideB0x60 { @X = 126; @Y = 24; @W = 14; @H = 24; @Character #WideC0x60 { @Size = 20; } }
+      @PanelCell #WideB0x61 { @X = 140; @Y = 24; @W = 14; @H = 24; @Character #WideC0x61 { @Size = 20; } }
+      @PanelCell #WideB0x62 { @X = 154; @Y = 24; @W = 14; @H = 24; @Character #WideC0x62 { @Size = 20; } }
+      @PanelCell #WideB0x63 { @X = 168; @Y = 24; @W = 14; @H = 24; @Character #WideC0x63 { @Size = 20; } }
+      @PanelCell #WideB0x64 { @X = 182; @Y = 24; @W = 14; @H = 24; @Character #WideC0x64 { @Size = 20; } }
+      @PanelCell #WideB0x65 { @X = 196; @Y = 24; @W = 14; @H = 24; @Character #WideC0x65 { @Size = 20; } }
+      @PanelCell #WideB0x66 { @X = 210; @Y = 24; @W = 14; @H = 24; @Character #WideC0x66 { @Size = 20; } }
+      @PanelCell #WideB0x67 { @X = 224; @Y = 24; @W = 14; @H = 24; @Character #WideC0x67 { @Size = 20; } }
+      @PanelCell #WideB0x68 { @X = 238; @Y = 24; @W = 14; @H = 24; @Character #WideC0x68 { @Size = 20; } }
+      @PanelCell #WideB0x69 { @X = 252; @Y = 24; @W = 14; @H = 24; @Character #WideC0x69 { @Size = 20; } }
+      @PanelCell #WideB0x70 { @X = 266; @Y = 24; @W = 14; @H = 24; @Character #WideC0x70 { @Size = 20; } }
+      @PanelCell #WideB0x71 { @X = 280; @Y = 24; @W = 14; @H = 24; @Character #WideC0x71 { @Size = 20; } }
+      @PanelCell #WideB0x72 { @X = 294; @Y = 24; @W = 14; @H = 24; @Character #WideC0x72 { @Size = 20; } }
+      @PanelCell #WideB0x73 { @X = 308; @Y = 24; @W = 14; @H = 24; @Character #WideC0x73 { @Size = 20; } }
+      @PanelCell #WideB0x74 { @X = 322; @Y = 24; @W = 14; @H = 24; @Character #WideC0x74 { @Size = 20; } }
+      @PanelCell #WideB0x75 { @X = 336; @Y = 24; @W = 14; @H = 24; @Character #WideC0x75 { @Size = 20; } }
+      @PanelCell #WideB0x76 { @X = 350; @Y = 24; @W = 14; @H = 24; @Character #WideC0x76 { @Size = 20; } }
+      @PanelCell #WideB0x77 { @X = 364; @Y = 24; @W = 14; @H = 24; @Character #WideC0x77 { @Size = 20; } }
+      @PanelCell #WideB0x78 { @X = 378; @Y = 24; @W = 14; @H = 24; @Character #WideC0x78 { @Size = 20; } }
+      @PanelCell #WideB0x79 { @X = 392; @Y = 24; @W = 14; @H = 24; @Character #WideC0x79 { @Size = 20; } }
+      @PanelCell #WideB0x80 { @X = 406; @Y = 24; @W = 14; @H = 24; @Character #WideC0x80 { @Size = 20; } }
+      @PanelCell #WideB0x81 { @X = 420; @Y = 24; @W = 14; @H = 24; @Character #WideC0x81 { @Size = 20; } }
+      @PanelCell #WideB0x82 { @X = 434; @Y = 24; @W = 14; @H = 24; @Character #WideC0x82 { @Size = 20; } }
+      @PanelCell #WideB0x83 { @X = 448; @Y = 24; @W = 14; @H = 24; @Character #WideC0x83 { @Size = 20; } }
+      @PanelCell #WideB0x84 { @X = 462; @Y = 24; @W = 14; @H = 24; @Character #WideC0x84 { @Size = 20; } }
+      @PanelCell #WideB0x85 { @X = 476; @Y = 24; @W = 14; @H = 24; @Character #WideC0x85 { @Size = 20; } }
+      @PanelCell #WideB0x86 { @X = 490; @Y = 24; @W = 14; @H = 24; @Character #WideC0x86 { @Size = 20; } }
+      @PanelCell #WideB0x87 { @X = 504; @Y = 24; @W = 14; @H = 24; @Character #WideC0x87 { @Size = 20; } }
+      @PanelCell #WideB0x88 { @X = 518; @Y = 24; @W = 14; @H = 24; @Character #WideC0x88 { @Size = 20; } }
+      @PanelCell #WideB0x89 { @X = 532; @Y = 24; @W = 14; @H = 24; @Character #WideC0x89 { @Size = 20; } }
+      @PanelCell #WideB0x90 { @X = 546; @Y = 24; @W = 14; @H = 24; @Character #WideC0x90 { @Size = 20; } }
+      @PanelCell #WideB0x91 { @X = 560; @Y = 24; @W = 14; @H = 24; @Character #WideC0x91 { @Size = 20; } }
+      @PanelCell #WideB0x92 { @X = 574; @Y = 24; @W = 14; @H = 24; @Character #WideC0x92 { @Size = 20; } }
+      @PanelCell #WideB0x93 { @X = 588; @Y = 24; @W = 14; @H = 24; @Character #WideC0x93 { @Size = 20; } }
+      @PanelCell #WideB0x94 { @X = 602; @Y = 24; @W = 14; @H = 24; @Character #WideC0x94 { @Size = 20; } }
+      @PanelCell #WideB0x95 { @X = 616; @Y = 24; @W = 14; @H = 24; @Character #WideC0x95 { @Size = 20; } }
+      @PanelCell #WideB0x96 { @X = 630; @Y = 24; @W = 14; @H = 24; @Character #WideC0x96 { @Size = 20; } }
+      @PanelCell #WideB0x97 { @X = 644; @Y = 24; @W = 14; @H = 24; @Character #WideC0x97 { @Size = 20; } }
+      @PanelCell #WideB0x98 { @X = 658; @Y = 24; @W = 14; @H = 24; @Character #WideC0x98 { @Size = 20; } }
+      @PanelCell #WideB0x99 { @X = 672; @Y = 24; @W = 14; @H = 24; @Character #WideC0x99 { @Size = 20; } }
+      @PanelCell #WideB0x100 { @X = 686; @Y = 24; @W = 14; @H = 24; @Character #WideC0x100 { @Size = 20; } }
+      @PanelCell #WideB0x101 { @X = 700; @Y = 24; @W = 14; @H = 24; @Character #WideC0x101 { @Size = 20; } }
+      @PanelCell #WideB0x102 { @X = 0; @Y = 48; @W = 14; @H = 24; @Character #WideC0x102 { @Size = 20; } }
+      @PanelCell #WideB0x103 { @X = 14; @Y = 48; @W = 14; @H = 24; @Character #WideC0x103 { @Size = 20; } }
+      @PanelCell #WideB0x104 { @X = 28; @Y = 48; @W = 14; @H = 24; @Character #WideC0x104 { @Size = 20; } }
+      @PanelCell #WideB0x105 { @X = 42; @Y = 48; @W = 14; @H = 24; @Character #WideC0x105 { @Size = 20; } }
+      @PanelCell #WideB0x106 { @X = 56; @Y = 48; @W = 14; @H = 24; @Character #WideC0x106 { @Size = 20; } }
+      @PanelCell #WideB0x107 { @X = 70; @Y = 48; @W = 14; @H = 24; @Character #WideC0x107 { @Size = 20; } }
+      @PanelCell #WideB0x108 { @X = 84; @Y = 48; @W = 14; @H = 24; @Character #WideC0x108 { @Size = 20; } }
+      @PanelCell #WideB0x109 { @X = 98; @Y = 48; @W = 14; @H = 24; @Character #WideC0x109 { @Size = 20; } }
+      @PanelCell #WideB0x110 { @X = 112; @Y = 48; @W = 14; @H = 24; @Character #WideC0x110 { @Size = 20; } }
+      @PanelCell #WideB0x111 { @X = 126; @Y = 48; @W = 14; @H = 24; @Character #WideC0x111 { @Size = 20; } }
+      @PanelCell #WideB0x112 { @X = 140; @Y = 48; @W = 14; @H = 24; @Character #WideC0x112 { @Size = 20; } }
+      @PanelCell #WideB0x113 { @X = 154; @Y = 48; @W = 14; @H = 24; @Character #WideC0x113 { @Size = 20; } }
+      @PanelCell #WideB0x114 { @X = 168; @Y = 48; @W = 14; @H = 24; @Character #WideC0x114 { @Size = 20; } }
+      @PanelCell #WideB0x115 { @X = 182; @Y = 48; @W = 14; @H = 24; @Character #WideC0x115 { @Size = 20; } }
+      @PanelCell #WideB0x116 { @X = 196; @Y = 48; @W = 14; @H = 24; @Character #WideC0x116 { @Size = 20; } }
+      @PanelCell #WideB0x117 { @X = 210; @Y = 48; @W = 14; @H = 24; @Character #WideC0x117 { @Size = 20; } }
+      @PanelCell #WideB0x118 { @X = 224; @Y = 48; @W = 14; @H = 24; @Character #WideC0x118 { @Size = 20; } }
+      @PanelCell #WideB0x119 { @X = 238; @Y = 48; @W = 14; @H = 24; @Character #WideC0x119 { @Size = 20; } }
+      @PanelCell #WideB0x120 { @X = 252; @Y = 48; @W = 14; @H = 24; @Character #WideC0x120 { @Size = 20; } }
+      @PanelCell #WideB0x121 { @X = 266; @Y = 48; @W = 14; @H = 24; @Character #WideC0x121 { @Size = 20; } }
+      @PanelCell #WideB0x122 { @X = 280; @Y = 48; @W = 14; @H = 24; @Character #WideC0x122 { @Size = 20; } }
+      @PanelCell #WideB0x123 { @X = 294; @Y = 48; @W = 14; @H = 24; @Character #WideC0x123 { @Size = 20; } }
+      @PanelCell #WideB0x124 { @X = 308; @Y = 48; @W = 14; @H = 24; @Character #WideC0x124 { @Size = 20; } }
+      @PanelCell #WideB0x125 { @X = 322; @Y = 48; @W = 14; @H = 24; @Character #WideC0x125 { @Size = 20; } }
+      @PanelCell #WideB0x126 { @X = 336; @Y = 48; @W = 14; @H = 24; @Character #WideC0x126 { @Size = 20; } }
+      @PanelCell #WideB0x127 { @X = 350; @Y = 48; @W = 14; @H = 24; @Character #WideC0x127 { @Size = 20; } }
+      @PanelCell #WideB0x128 { @X = 364; @Y = 48; @W = 14; @H = 24; @Character #WideC0x128 { @Size = 20; } }
+      @PanelCell #WideB0x129 { @X = 378; @Y = 48; @W = 14; @H = 24; @Character #WideC0x129 { @Size = 20; } }
+      @PanelCell #WideB0x130 { @X = 392; @Y = 48; @W = 14; @H = 24; @Character #WideC0x130 { @Size = 20; } }
+      @PanelCell #WideB0x131 { @X = 406; @Y = 48; @W = 14; @H = 24; @Character #WideC0x131 { @Size = 20; } }
+      @PanelCell #WideB0x132 { @X = 420; @Y = 48; @W = 14; @H = 24; @Character #WideC0x132 { @Size = 20; } }
+      @PanelCell #WideB0x133 { @X = 434; @Y = 48; @W = 14; @H = 24; @Character #WideC0x133 { @Size = 20; } }
+      @PanelCell #WideB0x134 { @X = 448; @Y = 48; @W = 14; @H = 24; @Character #WideC0x134 { @Size = 20; } }
+      @PanelCell #WideB0x135 { @X = 462; @Y = 48; @W = 14; @H = 24; @Character #WideC0x135 { @Size = 20; } }
+      @PanelCell #WideB0x136 { @X = 476; @Y = 48; @W = 14; @H = 24; @Character #WideC0x136 { @Size = 20; } }
+      @PanelCell #WideB0x137 { @X = 490; @Y = 48; @W = 14; @H = 24; @Character #WideC0x137 { @Size = 20; } }
+      @PanelCell #WideB0x138 { @X = 504; @Y = 48; @W = 14; @H = 24; @Character #WideC0x138 { @Size = 20; } }
+      @PanelCell #WideB0x139 { @X = 518; @Y = 48; @W = 14; @H = 24; @Character #WideC0x139 { @Size = 20; } }
+      @PanelCell #WideB0x140 { @X = 532; @Y = 48; @W = 14; @H = 24; @Character #WideC0x140 { @Size = 20; } }
+      @PanelCell #WideB0x141 { @X = 546; @Y = 48; @W = 14; @H = 24; @Character #WideC0x141 { @Size = 20; } }
+      @PanelCell #WideB0x142 { @X = 560; @Y = 48; @W = 14; @H = 24; @Character #WideC0x142 { @Size = 20; } }
+      @PanelCell #WideB0x143 { @X = 574; @Y = 48; @W = 14; @H = 24; @Character #WideC0x143 { @Size = 20; } }
+      @PanelCell #WideB0x144 { @X = 588; @Y = 48; @W = 14; @H = 24; @Character #WideC0x144 { @Size = 20; } }
+      @PanelCell #WideB0x145 { @X = 602; @Y = 48; @W = 14; @H = 24; @Character #WideC0x145 { @Size = 20; } }
+      @PanelCell #WideB0x146 { @X = 616; @Y = 48; @W = 14; @H = 24; @Character #WideC0x146 { @Size = 20; } }
+      @PanelCell #WideB0x147 { @X = 630; @Y = 48; @W = 14; @H = 24; @Character #WideC0x147 { @Size = 20; } }
+      @PanelCell #WideB0x148 { @X = 644; @Y = 48; @W = 14; @H = 24; @Character #WideC0x148 { @Size = 20; } }
+      @PanelCell #WideB0x149 { @X = 658; @Y = 48; @W = 14; @H = 24; @Character #WideC0x149 { @Size = 20; } }
+      @PanelCell #WideB0x150 { @X = 672; @Y = 48; @W = 14; @H = 24; @Character #WideC0x150 { @Size = 20; } }
+      @PanelCell #WideB0x151 { @X = 686; @Y = 48; @W = 14; @H = 24; @Character #WideC0x151 { @Size = 20; } }
+      @PanelCell #WideB0x152 { @X = 700; @Y = 48; @W = 14; @H = 24; @Character #WideC0x152 { @Size = 20; } }
+      @PanelCell #WideB0x153 { @X = 0; @Y = 72; @W = 14; @H = 24; @Character #WideC0x153 { @Size = 20; } }
+      @PanelCell #WideB0x154 { @X = 14; @Y = 72; @W = 14; @H = 24; @Character #WideC0x154 { @Size = 20; } }
+      @PanelCell #WideB0x155 { @X = 28; @Y = 72; @W = 14; @H = 24; @Character #WideC0x155 { @Size = 20; } }
+      @PanelCell #WideB0x156 { @X = 42; @Y = 72; @W = 14; @H = 24; @Character #WideC0x156 { @Size = 20; } }
+      @PanelCell #WideB0x157 { @X = 56; @Y = 72; @W = 14; @H = 24; @Character #WideC0x157 { @Size = 20; } }
+      @PanelCell #WideB0x158 { @X = 70; @Y = 72; @W = 14; @H = 24; @Character #WideC0x158 { @Size = 20; } }
+      @PanelCell #WideB0x159 { @X = 84; @Y = 72; @W = 14; @H = 24; @Character #WideC0x159 { @Size = 20; } }
+      @PanelCell #WideB0x160 { @X = 98; @Y = 72; @W = 14; @H = 24; @Character #WideC0x160 { @Size = 20; } }
+      @PanelCell #WideB0x161 { @X = 112; @Y = 72; @W = 14; @H = 24; @Character #WideC0x161 { @Size = 20; } }
+      @PanelCell #WideB0x162 { @X = 126; @Y = 72; @W = 14; @H = 24; @Character #WideC0x162 { @Size = 20; } }
+      @PanelCell #WideB0x163 { @X = 140; @Y = 72; @W = 14; @H = 24; @Character #WideC0x163 { @Size = 20; } }
+      @PanelCell #WideB0x164 { @X = 154; @Y = 72; @W = 14; @H = 24; @Character #WideC0x164 { @Size = 20; } }
+      @PanelCell #WideB0x165 { @X = 168; @Y = 72; @W = 14; @H = 24; @Character #WideC0x165 { @Size = 20; } }
+      @PanelCell #WideB0x166 { @X = 182; @Y = 72; @W = 14; @H = 24; @Character #WideC0x166 { @Size = 20; } }
+      @PanelCell #WideB0x167 { @X = 196; @Y = 72; @W = 14; @H = 24; @Character #WideC0x167 { @Size = 20; } }
+      @PanelCell #WideB0x168 { @X = 210; @Y = 72; @W = 14; @H = 24; @Character #WideC0x168 { @Size = 20; } }
+      @PanelCell #WideB0x169 { @X = 224; @Y = 72; @W = 14; @H = 24; @Character #WideC0x169 { @Size = 20; } }
+      @PanelCell #WideB0x170 { @X = 238; @Y = 72; @W = 14; @H = 24; @Character #WideC0x170 { @Size = 20; } }
+      @PanelCell #WideB0x171 { @X = 252; @Y = 72; @W = 14; @H = 24; @Character #WideC0x171 { @Size = 20; } }
+      @PanelCell #WideB0x172 { @X = 266; @Y = 72; @W = 14; @H = 24; @Character #WideC0x172 { @Size = 20; } }
+      @PanelCell #WideB0x173 { @X = 280; @Y = 72; @W = 14; @H = 24; @Character #WideC0x173 { @Size = 20; } }
+      @PanelCell #WideB0x174 { @X = 294; @Y = 72; @W = 14; @H = 24; @Character #WideC0x174 { @Size = 20; } }
+      @PanelCell #WideB0x175 { @X = 308; @Y = 72; @W = 14; @H = 24; @Character #WideC0x175 { @Size = 20; } }
+      @PanelCell #WideB0x176 { @X = 322; @Y = 72; @W = 14; @H = 24; @Character #WideC0x176 { @Size = 20; } }
+      @PanelCell #WideB0x177 { @X = 336; @Y = 72; @W = 14; @H = 24; @Character #WideC0x177 { @Size = 20; } }
+      @PanelCell #WideB0x178 { @X = 350; @Y = 72; @W = 14; @H = 24; @Character #WideC0x178 { @Size = 20; } }
+      @PanelCell #WideB0x179 { @X = 364; @Y = 72; @W = 14; @H = 24; @Character #WideC0x179 { @Size = 20; } }
+      @PanelCell #WideB0x180 { @X = 378; @Y = 72; @W = 14; @H = 24; @Character #WideC0x180 { @Size = 20; } }
+      @PanelCell #WideB0x181 { @X = 392; @Y = 72; @W = 14; @H = 24; @Character #WideC0x181 { @Size = 20; } }
+      @PanelCell #WideB0x182 { @X = 406; @Y = 72; @W = 14; @H = 24; @Character #WideC0x182 { @Size = 20; } }
+      @PanelCell #WideB0x183 { @X = 420; @Y = 72; @W = 14; @H = 24; @Character #WideC0x183 { @Size = 20; } }
+      @PanelCell #WideB0x184 { @X = 434; @Y = 72; @W = 14; @H = 24; @Character #WideC0x184 { @Size = 20; } }
+      @PanelCell #WideB0x185 { @X = 448; @Y = 72; @W = 14; @H = 24; @Character #WideC0x185 { @Size = 20; } }
+      @PanelCell #WideB0x186 { @X = 462; @Y = 72; @W = 14; @H = 24; @Character #WideC0x186 { @Size = 20; } }
+      @PanelCell #WideB0x187 { @X = 476; @Y = 72; @W = 14; @H = 24; @Character #WideC0x187 { @Size = 20; } }
+      @PanelCell #WideB0x188 { @X = 490; @Y = 72; @W = 14; @H = 24; @Character #WideC0x188 { @Size = 20; } }
+      @PanelCell #WideB0x189 { @X = 504; @Y = 72; @W = 14; @H = 24; @Character #WideC0x189 { @Size = 20; } }
+      @PanelCell #WideB0x190 { @X = 518; @Y = 72; @W = 14; @H = 24; @Character #WideC0x190 { @Size = 20; } }
+      @PanelCell #WideB0x191 { @X = 532; @Y = 72; @W = 14; @H = 24; @Character #WideC0x191 { @Size = 20; } }
+      @PanelCell #WideB0x192 { @X = 546; @Y = 72; @W = 14; @H = 24; @Character #WideC0x192 { @Size = 20; } }
+      @PanelCell #WideB0x193 { @X = 560; @Y = 72; @W = 14; @H = 24; @Character #WideC0x193 { @Size = 20; } }
+      @PanelCell #WideB0x194 { @X = 574; @Y = 72; @W = 14; @H = 24; @Character #WideC0x194 { @Size = 20; } }
+      @PanelCell #WideB0x195 { @X = 588; @Y = 72; @W = 14; @H = 24; @Character #WideC0x195 { @Size = 20; } }
+      @PanelCell #WideB0x196 { @X = 602; @Y = 72; @W = 14; @H = 24; @Character #WideC0x196 { @Size = 20; } }
+      @PanelCell #WideB0x197 { @X = 616; @Y = 72; @W = 14; @H = 24; @Character #WideC0x197 { @Size = 20; } }
+      @PanelCell #WideB0x198 { @X = 630; @Y = 72; @W = 14; @H = 24; @Character #WideC0x198 { @Size = 20; } }
+      @PanelCell #WideB0x199 { @X = 644; @Y = 72; @W = 14; @H = 24; @Character #WideC0x199 { @Size = 20; } }
+      @PanelCell #WideB0x200 { @X = 658; @Y = 72; @W = 14; @H = 24; @Character #WideC0x200 { @Size = 20; } }
+      @PanelCell #WideB0x201 { @X = 672; @Y = 72; @W = 14; @H = 24; @Character #WideC0x201 { @Size = 20; } }
+      @PanelCell #WideB0x202 { @X = 686; @Y = 72; @W = 14; @H = 24; @Character #WideC0x202 { @Size = 20; } }
+      @PanelCell #WideB0x203 { @X = 700; @Y = 72; @W = 14; @H = 24; @Character #WideC0x203 { @Size = 20; } }
+      @PanelCell #WideB0x204 { @X = 0; @Y = 96; @W = 14; @H = 24; @Character #WideC0x204 { @Size = 20; } }
+      @PanelCell #WideB0x205 { @X = 14; @Y = 96; @W = 14; @H = 24; @Character #WideC0x205 { @Size = 20; } }
+      @PanelCell #WideB0x206 { @X = 28; @Y = 96; @W = 14; @H = 24; @Character #WideC0x206 { @Size = 20; } }
+      @PanelCell #WideB0x207 { @X = 42; @Y = 96; @W = 14; @H = 24; @Character #WideC0x207 { @Size = 20; } }
+      @PanelCell #WideB0x208 { @X = 56; @Y = 96; @W = 14; @H = 24; @Character #WideC0x208 { @Size = 20; } }
+      @PanelCell #WideB0x209 { @X = 70; @Y = 96; @W = 14; @H = 24; @Character #WideC0x209 { @Size = 20; } }
+      @PanelCell #WideB0x210 { @X = 84; @Y = 96; @W = 14; @H = 24; @Character #WideC0x210 { @Size = 20; } }
+      @PanelCell #WideB0x211 { @X = 98; @Y = 96; @W = 14; @H = 24; @Character #WideC0x211 { @Size = 20; } }
+      @PanelCell #WideB0x212 { @X = 112; @Y = 96; @W = 14; @H = 24; @Character #WideC0x212 { @Size = 20; } }
+      @PanelCell #WideB0x213 { @X = 126; @Y = 96; @W = 14; @H = 24; @Character #WideC0x213 { @Size = 20; } }
+      @PanelCell #WideB0x214 { @X = 140; @Y = 96; @W = 14; @H = 24; @Character #WideC0x214 { @Size = 20; } }
+      @PanelCell #WideB0x215 { @X = 154; @Y = 96; @W = 14; @H = 24; @Character #WideC0x215 { @Size = 20; } }
+      @PanelCell #WideB0x216 { @X = 168; @Y = 96; @W = 14; @H = 24; @Character #WideC0x216 { @Size = 20; } }
+      @PanelCell #WideB0x217 { @X = 182; @Y = 96; @W = 14; @H = 24; @Character #WideC0x217 { @Size = 20; } }
+      @PanelCell #WideB0x218 { @X = 196; @Y = 96; @W = 14; @H = 24; @Character #WideC0x218 { @Size = 20; } }
+      @PanelCell #WideB0x219 { @X = 210; @Y = 96; @W = 14; @H = 24; @Character #WideC0x219 { @Size = 20; } }
+      @PanelCell #WideB0x220 { @X = 224; @Y = 96; @W = 14; @H = 24; @Character #WideC0x220 { @Size = 20; } }
+      @PanelCell #WideB0x221 { @X = 238; @Y = 96; @W = 14; @H = 24; @Character #WideC0x221 { @Size = 20; } }
+      @PanelCell #WideB0x222 { @X = 252; @Y = 96; @W = 14; @H = 24; @Character #WideC0x222 { @Size = 20; } }
+      @PanelCell #WideB0x223 { @X = 266; @Y = 96; @W = 14; @H = 24; @Character #WideC0x223 { @Size = 20; } }
+      @PanelCell #WideB0x224 { @X = 280; @Y = 96; @W = 14; @H = 24; @Character #WideC0x224 { @Size = 20; } }
+      @PanelCell #WideB0x225 { @X = 294; @Y = 96; @W = 14; @H = 24; @Character #WideC0x225 { @Size = 20; } }
+      @PanelCell #WideB0x226 { @X = 308; @Y = 96; @W = 14; @H = 24; @Character #WideC0x226 { @Size = 20; } }
+      @PanelCell #WideB0x227 { @X = 322; @Y = 96; @W = 14; @H = 24; @Character #WideC0x227 { @Size = 20; } }
+      @PanelCell #WideB0x228 { @X = 336; @Y = 96; @W = 14; @H = 24; @Character #WideC0x228 { @Size = 20; } }
+      @PanelCell #WideB0x229 { @X = 350; @Y = 96; @W = 14; @H = 24; @Character #WideC0x229 { @Size = 20; } }
+      @PanelCell #WideB0x230 { @X = 364; @Y = 96; @W = 14; @H = 24; @Character #WideC0x230 { @Size = 20; } }
+      @PanelCell #WideB0x231 { @X = 378; @Y = 96; @W = 14; @H = 24; @Character #WideC0x231 { @Size = 20; } }
+      @PanelCell #WideB0x232 { @X = 392; @Y = 96; @W = 14; @H = 24; @Character #WideC0x232 { @Size = 20; } }
+      @PanelCell #WideB0x233 { @X = 406; @Y = 96; @W = 14; @H = 24; @Character #WideC0x233 { @Size = 20; } }
+      @PanelCell #WideB0x234 { @X = 420; @Y = 96; @W = 14; @H = 24; @Character #WideC0x234 { @Size = 20; } }
+      @PanelCell #WideB0x235 { @X = 434; @Y = 96; @W = 14; @H = 24; @Character #WideC0x235 { @Size = 20; } }
+      @PanelCell #WideB0x236 { @X = 448; @Y = 96; @W = 14; @H = 24; @Character #WideC0x236 { @Size = 20; } }
+      @PanelCell #WideB0x237 { @X = 462; @Y = 96; @W = 14; @H = 24; @Character #WideC0x237 { @Size = 20; } }
+      @PanelCell #WideB0x238 { @X = 476; @Y = 96; @W = 14; @H = 24; @Character #WideC0x238 { @Size = 20; } }
+      @PanelCell #WideB0x239 { @X = 490; @Y = 96; @W = 14; @H = 24; @Character #WideC0x239 { @Size = 20; } }
+      @PanelCell #WideB0x240 { @X = 504; @Y = 96; @W = 14; @H = 24; @Character #WideC0x240 { @Size = 20; } }
+      @PanelCell #WideB0x241 { @X = 518; @Y = 96; @W = 14; @H = 24; @Character #WideC0x241 { @Size = 20; } }
+      @PanelCell #WideB0x242 { @X = 532; @Y = 96; @W = 14; @H = 24; @Character #WideC0x242 { @Size = 20; } }
+      @PanelCell #WideB0x243 { @X = 546; @Y = 96; @W = 14; @H = 24; @Character #WideC0x243 { @Size = 20; } }
+      @PanelCell #WideB0x244 { @X = 560; @Y = 96; @W = 14; @H = 24; @Character #WideC0x244 { @Size = 20; } }
+      @PanelCell #WideB0x245 { @X = 574; @Y = 96; @W = 14; @H = 24; @Character #WideC0x245 { @Size = 20; } }
+      @PanelCell #WideB0x246 { @X = 588; @Y = 96; @W = 14; @H = 24; @Character #WideC0x246 { @Size = 20; } }
+      @PanelCell #WideB0x247 { @X = 602; @Y = 96; @W = 14; @H = 24; @Character #WideC0x247 { @Size = 20; } }
+      @PanelCell #WideB0x248 { @X = 616; @Y = 96; @W = 14; @H = 24; @Character #WideC0x248 { @Size = 20; } }
+      @PanelCell #WideB0x249 { @X = 630; @Y = 96; @W = 14; @H = 24; @Character #WideC0x249 { @Size = 20; } }
+      @PanelCell #WideB0x250 { @X = 644; @Y = 96; @W = 14; @H = 24; @Character #WideC0x250 { @Size = 20; } }
+      @PanelCell #WideB0x251 { @X = 658; @Y = 96; @W = 14; @H = 24; @Character #WideC0x251 { @Size = 20; } }
+      @PanelCell #WideB0x252 { @X = 672; @Y = 96; @W = 14; @H = 24; @Character #WideC0x252 { @Size = 20; } }
+      @PanelCell #WideB0x253 { @X = 686; @Y = 96; @W = 14; @H = 24; @Character #WideC0x253 { @Size = 20; } }
+      @PanelCell #WideB0x254 { @X = 700; @Y = 96; @W = 14; @H = 24; @Character #WideC0x254 { @Size = 20; } }
+      @PanelCell #WideB0x255 { @X = 0; @Y = 120; @W = 14; @H = 24; @Character #WideC0x255 { @Size = 20; } }
+      @PanelCell #WideB0x256 { @X = 14; @Y = 120; @W = 14; @H = 24; @Character #WideC0x256 { @Size = 20; } }
+      @PanelCell #WideB0x257 { @X = 28; @Y = 120; @W = 14; @H = 24; @Character #WideC0x257 { @Size = 20; } }
+      @PanelCell #WideB0x258 { @X = 42; @Y = 120; @W = 14; @H = 24; @Character #WideC0x258 { @Size = 20; } }
+      @PanelCell #WideB0x259 { @X = 56; @Y = 120; @W = 14; @H = 24; @Character #WideC0x259 { @Size = 20; } }
+      @PanelCell #WideB0x260 { @X = 70; @Y = 120; @W = 14; @H = 24; @Character #WideC0x260 { @Size = 20; } }
+      @PanelCell #WideB0x261 { @X = 84; @Y = 120; @W = 14; @H = 24; @Character #WideC0x261 { @Size = 20; } }
+      @PanelCell #WideB0x262 { @X = 98; @Y = 120; @W = 14; @H = 24; @Character #WideC0x262 { @Size = 20; } }
+      @PanelCell #WideB0x263 { @X = 112; @Y = 120; @W = 14; @H = 24; @Character #WideC0x263 { @Size = 20; } }
+      @PanelCell #WideB0x264 { @X = 126; @Y = 120; @W = 14; @H = 24; @Character #WideC0x264 { @Size = 20; } }
+      @PanelCell #WideB0x265 { @X = 140; @Y = 120; @W = 14; @H = 24; @Character #WideC0x265 { @Size = 20; } }
+      @PanelCell #WideB0x266 { @X = 154; @Y = 120; @W = 14; @H = 24; @Character #WideC0x266 { @Size = 20; } }
+      @PanelCell #WideB0x267 { @X = 168; @Y = 120; @W = 14; @H = 24; @Character #WideC0x267 { @Size = 20; } }
+      @PanelCell #WideB0x268 { @X = 182; @Y = 120; @W = 14; @H = 24; @Character #WideC0x268 { @Size = 20; } }
+      @PanelCell #WideB0x269 { @X = 196; @Y = 120; @W = 14; @H = 24; @Character #WideC0x269 { @Size = 20; } }
+      @PanelCell #WideB0x270 { @X = 210; @Y = 120; @W = 14; @H = 24; @Character #WideC0x270 { @Size = 20; } }
+      @PanelCell #WideB0x271 { @X = 224; @Y = 120; @W = 14; @H = 24; @Character #WideC0x271 { @Size = 20; } }
+      @PanelCell #WideB0x272 { @X = 238; @Y = 120; @W = 14; @H = 24; @Character #WideC0x272 { @Size = 20; } }
+      @PanelCell #WideB0x273 { @X = 252; @Y = 120; @W = 14; @H = 24; @Character #WideC0x273 { @Size = 20; } }
+      @PanelCell #WideB0x274 { @X = 266; @Y = 120; @W = 14; @H = 24; @Character #WideC0x274 { @Size = 20; } }
+      @PanelCell #WideB0x275 { @X = 280; @Y = 120; @W = 14; @H = 24; @Character #WideC0x275 { @Size = 20; } }
+      @PanelCell #WideB0x276 { @X = 294; @Y = 120; @W = 14; @H = 24; @Character #WideC0x276 { @Size = 20; } }
+      @PanelCell #WideB0x277 { @X = 308; @Y = 120; @W = 14; @H = 24; @Character #WideC0x277 { @Size = 20; } }
+      @PanelCell #WideB0x278 { @X = 322; @Y = 120; @W = 14; @H = 24; @Character #WideC0x278 { @Size = 20; } }
+      @PanelCell #WideB0x279 { @X = 336; @Y = 120; @W = 14; @H = 24; @Character #WideC0x279 { @Size = 20; } }
+      @PanelCell #WideB0x280 { @X = 350; @Y = 120; @W = 14; @H = 24; @Character #WideC0x280 { @Size = 20; } }
+      @PanelCell #WideB0x281 { @X = 364; @Y = 120; @W = 14; @H = 24; @Character #WideC0x281 { @Size = 20; } }
+      @PanelCell #WideB0x282 { @X = 378; @Y = 120; @W = 14; @H = 24; @Character #WideC0x282 { @Size = 20; } }
+      @PanelCell #WideB0x283 { @X = 392; @Y = 120; @W = 14; @H = 24; @Character #WideC0x283 { @Size = 20; } }
+      @PanelCell #WideB0x284 { @X = 406; @Y = 120; @W = 14; @H = 24; @Character #WideC0x284 { @Size = 20; } }
+      @PanelCell #WideB0x285 { @X = 420; @Y = 120; @W = 14; @H = 24; @Character #WideC0x285 { @Size = 20; } }
+      @PanelCell #WideB0x286 { @X = 434; @Y = 120; @W = 14; @H = 24; @Character #WideC0x286 { @Size = 20; } }
+      @PanelCell #WideB0x287 { @X = 448; @Y = 120; @W = 14; @H = 24; @Character #WideC0x287 { @Size = 20; } }
+      @PanelCell #WideB0x288 { @X = 462; @Y = 120; @W = 14; @H = 24; @Character #WideC0x288 { @Size = 20; } }
+      @PanelCell #WideB0x289 { @X = 476; @Y = 120; @W = 14; @H = 24; @Character #WideC0x289 { @Size = 20; } }
+      @PanelCell #WideB0x290 { @X = 490; @Y = 120; @W = 14; @H = 24; @Character #WideC0x290 { @Size = 20; } }
+      @PanelCell #WideB0x291 { @X = 504; @Y = 120; @W = 14; @H = 24; @Character #WideC0x291 { @Size = 20; } }
+      @PanelCell #WideB0x292 { @X = 518; @Y = 120; @W = 14; @H = 24; @Character #WideC0x292 { @Size = 20; } }
+      @PanelCell #WideB0x293 { @X = 532; @Y = 120; @W = 14; @H = 24; @Character #WideC0x293 { @Size = 20; } }
+      @PanelCell #WideB0x294 { @X = 546; @Y = 120; @W = 14; @H = 24; @Character #WideC0x294 { @Size = 20; } }
+      @PanelCell #WideB0x295 { @X = 560; @Y = 120; @W = 14; @H = 24; @Character #WideC0x295 { @Size = 20; } }
+      @PanelCell #WideB0x296 { @X = 574; @Y = 120; @W = 14; @H = 24; @Character #WideC0x296 { @Size = 20; } }
+      @PanelCell #WideB0x297 { @X = 588; @Y = 120; @W = 14; @H = 24; @Character #WideC0x297 { @Size = 20; } }
+      @PanelCell #WideB0x298 { @X = 602; @Y = 120; @W = 14; @H = 24; @Character #WideC0x298 { @Size = 20; } }
+      @PanelCell #WideB0x299 { @X = 616; @Y = 120; @W = 14; @H = 24; @Character #WideC0x299 { @Size = 20; } }
+      @PanelCell #WideB0x300 { @X = 630; @Y = 120; @W = 14; @H = 24; @Character #WideC0x300 { @Size = 20; } }
+      @PanelCell #WideB0x301 { @X = 644; @Y = 120; @W = 14; @H = 24; @Character #WideC0x301 { @Size = 20; } }
+      @PanelCell #WideB0x302 { @X = 658; @Y = 120; @W = 14; @H = 24; @Character #WideC0x302 { @Size = 20; } }
+      @PanelCell #WideB0x303 { @X = 672; @Y = 120; @W = 14; @H = 24; @Character #WideC0x303 { @Size = 20; } }
+      @PanelCell #WideB0x304 { @X = 686; @Y = 120; @W = 14; @H = 24; @Character #WideC0x304 { @Size = 20; } }
+      @PanelCell #WideB0x305 { @X = 700; @Y = 120; @W = 14; @H = 24; @Character #WideC0x305 { @Size = 20; } }
+      @PanelCell #WideB0x306 { @X = 0; @Y = 144; @W = 14; @H = 24; @Character #WideC0x306 { @Size = 20; } }
+      @PanelCell #WideB0x307 { @X = 14; @Y = 144; @W = 14; @H = 24; @Character #WideC0x307 { @Size = 20; } }
+      @PanelCell #WideB0x308 { @X = 28; @Y = 144; @W = 14; @H = 24; @Character #WideC0x308 { @Size = 20; } }
+      @PanelCell #WideB0x309 { @X = 42; @Y = 144; @W = 14; @H = 24; @Character #WideC0x309 { @Size = 20; } }
+      @PanelCell #WideB0x310 { @X = 56; @Y = 144; @W = 14; @H = 24; @Character #WideC0x310 { @Size = 20; } }
+      @PanelCell #WideB0x311 { @X = 70; @Y = 144; @W = 14; @H = 24; @Character #WideC0x311 { @Size = 20; } }
+      @PanelCell #WideB0x312 { @X = 84; @Y = 144; @W = 14; @H = 24; @Character #WideC0x312 { @Size = 20; } }
+      @PanelCell #WideB0x313 { @X = 98; @Y = 144; @W = 14; @H = 24; @Character #WideC0x313 { @Size = 20; } }
+      @PanelCell #WideB0x314 { @X = 112; @Y = 144; @W = 14; @H = 24; @Character #WideC0x314 { @Size = 20; } }
+      @PanelCell #WideB0x315 { @X = 126; @Y = 144; @W = 14; @H = 24; @Character #WideC0x315 { @Size = 20; } }
+      @PanelCell #WideB0x316 { @X = 140; @Y = 144; @W = 14; @H = 24; @Character #WideC0x316 { @Size = 20; } }
+      @PanelCell #WideB0x317 { @X = 154; @Y = 144; @W = 14; @H = 24; @Character #WideC0x317 { @Size = 20; } }
+      @PanelCell #WideB0x318 { @X = 168; @Y = 144; @W = 14; @H = 24; @Character #WideC0x318 { @Size = 20; } }
+      @PanelCell #WideB0x319 { @X = 182; @Y = 144; @W = 14; @H = 24; @Character #WideC0x319 { @Size = 20; } }
+      @PanelCell #WideB0x320 { @X = 196; @Y = 144; @W = 14; @H = 24; @Character #WideC0x320 { @Size = 20; } }
+      @PanelCell #WideB0x321 { @X = 210; @Y = 144; @W = 14; @H = 24; @Character #WideC0x321 { @Size = 20; } }
+      @PanelCell #WideB0x322 { @X = 224; @Y = 144; @W = 14; @H = 24; @Character #WideC0x322 { @Size = 20; } }
+      @PanelCell #WideB0x323 { @X = 238; @Y = 144; @W = 14; @H = 24; @Character #WideC0x323 { @Size = 20; } }
+      @PanelCell #WideB0x324 { @X = 252; @Y = 144; @W = 14; @H = 24; @Character #WideC0x324 { @Size = 20; } }
+      @PanelCell #WideB0x325 { @X = 266; @Y = 144; @W = 14; @H = 24; @Character #WideC0x325 { @Size = 20; } }
+      @PanelCell #WideB0x326 { @X = 280; @Y = 144; @W = 14; @H = 24; @Character #WideC0x326 { @Size = 20; } }
+      @PanelCell #WideB0x327 { @X = 294; @Y = 144; @W = 14; @H = 24; @Character #WideC0x327 { @Size = 20; } }
+      @PanelCell #WideB0x328 { @X = 308; @Y = 144; @W = 14; @H = 24; @Character #WideC0x328 { @Size = 20; } }
+      @PanelCell #WideB0x329 { @X = 322; @Y = 144; @W = 14; @H = 24; @Character #WideC0x329 { @Size = 20; } }
+      @PanelCell #WideB0x330 { @X = 336; @Y = 144; @W = 14; @H = 24; @Character #WideC0x330 { @Size = 20; } }
+      @PanelCell #WideB0x331 { @X = 350; @Y = 144; @W = 14; @H = 24; @Character #WideC0x331 { @Size = 20; } }
+      @PanelCell #WideB0x332 { @X = 364; @Y = 144; @W = 14; @H = 24; @Character #WideC0x332 { @Size = 20; } }
+      @PanelCell #WideB0x333 { @X = 378; @Y = 144; @W = 14; @H = 24; @Character #WideC0x333 { @Size = 20; } }
+      @PanelCell #WideB0x334 { @X = 392; @Y = 144; @W = 14; @H = 24; @Character #WideC0x334 { @Size = 20; } }
+      @PanelCell #WideB0x335 { @X = 406; @Y = 144; @W = 14; @H = 24; @Character #WideC0x335 { @Size = 20; } }
+      @PanelCell #WideB0x336 { @X = 420; @Y = 144; @W = 14; @H = 24; @Character #WideC0x336 { @Size = 20; } }
+      @PanelCell #WideB0x337 { @X = 434; @Y = 144; @W = 14; @H = 24; @Character #WideC0x337 { @Size = 20; } }
+      @PanelCell #WideB0x338 { @X = 448; @Y = 144; @W = 14; @H = 24; @Character #WideC0x338 { @Size = 20; } }
+      @PanelCell #WideB0x339 { @X = 462; @Y = 144; @W = 14; @H = 24; @Character #WideC0x339 { @Size = 20; } }
+      @PanelCell #WideB0x340 { @X = 476; @Y = 144; @W = 14; @H = 24; @Character #WideC0x340 { @Size = 20; } }
+      @PanelCell #WideB0x341 { @X = 490; @Y = 144; @W = 14; @H = 24; @Character #WideC0x341 { @Size = 20; } }
+      @PanelCell #WideB0x342 { @X = 504; @Y = 144; @W = 14; @H = 24; @Character #WideC0x342 { @Size = 20; } }
+      @PanelCell #WideB0x343 { @X = 518; @Y = 144; @W = 14; @H = 24; @Character #WideC0x343 { @Size = 20; } }
+      @PanelCell #WideB0x344 { @X = 532; @Y = 144; @W = 14; @H = 24; @Character #WideC0x344 { @Size = 20; } }
+      @PanelCell #WideB0x345 { @X = 546; @Y = 144; @W = 14; @H = 24; @Character #WideC0x345 { @Size = 20; } }
+      @PanelCell #WideB0x346 { @X = 560; @Y = 144; @W = 14; @H = 24; @Character #WideC0x346 { @Size = 20; } }
+      @PanelCell #WideB0x347 { @X = 574; @Y = 144; @W = 14; @H = 24; @Character #WideC0x347 { @Size = 20; } }
+      @PanelCell #WideB0x348 { @X = 588; @Y = 144; @W = 14; @H = 24; @Character #WideC0x348 { @Size = 20; } }
+      @PanelCell #WideB0x349 { @X = 602; @Y = 144; @W = 14; @H = 24; @Character #WideC0x349 { @Size = 20; } }
+      @PanelCell #WideB0x350 { @X = 616; @Y = 144; @W = 14; @H = 24; @Character #WideC0x350 { @Size = 20; } }
+      @PanelCell #WideB0x351 { @X = 630; @Y = 144; @W = 14; @H = 24; @Character #WideC0x351 { @Size = 20; } }
+      @PanelCell #WideB0x352 { @X = 644; @Y = 144; @W = 14; @H = 24; @Character #WideC0x352 { @Size = 20; } }
+      @PanelCell #WideB0x353 { @X = 658; @Y = 144; @W = 14; @H = 24; @Character #WideC0x353 { @Size = 20; } }
+      @PanelCell #WideB0x354 { @X = 672; @Y = 144; @W = 14; @H = 24; @Character #WideC0x354 { @Size = 20; } }
+      @PanelCell #WideB0x355 { @X = 686; @Y = 144; @W = 14; @H = 24; @Character #WideC0x355 { @Size = 20; } }
+      @PanelCell #WideB0x356 { @X = 700; @Y = 144; @W = 14; @H = 24; @Character #WideC0x356 { @Size = 20; } }
+      @PanelCell #WideB0x357 { @X = 0; @Y = 168; @W = 14; @H = 24; @Character #WideC0x357 { @Size = 20; } }
+      @PanelCell #WideB0x358 { @X = 14; @Y = 168; @W = 14; @H = 24; @Character #WideC0x358 { @Size = 20; } }
+      @PanelCell #WideB0x359 { @X = 28; @Y = 168; @W = 14; @H = 24; @Character #WideC0x359 { @Size = 20; } }
+      @PanelCell #WideB0x360 { @X = 42; @Y = 168; @W = 14; @H = 24; @Character #WideC0x360 { @Size = 20; } }
+      @PanelCell #WideB0x361 { @X = 56; @Y = 168; @W = 14; @H = 24; @Character #WideC0x361 { @Size = 20; } }
+      @PanelCell #WideB0x362 { @X = 70; @Y = 168; @W = 14; @H = 24; @Character #WideC0x362 { @Size = 20; } }
+      @PanelCell #WideB0x363 { @X = 84; @Y = 168; @W = 14; @H = 24; @Character #WideC0x363 { @Size = 20; } }
+      @PanelCell #WideB0x364 { @X = 98; @Y = 168; @W = 14; @H = 24; @Character #WideC0x364 { @Size = 20; } }
+      @PanelCell #WideB0x365 { @X = 112; @Y = 168; @W = 14; @H = 24; @Character #WideC0x365 { @Size = 20; } }
+      @PanelCell #WideB0x366 { @X = 126; @Y = 168; @W = 14; @H = 24; @Character #WideC0x366 { @Size = 20; } }
+      @PanelCell #WideB0x367 { @X = 140; @Y = 168; @W = 14; @H = 24; @Character #WideC0x367 { @Size = 20; } }
+      @PanelCell #WideB0x368 { @X = 154; @Y = 168; @W = 14; @H = 24; @Character #WideC0x368 { @Size = 20; } }
+      @PanelCell #WideB0x369 { @X = 168; @Y = 168; @W = 14; @H = 24; @Character #WideC0x369 { @Size = 20; } }
+      @PanelCell #WideB0x370 { @X = 182; @Y = 168; @W = 14; @H = 24; @Character #WideC0x370 { @Size = 20; } }
+      @PanelCell #WideB0x371 { @X = 196; @Y = 168; @W = 14; @H = 24; @Character #WideC0x371 { @Size = 20; } }
+      @PanelCell #WideB0x372 { @X = 210; @Y = 168; @W = 14; @H = 24; @Character #WideC0x372 { @Size = 20; } }
+      @PanelCell #WideB0x373 { @X = 224; @Y = 168; @W = 14; @H = 24; @Character #WideC0x373 { @Size = 20; } }
+      @PanelCell #WideB0x374 { @X = 238; @Y = 168; @W = 14; @H = 24; @Character #WideC0x374 { @Size = 20; } }
+      @PanelCell #WideB0x375 { @X = 252; @Y = 168; @W = 14; @H = 24; @Character #WideC0x375 { @Size = 20; } }
+      @PanelCell #WideB0x376 { @X = 266; @Y = 168; @W = 14; @H = 24; @Character #WideC0x376 { @Size = 20; } }
+      @PanelCell #WideB0x377 { @X = 280; @Y = 168; @W = 14; @H = 24; @Character #WideC0x377 { @Size = 20; } }
+      @PanelCell #WideB0x378 { @X = 294; @Y = 168; @W = 14; @H = 24; @Character #WideC0x378 { @Size = 20; } }
+      @PanelCell #WideB0x379 { @X = 308; @Y = 168; @W = 14; @H = 24; @Character #WideC0x379 { @Size = 20; } }
+      @PanelCell #WideB0x380 { @X = 322; @Y = 168; @W = 14; @H = 24; @Character #WideC0x380 { @Size = 20; } }
+      @PanelCell #WideB0x381 { @X = 336; @Y = 168; @W = 14; @H = 24; @Character #WideC0x381 { @Size = 20; } }
+      @PanelCell #WideB0x382 { @X = 350; @Y = 168; @W = 14; @H = 24; @Character #WideC0x382 { @Size = 20; } }
+      @PanelCell #WideB0x383 { @X = 364; @Y = 168; @W = 14; @H = 24; @Character #WideC0x383 { @Size = 20; } }
+      @PanelCell #WideB0x384 { @X = 378; @Y = 168; @W = 14; @H = 24; @Character #WideC0x384 { @Size = 20; } }
+      @PanelCell #WideB0x385 { @X = 392; @Y = 168; @W = 14; @H = 24; @Character #WideC0x385 { @Size = 20; } }
+      @PanelCell #WideB0x386 { @X = 406; @Y = 168; @W = 14; @H = 24; @Character #WideC0x386 { @Size = 20; } }
+      @PanelCell #WideB0x387 { @X = 420; @Y = 168; @W = 14; @H = 24; @Character #WideC0x387 { @Size = 20; } }
+      @PanelCell #WideB0x388 { @X = 434; @Y = 168; @W = 14; @H = 24; @Character #WideC0x388 { @Size = 20; } }
+      @PanelCell #WideB0x389 { @X = 448; @Y = 168; @W = 14; @H = 24; @Character #WideC0x389 { @Size = 20; } }
+      @PanelCell #WideB0x390 { @X = 462; @Y = 168; @W = 14; @H = 24; @Character #WideC0x390 { @Size = 20; } }
+      @PanelCell #WideB0x391 { @X = 476; @Y = 168; @W = 14; @H = 24; @Character #WideC0x391 { @Size = 20; } }
+      @PanelCell #WideB0x392 { @X = 490; @Y = 168; @W = 14; @H = 24; @Character #WideC0x392 { @Size = 20; } }
+      @PanelCell #WideB0x393 { @X = 504; @Y = 168; @W = 14; @H = 24; @Character #WideC0x393 { @Size = 20; } }
+      @PanelCell #WideB0x394 { @X = 518; @Y = 168; @W = 14; @H = 24; @Character #WideC0x394 { @Size = 20; } }
+      @PanelCell #WideB0x395 { @X = 532; @Y = 168; @W = 14; @H = 24; @Character #WideC0x395 { @Size = 20; } }
+      @PanelCell #WideB0x396 { @X = 546; @Y = 168; @W = 14; @H = 24; @Character #WideC0x396 { @Size = 20; } }
+      @PanelCell #WideB0x397 { @X = 560; @Y = 168; @W = 14; @H = 24; @Character #WideC0x397 { @Size = 20; } }
+      @PanelCell #WideB0x398 { @X = 574; @Y = 168; @W = 14; @H = 24; @Character #WideC0x398 { @Size = 20; } }
+      @PanelCell #WideB0x399 { @X = 588; @Y = 168; @W = 14; @H = 24; @Character #WideC0x399 { @Size = 20; } }
+      @PanelCell #WideB0x400 { @X = 602; @Y = 168; @W = 14; @H = 24; @Character #WideC0x400 { @Size = 20; } }
+      @PanelCell #WideB0x401 { @X = 616; @Y = 168; @W = 14; @H = 24; @Character #WideC0x401 { @Size = 20; } }
+      @PanelCell #WideB0x402 { @X = 630; @Y = 168; @W = 14; @H = 24; @Character #WideC0x402 { @Size = 20; } }
+      @PanelCell #WideB0x403 { @X = 644; @Y = 168; @W = 14; @H = 24; @Character #WideC0x403 { @Size = 20; } }
+      @PanelCell #WideB0x404 { @X = 658; @Y = 168; @W = 14; @H = 24; @Character #WideC0x404 { @Size = 20; } }
+      @PanelCell #WideB0x405 { @X = 672; @Y = 168; @W = 14; @H = 24; @Character #WideC0x405 { @Size = 20; } }
+      @PanelCell #WideB0x406 { @X = 686; @Y = 168; @W = 14; @H = 24; @Character #WideC0x406 { @Size = 20; } }
+      @PanelCell #WideB0x407 { @X = 700; @Y = 168; @W = 14; @H = 24; @Character #WideC0x407 { @Size = 20; } }
+      @PanelCell #WideB0x408 { @X = 0; @Y = 192; @W = 14; @H = 24; @Character #WideC0x408 { @Size = 20; } }
+      @PanelCell #WideB0x409 { @X = 14; @Y = 192; @W = 14; @H = 24; @Character #WideC0x409 { @Size = 20; } }
+      @PanelCell #WideB0x410 { @X = 28; @Y = 192; @W = 14; @H = 24; @Character #WideC0x410 { @Size = 20; } }
+      @PanelCell #WideB0x411 { @X = 42; @Y = 192; @W = 14; @H = 24; @Character #WideC0x411 { @Size = 20; } }
+      @PanelCell #WideB0x412 { @X = 56; @Y = 192; @W = 14; @H = 24; @Character #WideC0x412 { @Size = 20; } }
+      @PanelCell #WideB0x413 { @X = 70; @Y = 192; @W = 14; @H = 24; @Character #WideC0x413 { @Size = 20; } }
+      @PanelCell #WideB0x414 { @X = 84; @Y = 192; @W = 14; @H = 24; @Character #WideC0x414 { @Size = 20; } }
+      @PanelCell #WideB0x415 { @X = 98; @Y = 192; @W = 14; @H = 24; @Character #WideC0x415 { @Size = 20; } }
+      @PanelCell #WideB0x416 { @X = 112; @Y = 192; @W = 14; @H = 24; @Character #WideC0x416 { @Size = 20; } }
+      @PanelCell #WideB0x417 { @X = 126; @Y = 192; @W = 14; @H = 24; @Character #WideC0x417 { @Size = 20; } }
+      @PanelCell #WideB0x418 { @X = 140; @Y = 192; @W = 14; @H = 24; @Character #WideC0x418 { @Size = 20; } }
+      @PanelCell #WideB0x419 { @X = 154; @Y = 192; @W = 14; @H = 24; @Character #WideC0x419 { @Size = 20; } }
+      @PanelCell #WideB0x420 { @X = 168; @Y = 192; @W = 14; @H = 24; @Character #WideC0x420 { @Size = 20; } }
+      @PanelCell #WideB0x421 { @X = 182; @Y = 192; @W = 14; @H = 24; @Character #WideC0x421 { @Size = 20; } }
+      @PanelCell #WideB0x422 { @X = 196; @Y = 192; @W = 14; @H = 24; @Character #WideC0x422 { @Size = 20; } }
+      @PanelCell #WideB0x423 { @X = 210; @Y = 192; @W = 14; @H = 24; @Character #WideC0x423 { @Size = 20; } }
+      @PanelCell #WideB0x424 { @X = 224; @Y = 192; @W = 14; @H = 24; @Character #WideC0x424 { @Size = 20; } }
+      @PanelCell #WideB0x425 { @X = 238; @Y = 192; @W = 14; @H = 24; @Character #WideC0x425 { @Size = 20; } }
+      @PanelCell #WideB0x426 { @X = 252; @Y = 192; @W = 14; @H = 24; @Character #WideC0x426 { @Size = 20; } }
+      @PanelCell #WideB0x427 { @X = 266; @Y = 192; @W = 14; @H = 24; @Character #WideC0x427 { @Size = 20; } }
+      @PanelCell #WideB0x428 { @X = 280; @Y = 192; @W = 14; @H = 24; @Character #WideC0x428 { @Size = 20; } }
+      @PanelCell #WideB0x429 { @X = 294; @Y = 192; @W = 14; @H = 24; @Character #WideC0x429 { @Size = 20; } }
+      @PanelCell #WideB0x430 { @X = 308; @Y = 192; @W = 14; @H = 24; @Character #WideC0x430 { @Size = 20; } }
+      @PanelCell #WideB0x431 { @X = 322; @Y = 192; @W = 14; @H = 24; @Character #WideC0x431 { @Size = 20; } }
+      @PanelCell #WideB0x432 { @X = 336; @Y = 192; @W = 14; @H = 24; @Character #WideC0x432 { @Size = 20; } }
+      @PanelCell #WideB0x433 { @X = 350; @Y = 192; @W = 14; @H = 24; @Character #WideC0x433 { @Size = 20; } }
+      @PanelCell #WideB0x434 { @X = 364; @Y = 192; @W = 14; @H = 24; @Character #WideC0x434 { @Size = 20; } }
+      @PanelCell #WideB0x435 { @X = 378; @Y = 192; @W = 14; @H = 24; @Character #WideC0x435 { @Size = 20; } }
+      @PanelCell #WideB0x436 { @X = 392; @Y = 192; @W = 14; @H = 24; @Character #WideC0x436 { @Size = 20; } }
+      @PanelCell #WideB0x437 { @X = 406; @Y = 192; @W = 14; @H = 24; @Character #WideC0x437 { @Size = 20; } }
+      @PanelCell #WideB0x438 { @X = 420; @Y = 192; @W = 14; @H = 24; @Character #WideC0x438 { @Size = 20; } }
+      @PanelCell #WideB0x439 { @X = 434; @Y = 192; @W = 14; @H = 24; @Character #WideC0x439 { @Size = 20; } }
+      @PanelCell #WideB0x440 { @X = 448; @Y = 192; @W = 14; @H = 24; @Character #WideC0x440 { @Size = 20; } }
+      @PanelCell #WideB0x441 { @X = 462; @Y = 192; @W = 14; @H = 24; @Character #WideC0x441 { @Size = 20; } }
+      @PanelCell #WideB0x442 { @X = 476; @Y = 192; @W = 14; @H = 24; @Character #WideC0x442 { @Size = 20; } }
+      @PanelCell #WideB0x443 { @X = 490; @Y = 192; @W = 14; @H = 24; @Character #WideC0x443 { @Size = 20; } }
+      @PanelCell #WideB0x444 { @X = 504; @Y = 192; @W = 14; @H = 24; @Character #WideC0x444 { @Size = 20; } }
+      @PanelCell #WideB0x445 { @X = 518; @Y = 192; @W = 14; @H = 24; @Character #WideC0x445 { @Size = 20; } }
+      @PanelCell #WideB0x446 { @X = 532; @Y = 192; @W = 14; @H = 24; @Character #WideC0x446 { @Size = 20; } }
+      @PanelCell #WideB0x447 { @X = 546; @Y = 192; @W = 14; @H = 24; @Character #WideC0x447 { @Size = 20; } }
+      @PanelCell #WideB0x448 { @X = 560; @Y = 192; @W = 14; @H = 24; @Character #WideC0x448 { @Size = 20; } }
+      @PanelCell #WideB0x449 { @X = 574; @Y = 192; @W = 14; @H = 24; @Character #WideC0x449 { @Size = 20; } }
+      @PanelCell #WideB0x450 { @X = 588; @Y = 192; @W = 14; @H = 24; @Character #WideC0x450 { @Size = 20; } }
+      @PanelCell #WideB0x451 { @X = 602; @Y = 192; @W = 14; @H = 24; @Character #WideC0x451 { @Size = 20; } }
+      @PanelCell #WideB0x452 { @X = 616; @Y = 192; @W = 14; @H = 24; @Character #WideC0x452 { @Size = 20; } }
+      @PanelCell #WideB0x453 { @X = 630; @Y = 192; @W = 14; @H = 24; @Character #WideC0x453 { @Size = 20; } }
+      @PanelCell #WideB0x454 { @X = 644; @Y = 192; @W = 14; @H = 24; @Character #WideC0x454 { @Size = 20; } }
+      @PanelCell #WideB0x455 { @X = 658; @Y = 192; @W = 14; @H = 24; @Character #WideC0x455 { @Size = 20; } }
+      @PanelCell #WideB0x456 { @X = 672; @Y = 192; @W = 14; @H = 24; @Character #WideC0x456 { @Size = 20; } }
+      @PanelCell #WideB0x457 { @X = 686; @Y = 192; @W = 14; @H = 24; @Character #WideC0x457 { @Size = 20; } }
+      @PanelCell #WideB0x458 { @X = 700; @Y = 192; @W = 14; @H = 24; @Character #WideC0x458 { @Size = 20; } }
+      @PanelCell #WideB0x459 { @X = 0; @Y = 216; @W = 14; @H = 24; @Character #WideC0x459 { @Size = 20; } }
+      @PanelCell #WideB0x460 { @X = 14; @Y = 216; @W = 14; @H = 24; @Character #WideC0x460 { @Size = 20; } }
+      @PanelCell #WideB0x461 { @X = 28; @Y = 216; @W = 14; @H = 24; @Character #WideC0x461 { @Size = 20; } }
+      @PanelCell #WideB0x462 { @X = 42; @Y = 216; @W = 14; @H = 24; @Character #WideC0x462 { @Size = 20; } }
+      @PanelCell #WideB0x463 { @X = 56; @Y = 216; @W = 14; @H = 24; @Character #WideC0x463 { @Size = 20; } }
+      @PanelCell #WideB0x464 { @X = 70; @Y = 216; @W = 14; @H = 24; @Character #WideC0x464 { @Size = 20; } }
+      @PanelCell #WideB0x465 { @X = 84; @Y = 216; @W = 14; @H = 24; @Character #WideC0x465 { @Size = 20; } }
+      @PanelCell #WideB0x466 { @X = 98; @Y = 216; @W = 14; @H = 24; @Character #WideC0x466 { @Size = 20; } }
+      @PanelCell #WideB0x467 { @X = 112; @Y = 216; @W = 14; @H = 24; @Character #WideC0x467 { @Size = 20; } }
+      @PanelCell #WideB0x468 { @X = 126; @Y = 216; @W = 14; @H = 24; @Character #WideC0x468 { @Size = 20; } }
+      @PanelCell #WideB0x469 { @X = 140; @Y = 216; @W = 14; @H = 24; @Character #WideC0x469 { @Size = 20; } }
+      @PanelCell #WideB0x470 { @X = 154; @Y = 216; @W = 14; @H = 24; @Character #WideC0x470 { @Size = 20; } }
+      @PanelCell #WideB0x471 { @X = 168; @Y = 216; @W = 14; @H = 24; @Character #WideC0x471 { @Size = 20; } }
+      @PanelCell #WideB0x472 { @X = 182; @Y = 216; @W = 14; @H = 24; @Character #WideC0x472 { @Size = 20; } }
+      @PanelCell #WideB0x473 { @X = 196; @Y = 216; @W = 14; @H = 24; @Character #WideC0x473 { @Size = 20; } }
+      @PanelCell #WideB0x474 { @X = 210; @Y = 216; @W = 14; @H = 24; @Character #WideC0x474 { @Size = 20; } }
+      @PanelCell #WideB0x475 { @X = 224; @Y = 216; @W = 14; @H = 24; @Character #WideC0x475 { @Size = 20; } }
+      @PanelCell #WideB0x476 { @X = 238; @Y = 216; @W = 14; @H = 24; @Character #WideC0x476 { @Size = 20; } }
+      @PanelCell #WideB0x477 { @X = 252; @Y = 216; @W = 14; @H = 24; @Character #WideC0x477 { @Size = 20; } }
+      @PanelCell #WideB0x478 { @X = 266; @Y = 216; @W = 14; @H = 24; @Character #WideC0x478 { @Size = 20; } }
+      @PanelCell #WideB0x479 { @X = 280; @Y = 216; @W = 14; @H = 24; @Character #WideC0x479 { @Size = 20; } }
+      @PanelCell #WideB0x480 { @X = 294; @Y = 216; @W = 14; @H = 24; @Character #WideC0x480 { @Size = 20; } }
+      @PanelCell #WideB0x481 { @X = 308; @Y = 216; @W = 14; @H = 24; @Character #WideC0x481 { @Size = 20; } }
+      @PanelCell #WideB0x482 { @X = 322; @Y = 216; @W = 14; @H = 24; @Character #WideC0x482 { @Size = 20; } }
+      @PanelCell #WideB0x483 { @X = 336; @Y = 216; @W = 14; @H = 24; @Character #WideC0x483 { @Size = 20; } }
+      @PanelCell #WideB0x484 { @X = 350; @Y = 216; @W = 14; @H = 24; @Character #WideC0x484 { @Size = 20; } }
+      @PanelCell #WideB0x485 { @X = 364; @Y = 216; @W = 14; @H = 24; @Character #WideC0x485 { @Size = 20; } }
+      @PanelCell #WideB0x486 { @X = 378; @Y = 216; @W = 14; @H = 24; @Character #WideC0x486 { @Size = 20; } }
+      @PanelCell #WideB0x487 { @X = 392; @Y = 216; @W = 14; @H = 24; @Character #WideC0x487 { @Size = 20; } }
+      @PanelCell #WideB0x488 { @X = 406; @Y = 216; @W = 14; @H = 24; @Character #WideC0x488 { @Size = 20; } }
+      @PanelCell #WideB0x489 { @X = 420; @Y = 216; @W = 14; @H = 24; @Character #WideC0x489 { @Size = 20; } }
+      @PanelCell #WideB0x490 { @X = 434; @Y = 216; @W = 14; @H = 24; @Character #WideC0x490 { @Size = 20; } }
+      @PanelCell #WideB0x491 { @X = 448; @Y = 216; @W = 14; @H = 24; @Character #WideC0x491 { @Size = 20; } }
+      @PanelCell #WideB0x492 { @X = 462; @Y = 216; @W = 14; @H = 24; @Character #WideC0x492 { @Size = 20; } }
+      @PanelCell #WideB0x493 { @X = 476; @Y = 216; @W = 14; @H = 24; @Character #WideC0x493 { @Size = 20; } }
+      @PanelCell #WideB0x494 { @X = 490; @Y = 216; @W = 14; @H = 24; @Character #WideC0x494 { @Size = 20; } }
+      @PanelCell #WideB0x495 { @X = 504; @Y = 216; @W = 14; @H = 24; @Character #WideC0x495 { @Size = 20; } }
+      @PanelCell #WideB0x496 { @X = 518; @Y = 216; @W = 14; @H = 24; @Character #WideC0x496 { @Size = 20; } }
+      @PanelCell #WideB0x497 { @X = 532; @Y = 216; @W = 14; @H = 24; @Character #WideC0x497 { @Size = 20; } }
+      @PanelCell #WideB0x498 { @X = 546; @Y = 216; @W = 14; @H = 24; @Character #WideC0x498 { @Size = 20; } }
+      @PanelCell #WideB0x499 { @X = 560; @Y = 216; @W = 14; @H = 24; @Character #WideC0x499 { @Size = 20; } }
+      @PanelCell #WideB0x500 { @X = 574; @Y = 216; @W = 14; @H = 24; @Character #WideC0x500 { @Size = 20; } }
+      @PanelCell #WideB0x501 { @X = 588; @Y = 216; @W = 14; @H = 24; @Character #WideC0x501 { @Size = 20; } }
+      @PanelCell #WideB0x502 { @X = 602; @Y = 216; @W = 14; @H = 24; @Character #WideC0x502 { @Size = 20; } }
+      @PanelCell #WideB0x503 { @X = 616; @Y = 216; @W = 14; @H = 24; @Character #WideC0x503 { @Size = 20; } }
+      @PanelCell #WideB0x504 { @X = 630; @Y = 216; @W = 14; @H = 24; @Character #WideC0x504 { @Size = 20; } }
+      @PanelCell #WideB0x505 { @X = 644; @Y = 216; @W = 14; @H = 24; @Character #WideC0x505 { @Size = 20; } }
+      @PanelCell #WideB0x506 { @X = 658; @Y = 216; @W = 14; @H = 24; @Character #WideC0x506 { @Size = 20; } }
+      @PanelCell #WideB0x507 { @X = 672; @Y = 216; @W = 14; @H = 24; @Character #WideC0x507 { @Size = 20; } }
+      @PanelCell #WideB0x508 { @X = 686; @Y = 216; @W = 14; @H = 24; @Character #WideC0x508 { @Size = 20; } }
+      @PanelCell #WideB0x509 { @X = 700; @Y = 216; @W = 14; @H = 24; @Character #WideC0x509 { @Size = 20; } }
+      @PanelCell #WideB0x510 { @X = 0; @Y = 240; @W = 14; @H = 24; @Character #WideC0x510 { @Size = 20; } }
+      @PanelCell #WideB0x511 { @X = 14; @Y = 240; @W = 14; @H = 24; @Character #WideC0x511 { @Size = 20; } }
+      @PanelCell #WideB0x512 { @X = 28; @Y = 240; @W = 14; @H = 24; @Character #WideC0x512 { @Size = 20; } }
+      @PanelCell #WideB0x513 { @X = 42; @Y = 240; @W = 14; @H = 24; @Character #WideC0x513 { @Size = 20; } }
+      @PanelCell #WideB0x514 { @X = 56; @Y = 240; @W = 14; @H = 24; @Character #WideC0x514 { @Size = 20; } }
+      @PanelCell #WideB0x515 { @X = 70; @Y = 240; @W = 14; @H = 24; @Character #WideC0x515 { @Size = 20; } }
+      @PanelCell #WideB0x516 { @X = 84; @Y = 240; @W = 14; @H = 24; @Character #WideC0x516 { @Size = 20; } }
+      @PanelCell #WideB0x517 { @X = 98; @Y = 240; @W = 14; @H = 24; @Character #WideC0x517 { @Size = 20; } }
+      @PanelCell #WideB0x518 { @X = 112; @Y = 240; @W = 14; @H = 24; @Character #WideC0x518 { @Size = 20; } }
+      @PanelCell #WideB0x519 { @X = 126; @Y = 240; @W = 14; @H = 24; @Character #WideC0x519 { @Size = 20; } }
+      @PanelCell #WideB0x520 { @X = 140; @Y = 240; @W = 14; @H = 24; @Character #WideC0x520 { @Size = 20; } }
+      @PanelCell #WideB0x521 { @X = 154; @Y = 240; @W = 14; @H = 24; @Character #WideC0x521 { @Size = 20; } }
+      @PanelCell #WideB0x522 { @X = 168; @Y = 240; @W = 14; @H = 24; @Character #WideC0x522 { @Size = 20; } }
+      @PanelCell #WideB0x523 { @X = 182; @Y = 240; @W = 14; @H = 24; @Character #WideC0x523 { @Size = 20; } }
+      @PanelCell #WideB0x524 { @X = 196; @Y = 240; @W = 14; @H = 24; @Character #WideC0x524 { @Size = 20; } }
+      @PanelCell #WideB0x525 { @X = 210; @Y = 240; @W = 14; @H = 24; @Character #WideC0x525 { @Size = 20; } }
+      @PanelCell #WideB0x526 { @X = 224; @Y = 240; @W = 14; @H = 24; @Character #WideC0x526 { @Size = 20; } }
+      @PanelCell #WideB0x527 { @X = 238; @Y = 240; @W = 14; @H = 24; @Character #WideC0x527 { @Size = 20; } }
+      @PanelCell #WideB0x528 { @X = 252; @Y = 240; @W = 14; @H = 24; @Character #WideC0x528 { @Size = 20; } }
+      @PanelCell #WideB0x529 { @X = 266; @Y = 240; @W = 14; @H = 24; @Character #WideC0x529 { @Size = 20; } }
+      @PanelCell #WideB0x530 { @X = 280; @Y = 240; @W = 14; @H = 24; @Character #WideC0x530 { @Size = 20; } }
+      @PanelCell #WideB0x531 { @X = 294; @Y = 240; @W = 14; @H = 24; @Character #WideC0x531 { @Size = 20; } }
+      @PanelCell #WideB0x532 { @X = 308; @Y = 240; @W = 14; @H = 24; @Character #WideC0x532 { @Size = 20; } }
+      @PanelCell #WideB0x533 { @X = 322; @Y = 240; @W = 14; @H = 24; @Character #WideC0x533 { @Size = 20; } }
+      @PanelCell #WideB0x534 { @X = 336; @Y = 240; @W = 14; @H = 24; @Character #WideC0x534 { @Size = 20; } }
+      @PanelCell #WideB0x535 { @X = 350; @Y = 240; @W = 14; @H = 24; @Character #WideC0x535 { @Size = 20; } }
+      @PanelCell #WideB0x536 { @X = 364; @Y = 240; @W = 14; @H = 24; @Character #WideC0x536 { @Size = 20; } }
+      @PanelCell #WideB0x537 { @X = 378; @Y = 240; @W = 14; @H = 24; @Character #WideC0x537 { @Size = 20; } }
+      @PanelCell #WideB0x538 { @X = 392; @Y = 240; @W = 14; @H = 24; @Character #WideC0x538 { @Size = 20; } }
+      @PanelCell #WideB0x539 { @X = 406; @Y = 240; @W = 14; @H = 24; @Character #WideC0x539 { @Size = 20; } }
+      @PanelCell #WideB0x540 { @X = 420; @Y = 240; @W = 14; @H = 24; @Character #WideC0x540 { @Size = 20; } }
+      @PanelCell #WideB0x541 { @X = 434; @Y = 240; @W = 14; @H = 24; @Character #WideC0x541 { @Size = 20; } }
+      @PanelCell #WideB0x542 { @X = 448; @Y = 240; @W = 14; @H = 24; @Character #WideC0x542 { @Size = 20; } }
+      @PanelCell #WideB0x543 { @X = 462; @Y = 240; @W = 14; @H = 24; @Character #WideC0x543 { @Size = 20; } }
+      @PanelCell #WideB0x544 { @X = 476; @Y = 240; @W = 14; @H = 24; @Character #WideC0x544 { @Size = 20; } }
+      @PanelCell #WideB0x545 { @X = 490; @Y = 240; @W = 14; @H = 24; @Character #WideC0x545 { @Size = 20; } }
+      @PanelCell #WideB0x546 { @X = 504; @Y = 240; @W = 14; @H = 24; @Character #WideC0x546 { @Size = 20; } }
+      @PanelCell #WideB0x547 { @X = 518; @Y = 240; @W = 14; @H = 24; @Character #WideC0x547 { @Size = 20; } }
+      @PanelCell #WideB0x548 { @X = 532; @Y = 240; @W = 14; @H = 24; @Character #WideC0x548 { @Size = 20; } }
+      @PanelCell #WideB0x549 { @X = 546; @Y = 240; @W = 14; @H = 24; @Character #WideC0x549 { @Size = 20; } }
+      @PanelCell #WideB0x550 { @X = 560; @Y = 240; @W = 14; @H = 24; @Character #WideC0x550 { @Size = 20; } }
+      @PanelCell #WideB0x551 { @X = 574; @Y = 240; @W = 14; @H = 24; @Character #WideC0x551 { @Size = 20; } }
+      @PanelCell #WideB0x552 { @X = 588; @Y = 240; @W = 14; @H = 24; @Character #WideC0x552 { @Size = 20; } }
+      @PanelCell #WideB0x553 { @X = 602; @Y = 240; @W = 14; @H = 24; @Character #WideC0x553 { @Size = 20; } }
+      @PanelCell #WideB0x554 { @X = 616; @Y = 240; @W = 14; @H = 24; @Character #WideC0x554 { @Size = 20; } }
+      @PanelCell #WideB0x555 { @X = 630; @Y = 240; @W = 14; @H = 24; @Character #WideC0x555 { @Size = 20; } }
+      @PanelCell #WideB0x556 { @X = 644; @Y = 240; @W = 14; @H = 24; @Character #WideC0x556 { @Size = 20; } }
+      @PanelCell #WideB0x557 { @X = 658; @Y = 240; @W = 14; @H = 24; @Character #WideC0x557 { @Size = 20; } }
+      @PanelCell #WideB0x558 { @X = 672; @Y = 240; @W = 14; @H = 24; @Character #WideC0x558 { @Size = 20; } }
+      @PanelCell #WideB0x559 { @X = 686; @Y = 240; @W = 14; @H = 24; @Character #WideC0x559 { @Size = 20; } }
+      @PanelCell #WideB0x560 { @X = 700; @Y = 240; @W = 14; @H = 24; @Character #WideC0x560 { @Size = 20; } }
+      @PanelCell #WideB0x561 { @X = 0; @Y = 264; @W = 14; @H = 24; @Character #WideC0x561 { @Size = 20; } }
+      @PanelCell #WideB0x562 { @X = 14; @Y = 264; @W = 14; @H = 24; @Character #WideC0x562 { @Size = 20; } }
+      @PanelCell #WideB0x563 { @X = 28; @Y = 264; @W = 14; @H = 24; @Character #WideC0x563 { @Size = 20; } }
+      @PanelCell #WideB0x564 { @X = 42; @Y = 264; @W = 14; @H = 24; @Character #WideC0x564 { @Size = 20; } }
+      @PanelCell #WideB0x565 { @X = 56; @Y = 264; @W = 14; @H = 24; @Character #WideC0x565 { @Size = 20; } }
+      @PanelCell #WideB0x566 { @X = 70; @Y = 264; @W = 14; @H = 24; @Character #WideC0x566 { @Size = 20; } }
+      @PanelCell #WideB0x567 { @X = 84; @Y = 264; @W = 14; @H = 24; @Character #WideC0x567 { @Size = 20; } }
+      @PanelCell #WideB0x568 { @X = 98; @Y = 264; @W = 14; @H = 24; @Character #WideC0x568 { @Size = 20; } }
+      @PanelCell #WideB0x569 { @X = 112; @Y = 264; @W = 14; @H = 24; @Character #WideC0x569 { @Size = 20; } }
+      @PanelCell #WideB0x570 { @X = 126; @Y = 264; @W = 14; @H = 24; @Character #WideC0x570 { @Size = 20; } }
+      @PanelCell #WideB0x571 { @X = 140; @Y = 264; @W = 14; @H = 24; @Character #WideC0x571 { @Size = 20; } }
+      @PanelCell #WideB0x572 { @X = 154; @Y = 264; @W = 14; @H = 24; @Character #WideC0x572 { @Size = 20; } }
+      @PanelCell #WideB0x573 { @X = 168; @Y = 264; @W = 14; @H = 24; @Character #WideC0x573 { @Size = 20; } }
+      @PanelCell #WideB0x574 { @X = 182; @Y = 264; @W = 14; @H = 24; @Character #WideC0x574 { @Size = 20; } }
+      @PanelCell #WideB0x575 { @X = 196; @Y = 264; @W = 14; @H = 24; @Character #WideC0x575 { @Size = 20; } }
+      @PanelCell #WideB0x576 { @X = 210; @Y = 264; @W = 14; @H = 24; @Character #WideC0x576 { @Size = 20; } }
+      @PanelCell #WideB0x577 { @X = 224; @Y = 264; @W = 14; @H = 24; @Character #WideC0x577 { @Size = 20; } }
+      @PanelCell #WideB0x578 { @X = 238; @Y = 264; @W = 14; @H = 24; @Character #WideC0x578 { @Size = 20; } }
+      @PanelCell #WideB0x579 { @X = 252; @Y = 264; @W = 14; @H = 24; @Character #WideC0x579 { @Size = 20; } }
+      @PanelCell #WideB0x580 { @X = 266; @Y = 264; @W = 14; @H = 24; @Character #WideC0x580 { @Size = 20; } }
+      @PanelCell #WideB0x581 { @X = 280; @Y = 264; @W = 14; @H = 24; @Character #WideC0x581 { @Size = 20; } }
+      @PanelCell #WideB0x582 { @X = 294; @Y = 264; @W = 14; @H = 24; @Character #WideC0x582 { @Size = 20; } }
+      @PanelCell #WideB0x583 { @X = 308; @Y = 264; @W = 14; @H = 24; @Character #WideC0x583 { @Size = 20; } }
+      @PanelCell #WideB0x584 { @X = 322; @Y = 264; @W = 14; @H = 24; @Character #WideC0x584 { @Size = 20; } }
+      @PanelCell #WideB0x585 { @X = 336; @Y = 264; @W = 14; @H = 24; @Character #WideC0x585 { @Size = 20; } }
+      @PanelCell #WideB0x586 { @X = 350; @Y = 264; @W = 14; @H = 24; @Character #WideC0x586 { @Size = 20; } }
+      @PanelCell #WideB0x587 { @X = 364; @Y = 264; @W = 14; @H = 24; @Character #WideC0x587 { @Size = 20; } }
+      @PanelCell #WideB0x588 { @X = 378; @Y = 264; @W = 14; @H = 24; @Character #WideC0x588 { @Size = 20; } }
+      @PanelCell #WideB0x589 { @X = 392; @Y = 264; @W = 14; @H = 24; @Character #WideC0x589 { @Size = 20; } }
+      @PanelCell #WideB0x590 { @X = 406; @Y = 264; @W = 14; @H = 24; @Character #WideC0x590 { @Size = 20; } }
+      @PanelCell #WideB0x591 { @X = 420; @Y = 264; @W = 14; @H = 24; @Character #WideC0x591 { @Size = 20; } }
+      @PanelCell #WideB0x592 { @X = 434; @Y = 264; @W = 14; @H = 24; @Character #WideC0x592 { @Size = 20; } }
+      @PanelCell #WideB0x593 { @X = 448; @Y = 264; @W = 14; @H = 24; @Character #WideC0x593 { @Size = 20; } }
+      @PanelCell #WideB0x594 { @X = 462; @Y = 264; @W = 14; @H = 24; @Character #WideC0x594 { @Size = 20; } }
+      @PanelCell #WideB0x595 { @X = 476; @Y = 264; @W = 14; @H = 24; @Character #WideC0x595 { @Size = 20; } }
+      @PanelCell #WideB0x596 { @X = 490; @Y = 264; @W = 14; @H = 24; @Character #WideC0x596 { @Size = 20; } }
+      @PanelCell #WideB0x597 { @X = 504; @Y = 264; @W = 14; @H = 24; @Character #WideC0x597 { @Size = 20; } }
+      @PanelCell #WideB0x598 { @X = 518; @Y = 264; @W = 14; @H = 24; @Character #WideC0x598 { @Size = 20; } }
+      @PanelCell #WideB0x599 { @X = 532; @Y = 264; @W = 14; @H = 24; @Character #WideC0x599 { @Size = 20; } }
+      @PanelCell #WideB0x600 { @X = 546; @Y = 264; @W = 14; @H = 24; @Character #WideC0x600 { @Size = 20; } }
+      @PanelCell #WideB0x601 { @X = 560; @Y = 264; @W = 14; @H = 24; @Character #WideC0x601 { @Size = 20; } }
+      @PanelCell #WideB0x602 { @X = 574; @Y = 264; @W = 14; @H = 24; @Character #WideC0x602 { @Size = 20; } }
+      @PanelCell #WideB0x603 { @X = 588; @Y = 264; @W = 14; @H = 24; @Character #WideC0x603 { @Size = 20; } }
+      @PanelCell #WideB0x604 { @X = 602; @Y = 264; @W = 14; @H = 24; @Character #WideC0x604 { @Size = 20; } }
+      @PanelCell #WideB0x605 { @X = 616; @Y = 264; @W = 14; @H = 24; @Character #WideC0x605 { @Size = 20; } }
+      @PanelCell #WideB0x606 { @X = 630; @Y = 264; @W = 14; @H = 24; @Character #WideC0x606 { @Size = 20; } }
+      @PanelCell #WideB0x607 { @X = 644; @Y = 264; @W = 14; @H = 24; @Character #WideC0x607 { @Size = 20; } }
+      @PanelCell #WideB0x608 { @X = 658; @Y = 264; @W = 14; @H = 24; @Character #WideC0x608 { @Size = 20; } }
+      @PanelCell #WideB0x609 { @X = 672; @Y = 264; @W = 14; @H = 24; @Character #WideC0x609 { @Size = 20; } }
+      @PanelCell #WideB0x610 { @X = 686; @Y = 264; @W = 14; @H = 24; @Character #WideC0x610 { @Size = 20; } }
+      @PanelCell #WideB0x611 { @X = 700; @Y = 264; @W = 14; @H = 24; @Character #WideC0x611 { @Size = 20; } }
+      @PanelCell #WideB0x612 { @X = 0; @Y = 288; @W = 14; @H = 24; @Character #WideC0x612 { @Size = 20; } }
+      @PanelCell #WideB0x613 { @X = 14; @Y = 288; @W = 14; @H = 24; @Character #WideC0x613 { @Size = 20; } }
+      @PanelCell #WideB0x614 { @X = 28; @Y = 288; @W = 14; @H = 24; @Character #WideC0x614 { @Size = 20; } }
+      @PanelCell #WideB0x615 { @X = 42; @Y = 288; @W = 14; @H = 24; @Character #WideC0x615 { @Size = 20; } }
+      @PanelCell #WideB0x616 { @X = 56; @Y = 288; @W = 14; @H = 24; @Character #WideC0x616 { @Size = 20; } }
+      @PanelCell #WideB0x617 { @X = 70; @Y = 288; @W = 14; @H = 24; @Character #WideC0x617 { @Size = 20; } }
+      @PanelCell #WideB0x618 { @X = 84; @Y = 288; @W = 14; @H = 24; @Character #WideC0x618 { @Size = 20; } }
+      @PanelCell #WideB0x619 { @X = 98; @Y = 288; @W = 14; @H = 24; @Character #WideC0x619 { @Size = 20; } }
+      @PanelCell #WideB0x620 { @X = 112; @Y = 288; @W = 14; @H = 24; @Character #WideC0x620 { @Size = 20; } }
+      @PanelCell #WideB0x621 { @X = 126; @Y = 288; @W = 14; @H = 24; @Character #WideC0x621 { @Size = 20; } }
+      @PanelCell #WideB0x622 { @X = 140; @Y = 288; @W = 14; @H = 24; @Character #WideC0x622 { @Size = 20; } }
+      @PanelCell #WideB0x623 { @X = 154; @Y = 288; @W = 14; @H = 24; @Character #WideC0x623 { @Size = 20; } }
+      @PanelCell #WideB0x624 { @X = 168; @Y = 288; @W = 14; @H = 24; @Character #WideC0x624 { @Size = 20; } }
+      @PanelCell #WideB0x625 { @X = 182; @Y = 288; @W = 14; @H = 24; @Character #WideC0x625 { @Size = 20; } }
+      @PanelCell #WideB0x626 { @X = 196; @Y = 288; @W = 14; @H = 24; @Character #WideC0x626 { @Size = 20; } }
+      @PanelCell #WideB0x627 { @X = 210; @Y = 288; @W = 14; @H = 24; @Character #WideC0x627 { @Size = 20; } }
+      @PanelCell #WideB0x628 { @X = 224; @Y = 288; @W = 14; @H = 24; @Character #WideC0x628 { @Size = 20; } }
+      @PanelCell #WideB0x629 { @X = 238; @Y = 288; @W = 14; @H = 24; @Character #WideC0x629 { @Size = 20; } }
+      @PanelCell #WideB0x630 { @X = 252; @Y = 288; @W = 14; @H = 24; @Character #WideC0x630 { @Size = 20; } }
+      @PanelCell #WideB0x631 { @X = 266; @Y = 288; @W = 14; @H = 24; @Character #WideC0x631 { @Size = 20; } }
+      @PanelCell #WideB0x632 { @X = 280; @Y = 288; @W = 14; @H = 24; @Character #WideC0x632 { @Size = 20; } }
+      @PanelCell #WideB0x633 { @X = 294; @Y = 288; @W = 14; @H = 24; @Character #WideC0x633 { @Size = 20; } }
+      @PanelCell #WideB0x634 { @X = 308; @Y = 288; @W = 14; @H = 24; @Character #WideC0x634 { @Size = 20; } }
+      @PanelCell #WideB0x635 { @X = 322; @Y = 288; @W = 14; @H = 24; @Character #WideC0x635 { @Size = 20; } }
+      @PanelCell #WideB0x636 { @X = 336; @Y = 288; @W = 14; @H = 24; @Character #WideC0x636 { @Size = 20; } }
+      @PanelCell #WideB0x637 { @X = 350; @Y = 288; @W = 14; @H = 24; @Character #WideC0x637 { @Size = 20; } }
+      @PanelCell #WideB0x638 { @X = 364; @Y = 288; @W = 14; @H = 24; @Character #WideC0x638 { @Size = 20; } }
+      @PanelCell #WideB0x639 { @X = 378; @Y = 288; @W = 14; @H = 24; @Character #WideC0x639 { @Size = 20; } }
+      @PanelCell #WideB0x640 { @X = 392; @Y = 288; @W = 14; @H = 24; @Character #WideC0x640 { @Size = 20; } }
+      @PanelCell #WideB0x641 { @X = 406; @Y = 288; @W = 14; @H = 24; @Character #WideC0x641 { @Size = 20; } }
+      @PanelCell #WideB0x642 { @X = 420; @Y = 288; @W = 14; @H = 24; @Character #WideC0x642 { @Size = 20; } }
+      @PanelCell #WideB0x643 { @X = 434; @Y = 288; @W = 14; @H = 24; @Character #WideC0x643 { @Size = 20; } }
+      @PanelCell #WideB0x644 { @X = 448; @Y = 288; @W = 14; @H = 24; @Character #WideC0x644 { @Size = 20; } }
+      @PanelCell #WideB0x645 { @X = 462; @Y = 288; @W = 14; @H = 24; @Character #WideC0x645 { @Size = 20; } }
+      @PanelCell #WideB0x646 { @X = 476; @Y = 288; @W = 14; @H = 24; @Character #WideC0x646 { @Size = 20; } }
+      @PanelCell #WideB0x647 { @X = 490; @Y = 288; @W = 14; @H = 24; @Character #WideC0x647 { @Size = 20; } }
+      @PanelCell #WideB0x648 { @X = 504; @Y = 288; @W = 14; @H = 24; @Character #WideC0x648 { @Size = 20; } }
+      @PanelCell #WideB0x649 { @X = 518; @Y = 288; @W = 14; @H = 24; @Character #WideC0x649 { @Size = 20; } }
+      @PanelCell #WideB0x650 { @X = 532; @Y = 288; @W = 14; @H = 24; @Character #WideC0x650 { @Size = 20; } }
+      @PanelCell #WideB0x651 { @X = 546; @Y = 288; @W = 14; @H = 24; @Character #WideC0x651 { @Size = 20; } }
+      @PanelCell #WideB0x652 { @X = 560; @Y = 288; @W = 14; @H = 24; @Character #WideC0x652 { @Size = 20; } }
+      @PanelCell #WideB0x653 { @X = 574; @Y = 288; @W = 14; @H = 24; @Character #WideC0x653 { @Size = 20; } }
+      @PanelCell #WideB0x654 { @X = 588; @Y = 288; @W = 14; @H = 24; @Character #WideC0x654 { @Size = 20; } }
+      @PanelCell #WideB0x655 { @X = 602; @Y = 288; @W = 14; @H = 24; @Character #WideC0x655 { @Size = 20; } }
+      @PanelCell #WideB0x656 { @X = 616; @Y = 288; @W = 14; @H = 24; @Character #WideC0x656 { @Size = 20; } }
+      @PanelCell #WideB0x657 { @X = 630; @Y = 288; @W = 14; @H = 24; @Character #WideC0x657 { @Size = 20; } }
+      @PanelCell #WideB0x658 { @X = 644; @Y = 288; @W = 14; @H = 24; @Character #WideC0x658 { @Size = 20; } }
+      @PanelCell #WideB0x659 { @X = 658; @Y = 288; @W = 14; @H = 24; @Character #WideC0x659 { @Size = 20; } }
+      @PanelCell #WideB0x660 { @X = 672; @Y = 288; @W = 14; @H = 24; @Character #WideC0x660 { @Size = 20; } }
+      @PanelCell #WideB0x661 { @X = 686; @Y = 288; @W = 14; @H = 24; @Character #WideC0x661 { @Size = 20; } }
+      @PanelCell #WideB0x662 { @X = 700; @Y = 288; @W = 14; @H = 24; @Character #WideC0x662 { @Size = 20; } }
+      @PanelCell #WideB0x663 { @X = 0; @Y = 312; @W = 14; @H = 24; @Character #WideC0x663 { @Size = 20; } }
+      @PanelCell #WideB0x664 { @X = 14; @Y = 312; @W = 14; @H = 24; @Character #WideC0x664 { @Size = 20; } }
+      @PanelCell #WideB0x665 { @X = 28; @Y = 312; @W = 14; @H = 24; @Character #WideC0x665 { @Size = 20; } }
+      @PanelCell #WideB0x666 { @X = 42; @Y = 312; @W = 14; @H = 24; @Character #WideC0x666 { @Size = 20; } }
+      @PanelCell #WideB0x667 { @X = 56; @Y = 312; @W = 14; @H = 24; @Character #WideC0x667 { @Size = 20; } }
+      @PanelCell #WideB0x668 { @X = 70; @Y = 312; @W = 14; @H = 24; @Character #WideC0x668 { @Size = 20; } }
+      @PanelCell #WideB0x669 { @X = 84; @Y = 312; @W = 14; @H = 24; @Character #WideC0x669 { @Size = 20; } }
+      @PanelCell #WideB0x670 { @X = 98; @Y = 312; @W = 14; @H = 24; @Character #WideC0x670 { @Size = 20; } }
+      @PanelCell #WideB0x671 { @X = 112; @Y = 312; @W = 14; @H = 24; @Character #WideC0x671 { @Size = 20; } }
+      @PanelCell #WideB0x672 { @X = 126; @Y = 312; @W = 14; @H = 24; @Character #WideC0x672 { @Size = 20; } }
+      @PanelCell #WideB0x673 { @X = 140; @Y = 312; @W = 14; @H = 24; @Character #WideC0x673 { @Size = 20; } }
+      @PanelCell #WideB0x674 { @X = 154; @Y = 312; @W = 14; @H = 24; @Character #WideC0x674 { @Size = 20; } }
+      @PanelCell #WideB0x675 { @X = 168; @Y = 312; @W = 14; @H = 24; @Character #WideC0x675 { @Size = 20; } }
+      @PanelCell #WideB0x676 { @X = 182; @Y = 312; @W = 14; @H = 24; @Character #WideC0x676 { @Size = 20; } }
+      @PanelCell #WideB0x677 { @X = 196; @Y = 312; @W = 14; @H = 24; @Character #WideC0x677 { @Size = 20; } }
+      @PanelCell #WideB0x678 { @X = 210; @Y = 312; @W = 14; @H = 24; @Character #WideC0x678 { @Size = 20; } }
+      @PanelCell #WideB0x679 { @X = 224; @Y = 312; @W = 14; @H = 24; @Character #WideC0x679 { @Size = 20; } }
+      @PanelCell #WideB0x680 { @X = 238; @Y = 312; @W = 14; @H = 24; @Character #WideC0x680 { @Size = 20; } }
+      @PanelCell #WideB0x681 { @X = 252; @Y = 312; @W = 14; @H = 24; @Character #WideC0x681 { @Size = 20; } }
+      @PanelCell #WideB0x682 { @X = 266; @Y = 312; @W = 14; @H = 24; @Character #WideC0x682 { @Size = 20; } }
+      @PanelCell #WideB0x683 { @X = 280; @Y = 312; @W = 14; @H = 24; @Character #WideC0x683 { @Size = 20; } }
+      @PanelCell #WideB0x684 { @X = 294; @Y = 312; @W = 14; @H = 24; @Character #WideC0x684 { @Size = 20; } }
+      @PanelCell #WideB0x685 { @X = 308; @Y = 312; @W = 14; @H = 24; @Character #WideC0x685 { @Size = 20; } }
+      @PanelCell #WideB0x686 { @X = 322; @Y = 312; @W = 14; @H = 24; @Character #WideC0x686 { @Size = 20; } }
+      @PanelCell #WideB0x687 { @X = 336; @Y = 312; @W = 14; @H = 24; @Character #WideC0x687 { @Size = 20; } }
+      @PanelCell #WideB0x688 { @X = 350; @Y = 312; @W = 14; @H = 24; @Character #WideC0x688 { @Size = 20; } }
+      @PanelCell #WideB0x689 { @X = 364; @Y = 312; @W = 14; @H = 24; @Character #WideC0x689 { @Size = 20; } }
+      @PanelCell #WideB0x690 { @X = 378; @Y = 312; @W = 14; @H = 24; @Character #WideC0x690 { @Size = 20; } }
+      @PanelCell #WideB0x691 { @X = 392; @Y = 312; @W = 14; @H = 24; @Character #WideC0x691 { @Size = 20; } }
+      @PanelCell #WideB0x692 { @X = 406; @Y = 312; @W = 14; @H = 24; @Character #WideC0x692 { @Size = 20; } }
+      @PanelCell #WideB0x693 { @X = 420; @Y = 312; @W = 14; @H = 24; @Character #WideC0x693 { @Size = 20; } }
+      @PanelCell #WideB0x694 { @X = 434; @Y = 312; @W = 14; @H = 24; @Character #WideC0x694 { @Size = 20; } }
+      @PanelCell #WideB0x695 { @X = 448; @Y = 312; @W = 14; @H = 24; @Character #WideC0x695 { @Size = 20; } }
+      @PanelCell #WideB0x696 { @X = 462; @Y = 312; @W = 14; @H = 24; @Character #WideC0x696 { @Size = 20; } }
+      @PanelCell #WideB0x697 { @X = 476; @Y = 312; @W = 14; @H = 24; @Character #WideC0x697 { @Size = 20; } }
+      @PanelCell #WideB0x698 { @X = 490; @Y = 312; @W = 14; @H = 24; @Character #WideC0x698 { @Size = 20; } }
+      @PanelCell #WideB0x699 { @X = 504; @Y = 312; @W = 14; @H = 24; @Character #WideC0x699 { @Size = 20; } }
+      @PanelCell #WideB0x700 { @X = 518; @Y = 312; @W = 14; @H = 24; @Character #WideC0x700 { @Size = 20; } }
+      @PanelCell #WideB0x701 { @X = 532; @Y = 312; @W = 14; @H = 24; @Character #WideC0x701 { @Size = 20; } }
+      @PanelCell #WideB0x702 { @X = 546; @Y = 312; @W = 14; @H = 24; @Character #WideC0x702 { @Size = 20; } }
+      @PanelCell #WideB0x703 { @X = 560; @Y = 312; @W = 14; @H = 24; @Character #WideC0x703 { @Size = 20; } }
+      @PanelCell #WideB0x704 { @X = 574; @Y = 312; @W = 14; @H = 24; @Character #WideC0x704 { @Size = 20; } }
+      @PanelCell #WideB0x705 { @X = 588; @Y = 312; @W = 14; @H = 24; @Character #WideC0x705 { @Size = 20; } }
+      @PanelCell #WideB0x706 { @X = 602; @Y = 312; @W = 14; @H = 24; @Character #WideC0x706 { @Size = 20; } }
+      @PanelCell #WideB0x707 { @X = 616; @Y = 312; @W = 14; @H = 24; @Character #WideC0x707 { @Size = 20; } }
+      @PanelCell #WideB0x708 { @X = 630; @Y = 312; @W = 14; @H = 24; @Character #WideC0x708 { @Size = 20; } }
+      @PanelCell #WideB0x709 { @X = 644; @Y = 312; @W = 14; @H = 24; @Character #WideC0x709 { @Size = 20; } }
+      @PanelCell #WideB0x710 { @X = 658; @Y = 312; @W = 14; @H = 24; @Character #WideC0x710 { @Size = 20; } }
+      @PanelCell #WideB0x711 { @X = 672; @Y = 312; @W = 14; @H = 24; @Character #WideC0x711 { @Size = 20; } }
+      @PanelCell #WideB0x712 { @X = 686; @Y = 312; @W = 14; @H = 24; @Character #WideC0x712 { @Size = 20; } }
+      @PanelCell #WideB0x713 { @X = 700; @Y = 312; @W = 14; @H = 24; @Character #WideC0x713 { @Size = 20; } }
+      @PanelCell #WideB0x714 { @X = 0; @Y = 336; @W = 14; @H = 24; @Character #WideC0x714 { @Size = 20; } }
+      @PanelCell #WideB0x715 { @X = 14; @Y = 336; @W = 14; @H = 24; @Character #WideC0x715 { @Size = 20; } }
+      @PanelCell #WideB0x716 { @X = 28; @Y = 336; @W = 14; @H = 24; @Character #WideC0x716 { @Size = 20; } }
+      @PanelCell #WideB0x717 { @X = 42; @Y = 336; @W = 14; @H = 24; @Character #WideC0x717 { @Size = 20; } }
+      @PanelCell #WideB0x718 { @X = 56; @Y = 336; @W = 14; @H = 24; @Character #WideC0x718 { @Size = 20; } }
+      @PanelCell #WideB0x719 { @X = 70; @Y = 336; @W = 14; @H = 24; @Character #WideC0x719 { @Size = 20; } }
+      @PanelCell #WideB0x720 { @X = 84; @Y = 336; @W = 14; @H = 24; @Character #WideC0x720 { @Size = 20; } }
+      @PanelCell #WideB0x721 { @X = 98; @Y = 336; @W = 14; @H = 24; @Character #WideC0x721 { @Size = 20; } }
+      @PanelCell #WideB0x722 { @X = 112; @Y = 336; @W = 14; @H = 24; @Character #WideC0x722 { @Size = 20; } }
+      @PanelCell #WideB0x723 { @X = 126; @Y = 336; @W = 14; @H = 24; @Character #WideC0x723 { @Size = 20; } }
+      @PanelCell #WideB0x724 { @X = 140; @Y = 336; @W = 14; @H = 24; @Character #WideC0x724 { @Size = 20; } }
+      @PanelCell #WideB0x725 { @X = 154; @Y = 336; @W = 14; @H = 24; @Character #WideC0x725 { @Size = 20; } }
+      @PanelCell #WideB0x726 { @X = 168; @Y = 336; @W = 14; @H = 24; @Character #WideC0x726 { @Size = 20; } }
+      @PanelCell #WideB0x727 { @X = 182; @Y = 336; @W = 14; @H = 24; @Character #WideC0x727 { @Size = 20; } }
+      @PanelCell #WideB0x728 { @X = 196; @Y = 336; @W = 14; @H = 24; @Character #WideC0x728 { @Size = 20; } }
+      @PanelCell #WideB0x729 { @X = 210; @Y = 336; @W = 14; @H = 24; @Character #WideC0x729 { @Size = 20; } }
+      @PanelCell #WideB0x730 { @X = 224; @Y = 336; @W = 14; @H = 24; @Character #WideC0x730 { @Size = 20; } }
+      @PanelCell #WideB0x731 { @X = 238; @Y = 336; @W = 14; @H = 24; @Character #WideC0x731 { @Size = 20; } }
+      @PanelCell #WideB0x732 { @X = 252; @Y = 336; @W = 14; @H = 24; @Character #WideC0x732 { @Size = 20; } }
+      @PanelCell #WideB0x733 { @X = 266; @Y = 336; @W = 14; @H = 24; @Character #WideC0x733 { @Size = 20; } }
+      @PanelCell #WideB0x734 { @X = 280; @Y = 336; @W = 14; @H = 24; @Character #WideC0x734 { @Size = 20; } }
+      @PanelCell #WideB0x735 { @X = 294; @Y = 336; @W = 14; @H = 24; @Character #WideC0x735 { @Size = 20; } }
+      @PanelCell #WideB0x736 { @X = 308; @Y = 336; @W = 14; @H = 24; @Character #WideC0x736 { @Size = 20; } }
+      @PanelCell #WideB0x737 { @X = 322; @Y = 336; @W = 14; @H = 24; @Character #WideC0x737 { @Size = 20; } }
+      @PanelCell #WideB0x738 { @X = 336; @Y = 336; @W = 14; @H = 24; @Character #WideC0x738 { @Size = 20; } }
+      @PanelCell #WideB0x739 { @X = 350; @Y = 336; @W = 14; @H = 24; @Character #WideC0x739 { @Size = 20; } }
+      @PanelCell #WideB0x740 { @X = 364; @Y = 336; @W = 14; @H = 24; @Character #WideC0x740 { @Size = 20; } }
+      @PanelCell #WideB0x741 { @X = 378; @Y = 336; @W = 14; @H = 24; @Character #WideC0x741 { @Size = 20; } }
+      @PanelCell #WideB0x742 { @X = 392; @Y = 336; @W = 14; @H = 24; @Character #WideC0x742 { @Size = 20; } }
+      @PanelCell #WideB0x743 { @X = 406; @Y = 336; @W = 14; @H = 24; @Character #WideC0x743 { @Size = 20; } }
+      @PanelCell #WideB0x744 { @X = 420; @Y = 336; @W = 14; @H = 24; @Character #WideC0x744 { @Size = 20; } }
+      @PanelCell #WideB0x745 { @X = 434; @Y = 336; @W = 14; @H = 24; @Character #WideC0x745 { @Size = 20; } }
+      @PanelCell #WideB0x746 { @X = 448; @Y = 336; @W = 14; @H = 24; @Character #WideC0x746 { @Size = 20; } }
+      @PanelCell #WideB0x747 { @X = 462; @Y = 336; @W = 14; @H = 24; @Character #WideC0x747 { @Size = 20; } }
+      @PanelCell #WideB0x748 { @X = 476; @Y = 336; @W = 14; @H = 24; @Character #WideC0x748 { @Size = 20; } }
+      @PanelCell #WideB0x749 { @X = 490; @Y = 336; @W = 14; @H = 24; @Character #WideC0x749 { @Size = 20; } }
+      @PanelCell #WideB0x750 { @X = 504; @Y = 336; @W = 14; @H = 24; @Character #WideC0x750 { @Size = 20; } }
+      @PanelCell #WideB0x751 { @X = 518; @Y = 336; @W = 14; @H = 24; @Character #WideC0x751 { @Size = 20; } }
+      @PanelCell #WideB0x752 { @X = 532; @Y = 336; @W = 14; @H = 24; @Character #WideC0x752 { @Size = 20; } }
+      @PanelCell #WideB0x753 { @X = 546; @Y = 336; @W = 14; @H = 24; @Character #WideC0x753 { @Size = 20; } }
+      @PanelCell #WideB0x754 { @X = 560; @Y = 336; @W = 14; @H = 24; @Character #WideC0x754 { @Size = 20; } }
+      @PanelCell #WideB0x755 { @X = 574; @Y = 336; @W = 14; @H = 24; @Character #WideC0x755 { @Size = 20; } }
+      @PanelCell #WideB0x756 { @X = 588; @Y = 336; @W = 14; @H = 24; @Character #WideC0x756 { @Size = 20; } }
+      @PanelCell #WideB0x757 { @X = 602; @Y = 336; @W = 14; @H = 24; @Character #WideC0x757 { @Size = 20; } }
+      @PanelCell #WideB0x758 { @X = 616; @Y = 336; @W = 14; @H = 24; @Character #WideC0x758 { @Size = 20; } }
+      @PanelCell #WideB0x759 { @X = 630; @Y = 336; @W = 14; @H = 24; @Character #WideC0x759 { @Size = 20; } }
+      @PanelCell #WideB0x760 { @X = 644; @Y = 336; @W = 14; @H = 24; @Character #WideC0x760 { @Size = 20; } }
+      @PanelCell #WideB0x761 { @X = 658; @Y = 336; @W = 14; @H = 24; @Character #WideC0x761 { @Size = 20; } }
+      @PanelCell #WideB0x762 { @X = 672; @Y = 336; @W = 14; @H = 24; @Character #WideC0x762 { @Size = 20; } }
+      @PanelCell #WideB0x763 { @X = 686; @Y = 336; @W = 14; @H = 24; @Character #WideC0x763 { @Size = 20; } }
+      @PanelCell #WideB0x764 { @X = 700; @Y = 336; @W = 14; @H = 24; @Character #WideC0x764 { @Size = 20; } }
+      @PanelCell #WideB0x765 { @X = 0; @Y = 360; @W = 14; @H = 24; @Character #WideC0x765 { @Size = 20; } }
+      @PanelCell #WideB0x766 { @X = 14; @Y = 360; @W = 14; @H = 24; @Character #WideC0x766 { @Size = 20; } }
+      @PanelCell #WideB0x767 { @X = 28; @Y = 360; @W = 14; @H = 24; @Character #WideC0x767 { @Size = 20; } }
+      @PanelCell #WideB0x768 { @X = 42; @Y = 360; @W = 14; @H = 24; @Character #WideC0x768 { @Size = 20; } }
+      @PanelCell #WideB0x769 { @X = 56; @Y = 360; @W = 14; @H = 24; @Character #WideC0x769 { @Size = 20; } }
+      @PanelCell #WideB0x770 { @X = 70; @Y = 360; @W = 14; @H = 24; @Character #WideC0x770 { @Size = 20; } }
+      @PanelCell #WideB0x771 { @X = 84; @Y = 360; @W = 14; @H = 24; @Character #WideC0x771 { @Size = 20; } }
+      @PanelCell #WideB0x772 { @X = 98; @Y = 360; @W = 14; @H = 24; @Character #WideC0x772 { @Size = 20; } }
+      @PanelCell #WideB0x773 { @X = 112; @Y = 360; @W = 14; @H = 24; @Character #WideC0x773 { @Size = 20; } }
+      @PanelCell #WideB0x774 { @X = 126; @Y = 360; @W = 14; @H = 24; @Character #WideC0x774 { @Size = 20; } }
+      @PanelCell #WideB0x775 { @X = 140; @Y = 360; @W = 14; @H = 24; @Character #WideC0x775 { @Size = 20; } }
+      @PanelCell #WideB0x776 { @X = 154; @Y = 360; @W = 14; @H = 24; @Character #WideC0x776 { @Size = 20; } }
+      @PanelCell #WideB0x777 { @X = 168; @Y = 360; @W = 14; @H = 24; @Character #WideC0x777 { @Size = 20; } }
+      @PanelCell #WideB0x778 { @X = 182; @Y = 360; @W = 14; @H = 24; @Character #WideC0x778 { @Size = 20; } }
+      @PanelCell #WideB0x779 { @X = 196; @Y = 360; @W = 14; @H = 24; @Character #WideC0x779 { @Size = 20; } }
+      @PanelCell #WideB0x780 { @X = 210; @Y = 360; @W = 14; @H = 24; @Character #WideC0x780 { @Size = 20; } }
+      @PanelCell #WideB0x781 { @X = 224; @Y = 360; @W = 14; @H = 24; @Character #WideC0x781 { @Size = 20; } }
+      @PanelCell #WideB0x782 { @X = 238; @Y = 360; @W = 14; @H = 24; @Character #WideC0x782 { @Size = 20; } }
+      @PanelCell #WideB0x783 { @X = 252; @Y = 360; @W = 14; @H = 24; @Character #WideC0x783 { @Size = 20; } }
+      @PanelCell #WideB0x784 { @X = 266; @Y = 360; @W = 14; @H = 24; @Character #WideC0x784 { @Size = 20; } }
+      @PanelCell #WideB0x785 { @X = 280; @Y = 360; @W = 14; @H = 24; @Character #WideC0x785 { @Size = 20; } }
+      @PanelCell #WideB0x786 { @X = 294; @Y = 360; @W = 14; @H = 24; @Character #WideC0x786 { @Size = 20; } }
+      @PanelCell #WideB0x787 { @X = 308; @Y = 360; @W = 14; @H = 24; @Character #WideC0x787 { @Size = 20; } }
+      @PanelCell #WideB0x788 { @X = 322; @Y = 360; @W = 14; @H = 24; @Character #WideC0x788 { @Size = 20; } }
+      @PanelCell #WideB0x789 { @X = 336; @Y = 360; @W = 14; @H = 24; @Character #WideC0x789 { @Size = 20; } }
+      @PanelCell #WideB0x790 { @X = 350; @Y = 360; @W = 14; @H = 24; @Character #WideC0x790 { @Size = 20; } }
+      @PanelCell #WideB0x791 { @X = 364; @Y = 360; @W = 14; @H = 24; @Character #WideC0x791 { @Size = 20; } }
+      @PanelCell #WideB0x792 { @X = 378; @Y = 360; @W = 14; @H = 24; @Character #WideC0x792 { @Size = 20; } }
+      @PanelCell #WideB0x793 { @X = 392; @Y = 360; @W = 14; @H = 24; @Character #WideC0x793 { @Size = 20; } }
+      @PanelCell #WideB0x794 { @X = 406; @Y = 360; @W = 14; @H = 24; @Character #WideC0x794 { @Size = 20; } }
+      @PanelCell #WideB0x795 { @X = 420; @Y = 360; @W = 14; @H = 24; @Character #WideC0x795 { @Size = 20; } }
+      @PanelCell #WideB0x796 { @X = 434; @Y = 360; @W = 14; @H = 24; @Character #WideC0x796 { @Size = 20; } }
+      @PanelCell #WideB0x797 { @X = 448; @Y = 360; @W = 14; @H = 24; @Character #WideC0x797 { @Size = 20; } }
+      @PanelCell #WideB0x798 { @X = 462; @Y = 360; @W = 14; @H = 24; @Character #WideC0x798 { @Size = 20; } }
+      @PanelCell #WideB0x799 { @X = 476; @Y = 360; @W = 14; @H = 24; @Character #WideC0x799 { @Size = 20; } }
+      @PanelCell #WideB0x800 { @X = 490; @Y = 360; @W = 14; @H = 24; @Character #WideC0x800 { @Size = 20; } }
+      @PanelCell #WideB0x801 { @X = 504; @Y = 360; @W = 14; @H = 24; @Character #WideC0x801 { @Size = 20; } }
+      @PanelCell #WideB0x802 { @X = 518; @Y = 360; @W = 14; @H = 24; @Character #WideC0x802 { @Size = 20; } }
+      @PanelCell #WideB0x803 { @X = 532; @Y = 360; @W = 14; @H = 24; @Character #WideC0x803 { @Size = 20; } }
+      @PanelCell #WideB0x804 { @X = 546; @Y = 360; @W = 14; @H = 24; @Character #WideC0x804 { @Size = 20; } }
+      @PanelCell #WideB0x805 { @X = 560; @Y = 360; @W = 14; @H = 24; @Character #WideC0x805 { @Size = 20; } }
+      @PanelCell #WideB0x806 { @X = 574; @Y = 360; @W = 14; @H = 24; @Character #WideC0x806 { @Size = 20; } }
+      @PanelCell #WideB0x807 { @X = 588; @Y = 360; @W = 14; @H = 24; @Character #WideC0x807 { @Size = 20; } }
+      @PanelCell #WideB0x808 { @X = 602; @Y = 360; @W = 14; @H = 24; @Character #WideC0x808 { @Size = 20; } }
+      @PanelCell #WideB0x809 { @X = 616; @Y = 360; @W = 14; @H = 24; @Character #WideC0x809 { @Size = 20; } }
+      @PanelCell #WideB0x810 { @X = 630; @Y = 360; @W = 14; @H = 24; @Character #WideC0x810 { @Size = 20; } }
+      @PanelCell #WideB0x811 { @X = 644; @Y = 360; @W = 14; @H = 24; @Character #WideC0x811 { @Size = 20; } }
+      @PanelCell #WideB0x812 { @X = 658; @Y = 360; @W = 14; @H = 24; @Character #WideC0x812 { @Size = 20; } }
+      @PanelCell #WideB0x813 { @X = 672; @Y = 360; @W = 14; @H = 24; @Character #WideC0x813 { @Size = 20; } }
+      @PanelCell #WideB0x814 { @X = 686; @Y = 360; @W = 14; @H = 24; @Character #WideC0x814 { @Size = 20; } }
+      @PanelCell #WideB0x815 { @X = 700; @Y = 360; @W = 14; @H = 24; @Character #WideC0x815 { @Size = 20; } }
+      @PanelCell #WideB0x816 { @X = 0; @Y = 384; @W = 14; @H = 24; @Character #WideC0x816 { @Size = 20; } }
+      @PanelCell #WideB0x817 { @X = 14; @Y = 384; @W = 14; @H = 24; @Character #WideC0x817 { @Size = 20; } }
+      @PanelCell #WideB0x818 { @X = 28; @Y = 384; @W = 14; @H = 24; @Character #WideC0x818 { @Size = 20; } }
+      @PanelCell #WideB0x819 { @X = 42; @Y = 384; @W = 14; @H = 24; @Character #WideC0x819 { @Size = 20; } }
+      @PanelCell #WideB0x820 { @X = 56; @Y = 384; @W = 14; @H = 24; @Character #WideC0x820 { @Size = 20; } }
+      @PanelCell #WideB0x821 { @X = 70; @Y = 384; @W = 14; @H = 24; @Character #WideC0x821 { @Size = 20; } }
+      @PanelCell #WideB0x822 { @X = 84; @Y = 384; @W = 14; @H = 24; @Character #WideC0x822 { @Size = 20; } }
+      @PanelCell #WideB0x823 { @X = 98; @Y = 384; @W = 14; @H = 24; @Character #WideC0x823 { @Size = 20; } }
+      @PanelCell #WideB0x824 { @X = 112; @Y = 384; @W = 14; @H = 24; @Character #WideC0x824 { @Size = 20; } }
+      @PanelCell #WideB0x825 { @X = 126; @Y = 384; @W = 14; @H = 24; @Character #WideC0x825 { @Size = 20; } }
+      @PanelCell #WideB0x826 { @X = 140; @Y = 384; @W = 14; @H = 24; @Character #WideC0x826 { @Size = 20; } }
+      @PanelCell #WideB0x827 { @X = 154; @Y = 384; @W = 14; @H = 24; @Character #WideC0x827 { @Size = 20; } }
+      @PanelCell #WideB0x828 { @X = 168; @Y = 384; @W = 14; @H = 24; @Character #WideC0x828 { @Size = 20; } }
+      @PanelCell #WideB0x829 { @X = 182; @Y = 384; @W = 14; @H = 24; @Character #WideC0x829 { @Size = 20; } }
+      @PanelCell #WideB0x830 { @X = 196; @Y = 384; @W = 14; @H = 24; @Character #WideC0x830 { @Size = 20; } }
+      @PanelCell #WideB0x831 { @X = 210; @Y = 384; @W = 14; @H = 24; @Character #WideC0x831 { @Size = 20; } }
+      @PanelCell #WideB0x832 { @X = 224; @Y = 384; @W = 14; @H = 24; @Character #WideC0x832 { @Size = 20; } }
+      @PanelCell #WideB0x833 { @X = 238; @Y = 384; @W = 14; @H = 24; @Character #WideC0x833 { @Size = 20; } }
+      @PanelCell #WideB0x834 { @X = 252; @Y = 384; @W = 14; @H = 24; @Character #WideC0x834 { @Size = 20; } }
+      @PanelCell #WideB0x835 { @X = 266; @Y = 384; @W = 14; @H = 24; @Character #WideC0x835 { @Size = 20; } }
+      @PanelCell #WideB0x836 { @X = 280; @Y = 384; @W = 14; @H = 24; @Character #WideC0x836 { @Size = 20; } }
+      @PanelCell #WideB0x837 { @X = 294; @Y = 384; @W = 14; @H = 24; @Character #WideC0x837 { @Size = 20; } }
+      @PanelCell #WideB0x838 { @X = 308; @Y = 384; @W = 14; @H = 24; @Character #WideC0x838 { @Size = 20; } }
+      @PanelCell #WideB0x839 { @X = 322; @Y = 384; @W = 14; @H = 24; @Character #WideC0x839 { @Size = 20; } }
+      @PanelCell #WideB0x840 { @X = 336; @Y = 384; @W = 14; @H = 24; @Character #WideC0x840 { @Size = 20; } }
+      @PanelCell #WideB0x841 { @X = 350; @Y = 384; @W = 14; @H = 24; @Character #WideC0x841 { @Size = 20; } }
+      @PanelCell #WideB0x842 { @X = 364; @Y = 384; @W = 14; @H = 24; @Character #WideC0x842 { @Size = 20; } }
+      @PanelCell #WideB0x843 { @X = 378; @Y = 384; @W = 14; @H = 24; @Character #WideC0x843 { @Size = 20; } }
+      @PanelCell #WideB0x844 { @X = 392; @Y = 384; @W = 14; @H = 24; @Character #WideC0x844 { @Size = 20; } }
+      @PanelCell #WideB0x845 { @X = 406; @Y = 384; @W = 14; @H = 24; @Character #WideC0x845 { @Size = 20; } }
+      @PanelCell #WideB0x846 { @X = 420; @Y = 384; @W = 14; @H = 24; @Character #WideC0x846 { @Size = 20; } }
+      @PanelCell #WideB0x847 { @X = 434; @Y = 384; @W = 14; @H = 24; @Character #WideC0x847 { @Size = 20; } }
+      @PanelCell #WideB0x848 { @X = 448; @Y = 384; @W = 14; @H = 24; @Character #WideC0x848 { @Size = 20; } }
+      @PanelCell #WideB0x849 { @X = 462; @Y = 384; @W = 14; @H = 24; @Character #WideC0x849 { @Size = 20; } }
+      @PanelCell #WideB0x850 { @X = 476; @Y = 384; @W = 14; @H = 24; @Character #WideC0x850 { @Size = 20; } }
+      @PanelCell #WideB0x851 { @X = 490; @Y = 384; @W = 14; @H = 24; @Character #WideC0x851 { @Size = 20; } }
+      @PanelCell #WideB0x852 { @X = 504; @Y = 384; @W = 14; @H = 24; @Character #WideC0x852 { @Size = 20; } }
+      @PanelCell #WideB0x853 { @X = 518; @Y = 384; @W = 14; @H = 24; @Character #WideC0x853 { @Size = 20; } }
+      @PanelCell #WideB0x854 { @X = 532; @Y = 384; @W = 14; @H = 24; @Character #WideC0x854 { @Size = 20; } }
+      @PanelCell #WideB0x855 { @X = 546; @Y = 384; @W = 14; @H = 24; @Character #WideC0x855 { @Size = 20; } }
+      @PanelCell #WideB0x856 { @X = 560; @Y = 384; @W = 14; @H = 24; @Character #WideC0x856 { @Size = 20; } }
+      @PanelCell #WideB0x857 { @X = 574; @Y = 384; @W = 14; @H = 24; @Character #WideC0x857 { @Size = 20; } }
+      @PanelCell #WideB0x858 { @X = 588; @Y = 384; @W = 14; @H = 24; @Character #WideC0x858 { @Size = 20; } }
+      @PanelCell #WideB0x859 { @X = 602; @Y = 384; @W = 14; @H = 24; @Character #WideC0x859 { @Size = 20; } }
+      @PanelCell #WideB0x860 { @X = 616; @Y = 384; @W = 14; @H = 24; @Character #WideC0x860 { @Size = 20; } }
+      @PanelCell #WideB0x861 { @X = 630; @Y = 384; @W = 14; @H = 24; @Character #WideC0x861 { @Size = 20; } }
+      @PanelCell #WideB0x862 { @X = 644; @Y = 384; @W = 14; @H = 24; @Character #WideC0x862 { @Size = 20; } }
+      @PanelCell #WideB0x863 { @X = 658; @Y = 384; @W = 14; @H = 24; @Character #WideC0x863 { @Size = 20; } }
+      @PanelCell #WideB0x864 { @X = 672; @Y = 384; @W = 14; @H = 24; @Character #WideC0x864 { @Size = 20; } }
+      @PanelCell #WideB0x865 { @X = 686; @Y = 384; @W = 14; @H = 24; @Character #WideC0x865 { @Size = 20; } }
+      @PanelCell #WideB0x866 { @X = 700; @Y = 384; @W = 14; @H = 24; @Character #WideC0x866 { @Size = 20; } }
+      @PanelCell #WideB0x867 { @X = 0; @Y = 408; @W = 14; @H = 24; @Character #WideC0x867 { @Size = 20; } }
+      @PanelCell #WideB0x868 { @X = 14; @Y = 408; @W = 14; @H = 24; @Character #WideC0x868 { @Size = 20; } }
+      @PanelCell #WideB0x869 { @X = 28; @Y = 408; @W = 14; @H = 24; @Character #WideC0x869 { @Size = 20; } }
+      @PanelCell #WideB0x870 { @X = 42; @Y = 408; @W = 14; @H = 24; @Character #WideC0x870 { @Size = 20; } }
+      @PanelCell #WideB0x871 { @X = 56; @Y = 408; @W = 14; @H = 24; @Character #WideC0x871 { @Size = 20; } }
+      @PanelCell #WideB0x872 { @X = 70; @Y = 408; @W = 14; @H = 24; @Character #WideC0x872 { @Size = 20; } }
+      @PanelCell #WideB0x873 { @X = 84; @Y = 408; @W = 14; @H = 24; @Character #WideC0x873 { @Size = 20; } }
+      @PanelCell #WideB0x874 { @X = 98; @Y = 408; @W = 14; @H = 24; @Character #WideC0x874 { @Size = 20; } }
+      @PanelCell #WideB0x875 { @X = 112; @Y = 408; @W = 14; @H = 24; @Character #WideC0x875 { @Size = 20; } }
+      @PanelCell #WideB0x876 { @X = 126; @Y = 408; @W = 14; @H = 24; @Character #WideC0x876 { @Size = 20; } }
+      @PanelCell #WideB0x877 { @X = 140; @Y = 408; @W = 14; @H = 24; @Character #WideC0x877 { @Size = 20; } }
+      @PanelCell #WideB0x878 { @X = 154; @Y = 408; @W = 14; @H = 24; @Character #WideC0x878 { @Size = 20; } }
+      @PanelCell #WideB0x879 { @X = 168; @Y = 408; @W = 14; @H = 24; @Character #WideC0x879 { @Size = 20; } }
+      @PanelCell #WideB0x880 { @X = 182; @Y = 408; @W = 14; @H = 24; @Character #WideC0x880 { @Size = 20; } }
+      @PanelCell #WideB0x881 { @X = 196; @Y = 408; @W = 14; @H = 24; @Character #WideC0x881 { @Size = 20; } }
+      @PanelCell #WideB0x882 { @X = 210; @Y = 408; @W = 14; @H = 24; @Character #WideC0x882 { @Size = 20; } }
+      @PanelCell #WideB0x883 { @X = 224; @Y = 408; @W = 14; @H = 24; @Character #WideC0x883 { @Size = 20; } }
+      @PanelCell #WideB0x884 { @X = 238; @Y = 408; @W = 14; @H = 24; @Character #WideC0x884 { @Size = 20; } }
+      @PanelCell #WideB0x885 { @X = 252; @Y = 408; @W = 14; @H = 24; @Character #WideC0x885 { @Size = 20; } }
+      @PanelCell #WideB0x886 { @X = 266; @Y = 408; @W = 14; @H = 24; @Character #WideC0x886 { @Size = 20; } }
+      @PanelCell #WideB0x887 { @X = 280; @Y = 408; @W = 14; @H = 24; @Character #WideC0x887 { @Size = 20; } }
+      @PanelCell #WideB0x888 { @X = 294; @Y = 408; @W = 14; @H = 24; @Character #WideC0x888 { @Size = 20; } }
+      @PanelCell #WideB0x889 { @X = 308; @Y = 408; @W = 14; @H = 24; @Character #WideC0x889 { @Size = 20; } }
+      @PanelCell #WideB0x890 { @X = 322; @Y = 408; @W = 14; @H = 24; @Character #WideC0x890 { @Size = 20; } }
+      @PanelCell #WideB0x891 { @X = 336; @Y = 408; @W = 14; @H = 24; @Character #WideC0x891 { @Size = 20; } }
+      @PanelCell #WideB0x892 { @X = 350; @Y = 408; @W = 14; @H = 24; @Character #WideC0x892 { @Size = 20; } }
+      @PanelCell #WideB0x893 { @X = 364; @Y = 408; @W = 14; @H = 24; @Character #WideC0x893 { @Size = 20; } }
+      @PanelCell #WideB0x894 { @X = 378; @Y = 408; @W = 14; @H = 24; @Character #WideC0x894 { @Size = 20; } }
+      @PanelCell #WideB0x895 { @X = 392; @Y = 408; @W = 14; @H = 24; @Character #WideC0x895 { @Size = 20; } }
+      @PanelCell #WideB0x896 { @X = 406; @Y = 408; @W = 14; @H = 24; @Character #WideC0x896 { @Size = 20; } }
+      @PanelCell #WideB0x897 { @X = 420; @Y = 408; @W = 14; @H = 24; @Character #WideC0x897 { @Size = 20; } }
+      @PanelCell #WideB0x898 { @X = 434; @Y = 408; @W = 14; @H = 24; @Character #WideC0x898 { @Size = 20; } }
+      @PanelCell #WideB0x899 { @X = 448; @Y = 408; @W = 14; @H = 24; @Character #WideC0x899 { @Size = 20; } }
+      @PanelCell #WideB0x900 { @X = 462; @Y = 408; @W = 14; @H = 24; @Character #WideC0x900 { @Size = 20; } }
+      @PanelCell #WideB0x901 { @X = 476; @Y = 408; @W = 14; @H = 24; @Character #WideC0x901 { @Size = 20; } }
+      @PanelCell #WideB0x902 { @X = 490; @Y = 408; @W = 14; @H = 24; @Character #WideC0x902 { @Size = 20; } }
+      @PanelCell #WideB0x903 { @X = 504; @Y = 408; @W = 14; @H = 24; @Character #WideC0x903 { @Size = 20; } }
+      @PanelCell #WideB0x904 { @X = 518; @Y = 408; @W = 14; @H = 24; @Character #WideC0x904 { @Size = 20; } }
+      @PanelCell #WideB0x905 { @X = 532; @Y = 408; @W = 14; @H = 24; @Character #WideC0x905 { @Size = 20; } }
+      @PanelCell #WideB0x906 { @X = 546; @Y = 408; @W = 14; @H = 24; @Character #WideC0x906 { @Size = 20; } }
+      @PanelCell #WideB0x907 { @X = 560; @Y = 408; @W = 14; @H = 24; @Character #WideC0x907 { @Size = 20; } }
+      @PanelCell #WideB0x908 { @X = 574; @Y = 408; @W = 14; @H = 24; @Character #WideC0x908 { @Size = 20; } }
+      @PanelCell #WideB0x909 { @X = 588; @Y = 408; @W = 14; @H = 24; @Character #WideC0x909 { @Size = 20; } }
+      @PanelCell #WideB0x910 { @X = 602; @Y = 408; @W = 14; @H = 24; @Character #WideC0x910 { @Size = 20; } }
+      @PanelCell #WideB0x911 { @X = 616; @Y = 408; @W = 14; @H = 24; @Character #WideC0x911 { @Size = 20; } }
+      @PanelCell #WideB0x912 { @X = 630; @Y = 408; @W = 14; @H = 24; @Character #WideC0x912 { @Size = 20; } }
+      @PanelCell #WideB0x913 { @X = 644; @Y = 408; @W = 14; @H = 24; @Character #WideC0x913 { @Size = 20; } }
+      @PanelCell #WideB0x914 { @X = 658; @Y = 408; @W = 14; @H = 24; @Character #WideC0x914 { @Size = 20; } }
+      @PanelCell #WideB0x915 { @X = 672; @Y = 408; @W = 14; @H = 24; @Character #WideC0x915 { @Size = 20; } }
+      @PanelCell #WideB0x916 { @X = 686; @Y = 408; @W = 14; @H = 24; @Character #WideC0x916 { @Size = 20; } }
+      @PanelCell #WideB0x917 { @X = 700; @Y = 408; @W = 14; @H = 24; @Character #WideC0x917 { @Size = 20; } }
+      @PanelCell #WideB0x918 { @X = 0; @Y = 432; @W = 14; @H = 24; @Character #WideC0x918 { @Size = 20; } }
+      @PanelCell #WideB0x919 { @X = 14; @Y = 432; @W = 14; @H = 24; @Character #WideC0x919 { @Size = 20; } }
+      @PanelCell #WideB0x920 { @X = 28; @Y = 432; @W = 14; @H = 24; @Character #WideC0x920 { @Size = 20; } }
+      @PanelCell #WideB0x921 { @X = 42; @Y = 432; @W = 14; @H = 24; @Character #WideC0x921 { @Size = 20; } }
+      @PanelCell #WideB0x922 { @X = 56; @Y = 432; @W = 14; @H = 24; @Character #WideC0x922 { @Size = 20; } }
+      @PanelCell #WideB0x923 { @X = 70; @Y = 432; @W = 14; @H = 24; @Character #WideC0x923 { @Size = 20; } }
+      @PanelCell #WideB0x924 { @X = 84; @Y = 432; @W = 14; @H = 24; @Character #WideC0x924 { @Size = 20; } }
+      @PanelCell #WideB0x925 { @X = 98; @Y = 432; @W = 14; @H = 24; @Character #WideC0x925 { @Size = 20; } }
+      @PanelCell #WideB0x926 { @X = 112; @Y = 432; @W = 14; @H = 24; @Character #WideC0x926 { @Size = 20; } }
+      @PanelCell #WideB0x927 { @X = 126; @Y = 432; @W = 14; @H = 24; @Character #WideC0x927 { @Size = 20; } }
+      @PanelCell #WideB0x928 { @X = 140; @Y = 432; @W = 14; @H = 24; @Character #WideC0x928 { @Size = 20; } }
+      @PanelCell #WideB0x929 { @X = 154; @Y = 432; @W = 14; @H = 24; @Character #WideC0x929 { @Size = 20; } }
+      @PanelCell #WideB0x930 { @X = 168; @Y = 432; @W = 14; @H = 24; @Character #WideC0x930 { @Size = 20; } }
+      @PanelCell #WideB0x931 { @X = 182; @Y = 432; @W = 14; @H = 24; @Character #WideC0x931 { @Size = 20; } }
+      @PanelCell #WideB0x932 { @X = 196; @Y = 432; @W = 14; @H = 24; @Character #WideC0x932 { @Size = 20; } }
+      @PanelCell #WideB0x933 { @X = 210; @Y = 432; @W = 14; @H = 24; @Character #WideC0x933 { @Size = 20; } }
+      @PanelCell #WideB0x934 { @X = 224; @Y = 432; @W = 14; @H = 24; @Character #WideC0x934 { @Size = 20; } }
+      @PanelCell #WideB0x935 { @X = 238; @Y = 432; @W = 14; @H = 24; @Character #WideC0x935 { @Size = 20; } }
+      @PanelCell #WideB0x936 { @X = 252; @Y = 432; @W = 14; @H = 24; @Character #WideC0x936 { @Size = 20; } }
+      @PanelCell #WideB0x937 { @X = 266; @Y = 432; @W = 14; @H = 24; @Character #WideC0x937 { @Size = 20; } }
+      @PanelCell #WideB0x938 { @X = 280; @Y = 432; @W = 14; @H = 24; @Character #WideC0x938 { @Size = 20; } }
+      @PanelCell #WideB0x939 { @X = 294; @Y = 432; @W = 14; @H = 24; @Character #WideC0x939 { @Size = 20; } }
+      @PanelCell #WideB0x940 { @X = 308; @Y = 432; @W = 14; @H = 24; @Character #WideC0x940 { @Size = 20; } }
+      @PanelCell #WideB0x941 { @X = 322; @Y = 432; @W = 14; @H = 24; @Character #WideC0x941 { @Size = 20; } }
+      @PanelCell #WideB0x942 { @X = 336; @Y = 432; @W = 14; @H = 24; @Character #WideC0x942 { @Size = 20; } }
+      @PanelCell #WideB0x943 { @X = 350; @Y = 432; @W = 14; @H = 24; @Character #WideC0x943 { @Size = 20; } }
+      @PanelCell #WideB0x944 { @X = 364; @Y = 432; @W = 14; @H = 24; @Character #WideC0x944 { @Size = 20; } }
+      @PanelCell #WideB0x945 { @X = 378; @Y = 432; @W = 14; @H = 24; @Character #WideC0x945 { @Size = 20; } }
+      @PanelCell #WideB0x946 { @X = 392; @Y = 432; @W = 14; @H = 24; @Character #WideC0x946 { @Size = 20; } }
+      @PanelCell #WideB0x947 { @X = 406; @Y = 432; @W = 14; @H = 24; @Character #WideC0x947 { @Size = 20; } }
+      @PanelCell #WideB0x948 { @X = 420; @Y = 432; @W = 14; @H = 24; @Character #WideC0x948 { @Size = 20; } }
+      @PanelCell #WideB0x949 { @X = 434; @Y = 432; @W = 14; @H = 24; @Character #WideC0x949 { @Size = 20; } }
+      @PanelCell #WideB0x950 { @X = 448; @Y = 432; @W = 14; @H = 24; @Character #WideC0x950 { @Size = 20; } }
+      @PanelCell #WideB0x951 { @X = 462; @Y = 432; @W = 14; @H = 24; @Character #WideC0x951 { @Size = 20; } }
+      @PanelCell #WideB0x952 { @X = 476; @Y = 432; @W = 14; @H = 24; @Character #WideC0x952 { @Size = 20; } }
+      @PanelCell #WideB0x953 { @X = 490; @Y = 432; @W = 14; @H = 24; @Character #WideC0x953 { @Size = 20; } }
+      @PanelCell #WideB0x954 { @X = 504; @Y = 432; @W = 14; @H = 24; @Character #WideC0x954 { @Size = 20; } }
+      @PanelCell #WideB0x955 { @X = 518; @Y = 432; @W = 14; @H = 24; @Character #WideC0x955 { @Size = 20; } }
+      @PanelCell #WideB0x956 { @X = 532; @Y = 432; @W = 14; @H = 24; @Character #WideC0x956 { @Size = 20; } }
+      @PanelCell #WideB0x957 { @X = 546; @Y = 432; @W = 14; @H = 24; @Character #WideC0x957 { @Size = 20; } }
+      @PanelCell #WideB0x958 { @X = 560; @Y = 432; @W = 14; @H = 24; @Character #WideC0x958 { @Size = 20; } }
+      @PanelCell #WideB0x959 { @X = 574; @Y = 432; @W = 14; @H = 24; @Character #WideC0x959 { @Size = 20; } }
+      @PanelCell #WideB0x960 { @X = 588; @Y = 432; @W = 14; @H = 24; @Character #WideC0x960 { @Size = 20; } }
+      @PanelCell #WideB0x961 { @X = 602; @Y = 432; @W = 14; @H = 24; @Character #WideC0x961 { @Size = 20; } }
+      @PanelCell #WideB0x962 { @X = 616; @Y = 432; @W = 14; @H = 24; @Character #WideC0x962 { @Size = 20; } }
+      @PanelCell #WideB0x963 { @X = 630; @Y = 432; @W = 14; @H = 24; @Character #WideC0x963 { @Size = 20; } }
+      @PanelCell #WideB0x964 { @X = 644; @Y = 432; @W = 14; @H = 24; @Character #WideC0x964 { @Size = 20; } }
+      @PanelCell #WideB0x965 { @X = 658; @Y = 432; @W = 14; @H = 24; @Character #WideC0x965 { @Size = 20; } }
+      @PanelCell #WideB0x966 { @X = 672; @Y = 432; @W = 14; @H = 24; @Character #WideC0x966 { @Size = 20; } }
+      @PanelCell #WideB0x967 { @X = 686; @Y = 432; @W = 14; @H = 24; @Character #WideC0x967 { @Size = 20; } }
+      @PanelCell #WideB0x968 { @X = 700; @Y = 432; @W = 14; @H = 24; @Character #WideC0x968 { @Size = 20; } }
+    }
+    @Line #WideRow0 { @X = 16; @Y = 16; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow1 { @X = 16; @Y = 40; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow2 { @X = 16; @Y = 64; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow3 { @X = 16; @Y = 88; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow4 { @X = 16; @Y = 112; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow5 { @X = 16; @Y = 136; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow6 { @X = 16; @Y = 160; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow7 { @X = 16; @Y = 184; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow8 { @X = 16; @Y = 208; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow9 { @X = 16; @Y = 232; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow10 { @X = 16; @Y = 256; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow11 { @X = 16; @Y = 280; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow12 { @X = 16; @Y = 304; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow13 { @X = 16; @Y = 328; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow14 { @X = 16; @Y = 352; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow15 { @X = 16; @Y = 376; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow16 { @X = 16; @Y = 400; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow17 { @X = 16; @Y = 424; @H = 24; @W = 714; @Size = 20; }
+    @Line #WideRow18 { @X = 16; @Y = 448; @H = 24; @W = 714; @Size = 20; }
+    Button #Point0 { Anchor: (Left: 16, Top: 16, Width: 14, Height: 24); }
+    Button #Point1 { Anchor: (Left: 30, Top: 16, Width: 14, Height: 24); }
+    Button #Point2 { Anchor: (Left: 44, Top: 16, Width: 14, Height: 24); }
+    Button #Point3 { Anchor: (Left: 58, Top: 16, Width: 14, Height: 24); }
+    Button #Point4 { Anchor: (Left: 72, Top: 16, Width: 14, Height: 24); }
+    Button #Point5 { Anchor: (Left: 86, Top: 16, Width: 14, Height: 24); }
+    Button #Point6 { Anchor: (Left: 100, Top: 16, Width: 14, Height: 24); }
+    Button #Point7 { Anchor: (Left: 114, Top: 16, Width: 14, Height: 24); }
+    Button #Point8 { Anchor: (Left: 128, Top: 16, Width: 14, Height: 24); }
+    Button #Point9 { Anchor: (Left: 142, Top: 16, Width: 14, Height: 24); }
+    Button #Point10 { Anchor: (Left: 156, Top: 16, Width: 14, Height: 24); }
+    Button #Point11 { Anchor: (Left: 170, Top: 16, Width: 14, Height: 24); }
+    Button #Point12 { Anchor: (Left: 184, Top: 16, Width: 14, Height: 24); }
+    Button #Point13 { Anchor: (Left: 198, Top: 16, Width: 14, Height: 24); }
+    Button #Point14 { Anchor: (Left: 212, Top: 16, Width: 14, Height: 24); }
+    Button #Point15 { Anchor: (Left: 226, Top: 16, Width: 14, Height: 24); }
+    Button #Point16 { Anchor: (Left: 240, Top: 16, Width: 14, Height: 24); }
+    Button #Point17 { Anchor: (Left: 254, Top: 16, Width: 14, Height: 24); }
+    Button #Point18 { Anchor: (Left: 268, Top: 16, Width: 14, Height: 24); }
+    Button #Point19 { Anchor: (Left: 282, Top: 16, Width: 14, Height: 24); }
+    Button #Point20 { Anchor: (Left: 296, Top: 16, Width: 14, Height: 24); }
+    Button #Point21 { Anchor: (Left: 310, Top: 16, Width: 14, Height: 24); }
+    Button #Point22 { Anchor: (Left: 324, Top: 16, Width: 14, Height: 24); }
+    Button #Point23 { Anchor: (Left: 338, Top: 16, Width: 14, Height: 24); }
+    Button #Point24 { Anchor: (Left: 352, Top: 16, Width: 14, Height: 24); }
+    Button #Point25 { Anchor: (Left: 366, Top: 16, Width: 14, Height: 24); }
+    Button #Point26 { Anchor: (Left: 380, Top: 16, Width: 14, Height: 24); }
+    Button #Point27 { Anchor: (Left: 394, Top: 16, Width: 14, Height: 24); }
+    Button #Point28 { Anchor: (Left: 408, Top: 16, Width: 14, Height: 24); }
+    Button #Point29 { Anchor: (Left: 422, Top: 16, Width: 14, Height: 24); }
+    Button #Point30 { Anchor: (Left: 436, Top: 16, Width: 14, Height: 24); }
+    Button #Point31 { Anchor: (Left: 450, Top: 16, Width: 14, Height: 24); }
+    Button #Point32 { Anchor: (Left: 464, Top: 16, Width: 14, Height: 24); }
+    Button #Point33 { Anchor: (Left: 478, Top: 16, Width: 14, Height: 24); }
+    Button #Point34 { Anchor: (Left: 492, Top: 16, Width: 14, Height: 24); }
+    Button #Point35 { Anchor: (Left: 506, Top: 16, Width: 14, Height: 24); }
+    Button #Point36 { Anchor: (Left: 520, Top: 16, Width: 14, Height: 24); }
+    Button #Point37 { Anchor: (Left: 534, Top: 16, Width: 14, Height: 24); }
+    Button #Point38 { Anchor: (Left: 548, Top: 16, Width: 14, Height: 24); }
+    Button #Point39 { Anchor: (Left: 562, Top: 16, Width: 14, Height: 24); }
+    Button #Point40 { Anchor: (Left: 576, Top: 16, Width: 14, Height: 24); }
+    Button #Point41 { Anchor: (Left: 590, Top: 16, Width: 14, Height: 24); }
+    Button #Point42 { Anchor: (Left: 604, Top: 16, Width: 14, Height: 24); }
+    Button #Point43 { Anchor: (Left: 618, Top: 16, Width: 14, Height: 24); }
+    Button #Point44 { Anchor: (Left: 632, Top: 16, Width: 14, Height: 24); }
+    Button #Point45 { Anchor: (Left: 646, Top: 16, Width: 14, Height: 24); }
+    Button #Point46 { Anchor: (Left: 660, Top: 16, Width: 14, Height: 24); }
+    Button #Point47 { Anchor: (Left: 674, Top: 16, Width: 14, Height: 24); }
+    Button #Point48 { Anchor: (Left: 688, Top: 16, Width: 14, Height: 24); }
+    Button #Point49 { Anchor: (Left: 702, Top: 16, Width: 14, Height: 24); }
+    Button #Point50 { Anchor: (Left: 716, Top: 16, Width: 14, Height: 24); }
+    Button #Point51 { Anchor: (Left: 16, Top: 40, Width: 14, Height: 24); }
+    Button #Point52 { Anchor: (Left: 30, Top: 40, Width: 14, Height: 24); }
+    Button #Point53 { Anchor: (Left: 44, Top: 40, Width: 14, Height: 24); }
+    Button #Point54 { Anchor: (Left: 58, Top: 40, Width: 14, Height: 24); }
+    Button #Point55 { Anchor: (Left: 72, Top: 40, Width: 14, Height: 24); }
+    Button #Point56 { Anchor: (Left: 86, Top: 40, Width: 14, Height: 24); }
+    Button #Point57 { Anchor: (Left: 100, Top: 40, Width: 14, Height: 24); }
+    Button #Point58 { Anchor: (Left: 114, Top: 40, Width: 14, Height: 24); }
+    Button #Point59 { Anchor: (Left: 128, Top: 40, Width: 14, Height: 24); }
+    Button #Point60 { Anchor: (Left: 142, Top: 40, Width: 14, Height: 24); }
+    Button #Point61 { Anchor: (Left: 156, Top: 40, Width: 14, Height: 24); }
+    Button #Point62 { Anchor: (Left: 170, Top: 40, Width: 14, Height: 24); }
+    Button #Point63 { Anchor: (Left: 184, Top: 40, Width: 14, Height: 24); }
+    Button #Point64 { Anchor: (Left: 198, Top: 40, Width: 14, Height: 24); }
+    Button #Point65 { Anchor: (Left: 212, Top: 40, Width: 14, Height: 24); }
+    Button #Point66 { Anchor: (Left: 226, Top: 40, Width: 14, Height: 24); }
+    Button #Point67 { Anchor: (Left: 240, Top: 40, Width: 14, Height: 24); }
+    Button #Point68 { Anchor: (Left: 254, Top: 40, Width: 14, Height: 24); }
+    Button #Point69 { Anchor: (Left: 268, Top: 40, Width: 14, Height: 24); }
+    Button #Point70 { Anchor: (Left: 282, Top: 40, Width: 14, Height: 24); }
+    Button #Point71 { Anchor: (Left: 296, Top: 40, Width: 14, Height: 24); }
+    Button #Point72 { Anchor: (Left: 310, Top: 40, Width: 14, Height: 24); }
+    Button #Point73 { Anchor: (Left: 324, Top: 40, Width: 14, Height: 24); }
+    Button #Point74 { Anchor: (Left: 338, Top: 40, Width: 14, Height: 24); }
+    Button #Point75 { Anchor: (Left: 352, Top: 40, Width: 14, Height: 24); }
+    Button #Point76 { Anchor: (Left: 366, Top: 40, Width: 14, Height: 24); }
+    Button #Point77 { Anchor: (Left: 380, Top: 40, Width: 14, Height: 24); }
+    Button #Point78 { Anchor: (Left: 394, Top: 40, Width: 14, Height: 24); }
+    Button #Point79 { Anchor: (Left: 408, Top: 40, Width: 14, Height: 24); }
+    Button #Point80 { Anchor: (Left: 422, Top: 40, Width: 14, Height: 24); }
+    Button #Point81 { Anchor: (Left: 436, Top: 40, Width: 14, Height: 24); }
+    Button #Point82 { Anchor: (Left: 450, Top: 40, Width: 14, Height: 24); }
+    Button #Point83 { Anchor: (Left: 464, Top: 40, Width: 14, Height: 24); }
+    Button #Point84 { Anchor: (Left: 478, Top: 40, Width: 14, Height: 24); }
+    Button #Point85 { Anchor: (Left: 492, Top: 40, Width: 14, Height: 24); }
+    Button #Point86 { Anchor: (Left: 506, Top: 40, Width: 14, Height: 24); }
+    Button #Point87 { Anchor: (Left: 520, Top: 40, Width: 14, Height: 24); }
+    Button #Point88 { Anchor: (Left: 534, Top: 40, Width: 14, Height: 24); }
+    Button #Point89 { Anchor: (Left: 548, Top: 40, Width: 14, Height: 24); }
+    Button #Point90 { Anchor: (Left: 562, Top: 40, Width: 14, Height: 24); }
+    Button #Point91 { Anchor: (Left: 576, Top: 40, Width: 14, Height: 24); }
+    Button #Point92 { Anchor: (Left: 590, Top: 40, Width: 14, Height: 24); }
+    Button #Point93 { Anchor: (Left: 604, Top: 40, Width: 14, Height: 24); }
+    Button #Point94 { Anchor: (Left: 618, Top: 40, Width: 14, Height: 24); }
+    Button #Point95 { Anchor: (Left: 632, Top: 40, Width: 14, Height: 24); }
+    Button #Point96 { Anchor: (Left: 646, Top: 40, Width: 14, Height: 24); }
+    Button #Point97 { Anchor: (Left: 660, Top: 40, Width: 14, Height: 24); }
+    Button #Point98 { Anchor: (Left: 674, Top: 40, Width: 14, Height: 24); }
+    Button #Point99 { Anchor: (Left: 688, Top: 40, Width: 14, Height: 24); }
+    Button #Point100 { Anchor: (Left: 702, Top: 40, Width: 14, Height: 24); }
+    Button #Point101 { Anchor: (Left: 716, Top: 40, Width: 14, Height: 24); }
+    Button #Point102 { Anchor: (Left: 16, Top: 64, Width: 14, Height: 24); }
+    Button #Point103 { Anchor: (Left: 30, Top: 64, Width: 14, Height: 24); }
+    Button #Point104 { Anchor: (Left: 44, Top: 64, Width: 14, Height: 24); }
+    Button #Point105 { Anchor: (Left: 58, Top: 64, Width: 14, Height: 24); }
+    Button #Point106 { Anchor: (Left: 72, Top: 64, Width: 14, Height: 24); }
+    Button #Point107 { Anchor: (Left: 86, Top: 64, Width: 14, Height: 24); }
+    Button #Point108 { Anchor: (Left: 100, Top: 64, Width: 14, Height: 24); }
+    Button #Point109 { Anchor: (Left: 114, Top: 64, Width: 14, Height: 24); }
+    Button #Point110 { Anchor: (Left: 128, Top: 64, Width: 14, Height: 24); }
+    Button #Point111 { Anchor: (Left: 142, Top: 64, Width: 14, Height: 24); }
+    Button #Point112 { Anchor: (Left: 156, Top: 64, Width: 14, Height: 24); }
+    Button #Point113 { Anchor: (Left: 170, Top: 64, Width: 14, Height: 24); }
+    Button #Point114 { Anchor: (Left: 184, Top: 64, Width: 14, Height: 24); }
+    Button #Point115 { Anchor: (Left: 198, Top: 64, Width: 14, Height: 24); }
+    Button #Point116 { Anchor: (Left: 212, Top: 64, Width: 14, Height: 24); }
+    Button #Point117 { Anchor: (Left: 226, Top: 64, Width: 14, Height: 24); }
+    Button #Point118 { Anchor: (Left: 240, Top: 64, Width: 14, Height: 24); }
+    Button #Point119 { Anchor: (Left: 254, Top: 64, Width: 14, Height: 24); }
+    Button #Point120 { Anchor: (Left: 268, Top: 64, Width: 14, Height: 24); }
+    Button #Point121 { Anchor: (Left: 282, Top: 64, Width: 14, Height: 24); }
+    Button #Point122 { Anchor: (Left: 296, Top: 64, Width: 14, Height: 24); }
+    Button #Point123 { Anchor: (Left: 310, Top: 64, Width: 14, Height: 24); }
+    Button #Point124 { Anchor: (Left: 324, Top: 64, Width: 14, Height: 24); }
+    Button #Point125 { Anchor: (Left: 338, Top: 64, Width: 14, Height: 24); }
+    Button #Point126 { Anchor: (Left: 352, Top: 64, Width: 14, Height: 24); }
+    Button #Point127 { Anchor: (Left: 366, Top: 64, Width: 14, Height: 24); }
+    Button #Point128 { Anchor: (Left: 380, Top: 64, Width: 14, Height: 24); }
+    Button #Point129 { Anchor: (Left: 394, Top: 64, Width: 14, Height: 24); }
+    Button #Point130 { Anchor: (Left: 408, Top: 64, Width: 14, Height: 24); }
+    Button #Point131 { Anchor: (Left: 422, Top: 64, Width: 14, Height: 24); }
+    Button #Point132 { Anchor: (Left: 436, Top: 64, Width: 14, Height: 24); }
+    Button #Point133 { Anchor: (Left: 450, Top: 64, Width: 14, Height: 24); }
+    Button #Point134 { Anchor: (Left: 464, Top: 64, Width: 14, Height: 24); }
+    Button #Point135 { Anchor: (Left: 478, Top: 64, Width: 14, Height: 24); }
+    Button #Point136 { Anchor: (Left: 492, Top: 64, Width: 14, Height: 24); }
+    Button #Point137 { Anchor: (Left: 506, Top: 64, Width: 14, Height: 24); }
+    Button #Point138 { Anchor: (Left: 520, Top: 64, Width: 14, Height: 24); }
+    Button #Point139 { Anchor: (Left: 534, Top: 64, Width: 14, Height: 24); }
+    Button #Point140 { Anchor: (Left: 548, Top: 64, Width: 14, Height: 24); }
+    Button #Point141 { Anchor: (Left: 562, Top: 64, Width: 14, Height: 24); }
+    Button #Point142 { Anchor: (Left: 576, Top: 64, Width: 14, Height: 24); }
+    Button #Point143 { Anchor: (Left: 590, Top: 64, Width: 14, Height: 24); }
+    Button #Point144 { Anchor: (Left: 604, Top: 64, Width: 14, Height: 24); }
+    Button #Point145 { Anchor: (Left: 618, Top: 64, Width: 14, Height: 24); }
+    Button #Point146 { Anchor: (Left: 632, Top: 64, Width: 14, Height: 24); }
+    Button #Point147 { Anchor: (Left: 646, Top: 64, Width: 14, Height: 24); }
+    Button #Point148 { Anchor: (Left: 660, Top: 64, Width: 14, Height: 24); }
+    Button #Point149 { Anchor: (Left: 674, Top: 64, Width: 14, Height: 24); }
+    Button #Point150 { Anchor: (Left: 688, Top: 64, Width: 14, Height: 24); }
+    Button #Point151 { Anchor: (Left: 702, Top: 64, Width: 14, Height: 24); }
+    Button #Point152 { Anchor: (Left: 716, Top: 64, Width: 14, Height: 24); }
+    Button #Point153 { Anchor: (Left: 16, Top: 88, Width: 14, Height: 24); }
+    Button #Point154 { Anchor: (Left: 30, Top: 88, Width: 14, Height: 24); }
+    Button #Point155 { Anchor: (Left: 44, Top: 88, Width: 14, Height: 24); }
+    Button #Point156 { Anchor: (Left: 58, Top: 88, Width: 14, Height: 24); }
+    Button #Point157 { Anchor: (Left: 72, Top: 88, Width: 14, Height: 24); }
+    Button #Point158 { Anchor: (Left: 86, Top: 88, Width: 14, Height: 24); }
+    Button #Point159 { Anchor: (Left: 100, Top: 88, Width: 14, Height: 24); }
+    Button #Point160 { Anchor: (Left: 114, Top: 88, Width: 14, Height: 24); }
+    Button #Point161 { Anchor: (Left: 128, Top: 88, Width: 14, Height: 24); }
+    Button #Point162 { Anchor: (Left: 142, Top: 88, Width: 14, Height: 24); }
+    Button #Point163 { Anchor: (Left: 156, Top: 88, Width: 14, Height: 24); }
+    Button #Point164 { Anchor: (Left: 170, Top: 88, Width: 14, Height: 24); }
+    Button #Point165 { Anchor: (Left: 184, Top: 88, Width: 14, Height: 24); }
+    Button #Point166 { Anchor: (Left: 198, Top: 88, Width: 14, Height: 24); }
+    Button #Point167 { Anchor: (Left: 212, Top: 88, Width: 14, Height: 24); }
+    Button #Point168 { Anchor: (Left: 226, Top: 88, Width: 14, Height: 24); }
+    Button #Point169 { Anchor: (Left: 240, Top: 88, Width: 14, Height: 24); }
+    Button #Point170 { Anchor: (Left: 254, Top: 88, Width: 14, Height: 24); }
+    Button #Point171 { Anchor: (Left: 268, Top: 88, Width: 14, Height: 24); }
+    Button #Point172 { Anchor: (Left: 282, Top: 88, Width: 14, Height: 24); }
+    Button #Point173 { Anchor: (Left: 296, Top: 88, Width: 14, Height: 24); }
+    Button #Point174 { Anchor: (Left: 310, Top: 88, Width: 14, Height: 24); }
+    Button #Point175 { Anchor: (Left: 324, Top: 88, Width: 14, Height: 24); }
+    Button #Point176 { Anchor: (Left: 338, Top: 88, Width: 14, Height: 24); }
+    Button #Point177 { Anchor: (Left: 352, Top: 88, Width: 14, Height: 24); }
+    Button #Point178 { Anchor: (Left: 366, Top: 88, Width: 14, Height: 24); }
+    Button #Point179 { Anchor: (Left: 380, Top: 88, Width: 14, Height: 24); }
+    Button #Point180 { Anchor: (Left: 394, Top: 88, Width: 14, Height: 24); }
+    Button #Point181 { Anchor: (Left: 408, Top: 88, Width: 14, Height: 24); }
+    Button #Point182 { Anchor: (Left: 422, Top: 88, Width: 14, Height: 24); }
+    Button #Point183 { Anchor: (Left: 436, Top: 88, Width: 14, Height: 24); }
+    Button #Point184 { Anchor: (Left: 450, Top: 88, Width: 14, Height: 24); }
+    Button #Point185 { Anchor: (Left: 464, Top: 88, Width: 14, Height: 24); }
+    Button #Point186 { Anchor: (Left: 478, Top: 88, Width: 14, Height: 24); }
+    Button #Point187 { Anchor: (Left: 492, Top: 88, Width: 14, Height: 24); }
+    Button #Point188 { Anchor: (Left: 506, Top: 88, Width: 14, Height: 24); }
+    Button #Point189 { Anchor: (Left: 520, Top: 88, Width: 14, Height: 24); }
+    Button #Point190 { Anchor: (Left: 534, Top: 88, Width: 14, Height: 24); }
+    Button #Point191 { Anchor: (Left: 548, Top: 88, Width: 14, Height: 24); }
+    Button #Point192 { Anchor: (Left: 562, Top: 88, Width: 14, Height: 24); }
+    Button #Point193 { Anchor: (Left: 576, Top: 88, Width: 14, Height: 24); }
+    Button #Point194 { Anchor: (Left: 590, Top: 88, Width: 14, Height: 24); }
+    Button #Point195 { Anchor: (Left: 604, Top: 88, Width: 14, Height: 24); }
+    Button #Point196 { Anchor: (Left: 618, Top: 88, Width: 14, Height: 24); }
+    Button #Point197 { Anchor: (Left: 632, Top: 88, Width: 14, Height: 24); }
+    Button #Point198 { Anchor: (Left: 646, Top: 88, Width: 14, Height: 24); }
+    Button #Point199 { Anchor: (Left: 660, Top: 88, Width: 14, Height: 24); }
+    Button #Point200 { Anchor: (Left: 674, Top: 88, Width: 14, Height: 24); }
+    Button #Point201 { Anchor: (Left: 688, Top: 88, Width: 14, Height: 24); }
+    Button #Point202 { Anchor: (Left: 702, Top: 88, Width: 14, Height: 24); }
+    Button #Point203 { Anchor: (Left: 716, Top: 88, Width: 14, Height: 24); }
+    Button #Point204 { Anchor: (Left: 16, Top: 112, Width: 14, Height: 24); }
+    Button #Point205 { Anchor: (Left: 30, Top: 112, Width: 14, Height: 24); }
+    Button #Point206 { Anchor: (Left: 44, Top: 112, Width: 14, Height: 24); }
+    Button #Point207 { Anchor: (Left: 58, Top: 112, Width: 14, Height: 24); }
+    Button #Point208 { Anchor: (Left: 72, Top: 112, Width: 14, Height: 24); }
+    Button #Point209 { Anchor: (Left: 86, Top: 112, Width: 14, Height: 24); }
+    Button #Point210 { Anchor: (Left: 100, Top: 112, Width: 14, Height: 24); }
+    Button #Point211 { Anchor: (Left: 114, Top: 112, Width: 14, Height: 24); }
+    Button #Point212 { Anchor: (Left: 128, Top: 112, Width: 14, Height: 24); }
+    Button #Point213 { Anchor: (Left: 142, Top: 112, Width: 14, Height: 24); }
+    Button #Point214 { Anchor: (Left: 156, Top: 112, Width: 14, Height: 24); }
+    Button #Point215 { Anchor: (Left: 170, Top: 112, Width: 14, Height: 24); }
+    Button #Point216 { Anchor: (Left: 184, Top: 112, Width: 14, Height: 24); }
+    Button #Point217 { Anchor: (Left: 198, Top: 112, Width: 14, Height: 24); }
+    Button #Point218 { Anchor: (Left: 212, Top: 112, Width: 14, Height: 24); }
+    Button #Point219 { Anchor: (Left: 226, Top: 112, Width: 14, Height: 24); }
+    Button #Point220 { Anchor: (Left: 240, Top: 112, Width: 14, Height: 24); }
+    Button #Point221 { Anchor: (Left: 254, Top: 112, Width: 14, Height: 24); }
+    Button #Point222 { Anchor: (Left: 268, Top: 112, Width: 14, Height: 24); }
+    Button #Point223 { Anchor: (Left: 282, Top: 112, Width: 14, Height: 24); }
+    Button #Point224 { Anchor: (Left: 296, Top: 112, Width: 14, Height: 24); }
+    Button #Point225 { Anchor: (Left: 310, Top: 112, Width: 14, Height: 24); }
+    Button #Point226 { Anchor: (Left: 324, Top: 112, Width: 14, Height: 24); }
+    Button #Point227 { Anchor: (Left: 338, Top: 112, Width: 14, Height: 24); }
+    Button #Point228 { Anchor: (Left: 352, Top: 112, Width: 14, Height: 24); }
+    Button #Point229 { Anchor: (Left: 366, Top: 112, Width: 14, Height: 24); }
+    Button #Point230 { Anchor: (Left: 380, Top: 112, Width: 14, Height: 24); }
+    Button #Point231 { Anchor: (Left: 394, Top: 112, Width: 14, Height: 24); }
+    Button #Point232 { Anchor: (Left: 408, Top: 112, Width: 14, Height: 24); }
+    Button #Point233 { Anchor: (Left: 422, Top: 112, Width: 14, Height: 24); }
+    Button #Point234 { Anchor: (Left: 436, Top: 112, Width: 14, Height: 24); }
+    Button #Point235 { Anchor: (Left: 450, Top: 112, Width: 14, Height: 24); }
+    Button #Point236 { Anchor: (Left: 464, Top: 112, Width: 14, Height: 24); }
+    Button #Point237 { Anchor: (Left: 478, Top: 112, Width: 14, Height: 24); }
+    Button #Point238 { Anchor: (Left: 492, Top: 112, Width: 14, Height: 24); }
+    Button #Point239 { Anchor: (Left: 506, Top: 112, Width: 14, Height: 24); }
+    Button #Point240 { Anchor: (Left: 520, Top: 112, Width: 14, Height: 24); }
+    Button #Point241 { Anchor: (Left: 534, Top: 112, Width: 14, Height: 24); }
+    Button #Point242 { Anchor: (Left: 548, Top: 112, Width: 14, Height: 24); }
+    Button #Point243 { Anchor: (Left: 562, Top: 112, Width: 14, Height: 24); }
+    Button #Point244 { Anchor: (Left: 576, Top: 112, Width: 14, Height: 24); }
+    Button #Point245 { Anchor: (Left: 590, Top: 112, Width: 14, Height: 24); }
+    Button #Point246 { Anchor: (Left: 604, Top: 112, Width: 14, Height: 24); }
+    Button #Point247 { Anchor: (Left: 618, Top: 112, Width: 14, Height: 24); }
+    Button #Point248 { Anchor: (Left: 632, Top: 112, Width: 14, Height: 24); }
+    Button #Point249 { Anchor: (Left: 646, Top: 112, Width: 14, Height: 24); }
+    Button #Point250 { Anchor: (Left: 660, Top: 112, Width: 14, Height: 24); }
+    Button #Point251 { Anchor: (Left: 674, Top: 112, Width: 14, Height: 24); }
+    Button #Point252 { Anchor: (Left: 688, Top: 112, Width: 14, Height: 24); }
+    Button #Point253 { Anchor: (Left: 702, Top: 112, Width: 14, Height: 24); }
+    Button #Point254 { Anchor: (Left: 716, Top: 112, Width: 14, Height: 24); }
+    Button #Point255 { Anchor: (Left: 16, Top: 136, Width: 14, Height: 24); }
+    Button #Point256 { Anchor: (Left: 30, Top: 136, Width: 14, Height: 24); }
+    Button #Point257 { Anchor: (Left: 44, Top: 136, Width: 14, Height: 24); }
+    Button #Point258 { Anchor: (Left: 58, Top: 136, Width: 14, Height: 24); }
+    Button #Point259 { Anchor: (Left: 72, Top: 136, Width: 14, Height: 24); }
+    Button #Point260 { Anchor: (Left: 86, Top: 136, Width: 14, Height: 24); }
+    Button #Point261 { Anchor: (Left: 100, Top: 136, Width: 14, Height: 24); }
+    Button #Point262 { Anchor: (Left: 114, Top: 136, Width: 14, Height: 24); }
+    Button #Point263 { Anchor: (Left: 128, Top: 136, Width: 14, Height: 24); }
+    Button #Point264 { Anchor: (Left: 142, Top: 136, Width: 14, Height: 24); }
+    Button #Point265 { Anchor: (Left: 156, Top: 136, Width: 14, Height: 24); }
+    Button #Point266 { Anchor: (Left: 170, Top: 136, Width: 14, Height: 24); }
+    Button #Point267 { Anchor: (Left: 184, Top: 136, Width: 14, Height: 24); }
+    Button #Point268 { Anchor: (Left: 198, Top: 136, Width: 14, Height: 24); }
+    Button #Point269 { Anchor: (Left: 212, Top: 136, Width: 14, Height: 24); }
+    Button #Point270 { Anchor: (Left: 226, Top: 136, Width: 14, Height: 24); }
+    Button #Point271 { Anchor: (Left: 240, Top: 136, Width: 14, Height: 24); }
+    Button #Point272 { Anchor: (Left: 254, Top: 136, Width: 14, Height: 24); }
+    Button #Point273 { Anchor: (Left: 268, Top: 136, Width: 14, Height: 24); }
+    Button #Point274 { Anchor: (Left: 282, Top: 136, Width: 14, Height: 24); }
+    Button #Point275 { Anchor: (Left: 296, Top: 136, Width: 14, Height: 24); }
+    Button #Point276 { Anchor: (Left: 310, Top: 136, Width: 14, Height: 24); }
+    Button #Point277 { Anchor: (Left: 324, Top: 136, Width: 14, Height: 24); }
+    Button #Point278 { Anchor: (Left: 338, Top: 136, Width: 14, Height: 24); }
+    Button #Point279 { Anchor: (Left: 352, Top: 136, Width: 14, Height: 24); }
+    Button #Point280 { Anchor: (Left: 366, Top: 136, Width: 14, Height: 24); }
+    Button #Point281 { Anchor: (Left: 380, Top: 136, Width: 14, Height: 24); }
+    Button #Point282 { Anchor: (Left: 394, Top: 136, Width: 14, Height: 24); }
+    Button #Point283 { Anchor: (Left: 408, Top: 136, Width: 14, Height: 24); }
+    Button #Point284 { Anchor: (Left: 422, Top: 136, Width: 14, Height: 24); }
+    Button #Point285 { Anchor: (Left: 436, Top: 136, Width: 14, Height: 24); }
+    Button #Point286 { Anchor: (Left: 450, Top: 136, Width: 14, Height: 24); }
+    Button #Point287 { Anchor: (Left: 464, Top: 136, Width: 14, Height: 24); }
+    Button #Point288 { Anchor: (Left: 478, Top: 136, Width: 14, Height: 24); }
+    Button #Point289 { Anchor: (Left: 492, Top: 136, Width: 14, Height: 24); }
+    Button #Point290 { Anchor: (Left: 506, Top: 136, Width: 14, Height: 24); }
+    Button #Point291 { Anchor: (Left: 520, Top: 136, Width: 14, Height: 24); }
+    Button #Point292 { Anchor: (Left: 534, Top: 136, Width: 14, Height: 24); }
+    Button #Point293 { Anchor: (Left: 548, Top: 136, Width: 14, Height: 24); }
+    Button #Point294 { Anchor: (Left: 562, Top: 136, Width: 14, Height: 24); }
+    Button #Point295 { Anchor: (Left: 576, Top: 136, Width: 14, Height: 24); }
+    Button #Point296 { Anchor: (Left: 590, Top: 136, Width: 14, Height: 24); }
+    Button #Point297 { Anchor: (Left: 604, Top: 136, Width: 14, Height: 24); }
+    Button #Point298 { Anchor: (Left: 618, Top: 136, Width: 14, Height: 24); }
+    Button #Point299 { Anchor: (Left: 632, Top: 136, Width: 14, Height: 24); }
+    Button #Point300 { Anchor: (Left: 646, Top: 136, Width: 14, Height: 24); }
+    Button #Point301 { Anchor: (Left: 660, Top: 136, Width: 14, Height: 24); }
+    Button #Point302 { Anchor: (Left: 674, Top: 136, Width: 14, Height: 24); }
+    Button #Point303 { Anchor: (Left: 688, Top: 136, Width: 14, Height: 24); }
+    Button #Point304 { Anchor: (Left: 702, Top: 136, Width: 14, Height: 24); }
+    Button #Point305 { Anchor: (Left: 716, Top: 136, Width: 14, Height: 24); }
+    Button #Point306 { Anchor: (Left: 16, Top: 160, Width: 14, Height: 24); }
+    Button #Point307 { Anchor: (Left: 30, Top: 160, Width: 14, Height: 24); }
+    Button #Point308 { Anchor: (Left: 44, Top: 160, Width: 14, Height: 24); }
+    Button #Point309 { Anchor: (Left: 58, Top: 160, Width: 14, Height: 24); }
+    Button #Point310 { Anchor: (Left: 72, Top: 160, Width: 14, Height: 24); }
+    Button #Point311 { Anchor: (Left: 86, Top: 160, Width: 14, Height: 24); }
+    Button #Point312 { Anchor: (Left: 100, Top: 160, Width: 14, Height: 24); }
+    Button #Point313 { Anchor: (Left: 114, Top: 160, Width: 14, Height: 24); }
+    Button #Point314 { Anchor: (Left: 128, Top: 160, Width: 14, Height: 24); }
+    Button #Point315 { Anchor: (Left: 142, Top: 160, Width: 14, Height: 24); }
+    Button #Point316 { Anchor: (Left: 156, Top: 160, Width: 14, Height: 24); }
+    Button #Point317 { Anchor: (Left: 170, Top: 160, Width: 14, Height: 24); }
+    Button #Point318 { Anchor: (Left: 184, Top: 160, Width: 14, Height: 24); }
+    Button #Point319 { Anchor: (Left: 198, Top: 160, Width: 14, Height: 24); }
+    Button #Point320 { Anchor: (Left: 212, Top: 160, Width: 14, Height: 24); }
+    Button #Point321 { Anchor: (Left: 226, Top: 160, Width: 14, Height: 24); }
+    Button #Point322 { Anchor: (Left: 240, Top: 160, Width: 14, Height: 24); }
+    Button #Point323 { Anchor: (Left: 254, Top: 160, Width: 14, Height: 24); }
+    Button #Point324 { Anchor: (Left: 268, Top: 160, Width: 14, Height: 24); }
+    Button #Point325 { Anchor: (Left: 282, Top: 160, Width: 14, Height: 24); }
+    Button #Point326 { Anchor: (Left: 296, Top: 160, Width: 14, Height: 24); }
+    Button #Point327 { Anchor: (Left: 310, Top: 160, Width: 14, Height: 24); }
+    Button #Point328 { Anchor: (Left: 324, Top: 160, Width: 14, Height: 24); }
+    Button #Point329 { Anchor: (Left: 338, Top: 160, Width: 14, Height: 24); }
+    Button #Point330 { Anchor: (Left: 352, Top: 160, Width: 14, Height: 24); }
+    Button #Point331 { Anchor: (Left: 366, Top: 160, Width: 14, Height: 24); }
+    Button #Point332 { Anchor: (Left: 380, Top: 160, Width: 14, Height: 24); }
+    Button #Point333 { Anchor: (Left: 394, Top: 160, Width: 14, Height: 24); }
+    Button #Point334 { Anchor: (Left: 408, Top: 160, Width: 14, Height: 24); }
+    Button #Point335 { Anchor: (Left: 422, Top: 160, Width: 14, Height: 24); }
+    Button #Point336 { Anchor: (Left: 436, Top: 160, Width: 14, Height: 24); }
+    Button #Point337 { Anchor: (Left: 450, Top: 160, Width: 14, Height: 24); }
+    Button #Point338 { Anchor: (Left: 464, Top: 160, Width: 14, Height: 24); }
+    Button #Point339 { Anchor: (Left: 478, Top: 160, Width: 14, Height: 24); }
+    Button #Point340 { Anchor: (Left: 492, Top: 160, Width: 14, Height: 24); }
+    Button #Point341 { Anchor: (Left: 506, Top: 160, Width: 14, Height: 24); }
+    Button #Point342 { Anchor: (Left: 520, Top: 160, Width: 14, Height: 24); }
+    Button #Point343 { Anchor: (Left: 534, Top: 160, Width: 14, Height: 24); }
+    Button #Point344 { Anchor: (Left: 548, Top: 160, Width: 14, Height: 24); }
+    Button #Point345 { Anchor: (Left: 562, Top: 160, Width: 14, Height: 24); }
+    Button #Point346 { Anchor: (Left: 576, Top: 160, Width: 14, Height: 24); }
+    Button #Point347 { Anchor: (Left: 590, Top: 160, Width: 14, Height: 24); }
+    Button #Point348 { Anchor: (Left: 604, Top: 160, Width: 14, Height: 24); }
+    Button #Point349 { Anchor: (Left: 618, Top: 160, Width: 14, Height: 24); }
+    Button #Point350 { Anchor: (Left: 632, Top: 160, Width: 14, Height: 24); }
+    Button #Point351 { Anchor: (Left: 646, Top: 160, Width: 14, Height: 24); }
+    Button #Point352 { Anchor: (Left: 660, Top: 160, Width: 14, Height: 24); }
+    Button #Point353 { Anchor: (Left: 674, Top: 160, Width: 14, Height: 24); }
+    Button #Point354 { Anchor: (Left: 688, Top: 160, Width: 14, Height: 24); }
+    Button #Point355 { Anchor: (Left: 702, Top: 160, Width: 14, Height: 24); }
+    Button #Point356 { Anchor: (Left: 716, Top: 160, Width: 14, Height: 24); }
+    Button #Point357 { Anchor: (Left: 16, Top: 184, Width: 14, Height: 24); }
+    Button #Point358 { Anchor: (Left: 30, Top: 184, Width: 14, Height: 24); }
+    Button #Point359 { Anchor: (Left: 44, Top: 184, Width: 14, Height: 24); }
+    Button #Point360 { Anchor: (Left: 58, Top: 184, Width: 14, Height: 24); }
+    Button #Point361 { Anchor: (Left: 72, Top: 184, Width: 14, Height: 24); }
+    Button #Point362 { Anchor: (Left: 86, Top: 184, Width: 14, Height: 24); }
+    Button #Point363 { Anchor: (Left: 100, Top: 184, Width: 14, Height: 24); }
+    Button #Point364 { Anchor: (Left: 114, Top: 184, Width: 14, Height: 24); }
+    Button #Point365 { Anchor: (Left: 128, Top: 184, Width: 14, Height: 24); }
+    Button #Point366 { Anchor: (Left: 142, Top: 184, Width: 14, Height: 24); }
+    Button #Point367 { Anchor: (Left: 156, Top: 184, Width: 14, Height: 24); }
+    Button #Point368 { Anchor: (Left: 170, Top: 184, Width: 14, Height: 24); }
+    Button #Point369 { Anchor: (Left: 184, Top: 184, Width: 14, Height: 24); }
+    Button #Point370 { Anchor: (Left: 198, Top: 184, Width: 14, Height: 24); }
+    Button #Point371 { Anchor: (Left: 212, Top: 184, Width: 14, Height: 24); }
+    Button #Point372 { Anchor: (Left: 226, Top: 184, Width: 14, Height: 24); }
+    Button #Point373 { Anchor: (Left: 240, Top: 184, Width: 14, Height: 24); }
+    Button #Point374 { Anchor: (Left: 254, Top: 184, Width: 14, Height: 24); }
+    Button #Point375 { Anchor: (Left: 268, Top: 184, Width: 14, Height: 24); }
+    Button #Point376 { Anchor: (Left: 282, Top: 184, Width: 14, Height: 24); }
+    Button #Point377 { Anchor: (Left: 296, Top: 184, Width: 14, Height: 24); }
+    Button #Point378 { Anchor: (Left: 310, Top: 184, Width: 14, Height: 24); }
+    Button #Point379 { Anchor: (Left: 324, Top: 184, Width: 14, Height: 24); }
+    Button #Point380 { Anchor: (Left: 338, Top: 184, Width: 14, Height: 24); }
+    Button #Point381 { Anchor: (Left: 352, Top: 184, Width: 14, Height: 24); }
+    Button #Point382 { Anchor: (Left: 366, Top: 184, Width: 14, Height: 24); }
+    Button #Point383 { Anchor: (Left: 380, Top: 184, Width: 14, Height: 24); }
+    Button #Point384 { Anchor: (Left: 394, Top: 184, Width: 14, Height: 24); }
+    Button #Point385 { Anchor: (Left: 408, Top: 184, Width: 14, Height: 24); }
+    Button #Point386 { Anchor: (Left: 422, Top: 184, Width: 14, Height: 24); }
+    Button #Point387 { Anchor: (Left: 436, Top: 184, Width: 14, Height: 24); }
+    Button #Point388 { Anchor: (Left: 450, Top: 184, Width: 14, Height: 24); }
+    Button #Point389 { Anchor: (Left: 464, Top: 184, Width: 14, Height: 24); }
+    Button #Point390 { Anchor: (Left: 478, Top: 184, Width: 14, Height: 24); }
+    Button #Point391 { Anchor: (Left: 492, Top: 184, Width: 14, Height: 24); }
+    Button #Point392 { Anchor: (Left: 506, Top: 184, Width: 14, Height: 24); }
+    Button #Point393 { Anchor: (Left: 520, Top: 184, Width: 14, Height: 24); }
+    Button #Point394 { Anchor: (Left: 534, Top: 184, Width: 14, Height: 24); }
+    Button #Point395 { Anchor: (Left: 548, Top: 184, Width: 14, Height: 24); }
+    Button #Point396 { Anchor: (Left: 562, Top: 184, Width: 14, Height: 24); }
+    Button #Point397 { Anchor: (Left: 576, Top: 184, Width: 14, Height: 24); }
+    Button #Point398 { Anchor: (Left: 590, Top: 184, Width: 14, Height: 24); }
+    Button #Point399 { Anchor: (Left: 604, Top: 184, Width: 14, Height: 24); }
+    Button #Point400 { Anchor: (Left: 618, Top: 184, Width: 14, Height: 24); }
+    Button #Point401 { Anchor: (Left: 632, Top: 184, Width: 14, Height: 24); }
+    Button #Point402 { Anchor: (Left: 646, Top: 184, Width: 14, Height: 24); }
+    Button #Point403 { Anchor: (Left: 660, Top: 184, Width: 14, Height: 24); }
+    Button #Point404 { Anchor: (Left: 674, Top: 184, Width: 14, Height: 24); }
+    Button #Point405 { Anchor: (Left: 688, Top: 184, Width: 14, Height: 24); }
+    Button #Point406 { Anchor: (Left: 702, Top: 184, Width: 14, Height: 24); }
+    Button #Point407 { Anchor: (Left: 716, Top: 184, Width: 14, Height: 24); }
+    Button #Point408 { Anchor: (Left: 16, Top: 208, Width: 14, Height: 24); }
+    Button #Point409 { Anchor: (Left: 30, Top: 208, Width: 14, Height: 24); }
+    Button #Point410 { Anchor: (Left: 44, Top: 208, Width: 14, Height: 24); }
+    Button #Point411 { Anchor: (Left: 58, Top: 208, Width: 14, Height: 24); }
+    Button #Point412 { Anchor: (Left: 72, Top: 208, Width: 14, Height: 24); }
+    Button #Point413 { Anchor: (Left: 86, Top: 208, Width: 14, Height: 24); }
+    Button #Point414 { Anchor: (Left: 100, Top: 208, Width: 14, Height: 24); }
+    Button #Point415 { Anchor: (Left: 114, Top: 208, Width: 14, Height: 24); }
+    Button #Point416 { Anchor: (Left: 128, Top: 208, Width: 14, Height: 24); }
+    Button #Point417 { Anchor: (Left: 142, Top: 208, Width: 14, Height: 24); }
+    Button #Point418 { Anchor: (Left: 156, Top: 208, Width: 14, Height: 24); }
+    Button #Point419 { Anchor: (Left: 170, Top: 208, Width: 14, Height: 24); }
+    Button #Point420 { Anchor: (Left: 184, Top: 208, Width: 14, Height: 24); }
+    Button #Point421 { Anchor: (Left: 198, Top: 208, Width: 14, Height: 24); }
+    Button #Point422 { Anchor: (Left: 212, Top: 208, Width: 14, Height: 24); }
+    Button #Point423 { Anchor: (Left: 226, Top: 208, Width: 14, Height: 24); }
+    Button #Point424 { Anchor: (Left: 240, Top: 208, Width: 14, Height: 24); }
+    Button #Point425 { Anchor: (Left: 254, Top: 208, Width: 14, Height: 24); }
+    Button #Point426 { Anchor: (Left: 268, Top: 208, Width: 14, Height: 24); }
+    Button #Point427 { Anchor: (Left: 282, Top: 208, Width: 14, Height: 24); }
+    Button #Point428 { Anchor: (Left: 296, Top: 208, Width: 14, Height: 24); }
+    Button #Point429 { Anchor: (Left: 310, Top: 208, Width: 14, Height: 24); }
+    Button #Point430 { Anchor: (Left: 324, Top: 208, Width: 14, Height: 24); }
+    Button #Point431 { Anchor: (Left: 338, Top: 208, Width: 14, Height: 24); }
+    Button #Point432 { Anchor: (Left: 352, Top: 208, Width: 14, Height: 24); }
+    Button #Point433 { Anchor: (Left: 366, Top: 208, Width: 14, Height: 24); }
+    Button #Point434 { Anchor: (Left: 380, Top: 208, Width: 14, Height: 24); }
+    Button #Point435 { Anchor: (Left: 394, Top: 208, Width: 14, Height: 24); }
+    Button #Point436 { Anchor: (Left: 408, Top: 208, Width: 14, Height: 24); }
+    Button #Point437 { Anchor: (Left: 422, Top: 208, Width: 14, Height: 24); }
+    Button #Point438 { Anchor: (Left: 436, Top: 208, Width: 14, Height: 24); }
+    Button #Point439 { Anchor: (Left: 450, Top: 208, Width: 14, Height: 24); }
+    Button #Point440 { Anchor: (Left: 464, Top: 208, Width: 14, Height: 24); }
+    Button #Point441 { Anchor: (Left: 478, Top: 208, Width: 14, Height: 24); }
+    Button #Point442 { Anchor: (Left: 492, Top: 208, Width: 14, Height: 24); }
+    Button #Point443 { Anchor: (Left: 506, Top: 208, Width: 14, Height: 24); }
+    Button #Point444 { Anchor: (Left: 520, Top: 208, Width: 14, Height: 24); }
+    Button #Point445 { Anchor: (Left: 534, Top: 208, Width: 14, Height: 24); }
+    Button #Point446 { Anchor: (Left: 548, Top: 208, Width: 14, Height: 24); }
+    Button #Point447 { Anchor: (Left: 562, Top: 208, Width: 14, Height: 24); }
+    Button #Point448 { Anchor: (Left: 576, Top: 208, Width: 14, Height: 24); }
+    Button #Point449 { Anchor: (Left: 590, Top: 208, Width: 14, Height: 24); }
+    Button #Point450 { Anchor: (Left: 604, Top: 208, Width: 14, Height: 24); }
+    Button #Point451 { Anchor: (Left: 618, Top: 208, Width: 14, Height: 24); }
+    Button #Point452 { Anchor: (Left: 632, Top: 208, Width: 14, Height: 24); }
+    Button #Point453 { Anchor: (Left: 646, Top: 208, Width: 14, Height: 24); }
+    Button #Point454 { Anchor: (Left: 660, Top: 208, Width: 14, Height: 24); }
+    Button #Point455 { Anchor: (Left: 674, Top: 208, Width: 14, Height: 24); }
+    Button #Point456 { Anchor: (Left: 688, Top: 208, Width: 14, Height: 24); }
+    Button #Point457 { Anchor: (Left: 702, Top: 208, Width: 14, Height: 24); }
+    Button #Point458 { Anchor: (Left: 716, Top: 208, Width: 14, Height: 24); }
+    Button #Point459 { Anchor: (Left: 16, Top: 232, Width: 14, Height: 24); }
+    Button #Point460 { Anchor: (Left: 30, Top: 232, Width: 14, Height: 24); }
+    Button #Point461 { Anchor: (Left: 44, Top: 232, Width: 14, Height: 24); }
+    Button #Point462 { Anchor: (Left: 58, Top: 232, Width: 14, Height: 24); }
+    Button #Point463 { Anchor: (Left: 72, Top: 232, Width: 14, Height: 24); }
+    Button #Point464 { Anchor: (Left: 86, Top: 232, Width: 14, Height: 24); }
+    Button #Point465 { Anchor: (Left: 100, Top: 232, Width: 14, Height: 24); }
+    Button #Point466 { Anchor: (Left: 114, Top: 232, Width: 14, Height: 24); }
+    Button #Point467 { Anchor: (Left: 128, Top: 232, Width: 14, Height: 24); }
+    Button #Point468 { Anchor: (Left: 142, Top: 232, Width: 14, Height: 24); }
+    Button #Point469 { Anchor: (Left: 156, Top: 232, Width: 14, Height: 24); }
+    Button #Point470 { Anchor: (Left: 170, Top: 232, Width: 14, Height: 24); }
+    Button #Point471 { Anchor: (Left: 184, Top: 232, Width: 14, Height: 24); }
+    Button #Point472 { Anchor: (Left: 198, Top: 232, Width: 14, Height: 24); }
+    Button #Point473 { Anchor: (Left: 212, Top: 232, Width: 14, Height: 24); }
+    Button #Point474 { Anchor: (Left: 226, Top: 232, Width: 14, Height: 24); }
+    Button #Point475 { Anchor: (Left: 240, Top: 232, Width: 14, Height: 24); }
+    Button #Point476 { Anchor: (Left: 254, Top: 232, Width: 14, Height: 24); }
+    Button #Point477 { Anchor: (Left: 268, Top: 232, Width: 14, Height: 24); }
+    Button #Point478 { Anchor: (Left: 282, Top: 232, Width: 14, Height: 24); }
+    Button #Point479 { Anchor: (Left: 296, Top: 232, Width: 14, Height: 24); }
+    Button #Point480 { Anchor: (Left: 310, Top: 232, Width: 14, Height: 24); }
+    Button #Point481 { Anchor: (Left: 324, Top: 232, Width: 14, Height: 24); }
+    Button #Point482 { Anchor: (Left: 338, Top: 232, Width: 14, Height: 24); }
+    Button #Point483 { Anchor: (Left: 352, Top: 232, Width: 14, Height: 24); }
+    Button #Point484 { Anchor: (Left: 366, Top: 232, Width: 14, Height: 24); }
+    Button #Point485 { Anchor: (Left: 380, Top: 232, Width: 14, Height: 24); }
+    Button #Point486 { Anchor: (Left: 394, Top: 232, Width: 14, Height: 24); }
+    Button #Point487 { Anchor: (Left: 408, Top: 232, Width: 14, Height: 24); }
+    Button #Point488 { Anchor: (Left: 422, Top: 232, Width: 14, Height: 24); }
+    Button #Point489 { Anchor: (Left: 436, Top: 232, Width: 14, Height: 24); }
+    Button #Point490 { Anchor: (Left: 450, Top: 232, Width: 14, Height: 24); }
+    Button #Point491 { Anchor: (Left: 464, Top: 232, Width: 14, Height: 24); }
+    Button #Point492 { Anchor: (Left: 478, Top: 232, Width: 14, Height: 24); }
+    Button #Point493 { Anchor: (Left: 492, Top: 232, Width: 14, Height: 24); }
+    Button #Point494 { Anchor: (Left: 506, Top: 232, Width: 14, Height: 24); }
+    Button #Point495 { Anchor: (Left: 520, Top: 232, Width: 14, Height: 24); }
+    Button #Point496 { Anchor: (Left: 534, Top: 232, Width: 14, Height: 24); }
+    Button #Point497 { Anchor: (Left: 548, Top: 232, Width: 14, Height: 24); }
+    Button #Point498 { Anchor: (Left: 562, Top: 232, Width: 14, Height: 24); }
+    Button #Point499 { Anchor: (Left: 576, Top: 232, Width: 14, Height: 24); }
+    Button #Point500 { Anchor: (Left: 590, Top: 232, Width: 14, Height: 24); }
+    Button #Point501 { Anchor: (Left: 604, Top: 232, Width: 14, Height: 24); }
+    Button #Point502 { Anchor: (Left: 618, Top: 232, Width: 14, Height: 24); }
+    Button #Point503 { Anchor: (Left: 632, Top: 232, Width: 14, Height: 24); }
+    Button #Point504 { Anchor: (Left: 646, Top: 232, Width: 14, Height: 24); }
+    Button #Point505 { Anchor: (Left: 660, Top: 232, Width: 14, Height: 24); }
+    Button #Point506 { Anchor: (Left: 674, Top: 232, Width: 14, Height: 24); }
+    Button #Point507 { Anchor: (Left: 688, Top: 232, Width: 14, Height: 24); }
+    Button #Point508 { Anchor: (Left: 702, Top: 232, Width: 14, Height: 24); }
+    Button #Point509 { Anchor: (Left: 716, Top: 232, Width: 14, Height: 24); }
+    Button #Point510 { Anchor: (Left: 16, Top: 256, Width: 14, Height: 24); }
+    Button #Point511 { Anchor: (Left: 30, Top: 256, Width: 14, Height: 24); }
+    Button #Point512 { Anchor: (Left: 44, Top: 256, Width: 14, Height: 24); }
+    Button #Point513 { Anchor: (Left: 58, Top: 256, Width: 14, Height: 24); }
+    Button #Point514 { Anchor: (Left: 72, Top: 256, Width: 14, Height: 24); }
+    Button #Point515 { Anchor: (Left: 86, Top: 256, Width: 14, Height: 24); }
+    Button #Point516 { Anchor: (Left: 100, Top: 256, Width: 14, Height: 24); }
+    Button #Point517 { Anchor: (Left: 114, Top: 256, Width: 14, Height: 24); }
+    Button #Point518 { Anchor: (Left: 128, Top: 256, Width: 14, Height: 24); }
+    Button #Point519 { Anchor: (Left: 142, Top: 256, Width: 14, Height: 24); }
+    Button #Point520 { Anchor: (Left: 156, Top: 256, Width: 14, Height: 24); }
+    Button #Point521 { Anchor: (Left: 170, Top: 256, Width: 14, Height: 24); }
+    Button #Point522 { Anchor: (Left: 184, Top: 256, Width: 14, Height: 24); }
+    Button #Point523 { Anchor: (Left: 198, Top: 256, Width: 14, Height: 24); }
+    Button #Point524 { Anchor: (Left: 212, Top: 256, Width: 14, Height: 24); }
+    Button #Point525 { Anchor: (Left: 226, Top: 256, Width: 14, Height: 24); }
+    Button #Point526 { Anchor: (Left: 240, Top: 256, Width: 14, Height: 24); }
+    Button #Point527 { Anchor: (Left: 254, Top: 256, Width: 14, Height: 24); }
+    Button #Point528 { Anchor: (Left: 268, Top: 256, Width: 14, Height: 24); }
+    Button #Point529 { Anchor: (Left: 282, Top: 256, Width: 14, Height: 24); }
+    Button #Point530 { Anchor: (Left: 296, Top: 256, Width: 14, Height: 24); }
+    Button #Point531 { Anchor: (Left: 310, Top: 256, Width: 14, Height: 24); }
+    Button #Point532 { Anchor: (Left: 324, Top: 256, Width: 14, Height: 24); }
+    Button #Point533 { Anchor: (Left: 338, Top: 256, Width: 14, Height: 24); }
+    Button #Point534 { Anchor: (Left: 352, Top: 256, Width: 14, Height: 24); }
+    Button #Point535 { Anchor: (Left: 366, Top: 256, Width: 14, Height: 24); }
+    Button #Point536 { Anchor: (Left: 380, Top: 256, Width: 14, Height: 24); }
+    Button #Point537 { Anchor: (Left: 394, Top: 256, Width: 14, Height: 24); }
+    Button #Point538 { Anchor: (Left: 408, Top: 256, Width: 14, Height: 24); }
+    Button #Point539 { Anchor: (Left: 422, Top: 256, Width: 14, Height: 24); }
+    Button #Point540 { Anchor: (Left: 436, Top: 256, Width: 14, Height: 24); }
+    Button #Point541 { Anchor: (Left: 450, Top: 256, Width: 14, Height: 24); }
+    Button #Point542 { Anchor: (Left: 464, Top: 256, Width: 14, Height: 24); }
+    Button #Point543 { Anchor: (Left: 478, Top: 256, Width: 14, Height: 24); }
+    Button #Point544 { Anchor: (Left: 492, Top: 256, Width: 14, Height: 24); }
+    Button #Point545 { Anchor: (Left: 506, Top: 256, Width: 14, Height: 24); }
+    Button #Point546 { Anchor: (Left: 520, Top: 256, Width: 14, Height: 24); }
+    Button #Point547 { Anchor: (Left: 534, Top: 256, Width: 14, Height: 24); }
+    Button #Point548 { Anchor: (Left: 548, Top: 256, Width: 14, Height: 24); }
+    Button #Point549 { Anchor: (Left: 562, Top: 256, Width: 14, Height: 24); }
+    Button #Point550 { Anchor: (Left: 576, Top: 256, Width: 14, Height: 24); }
+    Button #Point551 { Anchor: (Left: 590, Top: 256, Width: 14, Height: 24); }
+    Button #Point552 { Anchor: (Left: 604, Top: 256, Width: 14, Height: 24); }
+    Button #Point553 { Anchor: (Left: 618, Top: 256, Width: 14, Height: 24); }
+    Button #Point554 { Anchor: (Left: 632, Top: 256, Width: 14, Height: 24); }
+    Button #Point555 { Anchor: (Left: 646, Top: 256, Width: 14, Height: 24); }
+    Button #Point556 { Anchor: (Left: 660, Top: 256, Width: 14, Height: 24); }
+    Button #Point557 { Anchor: (Left: 674, Top: 256, Width: 14, Height: 24); }
+    Button #Point558 { Anchor: (Left: 688, Top: 256, Width: 14, Height: 24); }
+    Button #Point559 { Anchor: (Left: 702, Top: 256, Width: 14, Height: 24); }
+    Button #Point560 { Anchor: (Left: 716, Top: 256, Width: 14, Height: 24); }
+    Button #Point561 { Anchor: (Left: 16, Top: 280, Width: 14, Height: 24); }
+    Button #Point562 { Anchor: (Left: 30, Top: 280, Width: 14, Height: 24); }
+    Button #Point563 { Anchor: (Left: 44, Top: 280, Width: 14, Height: 24); }
+    Button #Point564 { Anchor: (Left: 58, Top: 280, Width: 14, Height: 24); }
+    Button #Point565 { Anchor: (Left: 72, Top: 280, Width: 14, Height: 24); }
+    Button #Point566 { Anchor: (Left: 86, Top: 280, Width: 14, Height: 24); }
+    Button #Point567 { Anchor: (Left: 100, Top: 280, Width: 14, Height: 24); }
+    Button #Point568 { Anchor: (Left: 114, Top: 280, Width: 14, Height: 24); }
+    Button #Point569 { Anchor: (Left: 128, Top: 280, Width: 14, Height: 24); }
+    Button #Point570 { Anchor: (Left: 142, Top: 280, Width: 14, Height: 24); }
+    Button #Point571 { Anchor: (Left: 156, Top: 280, Width: 14, Height: 24); }
+    Button #Point572 { Anchor: (Left: 170, Top: 280, Width: 14, Height: 24); }
+    Button #Point573 { Anchor: (Left: 184, Top: 280, Width: 14, Height: 24); }
+    Button #Point574 { Anchor: (Left: 198, Top: 280, Width: 14, Height: 24); }
+    Button #Point575 { Anchor: (Left: 212, Top: 280, Width: 14, Height: 24); }
+    Button #Point576 { Anchor: (Left: 226, Top: 280, Width: 14, Height: 24); }
+    Button #Point577 { Anchor: (Left: 240, Top: 280, Width: 14, Height: 24); }
+    Button #Point578 { Anchor: (Left: 254, Top: 280, Width: 14, Height: 24); }
+    Button #Point579 { Anchor: (Left: 268, Top: 280, Width: 14, Height: 24); }
+    Button #Point580 { Anchor: (Left: 282, Top: 280, Width: 14, Height: 24); }
+    Button #Point581 { Anchor: (Left: 296, Top: 280, Width: 14, Height: 24); }
+    Button #Point582 { Anchor: (Left: 310, Top: 280, Width: 14, Height: 24); }
+    Button #Point583 { Anchor: (Left: 324, Top: 280, Width: 14, Height: 24); }
+    Button #Point584 { Anchor: (Left: 338, Top: 280, Width: 14, Height: 24); }
+    Button #Point585 { Anchor: (Left: 352, Top: 280, Width: 14, Height: 24); }
+    Button #Point586 { Anchor: (Left: 366, Top: 280, Width: 14, Height: 24); }
+    Button #Point587 { Anchor: (Left: 380, Top: 280, Width: 14, Height: 24); }
+    Button #Point588 { Anchor: (Left: 394, Top: 280, Width: 14, Height: 24); }
+    Button #Point589 { Anchor: (Left: 408, Top: 280, Width: 14, Height: 24); }
+    Button #Point590 { Anchor: (Left: 422, Top: 280, Width: 14, Height: 24); }
+    Button #Point591 { Anchor: (Left: 436, Top: 280, Width: 14, Height: 24); }
+    Button #Point592 { Anchor: (Left: 450, Top: 280, Width: 14, Height: 24); }
+    Button #Point593 { Anchor: (Left: 464, Top: 280, Width: 14, Height: 24); }
+    Button #Point594 { Anchor: (Left: 478, Top: 280, Width: 14, Height: 24); }
+    Button #Point595 { Anchor: (Left: 492, Top: 280, Width: 14, Height: 24); }
+    Button #Point596 { Anchor: (Left: 506, Top: 280, Width: 14, Height: 24); }
+    Button #Point597 { Anchor: (Left: 520, Top: 280, Width: 14, Height: 24); }
+    Button #Point598 { Anchor: (Left: 534, Top: 280, Width: 14, Height: 24); }
+    Button #Point599 { Anchor: (Left: 548, Top: 280, Width: 14, Height: 24); }
+    Button #Point600 { Anchor: (Left: 562, Top: 280, Width: 14, Height: 24); }
+    Button #Point601 { Anchor: (Left: 576, Top: 280, Width: 14, Height: 24); }
+    Button #Point602 { Anchor: (Left: 590, Top: 280, Width: 14, Height: 24); }
+    Button #Point603 { Anchor: (Left: 604, Top: 280, Width: 14, Height: 24); }
+    Button #Point604 { Anchor: (Left: 618, Top: 280, Width: 14, Height: 24); }
+    Button #Point605 { Anchor: (Left: 632, Top: 280, Width: 14, Height: 24); }
+    Button #Point606 { Anchor: (Left: 646, Top: 280, Width: 14, Height: 24); }
+    Button #Point607 { Anchor: (Left: 660, Top: 280, Width: 14, Height: 24); }
+    Button #Point608 { Anchor: (Left: 674, Top: 280, Width: 14, Height: 24); }
+    Button #Point609 { Anchor: (Left: 688, Top: 280, Width: 14, Height: 24); }
+    Button #Point610 { Anchor: (Left: 702, Top: 280, Width: 14, Height: 24); }
+    Button #Point611 { Anchor: (Left: 716, Top: 280, Width: 14, Height: 24); }
+    Button #Point612 { Anchor: (Left: 16, Top: 304, Width: 14, Height: 24); }
+    Button #Point613 { Anchor: (Left: 30, Top: 304, Width: 14, Height: 24); }
+    Button #Point614 { Anchor: (Left: 44, Top: 304, Width: 14, Height: 24); }
+    Button #Point615 { Anchor: (Left: 58, Top: 304, Width: 14, Height: 24); }
+    Button #Point616 { Anchor: (Left: 72, Top: 304, Width: 14, Height: 24); }
+    Button #Point617 { Anchor: (Left: 86, Top: 304, Width: 14, Height: 24); }
+    Button #Point618 { Anchor: (Left: 100, Top: 304, Width: 14, Height: 24); }
+    Button #Point619 { Anchor: (Left: 114, Top: 304, Width: 14, Height: 24); }
+    Button #Point620 { Anchor: (Left: 128, Top: 304, Width: 14, Height: 24); }
+    Button #Point621 { Anchor: (Left: 142, Top: 304, Width: 14, Height: 24); }
+    Button #Point622 { Anchor: (Left: 156, Top: 304, Width: 14, Height: 24); }
+    Button #Point623 { Anchor: (Left: 170, Top: 304, Width: 14, Height: 24); }
+    Button #Point624 { Anchor: (Left: 184, Top: 304, Width: 14, Height: 24); }
+    Button #Point625 { Anchor: (Left: 198, Top: 304, Width: 14, Height: 24); }
+    Button #Point626 { Anchor: (Left: 212, Top: 304, Width: 14, Height: 24); }
+    Button #Point627 { Anchor: (Left: 226, Top: 304, Width: 14, Height: 24); }
+    Button #Point628 { Anchor: (Left: 240, Top: 304, Width: 14, Height: 24); }
+    Button #Point629 { Anchor: (Left: 254, Top: 304, Width: 14, Height: 24); }
+    Button #Point630 { Anchor: (Left: 268, Top: 304, Width: 14, Height: 24); }
+    Button #Point631 { Anchor: (Left: 282, Top: 304, Width: 14, Height: 24); }
+    Button #Point632 { Anchor: (Left: 296, Top: 304, Width: 14, Height: 24); }
+    Button #Point633 { Anchor: (Left: 310, Top: 304, Width: 14, Height: 24); }
+    Button #Point634 { Anchor: (Left: 324, Top: 304, Width: 14, Height: 24); }
+    Button #Point635 { Anchor: (Left: 338, Top: 304, Width: 14, Height: 24); }
+    Button #Point636 { Anchor: (Left: 352, Top: 304, Width: 14, Height: 24); }
+    Button #Point637 { Anchor: (Left: 366, Top: 304, Width: 14, Height: 24); }
+    Button #Point638 { Anchor: (Left: 380, Top: 304, Width: 14, Height: 24); }
+    Button #Point639 { Anchor: (Left: 394, Top: 304, Width: 14, Height: 24); }
+    Button #Point640 { Anchor: (Left: 408, Top: 304, Width: 14, Height: 24); }
+    Button #Point641 { Anchor: (Left: 422, Top: 304, Width: 14, Height: 24); }
+    Button #Point642 { Anchor: (Left: 436, Top: 304, Width: 14, Height: 24); }
+    Button #Point643 { Anchor: (Left: 450, Top: 304, Width: 14, Height: 24); }
+    Button #Point644 { Anchor: (Left: 464, Top: 304, Width: 14, Height: 24); }
+    Button #Point645 { Anchor: (Left: 478, Top: 304, Width: 14, Height: 24); }
+    Button #Point646 { Anchor: (Left: 492, Top: 304, Width: 14, Height: 24); }
+    Button #Point647 { Anchor: (Left: 506, Top: 304, Width: 14, Height: 24); }
+    Button #Point648 { Anchor: (Left: 520, Top: 304, Width: 14, Height: 24); }
+    Button #Point649 { Anchor: (Left: 534, Top: 304, Width: 14, Height: 24); }
+    Button #Point650 { Anchor: (Left: 548, Top: 304, Width: 14, Height: 24); }
+    Button #Point651 { Anchor: (Left: 562, Top: 304, Width: 14, Height: 24); }
+    Button #Point652 { Anchor: (Left: 576, Top: 304, Width: 14, Height: 24); }
+    Button #Point653 { Anchor: (Left: 590, Top: 304, Width: 14, Height: 24); }
+    Button #Point654 { Anchor: (Left: 604, Top: 304, Width: 14, Height: 24); }
+    Button #Point655 { Anchor: (Left: 618, Top: 304, Width: 14, Height: 24); }
+    Button #Point656 { Anchor: (Left: 632, Top: 304, Width: 14, Height: 24); }
+    Button #Point657 { Anchor: (Left: 646, Top: 304, Width: 14, Height: 24); }
+    Button #Point658 { Anchor: (Left: 660, Top: 304, Width: 14, Height: 24); }
+    Button #Point659 { Anchor: (Left: 674, Top: 304, Width: 14, Height: 24); }
+    Button #Point660 { Anchor: (Left: 688, Top: 304, Width: 14, Height: 24); }
+    Button #Point661 { Anchor: (Left: 702, Top: 304, Width: 14, Height: 24); }
+    Button #Point662 { Anchor: (Left: 716, Top: 304, Width: 14, Height: 24); }
+    Button #Point663 { Anchor: (Left: 16, Top: 328, Width: 14, Height: 24); }
+    Button #Point664 { Anchor: (Left: 30, Top: 328, Width: 14, Height: 24); }
+    Button #Point665 { Anchor: (Left: 44, Top: 328, Width: 14, Height: 24); }
+    Button #Point666 { Anchor: (Left: 58, Top: 328, Width: 14, Height: 24); }
+    Button #Point667 { Anchor: (Left: 72, Top: 328, Width: 14, Height: 24); }
+    Button #Point668 { Anchor: (Left: 86, Top: 328, Width: 14, Height: 24); }
+    Button #Point669 { Anchor: (Left: 100, Top: 328, Width: 14, Height: 24); }
+    Button #Point670 { Anchor: (Left: 114, Top: 328, Width: 14, Height: 24); }
+    Button #Point671 { Anchor: (Left: 128, Top: 328, Width: 14, Height: 24); }
+    Button #Point672 { Anchor: (Left: 142, Top: 328, Width: 14, Height: 24); }
+    Button #Point673 { Anchor: (Left: 156, Top: 328, Width: 14, Height: 24); }
+    Button #Point674 { Anchor: (Left: 170, Top: 328, Width: 14, Height: 24); }
+    Button #Point675 { Anchor: (Left: 184, Top: 328, Width: 14, Height: 24); }
+    Button #Point676 { Anchor: (Left: 198, Top: 328, Width: 14, Height: 24); }
+    Button #Point677 { Anchor: (Left: 212, Top: 328, Width: 14, Height: 24); }
+    Button #Point678 { Anchor: (Left: 226, Top: 328, Width: 14, Height: 24); }
+    Button #Point679 { Anchor: (Left: 240, Top: 328, Width: 14, Height: 24); }
+    Button #Point680 { Anchor: (Left: 254, Top: 328, Width: 14, Height: 24); }
+    Button #Point681 { Anchor: (Left: 268, Top: 328, Width: 14, Height: 24); }
+    Button #Point682 { Anchor: (Left: 282, Top: 328, Width: 14, Height: 24); }
+    Button #Point683 { Anchor: (Left: 296, Top: 328, Width: 14, Height: 24); }
+    Button #Point684 { Anchor: (Left: 310, Top: 328, Width: 14, Height: 24); }
+    Button #Point685 { Anchor: (Left: 324, Top: 328, Width: 14, Height: 24); }
+    Button #Point686 { Anchor: (Left: 338, Top: 328, Width: 14, Height: 24); }
+    Button #Point687 { Anchor: (Left: 352, Top: 328, Width: 14, Height: 24); }
+    Button #Point688 { Anchor: (Left: 366, Top: 328, Width: 14, Height: 24); }
+    Button #Point689 { Anchor: (Left: 380, Top: 328, Width: 14, Height: 24); }
+    Button #Point690 { Anchor: (Left: 394, Top: 328, Width: 14, Height: 24); }
+    Button #Point691 { Anchor: (Left: 408, Top: 328, Width: 14, Height: 24); }
+    Button #Point692 { Anchor: (Left: 422, Top: 328, Width: 14, Height: 24); }
+    Button #Point693 { Anchor: (Left: 436, Top: 328, Width: 14, Height: 24); }
+    Button #Point694 { Anchor: (Left: 450, Top: 328, Width: 14, Height: 24); }
+    Button #Point695 { Anchor: (Left: 464, Top: 328, Width: 14, Height: 24); }
+    Button #Point696 { Anchor: (Left: 478, Top: 328, Width: 14, Height: 24); }
+    Button #Point697 { Anchor: (Left: 492, Top: 328, Width: 14, Height: 24); }
+    Button #Point698 { Anchor: (Left: 506, Top: 328, Width: 14, Height: 24); }
+    Button #Point699 { Anchor: (Left: 520, Top: 328, Width: 14, Height: 24); }
+    Button #Point700 { Anchor: (Left: 534, Top: 328, Width: 14, Height: 24); }
+    Button #Point701 { Anchor: (Left: 548, Top: 328, Width: 14, Height: 24); }
+    Button #Point702 { Anchor: (Left: 562, Top: 328, Width: 14, Height: 24); }
+    Button #Point703 { Anchor: (Left: 576, Top: 328, Width: 14, Height: 24); }
+    Button #Point704 { Anchor: (Left: 590, Top: 328, Width: 14, Height: 24); }
+    Button #Point705 { Anchor: (Left: 604, Top: 328, Width: 14, Height: 24); }
+    Button #Point706 { Anchor: (Left: 618, Top: 328, Width: 14, Height: 24); }
+    Button #Point707 { Anchor: (Left: 632, Top: 328, Width: 14, Height: 24); }
+    Button #Point708 { Anchor: (Left: 646, Top: 328, Width: 14, Height: 24); }
+    Button #Point709 { Anchor: (Left: 660, Top: 328, Width: 14, Height: 24); }
+    Button #Point710 { Anchor: (Left: 674, Top: 328, Width: 14, Height: 24); }
+    Button #Point711 { Anchor: (Left: 688, Top: 328, Width: 14, Height: 24); }
+    Button #Point712 { Anchor: (Left: 702, Top: 328, Width: 14, Height: 24); }
+    Button #Point713 { Anchor: (Left: 716, Top: 328, Width: 14, Height: 24); }
+    Button #Point714 { Anchor: (Left: 16, Top: 352, Width: 14, Height: 24); }
+    Button #Point715 { Anchor: (Left: 30, Top: 352, Width: 14, Height: 24); }
+    Button #Point716 { Anchor: (Left: 44, Top: 352, Width: 14, Height: 24); }
+    Button #Point717 { Anchor: (Left: 58, Top: 352, Width: 14, Height: 24); }
+    Button #Point718 { Anchor: (Left: 72, Top: 352, Width: 14, Height: 24); }
+    Button #Point719 { Anchor: (Left: 86, Top: 352, Width: 14, Height: 24); }
+    Button #Point720 { Anchor: (Left: 100, Top: 352, Width: 14, Height: 24); }
+    Button #Point721 { Anchor: (Left: 114, Top: 352, Width: 14, Height: 24); }
+    Button #Point722 { Anchor: (Left: 128, Top: 352, Width: 14, Height: 24); }
+    Button #Point723 { Anchor: (Left: 142, Top: 352, Width: 14, Height: 24); }
+    Button #Point724 { Anchor: (Left: 156, Top: 352, Width: 14, Height: 24); }
+    Button #Point725 { Anchor: (Left: 170, Top: 352, Width: 14, Height: 24); }
+    Button #Point726 { Anchor: (Left: 184, Top: 352, Width: 14, Height: 24); }
+    Button #Point727 { Anchor: (Left: 198, Top: 352, Width: 14, Height: 24); }
+    Button #Point728 { Anchor: (Left: 212, Top: 352, Width: 14, Height: 24); }
+    Button #Point729 { Anchor: (Left: 226, Top: 352, Width: 14, Height: 24); }
+    Button #Point730 { Anchor: (Left: 240, Top: 352, Width: 14, Height: 24); }
+    Button #Point731 { Anchor: (Left: 254, Top: 352, Width: 14, Height: 24); }
+    Button #Point732 { Anchor: (Left: 268, Top: 352, Width: 14, Height: 24); }
+    Button #Point733 { Anchor: (Left: 282, Top: 352, Width: 14, Height: 24); }
+    Button #Point734 { Anchor: (Left: 296, Top: 352, Width: 14, Height: 24); }
+    Button #Point735 { Anchor: (Left: 310, Top: 352, Width: 14, Height: 24); }
+    Button #Point736 { Anchor: (Left: 324, Top: 352, Width: 14, Height: 24); }
+    Button #Point737 { Anchor: (Left: 338, Top: 352, Width: 14, Height: 24); }
+    Button #Point738 { Anchor: (Left: 352, Top: 352, Width: 14, Height: 24); }
+    Button #Point739 { Anchor: (Left: 366, Top: 352, Width: 14, Height: 24); }
+    Button #Point740 { Anchor: (Left: 380, Top: 352, Width: 14, Height: 24); }
+    Button #Point741 { Anchor: (Left: 394, Top: 352, Width: 14, Height: 24); }
+    Button #Point742 { Anchor: (Left: 408, Top: 352, Width: 14, Height: 24); }
+    Button #Point743 { Anchor: (Left: 422, Top: 352, Width: 14, Height: 24); }
+    Button #Point744 { Anchor: (Left: 436, Top: 352, Width: 14, Height: 24); }
+    Button #Point745 { Anchor: (Left: 450, Top: 352, Width: 14, Height: 24); }
+    Button #Point746 { Anchor: (Left: 464, Top: 352, Width: 14, Height: 24); }
+    Button #Point747 { Anchor: (Left: 478, Top: 352, Width: 14, Height: 24); }
+    Button #Point748 { Anchor: (Left: 492, Top: 352, Width: 14, Height: 24); }
+    Button #Point749 { Anchor: (Left: 506, Top: 352, Width: 14, Height: 24); }
+    Button #Point750 { Anchor: (Left: 520, Top: 352, Width: 14, Height: 24); }
+    Button #Point751 { Anchor: (Left: 534, Top: 352, Width: 14, Height: 24); }
+    Button #Point752 { Anchor: (Left: 548, Top: 352, Width: 14, Height: 24); }
+    Button #Point753 { Anchor: (Left: 562, Top: 352, Width: 14, Height: 24); }
+    Button #Point754 { Anchor: (Left: 576, Top: 352, Width: 14, Height: 24); }
+    Button #Point755 { Anchor: (Left: 590, Top: 352, Width: 14, Height: 24); }
+    Button #Point756 { Anchor: (Left: 604, Top: 352, Width: 14, Height: 24); }
+    Button #Point757 { Anchor: (Left: 618, Top: 352, Width: 14, Height: 24); }
+    Button #Point758 { Anchor: (Left: 632, Top: 352, Width: 14, Height: 24); }
+    Button #Point759 { Anchor: (Left: 646, Top: 352, Width: 14, Height: 24); }
+    Button #Point760 { Anchor: (Left: 660, Top: 352, Width: 14, Height: 24); }
+    Button #Point761 { Anchor: (Left: 674, Top: 352, Width: 14, Height: 24); }
+    Button #Point762 { Anchor: (Left: 688, Top: 352, Width: 14, Height: 24); }
+    Button #Point763 { Anchor: (Left: 702, Top: 352, Width: 14, Height: 24); }
+    Button #Point764 { Anchor: (Left: 716, Top: 352, Width: 14, Height: 24); }
+    Button #Point765 { Anchor: (Left: 16, Top: 376, Width: 14, Height: 24); }
+    Button #Point766 { Anchor: (Left: 30, Top: 376, Width: 14, Height: 24); }
+    Button #Point767 { Anchor: (Left: 44, Top: 376, Width: 14, Height: 24); }
+    Button #Point768 { Anchor: (Left: 58, Top: 376, Width: 14, Height: 24); }
+    Button #Point769 { Anchor: (Left: 72, Top: 376, Width: 14, Height: 24); }
+    Button #Point770 { Anchor: (Left: 86, Top: 376, Width: 14, Height: 24); }
+    Button #Point771 { Anchor: (Left: 100, Top: 376, Width: 14, Height: 24); }
+    Button #Point772 { Anchor: (Left: 114, Top: 376, Width: 14, Height: 24); }
+    Button #Point773 { Anchor: (Left: 128, Top: 376, Width: 14, Height: 24); }
+    Button #Point774 { Anchor: (Left: 142, Top: 376, Width: 14, Height: 24); }
+    Button #Point775 { Anchor: (Left: 156, Top: 376, Width: 14, Height: 24); }
+    Button #Point776 { Anchor: (Left: 170, Top: 376, Width: 14, Height: 24); }
+    Button #Point777 { Anchor: (Left: 184, Top: 376, Width: 14, Height: 24); }
+    Button #Point778 { Anchor: (Left: 198, Top: 376, Width: 14, Height: 24); }
+    Button #Point779 { Anchor: (Left: 212, Top: 376, Width: 14, Height: 24); }
+    Button #Point780 { Anchor: (Left: 226, Top: 376, Width: 14, Height: 24); }
+    Button #Point781 { Anchor: (Left: 240, Top: 376, Width: 14, Height: 24); }
+    Button #Point782 { Anchor: (Left: 254, Top: 376, Width: 14, Height: 24); }
+    Button #Point783 { Anchor: (Left: 268, Top: 376, Width: 14, Height: 24); }
+    Button #Point784 { Anchor: (Left: 282, Top: 376, Width: 14, Height: 24); }
+    Button #Point785 { Anchor: (Left: 296, Top: 376, Width: 14, Height: 24); }
+    Button #Point786 { Anchor: (Left: 310, Top: 376, Width: 14, Height: 24); }
+    Button #Point787 { Anchor: (Left: 324, Top: 376, Width: 14, Height: 24); }
+    Button #Point788 { Anchor: (Left: 338, Top: 376, Width: 14, Height: 24); }
+    Button #Point789 { Anchor: (Left: 352, Top: 376, Width: 14, Height: 24); }
+    Button #Point790 { Anchor: (Left: 366, Top: 376, Width: 14, Height: 24); }
+    Button #Point791 { Anchor: (Left: 380, Top: 376, Width: 14, Height: 24); }
+    Button #Point792 { Anchor: (Left: 394, Top: 376, Width: 14, Height: 24); }
+    Button #Point793 { Anchor: (Left: 408, Top: 376, Width: 14, Height: 24); }
+    Button #Point794 { Anchor: (Left: 422, Top: 376, Width: 14, Height: 24); }
+    Button #Point795 { Anchor: (Left: 436, Top: 376, Width: 14, Height: 24); }
+    Button #Point796 { Anchor: (Left: 450, Top: 376, Width: 14, Height: 24); }
+    Button #Point797 { Anchor: (Left: 464, Top: 376, Width: 14, Height: 24); }
+    Button #Point798 { Anchor: (Left: 478, Top: 376, Width: 14, Height: 24); }
+    Button #Point799 { Anchor: (Left: 492, Top: 376, Width: 14, Height: 24); }
+    Button #Point800 { Anchor: (Left: 506, Top: 376, Width: 14, Height: 24); }
+    Button #Point801 { Anchor: (Left: 520, Top: 376, Width: 14, Height: 24); }
+    Button #Point802 { Anchor: (Left: 534, Top: 376, Width: 14, Height: 24); }
+    Button #Point803 { Anchor: (Left: 548, Top: 376, Width: 14, Height: 24); }
+    Button #Point804 { Anchor: (Left: 562, Top: 376, Width: 14, Height: 24); }
+    Button #Point805 { Anchor: (Left: 576, Top: 376, Width: 14, Height: 24); }
+    Button #Point806 { Anchor: (Left: 590, Top: 376, Width: 14, Height: 24); }
+    Button #Point807 { Anchor: (Left: 604, Top: 376, Width: 14, Height: 24); }
+    Button #Point808 { Anchor: (Left: 618, Top: 376, Width: 14, Height: 24); }
+    Button #Point809 { Anchor: (Left: 632, Top: 376, Width: 14, Height: 24); }
+    Button #Point810 { Anchor: (Left: 646, Top: 376, Width: 14, Height: 24); }
+    Button #Point811 { Anchor: (Left: 660, Top: 376, Width: 14, Height: 24); }
+    Button #Point812 { Anchor: (Left: 674, Top: 376, Width: 14, Height: 24); }
+    Button #Point813 { Anchor: (Left: 688, Top: 376, Width: 14, Height: 24); }
+    Button #Point814 { Anchor: (Left: 702, Top: 376, Width: 14, Height: 24); }
+    Button #Point815 { Anchor: (Left: 716, Top: 376, Width: 14, Height: 24); }
+    Button #Point816 { Anchor: (Left: 16, Top: 400, Width: 14, Height: 24); }
+    Button #Point817 { Anchor: (Left: 30, Top: 400, Width: 14, Height: 24); }
+    Button #Point818 { Anchor: (Left: 44, Top: 400, Width: 14, Height: 24); }
+    Button #Point819 { Anchor: (Left: 58, Top: 400, Width: 14, Height: 24); }
+    Button #Point820 { Anchor: (Left: 72, Top: 400, Width: 14, Height: 24); }
+    Button #Point821 { Anchor: (Left: 86, Top: 400, Width: 14, Height: 24); }
+    Button #Point822 { Anchor: (Left: 100, Top: 400, Width: 14, Height: 24); }
+    Button #Point823 { Anchor: (Left: 114, Top: 400, Width: 14, Height: 24); }
+    Button #Point824 { Anchor: (Left: 128, Top: 400, Width: 14, Height: 24); }
+    Button #Point825 { Anchor: (Left: 142, Top: 400, Width: 14, Height: 24); }
+    Button #Point826 { Anchor: (Left: 156, Top: 400, Width: 14, Height: 24); }
+    Button #Point827 { Anchor: (Left: 170, Top: 400, Width: 14, Height: 24); }
+    Button #Point828 { Anchor: (Left: 184, Top: 400, Width: 14, Height: 24); }
+    Button #Point829 { Anchor: (Left: 198, Top: 400, Width: 14, Height: 24); }
+    Button #Point830 { Anchor: (Left: 212, Top: 400, Width: 14, Height: 24); }
+    Button #Point831 { Anchor: (Left: 226, Top: 400, Width: 14, Height: 24); }
+    Button #Point832 { Anchor: (Left: 240, Top: 400, Width: 14, Height: 24); }
+    Button #Point833 { Anchor: (Left: 254, Top: 400, Width: 14, Height: 24); }
+    Button #Point834 { Anchor: (Left: 268, Top: 400, Width: 14, Height: 24); }
+    Button #Point835 { Anchor: (Left: 282, Top: 400, Width: 14, Height: 24); }
+    Button #Point836 { Anchor: (Left: 296, Top: 400, Width: 14, Height: 24); }
+    Button #Point837 { Anchor: (Left: 310, Top: 400, Width: 14, Height: 24); }
+    Button #Point838 { Anchor: (Left: 324, Top: 400, Width: 14, Height: 24); }
+    Button #Point839 { Anchor: (Left: 338, Top: 400, Width: 14, Height: 24); }
+    Button #Point840 { Anchor: (Left: 352, Top: 400, Width: 14, Height: 24); }
+    Button #Point841 { Anchor: (Left: 366, Top: 400, Width: 14, Height: 24); }
+    Button #Point842 { Anchor: (Left: 380, Top: 400, Width: 14, Height: 24); }
+    Button #Point843 { Anchor: (Left: 394, Top: 400, Width: 14, Height: 24); }
+    Button #Point844 { Anchor: (Left: 408, Top: 400, Width: 14, Height: 24); }
+    Button #Point845 { Anchor: (Left: 422, Top: 400, Width: 14, Height: 24); }
+    Button #Point846 { Anchor: (Left: 436, Top: 400, Width: 14, Height: 24); }
+    Button #Point847 { Anchor: (Left: 450, Top: 400, Width: 14, Height: 24); }
+    Button #Point848 { Anchor: (Left: 464, Top: 400, Width: 14, Height: 24); }
+    Button #Point849 { Anchor: (Left: 478, Top: 400, Width: 14, Height: 24); }
+    Button #Point850 { Anchor: (Left: 492, Top: 400, Width: 14, Height: 24); }
+    Button #Point851 { Anchor: (Left: 506, Top: 400, Width: 14, Height: 24); }
+    Button #Point852 { Anchor: (Left: 520, Top: 400, Width: 14, Height: 24); }
+    Button #Point853 { Anchor: (Left: 534, Top: 400, Width: 14, Height: 24); }
+    Button #Point854 { Anchor: (Left: 548, Top: 400, Width: 14, Height: 24); }
+    Button #Point855 { Anchor: (Left: 562, Top: 400, Width: 14, Height: 24); }
+    Button #Point856 { Anchor: (Left: 576, Top: 400, Width: 14, Height: 24); }
+    Button #Point857 { Anchor: (Left: 590, Top: 400, Width: 14, Height: 24); }
+    Button #Point858 { Anchor: (Left: 604, Top: 400, Width: 14, Height: 24); }
+    Button #Point859 { Anchor: (Left: 618, Top: 400, Width: 14, Height: 24); }
+    Button #Point860 { Anchor: (Left: 632, Top: 400, Width: 14, Height: 24); }
+    Button #Point861 { Anchor: (Left: 646, Top: 400, Width: 14, Height: 24); }
+    Button #Point862 { Anchor: (Left: 660, Top: 400, Width: 14, Height: 24); }
+    Button #Point863 { Anchor: (Left: 674, Top: 400, Width: 14, Height: 24); }
+    Button #Point864 { Anchor: (Left: 688, Top: 400, Width: 14, Height: 24); }
+    Button #Point865 { Anchor: (Left: 702, Top: 400, Width: 14, Height: 24); }
+    Button #Point866 { Anchor: (Left: 716, Top: 400, Width: 14, Height: 24); }
+    Button #Point867 { Anchor: (Left: 16, Top: 424, Width: 14, Height: 24); }
+    Button #Point868 { Anchor: (Left: 30, Top: 424, Width: 14, Height: 24); }
+    Button #Point869 { Anchor: (Left: 44, Top: 424, Width: 14, Height: 24); }
+    Button #Point870 { Anchor: (Left: 58, Top: 424, Width: 14, Height: 24); }
+    Button #Point871 { Anchor: (Left: 72, Top: 424, Width: 14, Height: 24); }
+    Button #Point872 { Anchor: (Left: 86, Top: 424, Width: 14, Height: 24); }
+    Button #Point873 { Anchor: (Left: 100, Top: 424, Width: 14, Height: 24); }
+    Button #Point874 { Anchor: (Left: 114, Top: 424, Width: 14, Height: 24); }
+    Button #Point875 { Anchor: (Left: 128, Top: 424, Width: 14, Height: 24); }
+    Button #Point876 { Anchor: (Left: 142, Top: 424, Width: 14, Height: 24); }
+    Button #Point877 { Anchor: (Left: 156, Top: 424, Width: 14, Height: 24); }
+    Button #Point878 { Anchor: (Left: 170, Top: 424, Width: 14, Height: 24); }
+    Button #Point879 { Anchor: (Left: 184, Top: 424, Width: 14, Height: 24); }
+    Button #Point880 { Anchor: (Left: 198, Top: 424, Width: 14, Height: 24); }
+    Button #Point881 { Anchor: (Left: 212, Top: 424, Width: 14, Height: 24); }
+    Button #Point882 { Anchor: (Left: 226, Top: 424, Width: 14, Height: 24); }
+    Button #Point883 { Anchor: (Left: 240, Top: 424, Width: 14, Height: 24); }
+    Button #Point884 { Anchor: (Left: 254, Top: 424, Width: 14, Height: 24); }
+    Button #Point885 { Anchor: (Left: 268, Top: 424, Width: 14, Height: 24); }
+    Button #Point886 { Anchor: (Left: 282, Top: 424, Width: 14, Height: 24); }
+    Button #Point887 { Anchor: (Left: 296, Top: 424, Width: 14, Height: 24); }
+    Button #Point888 { Anchor: (Left: 310, Top: 424, Width: 14, Height: 24); }
+    Button #Point889 { Anchor: (Left: 324, Top: 424, Width: 14, Height: 24); }
+    Button #Point890 { Anchor: (Left: 338, Top: 424, Width: 14, Height: 24); }
+    Button #Point891 { Anchor: (Left: 352, Top: 424, Width: 14, Height: 24); }
+    Button #Point892 { Anchor: (Left: 366, Top: 424, Width: 14, Height: 24); }
+    Button #Point893 { Anchor: (Left: 380, Top: 424, Width: 14, Height: 24); }
+    Button #Point894 { Anchor: (Left: 394, Top: 424, Width: 14, Height: 24); }
+    Button #Point895 { Anchor: (Left: 408, Top: 424, Width: 14, Height: 24); }
+    Button #Point896 { Anchor: (Left: 422, Top: 424, Width: 14, Height: 24); }
+    Button #Point897 { Anchor: (Left: 436, Top: 424, Width: 14, Height: 24); }
+    Button #Point898 { Anchor: (Left: 450, Top: 424, Width: 14, Height: 24); }
+    Button #Point899 { Anchor: (Left: 464, Top: 424, Width: 14, Height: 24); }
+    Button #Point900 { Anchor: (Left: 478, Top: 424, Width: 14, Height: 24); }
+    Button #Point901 { Anchor: (Left: 492, Top: 424, Width: 14, Height: 24); }
+    Button #Point902 { Anchor: (Left: 506, Top: 424, Width: 14, Height: 24); }
+    Button #Point903 { Anchor: (Left: 520, Top: 424, Width: 14, Height: 24); }
+    Button #Point904 { Anchor: (Left: 534, Top: 424, Width: 14, Height: 24); }
+    Button #Point905 { Anchor: (Left: 548, Top: 424, Width: 14, Height: 24); }
+    Button #Point906 { Anchor: (Left: 562, Top: 424, Width: 14, Height: 24); }
+    Button #Point907 { Anchor: (Left: 576, Top: 424, Width: 14, Height: 24); }
+    Button #Point908 { Anchor: (Left: 590, Top: 424, Width: 14, Height: 24); }
+    Button #Point909 { Anchor: (Left: 604, Top: 424, Width: 14, Height: 24); }
+    Button #Point910 { Anchor: (Left: 618, Top: 424, Width: 14, Height: 24); }
+    Button #Point911 { Anchor: (Left: 632, Top: 424, Width: 14, Height: 24); }
+    Button #Point912 { Anchor: (Left: 646, Top: 424, Width: 14, Height: 24); }
+    Button #Point913 { Anchor: (Left: 660, Top: 424, Width: 14, Height: 24); }
+    Button #Point914 { Anchor: (Left: 674, Top: 424, Width: 14, Height: 24); }
+    Button #Point915 { Anchor: (Left: 688, Top: 424, Width: 14, Height: 24); }
+    Button #Point916 { Anchor: (Left: 702, Top: 424, Width: 14, Height: 24); }
+    Button #Point917 { Anchor: (Left: 716, Top: 424, Width: 14, Height: 24); }
+    Button #Point918 { Anchor: (Left: 16, Top: 448, Width: 14, Height: 24); }
+    Button #Point919 { Anchor: (Left: 30, Top: 448, Width: 14, Height: 24); }
+    Button #Point920 { Anchor: (Left: 44, Top: 448, Width: 14, Height: 24); }
+    Button #Point921 { Anchor: (Left: 58, Top: 448, Width: 14, Height: 24); }
+    Button #Point922 { Anchor: (Left: 72, Top: 448, Width: 14, Height: 24); }
+    Button #Point923 { Anchor: (Left: 86, Top: 448, Width: 14, Height: 24); }
+    Button #Point924 { Anchor: (Left: 100, Top: 448, Width: 14, Height: 24); }
+    Button #Point925 { Anchor: (Left: 114, Top: 448, Width: 14, Height: 24); }
+    Button #Point926 { Anchor: (Left: 128, Top: 448, Width: 14, Height: 24); }
+    Button #Point927 { Anchor: (Left: 142, Top: 448, Width: 14, Height: 24); }
+    Button #Point928 { Anchor: (Left: 156, Top: 448, Width: 14, Height: 24); }
+    Button #Point929 { Anchor: (Left: 170, Top: 448, Width: 14, Height: 24); }
+    Button #Point930 { Anchor: (Left: 184, Top: 448, Width: 14, Height: 24); }
+    Button #Point931 { Anchor: (Left: 198, Top: 448, Width: 14, Height: 24); }
+    Button #Point932 { Anchor: (Left: 212, Top: 448, Width: 14, Height: 24); }
+    Button #Point933 { Anchor: (Left: 226, Top: 448, Width: 14, Height: 24); }
+    Button #Point934 { Anchor: (Left: 240, Top: 448, Width: 14, Height: 24); }
+    Button #Point935 { Anchor: (Left: 254, Top: 448, Width: 14, Height: 24); }
+    Button #Point936 { Anchor: (Left: 268, Top: 448, Width: 14, Height: 24); }
+    Button #Point937 { Anchor: (Left: 282, Top: 448, Width: 14, Height: 24); }
+    Button #Point938 { Anchor: (Left: 296, Top: 448, Width: 14, Height: 24); }
+    Button #Point939 { Anchor: (Left: 310, Top: 448, Width: 14, Height: 24); }
+    Button #Point940 { Anchor: (Left: 324, Top: 448, Width: 14, Height: 24); }
+    Button #Point941 { Anchor: (Left: 338, Top: 448, Width: 14, Height: 24); }
+    Button #Point942 { Anchor: (Left: 352, Top: 448, Width: 14, Height: 24); }
+    Button #Point943 { Anchor: (Left: 366, Top: 448, Width: 14, Height: 24); }
+    Button #Point944 { Anchor: (Left: 380, Top: 448, Width: 14, Height: 24); }
+    Button #Point945 { Anchor: (Left: 394, Top: 448, Width: 14, Height: 24); }
+    Button #Point946 { Anchor: (Left: 408, Top: 448, Width: 14, Height: 24); }
+    Button #Point947 { Anchor: (Left: 422, Top: 448, Width: 14, Height: 24); }
+    Button #Point948 { Anchor: (Left: 436, Top: 448, Width: 14, Height: 24); }
+    Button #Point949 { Anchor: (Left: 450, Top: 448, Width: 14, Height: 24); }
+    Button #Point950 { Anchor: (Left: 464, Top: 448, Width: 14, Height: 24); }
+    Button #Point951 { Anchor: (Left: 478, Top: 448, Width: 14, Height: 24); }
+    Button #Point952 { Anchor: (Left: 492, Top: 448, Width: 14, Height: 24); }
+    Button #Point953 { Anchor: (Left: 506, Top: 448, Width: 14, Height: 24); }
+    Button #Point954 { Anchor: (Left: 520, Top: 448, Width: 14, Height: 24); }
+    Button #Point955 { Anchor: (Left: 534, Top: 448, Width: 14, Height: 24); }
+    Button #Point956 { Anchor: (Left: 548, Top: 448, Width: 14, Height: 24); }
+    Button #Point957 { Anchor: (Left: 562, Top: 448, Width: 14, Height: 24); }
+    Button #Point958 { Anchor: (Left: 576, Top: 448, Width: 14, Height: 24); }
+    Button #Point959 { Anchor: (Left: 590, Top: 448, Width: 14, Height: 24); }
+    Button #Point960 { Anchor: (Left: 604, Top: 448, Width: 14, Height: 24); }
+    Button #Point961 { Anchor: (Left: 618, Top: 448, Width: 14, Height: 24); }
+    Button #Point962 { Anchor: (Left: 632, Top: 448, Width: 14, Height: 24); }
+    Button #Point963 { Anchor: (Left: 646, Top: 448, Width: 14, Height: 24); }
+    Button #Point964 { Anchor: (Left: 660, Top: 448, Width: 14, Height: 24); }
+    Button #Point965 { Anchor: (Left: 674, Top: 448, Width: 14, Height: 24); }
+    Button #Point966 { Anchor: (Left: 688, Top: 448, Width: 14, Height: 24); }
+    Button #Point967 { Anchor: (Left: 702, Top: 448, Width: 14, Height: 24); }
+    Button #Point968 { Anchor: (Left: 716, Top: 448, Width: 14, Height: 24); }
+
+  }
+  Group #Lip {
+    Anchor: (Left: 0, Top: 488, Width: 746, Height: 46);
+    Visible: false;
+    LayoutMode: Full;
+    Background: #11191d;
+    Group { Anchor: (Left: 6, Top: 0, Width: 734, Height: 1); Background: #355054; }
+    Group { Anchor: (Left: 16, Top: 20, Width: 6, Height: 6); Background: #5bf8c9; }
+    @Line #Prompt { @X = 32; @Y = 12; @W = 134; @Color = #a3cabf; }
+    @Key #Earlier { @X = 174; @Y = 6; @W = 62; TooltipText: "Previous command or suggestion   (Shift+Tab or !!)"; @Cap { Text: "Prev"; } }
+    @Key #Later { @X = 240; @Y = 6; @W = 62; TooltipText: "Next command or suggestion   (!+)"; @Cap { Text: "Next"; } }
+    @Key #Complete { @X = 306; @Y = 6; @W = 104; TooltipText: "Finish typing a suggestion   (;;)"; @Cap { Text: "Complete"; } }
+    @Key #CopyScreen { @X = 422; @Y = 6; @W = 68; @Cap { Text: "Copy"; } }
+    @Key #Tools { @X = 494; @Y = 6; @W = 68; @Cap { Text: "Tools"; } }
+    @Key #HideUI { @X = 574; @Y = 6; @W = 92; Visible: false; TooltipText: "Type on the block. Click the center to restore this window."; @Cap { Text: "Hide UI"; } }
+    @Key #QuickCargo { @X = 574; @Y = 6; @W = 92; Visible: false; TooltipText: "Open the Rover's inventory"; @Cap { Text: "Cargo"; } }
+    @Key #Leave { @X = 670; @Y = 6; @W = 70; @Cap { Text: "Esc"; } }
+  }
+
+  Group #KeyboardFocus {
+    Anchor: (Left: 8, Top: 494, Width: 162, Height: 34);
+    LayoutMode: Full;
+    TextField #HistoryStop {
+      Anchor: (Left: 0, Top: 0, Width: 1, Height: 1);
+      MaxLength: 1;
+      Style: (FontSize: 18, TextColor: #081416(0));
+      Background: #081416(0);
+    }
+    TextField #Type {
+      Anchor: (Left: 0, Top: 0, Width: 160, Height: 34);
+      AutoFocus: true;
+      MaxLength: 16384;
+      Style: (FontSize: 18, TextColor: #081416(0));
+      Background: #081416(0);
+    }
+    TextField #TabStop {
+      Anchor: (Left: 161, Top: 0, Width: 1, Height: 1);
+      MaxLength: 1;
+      Style: (FontSize: 18, TextColor: #081416(0));
+      Background: #081416(0);
+    }
+  }
+  }
+}

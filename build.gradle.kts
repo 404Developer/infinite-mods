@@ -287,7 +287,7 @@ tasks.register<Exec>("checkMods") {
     doLast {
         // The server reports problems in its log but still exits cleanly, so read the log. A
         // problem is a warning or error, with the lines that follow it, that mentions our mods.
-        val ours = Regex("infinite|kinetic|circuitry|rootstock|\\bsignals\\b", RegexOption.IGNORE_CASE)
+        val ours = Regex("infinite|kinetic|circuitry|rootstock|glyph|\\bsignals\\b", RegexOption.IGNORE_CASE)
         val entry = Regex("""^\[\d{4}/\d{2}/\d{2} [\d:]+\s+(\w+)]""")
         val colour = Regex("\u001B\\[[0-9;]*m")
         val problems = mutableListOf<String>()
@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock")
+        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph")
         require(suite in suites) { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
@@ -350,7 +350,7 @@ tasks.register("selfTest") {
         """.trimIndent())
         val mods = work.resolve("mods")
         mods.mkdirs()
-        if (suite.startsWith("gate") || suite == "stockWorld" || suite == "transmission" || suite == "automation") {
+        if (suite.startsWith("gate") || suite == "stockWorld" || suite == "transmission" || suite == "automation" || suite == "glyph") {
             config.copyTo(work.resolve("universe/worlds/farshore/config.json"))
         }
         if (suite == "building") {
@@ -446,7 +446,10 @@ tasks.register("selfTest") {
             if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
             check(installedJars() == jarManifest.readText()) { "Server jar set changed during $scenario" }
         }
-        if (suite == "rootstock") {
+        if (suite == "glyph") {
+            runServer("glyphFreeze")
+            runServer("glyphResume")
+        } else if (suite == "rootstock") {
             runServer("rootstockFreeze")
             runServer("rootstockResume")
         } else if (suite == "railRestart") {

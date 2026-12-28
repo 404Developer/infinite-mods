@@ -96,7 +96,7 @@ final class DirectSignals extends RefSystem<ChunkStore> implements SignalInputs.
                 var output = port.source.sample(world, x(pos), y(pos), z(pos));
                 if (output == null || output.level() == 0) continue;
                 for (var face : Direction.ALL) {
-                    if (output.emits(face)) send(world, pos, face, output.level());
+                    if (output.emits(face)) send(world, pos, face, output.toward(face));
                 }
                 if (output.support() == null) continue;
                 long support = offset(pos, output.support());

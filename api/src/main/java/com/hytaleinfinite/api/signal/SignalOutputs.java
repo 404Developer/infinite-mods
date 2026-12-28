@@ -10,9 +10,57 @@ import javax.annotation.Nullable;
 
 /** Outputs are sampled before the wiring driver settles and publishes any inputs for this step. */
 public final class SignalOutputs {
+    /** A value snapshot allows the driver to notice a channel change even at the same scalar level. */
+    public record Channels(int down, int up, int north, int south, int west, int east) {
+        int toward(Direction side) {
+            return switch (side) {
+                case DOWN -> down;
+                case UP -> up;
+                case NORTH -> north;
+                case SOUTH -> south;
+                case WEST -> west;
+                case EAST -> east;
+            } & 0xffff;
+        }
+    }
+
     /** Directions are in world space. A null face broadcasts to all unmasked neighbours.
      * A strong output can additionally power a conducting block on its support side. */
-    public record Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support, int comparator) {
+    public record Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support, int comparator,
+                         int faceLevels, @Nullable Channels channels) {
+        public Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support, int comparator,
+                      int faceLevels) {
+            this(level, face, excluded, support, comparator, faceLevels, null);
+        }
+
+        /** The six masks use world direction order, white at bit zero through black at bit fifteen. */
+        public Output withBundled(int[] masks) {
+            if (masks.length != 6) throw new IllegalArgumentException("Expected six bundled outputs");
+            return new Output(level, face, excluded, support, comparator, faceLevels,
+                new Channels(masks[0], masks[1], masks[2], masks[3], masks[4], masks[5]));
+        }
+
+        /** A negative value means that the block has no bundled terminal on this face. */
+        public int bundled(Direction side) {
+            return channels == null || !emits(side) ? -1 : channels.toward(side);
+        }
+
+        public Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support, int comparator) {
+            this(level, face, excluded, support, comparator, -1);
+        }
+
+        /** Six independent four-bit outputs packed in world Direction order. */
+        public static Output sided(int levels) {
+            int peak = 0;
+            for (Direction side : Direction.ALL) peak = Math.max(peak, (levels >>> (4 * side.ordinal())) & 15);
+            return new Output(peak, null, 0, null, -1, levels & 0xffffff);
+        }
+
+        public int toward(Direction side) {
+            if (!emits(side)) return 0;
+            return faceLevels < 0 ? level : (faceLevels >>> (4 * side.ordinal())) & 15;
+        }
+
         /** A negative comparator reading leaves the physical output authoritative. */
         public Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support) {
             this(level, face, excluded, support, -1);

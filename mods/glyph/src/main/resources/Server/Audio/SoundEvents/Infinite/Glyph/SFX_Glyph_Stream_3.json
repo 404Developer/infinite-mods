@@ -1,0 +1,14 @@
+{
+  "Parent": "SFX_Attn_Quiet",
+  "MaxInstance": 1,
+  "Volume": 0,
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Glyph/Silence.ogg"
+      ],
+      "RoundRobinHistorySize": 0,
+      "Volume": 0
+    }
+  ]
+}

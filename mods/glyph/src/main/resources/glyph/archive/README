@@ -1,0 +1,17 @@
+The Archivist's field notes
+===========================
+Catch six fireflies with the arrow keys.
+  disk/firefly
+Press Q to stop.
+
+Find the names of connected devices.
+  disk/survey
+
+The seal protects these files. Make a
+copy to change the goal or colours.
+  copy disk/firefly.lua mine.lua
+  edit mine.lua
+  mine
+
+If the Dock reports disk2, use disk2
+instead of disk in the commands above.

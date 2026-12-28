@@ -1,0 +1,114 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Terminal.name",
+    "Description": "glyph.items.Glyph_Terminal.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Terminal.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Terminal.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Terminal.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Terminal"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.terminal",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Terminal",
+    "InteractionHitboxType": "Glyph_Terminal",
+    "State": {
+      "Definitions": {
+        "Live": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Terminal_Live.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Terminal.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Glyph": [
+      "Terminal"
+    ]
+  }
+}

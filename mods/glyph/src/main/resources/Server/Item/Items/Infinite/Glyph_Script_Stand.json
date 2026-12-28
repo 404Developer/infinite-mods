@@ -1,0 +1,155 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Script_Stand.name",
+    "Description": "glyph.items.Glyph_Script_Stand.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Script_Stand.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Print_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Script_Stand.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Script_Stand.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Script_Stand"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pocket": {
+          "CustomModel": "Blocks/Infinite/Glyph/Script_Stand_Pocket.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Script_Stand_Pocket.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PocketLive": {
+          "CustomModel": "Blocks/Infinite/Glyph/Script_Stand_PocketLive.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Script_Stand_PocketLive.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GildedPocket": {
+          "CustomModel": "Blocks/Infinite/Glyph/Script_Stand_GildedPocket.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Script_Stand_GildedPocket.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GildedPocketLive": {
+          "CustomModel": "Blocks/Infinite/Glyph/Script_Stand_GildedPocketLive.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Script_Stand_GildedPocketLive.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded": {
+          "CustomModel": "Blocks/Infinite/Glyph/Script_Stand_Loaded.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Script_Stand_Loaded.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Glyph_Script_Stand",
+    "InteractionHitboxType": "Glyph_Script_Stand",
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Script_Stand.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

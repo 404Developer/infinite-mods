@@ -1,0 +1,160 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 928, Height: 594);
+    Background: #c8ada0;
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 584); Background: #23212b; }
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 4); Background: #b26530; }
+    Group { Anchor: (Left: 26, Top: 5, Width: 120, Height: 4); Background: #59f8d4; }
+    @Line #Title { @X = 26; @Y = 24; @W = 460; @Size = 20; @Color = #ffe6c1; }
+    @Line #State { @X = 500; @Y = 25; @W = 341; @Color = #74f6d4; }
+    @Key #Close { @X = 858; @Y = 18; @W = 44; @Cap { Text: "X"; } }
+    Group #FinishSwatch { Anchor: (Left: 466, Top: 25, Width: 19, Height: 19); Background: #23212b; Visible: false; }
+
+    Group #Bays {
+      LayoutMode: Full;
+      Visible: false;
+      @Line #Instructions { @X = 26; @Y = 90; @W = 840; @Size = 18; @Color = #ffeecc; }
+      @Line { @X = 26; @Y = 158; @W = 200; @Color = #efba7b; Text: "DEVICE"; }
+      @Line { @X = 405; @Y = 158; @W = 200; @Color = #efba7b; Text: "INVENTORY"; }
+      @Well { @X = 405; @Y = 198; }
+      @Well { @X = 457; @Y = 198; }
+      @Well { @X = 509; @Y = 198; }
+      @Well { @X = 561; @Y = 198; }
+      @Well { @X = 613; @Y = 198; }
+      @Well { @X = 665; @Y = 198; }
+      @Well { @X = 717; @Y = 198; }
+      @Well { @X = 769; @Y = 198; }
+      @Well { @X = 821; @Y = 198; }
+      @Well { @X = 405; @Y = 250; }
+      @Well { @X = 457; @Y = 250; }
+      @Well { @X = 509; @Y = 250; }
+      @Well { @X = 561; @Y = 250; }
+      @Well { @X = 613; @Y = 250; }
+      @Well { @X = 665; @Y = 250; }
+      @Well { @X = 717; @Y = 250; }
+      @Well { @X = 769; @Y = 250; }
+      @Well { @X = 821; @Y = 250; }
+      @Well { @X = 405; @Y = 302; }
+      @Well { @X = 457; @Y = 302; }
+      @Well { @X = 509; @Y = 302; }
+      @Well { @X = 561; @Y = 302; }
+      @Well { @X = 613; @Y = 302; }
+      @Well { @X = 665; @Y = 302; }
+      @Well { @X = 717; @Y = 302; }
+      @Well { @X = 769; @Y = 302; }
+      @Well { @X = 821; @Y = 302; }
+      @Well { @X = 405; @Y = 354; }
+      @Well { @X = 457; @Y = 354; }
+      @Well { @X = 509; @Y = 354; }
+      @Well { @X = 561; @Y = 354; }
+      @Well { @X = 613; @Y = 354; }
+      @Well { @X = 665; @Y = 354; }
+      @Well { @X = 717; @Y = 354; }
+      @Well { @X = 769; @Y = 354; }
+      @Well { @X = 821; @Y = 354; }
+      @Well { @X = 405; @Y = 422; }
+      @Well { @X = 457; @Y = 422; }
+      @Well { @X = 509; @Y = 422; }
+      @Well { @X = 561; @Y = 422; }
+      @Well { @X = 613; @Y = 422; }
+      @Well { @X = 665; @Y = 422; }
+      @Well { @X = 717; @Y = 422; }
+      @Well { @X = 769; @Y = 422; }
+      @Well { @X = 821; @Y = 422; }
+
+      @Tray #Storage { @X = 405; @Y = 198; @W = 464; @H = 204; @N = 9; }
+      @Tray #Hotbar { @X = 405; @Y = 422; @W = 464; @N = 9; }
+      @Key #Back { @X = 26; @Y = 500; @W = 166; Visible: false; @Cap { Text: "Terminal"; } }
+      @Key #Dye { @X = 208; @Y = 500; @W = 166; Visible: false; @Cap { Text: "Dye Rover"; } }
+      @Line #DyeStatus { @X = 405; @Y = 505; @W = 464; @Size = 16; @Color = #74f6d4; }
+      @Line #DiskName { @X = 26; @Y = 272; @W = 350; @Size = 18; @Color = #ffeecc; }
+      @Line #DiskInk { @X = 26; @Y = 313; @W = 350; @Size = 16; @Color = #85ebd3; }
+      @Key #DyeDisk { @X = 26; @Y = 361; @W = 164; Visible: false; @Cap { Text: "Dye Disk"; } }
+      @Well { @X = 26; @Y = 198; }
+      @Tray #Slot0 { @X = 26; @Y = 198; Visible: false; }
+      @Tray #Slot1 { @X = 81; @Y = 198; Visible: false; }
+      @Tray #Slot2 { @X = 136; @Y = 198; Visible: false; }
+      @Tray #Slot3 { @X = 191; @Y = 198; Visible: false; }
+      @Tray #Slot4 { @X = 26; @Y = 253; Visible: false; }
+      @Tray #Slot5 { @X = 81; @Y = 253; Visible: false; }
+      @Tray #Slot6 { @X = 136; @Y = 253; Visible: false; }
+      @Tray #Slot7 { @X = 191; @Y = 253; Visible: false; }
+      @Tray #Slot8 { @X = 26; @Y = 308; Visible: false; }
+      @Tray #Slot9 { @X = 81; @Y = 308; Visible: false; }
+      @Tray #Slot10 { @X = 136; @Y = 308; Visible: false; }
+      @Tray #Slot11 { @X = 191; @Y = 308; Visible: false; }
+      @Tray #Slot12 { @X = 26; @Y = 363; Visible: false; }
+      @Tray #Slot13 { @X = 81; @Y = 363; Visible: false; }
+      @Tray #Slot14 { @X = 136; @Y = 363; Visible: false; }
+      @Tray #Slot15 { @X = 191; @Y = 363; Visible: false; }
+    }
+  }
+}

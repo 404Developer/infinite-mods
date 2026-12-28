@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Archivist_Head.name",
+    "Description": "glyph.items.Glyph_Archivist_Head.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Archivist_Head.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Archivist_Head.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Archivist_Head.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Archivist_Head"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Glyph_Archivist_Head",
+    "InteractionHitboxType": "Glyph_Archivist_Head",
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Archivist_Head.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": true
+  },
+  "Model": "Items/Infinite/Glyph/Archivist_Head.blockymodel",
+  "Texture": "Items/Infinite/Glyph/Archivist_Head.png",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "EarAccessory",
+      "Ear",
+      "Haircut",
+      "HeadAccessory"
+    ]
+  }
+}

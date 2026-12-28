@@ -1,0 +1,10 @@
+Infinite Glyph includes the org.xiph.vorbis codec classes from
+JavaSound Enhancement Project Vorbis SPI 1.1.0 by Naoko Mitsurugi,
+io.github.jseproject:jse-spi-vorbis, distributed under the Xiph.Org
+variant of the BSD license. See Xiph-ogg-LICENSE and Xiph-vorbis-LICENSE.
+
+Cobalt 0.9.10 is distributed under its accompanying license and third
+party notice in Cobalt-LICENSE and Cobalt-LICENSE.doubles.
+
+Infinite Glyph includes Netty's netty-handler-proxy and netty-codec-socks
+modules, version 4.2.15.Final. See Netty-LICENSE and Netty-NOTICE.

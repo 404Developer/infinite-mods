@@ -4,7 +4,7 @@ plugins {
     id("infinite.mod")
 }
 
-version = "0.8.0"
+version = "0.9.0"
 
 infiniteMod {
     name = "SelfTest"
@@ -19,6 +19,7 @@ infiniteMod {
     )
     if (providers.gradleProperty("kineticTest").orNull != "direct") {
         dependencies.put("Infinite:Circuitry", "*")
+        if (providers.gradleProperty("kineticTest").orNull == "glyph") dependencies.put("Infinite:Glyph", "*")
         if (providers.gradleProperty("kineticTest").orNull == "rootstock") dependencies.put("Infinite:Rootstock", "*")
         // Optional, though the wiring suites need it: the server stops a mod's dependents when it
         // reloads that mod, and the reload suite has to outlive Signals.
@@ -36,6 +37,7 @@ if (providers.gradleProperty("kineticTest").orNull == "direct") {
 dependencies {
     compileOnly(project(":api"))
     compileOnly(project(":rootstock"))
+    compileOnly(project(":glyph"))
     compileOnly(project(":kinetic"))
     compileOnly(project(":circuitry"))
     compileOnly(project(":signals"))

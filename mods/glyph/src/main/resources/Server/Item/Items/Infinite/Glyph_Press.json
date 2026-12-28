@@ -1,0 +1,121 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Press.name",
+    "Description": "glyph.items.Glyph_Press.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Press.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Press.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Press.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Press"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Press",
+    "InteractionHitboxType": "Glyph_Press",
+    "State": {
+      "Definitions": {
+        "Paper": {
+          "CustomModel": "Blocks/Infinite/Glyph/Press_Paper.blockymodel",
+          "HitboxType": "Glyph_Press_Paper",
+          "InteractionHitboxType": "Glyph_Press_Paper"
+        },
+        "Printed": {
+          "CustomModel": "Blocks/Infinite/Glyph/Press_Printed.blockymodel",
+          "HitboxType": "Glyph_Press_Printed",
+          "InteractionHitboxType": "Glyph_Press_Printed"
+        },
+        "Both": {
+          "CustomModel": "Blocks/Infinite/Glyph/Press_Both.blockymodel",
+          "HitboxType": "Glyph_Press_Both",
+          "InteractionHitboxType": "Glyph_Press_Both"
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Press.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

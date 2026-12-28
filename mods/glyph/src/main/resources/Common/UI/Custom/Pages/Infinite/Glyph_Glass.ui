@@ -1,0 +1,102 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+
+Group {
+  LayoutMode: Middle;
+  Group #Station {
+    Anchor: (Width: 746, Height: 534);
+    LayoutMode: Full;
+    Button #Close { Visible: false; }
+
+    Button #ShowUI { Anchor: (Left: 0, Top: 0, Width: 746, Height: 488); Visible: false; }
+    Button #Leave { Visible: false; }
+    Group #KeyboardFocus {
+      Anchor: (Left: 6, Top: 494, Width: 162, Height: 28);
+      LayoutMode: Full;
+
+          TextField #HistoryStop {
+            Anchor: (Left: 0, Top: 0, Width: 1, Height: 1);
+            MaxLength: 1;
+            Style: (FontSize: 18, TextColor: #081416(0));
+            Background: #081416(0);
+          }
+          TextField #Type {
+            Anchor: (Left: 1, Top: 0, Width: 160, Height: 24);
+            AutoFocus: true;
+            MaxLength: 16384;
+            Style: (FontSize: 19, TextColor: #081416(0));
+            Background: #081416(0);
+          }
+          TextField #TabStop {
+            Anchor: (Left: 161, Top: 0, Width: 1, Height: 1);
+            MaxLength: 1;
+            Style: (FontSize: 18, TextColor: #081416(0));
+            Background: #081416(0);
+          }
+        }
+  }
+}

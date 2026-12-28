@@ -21,6 +21,10 @@ public final class SelfTestPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        if ("glyphFreeze".equals(System.getProperty("infinite.test"))) {
+            getEntityStoreRegistry().registerSystem(new GlyphBreakTests.Reaction());
+            getEntityStoreRegistry().registerSystem(new GlyphEncounterTests.Retaliation());
+        }
         TestStorage.setup(this);
         ReachTests.setup(this);
         FluidContainers.register("SelfTest_Coolant", "Test Coolant");
@@ -61,7 +65,7 @@ public final class SelfTestPlugin extends JavaPlugin {
                 return;
             }
             if ((suite.startsWith("gate") || suite.equals("stockWorld") || suite.equals("transmission")
-                    || suite.equals("automation") || suite.equals("augments")
+                    || suite.equals("automation") || suite.equals("augments") || suite.startsWith("glyph")
                     || suite.equals("circuitryFreeze") || suite.equals("circuitryResume") || accelerator)
                     && !"default".equals(name)) return;
             first.compareAndSet(null, event.getWorld());

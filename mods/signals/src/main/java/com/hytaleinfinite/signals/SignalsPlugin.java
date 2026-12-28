@@ -126,6 +126,11 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     }
 
     @Override
+    public int bundled(World world, long pos, Direction face) {
+        return SignalNetwork.of(world).bundled(pos, face);
+    }
+
+    @Override
     public int input(World world, long pos, Direction face) {
         return SignalNetwork.of(world).input(pos, face);
     }

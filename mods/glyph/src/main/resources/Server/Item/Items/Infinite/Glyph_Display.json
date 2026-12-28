@@ -1,0 +1,276 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Display.name",
+    "Description": "glyph.items.Glyph_Display.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Display.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Display.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Display.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Display"
+        }
+      }
+    },
+    "VariantRotation": "Pipe",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Display",
+    "InteractionHitboxType": "Glyph_Display",
+    "State": {
+      "Definitions": {
+        "Live": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Display_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Wall1": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall2": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall3": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall4": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall4.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall5": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall5.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall6": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall6.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall7": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall7.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall8": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall8.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall9": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall9.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall10": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall10.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall11": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall11.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall12": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall12.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall13": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall13.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall14": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall14.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        },
+        "Wall15": {
+          "CustomModel": "Blocks/Infinite/Glyph/Wall/Display_Wall15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Wall/Display_Wall15.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Glyph_Display_Wall",
+          "InteractionHitboxType": "Glyph_Display_Wall"
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Glyph": [
+      "Display"
+    ]
+  }
+}

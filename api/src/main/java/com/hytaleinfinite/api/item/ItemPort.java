@@ -24,6 +24,17 @@ public interface ItemPort {
     }
 
     /**
+     * Identity shared by views of the same physical inventory during a transfer.
+     * Pass-through ports should delegate to their backing port. A machine with
+     * independent inventories at one base can include the slot group in the key.
+     * Callers compare keys by equality within the same world.
+     */
+    @Nonnull
+    default Object storageKey(long adjacentBase) {
+        return storageBase(adjacentBase);
+    }
+
+    /**
      * Whether this sequence of stacks fits together, in order, without changing the port.
      * Simulating each insert separately could count the same free slot twice. A port with
      * multiple inputs can opt in by testing against a private copy of its actual storage.
@@ -36,6 +47,16 @@ public interface ItemPort {
     /** Smallest batch worth simulating. Callers must still test the actual stack, filter and free space. */
     default int minimumInsert() {
         return 1;
+    }
+
+    /**
+     * Quotes an insert after withdrawing the offered stack from the given output.
+     * Both inventories stay unchanged. Most ports are independent. A machine
+     * whose trays constrain each other can instead check their projected state.
+     * The caller still has to withdraw, insert and account for any remainder.
+     */
+    default int previewInsertFrom(@Nonnull ItemPort source, @Nonnull ItemStack offer) {
+        return insert(offer, true);
     }
 
     /** Puts in as much of {@code stack} as fits, and returns how many of it went in. */

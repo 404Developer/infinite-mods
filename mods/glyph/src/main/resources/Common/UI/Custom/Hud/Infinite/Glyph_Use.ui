@@ -1,0 +1,24 @@
+Group {
+  HitTestVisible: false;
+  LayoutMode: Middle;
+  Group {
+    Anchor: (Width: 186, Height: 236);
+    LayoutMode: Full;
+    Group {
+      Anchor: (Left: 0, Top: 196, Width: 186, Height: 40);
+      LayoutMode: Full;
+      Background: #0d181c(0.92);
+      Group { Anchor: (Left: 0, Top: 0, Width: 3, Height: 40); Background: #5bf8c9; }
+      Group {
+        Anchor: (Left: 8, Top: 0, Width: 42, Height: 40);
+        LayoutMode: CenterMiddle;
+        HotkeyLabel { InputBindingKey: "BlockInteractAction"; }
+      }
+      Label {
+        Anchor: (Left: 54, Top: 0, Width: 126, Height: 40);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #e4f6ef, VerticalAlignment: Center);
+        Text: "Open terminal";
+      }
+    }
+  }
+}

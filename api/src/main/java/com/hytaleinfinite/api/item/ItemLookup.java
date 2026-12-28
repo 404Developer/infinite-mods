@@ -269,11 +269,28 @@ public final class ItemLookup {
             return port.storageBase(BlockPos.pack(x, y, z));
         }
 
+        @Override
+        public Object storageKey(long adjacentBase) {
+            return port.storageKey(BlockPos.pack(x, y, z));
+        }
+
         @Override public int minimumInsert() { return port.minimumInsert(); }
 
         @Override
         public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
             return available() && port.canInsertAll(stacks);
+        }
+
+        @Override
+        public int previewInsertFrom(@Nonnull ItemPort source, @Nonnull ItemStack offer) {
+            if (!available()) return 0;
+            // Only sibling trays of this live component need the underlying
+            // port identity. Leave other ports' lifetime checks in place.
+            if (source instanceof Saved other && world == other.world && owner == other.owner) {
+                if (!other.available()) return 0;
+                source = other.port;
+            }
+            return port.previewInsertFrom(source, offer);
         }
 
         @Override

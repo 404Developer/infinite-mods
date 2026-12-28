@@ -1,0 +1,17 @@
+{
+  "Model": "Characters/Infinite/Glyph/Line.blockymodel",
+  "Texture": "Characters/Infinite/Glyph/Clear.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -0.02,
+      "Y": -0.02,
+      "Z": -0.02
+    },
+    "Max": {
+      "X": 0.02,
+      "Y": 0.02,
+      "Z": 0.02
+    }
+  }
+}

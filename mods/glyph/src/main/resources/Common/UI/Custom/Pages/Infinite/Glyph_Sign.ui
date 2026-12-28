@@ -1,0 +1,115 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 928, Height: 594);
+    Background: #c8ada0;
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 584); Background: #23212b; }
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 4); Background: #b26530; }
+    Group { Anchor: (Left: 26, Top: 5, Width: 120, Height: 4); Background: #59f8d4; }
+    @Line #Title { @X = 26; @Y = 24; @W = 460; @Size = 20; @Color = #ffe6c1; }
+    @Line #State { @X = 500; @Y = 25; @W = 341; @Color = #74f6d4; }
+    @Key #Close { @X = 858; @Y = 18; @W = 44; @Cap { Text: "X"; } }
+
+    @Line { @X = 60; @Y = 94; @W = 341; @Color = #efba7b; Text: "EDIT MESSAGE"; }
+    @Line { @X = 502; @Y = 94; @W = 345; @Color = #efba7b; Text: "ON THE SIGN"; }
+    Group { Anchor: (Left: 488, Top: 145, Width: 390, Height: 242); Background: #ce783f; }
+    Group { Anchor: (Left: 494, Top: 151, Width: 378, Height: 230); Background: #0b2121; }
+    Group { Anchor: (Left: 657, Top: 382, Width: 52, Height: 5); Background: #73f9dc; }
+
+    @Line { @X = 62; @Y = 165; @W = 32; Text: "1"; }
+    @Field #Line0 { @X = 92; @Y = 159; @W = 325; MaxLength: 15; }
+    Group { Anchor: (Left: 500, Top: 180, Width: 366, Height: 34);
+      Label #Written0 { Style: (FontSize: 23, TextColor: #e2fff7, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+
+    @Line { @X = 62; @Y = 224; @W = 32; Text: "2"; }
+    @Field #Line1 { @X = 92; @Y = 218; @W = 325; MaxLength: 15; }
+    Group { Anchor: (Left: 500, Top: 226, Width: 366, Height: 34);
+      Label #Written1 { Style: (FontSize: 23, TextColor: #e2fff7, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+
+    @Line { @X = 62; @Y = 283; @W = 32; Text: "3"; }
+    @Field #Line2 { @X = 92; @Y = 277; @W = 325; MaxLength: 15; }
+    Group { Anchor: (Left: 500, Top: 272, Width: 366, Height: 34);
+      Label #Written2 { Style: (FontSize: 23, TextColor: #e2fff7, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+
+    @Line { @X = 62; @Y = 342; @W = 32; Text: "4"; }
+    @Field #Line3 { @X = 92; @Y = 336; @W = 325; MaxLength: 15; }
+    Group { Anchor: (Left: 500, Top: 318, Width: 366, Height: 34);
+      Label #Written3 { Style: (FontSize: 23, TextColor: #e2fff7, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+
+    @Line { @X = 60; @Y = 425; @W = 804; Text: "Up to 15 characters per line. A Rover can write a message with turtle.place(text)."; }
+    @Key #Write { @X = 60; @Y = 486; @W = 168; @Cap { Text: "Write sign"; } }
+    @Key #Restore { @X = 242; @Y = 486; @W = 175; @Cap { Text: "Reload"; } }
+    @Line #Reply { @X = 491; @Y = 491; @W = 395; @Color = #74f6d4; }
+  }
+}

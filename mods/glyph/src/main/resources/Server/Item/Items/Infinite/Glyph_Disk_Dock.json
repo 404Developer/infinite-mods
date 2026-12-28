@@ -1,0 +1,281 @@
+{
+  "TranslationProperties": {
+    "Name": "glyph.items.Glyph_Disk_Dock.name",
+    "Description": "glyph.items.Glyph_Disk_Dock.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Glyph_Disk_Dock.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Glyph_Logic_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Glyph/Disk_Dock.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6ab91",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "GlyphNode": {
+          "Kind": "Disk_Dock"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "glyph.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "GlyphConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Glyph_Disk_Dock",
+    "InteractionHitboxType": "Glyph_Disk_Dock",
+    "State": {
+      "Definitions": {
+        "Loaded": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded"
+        },
+        "Invalid": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Invalid.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Invalid",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Invalid"
+        },
+        "Loaded1": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded2": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded3": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded4": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded5": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded6": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded7": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded8": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded9": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded10": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded11": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded13": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded14": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded15": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded16": {
+          "CustomModel": "Blocks/Infinite/Glyph/Disk_Dock_Loaded.blockymodel",
+          "HitboxType": "Glyph_Disk_Dock_Loaded",
+          "InteractionHitboxType": "Glyph_Disk_Dock_Loaded",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Glyph/Disk_Dock_Loaded16.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Glyph/Disk_Dock.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

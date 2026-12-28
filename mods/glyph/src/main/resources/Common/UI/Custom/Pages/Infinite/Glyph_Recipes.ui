@@ -1,0 +1,160 @@
+$C = "../../Common.ui";
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 90;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #294041), Hovered: (Background: #3c6964), Pressed: (Background: #0d2021), Sounds: $C.@ButtonSounds);
+};
+@Cap = Label {
+  Style: (FontSize: 15, RenderBold: true, TextColor: #fff0d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+};
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 500;
+  @H = 22;
+  @Size = 15;
+  @Color = #cfefe3;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  Style: (FontSize: @Size, TextColor: @Color, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+};
+@Character = Label {
+  @Size = 15;
+  Style: (FontSize: @Size, TextColor: #e6f7ed, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+};
+@PanelCell = Group {
+  @X = 0;
+  @Y = 0;
+  @W = 10;
+  @H = 19;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  LayoutMode: Full;
+};
+@Field = TextField {
+  @X = 0;
+  @Y = 0;
+  @W = 100;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (FontSize: 15, TextColor: #fff4e0);
+  PlaceholderStyle: (FontSize: 14, TextColor: #99bbaa);
+  Padding: (Left: 9, Right: 8);
+  Background: #102022;
+};
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 48);
+  LayoutMode: Full;
+  Background: #8c5b40;
+  Group { Anchor: (Left: 2, Top: 2, Width: 44, Height: 44); Background: #191b24; }
+  Group { Anchor: (Left: 2, Top: 44, Width: 44, Height: 2); Background: #493433; }
+};
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @N = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @N;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
+};
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 928, Height: 594);
+    Background: #c8ada0;
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 584); Background: #23212b; }
+    Group { Anchor: (Left: 5, Top: 5, Width: 918, Height: 4); Background: #b26530; }
+    Group { Anchor: (Left: 26, Top: 5, Width: 120, Height: 4); Background: #59f8d4; }
+    @Line #Title { @X = 26; @Y = 24; @W = 460; @Size = 20; @Color = #ffe6c1; }
+    @Line #State { @X = 500; @Y = 25; @W = 341; @Color = #74f6d4; }
+    @Key #Close { @X = 858; @Y = 18; @W = 44; @Cap { Text: "X"; } }
+
+    @Field #Search { @X = 26; @Y = 65; @W = 354; PlaceholderText: "Find a recipe, item or ingredient"; MaxLength: 64; }
+    @Key #Found { @X = 402; @Y = 65; @W = 120; @Cap #FoundLabel {} }
+    @Key #Bench { @X = 530; @Y = 65; @W = 135; @Cap #BenchLabel {} }
+    @Key #Cargo { @X = 673; @Y = 65; @W = 105; @Cap #CargoLabel {} }
+    @Key #Alerts { @X = 786; @Y = 65; @W = 116; @Cap #AlertsLabel {} }
+    Group { Anchor: (Left: 402, Top: 115, Width: 500, Height: 415); Background: #0e2325; }
+    Group { Anchor: (Left: 402, Top: 115, Width: 500, Height: 3); Background: #b26530; }
+    @Line #Empty { @X = 422; @Y = 290; @W = 461; Visible: false; Text: "No recipes here. Clear the search or try another filter."; }
+    Group #Details { Visible: false; LayoutMode: Full;
+      Anchor: (Left: 402, Top: 118, Width: 500, Height: 412);
+      @Line #Kind { @X = 20; @Y = 13; @W = 308; @Color = #efb06b; }
+      @Line #Status { @X = 366; @Y = 13; @W = 110; @Color = #59f8d4; }
+      @Well { @X = 20; @Y = 47; }
+      @Well { @X = 20; @Y = 160; }
+      @Well { @X = 72; @Y = 160; }
+      @Well { @X = 124; @Y = 160; }
+      @Well { @X = 176; @Y = 160; }
+
+      @Tray #Result { @X = 20; @Y = 47; }
+      @Line #Product { @X = 84; @Y = 43; @W = 390; @H = 28; @Size = 20; @Color = #ffe6c1; }
+      @Line #Yield { @X = 84; @Y = 73; @W = 390; @Color = #7fe5d2; }
+      Group { Anchor: (Left: 20, Top: 111, Width: 460, Height: 1); Background: #336066; }
+      @Line { @X = 20; @Y = 128; @W = 210; @Color = #efb06b; Text: "MATERIALS"; }
+      @Tray #Bill { @X = 20; @Y = 160; @W = 208; @N = 4; }
+      @Line #Ingredient0 { @X = 246; @Y = 124; @W = 235; }
+      @Line #Ingredient1 { @X = 246; @Y = 149; @W = 235; }
+      @Line #Ingredient2 { @X = 246; @Y = 174; @W = 235; }
+      @Line #Ingredient3 { @X = 246; @Y = 199; @W = 235; }
+      Group { Anchor: (Left: 20, Top: 235, Width: 460, Height: 1); Background: #336066; }
+      @Line #Note0 { @X = 20; @Y = 253; @W = 460; }
+      @Line #Note1 { @X = 20; @Y = 284; @W = 460; }
+      @Line #Note2 { @X = 20; @Y = 315; @W = 460; }
+      @Line #Identifier { @X = 20; @Y = 366; @W = 460; @Color = #84b8b0; }
+      @Key #Refit { @X = 294; @Y = 358; @W = 184; Visible: false; @Cap { Text: "Refit at Workbench"; } }
+    }
+    @Key #Previous { @X = 26; @Y = 496; @W = 101; @Cap { Text: "Previous"; } }
+    @Line #Page { @X = 155; @Y = 502; @W = 120; @Color = #ffe6c1; }
+    @Key #Next { @X = 279; @Y = 496; @W = 101; @Cap { Text: "Next"; } }
+    @Line { @X = 26; @Y = 548; @W = 875; @Color = #b3cec8; Text: "Teal marks show discoveries. Carry parts to find recipes. You can craft from a preview at any time."; }
+
+    @Key #Row0 { @X = 26; @Y = 115; @W = 354; Visible: false;
+      Group #Mark0 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name0 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row1 { @X = 26; @Y = 162; @W = 354; Visible: false;
+      Group #Mark1 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name1 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row2 { @X = 26; @Y = 209; @W = 354; Visible: false;
+      Group #Mark2 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name2 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row3 { @X = 26; @Y = 256; @W = 354; Visible: false;
+      Group #Mark3 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name3 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row4 { @X = 26; @Y = 303; @W = 354; Visible: false;
+      Group #Mark4 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name4 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row5 { @X = 26; @Y = 350; @W = 354; Visible: false;
+      Group #Mark5 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name5 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row6 { @X = 26; @Y = 397; @W = 354; Visible: false;
+      Group #Mark6 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name6 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+
+    @Key #Row7 { @X = 26; @Y = 444; @W = 354; Visible: false;
+      Group #Mark7 { Visible: false; Anchor: (Left: 6, Top: 6, Width: 4, Height: 22); Background: #59f8d4; }
+      @Line #Name7 { @X = 18; @Y = 6; @W = 320; @Color = #fff0d9; }
+    }
+  }
+}
