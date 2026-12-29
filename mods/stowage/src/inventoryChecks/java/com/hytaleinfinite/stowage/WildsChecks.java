@@ -1,0 +1,107 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.UUID;
+import org.bson.BsonDocument;
+
+import static com.hytaleinfinite.stowage.InventoryChecks.check;
+
+final class WildsChecks {
+    private WildsChecks() {}
+
+    static void run(String ore) {
+        var rock = new ItemStack(ore,8);
+        for (var id : List.of(Fitting.CARRIER.id, Fitting.CARRIER.upgrade)) {
+            var module = new ItemStack(id);
+            int reserved = id.equals(Fitting.CARRIER.id) ? 9 : 18;
+            for (var shellId : PackCanvas.SHELLS.keySet()) {
+                var shell = new ItemStack(shellId);
+                var bag = Pack.read(shell);
+                int slots = bag.items().getCapacity();
+                short end = (short)(slots-reserved);
+                bag.items().setItemStackForSlot(end, rock, false);
+                check(!bag.fit(module) && bag.items().getItemStack(end).equals(rock), "No occupied slot reservation");
+                bag.items().setItemStackForSlot(end, ItemStack.EMPTY, false);
+                bag.protect(end);
+                check(!bag.fit(module), "No guarded slot reservation");
+                bag.protect(end);
+                check(bag.fit(module) && !bag.fit(module) && bag.items().getCapacity() == end, "Carrier row cost");
+                bag = Pack.read(bag.write(shell));
+                check(bag != null && bag.items().getCapacity() == end && bag.unfit((short)0)
+                    && bag.items().getCapacity() == slots, "Restore exactly the reserved slots");
+            }
+        }
+        var shell = new ItemStack(Pack.IRON);
+        var bag = Pack.read(shell);
+        check(bag.fit(new ItemStack(Fitting.CARRIER.id)) && bag.fit(new ItemStack(Fitting.BEDROLL.id)), "Separate outdoor sockets");
+        var mark = new WildsMark(bag.id(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "Chicken", 5);
+        var receipt = WildsMark.write(bag,shell,Fitting.CARRIER,mark);
+        var occupied = Pack.read(receipt);
+        check(mark.equals(WildsMark.on(occupied,Fitting.CARRIER)) && !occupied.unfit((short)0), "No occupied carrier removal");
+        var rule = new FittingRule();
+        rule.paused = true;
+        check(!occupied.configure((short)0,rule), "No pausing while occupied");
+        var child = Pack.read(new ItemStack(Pack.FIELD));
+        check(child.fit(new ItemStack(Fitting.NEST.id)) && child.manual(receipt) == 0 && Channels.emptyBag(receipt) == null,
+            "No occupied nesting or channel");
+        check(!bag.fit(occupied.sockets().getItemStack((short)0)), "No receipt transplant");
+        check(WildsMark.write(bag,shell,Fitting.CARRIER,
+            new WildsMark(UUID.randomUUID(),mark.owner(),mark.world(),mark.serial(),"Chicken",4)) == null, "Reject wrong bag");
+        check(WildsMark.write(bag,shell,Fitting.CARRIER,
+            new WildsMark(bag.id(),mark.owner(),mark.world(),mark.serial(),"Spider",4)) == null, "Reject forged basic hostility");
+        var camp = new WildsMark(bag.id(),mark.owner(),mark.world(),UUID.randomUUID(),"",456);
+        var deployed = Pack.read(WildsMark.write(occupied,receipt,Fitting.BEDROLL,camp));
+        check(deployed != null && !deployed.removable((short)1) && !deployed.configure((short)1,rule), "Cannot pause or remove active roll");
+        check(deployed.upgrade("Stowage_Gold_Kit") && WildsMark.on(Pack.read(deployed.write(shell)),Fitting.CARRIER).equals(mark),
+            "Preserve receipt through upgrade");
+        check(WildsMark.parse("bad") == null && WildsMark.parse(mark.token()+"/") == null, "Invalid receipt");
+        check(WildsCarrier.supported("Chicken",false) && !WildsCarrier.supported("Spider",false)
+            && WildsCarrier.supported("Spider",true) && !WildsCarrier.supported("Boss",true)
+            && !WildsCarrier.supported("Player",true) && !WildsCarrier.supported("Tamed_Wolf",true), "Closed capture policy");
+        check(WildsLoad.speed(1) == 100 && WildsLoad.speed(2) == 100 && WildsLoad.speed(4) == 80
+            && WildsLoad.speed(100) == 50, "Bound the walking penalty");
+        check(child.manual(Pack.read(shell).write(shell)) == 1 && WildsLoad.weight(child.write(new ItemStack(Pack.FIELD))) == 2,
+            "Nested weight");
+        var plans = new WildsPlans();
+        check(!plans.save(0,"",bag) && !plans.save(0,"a\nb",bag), "Plan name validation");
+        bag.target(rock,8);
+        bag.protect(30);
+        check(plans.save(0,"Quarry",bag), "Store template");
+        var saved = WildsPlans.CODEC.encode(plans, new ExtraInfo());
+        var restored = WildsPlans.CODEC.decode(saved, new ExtraInfo());
+        check(!restored.apply(0,child) && child.targets().isEmpty(), "Oversized template refuses atomically");
+        var another = Pack.read(shell);
+        check(restored.apply(0,another) && another.protectedSlot(30) && another.targets().getItemStack((short)0).equals(rock)
+            && another.sockets().isEmpty() && another.items().isEmpty(), "Only copy targets and guards");
+        archive(mark);
+    }
+
+    private static void archive(WildsMark mark) {
+        try {
+            var path = Files.createTempDirectory("stowage-wilderness");
+            var file = path.resolve(mark.serial() + ".bson");
+            try {
+                WildsArchive.open(path);
+                var doc = WildsArchive.document(mark,new BsonDocument());
+                WildsArchive.write(mark.serial(),doc);
+                check(doc.equals(WildsArchive.read(mark.serial())), "Read native BSON record");
+                WildsArchive.claim(mark,doc);
+                check(WildsArchive.read(mark.serial()).containsKey("Claimed"), "Claim survives restart");
+                WildsArchive.spent(mark);
+                check(WildsArchive.read(mark.serial()).containsKey("Released"), "Retirement survives restart");
+                Files.write(file,new byte[]{6,0,0,0,0});
+                try {
+                    WildsArchive.read(mark.serial());
+                    throw new AssertionError("Damaged receipt accepted");
+                } catch (IOException expected) { check(true, "Reject truncated archive"); }
+            } finally {
+                Files.deleteIfExists(file);
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException failure) { throw new AssertionError(failure); }
+    }
+}

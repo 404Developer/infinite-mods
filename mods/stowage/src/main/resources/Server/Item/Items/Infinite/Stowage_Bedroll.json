@@ -1,0 +1,112 @@
+{
+  "TranslationProperties": {
+    "Name": "stowagewilds.items.Stowage_Bedroll.name",
+    "Description": "stowagewilds.items.Stowage_Bedroll.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Bedroll.png",
+  "Model": "Items/Infinite/Stowage/Bedroll.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Bedroll.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageUseFitting"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Stowage_Blank_Fitting",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 8
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Stowage/Bedroll.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Stowage/Bedroll.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Cloth",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#803E65",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "HitboxType": "Bed_Crude",
+    "Beds": [
+      {
+        "Offset": {
+          "X": 0,
+          "Y": -0.32,
+          "Z": 0.76
+        },
+        "Yaw": 0
+      }
+    ],
+    "BlockEntity": {
+      "Components": {
+        "StowageCamp": {}
+      }
+    },
+    "InteractionHint": "stowagewilds.interactionHints.sleep",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "StowageCampSleep"
+          }
+        ]
+      }
+    }
+  }
+}

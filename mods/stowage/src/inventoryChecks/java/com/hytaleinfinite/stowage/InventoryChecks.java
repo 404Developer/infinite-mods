@@ -72,6 +72,7 @@ public final class InventoryChecks {
         });
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(WildsMark.DATA);
         ItemMetadataValidation.registerCodec(FittingRule.DATA);
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
         ItemMetadataValidation.registerCodec(Packed.DATA);
@@ -88,6 +89,7 @@ public final class InventoryChecks {
             PipelineChecks.run(ORE, TORCH);
             DisposalChecks.run(ORE, TORCH);
             CompactorChecks.run(ORE);
+            StackChecks.run(ORE, COPPER);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);
@@ -95,6 +97,7 @@ public final class InventoryChecks {
             BulkChecks.run(ORE, TORCH);
             NetworkChecks.run(ORE, TORCH);
             ChannelChecks.run(ORE);
+            WildsChecks.run(ORE);
             checkDrawer();
             checkRouting();
             checkCatalogue();

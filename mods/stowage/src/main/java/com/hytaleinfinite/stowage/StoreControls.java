@@ -87,6 +87,14 @@ final class StoreControls {
         return matches.size();
     }
 
+    List<ItemStack> display(int page) {
+        var rows = grid(page);
+        var space = focus.root.space();
+        if (space != null) for (int i = 0; i < rows.size(); i++)
+            rows.set(i, space.display(rows.get(i), slot(page * 27 + i)));
+        return rows;
+    }
+
     List<ItemStack> grid(int page) {
         var store = focus.root;
         if (store.bulk()) {

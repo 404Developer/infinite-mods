@@ -50,7 +50,7 @@ public final class TrunkPage extends BlockScreen {
         view.text("#SideTitle", store.name().isBlank() ? "Carried storage" : store.name());
         view.text("#Modules", "Keeps cargo when placed or carried");
         view.visible("#Transit", true);
-        view.slots("#Cargo", Cargo.grid(store.items(), page * 27, 27));
+        view.slots("#Cargo", StackSpace.display(store.space(), store.items(), page * 27));
         view.slots("#Pockets", pockets = Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
         view.text("#Notice", notice);
@@ -74,7 +74,7 @@ public final class TrunkPage extends BlockScreen {
             if (ItemStack.isEmpty(stack)) return;
             int n = carry.receiver().insert(stack.withQuantity(Math.min(limit, stack.getQuantity())), true);
             if (n <= 0) return;
-            Cargo.remove(trial.items(), i, n);
+            trial.debit(i, n);
             if (!hand.replace(shell, Packed.write(trial, shell))) return;
             shell = hand.get();
             carry.recover(stack.withQuantity(n));

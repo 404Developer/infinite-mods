@@ -1,0 +1,8 @@
+# Stowage wilderness fittings
+interactionHints.sleep = Sleep in this bedroll
+items.Stowage_Bedroll.name = Bedroll
+items.Stowage_Bedroll.description = Deploy beside a placed pack in Field kit. Use the mat at night. Fold before lifting.
+items.Stowage_Creature_Carrier.name = Creature Carrier
+items.Stowage_Creature_Carrier.description = Reserve the last nine slots for a wild animal. Aim, then choose Field kit.
+items.Stowage_Advanced_Creature_Carrier.name = Advanced Creature Carrier
+items.Stowage_Advanced_Creature_Carrier.description = Reserve eighteen slots. Also carries spiders, scorpions, rats and grizzlies.

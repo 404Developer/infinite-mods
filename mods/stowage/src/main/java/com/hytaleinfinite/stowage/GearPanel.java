@@ -38,6 +38,7 @@ final class GearPanel {
         view.text("#Modules", rule == null ? "Choose a fitted socket" : module.getItemId().substring(8).replace('_', ' ')
             + (rule.paused ? "    /    Paused" : rule.bin == null ? "    /    On"
                 : rule.bin.armed() ? "    /    Armed" : "    /    Disarmed"));
+        if (rule != null && type == Fitting.STACK) view.text("#Modules", StackScale.type(module).label() + (rule.paused ? "   /   Paused" : ""));
         view.slots("#RigSockets", Cargo.grid(tray, 0, tray.getCapacity()));
         view.visible("#RigPause", rule != null);
         view.visible("#RigPrev", rule != null && selected > 0);
@@ -117,13 +118,18 @@ final class GearPanel {
 
     /** Run a local operation only from its visible configuration page. */
     String operate(SimpleItemContainer tray, String button, SimpleItemContainer stock, java.util.function.IntPredicate blocked) {
+        return operate(tray, button, stock, blocked, null);
+    }
+
+    String operate(SimpleItemContainer tray, String button, SimpleItemContainer stock,
+                   java.util.function.IntPredicate blocked, StackSpace space) {
         dirty = false;
         if (!options || selected < 0 || selected >= tray.getCapacity()) return null;
         var module = tray.getItemStack(selected);
         if (Fitting.type(module) != Fitting.COMPACTOR
                 || !("RigOption2".equals(button) || "RigOption3".equals(button))) return null;
         boolean unpack = "RigOption3".equals(button);
-        int n = Compactor.operate(module, stock, blocked, unpack);
+        int n = Compactor.operate(module, stock, blocked, unpack, space);
         dirty = n > 0;
         return dirty ? (unpack ? "Unpacked one form." : "Compacted " + n + " batches.")
             : "Nothing changed. Check the filter, fitting and free space.";

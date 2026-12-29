@@ -29,6 +29,7 @@ public final class Pack {
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (p, v) -> p.version = v, p -> p.version).add()
         .append(new KeyedCodec<>("Id", Codec.UUID_STRING), (p, v) -> p.id = v, p -> p.id).add()
         .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), (p, v) -> p.items = v, p -> p.items).add()
+        .append(new KeyedCodec<>("Scaled", StackSpace.CODEC), (p, v) -> p.space = v, p -> p.space).add()
         .append(new KeyedCodec<>("Sockets", SimpleItemContainer.CODEC), (p, v) -> p.sockets = v, p -> p.sockets).add()
         .append(new KeyedCodec<>("List", SimpleItemContainer.CODEC), (p, v) -> p.targets = v, p -> p.targets).add()
         .append(new KeyedCodec<>("Protected", Codec.LONG), (p, v) -> p.protectedSlots = v, p -> p.protectedSlots).add()
@@ -44,13 +45,14 @@ public final class Pack {
     private SimpleItemContainer sockets = new SimpleItemContainer((short) 1);
     private SimpleItemContainer targets = new SimpleItemContainer((short) 9);
     private long protectedSlots, protectedHigh;
+    private StackSpace space;
     private String label;
 
     private Pack() {}
 
     static boolean fitting(ItemStack item) {
         var kind = Fitting.type(item);
-        return kind != null && kind.portable && FittingRule.read(item) != null;
+        return kind != null && kind.portable && (kind != Fitting.STACK || StackScale.type(item).pack) && FittingRule.read(item) != null;
     }
 
     static boolean isPack(ItemStack item) {
@@ -146,14 +148,14 @@ public final class Pack {
             if (pack.label != null && (!validLabel(pack.label) || pack.label.isBlank())) return null;
             var installed = new HashSet<Fitting>();
             for (var module : Containers.stacks(pack.sockets)) {
-                if (!fitting(module) || !installed.add(Fitting.type(module))
+                if (!fitting(module) || !installed.add(Fitting.type(module)) || !WildsMark.valid(module, pack.id, nested)
                         || PackUnit.role(Fitting.type(module)) && FittingRule.read(module).unit == null) return null;
             }
             var listed = new HashSet<ItemStack>();
             for (var target : Containers.stacks(pack.targets)) {
                 if (!Cargo.automatic(target) || !listed.add(target.withQuantity(1))) return null;
             }
-            if (nested && installed.contains(Fitting.NEST)) return null;
+            if (nested && installed.contains(Fitting.NEST) || !StackSpace.valid(pack.space, pack.items, pack.sockets)) return null;
             var children = new HashSet<UUID>();
             children.add(pack.id);
             for (var stack : Containers.stacks(pack.items)) {
@@ -173,6 +175,7 @@ public final class Pack {
     public ItemStack write(ItemStack shell) {
         if (!isPack(shell) || shell.getQuantity() != 1 || PackCanvas.SHELLS.get(shell.getItemId()).grade() > grade) return null;
         try {
+            if (!syncScale()) return null;
             String upgraded = new PackCanvas(grade, shade).id();
             if (!upgraded.equals(shell.getItemId())) shell = new ItemStack(upgraded, 1, shell.getMetadata());
             ItemStack result = describe(shell.withMetadata(DATA, this));
@@ -202,14 +205,18 @@ public final class Pack {
         var summary = new StringBuilder("Stowage   /   ").append(cargo.size()).append(" of ")
             .append(items.getCapacity()).append(" slots   /   ").append(Containers.stacks(sockets).size())
             .append(" of ").append(sockets.getCapacity()).append(" fittings");
+        WildsMark.describe(this, line -> summary.append("\n").append(line));
         for (var role : new Fitting[]{Fitting.TANK, Fitting.CELL}) {
             var unit = PackUnit.of(this, role);
             if (unit != null) summary.append("\n").append(unit.amount());
         }
-        for (int i = 0; i < Math.min(3, cargo.size()); i++) {
-            var item = cargo.get(i);
+        int shown = 0;
+        for (short i = 0; i < items.getCapacity() && shown < 3; i++) {
+            var item = items.getItemStack(i);
+            if (ItemStack.isEmpty(item)) continue;
+            shown++;
             var text = item.getItemId().replace('_', ' ');
-            summary.append("\n").append(item.getQuantity()).append(" x ").append(text, 0, Math.min(48, text.length()));
+            summary.append("\n").append(units(i)).append(" x ").append(text, 0, Math.min(48, text.length()));
         }
         if (cargo.size() > 3) summary.append("\n+ ").append(cargo.size() - 3).append(" more stacks");
         summary.append("\nSecondary or Open Pack to inspect.");
@@ -248,7 +255,31 @@ public final class Pack {
             .collect(Collectors.joining("   "));
     }
     public UUID id() { return id; }
+    /** Native stacks visible to the game. Use units for the full stock in a fitted slot. */
     public SimpleItemContainer items() { return items; }
+    public int units(int slot) { return StackSpace.units(space, items, slot); }
+    public long total(ItemStack sample) { return StackSpace.total(space, items, sample); }
+    StackSpace space() { return space; }
+    void debit(short slot, int count) { StackSpace.take(space, items, slot, count); }
+
+    private boolean syncScale() {
+        var next = StackScale.equipped(sockets);
+        if (!StackSpace.fits(space, items, next)) return false;
+        space = StackSpace.adjust(space, next, items.getCapacity());
+        return true;
+    }
+
+    /** The old module remains in the socket unless every slot fits the replacement. */
+    ItemStack replaceScale(ItemStack module) {
+        short index = Fitting.STACK.index(sockets);
+        if (index < 0 || Fitting.type(module) != Fitting.STACK || !fitting(module)) return null;
+        var old = sockets.getItemStack(index);
+        if (old.equals(module)) return null;
+        sockets.setItemStackForSlot(index, module, false);
+        if (syncScale()) return old;
+        sockets.setItemStackForSlot(index, old, false);
+        return null;
+    }
     SimpleItemContainer sockets() { return sockets; }
     SimpleItemContainer targets() { return targets; }
 
@@ -265,6 +296,7 @@ public final class Pack {
         var larger = new SimpleItemContainer((short) (SLOTS[target] - PackUnit.space(sockets)));
         Containers.copy(items, larger);
         items = larger;
+        if (space != null) space = space.copy(space.scale(), larger.getCapacity());
         var fittings = new SimpleItemContainer((short) SOCKETS[target]);
         Containers.copy(sockets, fittings);
         sockets = fittings;
@@ -274,17 +306,20 @@ public final class Pack {
     public boolean fitted(String name) {
         var kind = Fitting.ITEMS.get(name);
         if (kind == null || kind.active(sockets) == null) return false;
+        if (kind == Fitting.STACK) return name.equals(sockets.getItemStack(kind.index(sockets)).getItemId());
         return kind.id.equals(name) || kind.advanced(sockets.getItemStack(kind.index(sockets)));
     }
 
     public boolean fit(ItemStack module) {
-        if (!fitting(module) || Fitting.type(module).index(sockets) >= 0) return false;
+        if (!fitting(module) || WildsMark.marked(module) || Fitting.type(module).index(sockets) >= 0) return false;
         for (short i = 0; i < sockets.getCapacity(); i++) {
             if (ItemStack.isEmpty(sockets.getItemStack(i))) {
                 var mounted = PackUnit.mount(module);
-                if (mounted == null || !resize(items.getCapacity() - PackUnit.cost(Fitting.type(module)))) return false;
+                if (mounted == null || !resize(items.getCapacity() - PackUnit.cost(module))) return false;
                 sockets.setItemStackForSlot(i, mounted, false);
-                return true;
+                if (Fitting.type(module) != Fitting.STACK || syncScale()) return true;
+                sockets.setItemStackForSlot(i, ItemStack.EMPTY, false);
+                return false;
             }
         }
         return false;
@@ -303,15 +338,15 @@ public final class Pack {
             if (!ItemStack.isEmpty(stack)) resized.setItemStackForSlot(i, stack, false);
         }
         items = resized;
+        if (space != null) space = space.copy(space.scale(), capacity);
         return true;
     }
 
     boolean unfit(short socket) {
         if (!removable(socket)) return false;
-        var kind = Fitting.type(sockets.getItemStack(socket));
-        if (!resize(items.getCapacity() + PackUnit.cost(kind))) return false;
+        if (!resize(items.getCapacity() + PackUnit.cost(sockets.getItemStack(socket)))) return false;
         sockets.setItemStackForSlot(socket, ItemStack.EMPTY, false);
-        return true;
+        return syncScale();
     }
 
     public boolean protect(int slot) {
@@ -352,12 +387,51 @@ public final class Pack {
     int insert(ItemStack offer) { return input(offer) ? add(offer,false) : 0; }
 
     private int add(ItemStack offer, boolean byHand) {
-        int n = Cargo.insert(items, offer, i -> !byHand && protectedSlot(i), false);
+        int n = store(offer, byHand);
         if (n > 0) {
             var press = Fitting.COMPACTOR.active(sockets);
-            if (press != null) Compactor.after(press, fitted(Fitting.COMPACTOR.upgrade), items, this::protectedSlot, offer, byHand);
+            if (press != null) Compactor.after(press, fitted(Fitting.COMPACTOR.upgrade), items, this::protectedSlot, offer, byHand, space);
         }
         return n;
+    }
+
+    private int store(ItemStack offer, boolean byHand) {
+        if (!Cargo.allowed(offer)) return 0;
+        return space == null ? Cargo.insert(items, offer, i -> !byHand && protectedSlot(i), false)
+            : space.offer(items, offer, offer.getQuantity(), i -> !byHand && protectedSlot(i), false);
+    }
+
+    /** Packing lists must converge on the requested variant even with automatic processing fitted. */
+    int restock(ItemStack offer) { return input(offer) ? store(offer, false) : 0; }
+
+    int insertAmount(ItemStack sample, int amount) {
+        if (amount <= 0 || !Cargo.automatic(sample) || !input(sample)) return 0;
+        if (space != null) {
+            int n = space.offer(items, sample, amount, this::protectedSlot, false);
+            if (n > 0) Compactor.after(Fitting.COMPACTOR.active(sockets), fitted(Fitting.COMPACTOR.upgrade),
+                items, this::protectedSlot, sample, false, space);
+            return n;
+        }
+        int left = amount;
+        while (left > 0) {
+            int offer = Math.min(left, sample.getItem().getMaxStack());
+            int n = insert(sample.withQuantity(offer));
+            left -= n;
+            if (n < offer || n == 0) break;
+        }
+        return amount - left;
+    }
+
+    int extractAmount(ItemStack sample, int requested) {
+        if (requested <= 0 || !Cargo.automatic(sample) || !output(sample)) return 0;
+        int left = requested;
+        for (short i = 0; i < items.getCapacity() && left > 0; i++) {
+            if (protectedSlot(i) || !Cargo.same(items.getItemStack(i), sample)) continue;
+            int n = Math.min(units(i), left);
+            debit(i, n);
+            left -= n;
+        }
+        return requested - left;
     }
 
     int collect(ItemStack offer) {
@@ -391,7 +465,9 @@ public final class Pack {
 
     boolean removable(short socket) {
         if (socket < 0 || socket >= sockets.getCapacity()) return false;
+        if (WildsMark.marked(sockets.getItemStack(socket))) return false;
         var kind = Fitting.type(sockets.getItemStack(socket));
+        if (kind == Fitting.STACK) return StackSpace.fits(space, items, null);
         if (PackUnit.role(kind)) {
             var rule = FittingRule.read(sockets.getItemStack(socket));
             return rule != null && rule.unit != null && rule.unit.stored == 0;
@@ -406,7 +482,9 @@ public final class Pack {
         var saved = rule.write(current);
         if (saved == null) return false;
         sockets.setItemStackForSlot(slot, saved, false);
-        return true;
+        if (syncScale()) return true;
+        sockets.setItemStackForSlot(slot, current, false);
+        return false;
     }
 
     /** Top up an existing hotbar stack to its list target, or one native stack if unlisted. */
@@ -420,7 +498,7 @@ public final class Pack {
             var supply = items.getItemStack(i);
             if (protectedSlot(i) || !Cargo.same(supply, held)) continue;
             int take = Math.min(missing - moved, supply.getQuantity());
-            Cargo.remove(items, i, take);
+            debit(i, take);
             moved += take;
         }
         return moved;
@@ -443,7 +521,7 @@ public final class Pack {
         if (rule == null) return 0;
         boolean pass = rule.mode == FittingRule.Mode.DEFAULT
             ? Cargo.count(items, offer) > 0 || Cargo.count(targets, offer) > 0 : rule.matches(offer, items);
-        return pass ? insert(offer) : 0;
+        return pass ? collect(offer) : 0;
     }
 
     private int childrenPickup(ItemStack offer) {

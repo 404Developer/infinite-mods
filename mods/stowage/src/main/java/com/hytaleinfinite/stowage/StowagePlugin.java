@@ -66,6 +66,7 @@ public final class StowagePlugin extends JavaPlugin {
             Collectors.register(this);
             NetworkTool.register(this);
             Channels.register(this);
+            Wilds.register(this);
             for (String shell : PackCanvas.SHELLS.keySet()) {
                 var handler = ParcelHandlers.registerStorage(shell, (world, pos) -> {
                     var pack = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));

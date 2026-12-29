@@ -29,8 +29,10 @@ final class PackProtection extends RefSystem<EntityStore> {
 
     private static boolean protectedAt(World world, Vector3i target) {
         var placed = BlockEntities.get(PlacedPack.type, world, target.x, target.y, target.z);
-        if (placed == null || LIFT.isBound() && LIFT.get() == placed) return false;
+        if (placed == null) return WildsCamp.protectedAt(world, target);
         var bag = Pack.read(placed.slot().get());
+        if (WildsMark.on(bag, Fitting.BEDROLL) != null) return true;
+        if (LIFT.isBound() && LIFT.get() == placed) return false;
         return bag != null && bag.fitted(Fitting.GUARD.id);
     }
 
@@ -50,7 +52,7 @@ final class PackProtection extends RefSystem<EntityStore> {
         var item = buffer.getComponent(ref, ItemComponent.getComponentType());
         if (item == null || !Pack.isPack(item.getItemStack())) return;
         var bag = Pack.read(item.getItemStack());
-        if (bag == null || !bag.fitted(Fitting.GUARD.id)) return;
+        if (bag == null || !bag.fitted(Fitting.GUARD.id) && WildsMark.on(bag, Fitting.CARRIER) == null) return;
         buffer.tryRemoveComponent(ref, DespawnComponent.getComponentType());
         buffer.putComponent(ref, Invulnerable.getComponentType(), Invulnerable.INSTANCE);
     }

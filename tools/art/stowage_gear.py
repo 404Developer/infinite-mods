@@ -54,6 +54,33 @@ for name in ("Pump", "Hopper"):
     RECIPES[key] = ("Control all six faces with separate filters and larger, faster batches.", RECIPES[key][1])
 
 
+# Number of brass leaves, enamel and material distinguish the stack fittings at icon size.
+SCALES = {
+    "1_5": ("1.5", "Packs", BLANK, art.FIBRE, 4, 1, art.LINEN),
+    "2": ("2", "Stores and packs", BLANK, art.COPPER, 3, 2, art.OAK),
+    "3": ("3", "Stores", "Stowage_Stack_2", art.STEEL, 2, 3, art.IRON),
+    "4": ("4", "Stores and packs", "Stowage_Stack_2", art.STEEL, 4, 4, art.IRON),
+    "8": ("8", "Stores and packs", "Stowage_Stack_4", GOLD, 4, 2, art.BRASS),
+    "16": ("16", "Stores and packs", "Stowage_Stack_8", "Ingredient_Bar_Cobalt", 4, 3, art.TEAL),
+    "32": ("32", "Stores", "Stowage_Stack_16", "Ingredient_Bar_Adamantite", 4, 4, art.PLUM),
+    "Extreme": ("Extreme", "Stores and packs", "Stowage_Stack_32", GLASS, 8, 5, art.LINEN),
+    "Divide_8": ("8", "Stores and packs", BLANK, "Stowage_Pressed_Felt", 1, 2, art.CEDAR),
+    "Divide_16": ("16", "Stores and packs", "Stowage_Stack_Divide_8", GLASS, 1, 3, art.CEDAR),
+    "Divide_32": ("32", "Stores and packs", "Stowage_Stack_Divide_16", GLASS, 2, 4, art.CEDAR),
+}
+TITLES = {}
+for key, (amount, hosts, base, metal, cost, _, _) in SCALES.items():
+    name = "Stack_" + key
+    reduce = key.startswith("Divide")
+    if key == "Extreme":
+        TITLES[name], limit = "Extreme Stack", "Holds up to 2,147,483,647 items per stack."
+    elif reduce:
+        TITLES[name], limit = f"Stack Divider {amount}", f"Divide the stack limit by {amount}, rounded down to at least one."
+    else:
+        TITLES[name], limit = f"Stack x{amount}", f"Multiply the stack limit by {amount}, rounded down."
+    RECIPES[name] = (f"{hosts}. {limit} Tools stay single. Empty excess before downsizing.", [(base, 1), (metal, cost)])
+
+
 def shape(name):
     kind = name.removeprefix("Advanced_")
     box = art.part
@@ -73,7 +100,22 @@ def shape(name):
             parts.append(box("Pin", x, 2, 0, 2, 2, 2, art.BRASS))
         def relief(label, x, y, w, h, ramp=art.BRASS, layer=0):
             parts.append(box(label, x, 12 + y, 4 + 2 * layer, w, h, 2, ramp))
-        if kind == "Blank_Fitting":
+        if kind.startswith("Stack_"):
+            key = kind.removeprefix("Stack_")
+            count, colour = SCALES[key][-2:]
+            down = key.startswith("Divide")
+            for i in range(count):
+                y = -1 + 3*i - (count - 1)*1.5
+                relief("Leaf", -3, y, 10, 2, colour)
+                relief("Clasp", 0, y, 2, 2, art.BRASS, 1)
+            sign = -1 if down else 1
+            relief("Stem", 5, -sign, 2, 8, art.TEAL if down else art.LINEN)
+            relief("Vane", 5, sign*4, 6, 2)
+            relief("Point", 5, sign*6, 2, 2)
+            if key == "Extreme":
+                relief("Star", -4, -1, 4, 2, art.TEAL, 1)
+                relief("Beam", -4, -1, 2, 6, art.TEAL, 2)
+        elif kind == "Blank_Fitting":
             for x in (-5, 5):
                 for y in (-5, 5):
                     relief("Post", x, y, 2, 2)
@@ -178,7 +220,7 @@ def generate(res, renders):
         save_png(np.pad(model.texture, ((0, -height % 32), (0, -width % 32), (0, 0))), common / (stem + ".png"))
         save_png(render_icon(model, yaw=-22, pitch=14), common / icon)
         render_preview(model, 320, -22, 20, background="#172030", supersample=2).save(renders / (name + ".png"))
-        lang.extend([f"items.{key}.name = {name.replace('_', ' ')}", f"items.{key}.description = {description}"])
+        lang.extend([f"items.{key}.name = {TITLES.get(name, name.replace('_', ' '))}", f"items.{key}.description = {description}"])
         data = dict(TranslationProperties=dict(Name=f"stowagegear.items.{key}.name", Description=f"stowagegear.items.{key}.description"),
                     Categories=["Infinite.Tools"], Icon=icon, Model=stem + ".blockymodel", Texture=stem + ".png",
                     IconProperties=dict(Scale=1, Rotation=[22.5, 45, 22.5], Translation=[0, -3]),

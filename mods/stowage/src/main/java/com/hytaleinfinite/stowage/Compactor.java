@@ -69,25 +69,31 @@ final class Compactor {
         return new Batch(sample,unpack ? 1 : ratio,new ItemStack(chain.items().get(next)),unpack ? ratio : 1);
     }
 
-    private static int pay(SimpleItemContainer items, IntPredicate blocked, Batch batch, boolean unpack) {
+    private static int pay(SimpleItemContainer items, IntPredicate blocked, Batch batch, boolean unpack, StackSpace space) {
         long amount = 0;
         for (short i = 0; i < items.getCapacity(); i++) {
             var s = items.getItemStack(i);
-            if (!blocked.test(i) && Cargo.same(s,batch.input)) amount += s.getQuantity();
+            if (!blocked.test(i) && Cargo.same(s,batch.input)) amount += StackSpace.units(space,items,i);
         }
         int groups = (int)Math.min(unpack ? 1 : Integer.MAX_VALUE / batch.need, amount / batch.need);
         if (groups == 0) return 0;
         int remaining = groups * batch.need;
         var trial = items.clone();
+        var reserve = space == null ? null : space.copy();
         for (short i = (short)(trial.getCapacity()-1); i>=0 && remaining>0; i--) {
             var s = trial.getItemStack(i);
             if (blocked.test(i) || !Cargo.same(s,batch.input)) continue;
-            int n = Math.min(remaining,s.getQuantity());
-            Cargo.remove(trial,i,n);
+            int n = Math.min(remaining,StackSpace.units(reserve,trial,i));
+            StackSpace.take(reserve,trial,i,n);
             remaining -= n;
         }
         if (remaining != 0) return 0;
         int left = groups * batch.produced;
+        if (reserve != null) {
+            if (reserve.offer(trial, batch.output, left, blocked, false) != left) return 0;
+            space.adopt(reserve);
+            left = 0;
+        }
         while (left>0) {
             int n = Math.min(left,batch.output.getItem().getMaxStack());
             if (n <= 0 || Cargo.insert(trial,batch.output.withQuantity(n),blocked,false) != n) return 0;
@@ -102,21 +108,21 @@ final class Compactor {
 
     /** Operate on the incoming chain, never unrelated contents. */
     static void after(FittingRule rule, boolean advanced, SimpleItemContainer stock, IntPredicate blocked,
-                      ItemStack sample, boolean byHand) {
+                      ItemStack sample, boolean byHand, StackSpace space) {
         if (rule == null || rule.paused || rule.press == null || !(byHand ? rule.press.hand : rule.press.automatic)) return;
-        rule.press.run(rule,advanced,stock,blocked,sample,false);
+        rule.press.run(rule,advanced,stock,blocked,sample,false,space);
     }
 
     private int run(FittingRule rule, boolean advanced, SimpleItemContainer stock, IntPredicate blocked,
-                    ItemStack sample, boolean unpack) {
+                    ItemStack sample, boolean unpack, StackSpace space) {
         if (!rule.matches(sample,stock)) return 0;
         int total = 0;
         for (int step = 0; step < 3; step++) {
             var batch = exchange(sample,advanced,unpack);
             if (batch == null) break;
-            int groups = pay(stock,blocked,batch,unpack);
+            int groups = pay(stock,blocked,batch,unpack,space);
             if (groups == 0) break;
-            total += groups;
+            total = (int)Math.min(Integer.MAX_VALUE, (long)total + groups);
             if (unpack) break;
             sample = batch.output;
         }
@@ -124,6 +130,10 @@ final class Compactor {
     }
 
     static int operate(ItemStack module, SimpleItemContainer items, IntPredicate blocked, boolean unpack) {
+        return operate(module,items,blocked,unpack,null);
+    }
+
+    static int operate(ItemStack module, SimpleItemContainer items, IntPredicate blocked, boolean unpack, StackSpace space) {
         var rule = FittingRule.read(module);
         if (rule == null || rule.press == null || rule.paused) return 0;
         boolean advanced = Fitting.COMPACTOR.advanced(module);
@@ -131,7 +141,7 @@ final class Compactor {
         int total = 0;
         for (var sample : Containers.stacks(items)) {
             if (!new ItemStack(sample.getItemId(),sample.getQuantity()).equals(sample) || !names.add(sample.getItemId())) continue;
-            total += rule.press.run(rule,advanced,items,blocked,sample,unpack);
+            total = (int)Math.min(Integer.MAX_VALUE, (long)total + rule.press.run(rule,advanced,items,blocked,sample,unpack,space));
             if (unpack && total > 0) break;
         }
         return total;

@@ -404,12 +404,117 @@ $C.@PageOverlay {
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
       Text: "Protect keeps slots out of automatic transfers.";
     }
-    Button #Refill { Anchor: (Left: 493, Top: 508, Width: 370, Height: 34);
+    Button #Refill { Anchor: (Left: 493, Top: 508, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Refill hotbar";
+    }
+    }
+    Button #Wilds { Anchor: (Left: 681, Top: 508, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Field kit";
+    }
+    }
+    }
+    Group #WildPanel { LayoutMode: Full; Visible: false;
+    ItemGrid #WildSockets { Anchor: (Left: 493, Top: 149, Width: 332, Height: 44);
+      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #WildLoad { Anchor: (Left: 493, Top: 201, Width: 370, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #WildCamp { Anchor: (Left: 493, Top: 230, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WildCampText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #WildCarrier { Anchor: (Left: 681, Top: 230, Width: 182, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WildCarrierText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label #WildStatus { Anchor: (Left: 493, Top: 266, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #WildPrev { Anchor: (Left: 493, Top: 299, Width: 54, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 54, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+    Label #WildSlot { Anchor: (Left: 550, Top: 302, Width: 252, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #WildNext { Anchor: (Left: 809, Top: 299, Width: 54, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 54, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+    TextField #WildName { Anchor: (Left: 493, Top: 342, Width: 370, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;
+      MaxLength: 20; Style: (FontSize: 16, TextColor: #f2e9d6); }
+    Button #WildSave { Anchor: (Left: 493, Top: 384, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Save list + guards";
+    }
+    }
+    Button #WildApply { Anchor: (Left: 681, Top: 384, Width: 182, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Apply template";
+    }
+    }
+    Label #WildID { Anchor: (Left: 493, Top: 423, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #WildRecover { Anchor: (Left: 493, Top: 458, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Recover drop";
+    }
+    }
+    Button #WildRetire { Anchor: (Left: 681, Top: 458, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Rescue animal";
+    }
+    }
+    Button #WildExit { Anchor: (Left: 493, Top: 506, Width: 370, Height: 34);
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Refill matching hotbar stacks";
+      Text: "Back";
     }
     }
     }

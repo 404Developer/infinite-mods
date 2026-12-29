@@ -33,6 +33,12 @@ The 0.9.0 item port answers a transfer request. A searchable terminal also needs
 - **Refresh.** Publish changes after a successful transfer, hand edit, upgrade, link, access change, placement, unload or removal. Batch changes by revision. On a gap, rescan the affected pages. Release watchers on disconnect. No full-wall scan each tick and no forced chunk loads.
 - **Keep ownership clear.** Stowage maintains the physical stores and local routing. The network mod owns bus selection, power, priorities, cells, terminals and crafting jobs. Reject routes back into the originating network. Other mods can implement the same public interface without depending on Stowage internals.
 
+### Stock above a native stack
+
+The [stack trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageScaleTests.java) stores 97 copper at a 25-item native limit. An ordinary pipe takes 25 and a lower-capacity fitting refuses to replace the installed one with 72 still present. After switching to Extreme, a right-click takes one. A counted insertion of another 2,147,483,647 must leave 2,147,483,718 in the catalogue. Exercise the same requests through the actual partner network before marking a network trial verified.
+
+The separate placed pack test counts only unprotected slots. Verify 90 in, a counted 45 out and another 25 by ordinary pipe. The resulting 20 should remain after restart. With a Compactor fitted in a second pack, a packing list for nine bars must leave the exact nine bars in that pack after a repeated confirmation.
+
 ## Pack and third-party trials
 
 **Partial evidence, 28 December 2026.** In the [diagnostic workshop](development.md#verification-and-handover), all five companion mods supplied items that survived a restart. A Glyph Rover removed one copper and a Circuitry Item Pipe returned it. Overlapping Kinetic Stock Links counted seven copper in a drawer and four in a chest once. An order for twelve moved nothing. An order for eleven emptied both stores. The trial also checked denied access, a full drawer signal and three nested storage exclusions. The wider trials below still require matching game assets and each listed behaviour.

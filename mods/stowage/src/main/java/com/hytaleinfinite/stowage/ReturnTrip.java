@@ -15,7 +15,7 @@ import java.util.UUID;
 /** One quote for one exact carried pack. Consume it once, on the world's thread. */
 public final class ReturnTrip {
     public enum Mode { STOW, RESTOCK, BOTH }
-    public record Line(ItemStack sample, int stowed, int supplied, int left, String reason) {}
+    public record Line(ItemStack sample, long stowed, long supplied, long left, String reason) {}
     /** A child is only a detached editing view. Every change must replace the original outer stack first. */
     private static final class Parent {
         final Slot owner;
@@ -117,7 +117,7 @@ public final class ReturnTrip {
         var variants = new LinkedHashSet<ItemStack>();
         for (var stack : Containers.stacks(bag.items())) variants.add(stack.withQuantity(1));
         for (var stack : Containers.stacks(bag.targets())) variants.add(stack.withQuantity(1));
-        var before = variants.stream().mapToInt(v -> Cargo.count(bag.items(), v)).toArray();
+        var before = variants.stream().mapToLong(bag::total).toArray();
         // A restock can free the last slot in a chest and stowing can free one in the pack.
         // Each pass moves only towards the target, so a second press cannot make further progress.
         boolean moved;
@@ -125,19 +125,19 @@ public final class ReturnTrip {
             moved = false;
             for (var sample : variants) {
                 if (!Cargo.automatic(sample)) continue;
-                int surplus = Cargo.count(bag.items(), sample) - Cargo.count(bag.targets(), sample);
+                long surplus = bag.total(sample) - Cargo.count(bag.targets(), sample);
                 if (surplus > 0 && mode != Mode.RESTOCK && bag.permits(Fitting.DEPOSIT, sample)) moved |= stow(bag, sample, surplus);
-                if (surplus < 0 && mode != Mode.STOW && bag.permits(Fitting.RESTOCK, sample)) moved |= supply(bag, sample, -surplus);
+                if (surplus < 0 && mode != Mode.STOW && bag.permits(Fitting.RESTOCK, sample)) moved |= supply(bag, sample, Math.toIntExact(-surplus));
             }
         } while (moved && mode == Mode.BOTH);
 
         int i = 0;
         for (var sample : variants) {
-            int after = Cargo.count(bag.items(), sample);
-            int delta = after - before[i++];
-            int surplus = after - Cargo.count(bag.targets(), sample);
+            long after = bag.total(sample);
+            long delta = after - before[i++];
+            long surplus = after - Cargo.count(bag.targets(), sample);
             String reason = "";
-            int left = 0;
+            long left = 0;
             if (!Cargo.automatic(sample)) { left = after; reason = "Equipment or fitting"; }
             else if (surplus > 0 && mode != Mode.RESTOCK) {
                 left = surplus;
@@ -162,15 +162,24 @@ public final class ReturnTrip {
         return false;
     }
 
-    private boolean stow(Pack bag, ItemStack sample, int surplus) {
-        int left = surplus;
+    private boolean stow(Pack bag, ItemStack sample, long surplus) {
+        long left = surplus;
         for (short i = (short) (bag.items().getCapacity() - 1); i >= 0 && left > 0; i--) {
             var stack = bag.items().getItemStack(i);
             if (bag.protectedSlot(i) || !Cargo.same(stack, sample)) continue;
-            int n = Wall.distribute(trial, stack.withQuantity(Math.min(left, stack.getQuantity())), true, false);
-            if (n == 0) break;
-            Cargo.remove(bag.items(), i, n);
-            left -= n;
+            int offered = (int) Math.min(left, bag.units(i));
+            int pending = offered;
+            for (int rank = 0; rank < 2 && pending > 0; rank++) {
+                for (var store : trial) {
+                    if (!store.available()) continue;
+                    for (int part = 0; part < store.spec().compartments() && pending > 0; part++) {
+                        if (store.routePriority(part, sample) == rank) pending -= store.receive(part, sample, pending);
+                    }
+                }
+            }
+            if (pending == offered) break;
+            bag.debit(i, offered - pending);
+            left -= offered - pending;
         }
         return left != surplus;
     }
@@ -181,7 +190,7 @@ public final class ReturnTrip {
             while (left > 0) {
                 var offer = store.take(left, s -> Cargo.same(sample, s), true);
                 if (offer == null) break;
-                int n = bag.insert(offer);
+                int n = bag.restock(offer);
                 if (n == 0) return left != missing;
                 store.take(n, s -> Cargo.same(sample, s), false);
                 left -= n;
@@ -191,8 +200,8 @@ public final class ReturnTrip {
     }
 
     public List<Line> lines() { return List.copyOf(lines); }
-    public int stowed() { return lines.stream().mapToInt(Line::stowed).sum(); }
-    public int supplied() { return lines.stream().mapToInt(Line::supplied).sum(); }
+    public long stowed() { return lines.stream().mapToLong(Line::stowed).sum(); }
+    public long supplied() { return lines.stream().mapToLong(Line::supplied).sum(); }
     public int unavailable() { return route.unavailable(); }
     public String problem() { return problem; }
 
