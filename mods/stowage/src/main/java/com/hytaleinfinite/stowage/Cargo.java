@@ -34,7 +34,8 @@ final class Cargo {
     static boolean automatic(ItemStack item) {
         return allowed(item) && item.getMaxDurability() <= 0 && item.getItem().getArmor() == null
             && item.getItem().getWeapon() == null && item.getItem().getTool() == null
-            && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId()) && !Pack.fitting(item);
+            && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId())
+            && !StorePreset.CARD.equals(item.getItemId()) && !Finish.BRUSH.equals(item.getItemId()) && !Pack.fitting(item);
     }
 
     static List<ItemStack> grid(ItemContainer items, int start, int length) {

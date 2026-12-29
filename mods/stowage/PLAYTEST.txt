@@ -30,6 +30,20 @@ Try the workshop
    a divided barrel with tape, placing it and checking each compartment.
 5. Stack three Field Cisterns. Fill with water, take out the middle section
    and put it back. Check the volume before and after restarting the world.
+6. Put a few supplies in a small Hytale furniture chest, leaving a gap. Close
+   it and press Secondary with a Field Kit. Choose Barrel and confirm. Check
+   the same slots after conversion. Repeat with another player moving stock
+   during the preview. A stale preview should leave the kit in your hand.
+7. Hold a Store Card and open Settings on a store. Give the preset a name,
+   try Hotbar first and Remember search, then Use here and Write card. Pass it
+   to a friend. Reading the card should leave their own settings in place
+   until they apply the preset. Check that your search stays private.
+8. Hold a Finishing Brush and use a Finishing Bench. On Body, select Mix dyes,
+   then Indigo and Saffron for Fern. Pick Blackwood on Trim and save to the
+   brush. Press Secondary on a fresh drawer and check the cost of
+   one common blue flower, one common yellow flower and one Blackwood plank.
+   Apply twice. Only the first should spend anything. Pack the drawer, move
+   it and restart. Check the colours, stock, sample and lock.
 
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.

@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Finishing_Bench.name",
+    "Description": "stowage.items.Stowage_Finishing_Bench.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Finishing_Bench.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Stowage/Finishing_Bench.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Stowage/Finishing_Bench.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "HitboxType": "Stowage_Finishing_Bench",
+    "InteractionHitboxType": "Stowage_Finishing_Bench",
+    "BlockEntity": {
+      "Components": {
+        "StowageFinishingTable": {}
+      }
+    },
+    "InteractionHint": "stowage.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "StowageFinishing"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

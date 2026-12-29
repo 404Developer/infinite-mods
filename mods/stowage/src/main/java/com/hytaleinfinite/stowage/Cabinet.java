@@ -57,6 +57,8 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
         .documentation("Two bits per front for amount and fill visibility.").add()
         .append(new KeyedCodec<>("Style", Codec.INTEGER), (c, v) -> c.style = v, c -> c.style)
         .documentation("Timber and barrel head profile.").add()
+        .append(new KeyedCodec<>("Finish", Codec.STRING), (c, v) -> c.finish = v, c -> c.finish)
+        .documentation("Body and trim, independent of the shell tier and mechanical state.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (c, v) -> c.name = v, c -> c.name)
         .documentation("Player label.").add()
         .afterDecode(Cabinet::initialise).build();
@@ -70,6 +72,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
     private UUID partner;
     private int side, shut, hidden, readout, style;
     private String name = "";
+    private String finish = "";
     boolean busy;
     long labelRevision = -1;
     Direction labelFace;
@@ -106,6 +109,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
     public boolean showAmount(int part) { return (readout & (1 << (2 * part))) == 0; }
     public boolean showFill(int part) { return (readout & (2 << (2 * part))) == 0; }
     public int style() { return style; }
+    public String finish() { return finish; }
     public int start(int part) { return spec().stacks() * part; }
     public int end(int part) { return start(part + 1); }
     public int slots() { return items == null ? 0 : items.getCapacity(); }
@@ -113,7 +117,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
     SimpleItemContainer items() { return items; }
 
     boolean available() {
-        if (busy || id == null || version != 1) return false;
+        if (busy || id == null || version != 1 || Finish.parse(finish) == null) return false;
         var type = spec();
         if (type == null || slots() != type.capacity() || controller() != (items == null)
                 || side < 0 || side >= Direction.values().length || name == null || name.length() > 28
@@ -199,6 +203,11 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
 
     void style(int value) {
         style = value;
+        revision++;
+    }
+
+    void finish(Finish value) {
+        finish = value.code();
         revision++;
     }
 
@@ -326,6 +335,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
         hidden = trial.hidden;
         readout = trial.readout;
         style = trial.style;
+        finish = trial.finish;
         shut = trial.shut;
     }
 

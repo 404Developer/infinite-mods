@@ -10,6 +10,7 @@ from infinite_art.render import render_icon, render_preview
 from stowage_ui import layout
 import stowage_packs as packs
 import stowage_fluids as fluids
+import stowage_finish as lacquer
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "mods/stowage/src/main/resources"
@@ -38,7 +39,7 @@ def finish(ramp, shade=0):
     def paint(face, w, h):
         x, y = px.grid(w, h)
         key = ramp.key + shade
-        grain = ramp in (OAK, CEDAR, HIDE)
+        grain = ramp in (OAK, CEDAR, HIDE, lacquer.RAMPS["Lightwood"], lacquer.RAMPS["Blackwood"])
         t = key + px.tiles(x, y, 31, tw=6 if grain else 3, th=2, p=.24).astype(int)
         if grain:
             t[((x + y*7) % 19 < 4) & (y % 3 == 1)] -= 1
@@ -50,6 +51,7 @@ def finish(ramp, shade=0):
         if ramp in (BRASS, IRON, TEAL) or min(w, h) > 3:
             image[0, :min(2,w), :3] = ramp(key+2)
         return image
+    paint.shade = shade
     return paint
 
 
@@ -242,6 +244,14 @@ def controller():
 
 
 def fitting(kind):
+    if kind == "Finishing_Brush":
+        return lacquer.brush(part, PLUM, BRASS, LINEN)
+    if kind == "Store_Card":
+        return [part("Sleeve", 0, 12, 0, 16, 21, 2, HIDE),
+                part("Ledger", 0, 13, 1.5, 14, 17, 1, LINEN),
+                part("Clip", -2, 22, 2, 8, 3, 2, BRASS),
+                part("Seal", 5, 6, 2.5, 5, 5, 1, TEAL)] + [
+                part("Ink", -1, y, 2.5, 10, 1, 1, PLUM) for y in (17, 14, 11)]
     if kind == "Return_Tag":
         return tag(9, 0, 14, 4) + [part("Tab", 0, 18, 0, 6, 4, 2, HIDE),
             part("Cord", 0, 23, 0, 8, 2, 2, HIDE)] + [
@@ -249,7 +259,7 @@ def fitting(kind):
     if kind.endswith("_Tape"):
         return tape(kind == "Reinforced_Tape")
     if kind.endswith("_Kit"):
-        metal = TRIM[kind.removesuffix("_Kit")]
+        metal = OAK if kind == "Field_Kit" else TRIM[kind.removesuffix("_Kit")]
         return [part("Case", 0, 9, 0, 18, 14, 10, PLUM),
                 part("Lid", 0, 17, 0, 20, 2, 12, metal)] + [
                 part("Bar", s*6, 9, 5.5, 3, 14, 1, metal, 1) for s in (-1,1)] + tag(9,7)
@@ -279,8 +289,16 @@ STEEL = "Ingredient_Bar_Iron"
 FIBRE = "Ingredient_Fibre"
 HIDE_ID = "Ingredient_Leather_Light"
 ITEMS = {
+    "Finishing_Bench": ("Hold a Finishing Brush here to design a body and trim or wash a finish.",
+                        [(WOOD, 8), (COPPER, 2), (FIBRE, 3)]),
+    "Finishing_Brush": ("Save a design at the Finishing Bench. Secondary previews the cost on a store or controller.",
+                        [("Ingredient_Stick", 2), (FIBRE, 3), (COPPER, 1)]),
     "Store_Controller": ("Place beside chests and drawers. Use with a Return Tag to preview your trip.", [(WOOD, 4), (STEEL, 2), (COPPER, 2)]),
     **packs.supplies(),
+    "Field_Kit": ("Use Secondary on a closed small chest to convert it into a Field Chest or Barrel.",
+                  [(WOOD, 4), (FIBRE, 2)]),
+    "Store_Card": ("Hold in a store's Settings to write or read a named preset. Carries no inventory.",
+                   [(WOOD, 1), (FIBRE, 2), (COPPER, 1)]),
     "Packing_Tape": ("Hold and choose Pack in a store's controls to keep its stock and settings.", [(FIBRE, 3), (HIDE_ID, 1)]),
     "Reinforced_Tape": ("Makes four seals for packing loaded stores. Hold, then choose Pack.", [(FIBRE, 6), (STEEL, 1), (HIDE_ID, 2)]),
     "Return_Tag": ("Primary opens your worn or carried pack. Use a controller to bind and preview. Secondary on other inventories previews one stack.", [(COPPER, 2), (FIBRE, 1)]),
@@ -288,11 +306,11 @@ ITEMS = {
     "Deposit": ("Stow surplus in matching stores. Your packing list sets the reserve.", [(COPPER, 1), (HIDE_ID, 1)]),
     "Restock": ("Collect missing supplies up to the packing list targets.", [(STEEL, 1), (HIDE_ID, 1)]),
 }
-BLOCKS = {"Store_Controller": controller}
+BLOCKS = {"Store_Controller": controller, "Finishing_Bench": partial(lacquer.bench, part, OAK, PLUM, BRASS, IRON, LINEN)}
 for i, tier in enumerate(TIERS):
     kit = tier + "_Kit"
     if i:
-        ITEMS[kit] = (f"Upgrade a lower pack or store to {tier}. Hold two kits for a joined chest.",
+        ITEMS[kit] = (f"Upgrade a lower pack or store to {tier}. Hold two kits for a joined chest. Secondary converts a small chest.",
                       [("Ingredient_Bar_" + tier, 4), (HIDE_ID, 2)])
     cost = [("Stowage_" + kit, 1)] if i else []
     for suffix, builder, bill, hint in [
@@ -317,7 +335,7 @@ for i, tier in enumerate(TIERS):
 VESSELS = fluids.register(ITEMS, BLOCKS, part, {tier: TRIM[tier] for tier in TIERS}, OAK, DARK, BRASS, LINEN)
 
 
-def finishes(name, base):
+def finishes(name, base, model, atlas):
     """Keep the same physical ID, hitbox and inventory for all cosmetic states."""
     tier = name.split("_")[0]
     if name.endswith("_Barrel"):
@@ -325,9 +343,12 @@ def finishes(name, base):
                     "CedarFlat": barrel(tier, CEDAR, True)}
     elif name.endswith("_Chest"):
         variants = {"JoinEast": chest(tier, 1), "JoinWest": chest(tier, -1)}
-    else:
+    elif name in VESSELS or name == "Finishing_Bench":
         return None
+    else:
+        variants = {}
     definitions = {}
+    atlas.add(definitions, name, "Default", model)
     for state, parts in variants.items():
         path = base + "_" + state
         model = Model(parts)
@@ -337,6 +358,7 @@ def finishes(name, base):
         save_png(model.texture, COMMON / (path + ".png"))
         definitions[state] = dict(CustomModel=path + ".blockymodel",
                                   CustomModelTexture=[dict(Texture=path + ".png", Weight=1)])
+        atlas.add(definitions, name, state, model)
     return dict(Definitions=definitions)
 
 
@@ -344,6 +366,8 @@ def generate():
     RENDERS.mkdir(parents=True, exist_ok=True)
     layout(COMMON / "UI/Custom/Pages/Infinite")
     fluids.layout(COMMON / "UI/Custom/Pages/Infinite")
+    lacquer.layout(COMMON / "UI/Custom/Pages/Infinite")
+    atlas = lacquer.Atlas()
     language = ["# Infinite Stowage", "interactionHints.open = Press [{key}] to open", ""]
     for name, (description, bill) in ITEMS.items():
         key = "Stowage_" + name
@@ -354,7 +378,7 @@ def generate():
         else:
             model = Model(BLOCKS[name]() if block else fitting(name))
         model.pack()
-        write_report(key, model, RAMPS + tuple(packs.METALS.values()) + (fluids.GLASS,))
+        write_report(key, model, RAMPS + tuple(packs.METALS.values()) + (fluids.GLASS,) + tuple(lacquer.RAMPS.values()))
         base = ("Blocks" if block else "Items") + "/Infinite/Stowage/" + name
         icon = f"Icons/ItemsGenerated/{key}.png"
         write_json(COMMON / (base+".blockymodel"), packs.encode(model) if bag else model.to_json())
@@ -387,11 +411,15 @@ def generate():
                 Gathering=dict(Breaking=dict(GatherType="Benches")), HitboxType=key, InteractionHitboxType=key,
                 BlockEntity=dict(Components=dict(StowageCabinet=dict(Kind=key))), InteractionHint="stowage.interactionHints.open",
                 Interactions=dict(Use=dict(RequireNewClick=True, Interactions=[use]))))
-            states = finishes(name, base)
+            states = finishes(name, base, model, atlas)
             if states:
                 data["BlockType"]["State"] = states
-            if name != "Store_Controller":
+            if name not in ("Store_Controller", "Finishing_Bench"):
                 data["BlockType"]["Gathering"]["Breaking"]["DropList"] = "Empty"
+            if name == "Finishing_Bench":
+                data.pop("Tags")
+                use["Page"]["Id"] = "StowageFinishing"
+                data["BlockType"]["BlockEntity"]["Components"] = dict(StowageFinishingTable={})
             if name in VESSELS:
                 data["Tags"] = dict(Infinite=["FluidPort"])
                 data["MaxStack"] = 1
@@ -406,6 +434,8 @@ def generate():
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenTrunk")]))
         else:
             data.update(Model=base+".blockymodel", Texture=base+".png", ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
+            if name.endswith("_Kit"):
+                data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageConvert")]))
             if bag:
                 packs.equip(data)
                 ground = packs.placed(model)
@@ -425,10 +455,13 @@ def generate():
                     InteractionHint="stowage.interactionHints.open",
                     Interactions=dict(Use=dict(RequireNewClick=True, Interactions=[
                         dict(Type="OpenCustomUI", Page=dict(Id="StowageStore"))])))
+            elif name == "Finishing_Brush":
+                data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseBrush")]))
             elif name == "Return_Tag":
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenPack")]),
                                             Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseTag")]))
         write_json(RES / f"Server/Item/Items/Infinite/{key}.json", data)
+    atlas.write(COMMON, RENDERS, finish, RAMPS + tuple(packs.METALS.values()))
     path = RES / "Server/Languages/en-US/stowage.lang"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(language)+"\n", encoding="utf-8", newline="\n")

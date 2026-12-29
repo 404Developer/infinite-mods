@@ -7,7 +7,6 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -23,9 +22,10 @@ final class StoreControls {
     private long[] revisions;
     private Direction face = Direction.NORTH;
     private String draft, query = "";
-    private static final List<String> ORDERS = List.of("Name", "Source", "Count");
-    private int order;
-    private boolean clearQuery;
+    private static final List<String> ORDERS = StorePreset.SORTS;
+    int order;
+    boolean hotbar;
+    private boolean refreshQuery;
     private List<Integer> matches;
     private boolean other;
     Wall focus;
@@ -71,14 +71,9 @@ final class StoreControls {
         matches = null;
         if (!general(store) || !open || query.isBlank()) return store.spec().stacks();
         matches = new ArrayList<>();
-        String find = query.strip().toLowerCase(Locale.ROOT).replace(' ', '_');
+        var find = new TraySearch(query);
         for (short i = 0; i < store.slots(); i++) {
-            var stack = store.items().getItemStack(i);
-            if (ItemStack.isEmpty(stack)) continue;
-            if (stack.getItemId().toLowerCase(Locale.ROOT).contains(find)
-                    || Format.name(stack.getItem(), language).toLowerCase(Locale.ROOT).replace(' ', '_').contains(find)) {
-                matches.add((int) i);
-            }
+            if (find.matches(store.items().getItemStack(i), language)) matches.add((int) i);
         }
         return matches.size();
     }
@@ -113,16 +108,16 @@ final class StoreControls {
         view.visible("#Filter", general(store));
         view.visible("#Order", general(store));
         view.text("#OrderText", "Sort by   /   " + ORDERS.get(order));
-        if (clearQuery) {
-            view.inputValue("#Find", "");
-            clearQuery = false;
+        if (refreshQuery) {
+            view.inputValue("#Find", query);
+            refreshQuery = false;
         }
         view.visible("#Readout", store.drawer());
         view.text("#ReadoutText", store.showAmount(part) ? store.showFill(part) ? "Count + fill" : "Count only"
             : store.showFill(part) ? "Fill only" : "No figures");
         view.visible("#Lock", store.drawer());
         view.visible("#Display", store.drawer());
-        view.visible("#Upgrade", store.spec().family() != StoreKind.Family.DRAWER);
+        view.visible("#Upgrade", !store.controller() && store.spec().family() != StoreKind.Family.DRAWER);
         view.visible("#PackStore", !store.controller());
         view.visible("#Sort", !store.controller());
         view.visible("#Matches", !store.controller());
@@ -157,6 +152,13 @@ final class StoreControls {
         view.text("#Gauge", gauge);
     }
 
+    String query() { return query; }
+
+    void restoreQuery(String saved) {
+        query = saved;
+        refreshQuery = true;
+    }
+
     void input(String field, String value) {
         if (!open) return;
         var clean = value.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
@@ -182,7 +184,7 @@ final class StoreControls {
         if (offset >= store.spec().stacks() || !current()) return 0;
         if (matches != null && offset >= matches.size()) return 0;
         int index = matches == null ? store.start(part) + offset : matches.get(offset);
-        int n = store.withdraw(index, limit, carry.receiver());
+        int n = store.withdraw(index, limit, carry.receiver(hotbar));
         if (n > 0) Workshop.dirty(focus);
         return n;
     }
@@ -211,8 +213,7 @@ final class StoreControls {
             order = (order + 1) % ORDERS.size();
             return "Press Sort to rearrange the entire tray by " + ORDERS.get(order).toLowerCase(Locale.ROOT) + ".";
         } else if (button.equals("Reset")) {
-            query = "";
-            clearQuery = true;
+            restoreQuery("");
             return "";
         } else if (button.equals("Pair")) return Workshop.pair(origin);
         else if (button.equals("Half")) {
@@ -237,14 +238,7 @@ final class StoreControls {
         } else if (button.equals("Display") && store.drawer()) store.toggleDisplay(part);
         else if (button.equals("Readout") && store.drawer()) store.cycleReadout(part);
         else if (button.equals("Sort")) {
-            Comparator<ItemStack> byName = Comparator.comparing(s -> Format.name(s.getItem(), carry.player().getLanguage()),
-                String.CASE_INSENSITIVE_ORDER);
-            Comparator<ItemStack> comparator = switch (order) {
-                case 1 -> Comparator.comparing(ItemStack::getItemId);
-                case 2 -> Comparator.comparingInt(ItemStack::getQuantity).reversed().thenComparing(byName);
-                default -> byName;
-            };
-            if (!store.sort(comparator)) return "Unable to sort this tray safely.";
+            if (!store.sort(TraySearch.order(order, carry.player().getLanguage()))) return "Unable to sort this tray safely.";
         } else if (button.equals("Matches")) {
             int count = 0;
             for (short i = 0; i < carry.pockets().getCapacity(); i++) {

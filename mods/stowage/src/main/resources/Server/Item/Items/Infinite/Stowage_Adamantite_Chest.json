@@ -98,6 +98,726 @@
     },
     "State": {
       "Definitions": {
+        "Default_Finish_Natural_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
         "JoinEast": {
           "CustomModel": "Blocks/Infinite/Stowage/Adamantite_Chest_JoinEast.blockymodel",
           "CustomModelTexture": [
@@ -107,11 +827,1451 @@
             }
           ]
         },
+        "JoinEast_Finish_Natural_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Natural_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Lightwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blackwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Red_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Yellow_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Blue_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Orange_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Green_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinEast_Finish_Violet_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
         "JoinWest": {
           "CustomModel": "Blocks/Infinite/Stowage/Adamantite_Chest_JoinWest.blockymodel",
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Stowage/Adamantite_Chest_JoinWest.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Natural_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Lightwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blackwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Red_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Yellow_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Blue_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Orange_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Green_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest_Finish_Violet_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Adamantite_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
               "Weight": 1
             }
           ]

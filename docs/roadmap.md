@@ -10,6 +10,9 @@ Checked items are implemented. Playtesting helps decide what comes next.
   Pickup, Deposit, Restock and Refill fittings. Wear, place, pipe into and lift a pack.
 - [x] **Workshop storage** with paired chests, barrels, Travel Trunks, four divided barrel
   and item drawer layouts, face settings, search, sorting, tier kits and packing tape.
+- [x] **Workshop tools** to convert an eligible small furniture chest with any tier kit,
+  share personal settings on a Store Card and finish a store, pair or controller group.
+  The Finishing Brush has nine independent choices each for the body and trim.
 - [x] **Fluid storage** with six sizes of stackable cistern and one, two or four independent
   fluid drawers. Use the liquid ports or exchange one held container at a time.
 - [x] **Local inventory access** through Infinite item ports, with one-stack previews for
@@ -19,8 +22,8 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [ ] Repeat the workshop and restart trials with matching Hytale server and game assets.
   Verify controls, labels, open screens, reconnects and dropped packs with real clients.
 - [ ] Agree and test storage bus behaviour with Lattice when a partner build is available.
-- [ ] Continue with compacting and framed drawers, finishes, linked access points, wider networks,
-  upgrades and the remaining [gameplay groups](stowage/coverage.md).
+- [ ] Continue with compacting and framed drawers, seven barrel material regions, slot reservations,
+  store fittings, linked access points, wider networks and the remaining [gameplay groups](stowage/coverage.md).
 
 ## Released in 0.7.0
 

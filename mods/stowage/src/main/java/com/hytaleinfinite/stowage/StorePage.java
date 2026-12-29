@@ -33,6 +33,7 @@ public final class StorePage extends BlockScreen {
     private ReturnTrip.Slot selectedPack;
     private ReturnTrip.Slot selectedTag;
     private final StoreControls controls;
+    private final SettingsPanel settings;
     private int page, pages, lines;
     private Tool tool = Tool.MOVE;
     private String notice = "";
@@ -46,6 +47,7 @@ public final class StorePage extends BlockScreen {
         this.wall = wall;
         this.placed = placed;
         controls = wall == null ? null : new StoreControls(wall, Fronts.aimed(carry.player(), block, wall));
+        settings = wall == null ? null : new SettingsPanel(wall, carry.player(), controls);
         held = placed != null ? placed.slot() : wall == null ? carry.pack() : null;
         if (held != null) shell = held.get();
     }
@@ -86,13 +88,19 @@ public final class StorePage extends BlockScreen {
     @Override protected boolean requiresCurrentView(String name) { return true; }
     @Override protected List<String> buttons() {
         if (held != null) return EDIT;
-        return java.util.stream.Stream.concat(ACTIONS.stream(), StoreControls.ACTIONS.stream()).toList();
+        return java.util.stream.Stream.of(ACTIONS, StoreControls.ACTIONS, SettingsPanel.BUTTONS)
+            .flatMap(List::stream).toList();
     }
-    @Override protected List<String> textFields() { return wall == null ? List.of() : List.of("Draft", "Find"); }
+    @Override protected List<String> textFields() { return wall == null ? List.of() : List.of("Draft", "Find", "PresetName"); }
     @Override protected void input(String field, String value) {
         if (controls == null) return;
+        if ("PresetName".equals(field)) { settings.name(value); return; }
+        if (settings.visible) return;
         controls.input(field, value);
-        if ("Find".equals(field)) page = 0;
+        if ("Find".equals(field)) {
+            page = 0;
+            settings.remember();
+        }
     }
     @Override protected List<String> previewGrids() { return GRIDS; }
 
@@ -102,6 +110,7 @@ public final class StorePage extends BlockScreen {
     }
 
     private String instruction() {
+        if (settings != null && settings.visible) return "Choose a name and options. Settings are personal, even on a shared store.";
         if (held != null) return switch (tool) {
             case MOVE -> "Click to move a stack. Right-click for one. Click a fitting or a higher kit to install.";
             case LIST -> "Click a supply in either inventory to set its target. Click a list entry to adjust or clear it.";
@@ -124,7 +133,8 @@ public final class StorePage extends BlockScreen {
         boolean packView = held != null || wall.root.controller();
         if (controls != null) controls.refresh();
         var store = controls == null ? null : controls.focus.root;
-        boolean manage = controls != null && controls.open;
+        boolean preferences = settings != null && settings.visible;
+        boolean manage = controls != null && controls.open && !preferences;
         String packName = bag == null ? "No usable pack" : bag.name();
         String title = store == null ? packName : store.name().isBlank() ? store.spec().title() : store.name();
         view.text("#Title", title.length() > 23 ? title.substring(0, 22) + "…" : title);
@@ -143,8 +153,16 @@ public final class StorePage extends BlockScreen {
         view.slots("#Pockets", pockets = Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
         view.visible("#Edit", held != null);
-        view.visible("#Transfer", held == null && !manage);
+        view.visible("#Transfer", held == null && !manage && !preferences);
         view.visible("#Manage", manage);
+        view.visible("#Settings", settings != null && !preferences);
+        view.visible("#Preferences", preferences);
+        view.visible("#List", !preferences);
+        if (preferences) {
+            settings.show(view, carry);
+            view.text("#Notice", notice.isBlank() ? instruction() : notice);
+            return;
+        }
         view.text("#SideTitle", manage ? "Store controls" : held == null ? packName + "   /   Packing list" : "Packing list   /   " + switch (tool) {
             case MOVE -> "Move";
             case LIST -> "Set list";
@@ -200,6 +218,7 @@ public final class StorePage extends BlockScreen {
     }
 
     @Override protected void previewClick(String grid, int index, boolean right) {
+        if (settings != null && settings.visible) return;
         var carry = Carry.of(world, playerRef);
         if (carry == null || !stillViewing()) return;
         int limit = right ? 1 : Integer.MAX_VALUE;
@@ -282,6 +301,13 @@ public final class StorePage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
         notice = "";
+        if (settings != null && SettingsPanel.BUTTONS.contains(button)) {
+            if ("Settings".equals(button) ? settings.visible : !settings.visible) return;
+            trip = null;
+            notice = settings.click(button, Carry.of(world, playerRef));
+            return;
+        }
+        if (settings != null && settings.visible) return;
         if ("Back".equals(button)) { page = Math.max(0, page - 1); return; }
         if ("Next".equals(button)) { page = Math.min(pages - 1, page + 1); return; }
         if (held != null) {
@@ -327,6 +353,7 @@ public final class StorePage extends BlockScreen {
             if (controls.open && !StoreControls.ACTIONS.contains(button)) return;
             trip = null;
             notice = controls.click(button, carry);
+            if ("Controls".equals(button) || "Return".equals(button) || "Reset".equals(button)) settings.remember();
             if (button.startsWith("Front") || button.equals("Half")) page = 0;
             return;
         }

@@ -77,6 +77,9 @@ public final class StowageTests extends JavaPlugin {
     private boolean done;
     private StoreTests stores;
     private StowageTravelTests travel;
+    private StowageKitTests kits;
+    private StowageSettingsTests settings;
+    private FinishTests finishes;
     private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
@@ -157,10 +160,12 @@ public final class StowageTests extends JavaPlugin {
         var recipes = MachineRecipes.automatic(BenchType.Crafting).stream().filter(r -> r.getPrimaryOutput() != null)
             .map(r -> r.getPrimaryOutput().getItemId()).filter(id -> id != null && id.startsWith("Stowage_")).collect(Collectors.toSet());
         var expected = new java.util.HashSet<>(StoreKind.blocks());
-        for (int i = 1; i < StoreKind.TIERS.size(); i++) expected.add(StoreKind.kit(StoreKind.TIERS.get(i)));
+        for (var tier : StoreKind.TIERS) expected.add(StoreKind.kit(tier));
+        expected.addAll(Set.of("Stowage_Finishing_Bench", "Stowage_Finishing_Brush", "Stowage_Store_Card"));
         expected.addAll(Set.of(Pack.FIELD, Pack.TAG, Pack.DEPOSIT, Pack.RESTOCK, Pack.PICKUP, Pack.REFILL, Packed.TAPE, Packed.STRONG));
         for (var tier : StoreKind.TIERS) expected.add("Stowage_" + tier + "_Cistern");
         expected.addAll(List.of("Stowage_Fluid_Drawer", "Stowage_Fluid_Drawer_2", "Stowage_Fluid_Drawer_4"));
+        check(expected.size() == 73 && recipes.size() == expected.size(), "Expected 73 distinct Workbench outputs, got " + recipes.size());
         expected.removeAll(recipes);
         check(expected.isEmpty(), "Missing workbench recipes " + expected);
         for (long pos : List.of(HOME, DRAWER, CHEST, EMPTY, SAFE)) put(offset(pos, Direction.DOWN), "Rock_Stone");
@@ -379,10 +384,16 @@ public final class StowageTests extends JavaPlugin {
                 stores = new StoreTests(world, a, b, family, this::check);
             }
             case 407 -> travel = new StowageTravelTests(world, a, this::check);
-            case 569 -> finish(true);
+            case 561 -> kits = new StowageKitTests(world, a, this::check);
+            case 751 -> settings = new StowageSettingsTests(world, a, b, this::check);
+            case 980 -> finishes = new FinishTests(world, a, b, family, this::check);
+            case 1230 -> finish(true);
             default -> {
                 if (step >= 204 && step <= 399) stores.play(step - 204);
                 if (step >= 413 && step <= 557) travel.play(step - 413);
+                if (step >= 565 && step <= 744) kits.play(step - 565);
+                if (step >= 757 && step <= 967) settings.play(step - 757);
+                if (step >= 986 && step <= 1219) finishes.play(step - 986);
             }
         }
     }
@@ -545,6 +556,9 @@ public final class StowageTests extends JavaPlugin {
     private void reopen() {
         new StoreTests(world, a, b, family, this::check).verify();
         new StowageTravelTests(world, a, this::check).verify();
+        new StowageKitTests(world, a, this::check).verify();
+        new StowageSettingsTests(world, a, b, this::check).verify();
+        new FinishTests(world, a, b, family, this::check).verify();
         var safe = port(SAFE);
         player.setItemStackForSlot(tag.index(), safe.extract(1, item -> Pack.TAG.equals(item.getItemId()), false));
         player.setItemStackForSlot(bag.index(), safe.extract(1, item -> Pack.IRON.equals(item.getItemId()), false));

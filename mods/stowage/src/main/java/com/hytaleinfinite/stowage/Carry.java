@@ -50,7 +50,11 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         return null;
     }
 
-    ContainerPort receiver() { return new ContainerPort(List.of(pockets, bar), List.of()); }
+    ContainerPort receiver() { return receiver(false); }
+
+    ContainerPort receiver(boolean hotbarFirst) {
+        return new ContainerPort(hotbarFirst ? List.of(bar, pockets) : List.of(pockets, bar), List.of());
+    }
 
     /** Payment follows successful encoding. A listener moving the pack cancels the edit. */
     int load(Slot slot, Slot source, int limit, boolean pickup) {

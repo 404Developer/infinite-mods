@@ -54,7 +54,7 @@ public final class Pack {
         return !ItemStack.isEmpty(item) && SHELLS.contains(item.getItemId());
     }
 
-    static boolean isKit(String id) { return StoreKind.grade(id) > 0; }
+    static boolean isKit(String id) { return StoreKind.grade(id) >= 0; }
 
     /** Refuse a damaged or newer payload intact. A blank shell is the only source of a fresh pack. */
     @SuppressWarnings("deprecation")

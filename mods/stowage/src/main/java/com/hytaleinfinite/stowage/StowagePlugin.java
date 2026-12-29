@@ -45,13 +45,18 @@ public final class StowagePlugin extends JavaPlugin {
         ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(StorePreset.DATA);
+        StorePreferences.type = getEntityStoreRegistry().registerComponent(StorePreferences.class,
+            "StowagePreferences", StorePreferences.CODEC);
         getEntityStoreRegistry().registerSystem(unpack);
         getEntityStoreRegistry().registerSystem(new Pickup());
         getCodecRegistry(Interaction.CODEC).register("StowageOpenTrunk", OpenTrunk.class, OpenTrunk.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageOpenPack", OpenPack.class, OpenPack.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageConvert", ConvertChest.class, ConvertChest.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", StorePage::open);
         registrations.record(() -> {
+            Finishing.register(this);
             Cisterns.register(this, unpack);
             PlacedPack.register(this, unpack);
             for (String block : StoreKind.blocks()) {
@@ -129,7 +134,7 @@ public final class StowagePlugin extends JavaPlugin {
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             }
             if (cabinet.drawer()) super.onEntityAdded(ref, reason, store, buffer);
-            if (reason == AddReason.SPAWN && cabinet.available() && cabinet.style() != 0) {
+            if (reason == AddReason.SPAWN && cabinet.available() && (cabinet.style() != 0 || !cabinet.finish().isEmpty())) {
                 var pos = BlockEntities.position(ref, buffer);
                 var world = store.getExternalData().getWorld();
                 if (pos != null) world.execute(() -> Workshop.appearance(world, pack(pos.x, pos.y, pos.z), cabinet));

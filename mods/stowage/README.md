@@ -59,7 +59,7 @@ the drawer and split the carried 48 across legal stacks.
 
 ## Expand the workshop
 
-The [item catalogue](../../docs/stowage/variants.md) lists all 74 IDs, inventory icons and recipes.
+The [item catalogue](../../docs/stowage/variants.md) lists all 78 IDs, inventory icons and recipes.
 Higher packs need a kit. Chests, barrels, divided barrels and Travel Trunks also have direct recipes.
 Use a kit of any higher tier to skip grades. A paired chest costs one kit per half.
 
@@ -87,8 +87,11 @@ Use a kit of any higher tier to skip grades. A paired chest costs one kit per ha
 ### Organise and move stores
 
 In **Controls**, select the world face and cycle the port through both ways, output only, input
-only or closed. Name a store, or search a general tray by item ID or localised name. **Clear search**
-restores the full view. **Sort** rearranges the whole tray by name, source ID or count.
+only or closed. Name a store, or search a general tray by item ID or localised name. Combine
+words with `@source` for a mod or ID prefix and `#tag` for a tag or category. For example,
+`@stowage #tools kit` finds kits in this mod's tool category. Each result must match every term.
+**Clear search** restores the full view. **Sort** rearranges the whole tray by name, source,
+count or tag. Tag order uses the first tag key alphabetically, falling back to category.
 
 - **Chests** need clear lids. Place two matching chests side by side facing the same way,
   choose **Join chest** and switch trays with **Other half**. **Split pair** keeps each half's stock.
@@ -99,6 +102,55 @@ restores the full view. **Sort** rearranges the whole tray by name, source ID or
   to carry the contents away. For other stores, split any pair, hold tape and choose **Pack up**.
   Reinforced Tape makes four seals. A store with over 27 occupied slots tries to seal on break.
   If the contents cannot be encoded, breaking releases them separately.
+
+### Convert a small chest
+
+Close a small Hytale furniture chest and press **Secondary** on it with a Field Kit
+or a higher tier kit. Choose **Chest** or **Barrel**, check the old slots and the new
+capacity, then select **Confirm conversion**. The kit sets the new tier. One kit
+converts the chest in place and keeps its facing, empty gaps and exact item data.
+
+Only plain, single-block furniture chests with up to 27 slots qualify. Remove portable
+storage first. If another player changes the stock, reopen the preview. A container with
+extra components, unopened loot or an active viewer cannot be converted. For a compatible
+third-party inventory, use a Return Tag to transfer stock without replacing the block.
+
+### Save personal settings
+
+Open **Settings** on an item store or controller. Name your preset, choose the sort order
+and where to take items first. Enable **Remember search** or **Remember open tab** to
+return to the same search or to Controls or Transfers. The sort preference takes effect
+when you press **Sort**. Sorting changes the physical tray for everyone.
+
+- **Use here** saves a personal override for this store. **Use defaults** removes it.
+  A packed store gets a new identity when placed again.
+- **Set my default** applies wherever you have no override. Each player has room for 64
+  store records. Older search and tab history makes way for explicit overrides first.
+  If all 64 slots hold overrides, **Use here** offers to reuse the oldest one. Check
+  its preset name and choose **Replace oldest** to confirm, or go back to keep it.
+- Hold a **Store Card** and select **Write card**. Replacing an existing preset takes a
+  second click. Another player can **Read card** to preview it, then choose **Use here**
+  or **Set my default**. The card carries only the preset name and options. Your typed
+  search, inventory, store identity and permissions stay private.
+
+### Decorate a store
+
+Hold a **Finishing Brush** and use a **Finishing Bench**. Pick **Body** and **Trim**
+separately, then **Save to brush** for free. Each surface has nine choices including the
+original material. For example, choose **Body**, **Mix dyes**, **Indigo** and **Saffron**
+to make Fern, then select **Trim** and **Blackwood**. You can also pick Fern directly.
+
+Press **Secondary** on a store with the saved brush. A joined chest includes both halves.
+At a controller, choose between **Linked stores** and **Controller only**. Check the target,
+number of changed surfaces and supplies before selecting **Apply finish**. Use **Refresh**
+if the workshop changes. Only changed surfaces cost materials from your hotbar and inventory.
+
+| Choice | Cost per changed surface |
+| --- | --- |
+| Original | One fibre. **Wash both** selects Original for both surfaces at the bench. |
+| Lightwood or Blackwood | One matching plank |
+| Madder, Saffron or Indigo | One common red, yellow or blue flower respectively |
+| Amber, Fern or Heather | Red and yellow, blue and yellow or red and blue common flowers respectively |
 
 ### Store liquids
 

@@ -79,9 +79,18 @@ $C.@PageOverlay {
     Group #Guard24 { Anchor: (Left: 319, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
     Group #Guard25 { Anchor: (Left: 367, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
     Group #Guard26 { Anchor: (Left: 415, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
-    Label { Anchor: (Left: 29, Top: 269, Width: 384, Height: 32);
+    Label { Anchor: (Left: 29, Top: 269, Width: 230, Height: 32);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "INVENTORY";
+    }
+    Button #Settings { Anchor: (Left: 326, Top: 267, Width: 128, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 128, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Settings";
+    }
     }
     ItemGrid #Pockets { Anchor: (Left: 28, Top: 303, Width: 428, Height: 188);
       SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
@@ -107,6 +116,94 @@ $C.@PageOverlay {
       SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
       RenderItemQualityBackground: false; ShowScrollbar: false;
       Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Group #Preferences { LayoutMode: Full; Visible: false;
+    TextField #PresetName { Anchor: (Left: 493, Top: 150, Width: 244, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;
+      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 24; }
+    Button #SettingsBack { Anchor: (Left: 743, Top: 150, Width: 120, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Back";
+    }
+    }
+    Button #SortChoice { Anchor: (Left: 493, Top: 195, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #SortChoiceText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Destination { Anchor: (Left: 493, Top: 238, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #DestinationText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #KeepSearch { Anchor: (Left: 493, Top: 281, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #KeepSearchText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #KeepTab { Anchor: (Left: 493, Top: 324, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #KeepTabText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UseHere { Anchor: (Left: 493, Top: 370, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UseHereText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UseDefaults { Anchor: (Left: 681, Top: 370, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Use defaults";
+    }
+    }
+    Button #SetDefault { Anchor: (Left: 493, Top: 413, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Set my default";
+    }
+    }
+    Label #CardInfo { Anchor: (Left: 493, Top: 456, Width: 370, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #WriteCard { Anchor: (Left: 493, Top: 500, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WriteCardText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #ReadCard { Anchor: (Left: 681, Top: 500, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Read card";
+    }
+    }
     }
     Group #Edit { LayoutMode: Full; Visible: false;
     Button #Move { Anchor: (Left: 493, Top: 204, Width: 114, Height: 34);

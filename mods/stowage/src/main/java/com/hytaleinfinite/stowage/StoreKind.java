@@ -39,7 +39,7 @@ public record StoreKind(String id, String tier, Family family, int compartments,
     public static String kit(String tier) { return "Stowage_" + tier + "_Kit"; }
 
     public static int grade(String kit) {
-        for (int i = 1; i < TIERS.size(); i++) if (kit(TIERS.get(i)).equals(kit)) return i;
+        for (int i = 0; i < TIERS.size(); i++) if (kit(TIERS.get(i)).equals(kit)) return i;
         return -1;
     }
 

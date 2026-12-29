@@ -34,7 +34,7 @@ def layout(folder):
     def button(name, x, y, w, title="", accent=False):
         normal, hover = ("236268", "2b8187") if accent else ("593858", "835175")
         optional = name in {"Pair", "Half", "Rotate", "Timber", "Profile", "Lock", "Display", "Readout",
-                            "Upgrade", "PackStore", "Sort", "Matches", "Order", "Lift"} or name.startswith("Front")
+                            "Upgrade", "PackStore", "Sort", "Matches", "Order", "Lift", "Settings"} or name.startswith("Front")
         write(f'    Button #{name} {{ {rect(x,y,w,34)}')
         if optional:
             write('      Visible: false;')
@@ -66,7 +66,8 @@ def layout(folder):
     for i in range(27):
         x, y = 31 + i%9*48, 118 + i//9*48
         write(f'    Group #Guard{i} {{ {rect(x,y,38,3)} Background: #ffb02e; Visible: false; }}')
-    text("", 29, 269, 384, 32, 15, "INVENTORY", "ffdb89")
+    text("", 29, 269, 230, 32, 15, "INVENTORY", "ffdb89")
+    button("Settings", 326, 267, 128, "Settings")
     grid("Pockets", 28, 303, 9, 4)
     panel(22, 501, 440, 56, "54394c")
     grid("Belt", 28, 507, 9, 1)
@@ -74,6 +75,19 @@ def layout(folder):
     text("SideTitle", 493, 78, 372, 32, 17, colour="ffdb89")
     text("Modules", 493, 112, 365, 28, 14, colour="7cd9d7")
     grid("List", 493, 149, 9, 1, 41)
+    write('    Group #Preferences { LayoutMode: Full; Visible: false;')
+    write(f'    TextField #PresetName {{ {rect(493,150,244,34)} Padding: (Left: 8, Right: 8); Background: #352f40;')
+    write('      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 24; }')
+    button("SettingsBack", 743, 150, 120, "Back", True)
+    for i, name in enumerate(("SortChoice", "Destination", "KeepSearch", "KeepTab")):
+        button(name, 493, 195+i*43, 370)
+    button("UseHere", 493, 370, 181, accent=True)
+    button("UseDefaults", 681, 370, 182, "Use defaults")
+    button("SetDefault", 493, 413, 370, "Set my default")
+    text("CardInfo", 493, 456, 370, 34, 14, colour="ffdb89")
+    button("WriteCard", 493, 500, 181)
+    button("ReadCard", 681, 500, 182, "Read card")
+    write('    }')
     write('    Group #Edit { LayoutMode: Full; Visible: false;')
     button("Move", 493, 204, 114, "Move")
     button("ListMode", 615, 204, 122, "Set list", True)
@@ -155,3 +169,23 @@ def layout(folder):
     text("Notice", 29, 570, 835, 50, 15, colour="ffdc9f")
     lines.extend(['  }', '}'])
     (folder / "Stowage.ui").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\n")
+
+    lines[:] = lines[:5] + ['    LayoutMode: Full;', '    Anchor: (Width: 598, Height: 504);']
+    panel(0, 0, 598, 504, "b77d3f")
+    panel(3, 3, 592, 498, "2d2933")
+    panel(12, 12, 574, 54, "43283e")
+    text("", 30, 12, 422, 54, 21, "Convert a small chest", "ffdb89")
+    button("Close", 492, 22, 76, "Close")
+    text("Detail", 14, 74, 570, 32, 15, centre=True)
+    grid("Contents", 85, 111, 9, 3)
+    panel(34, 271, 530, 69, "211e29")
+    grid("Result", 64, 284, 1, 1)
+    text("Destination", 136, 284, 415, 44, 18, colour="ffdb89")
+    button("Chest", 34, 356, 130, "Chest")
+    button("Barrel", 172, 356, 130, "Barrel")
+    button("Convert", 310, 356, 254, "Confirm conversion", True)
+    text("", 12, 398, 574, 32, 15, "Items stay in the same slots. The old shell is consumed.", centre=True)
+    panel(12, 437, 574, 54, "171a22")
+    text("Notice", 20, 437, 558, 54, 14, colour="ffdc9f", centre=True)
+    lines.extend(['  }', '}'])
+    (folder / "Stowage_Convert.ui").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\n")

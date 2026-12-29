@@ -33,8 +33,11 @@ final class Workshop {
         else if (store.spec().family() == StoreKind.Family.CHEST && store.partner() != null) {
             var side = store.side().toLocal(Blocks.rotation(world, x(p), y(p), z(p)));
             state = side == Direction.EAST ? "JoinEast" : "JoinWest";
-        } else if (store.spec().family() != StoreKind.Family.CHEST) return;
+        }
         Blocks.setState(world, x(p), y(p), z(p), state);
+        if (!store.finish().equals(Blocks.finish(world, x(p), y(p), z(p)))) {
+            Blocks.setFinish(world, x(p), y(p), z(p), store.finish());
+        }
     }
 
     static String style(Wall wall, Carry carry, int change) {

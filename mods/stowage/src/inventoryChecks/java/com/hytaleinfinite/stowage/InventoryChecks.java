@@ -38,7 +38,7 @@ public final class InventoryChecks {
         for (var tier : StoreKind.TIERS) {
             String id = "Stowage_" + tier + "_Pack";
             items.put(id, new Sample(id, 1));
-            if (!tier.equals("Field")) items.put(StoreKind.kit(tier), new Sample(StoreKind.kit(tier), 16));
+            items.put(StoreKind.kit(tier), new Sample(StoreKind.kit(tier), 16));
         }
         for (var id : StoreKind.blocks()) items.put(id, new Sample(id, id.endsWith("_Trunk") ? 1 : 64));
         for (var id : Cistern.TYPES.keySet()) items.put(id, new Sample(id, 1));
@@ -48,6 +48,11 @@ public final class InventoryChecks {
             items.put(id, new Sample(id, 1));
         }
         items.put(ORE, new Sample(ORE, 64));
+        items.put(Finish.BRUSH, new Sample(Finish.BRUSH, 1));
+        for (var shade : Finish.Shade.values()) {
+            for (var id : shade.materials) items.put(id, new Sample(id, 64));
+        }
+        items.put(StorePreset.CARD, new Sample(StorePreset.CARD, 1));
         items.put(TORCH, new Sample(TORCH, 20));
         items.put(COPPER, new Sample(COPPER, 25));
         var bus = new EventBus(false);
@@ -58,15 +63,19 @@ public final class InventoryChecks {
         });
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(StorePreset.DATA);
         ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Cistern.DATA);
+        ItemMetadataValidation.registerCodec(Finish.DATA);
         try {
             checkPacks();
             checkCarriedSlots();
             checkSavedData();
             PackChecks.run(ORE, TORCH);
+            PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);
+            FinishChecks.run(ORE);
             checkDrawer();
             checkRouting();
             checkCatalogue();

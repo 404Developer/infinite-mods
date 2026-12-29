@@ -30,6 +30,8 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
 [Stowage](mods/stowage/README.md) adds paired chests, barrels, Travel Trunks, divided drawers,
 cisterns and six tiers of packs. Wear your pack on the road, put it down for a pipe to fill
 and use a Return Tag at home to preview what goes into storage and what stays with you.
+Convert a small furniture chest in place, save personal settings on a Store Card and
+use the Finishing Bench to colour the body and trim of a whole drawer wall.
 See the [development build and trials](docs/stowage/development.md) for controls and limits.
 Stowage is unreleased and the published pack still contains the six jars above.
 

@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "mods/stowage/src/main/resources"
 OUTPUT = ROOT / "docs/stowage/variants.md"
 GROUPS = {
+    "Field_Kit": "S06", "Store_Card": "C02", "Finishing_Bench": "S07", "Brush": "S07",
     "Chest": "S01", "Limited_Barrel": "S03", "Barrel": "S02", "Travel_Trunk": "S04",
     "Cistern": "S05", "Kit": "S06 · B01", "Tape": "S06", "Fluid_Drawer": "F02",
     "Drawer": "F01", "Pack": "B01", "Pickup": "U02", "Deposit": "B02", "Restock": "B02",
