@@ -53,35 +53,134 @@ $C.@PageOverlay {
       Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
     }
     Group #Guard0 { Anchor: (Left: 31, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned0 { Anchor: (Left: 31, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo0 { Anchor: (Left: 29, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen0 { Anchor: (Left: 68, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard1 { Anchor: (Left: 79, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned1 { Anchor: (Left: 79, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo1 { Anchor: (Left: 77, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen1 { Anchor: (Left: 116, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard2 { Anchor: (Left: 127, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned2 { Anchor: (Left: 127, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo2 { Anchor: (Left: 125, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen2 { Anchor: (Left: 164, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard3 { Anchor: (Left: 175, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned3 { Anchor: (Left: 175, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo3 { Anchor: (Left: 173, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen3 { Anchor: (Left: 212, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard4 { Anchor: (Left: 223, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned4 { Anchor: (Left: 223, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo4 { Anchor: (Left: 221, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen4 { Anchor: (Left: 260, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard5 { Anchor: (Left: 271, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned5 { Anchor: (Left: 271, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo5 { Anchor: (Left: 269, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen5 { Anchor: (Left: 308, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard6 { Anchor: (Left: 319, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned6 { Anchor: (Left: 319, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo6 { Anchor: (Left: 317, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen6 { Anchor: (Left: 356, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard7 { Anchor: (Left: 367, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned7 { Anchor: (Left: 367, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo7 { Anchor: (Left: 365, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen7 { Anchor: (Left: 404, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard8 { Anchor: (Left: 415, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned8 { Anchor: (Left: 415, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo8 { Anchor: (Left: 413, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen8 { Anchor: (Left: 452, Top: 122, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard9 { Anchor: (Left: 31, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned9 { Anchor: (Left: 31, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo9 { Anchor: (Left: 29, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen9 { Anchor: (Left: 68, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard10 { Anchor: (Left: 79, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned10 { Anchor: (Left: 79, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo10 { Anchor: (Left: 77, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen10 { Anchor: (Left: 116, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard11 { Anchor: (Left: 127, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned11 { Anchor: (Left: 127, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo11 { Anchor: (Left: 125, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen11 { Anchor: (Left: 164, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard12 { Anchor: (Left: 175, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned12 { Anchor: (Left: 175, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo12 { Anchor: (Left: 173, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen12 { Anchor: (Left: 212, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard13 { Anchor: (Left: 223, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned13 { Anchor: (Left: 223, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo13 { Anchor: (Left: 221, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen13 { Anchor: (Left: 260, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard14 { Anchor: (Left: 271, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned14 { Anchor: (Left: 271, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo14 { Anchor: (Left: 269, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen14 { Anchor: (Left: 308, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard15 { Anchor: (Left: 319, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned15 { Anchor: (Left: 319, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo15 { Anchor: (Left: 317, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen15 { Anchor: (Left: 356, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard16 { Anchor: (Left: 367, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned16 { Anchor: (Left: 367, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo16 { Anchor: (Left: 365, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen16 { Anchor: (Left: 404, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard17 { Anchor: (Left: 415, Top: 166, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned17 { Anchor: (Left: 415, Top: 207, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo17 { Anchor: (Left: 413, Top: 170, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen17 { Anchor: (Left: 452, Top: 170, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard18 { Anchor: (Left: 31, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned18 { Anchor: (Left: 31, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo18 { Anchor: (Left: 29, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen18 { Anchor: (Left: 68, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard19 { Anchor: (Left: 79, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned19 { Anchor: (Left: 79, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo19 { Anchor: (Left: 77, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen19 { Anchor: (Left: 116, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard20 { Anchor: (Left: 127, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned20 { Anchor: (Left: 127, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo20 { Anchor: (Left: 125, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen20 { Anchor: (Left: 164, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard21 { Anchor: (Left: 175, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned21 { Anchor: (Left: 175, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo21 { Anchor: (Left: 173, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen21 { Anchor: (Left: 212, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard22 { Anchor: (Left: 223, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned22 { Anchor: (Left: 223, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo22 { Anchor: (Left: 221, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen22 { Anchor: (Left: 260, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard23 { Anchor: (Left: 271, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned23 { Anchor: (Left: 271, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo23 { Anchor: (Left: 269, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen23 { Anchor: (Left: 308, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard24 { Anchor: (Left: 319, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned24 { Anchor: (Left: 319, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo24 { Anchor: (Left: 317, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen24 { Anchor: (Left: 356, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard25 { Anchor: (Left: 367, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned25 { Anchor: (Left: 367, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo25 { Anchor: (Left: 365, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen25 { Anchor: (Left: 404, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Group #Guard26 { Anchor: (Left: 415, Top: 214, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
+    Group #Pinned26 { Anchor: (Left: 415, Top: 255, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
+    Group #Memo26 { Anchor: (Left: 413, Top: 218, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }
+    Group #Chosen26 { Anchor: (Left: 452, Top: 218, Width: 4, Height: 36); Background: #fff5b9; Visible: false; }
     Label { Anchor: (Left: 29, Top: 269, Width: 230, Height: 32);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "INVENTORY";
+    }
+    Button #Rig { Anchor: (Left: 201, Top: 267, Width: 118, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 118, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Fittings";
+    }
+    }
+    Button #ParentPack { Anchor: (Left: 326, Top: 267, Width: 128, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 128, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Outer pack";
+    }
     }
     Button #Settings { Anchor: (Left: 326, Top: 267, Width: 128, Height: 34);
       Visible: false;
@@ -314,6 +413,98 @@ $C.@PageOverlay {
     }
     }
     }
+    Group #RigPanel { LayoutMode: Full; Visible: false;
+    ItemGrid #RigSockets { Anchor: (Left: 493, Top: 149, Width: 332, Height: 44);
+      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Button #RigPrev { Anchor: (Left: 493, Top: 202, Width: 88, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+    Button #RigPause { Anchor: (Left: 587, Top: 202, Width: 182, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigPauseText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #RigNext { Anchor: (Left: 775, Top: 202, Width: 88, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+    Button #RigOrder { Anchor: (Left: 493, Top: 246, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigOrderText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Group #RigFilters { LayoutMode: Full; Visible: false;
+    Button #RigMode { Anchor: (Left: 493, Top: 246, Width: 244, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigModeText { Anchor: (Left: 0, Top: 0, Width: 244, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #RigDeny { Anchor: (Left: 743, Top: 246, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigDenyText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    ItemGrid #RigSamples { Anchor: (Left: 493, Top: 292, Width: 365, Height: 37);
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #RigHint { Anchor: (Left: 493, Top: 334, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #RigClear { Anchor: (Left: 493, Top: 371, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Restore default filter";
+    }
+    }
+    }
+    TextField #RigName { Anchor: (Left: 493, Top: 427, Width: 244, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;
+      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 32; }
+    Button #RigSave { Anchor: (Left: 743, Top: 427, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Rename";
+    }
+    }
+    Button #RigExit { Anchor: (Left: 493, Top: 506, Width: 370, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Back";
+    }
+    }
+    }
     Group #Transfer { LayoutMode: Full; Visible: false;
     Button #Bind { Anchor: (Left: 493, Top: 201, Width: 228, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
@@ -408,6 +599,208 @@ $C.@PageOverlay {
     }
     }
     }
+    Group #ArrangePanel { LayoutMode: Full; Visible: false;
+    Button #DoneSlots { Anchor: (Left: 493, Top: 147, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Back to controls";
+    }
+    }
+    Label { Anchor: (Left: 493, Top: 187, Width: 369, Height: 24);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "POCKET TRANSFERS";
+    }
+    Button #StowAll { Anchor: (Left: 493, Top: 215, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Stow all";
+    }
+    }
+    Button #TakeAll { Anchor: (Left: 681, Top: 215, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Take all";
+    }
+    }
+    Button #StowLike { Anchor: (Left: 493, Top: 257, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Stow matching";
+    }
+    }
+    Button #TakeLike { Anchor: (Left: 681, Top: 257, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Take matching";
+    }
+    }
+    Group #RackBox { LayoutMode: Full; Visible: false;
+    Label { Anchor: (Left: 493, Top: 298, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "CAPACITY   /   Click a fitting to recover it";
+    }
+    Button #Rack0 { Anchor: (Left: 493, Top: 330, Width: 88, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Rack0Text { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Rack1 { Anchor: (Left: 587, Top: 330, Width: 88, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Rack1Text { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Rack2 { Anchor: (Left: 681, Top: 330, Width: 88, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Rack2Text { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Rack3 { Anchor: (Left: 775, Top: 330, Width: 88, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Rack3Text { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #FitCapacity { Anchor: (Left: 493, Top: 372, Width: 370, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Fit held capacity upgrade";
+    }
+    }
+    Button #UtilityFit { Anchor: (Left: 493, Top: 414, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityFitText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UtilityRun { Anchor: (Left: 681, Top: 414, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityRunText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UtilityFace { Anchor: (Left: 493, Top: 456, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityFaceText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UtilityRate { Anchor: (Left: 681, Top: 456, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityRateText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UtilityCell { Anchor: (Left: 493, Top: 498, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityCellText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #UtilityPulse { Anchor: (Left: 681, Top: 498, Width: 181, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityPulseText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+    Group #Rules { LayoutMode: Full; Visible: false;
+    Label #SlotName { Anchor: (Left: 493, Top: 301, Width: 371, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Reserve { Anchor: (Left: 493, Top: 337, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ReserveText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Remember { Anchor: (Left: 681, Top: 337, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RememberText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Exclude { Anchor: (Left: 493, Top: 379, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ExcludeText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Exhibit { Anchor: (Left: 681, Top: 379, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ExhibitText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #TurnIcon { Anchor: (Left: 493, Top: 421, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #TurnIconText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label { Anchor: (Left: 493, Top: 464, Width: 370, Height: 24);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Empty slots can use a held sample.";
+    }
+    Label { Anchor: (Left: 493, Top: 492, Width: 370, Height: 24);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Reserved slots keep their position during sorting.";
+    }
+    Label { Anchor: (Left: 493, Top: 520, Width: 370, Height: 24);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "A remembered sample holds no stock.";
+    }
+    }
+    }
     Group #Manage { LayoutMode: Full; Visible: false;
     Group #Filter { LayoutMode: Full; Visible: false;
     Group { Anchor: (Left: 490, Top: 144, Width: 378, Height: 49); Background: #211e29; }
@@ -422,30 +815,39 @@ $C.@PageOverlay {
     }
     }
     }
-    Button #Return { Anchor: (Left: 493, Top: 201, Width: 116, Height: 34);
+    Button #Return { Anchor: (Left: 493, Top: 201, Width: 78, Height: 34);
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label { Anchor: (Left: 0, Top: 0, Width: 116, Height: 34);
+    Label { Anchor: (Left: 0, Top: 0, Width: 78, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Transfers";
+      Text: "Back";
     }
     }
-    Button #Sort { Anchor: (Left: 616, Top: 201, Width: 120, Height: 34);
+    Button #Sort { Anchor: (Left: 577, Top: 201, Width: 60, Height: 34);
       Visible: false;
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+    Label { Anchor: (Left: 0, Top: 0, Width: 60, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Sort";
     }
     }
-    Button #Matches { Anchor: (Left: 743, Top: 201, Width: 120, Height: 34);
+    Button #Matches { Anchor: (Left: 643, Top: 201, Width: 88, Height: 34);
       Visible: false;
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+    Label { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Stow like";
+    }
+    }
+    Button #Arrange { Anchor: (Left: 737, Top: 201, Width: 126, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ArrangeText { Anchor: (Left: 0, Top: 0, Width: 126, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
     }
     TextField #Draft { Anchor: (Left: 493, Top: 245, Width: 244, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;

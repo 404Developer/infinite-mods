@@ -34,6 +34,22 @@ final class Fronts {
         if (drawer.labelRevision == drawer.revision() && drawer.labelFace == front) return;
         drawer.labelRevision = drawer.revision();
         drawer.labelFace = front;
+        if (!drawer.drawer()) {
+            var plan = drawer.plan();
+            if (plan != null && plan.display >= 0) {
+                var item = drawer.items().getItemStack((short) plan.display);
+                if (com.hypixel.hytale.server.core.inventory.ItemStack.isEmpty(item)) item = plan.sample(plan.display);
+                if (item != null && item.isValid()) {
+                    var at = new Vector3d(x(pos) + .5 + front.dx * .55, y(pos) + .41 + front.dy * .55,
+                        z(pos) + .5 + front.dz * .55);
+                    float yaw = (float) (Math.atan2(-front.dx, -front.dz) + plan.turn * Math.PI * .5);
+                    labels.show(world, pos, new ItemDisplays.Shown(item.withQuantity(1), at, yaw, .53f));
+                    return;
+                }
+            }
+            labels.show(world, pos);
+            return;
+        }
         var left = Direction.EAST.toWorld(rotation);
         int n = drawer.spec().compartments();
         var shown = new ArrayList<ItemDisplays.Shown>(n);

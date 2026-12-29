@@ -43,11 +43,15 @@ import com.hytaleinfinite.stowage.ReturnTrip;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
 import com.hytaleinfinite.stowage.StockView;
 import com.hytaleinfinite.stowage.StorePage;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.joml.Vector3i;
@@ -80,6 +84,8 @@ public final class StowageTests extends JavaPlugin {
     private StowageKitTests kits;
     private StowageSettingsTests settings;
     private FinishTests finishes;
+    private record Stage(String title, int end, IntConsumer play, Runnable verify) {}
+    private final List<Stage> extra = new ArrayList<>();
     private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
@@ -100,7 +106,8 @@ public final class StowageTests extends JavaPlugin {
                     log(resume ? "Reopening the workshop" : "Building the Stowage workshop");
                     w.getChunkStore().getChunkSectionReferenceAtBlockAsync(x(HOME), y(HOME), z(HOME));
                 }
-                if (tick > 1800) throw new AssertionError("Workshop timed out, joined at " + joined);
+                if (tick > 1800 && tick > 1800 + extra.stream().mapToInt(s -> s.end + 12).sum())
+                    throw new AssertionError("Workshop timed out, joined at " + joined);
                 var ref = Blocks.sectionRef(w, x(HOME), y(HOME), z(HOME));
                 if (ref == null) return;
                 // There is no player nearby to wake the workshop on this headless server.
@@ -109,6 +116,7 @@ public final class StowageTests extends JavaPlugin {
                 var sleeping = ChunkStore.REGISTRY.getNonTickingComponentType();
                 if (ref.getStore().getComponent(ref, sleeping) != null) ref.getStore().tryRemoveComponent(ref, sleeping);
                 if (ready == 0) {
+                    schedule();
                     ready = tick + 6;
                     w.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(x(HOME), z(HOME)),
                         WorldChunk.getComponentType()).addKeepLoaded();
@@ -132,6 +140,25 @@ public final class StowageTests extends JavaPlugin {
     }
 
     private void log(String message) { getLogger().atInfo().log("[SelfTest] %s", message); }
+
+    private void schedule() {
+        // Trials run in registration order with an interval for both clients to dismiss their pages.
+        var bulk = new BulkTests(world, a, b, family, this::check);
+        extra.add(new Stage("Bulk workshop", 399, bulk::play, bulk::verify));
+        var gear = new GearTests(world, a, this::check);
+        extra.add(new Stage("Portable and store fittings", 170, gear::play, gear::verify));
+    }
+
+    private void playExtra(int step) {
+        for (var stage : extra) {
+            if (step == 0) log(stage.title);
+            if (step <= stage.end) { stage.play.accept(step); return; }
+            step -= stage.end + 12;
+            if (step < 0) return;
+        }
+        finish(true);
+    }
+
     private void finish(boolean success) {
         done = true;
         providers.close();
@@ -165,7 +192,15 @@ public final class StowageTests extends JavaPlugin {
         expected.addAll(Set.of(Pack.FIELD, Pack.TAG, Pack.DEPOSIT, Pack.RESTOCK, Pack.PICKUP, Pack.REFILL, Packed.TAPE, Packed.STRONG));
         for (var tier : StoreKind.TIERS) expected.add("Stowage_" + tier + "_Cistern");
         expected.addAll(List.of("Stowage_Fluid_Drawer", "Stowage_Fluid_Drawer_2", "Stowage_Fluid_Drawer_4"));
-        check(expected.size() == 73 && recipes.size() == expected.size(), "Expected 73 distinct Workbench outputs, got " + recipes.size());
+        try (var index = StowageTests.class.getResourceAsStream("/stowage-workbench.txt")) {
+            if (index == null) throw new AssertionError("Missing recipe index in the self-test jar");
+            var entries = new String(index.readAllBytes(), StandardCharsets.UTF_8).lines().collect(Collectors.toSet());
+            check(entries.containsAll(expected), "An original Workbench recipe disappeared from the build");
+            expected.addAll(entries);
+            log("Checking " + entries.size() + " Workbench recipe outputs");
+        } catch (IOException e) {
+            throw new AssertionError("Cannot read Workbench test index", e);
+        }
         expected.removeAll(recipes);
         check(expected.isEmpty(), "Missing workbench recipes " + expected);
         for (long pos : List.of(HOME, DRAWER, CHEST, EMPTY, SAFE)) put(offset(pos, Direction.DOWN), "Rock_Stone");
@@ -253,6 +288,7 @@ public final class StowageTests extends JavaPlugin {
     }
 
     private void play(int step) {
+        if (step >= 1230) { playExtra(step - 1230); return; }
         switch (step) {
             case 0 -> {
                 player = equip(a, 0);
@@ -387,7 +423,6 @@ public final class StowageTests extends JavaPlugin {
             case 561 -> kits = new StowageKitTests(world, a, this::check);
             case 751 -> settings = new StowageSettingsTests(world, a, b, this::check);
             case 980 -> finishes = new FinishTests(world, a, b, family, this::check);
-            case 1230 -> finish(true);
             default -> {
                 if (step >= 204 && step <= 399) stores.play(step - 204);
                 if (step >= 413 && step <= 557) travel.play(step - 413);
@@ -560,6 +595,7 @@ public final class StowageTests extends JavaPlugin {
         new StowageKitTests(world, a, this::check).verify();
         new StowageSettingsTests(world, a, b, this::check).verify();
         new FinishTests(world, a, b, family, this::check).verify();
+        for (var stage : extra) stage.verify.run();
         var safe = port(SAFE);
         player.setItemStackForSlot(tag.index(), safe.extract(1, item -> Pack.TAG.equals(item.getItemId()), false));
         player.setItemStackForSlot(bag.index(), safe.extract(1, item -> Pack.IRON.equals(item.getItemId()), false));

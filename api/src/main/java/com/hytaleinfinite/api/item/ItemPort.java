@@ -46,6 +46,44 @@ public interface ItemPort {
     }
 
     /**
+     * Inputs for one exact key, in the order this port would fill them. A controller may expose
+     * each permitted member separately so a host can skip any already visited by another bus.
+     * Unlike stockSources these are not a catalogue of readable items.
+     */
+    @Nonnull
+    default List<ItemPort> stockInputs(@Nonnull ItemStack sample) { return List.of(this); }
+
+    /** True when an empty slot or compartment has been deliberately reserved for this key. */
+    default boolean designated(@Nonnull ItemStack sample) { return false; }
+
+    /**
+     * Enumerate extractable balances without materialising oversized stacks. A sink must add
+     * repeated entries. Quantities refer to canonical units, never multiple views of one balance.
+     */
+    default void visitStock(@Nonnull java.util.function.BiConsumer<ItemStack, Long> sink) {
+        if (!canExtract()) return;
+        extract(Integer.MAX_VALUE, item -> {
+            if (!ItemStack.isEmpty(item)) sink.accept(item.withQuantity(1), (long) item.getQuantity());
+            return false;
+        }, true);
+    }
+
+    /** Request an exact amount as a count. A basic port promises at most one native stack. */
+    default int extractStock(@Nonnull ItemStack sample, int amount, boolean simulate) {
+        if (amount <= 0 || ItemStack.isEmpty(sample) || !canExtract()) return 0;
+        var paid = extract(Math.min(amount, sample.getItem().getMaxStack()), sample::isStackableWith, simulate);
+        return ItemStack.isEmpty(paid) ? 0 : paid.getQuantity();
+    }
+
+    /** Explicit opt-in for requests larger than one native stack, passed as a separate count. */
+    default boolean bulkStock() { return false; }
+
+    /** Accept a quantity of an exact sample without storing an oversized native stack. */
+    default int insertStock(@Nonnull ItemStack sample, int amount, boolean simulate) {
+        return amount > 0 && !ItemStack.isEmpty(sample) && canInsert() ? insert(sample.withQuantity(amount), simulate) : 0;
+    }
+
+    /**
      * Whether this sequence of stacks fits together, in order, without changing the port.
      * Simulating each insert separately could count the same free slot twice. A port with
      * multiple inputs can opt in by testing against a private copy of its actual storage.

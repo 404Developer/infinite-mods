@@ -27,6 +27,7 @@ public final class InventoryChecks {
         Sample(String id, int limit) {
             super(id);
             maxStack = limit;
+            if (id.equals("Fixture_Saw")) tool = new com.hypixel.hytale.server.core.asset.type.item.config.ItemTool(null, 1f, null);
         }
     }
 
@@ -47,8 +48,16 @@ public final class InventoryChecks {
         for (var id : List.of(Pack.TAG, Pack.PICKUP, Pack.DEPOSIT, Pack.RESTOCK, Pack.REFILL)) {
             items.put(id, new Sample(id, 1));
         }
+        for (var id : Fitting.ITEMS.keySet()) items.put(id, new Sample(id, 1));
         items.put(ORE, new Sample(ORE, 64));
         items.put(Finish.BRUSH, new Sample(Finish.BRUSH, 1));
+        items.put("Fixture_Saw", new Sample("Fixture_Saw", 1));
+        for (String id : List.of("Ingredient_Bar_Copper", "Stowage_Copper_Bundle", "Stowage_Copper_Crate",
+                "Fixture_Rod", "Fixture_Shaft", "Fixture_Frame")) items.put(id, new Sample(id, 64));
+        for (String size : DrawerFittings.SIZES) {
+            var key = DrawerFittings.PREFIX + size;
+            items.put(key, new Sample(key, 16));
+        }
         for (var shade : Finish.Shade.values()) {
             for (var id : shade.materials) items.put(id, new Sample(id, 64));
         }
@@ -63,6 +72,7 @@ public final class InventoryChecks {
         });
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(FittingRule.DATA);
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
         ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Cistern.DATA);
@@ -72,10 +82,12 @@ public final class InventoryChecks {
             checkCarriedSlots();
             checkSavedData();
             PackChecks.run(ORE, TORCH);
+            GearChecks.run(ORE, TORCH);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);
             FinishChecks.run(ORE);
+            BulkChecks.run(ORE, TORCH);
             checkDrawer();
             checkRouting();
             checkCatalogue();

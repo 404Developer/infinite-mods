@@ -18,6 +18,19 @@ RAMPS = {name: px.Ramp(name, colours.split(), 3) for name, colours in {
     "Violet": "281B3D 44295E 673E82 8D589E BE7AC5 E3A1DF",
 }.items()}
 SWATCHES = ("Natural", *RAMPS)
+WOODS = {name: px.Ramp(name, colours.split(), 3) for name, colours in {
+    "Darkwood": "28131D 432339 613344 754257 9D5E70 BB8679",
+    "Deadwood": "251C28 4B3B41 695650 92776B B6977F CDC2A7",
+    "Drywood": "522E28 764630 A96843 C98553 E0AE73 F7D291",
+    "Goldenwood": "64311A 995920 B97E25 D89B3C FACB6A FFE398",
+    "Greenwood": "233023 36482B 557246 79975B 9EBD71 C8DB91",
+    "Hardwood": "391824 5E2C2E 81402F A95939 D57944 EEAC6B",
+    "Redwood": "3B1420 64232C 943331 B94B3B E0754E F2AB75",
+    "Softwood": "66372D 8F5639 BC875C DAAD72 F0C488 FCE2B4",
+    "Tropicalwood": "35172A 5A2835 893942 AC5350 CE7860 F0B283",
+}.items()}
+RAMPS.update(WOODS)
+TIMBERS = (RAMPS["Lightwood"], RAMPS["Blackwood"], *WOODS.values())
 FOLDER = "Blocks/Infinite/Stowage/Finishes"
 
 
@@ -60,7 +73,15 @@ def brush(part, plum, brass, linen):
 BODY = {"Oak board", "Cap", "Joining boards", "Paired lid", "Stave", "Staves", "Head", "End board",
         "Cabinet", "Enamel", "Case", "Lower lip", "Front"}
 TRIM = {"Binding", "Turn", "Band", "Loop", "Joining strap", "Hoop", "Strap", "Bail", "Rail", "Stile",
-        "Pull", "End cap", "Pillar", "Post", "Rim"}
+        "Pull", "End cap", "Pillar", "Post", "Rim", "Surround"}
+
+
+def region(node):
+    """One extra UV mask channel selects the seven pieces of the cooper's inlay."""
+    if node.name == "Hoop":
+        return {2: 3, 16: 4, 30: 5}[node.pos[1]]
+    return {"Stave": 1, "Staves": 1, "Head": 2, "End board": 2,
+            "Clinch": 6, "Badge": 7}.get(node.name, 0)
 
 
 class Atlas:
@@ -75,20 +96,21 @@ class Atlas:
     def add(self, definitions, name, state, model):
         path = f"{FOLDER}/{name}_{state}"
         self.shapes[path] = model.nodes
-        for body, trim in product(SWATCHES, repeat=2):
-            if body == trim == "Natural":
-                continue
-            key = f"{body}_{trim}"
+        keys = [f"{body}_{trim}" for body, trim in product(SWATCHES, repeat=2) if body != trim or body != "Natural"]
+        keys.extend("Frame_" + wood for wood in WOODS)
+        if name.endswith("_Barrel"):
+            keys.extend(f"Inlay_{mask}" for mask in range(128))
+        for key in keys:
             definitions[f"{state}_Finish_{key}"] = dict(CustomModel=path + ".blockymodel",
                 CustomModelTexture=[dict(Texture=f"{FOLDER}/{key}.png", Weight=1)])
 
     def write(self, common, previews, finish, base_ramps):
         @lru_cache(None)
-        def surface(original, role):
+        def surface(original, role, section):
             def paint(face, w, h):
                 if colour == "mask":
-                    return np.full((h, w, 4), (role == 1, role == 2, 0, 1), dtype=float)
-                if colour == "Natural" or not role:
+                    return np.full((h, w, 4), (role == 1, role == 2, section/8, 1), dtype=float)
+                if colour == "Natural" or not (role or section):
                     return original(face, w, h)
                 return finish(RAMPS[colour], original.shade)(face, w, h)
             return paint
@@ -96,9 +118,12 @@ class Atlas:
         nodes = []
         for path, shape in self.shapes.items():
             roles = set()
+            barrel = "_Barrel_" in path and "_Limited_" not in path
+            if barrel:
+                assert {region(node) for node in shape} >= set(range(1, 8)), path
             for node in shape:
                 role = 1 if node.name in BODY else 2 if node.name in TRIM else 0
-                node.paint = surface(node.paint, role)
+                node.paint = surface(node.paint, role, region(node) if barrel else 0)
                 roles.add(role)
                 nodes.append(node)
             assert {1, 2} <= roles, path
@@ -109,7 +134,7 @@ class Atlas:
         coordinates = [(p.x, p.y, p.w, p.h) for p in sheet.placed]
         sheet.flat_limit = px.FLAT_MAX
         layers = {}
-        for colour in SWATCHES:
+        for colour in (*SWATCHES, *WOODS):
             sheet.pack()
             # A whole face comes from one layer. Test each source face once for each
             # colour. The original model checks already cover the unchanged geometry.
@@ -139,7 +164,20 @@ class Atlas:
                     model.texture = tex
                     render_preview(model, 320, -32, 20, background="#172030", supersample=2).save(
                         previews / f"{sample}_{body}_{trim}.png")
-        print(f"  Stowage finishes on {len(samples)} shapes, {len(layers)**2 - 1} shared colour sheets, "
+        for wood in WOODS:
+            tex = np.where(mask[:, :, 0:1] + mask[:, :, 1:2], layers[wood], layers["Natural"])
+            save_png(tex, common / f"{FOLDER}/Frame_{wood}.png")
+        regions = np.rint(mask[:, :, 2:3] * 8).astype(int)
+        bits = np.where(regions, (1 << regions) >> 1, 0)
+        for value in range(128):
+            tex = np.where(bits, np.where(bits & value, layers["Blackwood"], layers["Lightwood"]), layers["Natural"])
+            save_png(tex, common / f"{FOLDER}/Inlay_{value}.png")
+            if value in (42, 83):
+                model = samples["Copper_Barrel_CedarFlat"]
+                model.texture = tex
+                render_preview(model, 320, -32, 26, background="#172030", supersample=2).save(
+                    previews / f"Barrel_Inlay_{value}.png")
+        print(f"  Stowage finishes on {len(samples)} shapes, {len(SWATCHES)**2-1+len(WOODS)+128} shared colour sheets, "
               f"{mask.shape[1]}x{mask.shape[0]} pixels each")
 
 
@@ -165,7 +203,7 @@ def layout(folder):
     def button(name, x, y, w, title="", accent=False, swatch=None):
         normal, hover = ("236268", "2b8187") if accent else ("593858", "835175")
         write(f'    Button #{name} {{ {rect(x,y,w,36)}')
-        if name == "Scope":
+        if name in ("Scope", "Woods", "Inlay"):
             write('      Visible: false;')
         write(f'      Style: (Default: (Background: #{normal}), Hovered: (Background: #{hover}),')
         write('              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);')
@@ -182,10 +220,13 @@ def layout(folder):
     panel(6, 6, 776, 478, "2d2933")
     panel(12, 12, 764, 50, "43283e")
     panel(12, 12, 6, 50, "e4ae52")
-    text("Title", 30, 12, 356, 50, 21, colour="ffdb89")
+    text("Title", 30, 12, 274, 50, 21, colour="ffdb89")
+    button("Woods", 312, 19, 174)
+    button("Inlay", 495, 19, 182)
     button("Close", 690, 19, 72, "Close")
     panel(16, 72, 272, 346, "191b25")
     text("", 26, 82, 252, 32, 14, "FINISH SAMPLE", "ffdb89", True)
+    write('    Group #ChestProof { LayoutMode: Full; Visible: false;')
     panel(45, 270, 214, 12, "101219")
     panel(55, 130, 194, 146, "12111b")
     panel(59, 134, 186, 134, "b87333", "BodyBase")
@@ -209,15 +250,47 @@ def layout(folder):
     for name, y in (("Body", 315), ("Trim", 357)):
         text("", 44, y, 70, 30, 15, name, "d69b62")
         text(name+"Name", 127, y, 141, 30, 17)
+    write('    }')
+    write('    Group #BarrelProof { LayoutMode: Full; Visible: false;')
+    panel(66, 139, 172, 226, "13111d")
+    panel(73, 155, 158, 206, "e5bf88", "Piece0")
+    panel(82, 130, 140, 28, "e5bf88", "Piece1")
+    for x in range(85, 230, 22):
+        panel(x, 159, 2, 200, "211725(0.42)")
+    for index, y in enumerate((335, 246, 158)):
+        panel(60, y, 184, 22, "13111d")
+        panel(62, y+2, 180, 18, "e5bf88", "Piece"+str(index+2))
+        for side, x in enumerate((62, 220)):
+            panel(x, y+2, 22, 18, "e5bf88", f"Clinch{index}{side}")
+            panel(x+8, y+8, 6, 6, "ffce50")
+    panel(123, 220, 58, 69, "13111d")
+    panel(126, 223, 52, 63, "e5bf88", "Piece6")
+    panel(136, 237, 32, 32, "65300f")
+    panel(139, 240, 26, 26, "ffce50")
+    panel(149, 249, 6, 12, "65300f")
+    text("", 29, 372, 246, 30, 14, "LIGHTWOOD   /   BLACKWOOD", "ffdb89", True)
+    write('    }')
     for group in ("Design", "Estimate"):
         write(f'    Group #{group} {{ {rect(298,72,474,346)} Background: #211e29; Visible: false;')
         if group == "Design":
+            write('    Group #Colours { LayoutMode: Full; Visible: false;')
             button("Body", 16, 14, 217)
             button("Trim", 241, 14, 217)
             for i, (name, title) in enumerate(zip(SWATCHES, ("Original", "Lightwood", "Blackwood", "Madder",
                                                              "Saffron", "Indigo", "Amber", "Fern", "Heather"))):
                 colour = "b87333" if not i else "".join(f"{c:02x}" for c in np.rint(RAMPS[name](3)*255).astype(int))
                 button(name, 16+i%3*150, 68+i//3*44, 142, title, swatch=colour)
+            write('    }')
+            write('    Group #Frames { LayoutMode: Full; Visible: false;')
+            for i, wood in enumerate(TIMBERS):
+                colour = "".join(f"{c:02x}" for c in np.rint(wood(3)*255).astype(int))
+                button("Frame"+str(i), 16+i%3*150, 20+i//3*46, 142, wood.name, swatch=colour)
+            write('    }')
+            write('    Group #Regions { LayoutMode: Full; Visible: false;')
+            for i in range(7):
+                button("Region"+str(i), 16+i%2*225, 20+i//2*46, 217)
+            button("Reverse", 241, 158, 217, "Reverse all")
+            write('    }')
             panel(16, 208, 442, 70, "171a22")
             text("Recipe", 20, 214, 434, 28, 15, colour="ffdb89", centre=True)
             text("Instruction", 20, 242, 434, 28, 14, centre=True)

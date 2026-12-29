@@ -8,8 +8,51 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Both the brush and the block name the two surfaces. Natural restores the actual underlying material. */
-public record Finish(Shade body, Shade trim) {
+/** A two-surface finish, a whole timber frame or a seven-piece barrel inlay. */
+public record Finish(Shade body, Shade trim, Timber frame, int inlay) {
+    public Finish(Shade body, Shade trim) { this(body, trim, null, -1); }
+
+    public enum Timber {
+        Lightwood("#e5bf88", "#fff2cf", "#976342"),
+        Blackwood("#4a475c", "#928399", "#292337"),
+        Darkwood("#754257", "#BB8679", "#432339"),
+        Deadwood("#92776B", "#CDC2A7", "#4B3B41"),
+        Drywood("#C98553", "#F7D291", "#764630"),
+        Goldenwood("#D89B3C", "#FFE398", "#995920"),
+        Greenwood("#79975B", "#C8DB91", "#36482B"),
+        Hardwood("#A95939", "#EEAC6B", "#5E2C2E"),
+        Redwood("#B94B3B", "#F2AB75", "#64232C"),
+        Softwood("#DAAD72", "#FCE2B4", "#8F5639"),
+        Tropicalwood("#AC5350", "#F0B283", "#5A2835");
+
+        final String mid, bright, shadow;
+        Timber(String mid, String bright, String shadow) {
+            this.mid = mid;
+            this.bright = bright;
+            this.shadow = shadow;
+        }
+        public String plank() { return "Wood_" + name() + "_Planks"; }
+    }
+
+    public static Finish frame(Timber timber) {
+        return switch (timber) {
+            case Lightwood -> new Finish(Shade.Lightwood, Shade.Lightwood);
+            case Blackwood -> new Finish(Shade.Blackwood, Shade.Blackwood);
+            default -> new Finish(Shade.Natural, Shade.Natural, timber, -1);
+        };
+    }
+
+    public static Finish barrel(int bits) {
+        if (bits < 0 || bits >= 128) throw new IllegalArgumentException("Seven inlay pieces required");
+        return new Finish(Shade.Natural, Shade.Natural, null, bits);
+    }
+
+    public boolean regional() { return inlay >= 0; }
+    Shade piece(int number) {
+        if (regional()) return (inlay & (1 << number)) != 0 ? Shade.Blackwood : Shade.Lightwood;
+        return number < 2 ? body : number < 5 ? trim : Shade.Natural;
+    }
+
     public static final String BENCH = "Stowage_Finishing_Bench", BRUSH = "Stowage_Finishing_Brush";
     public static final String RED = "Plant_Flower_Common_Red", BLUE = "Plant_Flower_Common_Blue",
         YELLOW = "Plant_Flower_Common_Yellow", LIGHT = "Wood_Lightwood_Planks", DARK = "Wood_Blackwood_Planks",
@@ -54,20 +97,43 @@ public record Finish(Shade body, Shade trim) {
     public static final Finish NATURAL = new Finish(Shade.Natural, Shade.Natural);
     private static final Map<String, Finish> KNOWN = new HashMap<>();
     static {
+        for (var timber : Timber.values()) {
+            var finish = frame(timber);
+            KNOWN.put(finish.code(), finish);
+        }
+        for (int i = 0; i < 128; i++) {
+            var finish = barrel(i);
+            KNOWN.put(finish.code(), finish);
+        }
         for (var body : Shade.values()) for (var trim : Shade.values()) {
             var finish = new Finish(body, trim);
             KNOWN.put(finish.code(), finish);
         }
     }
 
-    public String code() { return equals(NATURAL) ? "" : body.name() + "_" + trim.name(); }
+    public String code() {
+        if (regional()) return "Inlay_" + inlay;
+        if (frame != null) return "Frame_" + frame.name();
+        return equals(NATURAL) ? "" : body.name() + "_" + trim.name();
+    }
     static Finish parse(String code) { return KNOWN.get(code); }
 
-    /** Accumulate the inputs for one physical cabinet. Pay separately for each changed surface. */
+    private List<String> input(int piece, boolean regions) {
+        if (frame != null && (!regions || piece < 5)) return List.of(frame.plank());
+        return (regions ? piece(piece) : piece == 0 ? body : trim).materials;
+    }
+
+    /** Expand the previous and next designs into the same physical regions before quoting. */
     int cost(Finish old, Map<String, Integer> bill) {
-        if (body != old.body) for (var id : body.materials) bill.merge(id, 1, Integer::sum);
-        if (trim != old.trim) for (var id : trim.materials) bill.merge(id, 1, Integer::sum);
-        return (body == old.body ? 0 : 1) + (trim == old.trim ? 0 : 1);
+        boolean regions = regional() || old.regional();
+        int changes = 0;
+        for (int i = 0; i < (regions ? 7 : 2); i++) {
+            var materials = input(i, regions);
+            if (materials.equals(old.input(i, regions))) continue;
+            for (var id : materials) bill.merge(id, 1, Integer::sum);
+            changes++;
+        }
+        return changes;
     }
 
     static boolean brush(ItemStack stack) {

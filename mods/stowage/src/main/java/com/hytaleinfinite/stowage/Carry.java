@@ -67,7 +67,7 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         if (pickup) n = bag.pickup(offer);
         else if (Pack.isKit(stack.getItemId())) n = bag.upgrade(stack.getItemId()) ? 1 : 0;
         else if (Pack.fitting(stack)) n = bag.fit(stack) ? 1 : 0;
-        else n = Cargo.insert(bag.items(), offer, 0, false);
+        else n = bag.manual(offer);
         if (n == 0) return 0;
         var written = bag.write(original);
         if (written == null || source.get() != stack || slot.get() != original
@@ -84,7 +84,7 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         var tray = fitting ? bag.sockets() : bag.items();
         if (index < 0 || index >= tray.getCapacity()) return 0;
         var stack = tray.getItemStack(index);
-        if (ItemStack.isEmpty(stack)) return 0;
+        if (ItemStack.isEmpty(stack) || fitting && !bag.removable(index)) return 0;
         var target = receiver();
         int n = target.insert(stack.withQuantity(Math.min(limit, stack.getQuantity())), true);
         if (n == 0) return 0;

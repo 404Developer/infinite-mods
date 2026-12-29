@@ -1,0 +1,50 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Obsidian.name",
+    "Description": "stowage.items.Stowage_Obsidian.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Obsidian.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Rock_Basalt",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Rock_Volcanic",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Stowage/Obsidian.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Obsidian.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true
+}

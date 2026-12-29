@@ -1,0 +1,46 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Iron_Bundle.name",
+    "Description": "stowage.items.Stowage_Iron_Bundle.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Iron_Bundle.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 9
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Stowage/Iron_Bundle.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Iron_Bundle.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true
+}

@@ -91,13 +91,15 @@ final class StoreTests {
             long p = pack(2049 + index % 8, 202, 2070 + index / 8);
             index++;
             var spec = StoreKind.of(id);
+            boolean ordinary = !spec.armoury() && !spec.compact();
             if (create) {
                 put(offset(p, Direction.DOWN), "Rock_Stone");
                 put(p, id);
-                if (!at(p).controller()) test(port(p).insert(new ItemStack(ORE, 3), false) == 3, "Live input " + id);
+                if (!at(p).controller()) test(port(p).insert(new ItemStack(ORE, 3), false) == (ordinary ? 3 : 0),
+                    "Live input " + id);
             }
             test(at(p) != null && at(p).spec() == spec && at(p).slots() == spec.capacity(), "Physical tray " + id);
-            if (!at(p).controller()) {
+            if (!at(p).controller() && ordinary) {
                 test(port(p).extract(1, s -> ORE.equals(s.getItemId()), true) != null && at(p).count(0) == 3,
                     "Live preview preserves " + id);
             }

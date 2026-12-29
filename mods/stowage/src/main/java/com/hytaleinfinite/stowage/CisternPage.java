@@ -20,6 +20,7 @@ public final class CisternPage extends BlockScreen {
     private static final List<String> BUTTONS = List.of("Cell1", "Cell2", "Cell3", "Cell4", "Lock", "Pour", "Fill");
     private final Cistern tank;
     private final long pos;
+    private final RackControls rack;
     private int index;
     private Cistern.Body shown;
     private int amount;
@@ -32,6 +33,7 @@ public final class CisternPage extends BlockScreen {
         super(viewer, world, block, "Pages/Infinite/Stowage_Cistern.ui");
         this.tank = tank;
         pos = BlockPos.pack(x, y, z);
+        rack = new RackControls(pos);
     }
 
     public static CisternPage open(PlayerRef player, Ref<ChunkStore> ref) {
@@ -53,7 +55,9 @@ public final class CisternPage extends BlockScreen {
 
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String name) { return true; }
-    @Override protected List<String> buttons() { return BUTTONS; }
+    @Override protected List<String> buttons() {
+        return tank.spec().drawer() ? java.util.stream.Stream.concat(BUTTONS.stream(), RackControls.ACTIONS.stream()).toList() : BUTTONS;
+    }
 
     @Override protected void show(View view) {
         if (!isThere()) return;
@@ -81,6 +85,8 @@ public final class CisternPage extends BlockScreen {
             }
         }
         view.visible("#Lock", spec.drawer());
+        view.visible("#RackBox", spec.drawer());
+        if (spec.drawer()) rack.show(view, tank.fittings(), 4, held);
         for (int i = 0; i < 3; i++) view.visible("#Tip" + i, !spec.drawer());
         view.text("#LockText", locked ? "Unlock type" : "Lock type");
         view.text("#Notice", message.isEmpty() ? "Pour into the selected tank or fill one held container." : message);
@@ -92,7 +98,11 @@ public final class CisternPage extends BlockScreen {
     }
 
     @Override protected void click(String button) {
-        if (!stillViewing() || !BUTTONS.contains(button)) return;
+        if (!stillViewing() || !buttons().contains(button)) return;
+        if (RackControls.ACTIONS.contains(button)) {
+            message = rack.edit(button, Carry.of(world, playerRef), null, tank, this::current);
+            return;
+        }
         if (button.startsWith("Cell")) {
             int next = BUTTONS.indexOf(button);
             if (next < tank.spec().cells()) index = next;

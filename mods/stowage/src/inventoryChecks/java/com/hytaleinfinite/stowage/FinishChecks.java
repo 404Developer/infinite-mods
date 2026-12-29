@@ -15,6 +15,44 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 
 final class FinishChecks {
     @SuppressWarnings("deprecation")
+    private static void timber(ItemStack blank) {
+        var bill = new HashMap<String, Integer>();
+        for (var timber : Finish.Timber.values()) {
+            var design = Finish.frame(timber);
+            bill.clear();
+            check(design.equals(Finish.read(design.write(blank))) && design.cost(Finish.NATURAL, bill) == 2
+                && design.cost(design, bill) == 0 && bill.equals(Map.of(timber.plank(), 2)), "Paid frame " + timber);
+            var tank = Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_Fluid_Drawer_4")));
+            tank.finish(design);
+            var empty = Cistern.read(tank.drops().getFirst());
+            check(empty != null && empty.finish().equals(design.code()), "Retain empty liquid frame " + timber);
+            empty.body(3).insert("Water", 2345, false);
+            empty.toggle(3);
+            var saved = Cistern.read(empty.drops().getFirst());
+            check(saved != null && saved.finish().equals(design.code()) && saved.locked(3) && saved.body(3).amount() == 2345,
+                "Retain filled liquid frame " + timber);
+            saved.finish(Finish.barrel(3));
+            check(!saved.intact(), "Reject barrel parts on tank");
+        }
+        for (int bits = 0; bits < 128; bits++) {
+            var design = Finish.barrel(bits);
+            bill.clear();
+            int dark = Integer.bitCount(bits);
+            check(design.equals(Finish.read(design.write(blank))) && design.cost(Finish.NATURAL, bill) == 7
+                && bill.getOrDefault(Finish.DARK, 0) == dark && bill.getOrDefault(Finish.LIGHT, 0) == 7 - dark
+                && design.cost(design, bill) == 0, "Inlay materials " + bits);
+            for (int piece = 0; piece < 7; piece++) {
+                bill.clear();
+                String next = (bits & (1 << piece)) == 0 ? Finish.DARK : Finish.LIGHT;
+                check(Finish.barrel(bits ^ (1 << piece)).cost(design, bill) == 1 && bill.equals(Map.of(next, 1)),
+                    "Pay once for region " + piece);
+            }
+            bill.clear();
+            check(Finish.NATURAL.cost(design, bill) == 7 && bill.equals(Map.of(Finish.CLOTH, 7)), "Wash all regions");
+        }
+    }
+
+    @SuppressWarnings("deprecation")
     static void run(String ore) {
         var blank = new ItemStack(Finish.BRUSH);
         check(Finish.blank(blank) && Finish.read(blank) == null, "An unsaved brush cannot wash a store");
@@ -39,7 +77,9 @@ final class FinishChecks {
                 "Pay for washing changed surfaces only " + design);
         }
         check(codes.size() == 81 && codes.contains(""), "All body and trim combinations including original");
-        for (String data : new String[]{"2/Green_Red", "1/Green_Future", "1/Natural_Natural", ""}) {
+        timber(blank);
+        for (String data : new String[]{"2/Green_Red", "1/Green_Future", "1/Natural_Natural",
+                "1/Inlay_-1", "1/Inlay_128", "1/Frame_Missing", ""}) {
             var shell = blank.withMetadata(Finish.DATA, data);
             check(Finish.read(shell) == null && !Finish.blank(shell) && Finish.NATURAL.write(shell) == null,
                 "Refuse to overwrite unrecognised data " + data);
@@ -62,7 +102,8 @@ final class FinishChecks {
             var tray = Cabinet.CODEC.decode(new BsonDocument("Kind", new BsonString(id)));
             tray.id = UUID.randomUUID();
             check(tray.available() && tray.finish().isEmpty(), "Legacy original " + id);
-            if (!tray.controller()) tray.put(new ItemStack(ore, 6), false);
+            boolean special = tray.spec().armoury() || tray.spec().compact();
+            if (!tray.controller() && !special) tray.put(new ItemStack(ore, 6), false);
             if (id.equals(Cabinet.CHEST)) tray.pair(UUID.randomUUID(), Direction.WEST);
             if (id.endsWith("_Barrel")) tray.style(3);
             long rev = tray.revision();
@@ -77,7 +118,7 @@ final class FinishChecks {
             if (tray.controller()) continue;
             var packed = Packed.read(Packed.write(tray, new ItemStack(id)));
             check(packed != null && packed.finish().equals(mixed.code()) && packed.style() == tray.style()
-                && packed.count(0) == 6 && packed.partner() == null, "Taped colour " + id);
+                && packed.count(0) == (special ? 0 : 6) && packed.partner() == null, "Taped colour " + id);
             var target = tray.spec().upgrade(StoreKind.kit("Adamantite"));
             if (target != null) {
                 var next = tray.resized(target);

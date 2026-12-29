@@ -1,0 +1,198 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.DespawnComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.stowage.Pack;
+import com.hytaleinfinite.stowage.StorePage;
+import java.util.function.BiConsumer;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** Exercise real socket edits, a nested editor, placed and carried collectors, and a protected drop. */
+final class GearTests {
+    private static final long SHELF = pack(2054, 210, 2071), BAG = offset(SHELF, 3, 0, 0);
+    private static final String METAL = "Ore_Copper", LIGHT = "Furniture_Crude_Torch";
+    private final World world;
+    private final PretendPlayer user;
+    private final BiConsumer<Boolean,String> check;
+    private ItemContainer bar, pockets;
+    private Ref<EntityStore> guarded, ordinary, loose;
+    private ItemPort stale;
+
+    GearTests(World world, PretendPlayer user, BiConsumer<Boolean,String> check) {
+        this.world = world;
+        this.user = user;
+        this.check = check;
+    }
+
+    private ItemPort port(long p) { return ItemLookup.find(world, x(p), y(p), z(p), Direction.SOUTH); }
+    private ItemStack slot(int i) { return bar.getItemStack((short)i); }
+    private void set(int i, ItemStack item) { bar.setItemStackForSlot((short)i, item, false); }
+
+    private void open(long p) {
+        var page = StorePage.open(user.ref(), BlockModule.getBlockEntity(world, x(p), y(p), z(p)));
+        check.accept(page != null, "Open gear at " + p);
+        user.open(page);
+    }
+
+    private void prepare() {
+        var ref = user.ref().getReference();
+        Player.setGameMode(ref, GameMode.Adventure, ref.getStore());
+        var hot = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        hot.setActiveSlot((byte)0, ref, ref.getStore());
+        bar = hot.getInventory();
+        pockets = ref.getStore().getComponent(ref, InventoryComponent.Storage.getComponentType()).getInventory();
+        bar.clear();
+        pockets.clear();
+        for (int i=-1; i<8; i++) for (int j=-1; j<4; j++) {
+            check.accept(Blocks.place(world,x(SHELF)+i,y(SHELF)-1,z(SHELF)+j,"Rock_Stone",Direction.UP), "Support gear trial");
+        }
+        user.stand(x(SHELF)+.5, y(SHELF), z(SHELF)+2.5);
+        check.accept(Blocks.place(world,x(SHELF),y(SHELF),z(SHELF),"Stowage_Iron_Chest",Direction.UP), "Place socket host");
+        set(0,new ItemStack("Stowage_Adamantite_Pack"));
+        set(1,new ItemStack("Stowage_Nesting"));
+        set(2,new ItemStack(Pack.IRON));
+        set(3,new ItemStack(METAL,7));
+        set(4,new ItemStack("Stowage_Advanced_Input_Filter"));
+        set(5,new ItemStack("Stowage_Magnet"));
+        set(6,new ItemStack("Stowage_Protection"));
+        set(7,new ItemStack(LIGHT,4));
+        var page = StorePage.carried(world,user.ref());
+        check.accept(page!=null,"Open held pack for nesting");
+        user.open(page);
+    }
+
+    private void require(boolean ok, String message) {
+        check.accept(ok, message + " / " + user.text("Notice"));
+    }
+
+    private void checkNested() {
+        var outer = Pack.read(slot(0));
+        require(outer != null && outer.name().equals("Day trip") && outer.fitted("Stowage_Nesting"), "Parent label and occupied socket");
+        var child = Pack.read(outer.items().getItemStack((short)0));
+        require(child != null && child.items().getItemStack((short)0).equals(new ItemStack(METAL,7))
+            && ItemStack.isEmpty(slot(3)), "Pay once to edit the inner pack");
+    }
+
+    private void drops() {
+        var bag = Pack.read(slot(0));
+        require(bag.fitted("Stowage_Protection"), "Protection fitted");
+        var location = new Vector3d(x(SHELF)+6.5, y(SHELF)+.7, z(SHELF)+.5);
+        // The inventory shell is removed before creating the entity. The two drops have different identities.
+        var shell = slot(0);
+        set(0,ItemStack.EMPTY);
+        guarded = DroppedItems.spawn(world,location,new Vector3d(),shell);
+        ordinary = DroppedItems.spawn(world,new Vector3d(location).add(0,0,1),new Vector3d(),new ItemStack(Pack.FIELD));
+        require(guarded != null && ordinary != null,"Spawn protected and ordinary independent packs");
+    }
+
+    private void recover() {
+        var store = world.getEntityStore().getStore();
+        require(guarded.isValid() && store.getComponent(guarded, Invulnerable.getComponentType()) != null
+            && store.getComponent(guarded, DespawnComponent.getComponentType()) == null, "Guarded shell is invulnerable without an expiry");
+        require(ordinary.isValid() && store.getComponent(ordinary, Invulnerable.getComponentType()) == null
+            && store.getComponent(ordinary, DespawnComponent.getComponentType()) != null, "Ordinary shell retains normal expiry");
+        require(DroppedItems.collect(world, guarded, com.hytaleinfinite.api.item.ContainerPort.of(bar)) == 1
+            && !guarded.isValid(), "One recovered protected shell");
+        checkNested();
+        require(PretendPlayer.placeHeld(user.ref().getReference(), new Vector3i(x(BAG), y(BAG), z(BAG)), RotationTuple.NONE),
+            "Place guarded pack");
+    }
+
+    private void damage() {
+        var actor = user.ref().getReference();
+        var block = Blocks.type(world,x(BAG),y(BAG),z(BAG));
+        var point = new Vector3i(x(BAG),y(BAG),z(BAG));
+        var hit = new DamageBlockEvent(world.getChunkStore(), ItemStack.EMPTY, point, block, 0, 1);
+        actor.getStore().invoke(actor,hit);
+        var smash = new BreakBlockEvent(world.getChunkStore(), ItemStack.EMPTY,point,block);
+        com.hytaleinfinite.api.world.BlockBreaks.consult(actor,smash);
+        require(hit.isCancelled() && smash.isCancelled(),"Refuse damage and unauthorised breaking");
+        stale = port(BAG);
+        open(BAG);
+    }
+
+    void play(int step) {
+        switch (step) {
+            case 0 -> prepare();
+            case 4 -> user.click("Belt",1,false);
+            case 8 -> user.click("Belt",2,false);
+            case 12 -> user.click("Cargo",0,true);
+            case 16 -> user.click("Belt",3,false);
+            case 20 -> user.click("ParentPack");
+            case 24 -> user.click("Sockets",0,false);
+            case 28 -> user.click("Rig");
+            case 32 -> user.type("RigName","Day trip");
+            case 36 -> user.click("RigSave");
+            case 40 -> user.click("RigOrder");
+            case 44 -> user.click("RigExit");
+            case 48 -> { checkNested(); user.click("Belt",6,false); }
+            case 52 -> user.dismiss();
+            case 56 -> drops();
+            case 63 -> recover();
+            case 70 -> damage();
+            case 74 -> user.click("Lift");
+            case 80 -> {
+                require(stale!=null && !stale.canInsert() && Containers.stacks(pockets).stream()
+                    .anyMatch(s->Pack.read(s)!=null && "Day trip".equals(Pack.read(s).name())), "Lift guarded pack, close old port");
+                open(SHELF);
+            }
+            case 84 -> user.click("Rig");
+            case 88 -> user.click("Belt",4,false);
+            case 92 -> user.click("RigSockets",0,false);
+            case 96 -> user.click("Belt",7,false);
+            case 100 -> {
+                require(slot(7).getQuantity()==4 && port(SHELF).insert(new ItemStack(METAL), true)==0
+                    && port(SHELF).insert(new ItemStack(LIGHT), true)==1, "Copy filter sample, refuse wrong material");
+                user.click("RigPause");
+            }
+            case 104 -> {
+                require(port(SHELF).insert(new ItemStack(METAL),true)==1, "Paused filter permits other materials");
+                user.click("RigPause");
+            }
+            case 108 -> user.click("RigNext");
+            case 112 -> user.click("Belt",5,false);
+            case 116 -> {
+                require(ItemStack.isEmpty(slot(4)) && ItemStack.isEmpty(slot(5)), "Install two paid fittings");
+                user.dismiss();
+                loose = DroppedItems.spawn(world,new Vector3d(x(SHELF)+3.5,y(SHELF)+.3,z(SHELF)+.5),
+                    new Vector3d(),new ItemStack(LIGHT,5));
+                world.getEntityStore().getStore().getComponent(loose, ItemComponent.getComponentType()).setPickupDelay(10);
+            }
+            case 135 -> {
+                require(loose.isValid() && port(SHELF).extract(10,s->true,true)==null, "Magnet honours pickup delay");
+                world.getEntityStore().getStore().getComponent(loose, ItemComponent.getComponentType()).setPickupDelay(0);
+            }
+            case 155 -> {
+                require(!loose.isValid(), "Magnet collected a loose matching stack");
+                verify();
+            }
+        }
+    }
+
+    void verify() {
+        var tray = port(SHELF);
+        check.accept(tray != null && new ItemStack(LIGHT,5).equals(tray.extract(20,s->true,true))
+            && tray.insert(new ItemStack(METAL),true)==0, "Fitted tray and collected quantity survive");
+    }
+}

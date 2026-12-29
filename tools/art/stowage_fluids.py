@@ -65,7 +65,7 @@ def register(items, blocks, part, trim, oak, dark, brass, linen):
 
 def layout(folder):
     out = ['$C = "../../Common.ui";', '$C.@PageOverlay { LayoutMode: Middle;',
-           ' Group { Anchor: (Width: 674, Height: 488); Background: #b77d3f;',
+           ' Group { Anchor: (Width: 674, Height: 636); Background: #b77d3f;',
            '  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }',
            '  Group { Anchor: (Left: 12, Top: 12, Width: 650, Height: 50); Background: #43283e; }']
 
@@ -81,6 +81,8 @@ def layout(folder):
                    f'Style: (Default: (Background: #{shade}), Hovered: (Background: #{hover}), '
                    'Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);')
         cell = key.startswith("Cell")
+        if key.startswith("Rack"):
+            out.append('    Visible: false;')
         label("" if text else key+"Text", 14, 0, w-24, 32 if cell else h, caption=text)
         if cell:
             for j in range(10):
@@ -100,7 +102,14 @@ def layout(folder):
     button("Pour", 24, 355, 201, 42, "Pour into tank", True)
     button("Fill", 234, 355, 212, 42, "Fill held container", True)
     button("Lock", 455, 355, 195, 42)
-    out.append('  Group { Anchor: (Left: 16, Top: 415, Width: 642, Height: 53); Background: #171a22; }')
-    label("Notice", 28, 415, 619, 53, 15, "ffdc9f")
+    out.append('  Group #RackBox { LayoutMode: Full; Visible: false;')
+    button("FitCapacity", 24, 416, 226, 40, "Fit held capacity", True)
+    for i in range(4):
+        button("Rack"+str(i), 258+i*100, 416, 92, 40)
+    for i, key in enumerate(("Fit", "Run", "Face", "Rate", "Cell", "Pulse")):
+        button("Utility"+key, 24+i%3*212, 464+i//3*48, 202, 40, accent=i in (0, 5))
+    out.append('  }')
+    out.append('  Group { Anchor: (Left: 16, Top: 563, Width: 642, Height: 53); Background: #171a22; }')
+    label("Notice", 28, 563, 619, 53, 15, "ffdc9f")
     out += [' }', '}']
     (folder / "Stowage_Cistern.ui").write_text("\n".join(out)+"\n", encoding="utf-8", newline="\n")

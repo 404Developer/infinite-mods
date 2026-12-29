@@ -1,0 +1,50 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Drawer_Collector.name",
+    "Description": "stowage.items.Stowage_Drawer_Collector.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Drawer_Collector.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 16,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Stowage/Drawer_Collector.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Drawer_Collector.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true
+}

@@ -1,0 +1,111 @@
+"""Original brass-contact fittings. Each role carries its own raised tool mark."""
+import numpy as np
+from infinite_art.model import Model, save_png, write_json
+from infinite_art.render import render_icon, render_preview
+from build import write_report
+import stowage as art
+
+BLANK = "Stowage_Blank_Fitting"
+GOLD = "Ingredient_Bar_Gold"
+GLASS = "Ingredient_Crystal_Blue"
+RECIPES = {
+    "Blank_Fitting": ("A brass contact plate for crafting fittings.", [(art.COPPER, 1), (art.FIBRE, 2)]),
+    "Input_Filter": ("Limit incoming items by sample or existing stock.", [(BLANK, 1), (art.HIDE_ID, 1)]),
+    "Output_Filter": ("Filter outgoing automation and supply transfers.", [(BLANK, 1), (art.STEEL, 1)]),
+    "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
+    "Nesting": ("Carry one level of packs. Right-click a child to open it. Choose pickup order in Fittings.",
+                [(BLANK, 1), (art.HIDE_ID, 4), (GOLD, 2)]),
+    "Protection": ("Protect a dropped or placed pack. Removing this fitting restores normal handling.",
+                   [(BLANK, 1), (art.STEEL, 3), ("Ingredient_Fire_Essence", 1)]),
+}
+FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet")
+for role in FILTERS:
+    RECIPES["Advanced_" + role] = (
+        "Nine samples and category, source, data, durability and tag matching. Configure in Fittings.",
+        [("Stowage_" + role, 1), (GOLD, 1), (GLASS, 1)])
+
+
+def shape(name):
+    kind = name.removeprefix("Advanced_")
+    box = art.part
+    if kind in ("Pickup", "Deposit", "Restock", "Refill"):
+        parts = art.fitting(kind)
+    else:
+        parts = [box("Backplate", 0, 12, 0, 18, 18, 4, art.PLUM),
+                 box("Window", 0, 12, 2.5, 16, 16, 1, art.DARK)]
+        for x in (-6, -2, 2, 6):
+            parts.append(box("Pin", x, 2, 0, 2, 2, 2, art.BRASS))
+        def relief(label, x, y, w, h, ramp=art.BRASS, layer=0):
+            parts.append(box(label, x, 12 + y, 4 + 2 * layer, w, h, 2, ramp))
+        if kind == "Blank_Fitting":
+            for x in (-5, 5):
+                for y in (-5, 5):
+                    relief("Post", x, y, 2, 2)
+            relief("Spindle", 0, 0, 4, 4, art.IRON)
+        elif kind.endswith("_Filter"):
+            sign = 1 if kind == "Input_Filter" else -1
+            metal = art.TEAL if sign > 0 else art.BRASS
+            for i in range(3):
+                relief("Sieve", 0, sign * (5 - 3 * i), 14 - 4 * i, 2, metal)
+            relief("Drop", 0, -5 * sign, 3, 3, art.LINEN)
+        elif kind == "Magnet":
+            relief("Bridge", -4, 0, 4, 12, art.HIDE)
+            for y in (-4, 4):
+                relief("Pole", 0, y, 4, 4, art.HIDE)
+                relief("Shoe", 4, y, 4, 4, art.LINEN)
+            relief("Spark", 4, 0, 2, 2, art.TEAL)
+        elif kind == "Nesting":
+            relief("Satchel", -1, 1, 12, 12)
+            relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
+            relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
+            relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Protection":
+            relief("Shield", 0, 2, 12, 8, art.IRON)
+            relief("Heel", 0, -3.5, 8, 3, art.IRON)
+            relief("Point", 0, -6, 4, 2, art.IRON)
+            relief("Ridge", 0, -0.5, 3, 7, art.BRASS, 1)
+            relief("Brow", 0, 4, 10, 2, art.BRASS, 1)
+        else:
+            raise ValueError(kind)
+    if name.startswith("Advanced_"):
+        parts.extend([box("Gold rail", 0, 22, 1, 20, 2, 5, art.BRASS),
+                      box("Glass stud", 0, 22, 4.5, 6, 3, 2, art.TEAL)])
+        for x in (-9, 9):
+            parts.append(box("Shoulder", x, 19, 1, 2, 4, 5, art.BRASS))
+    return parts
+
+
+def generate(res, renders):
+    common = res / "Common"
+    renders.mkdir(parents=True, exist_ok=True)
+    lang = ["# Infinite Stowage fittings"]
+    for name, (description, bill) in RECIPES.items():
+        key = "Stowage_" + name
+        stem = "Items/Infinite/Stowage/" + name
+        icon = f"Icons/ItemsGenerated/{key}.png"
+        model = Model(shape(name))
+        model.pack()
+        write_report(key, model, art.RAMPS)
+        write_json(common / (stem + ".blockymodel"), model.to_json())
+        height, width = model.texture.shape[:2]
+        save_png(np.pad(model.texture, ((0, -height % 32), (0, -width % 32), (0, 0))), common / (stem + ".png"))
+        save_png(render_icon(model, yaw=-22, pitch=14), common / icon)
+        render_preview(model, 320, -22, 20, background="#172030", supersample=2).save(renders / (name + ".png"))
+        lang.extend([f"items.{key}.name = {name.replace('_', ' ')}", f"items.{key}.description = {description}"])
+        data = dict(TranslationProperties=dict(Name=f"stowagegear.items.{key}.name", Description=f"stowagegear.items.{key}.description"),
+                    Categories=["Infinite.Tools"], Icon=icon, Model=stem + ".blockymodel", Texture=stem + ".png",
+                    IconProperties=dict(Scale=1, Rotation=[22.5, 45, 22.5], Translation=[0, -3]),
+                    MaxStack=16 if name == "Blank_Fitting" else 1, PlayerAnimationsId="Item",
+                    ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
+        if key != BLANK:
+            data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseFitting")]))
+        if bill:
+            ingredients = [{("ResourceTypeId" if item == art.WOOD else "ItemId"): item, "Quantity": n} for item, n in bill]
+            bench = dict(Type="Crafting", Id="Workbench", Categories=["Workbench_Tinkering"])
+            data["Recipe"] = dict(Input=ingredients, OutputQuantity=1, BenchRequirement=[bench])
+        write_json(res / f"Server/Item/Items/Infinite/{key}.json", data)
+    (res / "Server/Languages/en-US/stowagegear.lang").write_text("\n".join(lang) + "\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    generate(art.RES, art.RENDERS)

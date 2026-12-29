@@ -62,6 +62,10 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     static final BuilderCodec<Cistern> CODEC = BuilderCodec.builder(Cistern.class, Cistern::new)
         .append(new KeyedCodec<>("Kind", Codec.STRING), (c, v) -> c.kind = v, c -> c.kind).add()
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (c, v) -> c.version = v, c -> c.version).add()
+        .append(new KeyedCodec<>("Finish", Codec.STRING), (c, v) -> c.finish = v,
+            c -> c.finish.isEmpty() ? null : c.finish).add()
+        .append(new KeyedCodec<>("Rack", DrawerFittings.CODEC), (c, v) -> c.rack = v,
+            c -> c.rack.vacant() ? null : c.rack).add()
         .append(new KeyedCodec<>("Cells", new ArrayCodec<>(Cell.CODEC, n -> {
             if (n > 4) throw new IllegalArgumentException("Too many fluid compartments");
             return new Cell[n];
@@ -73,6 +77,13 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     private String kind;
     private int version;
     private Cell[] cells;
+    private String finish = "";
+    private long revision;
+    boolean busy;
+    String finish() { return finish; }
+    long revision() { return revision; }
+    void finish(Finish choice) { finish = choice.code(); changed(); }
+    private DrawerFittings rack = DrawerFittings.empty();
     private final Body[] cache = new Body[4];
     private World world;
     private long pos;
@@ -89,11 +100,28 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         var copy = new Cistern();
         copy.kind = kind;
         copy.version = version;
+        copy.rack = rack.copy();
+        copy.finish = finish;
+        copy.revision = revision;
         if (cells != null) copy.cells = Arrays.stream(cells).map(c -> c == null ? null : c.copy()).toArray(Cell[]::new);
         return copy;
     }
 
     Spec spec() { return TYPES.get(kind); }
+    DrawerFittings fittings() { return rack; }
+    private int capacity() { return rack.capacity(spec().capacity, 1000); }
+    boolean canFit(DrawerFittings next) {
+        if (!live() || !spec().drawer || next == null || !next.valid(4) || !next.supports(cells.length, true, false)) return false;
+        int limit = next.capacity(spec().capacity, 1000);
+        for (var cell : cells) if (cell.amount > limit) return false;
+        return true;
+    }
+    boolean fit(DrawerFittings next) {
+        if (!canFit(next)) return false;
+        rack = next;
+        changed();
+        return true;
+    }
     String id() { return kind; }
     String sample(int index) { return cells[index].id; }
     boolean locked(int index) { return cells[index].locked; }
@@ -101,9 +129,11 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
 
     boolean intact() {
         var size = spec();
-        if (version != 1 || size == null || cells == null || cells.length != size.cells) return false;
+        if (version != 1 || size == null || cells == null || cells.length != size.cells || rack == null
+                || Finish.parse(finish) == null || Finish.parse(finish).regional() || !finish.isEmpty() && !size.drawer
+                || !rack.valid(size.drawer ? 4 : 0) || !rack.supports(cells.length, true, false)) return false;
         for (var cell : cells) {
-            if (cell == null || cell.amount < 0 || cell.amount > size.capacity || cell.id == null
+            if (cell == null || cell.amount < 0 || cell.amount > capacity() || cell.id == null
                     || cell.locked && !size.drawer || (cell.amount > 0 || cell.locked ? !valid(cell.id) : !cell.id.isEmpty())) return false;
         }
         return true;
@@ -126,10 +156,11 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     }
 
     private boolean live() {
-        return intact() && (world == null || world.isInThread() && at(world, pos) == this);
+        return !busy && intact() && (world == null || world.isInThread() && at(world, pos) == this);
     }
 
     private void changed() {
+        revision++;
         if (world != null) BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
     }
 
@@ -206,6 +237,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     }
 
     record Body(List<Cistern> members, int index) implements FluidPort {
+        @Override public Object storageKey(long adjacentBase) { return members; }
         boolean permitted(UUID actor, Direction face) {
             for (var c : members) {
                 if (!c.live() || c.world != null && !Wall.permitted(c.world, c.pos, face, actor)) return false;
@@ -224,7 +256,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
             return total;
         }
 
-        @Override public int capacity() { return members.size() * members.getFirst().spec().capacity; }
+        @Override public int capacity() { return members.size() * members.getFirst().capacity(); }
 
         @Override public int insert(String id, int requested, boolean simulate) {
             if (!valid(id) || requested <= 0) return 0;
@@ -244,7 +276,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         private void move(String id, int remaining, boolean fill) {
             for (var section : fill ? members : members.reversed()) {
                 var cell = section.cells[index];
-                int n = Math.min(remaining, fill ? section.spec().capacity - cell.amount : cell.amount);
+                int n = Math.min(remaining, fill ? section.capacity() - cell.amount : cell.amount);
                 if (n == 0) continue;
                 cell.amount += fill ? n : -n;
                 cell.id = cell.amount > 0 || cell.locked ? id : "";
@@ -273,13 +305,13 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         }
     }
 
-    void restore(Cistern saved) { cells = saved.cells; }
+    void restore(Cistern saved) { cells = saved.cells; rack = saved.rack; finish = saved.finish; }
 
     @SuppressWarnings("deprecation")
     List<ItemStack> drops() {
         if (!intact()) return List.of();
         var shell = new ItemStack(kind);
-        if (Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
+        if (rack.vacant() && finish.isEmpty() && Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
         var result = shell.withMetadata(DATA, this);
         ItemMetadataValidation.requireValid(result.getMetadata());
         return List.of(result);

@@ -46,5 +46,15 @@
   "Model": "Items/Infinite/Stowage/Restock.blockymodel",
   "Texture": "Items/Infinite/Stowage/Restock.png",
   "ItemSoundSetId": "ISS_Items_Ingots",
-  "DropOnDeath": true
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageUseFitting"
+        }
+      ]
+    }
+  }
 }

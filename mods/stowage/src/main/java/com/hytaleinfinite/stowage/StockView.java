@@ -25,9 +25,7 @@ public record StockView(UUID endpoint, List<Member> members, int unavailable) {
 
     static Member snapshot(Cabinet store) {
         var amounts = new LinkedHashMap<ItemStack, Long>();
-        for (var item : store.contents()) {
-            if (item.isValid()) amounts.merge(item.withQuantity(1), (long) item.getQuantity(), Long::sum);
-        }
+        store.report((sample, count) -> amounts.merge(sample, count, Long::sum));
         return new Member(store.id(), store.revision(), store.slots(), amounts.entrySet().stream()
             .map(entry -> new Balance(entry.getKey(), entry.getValue())).toList());
     }

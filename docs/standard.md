@@ -933,6 +933,14 @@ Pass the adjacent block's resolved base to `storageBase` when counting stock. Or
 return it unchanged. A filter can return the position of its backing inventory so a second
 connection to the same chest doesn't count its contents twice.
 
+Use `stockInputs(sample)` for an ordered set of permitted destinations. A designated
+empty slot can advertise `designated(sample)`. A port may opt into `bulkStock()`
+when it can accept a count independently of the native stack size. Query with
+`visitStock` and transfer with `insertStock` or `extractStock`. Account for the
+quantity returned by each call. Preserve these methods in lifetime and filter
+wrappers. Use `FluidLookup.storageKey` for an entire bank and `identity` for
+one reservoir within it.
+
 The development build adds `ItemPort.stockSources()` for stock readers. The default returns
 the port itself. A controller can return a live withdrawal view for each physical store.
 Count only those views, using each view's `storageBase` to combine duplicate routes.

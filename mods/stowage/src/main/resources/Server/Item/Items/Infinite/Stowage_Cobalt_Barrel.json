@@ -818,6 +818,1239 @@
             }
           ]
         },
+        "Default_Finish_Frame_Darkwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Darkwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Deadwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Deadwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Drywood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Drywood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Goldenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Goldenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Greenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Greenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Hardwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Hardwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Redwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Redwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Softwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Softwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Tropicalwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Tropicalwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_9": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_10": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_11": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_12": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_13": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_14": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_15": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_16": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_17": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_18": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_19": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_20": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_21": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_22": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_23": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_24": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_25": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_26": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_27": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_28": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_29": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_30": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_31": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_32": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_33": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_34": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_35": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_36": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_37": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_38": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_39": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_40": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_41": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_42": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_43": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_44": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_45": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_46": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_47": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_48": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_49": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_50": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_51": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_52": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_53": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_54": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_55": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_56": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_57": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_58": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_59": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_60": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_61": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_62": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_63": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_64": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_65": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_66": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_67": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_68": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_69": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_70": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_71": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_72": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_73": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_74": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_75": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_76": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_77": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_78": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_79": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_80": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_81": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_82": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_83": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_84": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_85": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_86": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_87": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_88": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_89": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_90": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_91": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_92": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_93": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_94": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_95": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_96": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_97": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_98": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_99": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_99.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_100": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_100.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_101": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_101.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_102": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_102.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_103": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_103.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_104": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_104.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_105": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_105.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_106": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_106.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_107": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_107.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_108": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_108.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_109": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_109.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_110": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_110.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_111": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_111.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_112": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_112.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_113": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_113.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_114": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_114.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_115": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_115.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_116": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_116.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_117": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_117.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_118": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_118.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_119": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_119.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_120": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_120.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_121": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_121.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_122": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_122.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_123": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_123.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_124": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_124.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_125": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_125.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_126": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_126.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Inlay_127": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_127.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Flat": {
           "CustomModel": "Blocks/Infinite/Stowage/Cobalt_Barrel_Flat.blockymodel",
           "CustomModelTexture": [
@@ -1543,6 +2776,1239 @@
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Darkwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Darkwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Deadwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Deadwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Drywood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Drywood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Goldenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Goldenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Greenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Greenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Hardwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Hardwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Redwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Redwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Softwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Softwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Frame_Tropicalwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Tropicalwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_9": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_10": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_11": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_12": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_13": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_14": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_15": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_16": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_17": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_18": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_19": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_20": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_21": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_22": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_23": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_24": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_25": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_26": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_27": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_28": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_29": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_30": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_31": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_32": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_33": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_34": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_35": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_36": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_37": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_38": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_39": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_40": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_41": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_42": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_43": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_44": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_45": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_46": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_47": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_48": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_49": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_50": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_51": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_52": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_53": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_54": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_55": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_56": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_57": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_58": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_59": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_60": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_61": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_62": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_63": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_64": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_65": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_66": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_67": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_68": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_69": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_70": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_71": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_72": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_73": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_74": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_75": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_76": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_77": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_78": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_79": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_80": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_81": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_82": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_83": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_84": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_85": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_86": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_87": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_88": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_89": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_90": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_91": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_92": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_93": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_94": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_95": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_96": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_97": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_98": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_99": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_99.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_100": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_100.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_101": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_101.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_102": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_102.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_103": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_103.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_104": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_104.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_105": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_105.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_106": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_106.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_107": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_107.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_108": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_108.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_109": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_109.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_110": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_110.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_111": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_111.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_112": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_112.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_113": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_113.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_114": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_114.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_115": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_115.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_116": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_116.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_117": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_117.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_118": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_118.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_119": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_119.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_120": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_120.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_121": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_121.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_122": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_122.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_123": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_123.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_124": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_124.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_125": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_125.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_126": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_126.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flat_Finish_Inlay_127": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Flat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_127.png",
               "Weight": 1
             }
           ]
@@ -2276,6 +4742,1239 @@
             }
           ]
         },
+        "Cedar_Finish_Frame_Darkwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Darkwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Deadwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Deadwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Drywood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Drywood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Goldenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Goldenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Greenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Greenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Hardwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Hardwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Redwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Redwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Softwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Softwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Frame_Tropicalwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Tropicalwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_9": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_10": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_11": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_12": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_13": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_14": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_15": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_16": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_17": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_18": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_19": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_20": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_21": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_22": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_23": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_24": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_25": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_26": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_27": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_28": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_29": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_30": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_31": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_32": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_33": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_34": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_35": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_36": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_37": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_38": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_39": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_40": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_41": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_42": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_43": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_44": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_45": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_46": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_47": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_48": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_49": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_50": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_51": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_52": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_53": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_54": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_55": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_56": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_57": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_58": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_59": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_60": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_61": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_62": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_63": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_64": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_65": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_66": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_67": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_68": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_69": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_70": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_71": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_72": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_73": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_74": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_75": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_76": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_77": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_78": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_79": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_80": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_81": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_82": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_83": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_84": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_85": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_86": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_87": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_88": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_89": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_90": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_91": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_92": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_93": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_94": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_95": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_96": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_97": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_98": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_99": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_99.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_100": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_100.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_101": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_101.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_102": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_102.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_103": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_103.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_104": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_104.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_105": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_105.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_106": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_106.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_107": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_107.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_108": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_108.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_109": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_109.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_110": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_110.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_111": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_111.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_112": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_112.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_113": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_113.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_114": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_114.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_115": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_115.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_116": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_116.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_117": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_117.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_118": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_118.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_119": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_119.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_120": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_120.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_121": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_121.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_122": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_122.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_123": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_123.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_124": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_124.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_125": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_125.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_126": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_126.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Cedar_Finish_Inlay_127": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_Cedar.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_127.png",
+              "Weight": 1
+            }
+          ]
+        },
         "CedarFlat": {
           "CustomModel": "Blocks/Infinite/Stowage/Cobalt_Barrel_CedarFlat.blockymodel",
           "CustomModelTexture": [
@@ -3001,6 +6700,1239 @@
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Darkwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Darkwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Deadwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Deadwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Drywood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Drywood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Goldenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Goldenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Greenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Greenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Hardwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Hardwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Redwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Redwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Softwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Softwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Frame_Tropicalwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Tropicalwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_9": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_10": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_11": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_12": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_13": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_14": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_15": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_16": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_17": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_18": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_19": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_20": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_21": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_22": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_23": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_24": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_25": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_26": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_27": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_28": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_29": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_30": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_31": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_32": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_33": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_34": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_35": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_36": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_37": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_38": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_39": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_40": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_41": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_42": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_43": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_44": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_45": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_46": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_47": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_48": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_49": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_50": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_51": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_52": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_53": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_54": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_55": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_56": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_57": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_58": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_59": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_60": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_61": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_62": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_63": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_64": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_65": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_66": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_67": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_68": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_69": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_70": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_71": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_72": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_73": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_74": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_75": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_76": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_77": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_78": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_79": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_80": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_81": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_82": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_83": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_84": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_85": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_86": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_87": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_88": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_89": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_90": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_91": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_92": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_93": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_94": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_95": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_96": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_97": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_98": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_99": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_99.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_100": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_100.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_101": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_101.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_102": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_102.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_103": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_103.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_104": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_104.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_105": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_105.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_106": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_106.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_107": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_107.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_108": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_108.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_109": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_109.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_110": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_110.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_111": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_111.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_112": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_112.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_113": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_113.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_114": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_114.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_115": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_115.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_116": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_116.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_117": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_117.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_118": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_118.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_119": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_119.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_120": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_120.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_121": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_121.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_122": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_122.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_123": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_123.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_124": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_124.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_125": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_125.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_126": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_126.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CedarFlat_Finish_Inlay_127": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Cobalt_Barrel_CedarFlat.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Inlay_127.png",
               "Weight": 1
             }
           ]

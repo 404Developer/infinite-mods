@@ -4,7 +4,7 @@
 
 The [development build](development.md#interfaces-for-other-mods) exposes sided item ports, liquid ports and a read-only catalogue of physical stores. A placed pack can transfer eligible cargo. Lifting it closes the port. The partner trials below cover more than those interfaces. A simulated consumer can test identity and variant handling. Only a run with the actual partner can close its trial.
 
-The [diagnostic trials](development.md#verification-and-handover) exercise some of I01–I10. They include a paid placement, reopening paired trays, replacing the middle of a filled column, lifting a pack while a caller holds its port, and checking that Kinetic counts overlapping stock once. The workshop also retains an old chest port through conversion, rejects a placement veto, shares a card between simulated players and changes finishes on stores with stock. A matching game installation, real clients and the longer partner scenarios remain outstanding. Keep A01–A08 open until a Lattice build is available.
+The [workshop runs](development.md#verification-and-handover) include conversion, lifting, packing, automation and reboot. The current installation has matching Hytale 0.8.3 assets. The integrated Lattice test uses a separate checkout. The table below records remaining work on each partner.
 
 ## What players should be able to do
 
@@ -12,7 +12,7 @@ Put one storage bus against the Store Controller. A network terminal should see 
 
 **Release checked.** [Pack 0.0.10](https://github.com/404Developer/hytale-infinite/blob/46f3360b18a03665658cec9bad68e4cdad76d44d/packs/hytale-infinite/pack.json) ships [Infinite 0.9.0](https://github.com/404Developer/infinite-mods/releases/tag/v0.9.0) for Hytale 0.8.x. The [Field Guide](https://github.com/404Developer/infinite-docs/blob/6402a7c28f983fba07dc331dd768d4d37574f914/README.md) lists API, Kinetic, Circuitry, Signals, Rootstock and Glyph. The new Stowage design calls its portable box the **Travel Trunk** to distinguish it from Glyph's 27-slot [Field Case](https://github.com/404Developer/infinite-mods/blob/8e7fccecc2dcba3f9ca8cf0865a257498f248bdd/mods/glyph/README.md#L163-L175) and Circuitry's Carry Case.
 
-**Lattice is the pack's Applied Energistics 2 (AE2) project.** The [Glyph handbook](https://github.com/404Developer/infinite-mods/blob/8e7fccecc2dcba3f9ca8cf0865a257498f248bdd/mods/glyph/README.md#L284-L315) mentions a Lattice Inscriber, Interface and Drive. No Lattice module ships in the reviewed release or checkout. Agree the public interfaces with the Lattice team and record both build revisions before integration testing. The bus and crafting behaviour below remains a design target. The same interface should work for another network mod.
+**Lattice is the pack's Applied Energistics 2 project.** The [development branch at 4b724e0d8](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7) contains Lattice 0.1.0. Testing uses a local combined branch with partner-side changes. The released pack remains unchanged.
 
 ## Use the existing ports first
 
@@ -51,6 +51,17 @@ The 0.9.0 item port answers a transfer request. A searchable terminal also needs
 | I10 | Server rules and optional mods | Test a claims provider, a recipe viewer and an equipment add-on when available. Check denied users, automated callers, filters and read-only modes. On a copied save, disable and re-enable each optional provider. Preserve unresolved item data and suppress unavailable recipes. If a save cannot be loaded losslessly, block the unsafe operation and document recovery. |
 
 ## Digital storage trials
+
+**29 December 2026 · combined branch tests.** The first strict two-boot trial on Hytale 0.8.3 passed 87 checks and 12 after restart. It uses physical Lattice storage buses and a powered drive. The fixtures run on `feature/stowage-lattice` against the partner revision above and include changes to how Lattice reads and withdraws stock. Results apply to that combination.
+
+| Trial | Partial evidence |
+| --- | --- |
+| A01 | A drawer held seven copper and a chest four. Connecting buses to both the controller and drawer originally displayed 18 and previewed 14. Both now report 11, including after reload. |
+| A02 | A high-priority drawer accepted 40 of 48 copper and the cell accepted eight. A ten-item withdrawal emptied the cell and left 798 in the drawer. |
+| A05 | One copper crate and one bar yielded 82 canonical units. The network exposed only the bars. Withdrawing 81 left one after reboot. |
+| A06 | Lava in the first reservoir stayed separate. A 1,000 mB offer to a partly filled water reservoir accepted 250 mB. Two buses on the same column saw 9,000 mB and only 7,000 mB free. |
+
+The API resolves each member with `stockSources()` and `stockInputs(sample)`. Keep each view's permissions and apply the bus filter before counting. Use `visitStock` for exact balances, `insertStock` and `extractStock` for counted transfers, and `FluidLookup.storageKey` when multiple taps reach a single bank. Large offers require explicit `bulkStock()` support. Always charge for the amount actually transferred.
 
 Run A01–A08 with Stowage and **Lattice** together. Keep separate results for any test substitute. The Lattice runs are open until its build is available.
 

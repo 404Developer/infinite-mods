@@ -35,7 +35,7 @@ final class Cargo {
         return allowed(item) && item.getMaxDurability() <= 0 && item.getItem().getArmor() == null
             && item.getItem().getWeapon() == null && item.getItem().getTool() == null
             && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId())
-            && !StorePreset.CARD.equals(item.getItemId()) && !Finish.BRUSH.equals(item.getItemId()) && !Pack.fitting(item);
+            && !StorePreset.CARD.equals(item.getItemId()) && !Finish.BRUSH.equals(item.getItemId()) && !Fitting.ITEMS.containsKey(item.getItemId());
     }
 
     static List<ItemStack> grid(ItemContainer items, int start, int length) {

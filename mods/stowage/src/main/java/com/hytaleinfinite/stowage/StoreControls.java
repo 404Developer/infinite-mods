@@ -2,6 +2,7 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.ui.BlockScreen;
@@ -13,9 +14,11 @@ import java.util.function.Predicate;
 
 /** Selection is per viewer. The chest or compartment on screen is the only manual deposit target. */
 final class StoreControls {
-    static final List<String> ACTIONS = List.of("Return", "Sort", "Matches", "Rename", "Face", "Flow",
+    static final List<String> ACTIONS = java.util.stream.Stream.concat(java.util.stream.Stream.of("Return", "Sort", "Matches", "Rename", "Face", "Flow",
         "Upgrade", "PackStore", "Pair", "Half", "Rotate", "Lock", "Display", "Timber", "Profile",
-        "Order", "Reset", "Readout", "Front0", "Front1", "Front2", "Front3");
+        "Order", "Reset", "Readout", "Front0", "Front1", "Front2", "Front3",
+        "Arrange", "DoneSlots", "Reserve", "Remember", "Exclude", "Exhibit", "TurnIcon", "StowAll", "StowLike",
+        "TakeAll", "TakeLike"), RackControls.ACTIONS.stream()).toList();
 
     private final Wall origin;
     private Wall.Route shown;
@@ -31,9 +34,13 @@ final class StoreControls {
     Wall focus;
     int part;
     boolean open;
+    boolean arranging;
+    private int selected = -1;
+    private final RackControls rack;
 
     StoreControls(Wall origin, int part) {
         this.origin = focus = origin;
+        rack = new RackControls(origin.pos);
         this.part = part;
         open = origin.root.drawer() && origin.root.spec().compartments() > 1;
     }
@@ -45,6 +52,7 @@ final class StoreControls {
             other = false;
             focus = origin;
             draft = null;
+            selected = -1;
         }
     }
 
@@ -69,21 +77,31 @@ final class StoreControls {
     int size(String language) {
         var store = focus.root;
         matches = null;
+        if (store.bulk()) return 1;
         if (!general(store) || !open || query.isBlank()) return store.spec().stacks();
         matches = new ArrayList<>();
         var find = new TraySearch(query);
         for (short i = 0; i < store.slots(); i++) {
-            if (find.matches(store.items().getItemStack(i), language)) matches.add((int) i);
+            if (find.matches(preview(i), language)) matches.add((int) i);
         }
         return matches.size();
     }
 
     List<ItemStack> grid(int page) {
         var store = focus.root;
-        if (matches != null) {
+        if (store.bulk()) {
+            var sample = store.sample(part);
+            var stacks = new ArrayList<>(java.util.Collections.nCopies(27, ItemStack.EMPTY));
+            if (sample != null && store.count(part) > 0) {
+                stacks.set(0, sample.withQuantity(Math.min(store.count(part), sample.getItem().getMaxStack())));
+            }
+            return stacks;
+        }
+        if (matches != null || store.plan() != null) {
             var stacks = new ArrayList<ItemStack>(27);
             for (int i = 27 * page; i < 27 * (page + 1); i++) {
-                stacks.add(i < matches.size() ? store.items().getItemStack(matches.get(i).shortValue()) : ItemStack.EMPTY);
+                int slot = slot(i);
+                stacks.add(slot < 0 ? ItemStack.EMPTY : preview(slot));
             }
             return stacks;
         }
@@ -92,6 +110,56 @@ final class StoreControls {
         // Padding on the last page must not show the next compartment's inventory.
         for (int i = store.end(part) - first; i < 27; i++) stacks.set(i, ItemStack.EMPTY);
         return stacks;
+    }
+
+    private ItemStack preview(int i) {
+        var store = focus.root;
+        var real = store.items().getItemStack((short) i);
+        if (!ItemStack.isEmpty(real)) return real;
+        var sample = store.plan() == null ? null : store.plan().sample(i);
+        return sample == null ? ItemStack.EMPTY : sample;
+    }
+
+    private int slot(int i) {
+        if (i < 0 || i >= focus.root.spec().stacks()) return -1;
+        return matches == null ? focus.root.start(part) + i : i < matches.size() ? matches.get(i) : -1;
+    }
+
+    String select(int i) {
+        if (!current()) return "The tray changed. Select a slot again.";
+        selected = slot(i);
+        return selected < 0 ? "Choose a slot in the tray." : "";
+    }
+
+    void marks(BlockScreen.View view, int page) {
+        var plan = focus.root.plan();
+        for (int i = 0; i < 27; i++) {
+            int s = slot(27 * page + i);
+            boolean ok = plan != null && s >= 0;
+            view.visible("#Guard" + i, ok && plan.reserved(s));
+            view.visible("#Pinned" + i, ok && plan.fixed(s));
+            view.visible("#Memo" + i, ok && plan.sample(s) != null);
+            view.visible("#Chosen" + i, arranging && s >= 0 && selected == s);
+        }
+    }
+
+    void showSlots(BlockScreen.View view, Carry carry) {
+        var store = focus.root;
+        var plan = store.plan();
+        boolean selectedSlot = selected >= 0 && selected < store.slots();
+        boolean configured = selectedSlot && plan != null;
+        view.visible("#Rules", store.plannable());
+        view.visible("#RackBox", store.spec().rack());
+        if (store.spec().rack()) {
+            rack.show(view, store.fittings(), store.spec().sockets(), carry.hand().get());
+        }
+        view.text("#SlotName", selectedSlot ? "Slot " + (selected + 1) + (ItemStack.isEmpty(store.items().getItemStack((short) selected))
+            ? "    /    empty" : "    /    stocked") : "Select a tray slot above your inventory");
+        view.text("#ReserveText", configured && plan.reserved(selected) ? "Release" : "Reserve");
+        view.text("#RememberText", configured && plan.sample(selected) != null ? "Forget sample" : "Remember");
+        view.text("#ExcludeText", configured && plan.fixed(selected) ? "Include in sort" : "Skip in sort");
+        view.text("#ExhibitText", configured && plan.display == selected ? "Remove display" : "Display slot");
+        view.text("#TurnIconText", configured && plan.display == selected ? "Turn   /   " + plan.turn * 90 : "Turn display");
     }
 
     void show(BlockScreen.View view) {
@@ -117,10 +185,12 @@ final class StoreControls {
             : store.showFill(part) ? "Fill only" : "No figures");
         view.visible("#Lock", store.drawer());
         view.visible("#Display", store.drawer());
-        view.visible("#Upgrade", !store.controller() && store.spec().family() != StoreKind.Family.DRAWER);
+        view.visible("#Upgrade", !store.controller() && !store.spec().rack() && !store.spec().armoury());
         view.visible("#PackStore", !store.controller());
-        view.visible("#Sort", !store.controller());
+        view.visible("#Sort", !store.controller() && !store.bulk());
         view.visible("#Matches", !store.controller());
+        view.visible("#Arrange", !store.controller());
+        view.text("#ArrangeText", store.plannable() ? "Slots + moves" : store.spec().rack() ? "Fittings" : "Moves");
         view.text("#PairText", store.partner() == null ? "Join chest" : "Split pair");
         view.text("#LockText", store.locked(part) ? "Unlock" : "Lock");
         view.text("#DisplayText", store.hidden(part) ? "Show icon" : "Hide icon");
@@ -137,12 +207,13 @@ final class StoreControls {
         view.text("#Detail", !store.drawer() ? store.spec().title() : "Front " + (part + 1) + "   /   "
             + (sample == null ? "No sample" : sample.getItemId()));
         String gauge = "Hold tape to pack or a higher kit to upgrade.";
+        if (store.spec().armoury()) gauge = "Single tools, weapons and armour only.";
         if (store.controller()) gauge = "Port settings apply to this controller only.";
         view.visible("#Meter", store.drawer() && store.showFill(part));
         if (store.drawer()) {
             int count = store.count(part);
-            long max = sample == null ? 0 : (long) store.spec().stacks() * sample.getItem().getMaxStack();
-            gauge = max == 0 ? store.spec().stacks() + " stacks available"
+            long max = store.capacity(part);
+            gauge = max == 0 ? store.spec().compact() ? "Use bars, bundles or a matching crate." : store.spec().stacks() + " stacks available"
                 : (store.showAmount(part) ? Format.number(count) + " / " + Format.number(max) : "")
                 + (store.showFill(part) ? "     " + (100L * count / max) + "% full" : "");
             for (int i = 0; i < 20; i++) {
@@ -170,7 +241,7 @@ final class StoreControls {
         return Containers.move(slot.container(), slot.index(), new ItemPort() {
             @Override public int insert(ItemStack stack, boolean simulate) {
                 if (!current()) return 0;
-                int n = focus.root.put(part, stack, simulate);
+                int n = focus.root.spec().compact() ? focus.root.put(stack, simulate) : focus.root.put(part, stack, simulate);
                 if (n > 0 && !simulate) Workshop.dirty(focus);
                 return n;
             }
@@ -189,14 +260,74 @@ final class StoreControls {
         return n;
     }
 
+    private String move(Carry carry, boolean incoming, boolean like) {
+        var store = focus.root;
+        var pockets = carry.pockets();
+        var target = ContainerPort.of(pockets);
+        int count = 0;
+        if (incoming) {
+            var shown = Cargo.grid(pockets, 0, pockets.getCapacity());
+            for (short i = 0; i < pockets.getCapacity() && current() && store == focus.root; i++) {
+                var stack = pockets.getItemStack(i);
+                if (stack != shown.get(i) || !Cargo.automatic(stack) || DrawerFittings.isFitting(stack.getItemId())) continue;
+                int rank = store.spec().compact() ? store.priority(stack) : store.priority(part, stack);
+                if (rank < 0 || like && rank > 1) continue;
+                count += deposit(new ReturnTrip.Slot(pockets, i), stack.getQuantity());
+                refresh();
+            }
+        } else {
+            if (store.bulk()) {
+                var sample = store.sample(part);
+                if (!Cargo.automatic(sample) || DrawerFittings.isFitting(sample.getItemId())
+                        || like && Cargo.count(pockets, sample) == 0) return "No matching supplies.";
+                for (int i = 0; i < pockets.getCapacity() && current() && store == focus.root; i++) {
+                    int n = store.withdraw(store.start(part), Integer.MAX_VALUE, target);
+                    if (n == 0) break;
+                    count += n;
+                    Workshop.dirty(focus);
+                    refresh();
+                }
+                return "Collected " + count + " supplies.";
+            }
+            for (int i = store.start(part); i < store.end(part) && current() && store == focus.root; i++) {
+                var stack = store.items().getItemStack((short) i);
+                if (!Cargo.automatic(stack) || DrawerFittings.isFitting(stack.getItemId())
+                        || like && Cargo.count(pockets, stack) == 0) continue;
+                int n = store.withdraw(i, Integer.MAX_VALUE, target);
+                if (n > 0) {
+                    count += n;
+                    Workshop.dirty(focus);
+                    refresh();
+                }
+            }
+        }
+        return (incoming ? "Stored " : "Collected ") + count + (like ? " matching supplies." : " supplies.");
+    }
+
     String click(String button, Carry carry) {
+        if (!button.equals("UtilityPulse")) rack.cancelDiscard();
         var store = focus.root;
         if (button.equals("Controls") || button.equals("Return")) {
             open = button.equals("Controls");
+            arranging = false;
             draft = null;
             return "";
         }
         if (!current()) return "The store changed. Check the updated stock.";
+        if (arranging) {
+            if (button.equals("DoneSlots")) { arranging = false; return ""; }
+            if (store.spec().rack() && RackControls.ACTIONS.contains(button)) {
+                var result = rack.edit(button, carry, store, null, this::current);
+                Workshop.dirty(focus);
+                return result;
+            }
+            if (button.equals("StowAll") || button.equals("StowLike")) return move(carry, true, button.endsWith("Like"));
+            if (button.equals("TakeAll") || button.equals("TakeLike")) return move(carry, false, button.endsWith("Like"));
+            if (!List.of("Reserve", "Remember", "Exclude", "Exhibit", "TurnIcon").contains(button)) return "";
+            var result = store.plan(button, selected, carry.hand().get());
+            Workshop.dirty(focus);
+            return result;
+        }
         if (button.equals("Face")) {
             face = Direction.ALL[(face.ordinal() + 1) % Direction.ALL.length];
             return "Select a world face, then choose its port mode.";
@@ -204,6 +335,7 @@ final class StoreControls {
         if (button.equals("Flow")) store.cycle(face);
         else if (button.equals("Rename") && draft != null) store.rename(draft);
         else if (store.controller()) return "";
+        else if (button.equals("Arrange")) { arranging = true; selected = -1; return ""; }
         else if (button.equals("Upgrade")) return Workshop.upgrade(origin, carry);
         else if (button.equals("PackStore")) return Workshop.pack(focus, carry);
         else if (button.equals("Rotate")) return Workshop.rotate(focus, carry);
@@ -239,19 +371,8 @@ final class StoreControls {
         else if (button.equals("Readout") && store.drawer()) store.cycleReadout(part);
         else if (button.equals("Sort")) {
             if (!store.sort(TraySearch.order(order, carry.player().getLanguage()))) return "Unable to sort this tray safely.";
-        } else if (button.equals("Matches")) {
-            int count = 0;
-            for (short i = 0; i < carry.pockets().getCapacity(); i++) {
-                var stack = carry.pockets().getItemStack(i);
-                if (!Cargo.automatic(stack)) continue;
-                int rank = store.priority(part, stack);
-                if (rank != 0 && rank != 1) continue;
-                count += deposit(new ReturnTrip.Slot(carry.pockets(), i), stack.getQuantity());
-                refresh();
-                if (focus.root != store) break;
-            }
-            return "Stored " + count + " matching supplies from ordinary storage.";
-        } else return "";
+        } else if (button.equals("Matches")) return move(carry, true, true);
+        else return "";
         Workshop.dirty(focus);
         return "";
     }

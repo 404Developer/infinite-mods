@@ -160,6 +160,20 @@ Different liquids stay separate. Fluid Drawers divide 32,000 mB evenly across on
 Hold a supported container, use a vessel and select **Pour** or **Fill** for one container at a time.
 Lock a filled drawer to remember the liquid after draining it.
 
+### Fit and configure a module
+
+Open **Fittings** on a pack, chest, barrel or placed Travel Trunk. Each chest half has its own sockets. Click a fitting in your inventory to install it on a store. You can also use Secondary with the fitting on a suitable store or placed pack. On the pack's normal Move screen, click a fitting to install it or an occupied socket to remove it. On the store's Fittings screen, right-click an occupied socket to remove it.
+
+Select a socket to pause, enable or move its fitting. Paused fittings keep their settings and occupy their socket. An Input Filter checks incoming items. An Output Filter checks automation and supply transfers. Select an item to copy a sample without consuming it. Click the sample to clear it. **Restore default filter** clears the list and restores the fitting's usual behaviour.
+
+Basic filters take four samples. Cycle through default, exact stack, item type and existing stock. Advanced filters take nine and can compare category, source mod, item data, wear or shared tags. An empty allow list blocks everything and an empty deny list permits everything. A default Pickup uses matching stock or a pack's packing list. A Magnet looks up to four blocks away, or eight with the advanced fitting.
+
+Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nesting fitting allows a single level of inner packs. In Move, click a pack to insert it, right-click its cargo slot to open it and choose **Outer pack** to return. The Nesting fitting chooses which pack tries Pickup first. Remove the inner packs before pausing or removing Nesting. A protected inner slot is skipped by automatic pickup.
+
+A Protection fitting prevents ordinary damage and breaking while placed. Use **Lift** to recover the pack. A dropped fitted pack receives invulnerability and loses its despawn timer. This does not change the world's death rules.
+
+See [drawer fittings and tray controls](WORKSHOP.md) for the separate bulk storage options.
+
 ## First trip ingredients
 
 | ID | Ingredients | Use |
@@ -201,7 +215,7 @@ With the API and Kinetic builds from this branch, a Stock Link can see a drawer 
 and through a multi-store controller without counting it twice. The ledger queries
 `ItemPort.stockSources()` and withdraws each allocation through the original route.
 On older builds, connect either the controller or its members to avoid counting stock twice.
-Lattice is optional. Its real bus, crafting and power-loss behaviour still require a partner build.
+Lattice is optional. An [integrated development branch](../../docs/stowage/compatibility.md#digital-storage-trials) tests real buses, priority, canonical stock and shared tanks. Further crafting and failure cases remain open.
 
 ## Verification
 
@@ -224,4 +238,4 @@ use two simulated players and reopen the saved workshop. The family trial also r
 a Circuitry Item Pipe, overlapping Kinetic Stock Links and partner item checks.
 See the [development notes](../../docs/stowage/development.md)
 for evidence and remaining validation. Linked access points, remote transfers, more fittings
-and compacting drawers remain on the [roadmap](../../docs/roadmap.md).
+and multiplayer checks remain on the [roadmap](../../docs/roadmap.md).

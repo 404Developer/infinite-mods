@@ -282,6 +282,35 @@ public final class ItemLookup {
             return sources.stream().<ItemPort>map(source -> new Saved(source, world, x, y, z, type, owner)).toList();
         }
 
+        @Override @Nonnull
+        public List<ItemPort> stockInputs(@Nonnull ItemStack sample) {
+            if (!available()) return List.of();
+            var inputs = port.stockInputs(sample);
+            if (inputs.size() == 1 && inputs.getFirst() == port) return List.of(this);
+            return inputs.stream().<ItemPort>map(input -> new Saved(input, world, x, y, z, type, owner)).toList();
+        }
+
+        @Override public boolean bulkStock() { return available() && port.bulkStock(); }
+        @Override public boolean designated(@Nonnull ItemStack sample) { return available() && port.designated(sample); }
+
+        @Override public void visitStock(@Nonnull java.util.function.BiConsumer<ItemStack, Long> sink) {
+            if (available()) port.visitStock((item, n) -> { if (available()) sink.accept(item, n); });
+        }
+
+        @Override public int insertStock(@Nonnull ItemStack sample, int count, boolean simulate) {
+            if (!available()) return 0;
+            int moved = port.insertStock(sample, count, simulate);
+            if (!simulate && moved > 0) BlockEntities.markChanged(world, x, y, z);
+            return moved;
+        }
+
+        @Override public int extractStock(@Nonnull ItemStack sample, int count, boolean simulate) {
+            if (!available()) return 0;
+            int moved = port.extractStock(sample, count, simulate);
+            if (!simulate && moved > 0) BlockEntities.markChanged(world, x, y, z);
+            return moved;
+        }
+
         @Override public int minimumInsert() { return port.minimumInsert(); }
 
         @Override

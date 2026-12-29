@@ -27,7 +27,7 @@ final class StoreChecks {
     }
 
     static void run(String ore, String torch) {
-        check(StoreKind.blocks().size() == 47, "All 46 stores and the controller");
+        check(StoreKind.blocks().size() == 50, "All 49 stores and the controller");
         var supply = new ItemStack(ore, 64);
         var other = new ItemStack(torch, 20);
         for (String id : StoreKind.blocks()) {
@@ -35,6 +35,10 @@ final class StoreChecks {
             var spec = store.spec();
             int tier = StoreKind.TIERS.indexOf(spec.tier());
             check(store.available(), id + " template");
+            if (spec.armoury() || spec.compact()) {
+                check(store.put(supply, true) == 0 && store.put(supply, false) == 0, id + " rejects unlisted ore");
+                continue;
+            }
             if (store.controller()) {
                 check(store.slots() == 0 && store.put(supply, false) == 0 && Packed.drops(store).isEmpty(), "No hidden stock");
                 continue;

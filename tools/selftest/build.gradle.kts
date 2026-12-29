@@ -33,7 +33,30 @@ infiniteMod {
 
 // Cable and energy fixtures inherit items from an intentionally absent plugin.
 if (stowage) {
-    tasks.named<ProcessResources>("processResources") { exclude("Server/**") }
+    // Compare the actual registered recipes to the files shipped with this build, even when
+    // a recipe failed to decode. Keep the test index out of both asset packs.
+    val definitions = rootProject.fileTree("mods/stowage/src/main/resources/Server/Item/Items/Infinite") {
+        include("Stowage_*.json")
+    }
+    val outputsFile = layout.buildDirectory.file("workshop/stowage-workbench.txt")
+    val index = tasks.register("indexStowageRecipes") {
+        inputs.files(definitions).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.file(outputsFile)
+        doLast {
+            val outputs = definitions.files.mapNotNull { file ->
+                val definition = groovy.json.JsonSlurper().parse(file) as Map<*, *>
+                val recipe = definition["Recipe"] as? Map<*, *> ?: return@mapNotNull null
+                val stations = recipe["BenchRequirement"] as List<*>
+                if (stations.any { (it as? Map<*, *>)?.get("Id") == "Workbench" }) file.nameWithoutExtension else null
+            }.sorted()
+            check(outputs.size >= 73) { "Incomplete Stowage recipe catalogue" }
+            outputsFile.get().asFile.writeText(outputs.joinToString("\n", postfix = "\n"))
+        }
+    }
+    tasks.named<ProcessResources>("processResources") {
+        exclude("Server/**")
+        from(index)
+    }
 } else if (providers.gradleProperty("kineticTest").orNull == "direct") {
     tasks.named<ProcessResources>("processResources") {
         exclude("Server/Item/Items/SelfTest/SelfTest_*.json")

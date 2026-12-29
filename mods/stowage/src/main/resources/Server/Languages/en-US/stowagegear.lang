@@ -1,0 +1,27 @@
+# Infinite Stowage fittings
+items.Stowage_Blank_Fitting.name = Blank Fitting
+items.Stowage_Blank_Fitting.description = A brass contact plate for crafting fittings.
+items.Stowage_Input_Filter.name = Input Filter
+items.Stowage_Input_Filter.description = Limit incoming items by sample or existing stock.
+items.Stowage_Output_Filter.name = Output Filter
+items.Stowage_Output_Filter.description = Filter outgoing automation and supply transfers.
+items.Stowage_Magnet.name = Magnet
+items.Stowage_Magnet.description = Collect eligible nearby loose items. Choose samples in Fittings.
+items.Stowage_Nesting.name = Nesting
+items.Stowage_Nesting.description = Carry one level of packs. Right-click a child to open it. Choose pickup order in Fittings.
+items.Stowage_Protection.name = Protection
+items.Stowage_Protection.description = Protect a dropped or placed pack. Removing this fitting restores normal handling.
+items.Stowage_Advanced_Pickup.name = Advanced Pickup
+items.Stowage_Advanced_Pickup.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
+items.Stowage_Advanced_Deposit.name = Advanced Deposit
+items.Stowage_Advanced_Deposit.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
+items.Stowage_Advanced_Restock.name = Advanced Restock
+items.Stowage_Advanced_Restock.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
+items.Stowage_Advanced_Refill.name = Advanced Refill
+items.Stowage_Advanced_Refill.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
+items.Stowage_Advanced_Input_Filter.name = Advanced Input Filter
+items.Stowage_Advanced_Input_Filter.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
+items.Stowage_Advanced_Output_Filter.name = Advanced Output Filter
+items.Stowage_Advanced_Output_Filter.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
+items.Stowage_Advanced_Magnet.name = Advanced Magnet
+items.Stowage_Advanced_Magnet.description = Nine samples and category, source, data, durability and tag matching. Configure in Fittings.
