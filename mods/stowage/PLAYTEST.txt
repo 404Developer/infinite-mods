@@ -96,6 +96,11 @@ Try the workshop
     in a disposable world. Try a blocked release, then a clear space.
     Reopen the world and check there is only one Chicken.
 
+23. Fit Compression in an Iron Barrel. Place 19 copper bars and nine
+    copper bundles in the first two slots. In Fittings click the first
+    slot. Leave Fittings and withdraw one crate, one bundle and one bar.
+    Expect nine bars or one bundle left. Check the count after restart.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

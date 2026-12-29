@@ -14,6 +14,7 @@ final class StoreGear {
     static boolean valid(StoreKind kind, SimpleItemContainer tray) {
         if (tray == null) return true;
         if (slots(kind) == 0 || tray.getCapacity() != slots(kind)) return false;
+        if (Fitting.COMPRESSION.index(tray) >= 0 && (kind.divided() || Fitting.COMPACTOR.index(tray) >= 0)) return false;
         var roles = EnumSet.noneOf(Fitting.class);
         for (var item : Containers.stacks(tray)) {
             var type = Fitting.type(item);
@@ -33,6 +34,8 @@ final class StoreGear {
         var kind = Fitting.type(module);
         if (kind == null || !kind.store || kind == Fitting.STACK && !StackScale.type(module).store
                 || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
+        if (kind == Fitting.COMPRESSION && Fitting.COMPACTOR.index(tray) >= 0
+                || kind == Fitting.COMPACTOR && Fitting.COMPRESSION.index(tray) >= 0) return false;
         for (short i = 0; i < tray.getCapacity(); i++) {
             if (ItemStack.isEmpty(tray.getItemStack(i))) {
                 var mounted = Disposal.mount(module);

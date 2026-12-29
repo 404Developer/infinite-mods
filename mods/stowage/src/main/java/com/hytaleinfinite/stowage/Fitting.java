@@ -19,6 +19,7 @@ enum Fitting {
     TOOL("Tool_Selector", false, true, true),
     TANK("Reservoir", false, true, false, true),
     CELL("Energy_Cell", false, true, false, true),
+    COMPRESSION("Compression", true, false, false),
     STACK("Stack_2", true, true, false),
     COMPACTOR("Compactor", true, true, true),
     DISPOSAL("Disposal", true, true, true),

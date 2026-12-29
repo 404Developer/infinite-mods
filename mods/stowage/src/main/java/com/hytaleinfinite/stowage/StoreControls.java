@@ -105,7 +105,7 @@ final class StoreControls {
             }
             return stacks;
         }
-        if (matches != null || store.plan() != null) {
+        if (matches != null || store.plan() != null || store.compressed()) {
             var stacks = new ArrayList<ItemStack>(27);
             for (int i = 27 * page; i < 27 * (page + 1); i++) {
                 int slot = slot(i);
@@ -122,13 +122,15 @@ final class StoreControls {
 
     private ItemStack preview(int i) {
         var store = focus.root;
+        var band = store.linked(i);
+        if (band != null) return band.display(i);
         var real = store.items().getItemStack((short) i);
         if (!ItemStack.isEmpty(real)) return real;
         var sample = store.plan() == null ? null : store.plan().sample(i);
         return sample == null ? ItemStack.EMPTY : sample;
     }
 
-    private int slot(int i) {
+    int slot(int i) {
         if (i < 0 || i >= focus.root.spec().stacks()) return -1;
         return matches == null ? focus.root.start(part) + i : i < matches.size() ? matches.get(i) : -1;
     }
@@ -144,9 +146,10 @@ final class StoreControls {
         for (int i = 0; i < 27; i++) {
             int s = slot(27 * page + i);
             boolean ok = plan != null && s >= 0;
-            view.visible("#Guard" + i, ok && plan.reserved(s));
+            var group = focus.root.linked(s);
+            view.visible("#Guard" + i, group != null || ok && plan.reserved(s));
             view.visible("#Pinned" + i, ok && plan.fixed(s));
-            view.visible("#Memo" + i, ok && plan.sample(s) != null);
+            view.visible("#Memo" + i, group != null && s == group.first() || ok && plan.sample(s) != null);
             view.visible("#Chosen" + i, arranging && s >= 0 && selected == s);
         }
     }
@@ -330,14 +333,18 @@ final class StoreControls {
                 return "Collected " + count + " supplies.";
             }
             for (int i = store.start(part); i < store.end(part) && current() && store == focus.root; i++) {
-                var stack = store.items().getItemStack((short) i);
+                var group = store.linked(i);
+                if (group != null && group.first() != i) continue;
+                var stack = store.visible(i);
                 if (!Cargo.automatic(stack) || DrawerFittings.isFitting(stack.getItemId())
                         || like && Cargo.count(pockets, stack) == 0) continue;
-                int n = store.withdraw(i, Integer.MAX_VALUE, target);
-                if (n > 0) {
+                for (int j = 0; j < pockets.getCapacity() && current() && store == focus.root; j++) {
+                    int n = store.withdraw(i, Integer.MAX_VALUE, target);
+                    if (n == 0) break;
                     count += n;
                     Workshop.dirty(focus);
                     refresh();
+                    if (group == null && store.space() == null) break;
                 }
             }
         }

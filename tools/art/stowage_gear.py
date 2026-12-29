@@ -15,6 +15,8 @@ RECIPES = {
     "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
     "Fibre_Bale": ("Four Fibre. Use a Compactor or a two-form compacting drawer to unpack it.", [(art.FIBRE, 4)]),
     "Pressed_Felt": ("Four fibre bales pressed into felt. This conversion is irreversible.", [("Stowage_Fibre_Bale", 4)]),
+    "Compression": ("Link consecutive cargo slots for reversible forms of one balance. Empty them to unlink.",
+                    [(BLANK, 1), (art.STEEL, 2), (GLASS, 2), ("Stowage_Fibre_Bale", 1)]),
     "Compactor": ("Press reversible batches of four. Choose filters and hand or automatic input in Fittings.",
                   [(BLANK, 1), ("Stowage_Pressed_Felt", 1), (art.COPPER, 2)]),
     "Disposal": ("Discard selected new items after reviewing the rule. Disabled on installation.",
@@ -137,6 +139,12 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Compression":
+            relief("Pivot", 0, 0, 14, 2)
+            for x, size, hue in ((-5, 2, art.LINEN), (0, 4, art.IRON), (5, 4, art.TEAL)):
+                relief("Tile", x, 0, size, size, hue, 1)
+                relief("Clip", x, 4, 2, 2)
+                relief("Clip", x, -4, 2, 2)
         elif kind == "Compactor":
             relief("Piston", 0, 5, 4, 4, art.IRON)
             relief("Platen", 0, 2, 14, 2)

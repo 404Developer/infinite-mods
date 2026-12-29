@@ -157,6 +157,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Controller networks", 799, network::play, network::verify));
         var scales = new StowageScaleTests(world, a, this::check);
         extra.add(new Stage("Stack fittings and counted stock", 86, scales::play, scales::verify));
+        var linked = new StowageCompressionTests(world, a, this::check);
+        extra.add(new Stage("Consecutive compression slots", 60, linked::play, linked::verify));
         var wilds = new WildsTests(world, a, b, family, this::check);
         extra.add(new Stage("Bedroll and creature carrier", 799, wilds::play, wilds::verify));
     }

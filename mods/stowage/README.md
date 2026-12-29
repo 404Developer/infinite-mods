@@ -227,6 +227,33 @@ become one Pressed Felt, a component used to make a Compactor.
 Packing-list transfers bypass both processing and disposal. Restocking nine
 bars leaves nine usable bars in the pack even if its Compactor is on.
 
+### Link slots with Compression
+
+A **Compression** fitting in a chest, regular barrel or Travel Trunk links
+two or three consecutive slots. A single balance pays for every form.
+Remove any Compactor first. The two fittings process stock differently
+and cannot share a tray.
+
+1. Place a copper bar in an unreserved slot. Leave the next two slots
+   empty or fill them with plain copper bars, bundles or crates. Clear
+   remembered items, sort exclusions and displays from those slots.
+2. In **Fittings**, select Compression and click the first cargo slot.
+   The marked slots now show how much of each form you could withdraw.
+   A slot with no complete unit shows a sample with a tooltip.
+3. Return to the inventory. From 100 bars, take a crate, a bundle and
+   one loose bar. That leaves nine bars, enough for one bundle.
+4. Empty the group, then click any of its slots in Compression settings
+   to release it. Release all groups before removing the fitting.
+
+Fibre and its bale use two slots at four to one. Copper, iron and gold
+use three at nine to one per step. You can link different materials on
+the same tray. A group can span pages. The upper limit is the sum of the
+normal or fitted stack sizes at their respective prices, capped at
+2,147,483,647 base units. An automated catalogue lists the base units once.
+Insertion accepts the other forms at the same price. When a partner
+recipe disappears or changes, restore its original definition to use
+the saved balance again.
+
 ### Change the stack limit
 
 Craft one fitting at a Workbench under Tinkering. Choose **Fittings** and

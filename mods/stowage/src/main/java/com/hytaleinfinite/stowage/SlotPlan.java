@@ -59,11 +59,15 @@ final class SlotPlan {
     boolean prefers(ItemStack item) { return Cargo.count(samples, item) != 0; }
 
     int insert(SimpleItemContainer into, ItemStack item, boolean simulate) {
-        int n = Cargo.insert(into, item, i -> !Cargo.same(sample(i), item), simulate);
+        return insert(into, item, simulate, i -> false);
+    }
+
+    int insert(SimpleItemContainer into, ItemStack item, boolean simulate, java.util.function.IntPredicate skip) {
+        int n = Cargo.insert(into, item, i -> skip.test(i) || !Cargo.same(sample(i), item), simulate);
         if (n == item.getQuantity()) return n;
         // The second pass excludes the first even during a simulation.
         return n + Cargo.insert(into, item.withQuantity(item.getQuantity() - n),
-            i -> reserved(i) || Cargo.same(sample(i), item), simulate);
+            i -> skip.test(i) || reserved(i) || Cargo.same(sample(i), item), simulate);
     }
 
     String change(String action, int index, ItemStack stack, ItemStack held) {

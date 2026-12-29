@@ -298,7 +298,15 @@ public final class StorePage extends BlockScreen {
             } else if ("Pockets".equals(grid) && index < pockets.size()) item = pockets.get(index);
             else if ("Belt".equals(grid) && index < belt.size()) item = belt.get(index);
             else return;
-            if (!ItemStack.isEmpty(item)) configure(bag, "Sample", item, index);
+            if (!"Cargo".equals(grid) && Fitting.type(item) != null) {
+                var from = new ReturnTrip.Slot("Belt".equals(grid) ? carry.bar() : carry.pockets(), (short) index);
+                if (from.get() != item || !Pack.fitting(item) || carry.load(held, from, 1, false) != 1) {
+                    notice = "Check available sockets, cargo space and compatibility.";
+                } else {
+                    shell = held.get();
+                    notice = "Fitting installed.";
+                }
+            } else if (!ItemStack.isEmpty(item)) configure(bag, "Sample", item, index);
             return;
         }
         if (held == null && wall.root.controller()) return;
@@ -388,6 +396,21 @@ public final class StorePage extends BlockScreen {
                 return;
             }
         } else if (grid.equals("Cargo") && index < 27) {
+            var tray = focus.root.gear();
+            int slot = controls.slot(page * 27 + index);
+            if (slot < 0) return;
+            if (gear.selected >= 0 && gear.selected < tray.getCapacity()
+                    && Fitting.type(tray.getItemStack(gear.selected)) == Fitting.COMPRESSION) {
+                long before = focus.root.revision();
+                notice = focus.root.compress(slot);
+                if (focus.root.revision() != before) Workshop.dirty(focus);
+                return;
+            }
+            if (focus.root.linked(slot) != null) {
+                sample = focus.root.visible(slot);
+                if (!ItemStack.isEmpty(sample)) notice = StoreGear.edit(focus, gear, "Sample", sample.withQuantity(1), index);
+                return;
+            }
             var displayed = controls.grid(page);
             if (index >= displayed.size()) return;
             sample = displayed.get(index);
