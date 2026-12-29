@@ -51,6 +51,8 @@ public final class StowageLatticeTests extends JavaPlugin {
                     log(resume ? "Reopening Stowage and Lattice" : "Mounting Stowage on Lattice");
                     w.getChunkStore().getChunkSectionReferenceAtBlockAsync(X, Y, Z);
                     copper = new ItemStack("Ore_Copper");
+                    iron = new ItemStack("Ingredient_Bar_Iron");
+                    pick = new ItemStack("Tool_Pickaxe_Iron").withDurability(23);
                 }
                 if (tick > 2000) throw new AssertionError("Network fixture timed out");
                 var ref = Blocks.sectionRef(w, X, Y, Z);
@@ -142,9 +144,9 @@ public final class StowageLatticeTests extends JavaPlugin {
         if (!resume) {
             var water = ResourceStack.fluid("Water", 1000);
             check(net.transfer(bus, water, true, true) == 250 && net.volume("Water") == 7750, "Preview 250 of 1000 mB");
-            check(net.transfer(bus, water, true, false) == 250, "Only debit accepted water");
+            check(FluidLookup.find(world, X+20, Y, Z, Direction.SOUTH).insert("Water", 1000, false) == 1000, "Pay importer with 1,000 mB");
         }
-        check(net.volume("Water") == 8000, "Filled second reservoir");
+        if (resume) check(net.volume("Water") == 8000, "Filled second reservoir");
         var bottom = node(23, 1);
         var column = bottom.network();
         check(column.volume("Water") == 9000, "Both views count the column once");
@@ -152,8 +154,130 @@ public final class StowageLatticeTests extends JavaPlugin {
         check(column.transfer(bottom, ResourceStack.fluid("Water", 20000), true, true)==7000, "No duplicate free space");
     }
 
+    private static final String LIGHT = "Furniture_Crude_Torch";
+    private Device disconnected;
+    private com.hytaleinfinite.lattice.NetworkView oldNetwork;
+    private ItemStack iron, pick;
+
+    private void buildBuses() {
+        put(20, 0, "Stowage_Field_Cistern");
+        put(20, 1, "Lattice_Import_Bus");
+        put(19, 1, "Lattice_Creative_Energy_Cell");
+        put(0,7,"Stowage_Field_Pack");
+        put(2,7,"Stowage_Field_Barrel");
+        put(0,8,"Lattice_Import_Bus");
+        put(1,8,"Lattice_Drive");
+        put(2,8,"Lattice_Export_Bus");
+        put(1,9,"Lattice_Creative_Energy_Cell");
+        for (int i : new int[]{6,12,18,23}) {
+            put(i, 7, switch (i) {
+                case 6 -> "Stowage_Drawer";
+                case 12 -> "Stowage_Field_Barrel";
+                case 18 -> "Stowage_Armoury";
+                default -> "Stowage_Iron_Pack";
+            });
+            put(i,8,"Lattice_Storage_Bus");
+            put(i,9,"Lattice_Creative_Energy_Cell");
+        }
+    }
+
+    private void primeBuses() {
+        var importer = node(20,1);
+        importer.configure(Direction.NORTH, null, 0, 0);
+        importer.access(2,false);
+        importer.adaptiveTransfers(false);
+        var rack = node(1,8);
+        rack.bays().setItemStackForSlot((short)0,new ItemStack("Lattice_Item_Cell_1K"),false);
+        rack.changed();
+        for (int i : new int[]{0,2}) {
+            node(i,8).configure(Direction.NORTH, copper, 0, 0);
+            node(i,8).adaptiveTransfers(false);
+        }
+        check(port(0,7).insert(iron.withQuantity(3),false) == 3 && port(0,7).insert(copper.withQuantity(5),false) == 5,
+            "Seed placed pack with two materials");
+        for (int i : new int[]{6,12,18,23}) {
+            node(i,8).configure(Direction.NORTH,null,0,0);
+            var offer = i==18 ? pick : new ItemStack(LIGHT,64);
+            check(port(i,7).insert(offer,false) == offer.getQuantity(), "Seed physical store " + i);
+        }
+    }
+
+    private int count(int x, int z, ItemStack key) {
+        var item = port(x,z).extract(key.getItem().getMaxStack(), s -> s.isStackableWith(key), true);
+        return ItemStack.isEmpty(item) ? 0 : item.getQuantity();
+    }
+
+    private void mounted() {
+        var torch = new ItemStack(LIGHT);
+        for (int i : new int[]{6,12,18,23}) {
+            var device = node(i,8);
+            var net = device.network();
+            var item = i == 18 ? pick : torch;
+            int n = i == 18 ? 1 : 64;
+            check(net != null && device.online() && net.stored(item)==n && count(i,7,item)==n,
+                "Bus and unmodified underlying stock agree at " + i + " / " + (net == null ? -1 : net.stored(item)) + " vs " + count(i,7,item));
+            check(net.transfer(device,ResourceStack.item(item,n),false,true)==n, "Available once at " + i);
+        }
+        var bus = node(6,8);
+        var net = bus.network();
+        var one = ResourceStack.item(torch,1);
+        bus.access(1,false);
+        check(net.stored(torch)==0 && net.transfer(bus,one,false,false)==0
+            && net.transfer(bus,one,true,true)==1, "Insertion-only bus excludes outbound stock");
+        bus.access(2,false);
+        check(net.stored(torch)==64 && net.transfer(bus,one,true,false)==0
+            && net.transfer(bus,one,false,true)==1, "Extraction-only bus refuses writes");
+        bus.access(0,false);
+        try (var deny = com.hytaleinfinite.api.interaction.MachinePermissions.register(contact ->
+                com.hytaleinfinite.api.interaction.MachinePermissions.Decision.DENY)) {
+            check(net.stored(torch)==0 && net.transfer(bus,one,false,false)==0 && net.transfer(bus,one,true,false)==0,
+                "Revoked permissions close a live bus");
+        }
+        check(net.stored(torch)==64 && count(6,7,torch)==64, "Restore permissions with no movement");
+    }
+
+    private void delivery() {
+        var water = FluidLookup.find(world,X+20,Y,Z,Direction.SOUTH);
+        long filled = node(18,1).network().volume("Water");
+        log("A06: after real Import Bus " + filled + " mB and " + water.amount() + " mB at source");
+        check(filled==8000 && water.amount()==750, "A real bus moved just 250 mB");
+        check(node(18,1).network().volume("Lava")==24000, "Water import left lava alone");
+        log("A03: pack retained " + count(0,7,iron) + " iron, barrel received " + count(2,7,copper) + " copper");
+        check(count(0,7,iron)==3 && count(0,7,copper)==0 && count(2,7,copper)==5 && count(2,7,iron)==0
+            && cell(node(1,8))==0, "Filtered import from pack and export to barrel, exactly once");
+    }
+
+    private void outages(int step) {
+        var torch = new ItemStack(LIGHT);
+        if (step==100) {
+            disconnected = node(12,8);
+            oldNetwork = disconnected.network();
+            put(12,8,"air");
+            put(23,9,"air");
+        }
+        if (step==164) {
+            check(count(12,7,torch)==64 && count(23,7,torch)==64, "Disconnect preserves local physical stock");
+            check(oldNetwork.transfer(disconnected,ResourceStack.item(torch,1),false,false)==0, "Removed bus cannot spend");
+            var dark = node(23,8);
+            check(!dark.online() && dark.network().stored(torch)==0
+                && dark.network().transfer(dark,ResourceStack.item(torch,1),false,false)==0, "Unpowered bus cannot spend");
+            put(12,8,"Lattice_Storage_Bus");
+            put(23,9,"Lattice_Creative_Energy_Cell");
+        }
+        if (step==179) node(12,8).configure(Direction.NORTH,null,0,0);
+        if (step==245) {
+            check(node(12,8)!=disconnected && oldNetwork.transfer(disconnected,ResourceStack.item(torch,1),false,false)==0,
+                "Replacement never reopens the old handle");
+            mounted();
+            delivery();
+            log("A07: reconnection, replacement and power loss preserved stock");
+            finish(true);
+        }
+    }
+
     private void run(int step) {
         if (step == 0 && !resume) {
+            buildBuses();
             put(0, 0, "Stowage_Drawer");
             put(1, 0, "Stowage_Store_Controller");
             put(2, 0, "Stowage_Field_Chest");
@@ -176,6 +300,7 @@ public final class StowageLatticeTests extends JavaPlugin {
             check(Blocks.place(world, X+23, Y+1, Z+1, "Lattice_Storage_Bus", Direction.UP), "Upper tank bus");
         }
         if (step == 14 && !resume) {
+            primeBuses();
             for (int i = 0; i < 2; i++) node(i, 1).configure(Direction.NORTH, null, 0, 0);
             var rack = node(1, 2);
             rack.bays().setItemStackForSlot((short) 0, new ItemStack("Lattice_Item_Cell_4K"), false);
@@ -218,7 +343,9 @@ public final class StowageLatticeTests extends JavaPlugin {
             priority();
             compact();
             fluids();
-            finish(true);
+            mounted();
+            if (resume) { delivery(); finish(true); }
         }
+        if (!resume) outages(step);
     }
 }
