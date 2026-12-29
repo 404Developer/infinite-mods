@@ -406,7 +406,7 @@ final class FinishTests {
             }
             case 209 -> test(ItemStack.isEmpty(held()) && matches(MOVED, SAMPLE) && !drawer.equals(at(MOVED).id()),
                 "Native placement restores finish with fresh identity");
-            case 230 -> verify();
+            case 240 -> verify();
         }
     }
 

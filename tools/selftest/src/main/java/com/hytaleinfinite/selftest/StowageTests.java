@@ -393,7 +393,8 @@ public final class StowageTests extends JavaPlugin {
                 if (step >= 413 && step <= 557) travel.play(step - 413);
                 if (step >= 565 && step <= 744) kits.play(step - 565);
                 if (step >= 757 && step <= 967) settings.play(step - 757);
-                if (step >= 986 && step <= 1219) finishes.play(step - 986);
+                int finishStep = step - 986;
+                if (finishStep >= 0 && finishStep <= 240) finishes.play(finishStep);
             }
         }
     }
