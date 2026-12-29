@@ -87,7 +87,9 @@ public final class RootstockPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new Wearables());
         Deposits.setup(this);
     }
+    private Runnable removeExperience;
     @Override protected void shutdown() {
+        if(removeExperience!=null) removeExperience.run();
         if(removeHand!=null) removeHand.run();
         if(removeGrowth!=null) removeGrowth.run();
     }
@@ -96,6 +98,7 @@ public final class RootstockPlugin extends JavaPlugin {
         WorkbenchRecipes.register();
         Fields.registerBeds();
         removeHand=FieldHand.register();
+        removeExperience=com.hytaleinfinite.api.entity.ExperienceProvider.register(new PersonalExperience());
         removeGrowth=com.hytaleinfinite.api.world.CropGrowth.register(Catalog.CROPS.keySet(),Fields::machineSet);
         WorldTicks.register(machines::tick);
         WorldTicks.register(fields::tick);

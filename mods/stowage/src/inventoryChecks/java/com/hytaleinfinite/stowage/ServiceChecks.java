@@ -1,0 +1,105 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.entity.ExperienceProvider;
+import java.util.List;
+import java.util.UUID;
+import static com.hytaleinfinite.stowage.InventoryChecks.check;
+import static com.hytaleinfinite.stowage.ServiceMode.*;
+
+/** Real inventory codecs and trial settings. Live player effects are covered by ServiceTests. */
+final class ServiceChecks {
+    static void run(String ore) {
+        jsonInventory();
+        for (var kind : List.of(Fitting.FEEDING, Fitting.CONSUMABLE, Fitting.ANVIL, Fitting.SMITHY, Fitting.EXPERIENCE)) {
+            for (var key : Fitting.ITEMS.keySet()) {
+                if (Fitting.ITEMS.get(key) != kind) continue;
+                var serial = UUID.randomUUID();
+                var module = new ItemStack(key).withMetadata(ServiceState.SERIAL, serial);
+                var rule = FittingRule.read(module);
+                check(rule != null && !rule.paused, "New utility is manual");
+                if (kind.filter) {
+                    check(rule.sample(new ItemStack(ore), FittingRule.limit(module)), "Utility filter accepts a sample");
+                    module = rule.write(module);
+                    check(FittingRule.read(module).matches(new ItemStack(ore, 2), null), "Utility filter exact quantity");
+                }
+                for (var tier : StoreKind.TIERS) {
+                    var shell = new ItemStack("Stowage_" + tier + "_Pack");
+                    var bag = Pack.read(shell);
+                    check(bag.fit(module) && !bag.fit(module), "Unique service socket");
+                    bag = Pack.read(bag.write(shell));
+                    check(bag != null && kind.active(bag.sockets()) != null
+                        && serial.equals(bag.sockets().getItemStack((short)0).getFromMetadataOrNull(ServiceState.SERIAL)),
+                        "Service serial survives save");
+                    rule.paused = true;
+                    check(bag.configure((short)0, rule) && kind.active(bag.sockets()) == null, "Disabled utility");
+                    rule.paused = false;
+                    var store = new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 2);
+                    check(StoreGear.install(store, module) == kind.store, "Trade fittings are portable only");
+                }
+            }
+        }
+        check(Rations.eligible(49,100,50) && !Rations.eligible(50,100,50) && !Rations.eligible(Float.NaN,100,50)
+            && !Rations.eligible(1,0,50), "Strict and finite thresholds");
+        check(Rations.dose(Fitting.FEEDING, LOW, "Food_Pie_Apple").effects().size() == 3, "Pie carries three effects");
+        check(Rations.dose(Fitting.CONSUMABLE, LOW, "Potion_Health_Lesser").vessel().equals("Potion_Empty_Small"),
+            "Small flask returned");
+        check(Rations.dose(Fitting.CONSUMABLE, LOW, "Potion_Stamina") == null
+            && Rations.dose(Fitting.CONSUMABLE, ANTIDOTE, "Potion_Antidote").effects().equals(List.of("Antidote")),
+            "Potion condition and cure");
+        check(!TOXIC.automatic(Fitting.FEEDING) && !choices(Fitting.FEEDING, false).contains(TOXIC)
+            && Rations.dose(Fitting.FEEDING, LOW, "Plant_Crop_Mushroom_Glowing_Red") == null
+            && Rations.dose(Fitting.CONSUMABLE, LOW, "Potion_Poison") == null, "No incidental poison or decoration");
+        var cooldown = new ServiceState();
+        cooldown.paid(15);
+        check(cooldown.clone().remaining(15) > 0 && cooldown.remaining(30) <= 3000, "Distinct cooldown categories");
+        check(PortableTrade.repaired(100, 90, 45, "Iron") == 85 && PortableTrade.repaired(100, 90, 89, "Iron") < 0
+            && PortableTrade.repaired(100, 90, 45, "Goblin") == 90, "Wear and zero benefit");
+        check(PortableTrade.validName("Ship's bell") && !PortableTrade.validName("x\nY")
+            && !PortableTrade.validName("a".repeat(29)), "Safe display text");
+        check("Armor_Iron_Chest".equals(PortableTrade.upgrade("Armor_Copper_Chest"))
+            && "Tool_Pickaxe_Thorium".equals(PortableTrade.upgrade("Tool_Pickaxe_Iron"))
+            && PortableTrade.upgrade("Weapon_Sword_Adamantite") == null
+            && PortableTrade.upgrade("Other_Iron") == null, "Metal upgrade routes");
+        for (int n : new int[] {0, 1, 125, 1199, 1200, Integer.MAX_VALUE}) {
+            for (int target : new int[] {0, 1, 700, 1200, Integer.MAX_VALUE}) {
+                for (int held : new int[] {0, 1, 600, 1199, 1200}) {
+                    var vessel = new ExperienceProvider.Vessel(held, 1200);
+                    for (var flow : List.of(DRAIN, REFILL, BALANCE)) {
+                        int d = ExperiencePump.delta(flow, n, target, vessel);
+                        long after = (long)n + d;
+                        check(held - d >= 0 && held - d <= 1200 && after >= Math.min(n, target)
+                            && after <= Math.max(n, target) && after + held - d == (long)n + held
+                            && (flow != DRAIN || d <= 0) && (flow != REFILL || d >= 0), "Bounded XP transfer");
+                    }
+                }
+            }
+        }
+    }
+    @SuppressWarnings("deprecation")
+    private static void jsonInventory() {
+        var shell = new ItemStack(Pack.IRON);
+        var bag = Pack.read(shell);
+        bag.protect(5);
+        check(bag.fit(new ItemStack(Fitting.CELL.id)) && bag.fit(new ItemStack(Fitting.EXPERIENCE.id)), "XP plus power fitting");
+        var written = bag.write(shell);
+        var data = org.bson.BsonDocument.parse(written.getMetadata().toJson());
+        var saved = data.getDocument("StowagePack");
+        check(saved.isInt32("Protected") && saved.isInt32("ProtectedHigh"), "JSON stores small guards as 32-bit integers");
+        var restored = Pack.read(written.withMetadata(data));
+        check(restored != null && restored.protectedSlot(5) && restored.fitted(Fitting.CELL.id)
+            && restored.fitted(Fitting.EXPERIENCE.id), "Exact guard bits and nested long field reload");
+        check(saved.isInt32("Protected"), "Read leaves raw JSON item alone");
+        saved.put("Protected", new org.bson.BsonDouble(32));
+        check(Pack.read(written.withMetadata(data)) == null, "Never coerce a floating point mask");
+        var trunk = new ItemStack("Stowage_Iron_Travel_Trunk");
+        var store = Packed.read(trunk);
+        var tray = store.gear();
+        check(StoreGear.install(tray,new ItemStack(Fitting.EXPERIENCE.id)) && store.gear(tray), "Fit a travel trunk");
+        var sealed = Packed.write(store,trunk);
+        var json = org.bson.BsonDocument.parse(sealed.getMetadata().toJson());
+        var again = Packed.read(sealed.withMetadata(json));
+        check(again != null && again.revision() == store.revision() && again.id().equals(store.id())
+            && again.rule(Fitting.EXPERIENCE) != null, "Trunk revision and fitting survive player JSON storage");
+    }
+}

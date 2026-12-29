@@ -1,0 +1,59 @@
+{
+  "TranslationProperties": {
+    "Name": "stowageservices.items.Stowage_Portable_Smithy.name",
+    "Description": "stowageservices.items.Stowage_Portable_Smithy.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Portable_Smithy.png",
+  "Model": "Items/Infinite/Stowage/Portable_Smithy.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Portable_Smithy.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Interactions": {},
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Stowage_Blank_Fitting",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Gold",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

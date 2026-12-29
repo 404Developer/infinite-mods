@@ -82,7 +82,7 @@ final class StoreGear {
         var trial = store.gear();
         if (index < 0 || index >= trial.getCapacity()) return false;
         var item = trial.getItemStack(index);
-        if (ItemStack.isEmpty(item) || carry.receiver().insert(item, true) != 1) return false;
+        if (ItemStack.isEmpty(item) || ReelDeck.occupied(item) || carry.receiver().insert(item, true) != 1) return false;
         trial.setItemStackForSlot(index, ItemStack.EMPTY, false);
         if (!store.gear(trial)) return false;
         Workshop.dirty(wall);

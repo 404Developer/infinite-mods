@@ -48,6 +48,10 @@ public final class InventoryChecks {
             items.put(id, new Sample(id, 1));
         }
         for (var id : Fitting.ITEMS.keySet()) items.put(id, new Sample(id, 1));
+        for (var suffix : List.of("Rain","Hearth","Shore")) {
+            var id = "Stowage_Field_Reel_" + suffix;
+            items.put(id, new Sample(id, 1));
+        }
         items.put(ORE, new Sample(ORE, 64));
         for (var key : List.of(Compactor.FIBRE,Compactor.BALE,Compactor.FELT)) items.put(key, new Sample(key,64));
         items.put(Finish.BRUSH, new Sample(Finish.BRUSH, 1));
@@ -73,6 +77,7 @@ public final class InventoryChecks {
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
         ItemMetadataValidation.registerCodec(WildsMark.DATA);
+        ItemMetadataValidation.registerCodec(ServiceState.SERIAL);
         ItemMetadataValidation.registerCodec(FittingRule.DATA);
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
         ItemMetadataValidation.registerCodec(Packed.DATA);
@@ -91,6 +96,7 @@ public final class InventoryChecks {
             CompactorChecks.run(ORE);
             StackChecks.run(ORE, COPPER);
             CompressionChecks.run(ORE);
+            ReelChecks.run(ORE);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);
@@ -99,6 +105,7 @@ public final class InventoryChecks {
             NetworkChecks.run(ORE, TORCH);
             ChannelChecks.run(ORE);
             WildsChecks.run(ORE);
+            ServiceChecks.run(ORE);
             checkDrawer();
             checkRouting();
             checkCatalogue();

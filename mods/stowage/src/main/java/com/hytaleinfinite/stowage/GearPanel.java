@@ -10,7 +10,8 @@ import java.util.List;
 final class GearPanel {
     static final List<String> BUTTONS = List.of("Rig", "RigExit", "RigPause", "RigPrev", "RigNext", "RigMode",
         "RigDeny", "RigClear", "RigSave", "RigOrder", "RigDye", "RigApply", "RigUnitFlow", "RigUnitSide", "RigUnitAuto", "ParentPack",
-        "RigConfig", "RigOption0", "RigOption1", "RigOption2", "RigOption3", "RigOption4", "RigOption5");
+        "RigConfig", "RigOption0", "RigOption1", "RigOption2", "RigOption3", "RigOption4", "RigOption5",
+        "ReelPlay", "ReelStop", "ReelReplay", "ReelShuffle", "ReelRepeat", "ReelNext");
     short selected;
     Finish.Shade swatch = Finish.Shade.Natural;
     String draft = "";
@@ -38,6 +39,8 @@ final class GearPanel {
         view.text("#Modules", rule == null ? "Choose a fitted socket" : module.getItemId().substring(8).replace('_', ' ')
             + (rule.paused ? "    /    Paused" : rule.bin == null ? "    /    On"
                 : rule.bin.armed() ? "    /    Armed" : "    /    Disarmed"));
+        if (rule != null && type == Fitting.PLAYER && !rule.paused)
+            view.text("#Modules", "Click a reel in cargo, then press Play.");
         if (rule != null && type == Fitting.COMPRESSION && !rule.paused)
             view.text("#Modules", "Click cargo to link forms or release an empty group.");
         if (rule != null && type == Fitting.STACK) view.text("#Modules", StackScale.type(module).label() + (rule.paused ? "   /   Paused" : ""));

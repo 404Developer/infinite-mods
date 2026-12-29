@@ -22,11 +22,17 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] **Bulk workshop** with reversible compacting, the Armoury, storage upgrades,
   utility sockets, slot reservations, remembered samples and sort exclusions.
 - [x] **Configurable fittings** for pack nesting, sample filters, magnets and protection.
+- [x] **Storage networks** with connected and explicitly linked stores, access points,
+  groups, directional relays, Echo drawers and paired channels.
+- [x] **Packing for travel** with personal templates, a bedroll and creature carriers.
+- [x] **Stock handling** with stack limits, reviewed disposal, automatic compaction,
+  consecutive compression slots, hoppers and fluid pumps.
+- [x] **Personal services** with conditional food and potions, portable repairs, smithing,
+  Rootstock experience exchange and private one or twelve-reel playback.
 - [x] Run the workshop and restart trials with matching Hytale 0.8.3 server and assets.
 - [ ] Verify controls, labels, open screens, reconnects and dropped packs with real clients.
 - [ ] Complete the [Lattice trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic.
-- [ ] Continue with portable equipment, processing and networking, including
-  linked access points and the remaining [gameplay groups](stowage/coverage.md).
+- [ ] Finish processing, controlled infinite supply and the remaining [gameplay groups](stowage/coverage.md).
 
 ## Released in 0.7.0
 

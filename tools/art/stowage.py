@@ -498,6 +498,8 @@ def generate():
     canvas(RES, RENDERS)
     from stowage_wilds import generate as wilds
     wilds(RES, RENDERS)
+    from stowage_services import generate as services
+    services(RES, RENDERS)
 
 
 if __name__ == "__main__":

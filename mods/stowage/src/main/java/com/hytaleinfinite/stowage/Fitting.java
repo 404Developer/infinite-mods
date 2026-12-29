@@ -20,13 +20,19 @@ enum Fitting {
     TANK("Reservoir", false, true, false, true),
     CELL("Energy_Cell", false, true, false, true),
     COMPRESSION("Compression", true, false, false),
+    PLAYER("Reel_Player", true, true, false, true),
     STACK("Stack_2", true, true, false),
     COMPACTOR("Compactor", true, true, true),
     DISPOSAL("Disposal", true, true, true),
     HOPPER("Hopper", true, false, true),
     PUMP("Pump", true, true, true),
     BEDROLL("Bedroll", false, true, false),
-    CARRIER("Creature_Carrier", false, true, false, true);
+    CARRIER("Creature_Carrier", false, true, false, true),
+    FEEDING("Feeding", true, true, true),
+    CONSUMABLE("Consumable", true, true, true),
+    ANVIL("Portable_Anvil", false, true, false),
+    SMITHY("Portable_Smithy", false, true, false),
+    EXPERIENCE("Experience_Pump", true, true, true, false);
 
     static final String BLANK = "Stowage_Blank_Fitting";
     final String id, upgrade;

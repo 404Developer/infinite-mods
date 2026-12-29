@@ -101,6 +101,26 @@ Try the workshop
     slot. Leave Fittings and withdraw one crate, one bundle and one bar.
     Expect nine bars or one bundle left. Check the count after restart.
 
+24. Fit an Advanced Reel Player in a barrel. Put Rain on Canvas and Hearth
+    Embers in cargo. In Fittings click both. Play, pause, resume and skip.
+    A second player nearby should hear no reels. Try shuffle and repeat,
+    then walk away. Reopen, right-click a reel twice and count it once.
+
+25. In an outer pack fit Feeding or Consumable. Preview a dose in Adventure.
+    Fill every slot before testing a potion that must return a bottle.
+    Nothing should be spent if it cannot fit. Check automatic use only
+    after opting in. Verify Stop auto persists after a restart.
+
+26. With Rootstock present, use an Experience Pump and a capsule. Record
+    your points and both capsule counts before and after a transfer.
+    Try Mending on a worn tool and include its cost in the total.
+    Rejoin and check the same pack. On API and Stowage alone the pump
+    should explain that there is no experience provider.
+
+27. Fit the Portable Anvil and Portable Smithy in a pack. Preview a repair
+    or an upgrade. Change an ingredient before confirming. Check material
+    counts, the result and the remaining durability after closing the menu.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

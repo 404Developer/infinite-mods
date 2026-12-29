@@ -33,6 +33,8 @@ and use a Return Tag at home to preview what goes into storage and what stays wi
 Convert a small furniture chest in place, save personal settings on a Store Card and
 use the Finishing Bench to colour or frame a whole drawer wall. Compact metal, fit a magnet,
 reserve individual slots or open an inner pack without unpacking the outer one.
+Set up a bedroll, listen to rain on canvas or use a [portable anvil](mods/stowage/SERVICES.md)
+to repair a tool before the next trip.
 See the [development build and trials](docs/stowage/development.md) for controls and limits.
 Stowage is unreleased and the published pack still contains the six jars above.
 

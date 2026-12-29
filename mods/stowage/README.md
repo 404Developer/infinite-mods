@@ -279,6 +279,39 @@ its new limit. If there is too much in any slot the edit is refused. Try
 moving the excess to a different tray. Lifting a pack, packing a barrel
 or upgrading the host preserves its full balance.
 
+### Listen to a Field Reel
+
+![Reel Player](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Reel_Player.png)
+![Advanced Reel Player](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Advanced_Reel_Player.png)
+![Rain on Canvas](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Field_Reel_Rain.png)
+![Hearth Embers](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Field_Reel_Hearth.png)
+![Pebble Shore](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Field_Reel_Shore.png)
+
+1. Craft a Reel Player and a reel in the Workbench's Tinkering category.
+   Choose rain falling on canvas, embers in a hearth or waves on pebbles.
+2. Install it in an outer pack or a store with a free fitting slot. Put the reel in
+   unprotected cargo. In **Fittings**, choose the player and click the cargo reel.
+   The basic player takes one reel. The advanced player takes up to twelve.
+3. Click a loaded reel to choose a starting point. **Play** changes to **Pause**,
+   then **Resume**. Stop playback, restart the track or change repeat between
+   off, all and one. The advanced player adds skip and shuffle.
+4. Right-click a loaded reel to return it to cargo. Leave a free slot and check
+   your input filter. Empty the player before removing it.
+
+Only the listener hears the effects. Each sound lasts about 0.6 seconds and a
+sound already sent can finish after you press Stop. Walking more than ten blocks
+from a placed host, losing access or disconnecting ends the session. The server
+saves the reels, start slot, repeat and shuffle. After a restart press Play again.
+See [optional media registration](../../docs/standard.md#field-reels).
+
+### Food, portable trades and experience
+
+Fit a service and select its socket. The service button opens a preview with
+costs and any returned containers. Select **Confirm** to apply the current offer.
+Personal automation takes a second opt-in. Food uses missing health on this
+game build. Experience exchange requires a compatible provider such as Rootstock.
+See [recipes, consent, limits and examples](SERVICES.md).
+
 ### Camp and creature care
 
 Open **Field kit** in the outer pack to manage a deployed Bedroll, carry
@@ -387,5 +420,5 @@ Both [server trials](../../tools/selftest/src/main/java/com/hytaleinfinite/selft
 use two simulated players and reopen the saved workshop. The family trial also runs a Glyph Rover,
 a Circuitry Item Pipe, overlapping Kinetic Stock Links and partner item checks.
 See the [development notes](../../docs/stowage/development.md)
-for evidence and remaining validation. Linked access points, remote transfers, more fittings
-and multiplayer checks remain on the [roadmap](../../docs/roadmap.md).
+for evidence and remaining validation. Further processing fittings, live client checks
+and multiplayer trials remain on the [roadmap](../../docs/roadmap.md).
