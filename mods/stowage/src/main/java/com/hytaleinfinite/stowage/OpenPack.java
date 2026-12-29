@@ -29,7 +29,7 @@ public final class OpenPack extends SimpleInstantInteraction {
         var hand = context.getHeldItem();
         boolean tag = type == InteractionType.Primary && ReturnTrip.isTag(hand);
         if ((!tag && !Pack.isPack(hand)) || !hand.equals(carry.hand().get())) return;
-        var page = StorePage.carried(carry.world(), ref);
+        var page = SharedPage.carried(carry.world(), ref);
         if (page == null) return;
         player.getPageManager().openCustomPage(entity, buffer.getStore(), page);
         context.getState().state = InteractionState.Finished;

@@ -60,6 +60,7 @@ public final class NetworkTool extends BlockInteraction {
         }
     }
 
+    static ItemStack clear(ItemStack held) { return held.withMetadata(MARK, null); }
     static Selection read(ItemStack held) {
         if (ItemStack.isEmpty(held) || !held.getItemId().equals(LINK) || held.getQuantity() != 1) return null;
         try {
@@ -86,11 +87,12 @@ public final class NetworkTool extends BlockInteraction {
         var actor = context.getEntity();
         var ref = buffer.getComponent(actor, PlayerRef.getComponentType());
         var player = buffer.getComponent(actor, Player.getComponentType());
-        if (player == null || ref == null || ItemStack.isEmpty(held) || !LINK.equals(held.getItemId())) return false;
+        if (player == null || ref == null || ItemStack.isEmpty(held)
+                || !LINK.equals(held.getItemId()) && !KEY.equals(held.getItemId())) return false;
         var carry = Carry.of(world, ref);
         if (carry == null || context.getHeldItemContainer() != carry.bar() || context.getHeldItemSlot() != carry.active()
                 || !held.equals(carry.hand().get()) || BlockHit.of(world, buffer, actor, block) == null) return false;
-        var page = NetworkPage.open(world, ref, block);
+        var page = KEY.equals(held.getItemId()) ? SharedPage.open(world, ref, block) : NetworkPage.open(world, ref, block);
         if (page == null) return false;
         player.getPageManager().openCustomPage(actor, buffer.getStore(), page);
         return true;

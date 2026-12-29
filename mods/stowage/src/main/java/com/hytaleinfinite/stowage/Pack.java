@@ -77,7 +77,10 @@ public final class Pack {
 
     /** Read only the short fitting list before decoding a pack for automatic service. */
     @SuppressWarnings("deprecation")
-    static boolean hasService(ItemStack shell) {
+    static boolean hasService(ItemStack shell) { return hasService(shell, false); }
+
+    @SuppressWarnings("deprecation")
+    static boolean hasService(ItemStack shell, boolean pumpOnly) {
         if (!isPack(shell)) return false;
         var meta = shell.getMetadata();
         if (meta == null || !meta.isDocument(KEY)) return false;
@@ -86,7 +89,9 @@ public final class Pack {
         for (var value : pack.getDocument("Sockets").getDocument("Items").values()) {
             if (!value.isDocument() || !value.asDocument().isString("Id")) continue;
             var module = value.asDocument();
-            if (!PackUnit.role(Fitting.ITEMS.get(module.getString("Id").getValue()))) continue;
+            var kind = Fitting.ITEMS.get(module.getString("Id").getValue());
+            if (pumpOnly && kind == Fitting.PUMP) return true;
+            if (pumpOnly || !PackUnit.role(kind)) continue;
             if (!module.isDocument("Metadata")) continue;
             var data = module.getDocument("Metadata");
             if (data.isDocument(FittingRule.KEY) && data.getDocument(FittingRule.KEY).isDocument("Unit")) {
@@ -104,7 +109,7 @@ public final class Pack {
 
     @SuppressWarnings("deprecation")
     private static Pack read(ItemStack shell, boolean nested) {
-        if (!isPack(shell) || shell.getQuantity() != 1) return null;
+        if (!isPack(shell) || shell.getQuantity() != 1 || Channels.bound(shell)) return null;
         var canvas = PackCanvas.SHELLS.get(shell.getItemId());
         int tier = canvas.grade();
         if (shell.getMetadata() == null || !shell.getMetadata().containsKey(KEY)) {

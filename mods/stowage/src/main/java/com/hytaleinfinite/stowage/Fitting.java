@@ -18,7 +18,9 @@ enum Fitting {
     GUARD("Protection", false, true, false),
     TOOL("Tool_Selector", false, true, true),
     TANK("Reservoir", false, true, false, true),
-    CELL("Energy_Cell", false, true, false, true);
+    CELL("Energy_Cell", false, true, false, true),
+    HOPPER("Hopper", true, false, true),
+    PUMP("Pump", true, true, true);
 
     static final String BLANK = "Stowage_Blank_Fitting";
     final String id, upgrade;

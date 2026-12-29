@@ -84,12 +84,14 @@ public final class InventoryChecks {
             GearChecks.run(ORE, TORCH);
             CanvasChecks.run(ORE);
             UnitChecks.run(ORE);
+            PipelineChecks.run(ORE, TORCH);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);
             FinishChecks.run(ORE);
             BulkChecks.run(ORE, TORCH);
             NetworkChecks.run(ORE, TORCH);
+            ChannelChecks.run(ORE);
             checkDrawer();
             checkRouting();
             checkCatalogue();

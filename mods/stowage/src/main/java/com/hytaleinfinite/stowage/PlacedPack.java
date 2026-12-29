@@ -82,6 +82,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
     @Override public ItemPort port(World world, int x, int y, int z, Direction side) {
         long pos = pack(x, y, z);
         if (!live(world, pos, side, null)) return null;
+        if (Channels.bound(slot.get())) return ChannelPackPort.open(this, world, pos, side);
         return new ItemPort() {
             private boolean current(ItemStack before) {
                 return live(world, pos, side, null) && before == slot.get();
@@ -147,6 +148,10 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                 if (mode != SignalReadings.Kind.ITEMS) return null;
                 var pack = BlockEntities.get(type, world, x, y, z);
                 if (pack == null || !pack.live(world, pack(x, y, z), null, null)) return null;
+                if (Channels.bound(pack.slot.get())) {
+                    var view = Channels.resolve(shell, Channels.token(pack.slot.get()));
+                    return view == null ? null : view.tray().reading();
+                }
                 var bag = Pack.read(pack.slot.get());
                 return bag == null ? null : SignalReadings.inventory(bag.items());
             });
@@ -154,6 +159,12 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
         Inspector.register((world, x, y, z, lines) -> {
             var placed = BlockEntities.get(type, world, x, y, z);
             if (placed == null || !placed.live(world, pack(x, y, z), null, null)) return;
+            if (Channels.bound(placed.slot.get())) {
+                var view = Channels.resolve(placed.kind, Channels.token(placed.slot.get()));
+                lines.add(view == null ? "Channel offline" : "Shared pack    /    " + view.tray().contents().size()
+                    + " / " + view.tray().slots() + " slots used");
+                return;
+            }
             var bag = Pack.read(placed.slot.get());
             if (bag != null) {
                 lines.add(bag.name() + "    /    " + bag.modules());
@@ -183,8 +194,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                 var stack = unpack.placedPack(world, at, placed.kind);
                 if (stack == null) stack = new ItemStack(placed.kind);
                 var pack = Pack.read(stack);
-                if (pack == null) return;
-                var encoded = pack.write(stack);
+                var encoded = pack != null ? pack.write(stack) : Channels.validBag(stack) ? stack : null;
                 if (encoded == null) return;
                 placed.init(encoded);
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();

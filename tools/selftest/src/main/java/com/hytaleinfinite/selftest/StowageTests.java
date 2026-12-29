@@ -149,6 +149,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Portable and store fittings", 225, gear::play, gear::verify));
         var units = new PackUnitTests(world, a, family, this::check);
         extra.add(new Stage("Pack utilities", 78, units::play, units::verify));
+        var feed = new MachineFeedTests(world, a, this::check);
+        extra.add(new Stage("Gravity feed and pumps", 224, feed::play, feed::verify));
         var network = new NetworkTests(world, a, b, family, this::check);
         extra.add(new Stage("Controller networks", 799, network::play, network::verify));
     }

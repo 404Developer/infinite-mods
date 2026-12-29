@@ -125,14 +125,17 @@ final class FinishOrder {
 
     private Wall.Route resolve() {
         if (wall == null) return new Wall.Route(List.of(), 0);
-        if (linked || !wall.root.controller()) return wall.route();
+        if (linked || !wall.root.controller() && !wall.root.channel()) return wall.route();
         return wall.live() ? new Wall.Route(List.of(new Wall.Member(anchor, wall.root, 0)), 0)
             : new Wall.Route(List.of(), 1);
     }
 
     private List<Target> captures(Wall.Route resolved) {
         var result = new ArrayList<Target>();
-        for (var member : resolved.members()) result.add(Target.capture(world, member.pos(), member.store(), null));
+        for (var member : resolved.members()) {
+            var shell = member.store().shared ? Cabinet.at(world, member.pos()) : member.store();
+            if (shell != null) result.add(Target.capture(world, member.pos(), shell, null));
+        }
         if (wall == null) addTank(result, anchor);
         else if (linked && wall.root.hub()) {
             for (var entry : Routes.resolve(wall).tanks()) addTank(result, entry.pos());

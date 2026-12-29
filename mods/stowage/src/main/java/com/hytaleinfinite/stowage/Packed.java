@@ -76,7 +76,7 @@ public final class Packed {
         if (store.controller() || store.spec() == null) return store.contents();
         var shell = new ItemStack(store.spec().id(), 1);
         var contents = store.contents();
-        if (store.spec().family() == StoreKind.Family.TRUNK || store.bulk() || store.fitted() || contents.size() > 27) {
+        if (store.ticket() != null || store.spec().family() == StoreKind.Family.TRUNK || store.bulk() || store.fitted() || contents.size() > 27) {
             var item = write(store, shell);
             if (item != null) return List.of(item);
         }

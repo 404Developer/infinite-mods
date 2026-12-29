@@ -75,7 +75,8 @@ final class Linking {
         int x0 = Math.min(x(start), x(end.pos)), x1 = Math.max(x(start), x(end.pos));
         int y0 = Math.min(y(start), y(end.pos)), y1 = Math.max(y(start), y(end.pos));
         int z0 = Math.min(z(start), z(end.pos)), z1 = Math.max(z(start), z(end.pos));
-        if (1L * (x1-x0+1) * (y1-y0+1) * (z1-z0+1) > 4096) return Order.reject("Select at most 4,096 blocks.");
+        if (x1-x0 >= 4096 || y1-y0 >= 4096 || z1-z0 >= 4096 || 1L * (x1-x0+1) * (y1-y0+1) * (z1-z0+1) > 4096)
+            return Order.reject("Select at most 4,096 blocks.");
         var targets = new ArrayList<Target>();
         for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
             if (Blocks.sectionRef(world, x, y, z) == null) return Order.reject("Part of the selection is unloaded.");

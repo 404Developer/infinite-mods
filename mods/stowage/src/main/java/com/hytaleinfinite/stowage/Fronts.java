@@ -31,8 +31,14 @@ final class Fronts {
     static void show(ItemDisplays labels, World world, long pos, Cabinet drawer) {
         var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
         var front = Direction.SOUTH.toWorld(rotation);
-        if (drawer.labelRevision == drawer.revision() && drawer.labelFace == front) return;
-        drawer.labelRevision = drawer.revision();
+        var stock = Channels.stock(drawer);
+        long stamp = 31 * drawer.revision() + (stock == null ? -1 : stock.revision());
+        if (drawer.labelRevision == stamp && drawer.labelFace == front) return;
+        drawer.labelRevision = stamp;
+        if (stock == null) {
+            labels.show(world, pos);
+            return;
+        }
         drawer.labelFace = front;
         if (!drawer.drawer()) {
             var plan = drawer.plan();
@@ -54,14 +60,14 @@ final class Fronts {
         int n = drawer.spec().compartments();
         var shown = new ArrayList<ItemDisplays.Shown>(n);
         for (int i = 0; i < n; i++) {
-            var sample = drawer.sample(i);
+            var sample = stock.sample(i);
             if (drawer.hidden(i) || sample == null || !sample.isValid()) continue;
             double across = n == 1 || n == 3 && i == 2 ? 0 : (i % 2 == 0 ? 7 : -7) / 32d;
             double up = n < 3 ? .41 : (i < 2 ? 22 : 8) / 32d;
             var at = new Vector3d(x(pos) + .5 + front.dx * .54 + left.dx * across, y(pos) + up,
                 z(pos) + .5 + front.dz * .54 + left.dz * across);
             float yaw = (float) Math.atan2(-front.dx, -front.dz);
-            float scale = (n == 1 ? .68f : .32f) * (drawer.count(i) == 0 ? .65f : 1f);
+            float scale = (n == 1 ? .68f : .32f) * (stock.count(i) == 0 ? .65f : 1f);
             shown.add(new ItemDisplays.Shown(sample, at, yaw, scale));
         }
         labels.show(world, pos, shown.toArray(ItemDisplays.Shown[]::new));

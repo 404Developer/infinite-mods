@@ -81,7 +81,7 @@ final class Workshop {
         for (var side : new Direction[] {east, east.opposite()}) {
             long next = offset(pos, side);
             var peer = Wall.open(world, next, null, wall.actor);
-            if (peer == null || peer.root.spec() != chest.spec() || peer.root.partner() != null
+            if (peer == null || peer.root.channel() || peer.root.spec() != chest.spec() || peer.root.partner() != null
                     || !peer.clearLid() || chest.id().equals(peer.root.id())
                     || !rotation.equals(Blocks.rotation(world, x(next), y(next), z(next)))) continue;
             chest.pair(peer.root.id(), side);
@@ -123,7 +123,7 @@ final class Workshop {
         var kit = hand.get();
         var route = wall.route();
         int count = route.members().size();
-        if (count == 0 || wall.root.controller() || route.unavailable() != 0) return "Load both halves and check permissions.";
+        if (count == 0 || wall.root.channel() || wall.root.controller() || route.unavailable() != 0) return "Load both halves and check permissions.";
         var target = ItemStack.isEmpty(kit) ? null : wall.root.spec().upgrade(kit.getItemId());
         if (target == null || kit.getQuantity() < count) return count == 2
             ? "Hold two kits of the same higher tier." : "Hold a kit of a higher tier.";

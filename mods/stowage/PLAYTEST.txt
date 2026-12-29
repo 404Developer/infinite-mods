@@ -67,6 +67,16 @@ Try the workshop
     the wall through Store Input and Store Output. Unlink the ports and
     confirm that the original drawer still holds the expected quantity.
 
+16. Try a Hopper on the middle of three stacked barrels. Put four copper bars
+    in the top barrel. Expect four at the bottom. Repeat with an advanced
+    hopper and a top-face copper sample. Iron should stay in the top barrel.
+17. Fit a Pump to a barrel between two tanks. Choose Pull in at the first tank
+    and Push out at the second. Leave just 250 mB of room in the second tank.
+    Move 250 mB from a 1,000 mB source and check that 750 mB remains.
+18. Use a Link Key with compatible empty stores. Add stock through one view,
+    remove it through the other and restart. Keep Channels.bson with the world
+    and player backups. Try two Echo Drawers on the same frequency as well.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

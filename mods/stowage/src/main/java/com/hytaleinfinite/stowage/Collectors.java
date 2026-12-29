@@ -33,6 +33,7 @@ final class Collectors {
             for (long pos : tracker.positions(world)) {
                 var placed = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));
                 if (placed == null) continue;
+                if (Pack.hasService(placed.slot().get(), true)) MachineFeed.run(world, pos, placed);
                 portable(world, placed.slot(), centre(pos), null, placed, pos);
             }
         });

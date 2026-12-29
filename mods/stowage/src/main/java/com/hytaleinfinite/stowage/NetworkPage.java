@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import org.joml.Vector3i;
 
@@ -15,7 +16,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** The tool can reveal labels hidden from the public face. It cannot grant access to a claim. */
 public final class NetworkPage extends BlockScreen {
     static final List<String> ACTIONS = List.of("Select", "Inspect", "Connected", "RangeUp", "RangeDown", "Add",
-        "Remove", "First", "AddBox", "RemoveBox", "Auto", "NextCell", "Lock", "Recover", "Prune",
+        "Remove", "ClearMark", "Face", "Flow", "First", "AddBox", "RemoveBox", "Auto", "NextCell", "Lock", "Recover", "Prune",
         "Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill");
     private static final List<String> LABELS = List.of("Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill");
     private final long pos;
@@ -26,6 +27,7 @@ public final class NetworkPage extends BlockScreen {
     private Linking.Order order;
     private String pending = "", notice = "";
     private int cell;
+    private Direction face = Direction.NORTH;
 
     private NetworkPage(Carry carry, Vector3i block, Linking.Target target) {
         super(carry.player(), carry.world(), block, "Pages/Infinite/Stowage_Network.ui");
@@ -62,10 +64,14 @@ public final class NetworkPage extends BlockScreen {
         return switch (action) {
             case "Select", "Connected", "RangeUp", "RangeDown" -> target.hub();
             case "Prune" -> target.hub() && operator();
+            case "ClearMark" -> target.hub() && NetworkTool.read(held) != null;
+            case "Face", "Flow" -> target.store() != null
+                && (target.store().node() == null || target.store().node().entrance());
             case "Recover" -> target.links().parent() != null && operator();
             case "Add", "Remove" -> target.eligible();
             case "Auto" -> target.eligible() && target.links().parent() == null;
-            case "First", "AddBox", "RemoveBox", "Lock" -> target.drawer();
+            case "First", "AddBox", "RemoveBox" -> target.drawer();
+            case "Lock" -> target.drawer() && (target.store() == null || !target.store().channel());
             case "NextCell" -> target.drawer() && cells() > 1;
             case "Inspect" -> true;
             default -> !target.hub() && (target.store() == null || !target.store().controller());
@@ -77,12 +83,15 @@ public final class NetworkPage extends BlockScreen {
         var tray = target.store();
         if (target.hub()) {
             var wall = Wall.open(world, pos, null, playerRef.getUuid());
+            if (wall == null) return "No controller access.";
             var route = Routes.resolve(wall);
             return route.items().size() + " trays   /   " + route.tanks().size() + " tanks   /   "
                 + route.missing() + " unavailable   /   radius " + target.links().radius();
         }
         if (tray.controller()) return tray.node() == NetworkNode.CONNECTOR ? "Bridges a one-block gap" :
             "Endpoint   /   " + (Routes.head(world, pos, tray) != null ? "Online" : "Check binding or group");
+        tray = Channels.stock(tray);
+        if (tray == null) return "No channel. Open the drawer holding this tool to create or join one.";
         var item = tray.sample(cell);
         String stock = tray.drawer() ? (tray.locked(cell) ? "Locked   " : "Open   ")
             + (item == null ? "Empty" : item.getItemId() + "   " + Format.number(tray.count(cell))
@@ -112,6 +121,13 @@ public final class NetworkPage extends BlockScreen {
         }
         view.text("#Fittings", fitting);
         for (String action : ACTIONS) view.visible("#" + action, visible(action));
+        view.text("#FaceText", face.name());
+        view.text("#FlowText", target.store() == null ? "" : "Port  /  " + switch (target.store().closed(face)) {
+            case 1 -> "Output";
+            case 2 -> "Input";
+            case 3 -> "Closed";
+            default -> "Both";
+        });
         view.text("#ConnectedText", links.connected() ? "Use adjacent only" : "Discover connected");
         view.text("#AutoText", links.isolated() ? "Allow discovery" : "Isolate");
         view.text("#NextCellText", "Front " + (cell + 1) + " / next");
@@ -133,6 +149,7 @@ public final class NetworkPage extends BlockScreen {
         NetworkTool.highlight(playerRef, pos, target.hub());
         if (target.hub()) {
             var wall = Wall.open(world, pos, null, playerRef.getUuid());
+            if (wall == null) return "No controller access.";
             var routes = Routes.resolve(wall);
             for (var member : routes.items()) NetworkTool.highlight(playerRef, member.pos(), false);
             for (var tank : routes.tanks()) NetworkTool.highlight(playerRef, tank.pos(), false);
@@ -148,8 +165,10 @@ public final class NetworkPage extends BlockScreen {
             for (int i = 0; i < links.size(); i++) {
                 var p = links.get(i);
                 if (Blocks.sectionRef(world, x(p.pos()), y(p.pos()), z(p.pos())) == null) continue;
-                var other = Linking.Target.at(world, p.pos());
-                if ((other == null || !p.id().equals(other.id())) && Wall.permitted(world, p.pos(), null, playerRef.getUuid())) {
+                var store = Cabinet.at(world, p.pos());
+                var tank = Cistern.at(world, p.pos());
+                if ((store == null || !p.id().equals(store.id())) && (tank == null || !p.id().equals(tank.identity()))
+                        && Wall.permitted(world, p.pos(), null, playerRef.getUuid())) {
                     next = next.edit(p.pos(), null);
                 }
             }
@@ -171,6 +190,22 @@ public final class NetworkPage extends BlockScreen {
         switch (button) {
             case "Inspect" -> { return inspect(); }
             case "Select" -> { return save(new NetworkTool.Selection(world.getWorldConfig().getUuid(), pos, id, null)); }
+            case "Face" -> {
+                face = Direction.ALL[(face.ordinal() + 1) % Direction.ALL.length];
+                return "Select a world face. The port setting can only narrow its built-in direction.";
+            }
+            case "Flow" -> {
+                if (!Linking.allowed(carry, pos) || !target.current(world)) return "Cannot change this face.";
+                target.store().cycle(face);
+                Linking.dirty(world, pos);
+                return "Port setting saved.";
+            }
+            case "ClearMark" -> {
+                if (!hand.replace(held, NetworkTool.clear(held)))
+                    return "Tool changed.";
+                held = hand.get();
+                return "Controller and corner cleared.";
+            }
             case "First" -> { return mark == null ? "Select a controller first." : save(mark.corner(pos)); }
             case "NextCell" -> { cell = (cell + 1) % cells(); return ""; }
             case "RangeUp", "RangeDown" -> { return Linking.range(carry, target, button.equals("RangeUp")); }
@@ -188,7 +223,10 @@ public final class NetworkPage extends BlockScreen {
             default -> {
                 if (!Linking.allowed(carry, pos) || !isThere() || !target.current(world)) return "Cannot edit this block.";
                 if (button.equals("Lock")) {
-                    boolean changed = target.tank() != null ? target.tank().toggle(cell) : target.store().toggleLock(cell, null);
+                    boolean changed;
+                    if (target.tank() != null) changed = target.tank().toggle(cell);
+                    else if (target.store().channel()) return "Use the shared inventory to change its sample lock.";
+                    else changed = target.store().toggleLock(cell, null);
                     if (changed) Linking.dirty(world, pos);
                     return changed ? "Sample lock changed." : "Fill this front first.";
                 }
