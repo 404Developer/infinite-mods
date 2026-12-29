@@ -18,6 +18,10 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.lattice.Device;
+import com.hytaleinfinite.lattice.Crafting;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hypixel.hytale.protocol.BenchType;
 import com.hytaleinfinite.lattice.ResourceStack;
 import com.hytaleinfinite.stowage.Cabinet;
 import java.util.concurrent.atomic.AtomicReference;
@@ -275,9 +279,93 @@ public final class StowageLatticeTests extends JavaPlugin {
         }
     }
 
+    private void buildCraft() {
+        String[] line = {"Creative_Energy_Cell", "Drive", "Interface", "Pattern_Terminal", "Pattern_Provider", "Assembler",
+            "Crafting_Storage_1K", "Crafting_Terminal", "Storage_Bus"};
+        for (int i = 0; i < line.length; i++) put(i,14,"Lattice_" + line[i]);
+        put(8,13,"Stowage_Drawer");
+        check(Blocks.place(world,X+4,Y+1,Z+14,"Lattice_Controller",Direction.UP), "Power the pattern network");
+    }
+
+    private void prepareCraft() {
+        var drive = node(1,14);
+        drive.bays().setItemStackForSlot((short)0,new ItemStack("Lattice_Item_Cell_1K"),false);
+        drive.changed();
+        node(8,14).configure(Direction.NORTH,null,0,0);
+        node(8,14).priority(60);
+        var bar = new ItemStack("Ingredient_Bar_Copper");
+        check(port(8,13).insert(bar,false)==1 && Cabinet.toggleLock(world,pack(X+8,Y,Z+13),null,bar),
+            "Set dedicated copper drawer for crafting");
+    }
+
+    private void reserveCraft() {
+        var cpu = node(6,14);
+        var pattern = node(3,14);
+        var terminal = node(7,14);
+        var bus = node(8,14);
+        var provider = node(4,14);
+        var bar = new ItemStack("Ingredient_Bar_Copper");
+        var fibre = new ItemStack("Ingredient_Fibre");
+        var net = terminal.network();
+        var recipe = MachineRecipes.automatic(BenchType.Crafting).stream()
+            .filter(r -> r.getPrimaryOutput()!=null && "Stowage_Blank_Fitting".equals(r.getPrimaryOutput().getItemId()))
+            .findFirst().orElseThrow().getId();
+        check(cpu.online() && terminal.online() && node(5,14).online() && bus.online(), "Crafting line online");
+        pattern.bays().setItemStackForSlot((short)0,new ItemStack("Lattice_Blank_Pattern"),false);
+        check(Crafting.encode(pattern,recipe)
+            && Containers.move(pattern.result(),(short)0,provider.bays(),(short)0,1)==1, "Encode a real Stowage recipe");
+        provider.changed();
+        try (var tx = node(1,14).beginCellTransaction()) {
+            check(tx.insert(fibre,2)==2 && tx.count(fibre)==2 && tx.count(bar)==0, "The drawer and cell own different ingredients");
+            tx.commit();
+        }
+        check(net.stored(fibre)==2 && net.stored(bar)==1 && count(8,13,bar)==1, "Fibre in cell, copper in drawer");
+        bus.access(1,false);
+        // A missing ingredient leaves a waiting order. The CPU must not debit the available fibre either.
+        var waiting = Crafting.request(terminal,recipe,1);
+        check(waiting.startsWith("Queued") && cpu.pending()==1 && cpu.reserved(bar)==0 && cpu.reserved(fibre)==0
+            && net.stored(fibre)==2 && count(8,13,bar)==1, "An insertion-only ingredient cannot be reserved " + waiting
+            + " / " + cpu.pending() + " / " + cpu.reserved(bar) + " / " + cpu.reserved(fibre));
+        check(Crafting.cancelJob(cpu) && cpu.pending()==0 && count(8,13,bar)==1 && net.stored(fibre)==2,
+            "Cancelling an unpaid order does not invent a refund");
+        bus.access(0,false);
+        var reply = Crafting.request(terminal,recipe,1);
+        check(reply.startsWith("Queued") && cpu.reserved(bar)==1 && cpu.reserved(fibre)==2 && count(8,13,bar)==0,
+            "Reserve one bar and two fibre " + reply + " / " + cpu.reserved(bar) + " / " + cpu.reserved(fibre));
+        check(!Crafting.request(terminal,recipe,1).startsWith("Queued") && cpu.reserved(bar)==1 && net.stored(fibre)==0,
+            "Competing job cannot spend reserved materials");
+        check(Crafting.cancelJob(cpu) && !Crafting.cancelJob(cpu) && net.stored(fibre)==2
+            && net.stored(bar)==1 && count(8,13,bar)==1, "Cancellation refunds once to eligible destinations");
+        check(Crafting.request(terminal,recipe,1).startsWith("Queued") && Crafting.suspendJob(cpu,true)
+            && cpu.jobSuspended() && cpu.reserved(bar)==1 && cpu.reserved(fibre)==2, "Persist a suspended physical stock order");
+        log("A04: one bar from the drawer and two fibre from the cell reserved, cancelled, then suspended");
+    }
+
+    private void resumeCraft() {
+        var cpu = node(6,14);
+        var net = cpu.network();
+        var bar = new ItemStack("Ingredient_Bar_Copper");
+        var fibre = new ItemStack("Ingredient_Fibre");
+        check(cpu.jobSuspended() && cpu.reserved(bar)==1 && cpu.reserved(fibre)==2 && net.stored(bar)==0
+            && net.stored(fibre)==0 && count(8,13,bar)==0, "Restart retains only the CPU's paid ingredients");
+        check(Crafting.suspendJob(cpu,false), "Resume one interrupted order");
+    }
+
+    private void verifyCraft() {
+        var cpu = node(6,14);
+        var net = cpu.network();
+        var bar = new ItemStack("Ingredient_Bar_Copper");
+        var fibre = new ItemStack("Ingredient_Fibre");
+        var product = new ItemStack("Stowage_Blank_Fitting");
+        log("A04: " + net.stored(product) + " finished fitting, " + cpu.pending() + " pending");
+        check(cpu.pending()==0 && net.stored(product)==1 && net.stored(bar)==0 && net.stored(fibre)==0
+            && cpu.reserved(bar)==0 && cpu.reserved(fibre)==0, "One actual output and no duplicate payment");
+    }
+
     private void run(int step) {
         if (step == 0 && !resume) {
             buildBuses();
+            buildCraft();
             put(0, 0, "Stowage_Drawer");
             put(1, 0, "Stowage_Store_Controller");
             put(2, 0, "Stowage_Field_Chest");
@@ -301,6 +389,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         }
         if (step == 14 && !resume) {
             primeBuses();
+            prepareCraft();
             for (int i = 0; i < 2; i++) node(i, 1).configure(Direction.NORTH, null, 0, 0);
             var rack = node(1, 2);
             rack.bays().setItemStackForSlot((short) 0, new ItemStack("Lattice_Item_Cell_4K"), false);
@@ -344,8 +433,10 @@ public final class StowageLatticeTests extends JavaPlugin {
             compact();
             fluids();
             mounted();
-            if (resume) { delivery(); finish(true); }
+            if (resume) { delivery(); resumeCraft(); }
+            else reserveCraft();
         }
         if (!resume) outages(step);
+        else if (step == 230) { verifyCraft(); finish(true); }
     }
 }
