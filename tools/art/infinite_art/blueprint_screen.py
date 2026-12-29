@@ -181,6 +181,18 @@ def setup():
         y = 52 + 31 * i
         yield label(KEY+name.lower(), 2, y, 132, 20, 14, GOLD)
         yield button(name, "Swap", "", 146, y, dynamic=True)
+    # BlueprintPage exposes this extra row when the player selects a destructive operation.
+    equipment = label(KEY+"equipment", 2, 0, 132, 20, 14, GOLD)
+    dismantle = button("Dismantle", "Swap", "", 146, 0, dynamic=True)
+    group = hidden("EmptyEquipment", 0, 141, 208, 21, equipment + "\n" + dismantle)
+    lines, depth = [], 0
+    for line in map(str.strip, group.splitlines()):
+        if line.startswith(("}", ")")):
+            depth -= 1
+        lines.append("  " * depth + line)
+        if line.endswith(("{", "(")):
+            depth += 1
+    yield "\n      ".join(lines)
 
 
 def archive():
@@ -202,7 +214,10 @@ def controls(folder):
     mirror = folder == MIRROR
     for i in range(17):
         name = f"Top{i or 'Idle'}"
-        yield hidden(name, 140, 0, 256, 28, picture=folder + "/" + name)
+        # The return stroke visits the same seven positions in reverse. Keep the timing and
+        # individual UI nodes while reusing the identical textures in the combined atlas.
+        picture = name if i <= 9 else f"Top{18 - i}"
+        yield hidden(name, 140, 0, 256, 28, picture=folder + "/" + picture)
     title = KEY + ("mirrorTitle" if mirror else "printerTitle")
     yield label(title, 193, 30, 150, 16, 18, "#3a2205")
     yield button("Jobs", "Swap", "", 69, 28, dynamic=True)
@@ -279,7 +294,7 @@ def build_screen():
         save(mark, root / PAPER / f"{name}@2x.png")
     for folder in (PAPER, MIRROR):
         save(fascia(folder == MIRROR), root / folder / "Front@2x.png")
-        for i in range(17):
+        for i in range(10):
             save(header(folder == MIRROR, i), root / folder / f"Top{i or 'Idle'}@2x.png")
         elements = "\n\n    ".join(controls(folder))
         page = f"""// tools/art/infinite_art/blueprint_screen.py

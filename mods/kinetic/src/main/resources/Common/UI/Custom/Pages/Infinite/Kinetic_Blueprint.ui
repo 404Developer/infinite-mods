@@ -82,49 +82,49 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top10.png";
+      Background: "Kinetic_Blueprint/Top8.png";
     }
 
     Group #Top11 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top11.png";
+      Background: "Kinetic_Blueprint/Top7.png";
     }
 
     Group #Top12 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top12.png";
+      Background: "Kinetic_Blueprint/Top6.png";
     }
 
     Group #Top13 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top13.png";
+      Background: "Kinetic_Blueprint/Top5.png";
     }
 
     Group #Top14 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top14.png";
+      Background: "Kinetic_Blueprint/Top4.png";
     }
 
     Group #Top15 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top15.png";
+      Background: "Kinetic_Blueprint/Top3.png";
     }
 
     Group #Top16 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Blueprint/Top16.png";
+      Background: "Kinetic_Blueprint/Top2.png";
     }
 
     Label {

@@ -82,49 +82,49 @@ $C.@PageOverlay {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top10.png";
+      Background: "Kinetic_Symmetry_Mirror/Top8.png";
     }
 
     Group #Top11 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top11.png";
+      Background: "Kinetic_Symmetry_Mirror/Top7.png";
     }
 
     Group #Top12 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top12.png";
+      Background: "Kinetic_Symmetry_Mirror/Top6.png";
     }
 
     Group #Top13 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top13.png";
+      Background: "Kinetic_Symmetry_Mirror/Top5.png";
     }
 
     Group #Top14 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top14.png";
+      Background: "Kinetic_Symmetry_Mirror/Top4.png";
     }
 
     Group #Top15 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top15.png";
+      Background: "Kinetic_Symmetry_Mirror/Top3.png";
     }
 
     Group #Top16 {
       LayoutMode: Full;
       Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
       Visible: false;
-      Background: "Kinetic_Symmetry_Mirror/Top16.png";
+      Background: "Kinetic_Symmetry_Mirror/Top2.png";
     }
 
     Label {

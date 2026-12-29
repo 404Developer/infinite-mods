@@ -231,7 +231,11 @@ fun pngSize(png: File): Pair<Int, Int> {
 tasks.register("checkUiAtlas") {
     group = "infinite"
     description = "Checks the combined pixel area of the mods' menu images."
-    val images = releaseProjects.map { it.fileTree("src/main/resources/Common/UI/Custom") { include("**/*.png") } }
+    // Count the actual client resources, including icons copied to UI paths at build time.
+    dependsOn(releaseProjects.map { "${it.path}:processResources" })
+    val images = releaseProjects.map { project ->
+        project.fileTree(project.layout.buildDirectory.dir("resources/main/Common/UI/Custom")) { include("**/*.png") }
+    }
     inputs.files(images)
     doLast {
         val budget = 64L * 1024 * 1024
