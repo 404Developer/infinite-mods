@@ -201,7 +201,7 @@ final class Wall implements ItemPort {
         @Override public long storageBase(long adjacent) { return member.pos; }
         @Override public Object storageKey(long adjacent) { return new Group(Set.of(member.store.id())); }
         private boolean present() {
-            if (!member.store.shared) return wall.route().members.contains(member);
+            if (!member.store.shared) return Routes.present(wall, member);
             if (!wall.world.isInThread() || Cabinet.at(wall.world, member.pos) != endpoint) return false;
             for (var next : wall.route().members) {
                 if (next.pos == member.pos && next.closed == member.closed && next.store.shared

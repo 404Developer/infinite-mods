@@ -199,10 +199,14 @@ final class NetworkTests {
             case 10 -> a.click("Connected");
             case 15 -> {
                 test(port(HUB).stockSources().size() == 3, "Cross one clear gap from a connector");
+                var held = port(HUB).stockSources().stream().filter(source -> source.storageBase(HUB) == TAIL).findFirst().orElseThrow();
+                deny(BRIDGE);
+                test(!held.canExtract() && port(HUB).stockSources().size() == 1, "A retained downstream handle rechecks its connector");
+                deny.close();
                 put(GAP, "Rock_Stone");
-                test(port(HUB).stockSources().size() == 1, "Gap obstruction closes the downstream branch");
+                test(!held.canExtract() && port(HUB).stockSources().size() == 1, "Gap obstruction closes the downstream branch");
                 put(GAP, "air");
-                test(port(HUB).stockSources().size() == 3, "Opening a gap re-enables the cached branch");
+                test(held.canExtract() && port(HUB).stockSources().size() == 3, "Opening a gap re-enables the cached branch");
                 a.dismiss();
             }
             case 20 -> link(FAR);

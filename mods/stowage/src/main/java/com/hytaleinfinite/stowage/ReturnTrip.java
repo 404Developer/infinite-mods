@@ -2,11 +2,14 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** One quote for one exact carried pack. Consume it once, on the world's thread. */
@@ -65,7 +68,7 @@ public final class ReturnTrip {
     private final List<Line> lines = new ArrayList<>();
     private ItemStack result;
     private boolean used;
-    private com.hypixel.hytale.server.core.universe.PlayerRef viewer;
+    private PlayerRef viewer;
     private String problem = "";
 
     public static boolean bind(World world, long pos, UUID actor, Slot tag) {
@@ -197,9 +200,8 @@ public final class ReturnTrip {
         if (viewer != null) {
             var here = Carry.of(wall.world, viewer);
             long p = wall.pos;
-            if (here == null || here.at().distanceSquared(com.hytaleinfinite.api.world.BlockPos.x(p)+.5,
-                    com.hytaleinfinite.api.world.BlockPos.y(p)+.5, com.hytaleinfinite.api.world.BlockPos.z(p)+.5) > 36
-                    || !java.util.Objects.equals(pack, here.pack()) || tag != null && !tag.equals(here.hand())) return false;
+            if (here == null || here.at().distanceSquared(BlockPos.x(p)+.5, BlockPos.y(p)+.5, BlockPos.z(p)+.5) > 36
+                    || !Objects.equals(pack, here.pack()) || tag != null && !tag.equals(here.hand())) return false;
         }
         if (used || !wall.live() || pack == null || pack.get() != original || tag != null && tag.get() != ticket
                 || !route.equals(wall.route())) return false;

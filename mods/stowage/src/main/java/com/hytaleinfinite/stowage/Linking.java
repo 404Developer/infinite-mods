@@ -31,9 +31,10 @@ final class Linking {
         UUID id() { return store == null ? tank.identity() : store.id(); }
         String title() { return store != null ? store.spec().title() : tank.id().substring(8).replace('_', ' '); }
         void apply(World world, StoreLinks next) {
+            var previous = links();
             if (store != null) store.links(next);
             else tank.links(next);
-            Routes.changed(world, pos);
+            if (hub() || previous.parent() != next.parent() || previous.isolated() != next.isolated()) Routes.changed(world, pos);
             dirty(world, pos);
         }
     }

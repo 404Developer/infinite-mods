@@ -56,6 +56,10 @@ final class ChannelChecks {
                     && Channels.retired(other.get()) && Channels.get(id) == null, "Only primary can retire an empty group");
                 var cabinet = NetworkChecks.create(Cabinet.CHEST);
                 check(Channels.compatible(cabinet), "Bare store accepts a key");
+                cabinet.plan("Exclude", 2, null);
+                check(!Channels.compatible(cabinet), "Do not silently lose a sorting rule");
+                cabinet.plan("Exclude", 2, null);
+                check(Channels.compatible(cabinet), "A cleared slot plan does not block an empty link");
                 cabinet.put(new ItemStack(ore), false);
                 check(!Channels.compatible(cabinet), "Do not consume an occupied tray");
                 var pack = new ItemStack(Pack.IRON);

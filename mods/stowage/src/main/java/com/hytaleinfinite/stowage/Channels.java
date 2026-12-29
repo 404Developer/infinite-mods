@@ -132,8 +132,11 @@ final class Channels {
         };
     }
     static boolean compatible(Cabinet shell) {
-        if (!shell.available() || shell.partner() != null || schema(shell.spec().id()) == null || shell.plan() != null
+        if (!shell.available() || shell.partner() != null || schema(shell.spec().id()) == null || shell.displaySlot() >= 0
                 || shell.bulk() || shell.fitted() || !shell.fittings().vacant() || !shell.contents().isEmpty()) return false;
+        if (shell.plan() != null) for (int i = 0; i < shell.slots(); i++) {
+            if (shell.reserved(i) || shell.excluded(i) || shell.remembered(i) != null) return false;
+        }
         for (int i = 0; i < shell.spec().compartments(); i++) if (shell.locked(i)) return false;
         return true;
     }
