@@ -1,0 +1,46 @@
+{
+  "TranslationProperties": {
+    "Name": "stowagegear.items.Stowage_Pressed_Felt.name",
+    "Description": "stowagegear.items.Stowage_Pressed_Felt.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Pressed_Felt.png",
+  "Model": "Items/Infinite/Stowage/Pressed_Felt.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Pressed_Felt.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Item",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Stowage_Fibre_Bale",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

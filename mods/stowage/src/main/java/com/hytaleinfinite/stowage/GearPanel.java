@@ -42,7 +42,7 @@ final class GearPanel {
         view.visible("#RigPause", rule != null);
         view.visible("#RigPrev", rule != null && selected > 0);
         view.visible("#RigNext", rule != null && selected + 1 < tray.getCapacity());
-        boolean settings = rule != null && (rule.pipe != null || rule.bin != null);
+        boolean settings = rule != null && (rule.pipe != null || rule.bin != null || rule.press != null);
         view.visible("#RigReview", false);
         if (!options || rule == null || rule.bin == null) disposal.clear();
         if (!settings) options = false;
@@ -50,7 +50,9 @@ final class GearPanel {
         view.visible("#RigOptions", options);
         view.visible("#RigFilters", filter && !options);
         if (settings) {
-            view.text("#RigConfigText", options ? "Common filters" : rule.bin != null ? "Deletion settings" : "Transfer settings");
+            view.text("#RigConfigText", options ? "Common filters" : rule.bin != null ? "Deletion settings"
+                : rule.press != null ? "Compaction settings" : "Transfer settings");
+            if (options && rule.press != null) rule.press.show(view,type.advanced(module));
             if (options && rule.bin != null) disposal.show(view, module, rule, selected);
             if (options && rule.pipe != null) showPipeline(view, rule.pipe, type, type.advanced(module));
         }
@@ -113,6 +115,20 @@ final class GearPanel {
         view.text("#RigOptionHint", hint.length() > 43 ? hint.substring(0, 40) + "..." : hint);
     }
 
+    /** Run a local operation only from its visible configuration page. */
+    String operate(SimpleItemContainer tray, String button, SimpleItemContainer stock, java.util.function.IntPredicate blocked) {
+        dirty = false;
+        if (!options || selected < 0 || selected >= tray.getCapacity()) return null;
+        var module = tray.getItemStack(selected);
+        if (Fitting.type(module) != Fitting.COMPACTOR
+                || !("RigOption2".equals(button) || "RigOption3".equals(button))) return null;
+        boolean unpack = "RigOption3".equals(button);
+        int n = Compactor.operate(module, stock, blocked, unpack);
+        dirty = n > 0;
+        return dirty ? (unpack ? "Unpacked one form." : "Compacted " + n + " batches.")
+            : "Nothing changed. Check the filter, fitting and free space.";
+    }
+
     boolean changed() {
         boolean save = dirty;
         dirty = false;
@@ -143,13 +159,16 @@ final class GearPanel {
             dirty = true;
             return "Socket order saved.";
         }
-        if ((rule.pipe != null || rule.bin != null) && "RigConfig".equals(button)) {
+        if ((rule.pipe != null || rule.bin != null || rule.press != null) && "RigConfig".equals(button)) {
             options = !options;
+            if (rule.press != null) return options ? "Compact items on deposit or now." : "Filter the ingredients.";
             if (rule.bin != null) return options ? "Choose a source and review the deletion rule." : "Use an explicit allow list.";
             return options ? "Configure each world face separately." : "Common filters apply to every face.";
         }
         if (rule.bin != null && !button.startsWith("RigOption") && !"RigPause".equals(button)) rule.bin.disarm();
-        if (options && rule.bin != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
+        if (options && rule.press != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
+            if (!rule.press.edit(button,kind.advanced(module))) return "Use Common filters to choose a sample.";
+        } else if (options && rule.bin != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
             String note = disposal.edit(button, module, rule, selected);
             if (note != null) return note;
         } else if (options && rule.pipe != null && (button.startsWith("RigOption") || "Sample".equals(button))) {

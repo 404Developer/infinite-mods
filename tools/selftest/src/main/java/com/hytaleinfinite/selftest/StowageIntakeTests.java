@@ -53,6 +53,15 @@ final class StowageIntakeTests {
         player.stand(X+.5,Y,Z+2.5);
     }
 
+    private static final String FIBRE = "Ingredient_Fibre", BALE = "Stowage_Fibre_Bale",
+        FELT = "Stowage_Pressed_Felt", BAR = "Ingredient_Bar_Copper", BUNDLE = "Stowage_Copper_Bundle";
+
+    private ItemPort press() { return ItemLookup.find(world,X+3,Y,Z,Direction.EAST); }
+    private int stock(String id) {
+        var sample = press().extract(64,i -> id.equals(i.getItemId()),true);
+        return ItemStack.isEmpty(sample) ? 0 : sample.getQuantity();
+    }
+
     void play(int step) {
         switch (step) {
             case 0 -> prepare();
@@ -89,6 +98,43 @@ final class StowageIntakeTests {
                 require(count(0,OTHER)==3, "Unselected items stored normally");
                 player.dismiss();
             }
+            case 76 -> {
+                player.stand(X+3.5,Y,Z+2.5);
+                put(3,-1,0,"Rock_Stone");
+                put(3,-1,2,"Rock_Stone");
+                put(3,0,0,"Stowage_Field_Barrel");
+                bar.setItemStackForSlot((short)1,new ItemStack("Stowage_Advanced_Compactor"),false);
+            }
+            case 82 -> player.open(StorePage.open(player.ref(),BlockModule.getBlockEntity(world,X+3,Y,Z)));
+            case 86 -> player.click("Rig");
+            case 90 -> player.click("Belt",1,false);
+            case 94 -> player.click("RigConfig");
+            case 98 -> {
+                require(player.text("RigOption2Text").contains("Compact now"), "Press configuration");
+                require(press().insert(new ItemStack(FIBRE,17),true)==17 && stock(FIBRE)==0 && stock(BALE)==0,
+                    "Quoted conversion does not create anything");
+                require(press().insert(new ItemStack(FIBRE,17),false)==17 && stock(FIBRE)==1 && stock(BALE)==4
+                    && stock(FELT)==0, "Real four-to-one input defaults to reversible recipes");
+                player.dismiss();
+            }
+            case 106 -> player.open(StorePage.open(player.ref(),BlockModule.getBlockEntity(world,X+3,Y,Z)));
+            case 110 -> player.click("Rig");
+            case 114 -> player.click("RigConfig");
+            case 118 -> player.click("RigOption3");
+            case 122 -> {
+                require(stock(FIBRE)==5 && stock(BALE)==3, "Unpack one bale through the screen");
+                player.click("RigOption4");
+            }
+            case 126 -> {
+                require(player.text("RigOptionHint").contains("irreversible"), "Display irreversible recipe setting");
+                player.click("RigOption2");
+            }
+            case 130 -> {
+                require(stock(FIBRE)==1 && stock(BALE)==0 && stock(FELT)==1, "Explicit one-way recipe leaves the odd fibre");
+                player.dismiss();
+            }
+            case 136 -> require(press().insert(new ItemStack(BAR,19),false)==19 && stock(BAR)==1
+                && stock(BUNDLE)==2, "Two real nine-price batches, one left");
             case 68 -> {
                 var item = bar.getItemStack((short)2);
                 require(tray(0).insert(item,true)==6 && count(0,METAL)==0
@@ -100,6 +146,8 @@ final class StowageIntakeTests {
     }
 
     void verify() {
+        check.accept(stock(FIBRE)==1 && stock(BALE)==0 && stock(FELT)==1 && stock(BAR)==1 && stock(BUNDLE)==2,
+            "Reload preserves compacted stock and unprocessed remainders");
         check.accept(count(0,METAL)==6 && count(0,OTHER)==3, "Reload keeps paid stock without reviving the discarded piece");
     }
 }

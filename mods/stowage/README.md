@@ -208,6 +208,23 @@ Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nestin
 
 A Protection fitting prevents ordinary damage and breaking while placed. Use **Lift** to recover the pack. A dropped fitted pack receives invulnerability and loses its despawn timer. This does not change the world's death rules.
 
+### Compact a tray
+
+A **Compactor** turns four Fibre into one Fibre Bale. **Advanced Compactor**
+also packs nine copper, iron or gold bars into a bundle and nine bundles into
+a crate. The material keeps its remainder. **Unpack one** reverses one step
+when the output fits. These are separate items in the tray. A compacting
+drawer instead stores one balance that can be withdrawn in multiple forms.
+
+In **Compaction settings**, choose hand deposits, automated intake or
+**Manual only**. **Compact now** processes matching stock already in the
+tray. Protected, fixed and remembered slots are excluded. Custom item data
+stays on the original item. Under **Common filters** select the ingredients.
+
+The advanced press also offers **Allow 4 bales to felt**. This is an
+irreversible recipe. It starts off. Enabling it allows four Fibre Bales to
+become one Pressed Felt, a component used to make a Compactor.
+
 ### Review a disposal rule
 
 Fit **Disposal** or **Advanced Disposal**. Both start disarmed. Copy a

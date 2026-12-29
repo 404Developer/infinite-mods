@@ -469,14 +469,18 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     int intake(int part, ItemStack item, boolean manual, boolean simulate, Disposal.Receipt receipt) {
         if (!available() || part < 0 || part >= spec().compartments() || priority(part,item) < 0) return 0;
         return Disposal.admit(rule(Fitting.DISPOSAL), item, manual,
-            () -> put(part, item, simulate), simulate ? null : receipt);
+            () -> put(part, item, simulate, manual), simulate ? null : receipt);
     }
 
     int put(ItemStack item, boolean simulate) {
         return Wall.distribute(List.of(this), item, false, simulate);
     }
 
-    int put(int part, ItemStack item, boolean simulate) {
+    int put(int part, ItemStack item, boolean simulate) { return put(part,item,simulate,false); }
+
+    boolean preserveSlot(int index) { return plan != null && (plan.skip(index) || plan.sample(index) != null); }
+
+    private int put(int part, ItemStack item, boolean simulate, boolean manual) {
         if (!available() || part < 0 || part >= spec().compartments() || priority(part, item) < 0) return 0;
         if (bulk != null) {
             int n = bulk.put(this, part, item, simulate);
@@ -486,7 +490,11 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         int first = start(part), last = end(part);
         int added = plan == null ? Cargo.insert(items, item, i -> i < first || i >= last, simulate)
             : plan.insert(items, item, simulate);
-        if (!simulate && added > 0) revision++;
+        if (!simulate && added > 0) {
+            var press = rule(Fitting.COMPACTOR);
+            if (press != null) Compactor.after(press, advanced(Fitting.COMPACTOR), items, this::preserveSlot, item, manual);
+            revision++;
+        }
         return added;
     }
 

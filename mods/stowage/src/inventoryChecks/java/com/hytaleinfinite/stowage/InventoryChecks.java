@@ -49,6 +49,7 @@ public final class InventoryChecks {
         }
         for (var id : Fitting.ITEMS.keySet()) items.put(id, new Sample(id, 1));
         items.put(ORE, new Sample(ORE, 64));
+        for (var key : List.of(Compactor.FIBRE,Compactor.BALE,Compactor.FELT)) items.put(key, new Sample(key,64));
         items.put(Finish.BRUSH, new Sample(Finish.BRUSH, 1));
         items.put("Fixture_Saw", new Sample("Fixture_Saw", 1));
         for (String id : List.of("Ingredient_Bar_Copper", "Stowage_Copper_Bundle", "Stowage_Copper_Crate",
@@ -86,6 +87,7 @@ public final class InventoryChecks {
             UnitChecks.run(ORE);
             PipelineChecks.run(ORE, TORCH);
             DisposalChecks.run(ORE, TORCH);
+            CompactorChecks.run(ORE);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);

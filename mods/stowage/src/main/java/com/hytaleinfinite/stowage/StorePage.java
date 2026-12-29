@@ -379,7 +379,8 @@ public final class StorePage extends BlockScreen {
     }
 
     private void configure(Pack bag, String command, ItemStack sample, int index) {
-        notice = gear.edit(bag.sockets(), command, sample, index, bag.removable(gear.selected));
+        notice = gear.operate(bag.sockets(), command, bag.items(), bag::protectedSlot);
+        if (notice == null) notice = gear.edit(bag.sockets(), command, sample, index, bag.removable(gear.selected));
         if (gear.changed()) save(bag, notice);
     }
 

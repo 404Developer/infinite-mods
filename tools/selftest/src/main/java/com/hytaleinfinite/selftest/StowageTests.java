@@ -152,7 +152,7 @@ public final class StowageTests extends JavaPlugin {
         var feed = new MachineFeedTests(world, a, this::check);
         extra.add(new Stage("Gravity feed and pumps", 224, feed::play, feed::verify));
         var intake = new StowageIntakeTests(world, a, this::check);
-        extra.add(new Stage("Reviewed intake", 72, intake::play, intake::verify));
+        extra.add(new Stage("Reviewed intake and compaction", 140, intake::play, intake::verify));
         var network = new NetworkTests(world, a, b, family, this::check);
         extra.add(new Stage("Controller networks", 799, network::play, network::verify));
     }

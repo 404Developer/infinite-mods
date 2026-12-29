@@ -82,6 +82,11 @@ Try the workshop
     a few test items only. Check the exact discarded and stored quantities.
     A pipe and a Return Tag must still deliver only into genuine storage.
 
+20. Fit an Advanced Compactor to a barrel. Insert 17 Fibre. Unpack one of
+    the four bales, then check that you have five Fibre and three bales.
+    Select the irreversible felt recipe and press Compact now. Expect one
+    Pressed Felt and one leftover Fibre after restarting.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

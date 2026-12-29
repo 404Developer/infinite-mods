@@ -1,0 +1,46 @@
+{
+  "TranslationProperties": {
+    "Name": "stowagegear.items.Stowage_Fibre_Bale.name",
+    "Description": "stowagegear.items.Stowage_Fibre_Bale.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Fibre_Bale.png",
+  "Model": "Items/Infinite/Stowage/Fibre_Bale.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Fibre_Bale.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Item",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

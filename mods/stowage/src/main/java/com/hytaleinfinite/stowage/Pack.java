@@ -349,7 +349,16 @@ public final class Pack {
     boolean input(ItemStack item) { return Fitting.INPUT.allows(sockets, item, items); }
     boolean output(ItemStack item) { return Fitting.OUTPUT.allows(sockets, item, items); }
 
-    int insert(ItemStack offer) { return input(offer) ? Cargo.insert(items, offer, this::protectedSlot, false) : 0; }
+    int insert(ItemStack offer) { return input(offer) ? add(offer,false) : 0; }
+
+    private int add(ItemStack offer, boolean byHand) {
+        int n = Cargo.insert(items, offer, i -> !byHand && protectedSlot(i), false);
+        if (n > 0) {
+            var press = Fitting.COMPACTOR.active(sockets);
+            if (press != null) Compactor.after(press, fitted(Fitting.COMPACTOR.upgrade), items, this::protectedSlot, offer, byHand);
+        }
+        return n;
+    }
 
     int collect(ItemStack offer) {
         if (!input(offer)) return 0;
@@ -361,7 +370,7 @@ public final class Pack {
     /** Only a deliberate edit can insert a child. Blank shells acquire an identity before insertion. */
     int manual(ItemStack offer, Disposal.Receipt receipt) {
         if (!isPack(offer)) return input(offer) ? Disposal.admit(Fitting.DISPOSAL.active(sockets), offer, true,
-            () -> Cargo.insert(items, offer, 0, false), receipt) : 0;
+            () -> add(offer,true), receipt) : 0;
         if (!fitted(Fitting.NEST.id)) return 0;
         var child = read(offer, true);
         if (child == null || id.equals(child.id)) return 0;

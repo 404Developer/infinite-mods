@@ -13,6 +13,10 @@ RECIPES = {
     "Input_Filter": ("Limit incoming items by sample or existing stock.", [(BLANK, 1), (art.HIDE_ID, 1)]),
     "Output_Filter": ("Filter outgoing automation and supply transfers.", [(BLANK, 1), (art.STEEL, 1)]),
     "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
+    "Fibre_Bale": ("Four Fibre. Use a Compactor or a two-form compacting drawer to unpack it.", [(art.FIBRE, 4)]),
+    "Pressed_Felt": ("Four fibre bales pressed into felt. This conversion is irreversible.", [("Stowage_Fibre_Bale", 4)]),
+    "Compactor": ("Press reversible batches of four. Choose filters and hand or automatic input in Fittings.",
+                  [(BLANK, 1), ("Stowage_Pressed_Felt", 1), (art.COPPER, 2)]),
     "Disposal": ("Discard selected new items after reviewing the rule. Disabled on installation.",
                  [(BLANK, 1), (art.STEEL, 3), (art.COPPER, 2)]),
     "Hopper": ("Pull from above and push below a store. Set the rate and batch in Transfer settings.",
@@ -34,12 +38,14 @@ RECIPES = {
     "Protection": ("Protect a dropped or placed pack. Removing this fitting restores normal handling.",
                    [(BLANK, 1), (art.STEEL, 3), ("Ingredient_Fire_Essence", 1)]),
 }
-FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector", "Hopper", "Pump", "Disposal")
+FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector", "Hopper", "Pump", "Disposal", "Compactor")
 for role in FILTERS:
     RECIPES["Advanced_" + role] = (
         "Nine samples and category, source, data, durability and tag matching. Configure in Fittings.",
         [("Stowage_" + role, 1), (GOLD, 1), (GLASS, 1)])
 
+RECIPES["Advanced_Compactor"] = ("Press fours or nines. Select the irreversible felt recipe separately.",
+                                 RECIPES["Advanced_Compactor"][1])
 RECIPES["Advanced_Disposal"] = ("Review a nine-sample filter before enabling deletion. Disabled on installation.",
                                 RECIPES["Advanced_Disposal"][1])
 
@@ -51,6 +57,13 @@ for name in ("Pump", "Hopper"):
 def shape(name):
     kind = name.removeprefix("Advanced_")
     box = art.part
+    if kind == "Fibre_Bale":
+        return [box("Spool", x, y, 0, 10, 9, 20, art.OAK, i % 2)
+                for i, (x,y) in enumerate(((-5,6), (5,6), (-5,15), (5,15)))] + [
+                box("Twine", 0, 10.5, z, 22, 20, 2, art.PLUM) for z in (-6,6)]
+    if kind == "Pressed_Felt":
+        return [box("Cloth", i-1, 3+3*i, 0, 22, 3, 18, art.PLUM, i % 2) for i in range(3)] + [
+                box("Binding", -4, 6, 0, 4, 11, 20, art.TEAL), box("Clasp", -4, 12, 0, 6, 2, 7, art.BRASS)]
     if kind in ("Pickup", "Deposit", "Restock", "Refill"):
         parts = art.fitting(kind)
     else:
@@ -82,6 +95,12 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Compactor":
+            relief("Piston", 0, 5, 4, 4, art.IRON)
+            relief("Platen", 0, 2, 14, 2)
+            for x in (-3,3):
+                relief("Bale", x, -2, 4, 4, art.TEAL)
+            relief("Base", 0, -6, 14, 2, art.IRON)
         elif kind == "Disposal":
             relief("Hinge", 0, 6, 6, 2)
             relief("Lid", 0, 4, 14, 2, art.IRON)
@@ -163,9 +182,10 @@ def generate(res, renders):
         data = dict(TranslationProperties=dict(Name=f"stowagegear.items.{key}.name", Description=f"stowagegear.items.{key}.description"),
                     Categories=["Infinite.Tools"], Icon=icon, Model=stem + ".blockymodel", Texture=stem + ".png",
                     IconProperties=dict(Scale=1, Rotation=[22.5, 45, 22.5], Translation=[0, -3]),
-                    MaxStack=16 if name == "Blank_Fitting" else 1, PlayerAnimationsId="Item",
+                    MaxStack=16 if name == "Blank_Fitting" else 64 if name in ("Fibre_Bale", "Pressed_Felt") else 1,
+                    PlayerAnimationsId="Item",
                     ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
-        if key != BLANK:
+        if key != BLANK and name not in ("Fibre_Bale", "Pressed_Felt"):
             data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseFitting")]))
         if bill:
             ingredients = [{("ResourceTypeId" if item == art.WOOD else "ItemId"): item, "Quantity": n} for item, n in bill]
