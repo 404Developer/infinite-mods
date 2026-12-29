@@ -942,6 +942,23 @@ unregister its recording. Removing the item definition itself needs a migration.
 New in 0.2. Items pass between blocks through **ports**. The game's chests and furnaces have them
 already, so anything that follows the standard works with those too.
 
+### Watching an aggregate inventory
+
+The development API offers an optional `ItemPort.stockStamp()` for background
+catalogue observers. Call it on the owning world thread for the current face.
+A null result keeps ordinary polling. Otherwise compare the returned value to
+the previous stamp for that endpoint. A different token signals that a fresh
+read may be needed. The stamp covers items and fluids visible from that face.
+It never represents a reservation or grants access. Re-resolve the face and
+check permissions, filters and power on every real request.
+
+Use an immutable opaque token and keep live inventories and worlds out of it.
+A preview must leave the token unchanged. A committed edit to a member,
+replacement or membership change must invalidate the previous view. If a
+permission or route can change independently, use a dynamic stamp. Notify
+active consumers at their usual interval even if the token stays equal.
+The observer can then skip idle enumeration without serving cached permissions.
+
 ### Ports
 
 A port is an `ItemPort`:

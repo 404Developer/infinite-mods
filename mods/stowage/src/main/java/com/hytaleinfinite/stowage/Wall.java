@@ -151,6 +151,13 @@ final class Wall implements ItemPort {
         return true;
     }
 
+    @Override public StockStamp stockStamp() {
+        if (!root.controller() || surfaceOnly || !live()) return null;
+        // A policy may change without changing a block. Do not expose private edit timing.
+        if (root != hub || MachinePermissions.registered()) return Routes.DYNAMIC;
+        return Routes.stamp(this);
+    }
+
     @Override public long storageBase(long adjacent) {
         if (!root.controller()) return pos;
         var members = route().members;
@@ -261,8 +268,16 @@ final class Wall implements ItemPort {
         return insert(offer, true);
     }
 
-    @Override public boolean canInsert() { return route().members.stream().anyMatch(Member::inlet); }
-    @Override public boolean canExtract() { return route().members.stream().anyMatch(Member::outlet); }
+    @Override public boolean canInsert() { return available(1); }
+    @Override public boolean canExtract() { return available(2); }
+
+    /** Pipe connection checks need a single permitted face. Real transfers still resolve the live route. */
+    private boolean available(int mask) {
+        if (surfaceOnly || !live() || (closed() & mask) != 0) return false;
+        if (root.controller()) return Routes.available(this,mask);
+        for (var member : route().members) if ((member.closed() & mask) == 0) return true;
+        return false;
+    }
 
     @Override public boolean canInsertAll(List<ItemStack> batch) {
         var trial = route().members.stream().filter(Member::inlet).map(m -> m.store.clone()).toList();
