@@ -68,6 +68,15 @@ public final class NetworkView {
         return grid.draw((long)requested,simulate,true,null);
     }
 
+    /** Exact exportable stock through currently available paths. A reading grants no reservation. */
+    public long stored(com.hypixel.hytale.server.core.inventory.ItemStack sample) {
+        if (!world.isInThread()) throw new IllegalStateException("Read on the owning world thread");
+        if (grid == null || !grid.current() || !grid.live()
+                || com.hypixel.hytale.server.core.inventory.ItemStack.isEmpty(sample)) return 0;
+        return grid.storage.contents().stream().filter(row -> sample.isStackableWith(row.sample()))
+            .mapToLong(Storage.Entry::amount).sum();
+    }
+
     /** Insert or withdraw one exact key for a powered member of this
      * component. Quantities are items or mB, and the result is the actual
      * transfer. A preview never changes inventory or submits a craft. */

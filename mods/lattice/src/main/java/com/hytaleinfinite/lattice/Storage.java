@@ -80,7 +80,14 @@ final class Storage implements ItemPort {
             // another buffer only towards a strictly higher priority.
             if (restocking!=null && view.items() instanceof Stocking.Items local && local.owner().grid==grid
                     && (inserting || restocking.priority<=local.owner().priority)) continue;
-            result.add(view);
+            if (!liquid && !inserting && view.remote() == null && view.machine() == null) {
+                // A controller and a second direct bus can point at the very same drawer.
+                // Preserve each bus's access policy and deduplicate by the restricted source.
+                for (var source : view.items().stockSources()) {
+                    result.add(source == view.items() ? view : new ExternalStorage(d,source.storageBase(view.base()),
+                        source,List.of(),null,view.sender(),null));
+                }
+            } else result.add(view);
         }
         if (!grid.links.isEmpty()) for (var socket:BridgePorts.linked(grid)) {
             var view=socket.storage(grid.world,liquid);
