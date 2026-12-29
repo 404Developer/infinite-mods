@@ -1,0 +1,76 @@
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 598, Height: 504);
+    Group { Anchor: (Left: 0, Top: 0, Width: 598, Height: 504); Background: #b77d3f; }
+    Group { Anchor: (Left: 3, Top: 3, Width: 592, Height: 498); Background: #2d2933; }
+    Group { Anchor: (Left: 12, Top: 12, Width: 574, Height: 54); Background: #43283e; }
+    Label { Anchor: (Left: 30, Top: 12, Width: 422, Height: 54);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "Convert a small chest";
+    }
+    Button #Close { Anchor: (Left: 492, Top: 22, Width: 76, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 76, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Close";
+    }
+    }
+    Label #Detail { Anchor: (Left: 14, Top: 74, Width: 570, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    ItemGrid #Contents { Anchor: (Left: 85, Top: 111, Width: 428, Height: 140);
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Group { Anchor: (Left: 34, Top: 271, Width: 530, Height: 69); Background: #211e29; }
+    ItemGrid #Result { Anchor: (Left: 64, Top: 284, Width: 44, Height: 44);
+      SlotsPerRow: 1; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #Destination { Anchor: (Left: 136, Top: 284, Width: 415, Height: 44);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Chest { Anchor: (Left: 34, Top: 356, Width: 130, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 130, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Chest";
+    }
+    }
+    Button #Barrel { Anchor: (Left: 172, Top: 356, Width: 130, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 130, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Barrel";
+    }
+    }
+    Button #Convert { Anchor: (Left: 310, Top: 356, Width: 254, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 254, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Confirm conversion";
+    }
+    }
+    Label { Anchor: (Left: 12, Top: 398, Width: 574, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Items stay in the same slots. The old shell is consumed.";
+    }
+    Group { Anchor: (Left: 12, Top: 437, Width: 574, Height: 54); Background: #171a22; }
+    Label #Notice { Anchor: (Left: 20, Top: 437, Width: 558, Height: 54);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdc9f, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+  }
+}

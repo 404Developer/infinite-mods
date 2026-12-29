@@ -274,6 +274,14 @@ public final class ItemLookup {
             return port.storageKey(BlockPos.pack(x, y, z));
         }
 
+        @Override @Nonnull
+        public List<ItemPort> stockSources() {
+            if (!available()) return List.of();
+            var sources = port.stockSources();
+            if (sources.size() == 1 && sources.getFirst() == port) return List.of(this);
+            return sources.stream().<ItemPort>map(source -> new Saved(source, world, x, y, z, type, owner)).toList();
+        }
+
         @Override public int minimumInsert() { return port.minimumInsert(); }
 
         @Override

@@ -1,0 +1,90 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.item.Containers;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntPredicate;
+
+/** Slot arithmetic shared by live stores, carried packs and private transfer previews. */
+final class Cargo {
+    private Cargo() {}
+
+    static boolean same(ItemStack a, ItemStack b) {
+        return !ItemStack.isEmpty(a) && !ItemStack.isEmpty(b)
+            && a.getItemId().equals(b.getItemId()) && a.equals(b.withQuantity(a.getQuantity()));
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean allowed(ItemStack item) {
+        if (ItemStack.isEmpty(item) || !item.isValid() || item.getItem() == null
+                || item.getQuantity() > item.getItem().getMaxStack() || Containers.holdsItems(item)) return false;
+        String id = item.getItemId();
+        if (id.startsWith("Stowage_") && id.endsWith("_Travel_Trunk") || Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
+                || id.startsWith("Glyph_") && id.endsWith("Rover")
+                || id.startsWith("Kinetic_") && id.endsWith("_Package")) return false;
+        var data = item.getMetadata();
+        return data == null || !(data.containsKey("CircuitryStorage") || data.containsKey("KineticFreightItems")
+            || data.containsKey("KineticPackedToolbox") || data.containsKey("StowagePack")
+            || data.containsKey("StowageStore"));
+    }
+
+    static boolean automatic(ItemStack item) {
+        return allowed(item) && item.getMaxDurability() <= 0 && item.getItem().getArmor() == null
+            && item.getItem().getWeapon() == null && item.getItem().getTool() == null
+            && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId())
+            && !StorePreset.CARD.equals(item.getItemId()) && !Finish.BRUSH.equals(item.getItemId()) && !Pack.fitting(item);
+    }
+
+    static List<ItemStack> grid(ItemContainer items, int start, int length) {
+        var result = new ArrayList<ItemStack>(length);
+        for (int i = start; i < start + length; i++) {
+            var stack = i >= items.getCapacity() ? null : items.getItemStack((short) i);
+            result.add(ItemStack.isEmpty(stack) ? ItemStack.EMPTY : stack);
+        }
+        return result;
+    }
+
+    static int count(ItemContainer items, ItemStack example) {
+        int total = 0;
+        for (short i = 0; i < items.getCapacity(); i++) {
+            var item = items.getItemStack(i);
+            if (same(item, example)) total += item.getQuantity();
+        }
+        return total;
+    }
+
+    static int insert(SimpleItemContainer items, ItemStack offer, long protectedSlots, boolean simulate) {
+        return insert(items, offer, i -> i < Long.SIZE && (protectedSlots & (1L << i)) != 0, simulate);
+    }
+
+    /** Fill like stacks before opening a slot. Pack protection also applies to empty slots. */
+    static int insert(SimpleItemContainer items, ItemStack offer, IntPredicate reserved, boolean simulate) {
+        if (!allowed(offer)) return 0;
+        int left = offer.getQuantity();
+        for (int pass = 0; pass < 2; pass++) {
+            for (short i = 0; i < items.getCapacity(); i++) {
+                if (reserved.test(i)) continue;
+                var here = items.getItemStack(i);
+                boolean empty = ItemStack.isEmpty(here);
+                if (pass == 0 ? !same(here, offer) : !empty) continue;
+                int before = empty ? 0 : here.getQuantity();
+                int add = Math.min(left, offer.getItem().getMaxStack() - before);
+                if (add <= 0) continue;
+                if (!simulate) items.setItemStackForSlot(i, offer.withQuantity(before + add), false);
+                left -= add;
+                if (left == 0) return offer.getQuantity();
+            }
+        }
+        return offer.getQuantity() - left;
+    }
+
+    static void remove(SimpleItemContainer items, short slot, int count) {
+        var held = items.getItemStack(slot);
+        int left = held.getQuantity() - count;
+        if (left < 0 || count <= 0) throw new IllegalArgumentException("Invalid withdrawal");
+        items.setItemStackForSlot(slot, left == 0 ? ItemStack.EMPTY : held.withQuantity(left), false);
+    }
+}

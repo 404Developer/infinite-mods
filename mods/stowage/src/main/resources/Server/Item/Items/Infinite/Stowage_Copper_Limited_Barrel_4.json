@@ -1,0 +1,828 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Copper_Limited_Barrel_4.name",
+    "Description": "stowage.items.Stowage_Copper_Limited_Barrel_4.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Copper_Limited_Barrel_4.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 7
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Stowage_Copper_Kit",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Stowage/Copper_Limited_Barrel_4.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Stowage/Copper_Limited_Barrel_4.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "HitboxType": "Stowage_Copper_Limited_Barrel_4",
+    "InteractionHitboxType": "Stowage_Copper_Limited_Barrel_4",
+    "BlockEntity": {
+      "Components": {
+        "StowageCabinet": {
+          "Kind": "Stowage_Copper_Limited_Barrel_4"
+        }
+      }
+    },
+    "InteractionHint": "stowage.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "StowageStore"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Default_Finish_Natural_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Copper_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

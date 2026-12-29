@@ -2,6 +2,29 @@
 
 Checked items are implemented. Playtesting helps decide what comes next.
 
+## Stowage in development
+
+- [x] **First trip home** with a Field Chest, a single-variant Drawer, a Store Controller and
+  a Return Tag. Preview the surplus, missing supplies and remainders before confirming.
+- [x] **Six pack tiers** with loaded upgrades, protected slots, a packing list and swappable
+  Pickup, Deposit, Restock and Refill fittings. Wear, place, pipe into and lift a pack.
+- [x] **Workshop storage** with paired chests, barrels, Travel Trunks, four divided barrel
+  and item drawer layouts, face settings, search, sorting, tier kits and packing tape.
+- [x] **Workshop tools** to convert an eligible small furniture chest with any tier kit,
+  share personal settings on a Store Card and finish a store, pair or controller group.
+  The Finishing Brush has nine independent choices each for the body and trim.
+- [x] **Fluid storage** with six sizes of stackable cistern and one, two or four independent
+  fluid drawers. Use the liquid ports or exchange one held container at a time.
+- [x] **Local inventory access** through Infinite item ports, with one-stack previews for
+  compatible external inventories and a read-only view of the physical stores.
+- [x] **Kinetic Stock Links** count each drawer once when the network sees it directly
+  and through a Store Controller. An order exceeding the physical stock leaves both stores intact.
+- [ ] Repeat the workshop and restart trials with matching Hytale server and game assets.
+  Verify controls, labels, open screens, reconnects and dropped packs with real clients.
+- [ ] Agree and test storage bus behaviour with Lattice when a partner build is available.
+- [ ] Continue with compacting and framed drawers, seven barrel material regions, slot reservations,
+  store fittings, linked access points, wider networks and the remaining [gameplay groups](stowage/coverage.md).
+
 ## Released in 0.7.0
 
 - [x] **Levers and buttons** on a wall power the wiring on the floor to their left and right.

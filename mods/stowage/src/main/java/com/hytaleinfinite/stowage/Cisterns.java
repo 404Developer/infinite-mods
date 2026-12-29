@@ -1,0 +1,88 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.RefSystem;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+
+/** Bind sections when loaded. Pipes, the Probe and the menu resolve columns on demand. */
+final class Cisterns extends RefSystem<ChunkStore> {
+    private final Unpack unpack;
+    private Cisterns(Unpack unpack) { this.unpack = unpack; }
+
+    static void register(JavaPlugin plugin, Unpack unpack) {
+        var registry = plugin.getChunkStoreRegistry();
+        Cistern.type = registry.registerComponent(Cistern.class, "StowageCistern", Cistern.CODEC);
+        registry.registerSystem(new Cisterns(unpack));
+        registry.registerSystem(new ScatterOnBreak<>(Cistern.type, Cistern::drops, true) {});
+        ItemMetadataValidation.registerCodec(Cistern.DATA);
+        FluidLookup.registerComponent(Cistern.type);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, CisternPage.class, "StowageCistern", CisternPage::open);
+        for (var id : Cistern.TYPES.keySet()) {
+            SignalReadings.register(id, (world, x, y, z, kind) -> {
+                if (kind != SignalReadings.Kind.FLUID) return null;
+                var ports = FluidLookup.findAll(world, x, y, z, null);
+                if (ports.isEmpty()) return null;
+                int amount = 0, capacity = 0;
+                for (var port : ports) {
+                    amount += port.amount();
+                    capacity += port.capacity();
+                }
+                return new SignalReadings.Reading(kind, amount, capacity);
+            }, SignalReadings.Kind.FLUID);
+        }
+        Inspector.register((world, x, y, z, lines) -> {
+            var tank = Cistern.at(world, BlockPos.pack(x, y, z));
+            if (tank == null || !tank.intact()) return;
+            for (int i = 0; i < tank.spec().cells(); i++) {
+                var port = tank.body(i);
+                if (port != null && port.permitted(null, null)) lines.add(summary(tank, i, port));
+            }
+        });
+    }
+
+    static String summary(Cistern tank, int index, FluidPort port) {
+        String fluid = port.fluid().isEmpty() ? tank.sample(index) : port.fluid();
+        String name = fluid.isEmpty() ? "Empty" : FluidContainers.name(fluid);
+        return (tank.locked(index) ? "Locked  " : "") + name + "    " + Format.number(port.amount())
+            + " / " + Format.number(port.capacity()) + " mB";
+    }
+
+    @Override public Query<ChunkStore> getQuery() {
+        return Query.and(BlockModule.BlockStateInfo.getComponentType(), Cistern.type);
+    }
+
+    @Override public void onEntityAdded(Ref<ChunkStore> ref, AddReason reason, Store<ChunkStore> store,
+                                        CommandBuffer<ChunkStore> buffer) {
+        var tank = buffer.getComponent(ref, Cistern.type);
+        var pos = BlockEntities.position(ref, buffer);
+        if (tank == null || pos == null || !tank.intact()) return;
+        var world = store.getExternalData().getWorld();
+        tank.attach(world, BlockPos.pack(pos.x, pos.y, pos.z));
+        if (reason == AddReason.SPAWN && unpack.restore(world, pos, tank)) {
+            buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+        }
+    }
+
+    @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
+                                         CommandBuffer<ChunkStore> buffer) {
+        // The lookup verifies live component identity on every operation.
+    }
+}

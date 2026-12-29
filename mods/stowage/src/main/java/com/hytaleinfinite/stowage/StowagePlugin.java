@@ -1,0 +1,172 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.Registrations;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ParcelHandlers;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import java.util.UUID;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+public final class StowagePlugin extends JavaPlugin {
+    private final Registrations registrations = new Registrations();
+    private final ItemDisplays labels = new ItemDisplays();
+    private Tracker tracker;
+    private final Unpack unpack = new Unpack();
+
+    public StowagePlugin(JavaPluginInit init) { super(init); }
+
+    @Override protected void setup() {
+        var registry = getChunkStoreRegistry();
+        Cabinet.type = registry.registerComponent(Cabinet.class, "StowageCabinet", Cabinet.CODEC);
+        registry.registerSystem(tracker = new Tracker());
+        registry.registerSystem(new ScatterOnBreak<>(Cabinet.type, Packed::drops, true) {});
+        ItemLookup.registerComponent(Cabinet.type);
+        ItemMetadataValidation.registerCodec(Packed.DATA);
+        ItemMetadataValidation.registerCodec(Pack.DATA);
+        ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(StorePreset.DATA);
+        StorePreferences.type = getEntityStoreRegistry().registerComponent(StorePreferences.class,
+            "StowagePreferences", StorePreferences.CODEC);
+        getEntityStoreRegistry().registerSystem(unpack);
+        getEntityStoreRegistry().registerSystem(new Pickup());
+        getCodecRegistry(Interaction.CODEC).register("StowageOpenTrunk", OpenTrunk.class, OpenTrunk.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageOpenPack", OpenPack.class, OpenPack.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageConvert", ConvertChest.class, ConvertChest.CODEC);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", StorePage::open);
+        registrations.record(() -> {
+            Finishing.register(this);
+            Cisterns.register(this, unpack);
+            PlacedPack.register(this, unpack);
+            for (String block : StoreKind.blocks()) {
+                SignalReadings.register(block, (world, x, y, z, kind) -> {
+                    if (kind != SignalReadings.Kind.ITEMS) return null;
+                    var port = Wall.open(world, pack(x, y, z), null, null);
+                    return port == null ? null : port.reading();
+                });
+                var link = ParcelHandlers.registerStorage(block, (world, pos) -> {
+                    var port = Wall.open(world, pos, null, null);
+                    if (port == null) return null;
+                    var members = port.route().members();
+                    if (members.size() == 1 || members.size() == 2
+                            && members.get(1).store().id().equals(members.getFirst().store().partner())) {
+                        return members.getFirst().store();
+                    }
+                    return port.root;
+                });
+                Registrations.undo(link::close);
+            }
+            Inspector.register((world, x, y, z, lines) -> {
+                var port = Wall.open(world, pack(x, y, z), null, null);
+                if (port == null) return;
+                var store = port.root;
+                lines.add((store.name().isBlank() ? store.spec().title() : store.name()) + "   /   " + describe(port));
+                if (!store.drawer()) return;
+                for (int i = 0; i < store.spec().compartments(); i++) {
+                    var sample = store.sample(i);
+                    if (sample == null) continue;
+                    long max = (long) store.spec().stacks() * sample.getItem().getMaxStack();
+                    lines.add((i + 1) + "   " + (store.hidden(i) ? "Hidden" : sample.getItemId())
+                        + (store.showAmount(i) ? "   " + Format.number(store.count(i)) + " / " + Format.number(max) : "")
+                        + (store.showFill(i) ? "   " + (100L * store.count(i) / max) + "%" : ""));
+                }
+            });
+            WorldTicks.register(unpack::expire);
+            WorldTicks.register(this::showLabels);
+        });
+    }
+
+    @Override protected void shutdown() { registrations.close(); }
+
+    static String describe(Wall port) {
+        var store = port.root;
+        if (store.controller()) {
+            var route = port.route();
+            return route.members().size() + " linked   /   " + route.unavailable() + " unavailable sides";
+        }
+        if (!store.drawer()) {
+            var members = port.route().members();
+            int used = members.stream().mapToInt(m -> m.store().contents().size()).sum();
+            return used + " / " + (store.slots() * members.size()) + " slots used"
+                + (store.partner() == null ? "" : members.size() == 2 ? "   /   joined" : "   /   other half unavailable");
+        }
+        var fronts = new java.util.StringJoiner("   /   ");
+        for (int i = 0; i < store.spec().compartments(); i++) {
+            var sample = store.sample(i);
+            fronts.add((store.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
+                : store.showAmount(i) ? Format.number(store.count(i)) : "Set"));
+        }
+        return fronts.toString();
+    }
+
+    private final class Tracker extends BlockTracker {
+        Tracker() { super(Cabinet.type); }
+        @Override public void onEntityAdded(Ref<ChunkStore> ref, AddReason reason, Store<ChunkStore> store,
+                                            CommandBuffer<ChunkStore> buffer) {
+            var cabinet = buffer.getComponent(ref, Cabinet.type);
+            if (cabinet == null) return;
+            // Ignore a packed shell's old identity. Reloads keep the one assigned on placement.
+            if (cabinet.id == null) {
+                if (reason == AddReason.SPAWN) unpack.restore(store.getExternalData().getWorld(),
+                    BlockEntities.position(ref, buffer), cabinet);
+                cabinet.id = UUID.randomUUID();
+                buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+            }
+            if (cabinet.drawer()) super.onEntityAdded(ref, reason, store, buffer);
+            if (reason == AddReason.SPAWN && cabinet.available() && (cabinet.style() != 0 || !cabinet.finish().isEmpty())) {
+                var pos = BlockEntities.position(ref, buffer);
+                var world = store.getExternalData().getWorld();
+                if (pos != null) world.execute(() -> Workshop.appearance(world, pack(pos.x, pos.y, pos.z), cabinet));
+            }
+        }
+
+        @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
+                                             CommandBuffer<ChunkStore> buffer) {
+            super.onEntityRemove(ref, reason, store, buffer);
+            var chest = buffer.getComponent(ref, Cabinet.type);
+            if (reason != RemoveReason.REMOVE || chest == null || chest.partner() == null || !chest.available()) return;
+            var pos = BlockEntities.position(ref, buffer);
+            if (pos == null) return;
+            var world = store.getExternalData().getWorld();
+            long next = offset(pack(pos.x, pos.y, pos.z), chest.side());
+            world.execute(() -> {
+                var peer = Cabinet.at(world, next);
+                if (peer == null || !peer.available() || !chest.partner().equals(peer.id()) || !chest.id().equals(peer.partner())) return;
+                peer.pair(null, null);
+                Workshop.appearance(world, next, peer);
+                BlockEntities.markChanged(world, x(next), y(next), z(next));
+            });
+        }
+    }
+
+    private void showLabels(World world) {
+        if (world.getTick() % 10 != 0) return;
+        long[] positions = tracker.positions(world);
+        labels.keep(world, positions);
+        for (long pos : positions) {
+            var drawer = Cabinet.at(world, pos);
+            if (drawer != null && drawer.available()) Fronts.show(labels, world, pos, drawer);
+        }
+    }
+}

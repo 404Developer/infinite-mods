@@ -1,5 +1,7 @@
 package com.hytaleinfinite.api.item;
 
+import com.hypixel.hytale.assetstore.AssetExtraInfo;
+import com.hypixel.hytale.assetstore.AssetRegistry;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -21,11 +23,18 @@ public final class Containers {
         int roomFor(ItemStack item);
     }
 
-    /** Even plain materials may have a default container config with zero slots. */
+    /** Native bags and portable inventories whose contents use a mod's own codec. */
+    @SuppressWarnings("deprecation")
     public static boolean holdsItems(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
+        // A taped store uses the same block ID as its empty, non-portable shell.
+        if (stack.getMetadata() != null && stack.getMetadata().containsKey("StowageStore")) return true;
         var config = stack.getItem().getItemStackContainerConfig();
-        return config != null && config.getCapacity() > 0;
+        if (config != null && config.getCapacity() > 0) return true;
+        var data = stack.getItem().getData();
+        if (data == null || data.getExpandedTagIndexes() == null) return false;
+        int tag = AssetRegistry.getTagIndex("Infinite" + AssetExtraInfo.Data.TAG_VALUE_SEPARATOR + "PortableStorage");
+        return tag != AssetRegistry.TAG_NOT_FOUND && data.getExpandedTagIndexes().contains(tag);
     }
 
     /** The stacks in a container, in order, without its empty slots. */

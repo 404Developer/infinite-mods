@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemPort;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
@@ -25,13 +26,23 @@ final class StockTicket {
     private UUID order;
     private long gauge;
     private long destination;
+    // Only needed while selecting local suppliers. The parcel still carries one return address.
+    private long[] members = new long[0];
 
     private StockTicket() {}
 
-    StockTicket(long gauge, long destination) {
+    StockTicket(long gauge, long destination, ItemPort stock) {
         this.order = UUID.randomUUID();
         this.gauge = gauge;
         this.destination = destination;
+        members = StockNetwork.sources(stock).stream().mapToLong(part -> part.storageBase(destination))
+            .filter(base -> base != destination).toArray();
+    }
+
+    boolean targets(World world, long inventory) {
+        if (StockNetwork.sameStore(world, inventory, destination)) return true;
+        for (long member : members) if (StockNetwork.sameStore(world, inventory, member)) return true;
+        return false;
     }
 
     static boolean same(@Nullable StockTicket a, @Nullable StockTicket b) {

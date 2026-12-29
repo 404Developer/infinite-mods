@@ -1,0 +1,90 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import org.bson.BsonDocument;
+import org.bson.BsonInt32;
+import org.bson.BsonString;
+
+import static com.hytaleinfinite.stowage.InventoryChecks.check;
+
+@SuppressWarnings("deprecation")
+final class CisternChecks {
+    private static Cistern create(String kind) {
+        return Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_" + kind)));
+    }
+
+    static void run() {
+        check(Cistern.TYPES.size() == 9, "Six cistern tiers and three fluid drawer layouts");
+        int[] volumes = {8_000, 12_000, 16_000, 32_000, 64_000, 128_000};
+        for (int i = 0; i < volumes.length; i++) {
+            var section = create(StoreKind.TIERS.get(i) + "_Cistern");
+            var port = section.fluidPort(null);
+            check(port.capacity() == volumes[i] && port.amount() == 0 && !section.toggle(0), "Cistern capacity and type");
+            check(port.insert("Example_Liquid", Integer.MAX_VALUE, true) == volumes[i] && port.fluid().isEmpty(),
+                "Simulation keeps the section empty");
+            check(port.insert("Example_Liquid", volumes[i] - 250, false) == volumes[i] - 250
+                && port.insert("Lava", 100, false) == 0, "Never mix");
+            var supply = new FluidStore(1_000);
+            supply.set("Example_Liquid", 1_000);
+            check(FluidLookup.move(supply, port, 1_000) == 250 && supply.amount() == 750, "Only the last 250 mB fit");
+            var drop = section.drops().getFirst();
+            var opened = Cistern.read(drop);
+            check(opened != null && opened.sample(0).equals("Example_Liquid")
+                && opened.fluidPort(null).amount() == volumes[i], "Lift and reopen a full section");
+            var forged = drop.getMetadata().clone();
+            forged.getDocument("StowageLiquid").getArray("Cells").get(0).asDocument()
+                .put("Volume", new BsonInt32(volumes[i] + 1));
+            check(Cistern.read(new ItemStack(section.id(), 1, forged)) == null, "Reject an overfilled shell");
+            check(port.extract("Example_Liquid", Integer.MAX_VALUE, false) == volumes[i] && port.fluid().isEmpty()
+                && port.insert("Lava", 1, false) == 1, "Drain and reuse for another liquid");
+        }
+
+        var bottom = create("Field_Cistern");
+        var middle = bottom.clone();
+        var top = bottom.clone();
+        var column = new Cistern.Body(List.of(bottom, middle, top), 0);
+        check(column.capacity() == 24_000 && column.insert("Water", 19_000, false) == 19_000, "Join three sections");
+        check(bottom.body(0).amount() == 8_000 && middle.body(0).amount() == 8_000 && top.body(0).amount() == 3_000,
+            "Store each section separately from the bottom");
+        check(column.extract("Water", 2_000, false) == 2_000 && top.body(0).amount() == 1_000, "Draw from the top");
+        var carried = Cistern.read(middle.drops().getFirst());
+        check(carried.body(0).amount() + bottom.body(0).amount() + top.body(0).amount() == 17_000,
+            "Keep every mB on removing the middle section");
+        var bucket = CisternPage.quote(top.body(0), new ItemStack(LiquidMeasure.BUCKET), false);
+        check(bucket != null && bucket.amount() == 1_000 && LiquidMeasure.WATER.equals(bucket.result().getItemId())
+            && top.body(0).amount() == 1_000, "Filling a bucket quotes a full measure without debit");
+        check(CisternPage.quote(bottom.body(0), bucket.result(), true) == null
+            && CisternPage.quote(top.body(0), bucket.result(), true).result().getItemId().equals(LiquidMeasure.BUCKET),
+            "Return an empty bucket only if the whole liquid fits");
+        for (int n : new int[]{1, 2, 4}) {
+            var drawer = create("Fluid_Drawer" + (n == 1 ? "" : "_" + n));
+            var ports = drawer.fluidPorts(null);
+            check(ports.size() == n && !drawer.toggle(0), "No empty type can be locked without a sample");
+            for (int i = 0; i < n; i++) {
+                var port = ports.get(i);
+                String id = "Test_" + i;
+                check(port.capacity() == 32_000 / n && port.insert(id, i + 1, false) == i + 1 && drawer.toggle(i),
+                    "Independent drawer " + i);
+                check(port.extract(id, 99, false) == i + 1 && port.fluid().isEmpty() && port.insert("Other", 3, false) == 0,
+                    "No ghost fluid, preserve the filter");
+            }
+            var restored = Cistern.read(drawer.drops().getFirst());
+            for (int i = 0; i < n; i++) {
+                String id = "Test_" + i;
+                var port = restored.fluidPorts(null).get(i);
+                check(restored.locked(i) && restored.sample(i).equals(id) && port.insert(id, 10, false) == 10,
+                    "An empty lock survives relocation");
+                check(port.extract(id, 10, false) == 10 && restored.toggle(i) && port.insert("New", 1, false) == 1,
+                    "Unlock a drained reservoir");
+            }
+            var east = restored.fluidPort(Direction.EAST);
+            check(FluidLookup.identity(east) == FluidLookup.identity(restored.fluidPorts(null).get(1 % n)),
+                "Resolve the same physical reservoir through different lookups");
+        }
+    }
+}

@@ -276,7 +276,7 @@ public final class StockMarketSystem {
             if (room <= 0) return m.blocked = "No room in store";
             long back = BlockPos.offset(pos, FreightSystem.front(world, pos).opposite());
             long base = stock.storageBase(Blocks.base(world, x(back), y(back), z(back)));
-            ticket = new StockTicket(pos, base);
+            ticket = new StockTicket(pos, base, stock);
             lines = List.of(m.sample.withQuantity(Math.min(room, deficit)));
         }
         StockNetwork.Dispatch result = producing > 0

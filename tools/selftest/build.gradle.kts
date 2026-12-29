@@ -6,18 +6,22 @@ plugins {
 
 version = "0.9.0"
 
+val stowage = providers.gradleProperty("kineticTest").orNull?.startsWith("stowage") == true
+
 infiniteMod {
     name = "SelfTest"
     displayName = "Infinite Self-Test"
     description = "Automated in-world tests for the Infinite mods. Not for play: it builds in the world and stops the server."
-    mainClass = "com.hytaleinfinite.selftest.SelfTestPlugin"
-    dependencies.putAll(
-        mapOf(
-            "Infinite:API" to "*",
-            "Infinite:Kinetic" to "*",
-        )
-    )
-    if (providers.gradleProperty("kineticTest").orNull != "direct") {
+    mainClass = if (stowage) "com.hytaleinfinite.selftest.StowageTests" else "com.hytaleinfinite.selftest.SelfTestPlugin"
+    dependencies.put("Infinite:API", "*")
+    if (stowage) dependencies.put("Infinite:Stowage", "*")
+    else dependencies.put("Infinite:Kinetic", "*")
+    if (providers.gradleProperty("kineticTest").orNull == "stowageFamily") {
+        dependencies.put("Infinite:Kinetic", "*")
+        dependencies.put("Infinite:Glyph", "*")
+        dependencies.put("Infinite:Circuitry", "*")
+    }
+    if (!stowage && providers.gradleProperty("kineticTest").orNull != "direct") {
         dependencies.put("Infinite:Circuitry", "*")
         if (providers.gradleProperty("kineticTest").orNull == "glyph") dependencies.put("Infinite:Glyph", "*")
         if (providers.gradleProperty("kineticTest").orNull == "rootstock") dependencies.put("Infinite:Rootstock", "*")
@@ -29,7 +33,9 @@ infiniteMod {
 }
 
 // Cable and energy fixtures inherit items from an intentionally absent plugin.
-if (providers.gradleProperty("kineticTest").orNull == "direct") {
+if (stowage) {
+    tasks.named<ProcessResources>("processResources") { exclude("Server/**") }
+} else if (providers.gradleProperty("kineticTest").orNull == "direct") {
     tasks.named<ProcessResources>("processResources") {
         exclude("Server/Item/Items/SelfTest/SelfTest_*.json")
     }
@@ -37,6 +43,7 @@ if (providers.gradleProperty("kineticTest").orNull == "direct") {
 
 dependencies {
     compileOnly(project(":api"))
+    compileOnly(project(":stowage"))
     compileOnly(project(":rootstock"))
     compileOnly(project(":glyph"))
     compileOnly(project(":kinetic"))

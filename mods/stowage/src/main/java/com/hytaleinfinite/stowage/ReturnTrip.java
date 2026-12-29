@@ -1,0 +1,184 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.UUID;
+
+/** One quote for one exact carried pack. Consume it once, on the world's thread. */
+public final class ReturnTrip {
+    public enum Mode { STOW, RESTOCK, BOTH }
+    public record Line(ItemStack sample, int stowed, int supplied, int left, String reason) {}
+    public record Slot(ItemContainer container, short index) {
+        public ItemStack get() {
+            return container != null && index >= 0 && index < container.getCapacity() ? container.getItemStack(index) : null;
+        }
+        boolean replace(ItemStack expected, ItemStack next) {
+            return next != null && expected != null && get() == expected
+                && container.replaceItemStackInSlot(index, expected, next).succeeded();
+        }
+    }
+
+    private final Wall wall;
+    private final Wall.Route route;
+    private final List<Cabinet> trial;
+    private final long[] revisions;
+    private final Slot pack, tag;
+    private final ItemStack original, ticket;
+    private final List<Line> lines = new ArrayList<>();
+    private ItemStack result;
+    private boolean used;
+    private String problem = "";
+
+    public static boolean bind(World world, long pos, UUID actor, Slot tag) {
+        var wall = Wall.open(world, pos, null, actor);
+        var held = tag.get();
+        return wall != null && wall.root.controller() && isTag(held)
+            && tag.replace(held, held.withMetadata(Pack.HOME, wall.root.id()));
+    }
+
+    static boolean isTag(ItemStack item) {
+        return !ItemStack.isEmpty(item) && Pack.TAG.equals(item.getItemId()) && item.getQuantity() == 1;
+    }
+
+    public static ReturnTrip preview(World world, long pos, UUID actor, Slot pack, Slot tag, Mode mode) {
+        var wall = Wall.open(world, pos, null, actor);
+        return wall == null ? null : new ReturnTrip(wall, pack, tag, mode);
+    }
+
+    private ReturnTrip(Wall wall, Slot pack, Slot tag, Mode mode) {
+        this.wall = wall;
+        this.pack = pack;
+        this.tag = wall.root.controller() ? tag : null;
+        original = pack == null ? null : pack.get();
+        ticket = this.tag == null ? null : this.tag.get();
+        route = wall.route();
+        revisions = route.members().stream().mapToLong(m -> m.store().revision()).toArray();
+        trial = route.copies();
+        var bag = Pack.read(original);
+        if (wall.root.controller() && (!isTag(ticket) || !wall.root.id().equals(ticket.getFromMetadataOrNull(Pack.HOME)))) {
+            problem = "Hold a Return Tag and bind it to this controller.";
+        } else if (bag == null) problem = "Carry a readable Stowage pack.";
+        else if (mode != Mode.RESTOCK && !bag.fitted(Pack.DEPOSIT)) problem = "Fit Deposit to this pack.";
+        else if (mode != Mode.STOW && !bag.fitted(Pack.RESTOCK)) problem = "Fit Restock to this pack.";
+        else if (route.members().isEmpty()) problem = "No accessible stores. Check placement and claims.";
+        else plan(bag, mode);
+    }
+
+    private void plan(Pack bag, Mode mode) {
+        var variants = new LinkedHashSet<ItemStack>();
+        for (var stack : Containers.stacks(bag.items())) variants.add(stack.withQuantity(1));
+        for (var stack : Containers.stacks(bag.targets())) variants.add(stack.withQuantity(1));
+        var before = variants.stream().mapToInt(v -> Cargo.count(bag.items(), v)).toArray();
+        // A restock can free the last slot in a chest and stowing can free one in the pack.
+        // Each pass moves only towards the target, so a second press cannot make further progress.
+        boolean moved;
+        do {
+            moved = false;
+            for (var sample : variants) {
+                if (!Cargo.automatic(sample)) continue;
+                int surplus = Cargo.count(bag.items(), sample) - Cargo.count(bag.targets(), sample);
+                if (surplus > 0 && mode != Mode.RESTOCK) moved |= stow(bag, sample, surplus);
+                if (surplus < 0 && mode != Mode.STOW) moved |= supply(bag, sample, -surplus);
+            }
+        } while (moved && mode == Mode.BOTH);
+
+        int i = 0;
+        for (var sample : variants) {
+            int after = Cargo.count(bag.items(), sample);
+            int delta = after - before[i++];
+            int surplus = after - Cargo.count(bag.targets(), sample);
+            String reason = "";
+            int left = 0;
+            if (!Cargo.automatic(sample)) { left = after; reason = "Equipment or fitting"; }
+            else if (surplus > 0 && mode != Mode.RESTOCK) {
+                left = surplus;
+                boolean match = trial.stream().anyMatch(c -> c.priority(sample) == 0 || c.priority(sample) == 1);
+                reason = !movable(bag, sample) ? "Protected" : match ? "Store full" : "No matching store";
+            } else if (surplus < 0 && mode != Mode.STOW) {
+                left = -surplus;
+                reason = trial.stream().anyMatch(c -> Cargo.count(c.items(), sample) > 0) ? "Pack full" : "Short supply";
+            }
+            if (delta != 0 || left != 0) lines.add(new Line(sample, Math.max(-delta, 0), Math.max(delta, 0), left, reason));
+        }
+        if (stowed() + supplied() > 0) {
+            result = bag.write(original);
+            if (result == null) problem = "This load cannot be saved safely. No items moved.";
+        }
+    }
+
+    private static boolean movable(Pack bag, ItemStack sample) {
+        for (short i = 0; i < bag.items().getCapacity(); i++) {
+            if (!bag.protectedSlot(i) && Cargo.same(bag.items().getItemStack(i), sample)) return true;
+        }
+        return false;
+    }
+
+    private boolean stow(Pack bag, ItemStack sample, int surplus) {
+        int left = surplus;
+        for (short i = (short) (bag.items().getCapacity() - 1); i >= 0 && left > 0; i--) {
+            var stack = bag.items().getItemStack(i);
+            if (bag.protectedSlot(i) || !Cargo.same(stack, sample)) continue;
+            int n = Wall.distribute(trial, stack.withQuantity(Math.min(left, stack.getQuantity())), true, false);
+            if (n == 0) break;
+            Cargo.remove(bag.items(), i, n);
+            left -= n;
+        }
+        return left != surplus;
+    }
+
+    private boolean supply(Pack bag, ItemStack sample, int missing) {
+        int left = missing;
+        for (var store : trial) {
+            while (left > 0) {
+                var offer = store.take(left, s -> Cargo.same(sample, s), true);
+                if (offer == null) break;
+                int n = bag.insert(offer);
+                if (n == 0) return left != missing;
+                store.take(n, s -> Cargo.same(sample, s), false);
+                left -= n;
+            }
+        }
+        return left != missing;
+    }
+
+    public List<Line> lines() { return List.copyOf(lines); }
+    public int stowed() { return lines.stream().mapToInt(Line::stowed).sum(); }
+    public int supplied() { return lines.stream().mapToInt(Line::supplied).sum(); }
+    public int unavailable() { return route.unavailable(); }
+    public String problem() { return problem; }
+
+    public boolean current() {
+        if (used || !wall.live() || pack == null || pack.get() != original || tag != null && tag.get() != ticket
+                || !route.equals(wall.route())) return false;
+        for (int i = 0; i < revisions.length; i++) {
+            if (route.members().get(i).store().revision() != revisions[i]) return false;
+        }
+        return true;
+    }
+
+    /** The caller checks the player's continued reach and ownership of both slots. */
+    public boolean confirm() {
+        if (result == null || !current()) return false;
+        used = true;
+        // The only fallible write is the inventory CAS. Keep listeners out of the participating
+        // stores until both sides are visible. The remaining writes swap private trays, without callbacks.
+        for (var member : route.members()) member.store().busy = true;
+        try {
+            if (!pack.replace(original, result)) return false;
+            for (int i = 0; i < revisions.length; i++) {
+                if (trial.get(i).revision() == revisions[i]) continue;
+                var member = route.members().get(i);
+                member.store().adopt(trial.get(i));
+                member.changed(wall.world);
+            }
+            return true;
+        } finally {
+            for (var member : route.members()) member.store().busy = false;
+        }
+    }
+}

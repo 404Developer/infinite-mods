@@ -1,0 +1,242 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** A local route never follows another controller. Resolve loaded neighbours on demand only. */
+final class Wall implements ItemPort {
+    record Member(long pos, Cabinet store, int closed) {
+        boolean inlet() { return (closed & 1) == 0; }
+        boolean outlet() { return (closed & 2) == 0; }
+        void changed(World world) { BlockEntities.markChanged(world, x(pos), y(pos), z(pos)); }
+    }
+    record Route(List<Member> members, int unavailable) {
+        List<Cabinet> copies() { return members.stream().map(m -> m.store.clone()).toList(); }
+    }
+    private record Group(Set<UUID> ids) {}
+
+    final World world;
+    final long pos;
+    final Cabinet root;
+    private final Direction face;
+    final UUID actor;
+    private final boolean automation;
+
+    private Wall(World world, long pos, Cabinet root, Direction face, UUID actor, boolean automation) {
+        this.world = world;
+        this.pos = pos;
+        this.root = root;
+        this.face = face;
+        this.actor = actor;
+        this.automation = automation;
+    }
+
+    static Wall open(World world, long pos, Direction face, UUID actor) {
+        return open(world, pos, face, actor, actor == null);
+    }
+
+    static Wall open(World world, long pos, Direction face, UUID actor, boolean automation) {
+        if (!world.isInThread()) return null;
+        var root = Cabinet.at(world, pos);
+        if (root == null) return null;
+        var port = new Wall(world, pos, root, face, actor, automation);
+        return port.live() ? port : null;
+    }
+
+    boolean live() {
+        return world.isInThread() && root.available() && Cabinet.at(world, pos) == root
+            && permitted(world, pos, face, actor);
+    }
+
+    static boolean permitted(World world, long pos, Direction face, UUID actor) {
+        if (!MachinePermissions.registered()) return true;
+        var block = Blocks.type(world, x(pos), y(pos), z(pos));
+        if (block == null) return false;
+        // A whole-block lookup has no privileged face.
+        for (var side : Direction.ALL) {
+            if (face != null && side != face) continue;
+            var contact = new MachinePermissions.Contact(world, actor, x(pos), y(pos), z(pos), side.opposite(),
+                MachinePermissions.Kind.USE, block.getId(), block, ItemStack.EMPTY, "");
+            if (MachinePermissions.check(contact) == MachinePermissions.Decision.DENY) return false;
+        }
+        return true;
+    }
+
+    Route route() {
+        if (!live()) return new Route(List.of(), 1);
+        var stores = new ArrayList<Member>();
+        var seen = new HashSet<UUID>();
+        if (!root.controller()) {
+            int unavailable = append(stores, seen, pos, root, face);
+            return new Route(List.copyOf(stores), unavailable);
+        }
+        int missing = 0;
+        for (var side : Direction.ALL) {
+            long next = BlockPos.offset(pos, side);
+            if (Blocks.sectionRef(world, x(next), y(next), z(next)) == null) {
+                missing++;
+                continue;
+            }
+            var store = Cabinet.at(world, next);
+            if (store == null || store.controller()) continue;
+            if (!store.available() || !permitted(world, next, side.opposite(), actor)) {
+                missing++;
+                continue;
+            }
+            missing += append(stores, seen, next, store, side.opposite());
+        }
+        return new Route(List.copyOf(stores), missing);
+    }
+
+    private int append(List<Member> members, Set<UUID> seen, long p, Cabinet store, Direction approach) {
+        int shut = automation ? root.closed(face) | store.closed(approach) : 0;
+        if (shut == 3 || !seen.add(store.id())) return shut == 3 ? 1 : 0;
+        var first = new Member(p, store, shut);
+        members.add(first);
+        if (store.partner() == null) return 0;
+        var dir = store.side();
+        long next = offset(p, dir);
+        var peer = Cabinet.at(world, next);
+        if (peer == null || !peer.available() || peer.spec() != store.spec() || !store.partner().equals(peer.id())
+                || !store.id().equals(peer.partner()) || peer.side() != dir.opposite()
+                || !permitted(world, next, dir.opposite(), actor)) return 1;
+        int other = shut | (automation ? peer.closed(dir.opposite()) : 0);
+        if (other == 3) return 1;
+        if (seen.add(peer.id())) {
+            // Use the same physical order from either half.
+            members.add(next < p ? members.size() - 1 : members.size(), new Member(next, peer, other));
+        }
+        return 0;
+    }
+
+    boolean clearLid() {
+        if (root.spec().family() != StoreKind.Family.CHEST) return true;
+        for (var m : route().members) {
+            var above = Blocks.type(world, x(m.pos), y(m.pos) + 1, z(m.pos));
+            if (above == null || above.getMaterial() == com.hypixel.hytale.protocol.BlockMaterial.Solid) return false;
+        }
+        return true;
+    }
+
+    @Override public long storageBase(long adjacent) {
+        if (!root.controller()) return pos;
+        var members = route().members;
+        return members.size() == 1 ? members.getFirst().pos : pos;
+    }
+
+    @Override public Object storageKey(long adjacent) {
+        var ids = new HashSet<UUID>();
+        for (var member : route().members) ids.add(member.store.id());
+        if (ids.isEmpty()) ids.add(root.id());
+        return new Group(Set.copyOf(ids));
+    }
+
+    @Override public List<ItemPort> stockSources() {
+        if (!root.controller() && root.partner() == null) return canExtract() ? List.of(this) : List.of();
+        return route().members.stream().filter(Member::outlet).<ItemPort>map(member -> new Source(this, member)).toList();
+    }
+
+    /** Keep the controller in the access path, even when a ledger selects just one drawer. */
+    private record Source(Wall wall, Member member) implements ItemPort {
+        @Override public long storageBase(long adjacent) { return member.pos; }
+        @Override public Object storageKey(long adjacent) { return new Group(Set.of(member.store.id())); }
+        @Override public boolean canInsert() { return false; }
+        @Override public int insert(ItemStack stack, boolean simulate) { return 0; }
+        @Override public boolean canExtract() { return wall.route().members.contains(member); }
+        @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
+            return canExtract() ? wall.take(member, max, filter, simulate) : null;
+        }
+    }
+
+    @Override public int previewInsertFrom(ItemPort source, ItemStack offer) {
+        var key = source.storageKey(Long.MIN_VALUE);
+        if (key instanceof Group other) {
+            for (var m : route().members) if (other.ids.contains(m.store.id())) return 0;
+        }
+        return insert(offer, true);
+    }
+
+    @Override public boolean canInsert() { return route().members.stream().anyMatch(Member::inlet); }
+    @Override public boolean canExtract() { return route().members.stream().anyMatch(Member::outlet); }
+
+    @Override public boolean canInsertAll(List<ItemStack> batch) {
+        var trial = route().members.stream().filter(Member::inlet).map(m -> m.store.clone()).toList();
+        for (var stack : batch) {
+            if (!Cargo.allowed(stack) || distribute(trial, stack, false, false) != stack.getQuantity()) return false;
+        }
+        return true;
+    }
+
+    /** A matching transfer never designates a new drawer or starts a new item type in a chest. */
+    static int distribute(List<Cabinet> stores, ItemStack offer, boolean matchesOnly, boolean simulate) {
+        if (!Cargo.allowed(offer)) return 0;
+        int left = offer.getQuantity();
+        for (int rank = 0; rank <= (matchesOnly ? 1 : 2); rank++) {
+            for (var store : stores) {
+                if (!store.available()) continue;
+                for (int part = 0; part < store.spec().compartments(); part++) {
+                    if (store.priority(part, offer) != rank) continue;
+                    left -= store.put(part, offer.withQuantity(left), simulate);
+                    if (left == 0) return offer.getQuantity();
+                }
+            }
+        }
+        return offer.getQuantity() - left;
+    }
+
+    @Override public int insert(ItemStack stack, boolean simulate) {
+        var members = route().members.stream().filter(Member::inlet).toList();
+        if (members.isEmpty()) return 0;
+        long[] before = members.stream().mapToLong(m -> m.store.revision()).toArray();
+        int n = distribute(members.stream().map(Member::store).toList(), stack, false, simulate);
+        if (!simulate && n > 0) {
+            for (int i = 0; i < members.size(); i++) {
+                if (members.get(i).store.revision() != before[i]) members.get(i).changed(world);
+            }
+        }
+        return n;
+    }
+
+    @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
+        for (var m : route().members) {
+            if (!m.outlet()) continue;
+            var got = take(m, max, filter, simulate);
+            if (got != null) return got;
+        }
+        return null;
+    }
+
+    private ItemStack take(Member m, int max, Predicate<ItemStack> filter, boolean simulate) {
+        // A consumer's predicate can re-enter, replace a block or revoke a claim.
+        var got = m.store.take(max, held -> filter.test(held) && route().members.contains(m), simulate);
+        if (!simulate && got != null) m.changed(world);
+        return got;
+    }
+
+    SignalReadings.Reading reading() {
+        double filled = 0;
+        int capacity = 0;
+        for (var member : route().members) {
+            if (!member.outlet()) continue;
+            var store = member.store;
+            filled += SignalReadings.filledSlots(store.items(), store.slots());
+            capacity += store.slots();
+        }
+        return new SignalReadings.Reading(SignalReadings.Kind.ITEMS, filled, capacity);
+    }
+}

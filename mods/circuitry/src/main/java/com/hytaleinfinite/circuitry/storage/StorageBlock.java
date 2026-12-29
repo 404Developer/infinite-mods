@@ -59,11 +59,13 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
             return false;
         }
         String id = stack.getItemId();
+        if (id.startsWith("Stowage_") && (id.endsWith("_Pack") || id.endsWith("_Travel_Trunk"))) return false;
         if (id.startsWith("Kinetic_") && (id.endsWith("_Package") || id.startsWith("Kinetic_Toolbox_"))) {
             return false;
         }
         var data = stack.getMetadata();
-        return (data == null || !data.containsKey(DATA) && !data.containsKey("KineticFreightItems")
+        return (data == null || !data.containsKey(DATA) && !data.containsKey("StowagePack")
+            && !data.containsKey("StowageStore") && !data.containsKey("KineticFreightItems")
             && !data.containsKey("KineticShoppingList"))
             && stack.isValid() && stack.getItem() != null && stack.getQuantity() <= stack.getItem().getMaxStack();
     }

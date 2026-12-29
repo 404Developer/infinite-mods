@@ -1,0 +1,52 @@
+Infinite Stowage | Unreleased workshop playtest
+
+Use a separate Hytale 0.8.x test instance and a fresh world. The jars were built
+against 0.8.3. Use a matching server and game assets. Keep validation enabled.
+The installed 0.7.7 game is too old for this build. This is a development build
+for testing. It has not passed strict validation with matching assets.
+
+Installation
+
+1. Close the game or stop the test server. Back up saves and existing mods.
+2. Extract this ZIP outside the game folder. Move older Infinite jars out of
+   the test instance first. These jars share version numbers with the release.
+3. Copy the contents of Mods into the test instance's Mods folder. For plain
+   Hytale on Windows the usual folder is %APPDATA%\Hytale\UserData\Mods.
+   For a dedicated server use its mods folder. Keep the supplied jars together.
+4. Enable the mods in the new world's settings. If startup fails, keep the log
+   and note your Hytale version. Revert by restoring the previous mods and save.
+
+Try the workshop
+
+1. Make a Field Pack at Workbench > Tinkering. Hold it and press Secondary.
+   Add supplies, protect a slot, then click an Iron Kit in Move. Check both pages.
+2. Put on the pack in the chest armour slot. Hold a Return Tag and press Primary
+   to open it. Take it off, hold the pack and press Primary to place it. Use it
+   and select Lift pack into inventory. Check that you have exactly one pack.
+3. Place a Store Controller between a Drawer and a Field Chest. Lock a copper
+   sample in the drawer. Fit Deposit and Restock in the pack. Hold the Return
+   Tag, use the controller, bind the tag and preview Both before confirming.
+4. Join two matching chests, rename one half and split them again. Try packing
+   a divided barrel with tape, placing it and checking each compartment.
+5. Stack three Field Cisterns. Fill with water, take out the middle section
+   and put it back. Check the volume before and after restarting the world.
+6. Put a few supplies in a small Hytale furniture chest, leaving a gap. Close
+   it and press Secondary with a Field Kit. Choose Barrel and confirm. Check
+   the same slots after conversion. Repeat with another player moving stock
+   during the preview. A stale preview should leave the kit in your hand.
+7. Hold a Store Card and open Settings on a store. Give the preset a name,
+   try Hotbar first and Remember search, then Use here and Write card. Pass it
+   to a friend. Reading the card should leave their own settings in place
+   until they apply the preset. Check that your search stays private.
+8. Hold a Finishing Brush and use a Finishing Bench. On Body, select Mix dyes,
+   then Indigo and Saffron for Fern. Pick Blackwood on Trim and save to the
+   brush. Press Secondary on a fresh drawer and check the cost of
+   one common blue flower, one common yellow flower and one Blackwood plank.
+   Apply twice. Only the first should spend anything. Pack the drawer, move
+   it and restart. Check the colours, stock, sample and lock.
+
+Record the test ZIP name, active mods, actions and counts before and after any
+problem. Include the server log and a screenshot of the screen if possible.
+
+Guide https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md
+Source https://github.com/404Developer/infinite-mods/tree/feature/stowage

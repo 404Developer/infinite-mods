@@ -37,9 +37,17 @@ final class StockNetwork {
             return endless && offered > 0 ? Integer.MAX_VALUE : offered;
         }
     }
-    private record Pick(ItemStack example, int amount, int group) {}
+    private record Pick(ItemPort source, ItemStack example, int amount, int group) {}
     record Dispatch(int items, int boxes, String problem, @Nullable ItemStack missing) {
         Dispatch(String problem) { this(0, 0, problem, null); }
+    }
+
+    // Published 0.9.0 API jars predate physical source enumeration.
+    private static final boolean HAS_SOURCES = java.util.Arrays.stream(ItemPort.class.getMethods())
+        .anyMatch(method -> method.getName().equals("stockSources") && method.getParameterCount() == 0);
+
+    static List<ItemPort> sources(ItemPort stock) {
+        return HAS_SOURCES ? stock.stockSources() : List.of(stock);
     }
 
     private static List<Store> stores(World world, long origin, int network, @Nullable Demand ordering, @Nullable StockMarket gauge) {
@@ -79,15 +87,22 @@ final class StockNetwork {
                 continue;
             }
             long stock = BlockPos.offset(machine, back);
-            long base = source.storageBase(Blocks.base(world, x(stock), y(stock), z(stock)));
+            long adjacent = Blocks.base(world, x(stock), y(stock), z(stock));
+            long base = source.storageBase(adjacent);
             if (!FreightSystem.loaded(world, base)) continue;
             var crate = SupplyCrate.at(world, x(base), y(base), z(base));
             if (crate != null && !crate.listed()) continue;
-            // Views of a shared store count once even when several presses see different sections.
-            var shared = ParcelHandlers.identity(world, base);
-            long inventory = shared == null ? base : inventories.computeIfAbsent(shared, ignored -> base);
             StockDirectory.remember(world, pos, link, machine, base);
-            stores.add(new Store(pos, machine, packager, inventory, source, crate != null));
+            for (var part : sources(source)) {
+                long physical = part == source ? base : part.storageBase(adjacent);
+                if (physical == machine || !FreightSystem.loaded(world, physical) || part != source && !part.canExtract()) continue;
+                var supply = physical == base ? crate : SupplyCrate.at(world, x(physical), y(physical), z(physical));
+                if (supply != null && !supply.listed()) continue;
+                // A controller and a neighbouring direct link can expose the same physical tray.
+                var shared = ParcelHandlers.identity(world, physical);
+                long inventory = shared == null ? physical : inventories.computeIfAbsent(shared, ignored -> physical);
+                stores.add(new Store(pos, machine, packager, inventory, part, supply != null));
+            }
         }
         // Stable sort keeps distance and position as the tie-breaks within one priority.
         if (ordering != null) stores.sort(Comparator.comparingInt(s -> FreightSystem.at(world, s.link).priority()));
@@ -196,7 +211,7 @@ final class StockNetwork {
                     space = Math.min(Parcel.LIMIT, line.getItem().getMaxStack());
                 }
                 int n = Math.min(amount, space);
-                batch.picks.add(new Pick(line.withQuantity(1), n, (slots - 1) / Parcel.SLOTS));
+                batch.picks.add(new Pick(store.stock, line.withQuantity(1), n, (slots - 1) / Parcel.SLOTS));
                 space -= n;
                 amount -= n;
             }
@@ -281,7 +296,7 @@ final class StockNetwork {
                 var group = groups.computeIfAbsent(pick.group, ignored -> new ArrayList<>());
                 int left = pick.amount;
                 while (left > 0) {
-                    var withdrawn = store.stock.extract(left, stack -> matches(pick.example, stack), false);
+                    var withdrawn = pick.source.extract(left, stack -> matches(pick.example, stack), false);
                     if (ItemStack.isEmpty(withdrawn)) return false;
                     Parcel.combine(store.packager.cargo, withdrawn);
                     FreightSystem.changed(world, store.machine);
@@ -448,7 +463,7 @@ final class StockNetwork {
             var used = new HashSet<Long>();
             for (Store store : sources) {
                 if (used.contains(store.inventory)
-                    || ticket != null && sameStore(world, store.inventory, ticket.destination())) continue;
+                    || ticket != null && ticket.targets(world, store.inventory)) continue;
                 int reserved = Math.min(store.available(line), needed);
                 if (reserved > 0) {
                     plan.reserve(store, line, reserved);
