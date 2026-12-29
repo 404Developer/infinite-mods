@@ -6,7 +6,8 @@ import java.util.Map;
 
 /** The asset ID selects every size. A save or item cannot choose its own capacity. */
 public record StoreKind(String id, String tier, Family family, int compartments, int stacks, int sockets) {
-    public enum Family { CHEST, BARREL, TRUNK, LIMITED, DRAWER, CONTROLLER }
+    public enum Family { CHEST, BARREL, TRUNK, LIMITED, DRAWER, CONTROLLER, COMPACT, ARMOURY }
+    public static final String ARMOURY = "Stowage_Armoury", COMPACT = "Stowage_Compacting_Drawer_";
     public static final List<String> TIERS = List.of("Field", "Copper", "Iron", "Gold", "Cobalt", "Adamantite");
     private static final int[] SLOTS = {27, 45, 54, 81, 108, 132};
     private static final int[] SOCKETS = {1, 1, 2, 3, 4, 5};
@@ -28,13 +29,18 @@ public record StoreKind(String id, String tier, Family family, int compartments,
         for (int n = 1; n <= 4; n++) add(new StoreKind(Cabinet.DRAWER + (n == 1 ? "" : "_" + n),
             "Field", Family.DRAWER, n, LIMITS[n - 1][0], 4));
         add(new StoreKind(Cabinet.CONTROLLER, "Field", Family.CONTROLLER, 0, 0, 0));
+        for (int n = 2; n <= 3; n++) add(new StoreKind(COMPACT + n, "Field", Family.COMPACT, n, 1, 3));
+        add(new StoreKind(ARMOURY, "Field", Family.ARMOURY, 1, 4096, 0));
     }
 
     private static void add(StoreKind kind) { ALL.put(kind.id, kind); }
     public static StoreKind of(String id) { return ALL.get(id); }
     public static List<String> blocks() { return List.copyOf(ALL.keySet()); }
     public int capacity() { return compartments * stacks; }
-    public boolean divided() { return family == Family.DRAWER || family == Family.LIMITED; }
+    public boolean divided() { return family == Family.DRAWER || family == Family.LIMITED || family == Family.COMPACT; }
+    public boolean compact() { return family == Family.COMPACT; }
+    public boolean armoury() { return family == Family.ARMOURY; }
+    public boolean rack() { return family == Family.DRAWER || compact(); }
     public String title() { return id.substring("Stowage_".length()).replace('_', ' '); }
     public static String kit(String tier) { return "Stowage_" + tier + "_Kit"; }
 
@@ -45,7 +51,7 @@ public record StoreKind(String id, String tier, Family family, int compartments,
 
     public StoreKind upgrade(String kit) {
         int target = grade(kit);
-        if (target <= TIERS.indexOf(tier) || family == Family.DRAWER || family == Family.CONTROLLER) return null;
+        if (target <= TIERS.indexOf(tier) || rack() || armoury() || family == Family.CONTROLLER) return null;
         return of(id.replace("Stowage_" + tier + "_", "Stowage_" + TIERS.get(target) + "_"));
     }
 }

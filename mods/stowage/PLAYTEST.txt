@@ -2,8 +2,8 @@ Infinite Stowage | Unreleased workshop playtest
 
 Use a separate Hytale 0.8.x test instance and a fresh world. The jars were built
 against 0.8.3. Use a matching server and game assets. Keep validation enabled.
-The installed 0.7.7 game is too old for this build. This is a development build
-for testing. It has not passed strict validation with matching assets.
+The 0.8.3 server tests passed with matching game assets. This is an unreleased
+build. Keep the trial separate from your normal pack and saved worlds.
 
 Installation
 
@@ -44,6 +44,16 @@ Try the workshop
    one common blue flower, one common yellow flower and one Blackwood plank.
    Apply twice. Only the first should spend anything. Pack the drawer, move
    it and restart. Check the colours, stock, sample and lock.
+
+9. Insert a Nesting fitting and a second pack into an Iron Pack. Right-click
+   the inner pack to open it, add supplies and choose Outer pack. Check that
+   clicking the occupied Nesting socket leaves it installed.
+10. Add an Input Filter to a store under Fittings. Choose a sample and check
+    that it stays in your hand. Try a mismatched item by pipe. Pause the
+    fitting and retry, then restore its setting and restart.
+11. Put a copper crate and one copper bar in a three-form Compacting Drawer.
+    Check that 82 bars, nine bundles and one crate share a single balance.
+    Withdrawing the crate should leave one bar.
 
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.

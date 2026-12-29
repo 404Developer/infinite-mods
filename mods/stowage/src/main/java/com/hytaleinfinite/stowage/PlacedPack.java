@@ -64,7 +64,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts {
 
     boolean lift(Carry carry, long pos, ItemStack expected) {
         var world = carry.world();
-        if (!Workshop.editable(carry, pos) || !live(world, pos, null, carry.player().getUuid())
+        if (!PackProtection.editable(this, carry, pos) || !live(world, pos, null, carry.player().getUuid())
                 || slot.get() != expected || carry.receiver().insert(expected, true) != 1) return false;
         if (!StorageTransfer.during(world, p -> p == pos, () ->
                 Blocks.place(world, x(pos), y(pos), z(pos), "air", Direction.UP))) return false;
@@ -115,7 +115,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts {
                 if (bag == null) return null;
                 for (short i = 0; i < bag.items().getCapacity(); i++) {
                     var item = bag.items().getItemStack(i);
-                    if (bag.protectedSlot(i) || !Cargo.automatic(item)) continue;
+                    if (bag.protectedSlot(i) || !Cargo.automatic(item) || !bag.output(item)) continue;
                     boolean pass = filter.test(item);
                     if (!current(before)) return null;
                     if (!pass) continue;

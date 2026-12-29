@@ -19,8 +19,11 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 
 /** Bind sections when loaded. Pipes, the Probe and the menu resolve columns on demand. */
 final class Cisterns extends RefSystem<ChunkStore> {
@@ -31,6 +34,17 @@ final class Cisterns extends RefSystem<ChunkStore> {
         var registry = plugin.getChunkStoreRegistry();
         Cistern.type = registry.registerComponent(Cistern.class, "StowageCistern", Cistern.CODEC);
         registry.registerSystem(new Cisterns(unpack));
+        var tracker = new BlockTracker(Cistern.type) {};
+        registry.registerSystem(tracker);
+        WorldTicks.register(world -> {
+            if (world.getTick() % 10 != 0) return;
+            for (long pos : tracker.positions(world)) {
+                var tank = Cistern.at(world, pos);
+                if (tank != null && tank.fittings() != null && tank.fittings().tool() != null && tank.intact()) {
+                    DrawerAutomation.tick(world, pos, null, tank);
+                }
+            }
+        });
         registry.registerSystem(new ScatterOnBreak<>(Cistern.type, Cistern::drops, true) {});
         ItemMetadataValidation.registerCodec(Cistern.DATA);
         FluidLookup.registerComponent(Cistern.type);
@@ -40,12 +54,23 @@ final class Cisterns extends RefSystem<ChunkStore> {
                 if (kind != SignalReadings.Kind.FLUID) return null;
                 var ports = FluidLookup.findAll(world, x, y, z, null);
                 if (ports.isEmpty()) return null;
-                int amount = 0, capacity = 0;
+                long amount = 0, capacity = 0;
                 for (var port : ports) {
                     amount += port.amount();
                     capacity += port.capacity();
                 }
-                return new SignalReadings.Reading(kind, amount, capacity);
+                int signal = -1;
+                var tank = Cistern.at(world, BlockPos.pack(x, y, z));
+                if (tank != null && tank.intact()) {
+                    var tool = tank.fittings().tool();
+                    if (tool != null && tool.signal()) {
+                        var cell = tank.body(tool.cell());
+                        if (cell != null && cell.permitted(null, null)) {
+                            signal = new SignalReadings.Reading(kind, cell.amount(), cell.capacity()).level();
+                        }
+                    }
+                }
+                return new SignalReadings.Reading(kind, amount, capacity, signal);
             }, SignalReadings.Kind.FLUID);
         }
         Inspector.register((world, x, y, z, lines) -> {
@@ -78,6 +103,11 @@ final class Cisterns extends RefSystem<ChunkStore> {
         tank.attach(world, BlockPos.pack(pos.x, pos.y, pos.z));
         if (reason == AddReason.SPAWN && unpack.restore(world, pos, tank)) {
             buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+            if (!tank.finish().isEmpty()) world.execute(() -> {
+                if (Cistern.at(world, BlockPos.pack(pos.x, pos.y, pos.z)) == tank) {
+                    Blocks.setFinish(world, pos.x, pos.y, pos.z, tank.finish());
+                }
+            });
         }
     }
 

@@ -11,6 +11,7 @@ from stowage_ui import layout
 import stowage_packs as packs
 import stowage_fluids as fluids
 import stowage_finish as lacquer
+import stowage_bulk as bulk
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "mods/stowage/src/main/resources"
@@ -39,7 +40,7 @@ def finish(ramp, shade=0):
     def paint(face, w, h):
         x, y = px.grid(w, h)
         key = ramp.key + shade
-        grain = ramp in (OAK, CEDAR, HIDE, lacquer.RAMPS["Lightwood"], lacquer.RAMPS["Blackwood"])
+        grain = ramp in (OAK, CEDAR, HIDE) or ramp in lacquer.TIMBERS
         t = key + px.tiles(x, y, 31, tw=6 if grain else 3, th=2, p=.24).astype(int)
         if grain:
             t[((x + y*7) % 19 < 4) & (y % 3 == 1)] -= 1
@@ -244,6 +245,9 @@ def controller():
 
 
 def fitting(kind):
+    hardware = bulk.item(kind, part, TRIM, OAK, PLUM, BRASS, IRON, DARK, TEAL)
+    if hardware:
+        return hardware
     if kind == "Finishing_Brush":
         return lacquer.brush(part, PLUM, BRASS, LINEN)
     if kind == "Store_Card":
@@ -332,6 +336,7 @@ for i, tier in enumerate(TIERS):
                           [(WOOD, 6), (COPPER, n)])
 
 
+bulk.register(ITEMS, BLOCKS, part, drawer, OAK, PLUM, IRON, BRASS, DARK, TEAL)
 VESSELS = fluids.register(ITEMS, BLOCKS, part, {tier: TRIM[tier] for tier in TIERS}, OAK, DARK, BRASS, LINEN)
 
 
@@ -343,7 +348,7 @@ def finishes(name, base, model, atlas):
                     "CedarFlat": barrel(tier, CEDAR, True)}
     elif name.endswith("_Chest"):
         variants = {"JoinEast": chest(tier, 1), "JoinWest": chest(tier, -1)}
-    elif name in VESSELS or name == "Finishing_Bench":
+    elif name.endswith("_Cistern") or name == "Finishing_Bench":
         return None
     else:
         variants = {}
@@ -394,7 +399,8 @@ def generate():
         data = dict(TranslationProperties=dict(Name=f"stowage.items.{key}.name", Description=f"stowage.items.{key}.description"),
                     Categories=["Infinite.Logistics" if block else "Infinite.Tools"], Icon=icon,
                     IconProperties=dict(Scale=.58823 if block else 1, Rotation=[22.5,45,22.5], Translation=[0,-14 if block else -3]),
-                    MaxStack=1 if name.endswith("_Trunk") else 64 if block else 16 if name.endswith(("_Kit", "_Tape")) else 1,
+                    MaxStack=1 if name.endswith("_Trunk") else 64 if block or name == "Obsidian" or name.endswith(("_Bundle", "_Crate"))
+                        else 16 if name.endswith(("_Kit", "_Tape")) or name.startswith(("Capacity_", "Drawer_")) else 1,
                     PlayerAnimationsId="Block" if block else "Item")
         if bill:
             ingredients = [{("ResourceTypeId" if item == WOOD else "ItemId"):item, "Quantity":count} for item, count in bill]
@@ -455,16 +461,20 @@ def generate():
                     InteractionHint="stowage.interactionHints.open",
                     Interactions=dict(Use=dict(RequireNewClick=True, Interactions=[
                         dict(Type="OpenCustomUI", Page=dict(Id="StowageStore"))])))
+            elif name in ("Pickup", "Deposit", "Restock", "Refill"):
+                data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseFitting")]))
             elif name == "Finishing_Brush":
                 data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseBrush")]))
             elif name == "Return_Tag":
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenPack")]),
                                             Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseTag")]))
         write_json(RES / f"Server/Item/Items/Infinite/{key}.json", data)
-    atlas.write(COMMON, RENDERS, finish, RAMPS + tuple(packs.METALS.values()))
+    atlas.write(COMMON, RENDERS, finish, RAMPS + tuple(packs.METALS.values()) + (fluids.GLASS,))
     path = RES / "Server/Languages/en-US/stowage.lang"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(language)+"\n", encoding="utf-8", newline="\n")
+    from stowage_gear import generate as gear
+    gear(RES, RENDERS)
 
 
 if __name__ == "__main__":

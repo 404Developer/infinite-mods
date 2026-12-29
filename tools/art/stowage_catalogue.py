@@ -7,6 +7,11 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "mods/stowage/src/main/resources"
 OUTPUT = ROOT / "docs/stowage/variants.md"
 GROUPS = {
+    "Blank_Fitting": "U01", "Input_Filter": "U02", "Output_Filter": "U02", "Magnet": "U02",
+    "Nesting": "B03", "Protection": "B04", "Obsidian": "F08", "Bundle": "F04", "Crate": "F04",
+    **{"Drawer_" + suffix: "F08" for suffix in ("Collector", "Pusher", "Puller", "Signal", "Overflow",
+                                                  "Provider", "Spring", "Drip", "Obsidian")},
+    "Compacting_Drawer": "F04", "Armoury": "F06", "Capacity_": "F07",
     "Field_Kit": "S06", "Store_Card": "C02", "Finishing_Bench": "S07", "Brush": "S07",
     "Chest": "S01", "Limited_Barrel": "S03", "Barrel": "S02", "Travel_Trunk": "S04",
     "Cistern": "S05", "Kit": "S06 · B01", "Tape": "S06", "Fluid_Drawer": "F02",
@@ -31,8 +36,12 @@ def recipe(key, data, entries):
 
 
 def render():
-    lang = (ASSETS / "Server/Languages/en-US/stowage.lang").read_text(encoding="utf-8")
-    labels = dict(line.split(" = ", 1) for line in lang.splitlines() if " = " in line)
+    labels = {}
+    for file in sorted((ASSETS / "Server/Languages/en-US").glob("*.lang")):
+        for line in file.read_text(encoding="utf-8").splitlines():
+            if " = " in line:
+                key, value = line.split(" = ", 1)
+                labels[file.stem + "." + key] = value
     files = sorted((ASSETS / "Server/Item/Items/Infinite").glob("Stowage_*.json"))
     entries = {file.stem: json.loads(file.read_text(encoding="utf-8")) for file in files}
     recipes = sum("Recipe" in item for item in entries.values())
@@ -60,13 +69,13 @@ def render():
         key = file.stem
         item = entries[key]
         group = next(value for name, value in GROUPS.items() if "_" + name in key)
-        prefix = f"items.{key}."
+        lang = item["TranslationProperties"]
         icon = ASSETS / "Common" / item["Icon"]
         if not icon.is_file():
             raise FileNotFoundError(icon)
-        lines.append(f"| ![{labels[prefix + 'name']}](../../{icon.relative_to(ROOT).as_posix()}) "
+        lines.append(f"| ![{labels[lang['Name']]}](../../{icon.relative_to(ROOT).as_posix()}) "
                      f"| [{key}](../../{file.relative_to(ROOT).as_posix()}) | {group} "
-                     f"| {recipe(key, item, entries)} | {labels[prefix + 'description']} |")
+                     f"| {recipe(key, item, entries)} | {labels[lang['Description']]} |")
     return "\n".join(lines) + "\n"
 
 

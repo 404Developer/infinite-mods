@@ -88,6 +88,12 @@ public final class FluidLookup {
         return FluidStore.storage(port instanceof Saved saved ? saved.port() : port);
     }
 
+    /** Use the physical provider's bank identity behind saved, directional and permission wrappers. */
+    @Nonnull
+    public static Object storageKey(@Nonnull FluidPort port, long adjacentBase) {
+        return ((FluidPort) identity(port)).storageKey(adjacentBase);
+    }
+
     /** A remembered coupling must close when its reservoir moves, even if an identical block takes its place. */
     private record Saved(FluidPort port, World world, int x, int y, int z,
                          ComponentType<ChunkStore, ? extends Component<ChunkStore>> type, FluidPorts owner) implements FluidPort {

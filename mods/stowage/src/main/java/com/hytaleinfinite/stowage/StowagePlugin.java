@@ -45,6 +45,7 @@ public final class StowagePlugin extends JavaPlugin {
         ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(FittingRule.DATA);
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
         StorePreferences.type = getEntityStoreRegistry().registerComponent(StorePreferences.class,
             "StowagePreferences", StorePreferences.CODEC);
@@ -52,6 +53,7 @@ public final class StowagePlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new Pickup());
         getCodecRegistry(Interaction.CODEC).register("StowageOpenTrunk", OpenTrunk.class, OpenTrunk.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageOpenPack", OpenPack.class, OpenPack.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageUseFitting", UseFitting.class, UseFitting.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageConvert", ConvertChest.class, ConvertChest.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", StorePage::open);
@@ -59,10 +61,13 @@ public final class StowagePlugin extends JavaPlugin {
             Finishing.register(this);
             Cisterns.register(this, unpack);
             PlacedPack.register(this, unpack);
+            PackProtection.register(this);
+            Collectors.register(this);
             for (String block : StoreKind.blocks()) {
                 SignalReadings.register(block, (world, x, y, z, kind) -> {
                     if (kind != SignalReadings.Kind.ITEMS) return null;
                     var port = Wall.open(world, pack(x, y, z), null, null);
+                    if (port != null && port.root.spec().rack() && port.canExtract()) return port.root.reading();
                     return port == null ? null : port.reading();
                 });
                 var link = ParcelHandlers.registerStorage(block, (world, pos) -> {
@@ -86,7 +91,7 @@ public final class StowagePlugin extends JavaPlugin {
                 for (int i = 0; i < store.spec().compartments(); i++) {
                     var sample = store.sample(i);
                     if (sample == null) continue;
-                    long max = (long) store.spec().stacks() * sample.getItem().getMaxStack();
+                    long max = Math.max(1, store.capacity(i));
                     lines.add((i + 1) + "   " + (store.hidden(i) ? "Hidden" : sample.getItemId())
                         + (store.showAmount(i) ? "   " + Format.number(store.count(i)) + " / " + Format.number(max) : "")
                         + (store.showFill(i) ? "   " + (100L * store.count(i) / max) + "%" : ""));
@@ -133,7 +138,7 @@ public final class StowagePlugin extends JavaPlugin {
                 cabinet.id = UUID.randomUUID();
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             }
-            if (cabinet.drawer()) super.onEntityAdded(ref, reason, store, buffer);
+            if (cabinet.drawer() || cabinet.plannable()) super.onEntityAdded(ref, reason, store, buffer);
             if (reason == AddReason.SPAWN && cabinet.available() && (cabinet.style() != 0 || !cabinet.finish().isEmpty())) {
                 var pos = BlockEntities.position(ref, buffer);
                 var world = store.getExternalData().getWorld();
@@ -166,7 +171,11 @@ public final class StowagePlugin extends JavaPlugin {
         labels.keep(world, positions);
         for (long pos : positions) {
             var drawer = Cabinet.at(world, pos);
-            if (drawer != null && drawer.available()) Fronts.show(labels, world, pos, drawer);
+            if (drawer != null && drawer.available()) {
+                Collectors.stationary(world, pos, drawer);
+                DrawerAutomation.tick(world, pos, drawer, null);
+                Fronts.show(labels, world, pos, drawer);
+            }
         }
     }
 }

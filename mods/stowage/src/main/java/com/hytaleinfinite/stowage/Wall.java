@@ -147,17 +147,51 @@ final class Wall implements ItemPort {
     }
 
     @Override public List<ItemPort> stockSources() {
-        if (!root.controller() && root.partner() == null) return canExtract() ? List.of(this) : List.of();
-        return route().members.stream().filter(Member::outlet).<ItemPort>map(member -> new Source(this, member)).toList();
+        return route().members.stream().filter(Member::outlet).<ItemPort>map(member -> new Source(this, member, false)).toList();
+    }
+
+    @Override public List<ItemPort> stockInputs(ItemStack sample) {
+        if (ItemStack.isEmpty(sample)) return List.of();
+        return route().members.stream().filter(Member::inlet).filter(m -> m.store.priority(sample) >= 0)
+            .sorted(java.util.Comparator.comparingInt(m -> m.store.priority(sample)))
+            .<ItemPort>map(member -> new Source(this, member, true)).toList();
     }
 
     /** Keep the controller in the access path, even when a ledger selects just one drawer. */
-    private record Source(Wall wall, Member member) implements ItemPort {
+    private record Source(Wall wall, Member member, boolean writing) implements ItemPort {
         @Override public long storageBase(long adjacent) { return member.pos; }
         @Override public Object storageKey(long adjacent) { return new Group(Set.of(member.store.id())); }
-        @Override public boolean canInsert() { return false; }
-        @Override public int insert(ItemStack stack, boolean simulate) { return 0; }
-        @Override public boolean canExtract() { return wall.route().members.contains(member); }
+        private boolean present() { return wall.route().members.contains(member); }
+        @Override public boolean canInsert() { return writing && member.inlet() && present(); }
+        @Override public boolean canExtract() { return !writing && member.outlet() && present(); }
+        @Override public boolean designated(ItemStack sample) { return canInsert() && member.store.priority(sample) >= 0 && member.store.priority(sample) < 2; }
+        @Override public void visitStock(java.util.function.BiConsumer<ItemStack, Long> sink) {
+            if (canExtract()) member.store.report(sink);
+        }
+        @Override public int insert(ItemStack stack, boolean simulate) {
+            return ItemStack.isEmpty(stack) ? 0 : insertStock(stack.withQuantity(1), stack.getQuantity(), simulate);
+        }
+        @Override public boolean canInsertAll(List<ItemStack> stacks) {
+            if (!canInsert()) return false;
+            var copy = member.store.clone();
+            for (var item : stacks) {
+                if (ItemStack.isEmpty(item) || copy.acceptAmount(item.withQuantity(1), item.getQuantity(), false) != item.getQuantity()) return false;
+            }
+            return true;
+        }
+        @Override public boolean bulkStock() { return true; }
+        @Override public int insertStock(ItemStack sample, int amount, boolean simulate) {
+            if (!canInsert()) return 0;
+            int n = member.store.acceptAmount(sample, amount, simulate);
+            if (!simulate && n > 0) member.changed(wall.world);
+            return n;
+        }
+        @Override public int extractStock(ItemStack sample, int amount, boolean simulate) {
+            if (!canExtract()) return 0;
+            int n = member.store.withdrawAmount(sample, amount, simulate);
+            if (!simulate && n > 0) member.changed(wall.world);
+            return n;
+        }
         @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
             return canExtract() ? wall.take(member, max, filter, simulate) : null;
         }
@@ -230,12 +264,12 @@ final class Wall implements ItemPort {
 
     SignalReadings.Reading reading() {
         double filled = 0;
-        int capacity = 0;
+        double capacity = 0;
         for (var member : route().members) {
             if (!member.outlet()) continue;
-            var store = member.store;
-            filled += SignalReadings.filledSlots(store.items(), store.slots());
-            capacity += store.slots();
+            var reading = member.store.reading();
+            filled += reading.amount();
+            capacity += reading.capacity();
         }
         return new SignalReadings.Reading(SignalReadings.Kind.ITEMS, filled, capacity);
     }

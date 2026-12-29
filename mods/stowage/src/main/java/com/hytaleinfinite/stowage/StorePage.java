@@ -24,11 +24,13 @@ public final class StorePage extends BlockScreen {
         "Less", "More", "Sixteen", "Max", "Clear", "Refill", "Lift");
     private static final List<String> ACTIONS = List.of("Back", "Next", "Bind", "Stow", "Restock",
         "Both", "Earlier", "Later", "Confirm", "Controls");
-    private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets");
+    private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets", "RigSockets", "RigSamples");
 
     private final Wall wall;
     private final PlacedPack placed;
-    private final ReturnTrip.Slot held;
+    private final ReturnTrip.Slot root;
+    private ReturnTrip.Slot held;
+    private final GearPanel gear = new GearPanel();
     private ItemStack shell;
     private ReturnTrip.Slot selectedPack;
     private ReturnTrip.Slot selectedTag;
@@ -48,7 +50,7 @@ public final class StorePage extends BlockScreen {
         this.placed = placed;
         controls = wall == null ? null : new StoreControls(wall, Fronts.aimed(carry.player(), block, wall));
         settings = wall == null ? null : new SettingsPanel(wall, carry.player(), controls);
-        held = placed != null ? placed.slot() : wall == null ? carry.pack() : null;
+        root = held = placed != null ? placed.slot() : wall == null ? carry.pack() : null;
         if (held != null) shell = held.get();
     }
 
@@ -79,21 +81,25 @@ public final class StorePage extends BlockScreen {
         if (carry == null) return false;
         if (placed != null) return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
             && placed.live(world, pack(x, y, z), null, playerRef.getUuid()) && held.get() == shell;
-        if (held != null) return (held.equals(carry.hand()) || ReturnTrip.isTag(carry.hand().get()))
-            && held.equals(carry.pack()) && held.get() == shell;
+        if (held != null) return (root.equals(carry.hand()) || ReturnTrip.isTag(carry.hand().get()))
+            && root.equals(carry.pack()) && held.get() == shell && shell != null;
         return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && wall.clearLid();
     }
 
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String name) { return true; }
     @Override protected List<String> buttons() {
-        if (held != null) return EDIT;
-        return java.util.stream.Stream.of(ACTIONS, StoreControls.ACTIONS, SettingsPanel.BUTTONS)
+        if (held != null) return java.util.stream.Stream.concat(EDIT.stream(), GearPanel.BUTTONS.stream()).toList();
+        return java.util.stream.Stream.of(ACTIONS, StoreControls.ACTIONS, SettingsPanel.BUTTONS, GearPanel.BUTTONS)
             .flatMap(List::stream).toList();
     }
-    @Override protected List<String> textFields() { return wall == null ? List.of() : List.of("Draft", "Find", "PresetName"); }
+    @Override protected List<String> textFields() { return wall == null ? List.of("RigName") : List.of("Draft", "Find", "PresetName"); }
     @Override protected void input(String field, String value) {
-        if (controls == null) return;
+        if ("RigName".equals(field) && held != null && gear.open) {
+            gear.draft = value.strip();
+            return;
+        }
+        if (controls == null || gear.open) return;
         if ("PresetName".equals(field)) { settings.name(value); return; }
         if (settings.visible) return;
         controls.input(field, value);
@@ -116,6 +122,7 @@ public final class StorePage extends BlockScreen {
             case LIST -> "Click a supply in either inventory to set its target. Click a list entry to adjust or clear it.";
             case PROTECT -> "Click a pack slot to toggle protection. A gold bar marks a protected slot.";
         };
+        if (controls.arranging) return "Moves use ordinary supplies in pockets. Gold reserves, teal remembers and red skips sorting.";
         if (controls.open) return wall.root.drawer()
             ? "Select a front. Click for a stack or right-click for one. Lock the stored or held sample."
             : "Choose a face to configure automation. Type a label and press Name to save it.";
@@ -134,7 +141,7 @@ public final class StorePage extends BlockScreen {
         if (controls != null) controls.refresh();
         var store = controls == null ? null : controls.focus.root;
         boolean preferences = settings != null && settings.visible;
-        boolean manage = controls != null && controls.open && !preferences;
+        boolean manage = controls != null && controls.open && !preferences && !gear.open;
         String packName = bag == null ? "No usable pack" : bag.name();
         String title = store == null ? packName : store.name().isBlank() ? store.spec().title() : store.name();
         view.text("#Title", title.length() > 23 ? title.substring(0, 22) + "…" : title);
@@ -147,17 +154,35 @@ public final class StorePage extends BlockScreen {
         view.text("#Shelf", shelf + (pages > 1 ? "    /    " + (page + 1) + " of " + pages : ""));
         view.slots("#Cargo", size == 0 ? Collections.nCopies(27, ItemStack.EMPTY)
             : packView ? Cargo.grid(bag.items(), page * 27, 27) : controls.grid(page));
-        for (int i = 0; i < 27; i++) {
-            view.visible("#Guard" + i, packView && bag != null && bag.protectedSlot(page * 27 + i));
-        }
+        if (!packView) controls.marks(view, page);
+        else for (int i = 0; i < 27; i++) view.visible("#Guard" + i, bag != null && bag.protectedSlot(page * 27 + i));
         view.slots("#Pockets", pockets = Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
-        view.visible("#Edit", held != null);
-        view.visible("#Transfer", held == null && !manage && !preferences);
-        view.visible("#Manage", manage);
-        view.visible("#Settings", settings != null && !preferences);
+        view.visible("#Rig", (held != null || store.supportsGear() && !controls.arranging) && !gear.open && !preferences);
+        view.visible("#ParentPack", held != root);
+        view.visible("#RigPanel", gear.open);
+        view.visible("#Edit", held != null && !gear.open);
+        view.visible("#Transfer", held == null && !manage && !preferences && !gear.open);
+        boolean arranging = manage && controls.arranging;
+        view.visible("#Manage", manage && !arranging);
+        view.visible("#ArrangePanel", arranging);
+        view.visible("#Settings", settings != null && !preferences && !gear.open);
         view.visible("#Preferences", preferences);
-        view.visible("#List", !preferences);
+        view.visible("#List", !preferences && !arranging && !gear.open);
+        if (gear.open) {
+            gear.show(view, held == null ? store.gear() : bag.sockets(), held != null);
+            String help = held == null ? "Click a fitting in your inventory to install. Right-click a socket to remove."
+                : "Choose a socket, then click an item to copy a filter sample.";
+            view.text("#Notice", notice.isBlank() ? help : notice);
+            return;
+        }
+        if (arranging) {
+            view.text("#SideTitle", "Tray options");
+            view.text("#Modules", store.drawer() ? "Front " + (controls.part + 1) : "Changes apply to this tray");
+            controls.showSlots(view, carry);
+            view.text("#Notice", notice.isBlank() ? instruction() : notice);
+            return;
+        }
         if (preferences) {
             settings.show(view, carry);
             view.text("#Notice", notice.isBlank() ? instruction() : notice);
@@ -183,8 +208,8 @@ public final class StorePage extends BlockScreen {
         } else view.slots("#List", bag == null ? Collections.nCopies(9, ItemStack.EMPTY) : Cargo.grid(bag.targets(), 0, 9));
         if (held != null) {
             view.slots("#Sockets", Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
-            view.visible("#Lift", placed != null);
-            view.visible("#KitHint", placed == null);
+            view.visible("#Lift", placed != null && held == root);
+            view.visible("#KitHint", placed == null || held != root);
             view.text("#Selection", selected == null ? "Select a supply to set its target"
                 : name(selected) + "   /   " + Cargo.count(bag.targets(), selected) + " wanted");
         } else if (!manage) {
@@ -223,8 +248,34 @@ public final class StorePage extends BlockScreen {
         if (carry == null || !stillViewing()) return;
         int limit = right ? 1 : Integer.MAX_VALUE;
         notice = "";
+        if (index < 0) return;
+        if (gear.open && held == null) {
+            storeGearClick(carry, grid, index, right);
+            return;
+        }
+        if (gear.open) {
+            var bag = Pack.read(shell);
+            if (bag == null) return;
+            if ("RigSockets".equals(grid)) {
+                notice = gear.select(bag.sockets(), index);
+                return;
+            }
+            if ("RigSamples".equals(grid)) { configure(bag, grid, null, index); return; }
+            ItemStack item;
+            if ("Cargo".equals(grid) && index < 27 && page * 27 + index < bag.items().getCapacity()) {
+                item = bag.items().getItemStack((short) (page * 27 + index));
+            } else if ("Pockets".equals(grid) && index < pockets.size()) item = pockets.get(index);
+            else if ("Belt".equals(grid) && index < belt.size()) item = belt.get(index);
+            else return;
+            if (!ItemStack.isEmpty(item)) configure(bag, "Sample", item, index);
+            return;
+        }
         if (held == null && wall.root.controller()) return;
         if (held == null && !controls.current()) { notice = "The store changed. Check the updated stacks."; return; }
+        if (controls != null && controls.arranging) {
+            if ("Cargo".equals(grid) && index >= 0 && index < 27) notice = controls.select(page * 27 + index);
+            return;
+        }
         trip = null;
         var bag = Pack.read(shell);
         if (controls != null && controls.open && grid.equals("List") && index < 4 && wall.root.drawer()) {
@@ -241,8 +292,8 @@ public final class StorePage extends BlockScreen {
                 int n = controls.deposit(source, limit);
                 notice = n > 0 ? "Stored " + n : "No room or incompatible item.";
             } else if (tool == Tool.LIST) setTarget(bag, source.get(), source.get().getQuantity());
-            else if (tool == Tool.MOVE && !held.equals(source)) {
-                if (placed != null && Pack.isKit(source.get().getItemId())) {
+            else if (tool == Tool.MOVE && !held.equals(source) && !root.equals(source)) {
+                if (placed != null && held == root && Pack.isKit(source.get().getItemId())) {
                     notice = "Lift the pack before upgrading it.";
                     return;
                 }
@@ -262,7 +313,10 @@ public final class StorePage extends BlockScreen {
                     save(bag, protectedNow ? "Slot protected." : "Slot available.");
                 } else if (!ItemStack.isEmpty(stack)) {
                     if (tool == Tool.LIST) setTarget(bag, stack, stack.getQuantity());
-                    else unload(carry, false, i, limit);
+                    else if (right && Pack.isPack(stack)) {
+                        var child = held.child(shell, i);
+                        if (child != null) changePack(child);
+                    } else unload(carry, false, i, limit);
                 }
             }
         } else if (held != null && grid.equals("Sockets") && index < bag.sockets().getCapacity()) {
@@ -275,6 +329,52 @@ public final class StorePage extends BlockScreen {
                 if (right) setTarget(bag, target, 0);
             }
         }
+    }
+
+    private void storeGearClick(Carry carry, String grid, int index, boolean right) {
+        if (!controls.current()) { notice = "The store changed. Check its fittings again."; return; }
+        var focus = controls.focus;
+        if (!focus.root.supportsGear()) return;
+        if (grid.equals("RigSockets")) {
+            if (right) notice = StoreGear.remove(focus, carry, (short) index)
+                ? "Fitting returned." : "Check inventory space and the fitting contents.";
+            else notice = gear.select(focus.root.gear(), index);
+            return;
+        }
+        if (grid.equals("RigSamples")) { notice = StoreGear.edit(focus, gear, grid, null, index); return; }
+        ItemStack sample;
+        if (grid.equals("Pockets") || grid.equals("Belt")) {
+            boolean hot = grid.equals("Belt");
+            var shown = hot ? belt : pockets;
+            if (index >= shown.size()) return;
+            var slot = new ReturnTrip.Slot(hot ? carry.bar() : carry.pockets(), (short) index);
+            sample = shown.get(index);
+            if (ItemStack.isEmpty(sample) || slot.get() != sample) return;
+            if (Fitting.type(sample) != null) {
+                notice = StoreGear.install(focus, carry, slot) ? "Fitting installed." : "Check socket compatibility and space.";
+                return;
+            }
+        } else if (grid.equals("Cargo") && index < 27) {
+            var displayed = controls.grid(page);
+            if (index >= displayed.size()) return;
+            sample = displayed.get(index);
+        } else return;
+        if (!ItemStack.isEmpty(sample)) notice = StoreGear.edit(focus, gear, "Sample", sample, index);
+    }
+
+    private void configure(Pack bag, String command, ItemStack sample, int index) {
+        notice = gear.edit(bag.sockets(), command, sample, index, bag.removable(gear.selected));
+        if (gear.changed()) save(bag, notice);
+    }
+
+    private void changePack(ReturnTrip.Slot next) {
+        held = next;
+        shell = next.get();
+        tool = Tool.MOVE;
+        page = 0;
+        selected = null;
+        gear.open = false;
+        notice = held == root ? "Back in the outer pack." : "Editing an inner pack. Outer pack returns to its parent.";
     }
 
     private void unload(Carry carry, boolean fitting, short index, int limit) {
@@ -301,6 +401,17 @@ public final class StorePage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
         notice = "";
+        if (held == null && (gear.open || GearPanel.BUTTONS.contains(button))) {
+            if (settings.visible || !controls.focus.root.supportsGear() || controls.arranging) return;
+            if ("RigExit".equals(button)) { gear.open = false; return; }
+            if (!controls.current()) { notice = "Check the updated store."; return; }
+            if (!gear.open) {
+                if ("Rig".equals(button)) { gear.enter(""); trip = null; }
+            } else if ("Back".equals(button)) page = Math.max(0, page - 1);
+            else if ("Next".equals(button)) page = Math.min(pages - 1, page + 1);
+            else notice = StoreGear.edit(controls.focus, gear, button, null, -1);
+            return;
+        }
         if (settings != null && SettingsPanel.BUTTONS.contains(button)) {
             if ("Settings".equals(button) ? settings.visible : !settings.visible) return;
             trip = null;
@@ -311,13 +422,25 @@ public final class StorePage extends BlockScreen {
         if ("Back".equals(button)) { page = Math.max(0, page - 1); return; }
         if ("Next".equals(button)) { page = Math.min(pages - 1, page + 1); return; }
         if (held != null) {
+            if ("ParentPack".equals(button) && held != root) { changePack(root); return; }
+            if ("Rig".equals(button) && !gear.open) { gear.enter(Pack.read(shell).label()); return; }
+            if (gear.open) {
+                if ("RigExit".equals(button)) { gear.open = false; return; }
+                var bag = Pack.read(shell);
+                if ("RigSave".equals(button)) {
+                    if (bag.rename(gear.draft)) save(bag, "Pack name saved.");
+                    else notice = "Choose a name of up to 32 characters.";
+                } else configure(bag, button, null, -1);
+                return;
+            }
+            if (GearPanel.BUTTONS.contains(button)) return;
             switch (button) {
                 case "Move" -> tool = Tool.MOVE;
                 case "ListMode" -> tool = Tool.LIST;
                 case "Guard" -> tool = Tool.PROTECT;
                 case "Lift" -> {
                     var carry = Carry.of(world, playerRef);
-                    if (placed == null || carry == null) return;
+                    if (placed == null || carry == null || held != root) return;
                     if (placed.lift(carry, pack(x, y, z), shell)) close();
                     else notice = "Check inventory space and permission to remove the pack.";
                 }

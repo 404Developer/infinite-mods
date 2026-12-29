@@ -74,12 +74,15 @@ public final class Packed {
         if (store.controller() || store.spec() == null) return store.contents();
         var shell = new ItemStack(store.spec().id(), 1);
         var contents = store.contents();
-        if (store.spec().family() == StoreKind.Family.TRUNK || contents.size() > 27) {
+        if (store.spec().family() == StoreKind.Family.TRUNK || store.bulk() || store.fitted() || contents.size() > 27) {
             var item = write(store, shell);
             if (item != null) return List.of(item);
         }
         var loose = new ArrayList<ItemStack>(contents.size() + 1);
         loose.add(shell);
+        for (int i = 0; i < store.fittings().count(); i++) loose.add(new ItemStack(store.fittings().id(i)));
+        if (store.fittings().tool() != null) loose.add(new ItemStack(store.fittings().tool().type().id()));
+        if (store.fitted()) loose.addAll(com.hytaleinfinite.api.item.Containers.stacks(store.gear()));
         loose.addAll(contents);
         return loose;
     }

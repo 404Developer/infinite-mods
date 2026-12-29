@@ -1,0 +1,91 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.item.Containers;
+import java.util.EnumSet;
+
+/** General fittings are separate from drawer-only hardware. Every physical half owns its sockets. */
+final class StoreGear {
+    static int slots(StoreKind kind) {
+        return kind == null || kind.rack() ? 0 : kind.sockets();
+    }
+
+    static boolean valid(StoreKind kind, SimpleItemContainer tray) {
+        if (tray == null) return true;
+        if (slots(kind) == 0 || tray.getCapacity() != slots(kind)) return false;
+        var roles = EnumSet.noneOf(Fitting.class);
+        for (var item : Containers.stacks(tray)) {
+            var type = Fitting.type(item);
+            if (type == null || !type.store || !roles.add(type) || FittingRule.read(item) == null) return false;
+        }
+        return true;
+    }
+
+    static SimpleItemContainer copy(SimpleItemContainer tray, int capacity) {
+        var target = new SimpleItemContainer((short) capacity);
+        if (tray != null) Containers.copy(tray, target);
+        return target;
+    }
+
+    static boolean install(SimpleItemContainer tray, ItemStack module) {
+        var kind = Fitting.type(module);
+        if (kind == null || !kind.store || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
+        for (short i = 0; i < tray.getCapacity(); i++) {
+            if (ItemStack.isEmpty(tray.getItemStack(i))) {
+                tray.setItemStackForSlot(i, module, false);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Validate the whole encoded load, including the new fitting and its samples, before charging. */
+    private static boolean saves(Cabinet store, SimpleItemContainer tray) {
+        var trial = store.clone();
+        return trial.gear(tray) && Packed.write(trial, new ItemStack(trial.spec().id())) != null;
+    }
+
+    static boolean install(Wall wall, Carry carry, ReturnTrip.Slot from) {
+        if (!wall.live() || !wall.root.supportsGear()) return false;
+        var item = from.get();
+        var store = wall.root;
+        long before = store.revision();
+        var trial = store.gear();
+        if (!install(trial, item) || !saves(store, trial) || from.get() != item
+                || !from.container().removeItemStackFromSlot(from.index(), item, 1, true, true).succeeded()) return false;
+        if (wall.live() && store.revision() == before && store.gear(trial)) {
+            Workshop.dirty(wall);
+            return true;
+        }
+        carry.recover(item);
+        return false;
+    }
+
+    static boolean remove(Wall wall, Carry carry, short index) {
+        if (!wall.live() || !wall.root.supportsGear()) return false;
+        var store = wall.root;
+        var trial = store.gear();
+        if (index < 0 || index >= trial.getCapacity()) return false;
+        var item = trial.getItemStack(index);
+        if (ItemStack.isEmpty(item) || carry.receiver().insert(item, true) != 1) return false;
+        trial.setItemStackForSlot(index, ItemStack.EMPTY, false);
+        if (!store.gear(trial)) return false;
+        Workshop.dirty(wall);
+        carry.recover(item);
+        return true;
+    }
+
+    static String edit(Wall wall, GearPanel panel, String button, ItemStack sample, int index) {
+        if (!wall.live() || !wall.root.supportsGear()) return "This store is no longer available.";
+        var store = wall.root;
+        var trial = store.gear();
+        String message = panel.edit(trial, button, sample, index, true);
+        if (!panel.changed()) return message;
+        if (!saves(store, trial) || !store.gear(trial)) return "Could not save this fitting safely.";
+        Workshop.dirty(wall);
+        return message;
+    }
+
+    private StoreGear() {}
+}

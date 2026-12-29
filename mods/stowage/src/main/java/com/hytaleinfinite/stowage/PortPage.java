@@ -112,14 +112,14 @@ public final class PortPage extends BlockScreen {
         var output = port.outputsOnly();
         if (!output.canExtract()) return null;
         if (deposit) {
-            if (!bag.fitted(Pack.DEPOSIT) || bag.protectedSlot(index) || surplus <= 0 || !port.canInsert()
+            if (!bag.permits(Fitting.DEPOSIT, sample) || bag.protectedSlot(index) || surplus <= 0 || !port.canInsert()
                     || !Cargo.same(sample, output.extract(1, s -> Cargo.same(s, sample), true))) return null;
             var offer = sample.withQuantity(Math.min(surplus, sample.getQuantity()));
             int n = port.insert(offer, true);
             return n >= port.minimumInsert() && n > 0 && n <= offer.getQuantity()
                 ? new Quote(true, index, offer.withQuantity(n)) : null;
         }
-        if (!bag.fitted(Pack.RESTOCK) || surplus >= 0) return null;
+        if (!bag.permits(Fitting.RESTOCK, sample) || surplus >= 0) return null;
         var offer = output.extract(-surplus, s -> Cargo.same(s, sample), true);
         if (!Cargo.same(sample, offer) || offer.getQuantity() > -surplus) return null;
         int n = bag.insert(offer);

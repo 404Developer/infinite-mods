@@ -9,6 +9,9 @@ import javax.annotation.Nonnull;
  * change nothing and guarantee the same transfer (or any smaller one) until the port changes.
  */
 public interface FluidPort {
+    /** Stable whole-bank identity for overlapping views, such as two sections of one column. */
+    @Nonnull default Object storageKey(long adjacentBase) { return adjacentBase; }
+
     @Nonnull String fluid();
     int amount();
     int capacity();

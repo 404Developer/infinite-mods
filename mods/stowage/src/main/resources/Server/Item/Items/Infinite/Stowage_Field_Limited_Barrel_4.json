@@ -817,6 +817,87 @@
               "Weight": 1
             }
           ]
+        },
+        "Default_Finish_Frame_Darkwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Darkwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Deadwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Deadwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Drywood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Drywood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Goldenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Goldenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Greenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Greenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Hardwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Hardwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Redwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Redwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Softwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Softwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Tropicalwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Field_Limited_Barrel_4_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Tropicalwood.png",
+              "Weight": 1
+            }
+          ]
         }
       }
     }

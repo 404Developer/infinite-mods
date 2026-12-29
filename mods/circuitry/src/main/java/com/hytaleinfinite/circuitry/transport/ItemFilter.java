@@ -239,6 +239,37 @@ public final class ItemFilter implements Component<ChunkStore> {
         @Override public long storageBase(long adjacentBase) { return backing.storageBase(base); }
         @Override public Object storageKey(long adjacentBase) { return backing.storageKey(base); }
 
+        @Override public List<ItemPort> stockInputs(ItemStack sample) {
+            if (!live() || !accepts(sample, false)) return List.of();
+            var inputs = backing.stockInputs(sample);
+            if (inputs.size() == 1 && inputs.getFirst() == backing) return List.of(this);
+            return inputs.stream().<ItemPort>map(part ->
+                new Gated(world, start, filters, target, base, part, products)).toList();
+        }
+
+        @Override public boolean bulkStock() { return live() && source().bulkStock(); }
+        @Override public boolean designated(ItemStack sample) {
+            return live() && accepts(sample, false) && source().designated(sample);
+        }
+
+        @Override public void visitStock(java.util.function.BiConsumer<ItemStack, Long> sink) {
+            if (live()) source().visitStock((item, n) -> { if (live() && accepts(item, true)) sink.accept(item, n); });
+        }
+
+        @Override public int insertStock(ItemStack sample, int count, boolean simulate) {
+            if (!live() || !accepts(sample, false)) return 0;
+            int n = source().insertStock(sample, count, simulate);
+            if (!simulate && n > 0) passed();
+            return n;
+        }
+
+        @Override public int extractStock(ItemStack sample, int count, boolean simulate) {
+            if (!live() || !accepts(sample, true)) return 0;
+            int n = source().extractStock(sample, count, simulate);
+            if (!simulate && n > 0) passed();
+            return n;
+        }
+
         @Override public List<ItemPort> stockSources() {
             if (!live()) return List.of();
             var sources = backing.stockSources();

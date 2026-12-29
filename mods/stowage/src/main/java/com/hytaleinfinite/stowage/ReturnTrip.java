@@ -13,13 +13,46 @@ import java.util.UUID;
 public final class ReturnTrip {
     public enum Mode { STOW, RESTOCK, BOTH }
     public record Line(ItemStack sample, int stowed, int supplied, int left, String reason) {}
-    public record Slot(ItemContainer container, short index) {
+    /** A child is only a detached editing view. Every change must replace the original outer stack first. */
+    private static final class Parent {
+        final Slot owner;
+        ItemStack expected;
+        final Pack bag;
+        Parent(Slot owner, ItemStack expected, Pack bag) {
+            this.owner = owner;
+            this.expected = expected;
+            this.bag = bag;
+        }
+    }
+
+    public record Slot(ItemContainer container, short index, Parent parent) {
+        public Slot(ItemContainer container, short index) { this(container, index, null); }
+
+        Slot child(ItemStack expected, short slot) {
+            if (parent != null || get() != expected) return null;
+            var bag = Pack.read(expected);
+            if (bag == null || !bag.fitted(Fitting.NEST.id) || slot < 0 || slot >= bag.items().getCapacity()
+                    || !Pack.isPack(bag.items().getItemStack(slot))) return null;
+            return new Slot(bag.items(), slot, new Parent(this, expected, bag));
+        }
+
         public ItemStack get() {
+            if (parent != null && parent.owner.get() != parent.expected) return null;
             return container != null && index >= 0 && index < container.getCapacity() ? container.getItemStack(index) : null;
         }
+
         boolean replace(ItemStack expected, ItemStack next) {
-            return next != null && expected != null && get() == expected
-                && container.replaceItemStackInSlot(index, expected, next).succeeded();
+            if (next == null || expected == null || get() != expected) return false;
+            if (parent == null) return container.replaceItemStackInSlot(index, expected, next).succeeded();
+            if (!Pack.isPack(next)) return false;
+            parent.bag.items().setItemStackForSlot(index, next, false);
+            var changed = parent.bag.write(parent.expected);
+            if (changed != null && parent.owner.replace(parent.expected, changed)) {
+                parent.expected = parent.owner.get();
+                return true;
+            }
+            parent.bag.items().setItemStackForSlot(index, expected, false);
+            return false;
         }
     }
 
@@ -82,8 +115,8 @@ public final class ReturnTrip {
             for (var sample : variants) {
                 if (!Cargo.automatic(sample)) continue;
                 int surplus = Cargo.count(bag.items(), sample) - Cargo.count(bag.targets(), sample);
-                if (surplus > 0 && mode != Mode.RESTOCK) moved |= stow(bag, sample, surplus);
-                if (surplus < 0 && mode != Mode.STOW) moved |= supply(bag, sample, -surplus);
+                if (surplus > 0 && mode != Mode.RESTOCK && bag.permits(Fitting.DEPOSIT, sample)) moved |= stow(bag, sample, surplus);
+                if (surplus < 0 && mode != Mode.STOW && bag.permits(Fitting.RESTOCK, sample)) moved |= supply(bag, sample, -surplus);
             }
         } while (moved && mode == Mode.BOTH);
 
@@ -98,10 +131,10 @@ public final class ReturnTrip {
             else if (surplus > 0 && mode != Mode.RESTOCK) {
                 left = surplus;
                 boolean match = trial.stream().anyMatch(c -> c.priority(sample) == 0 || c.priority(sample) == 1);
-                reason = !movable(bag, sample) ? "Protected" : match ? "Store full" : "No matching store";
+                reason = !bag.permits(Fitting.DEPOSIT, sample) ? "Filtered" : !movable(bag, sample) ? "Protected" : match ? "Store full" : "No matching store";
             } else if (surplus < 0 && mode != Mode.STOW) {
                 left = -surplus;
-                reason = trial.stream().anyMatch(c -> Cargo.count(c.items(), sample) > 0) ? "Pack full" : "Short supply";
+                reason = !bag.permits(Fitting.RESTOCK, sample) ? "Filtered" : trial.stream().anyMatch(c -> c.quantity(sample) > 0) ? "Pack full" : "Short supply";
             }
             if (delta != 0 || left != 0) lines.add(new Line(sample, Math.max(-delta, 0), Math.max(delta, 0), left, reason));
         }

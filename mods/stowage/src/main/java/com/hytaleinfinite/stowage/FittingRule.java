@@ -1,0 +1,154 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.item.Containers;
+import java.util.Objects;
+
+/** A matching rule travels with its fitting. Samples are references, never withdrawable inventory. */
+final class FittingRule {
+    enum Mode {
+        DEFAULT("Default"), EXACT("Exact stack"), TYPE("Item type"), STOCK("In stock"),
+        CATEGORY("Category"), SOURCE("Source mod"), DATA("Item data"), DURABILITY("Durability"), TAG("Shared tag");
+
+        final String title;
+        Mode(String title) { this.title = title; }
+
+        boolean test(ItemStack sample, ItemStack item) {
+            if (Cargo.same(sample, item)) return true;
+            var a = sample.getItem();
+            var b = item.getItem();
+            if (a == null || b == null) return false;
+            boolean sameType = sample.getItemId().equals(item.getItemId());
+            return switch (this) {
+                case TYPE -> sameType;
+                case DATA -> sameType && metadata(sample, item);
+                case DURABILITY -> sameType && sample.getDurability() == item.getDurability()
+                    && sample.getMaxDurability() == item.getMaxDurability();
+                case SOURCE -> sameType || sameSource(sample, item);
+                case CATEGORY -> sameType || sameCategory(a, b);
+                case TAG -> sameType || sameTag(a, b);
+                default -> false;
+            };
+        }
+
+        @SuppressWarnings("deprecation")
+        private static boolean metadata(ItemStack a, ItemStack b) {
+            return Objects.equals(a.getMetadata(), b.getMetadata());
+        }
+
+        private static boolean sameSource(ItemStack a, ItemStack b) {
+            var source = Item.getAssetMap().getAssetPack(a.getItemId());
+            return source != null && !source.isBlank() && source.equals(Item.getAssetMap().getAssetPack(b.getItemId()));
+        }
+
+        private static boolean sameCategory(Item a, Item b) {
+            if (a.getSubCategory() != null && !a.getSubCategory().isBlank() && a.getSubCategory().equals(b.getSubCategory())) return true;
+            if (a.getCategories() == null || b.getCategories() == null) return false;
+            for (var x : a.getCategories()) for (var y : b.getCategories()) if (x.equals(y)) return true;
+            return false;
+        }
+
+        private static boolean sameTag(Item a, Item b) {
+            if (a.getData() == null || b.getData() == null) return false;
+            var left = a.getData().getRawTags();
+            var right = b.getData().getRawTags();
+            if (left == null || right == null) return false;
+            for (var entry : left.entrySet()) {
+                if (!right.containsKey(entry.getKey())) continue;
+                var x = entry.getValue();
+                var y = right.get(entry.getKey());
+                if (x == null || y == null) {
+                    if (x == y) return true;
+                } else {
+                    if (x.length == 0 && y.length == 0) return true;
+                    for (var value : x) for (var other : y) if (value.equals(other)) return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static final String KEY = "StowageFitting";
+    private static final BuilderCodec<FittingRule> CODEC = BuilderCodec.builder(FittingRule.class, FittingRule::new)
+        .append(new KeyedCodec<>("Version", Codec.INTEGER), (p, v) -> p.version = v, p -> p.version).add()
+        .append(new KeyedCodec<>("Mode", Codec.STRING), (p, v) -> p.mode = Mode.valueOf(v), p -> p.mode.name()).add()
+        .append(new KeyedCodec<>("Paused", Codec.BOOLEAN), (p, v) -> p.paused = v, p -> p.paused).add()
+        .append(new KeyedCodec<>("Deny", Codec.BOOLEAN), (p, v) -> p.deny = v, p -> p.deny).add()
+        .append(new KeyedCodec<>("ChildFirst", Codec.BOOLEAN), (p, v) -> p.childFirst = v, p -> p.childFirst).add()
+        .append(new KeyedCodec<>("Samples", SimpleItemContainer.CODEC), (p, v) -> p.samples = v, p -> p.samples).add()
+        .build();
+    static final KeyedCodec<FittingRule> DATA = new KeyedCodec<>(KEY, CODEC);
+
+    private int version = 1;
+    boolean paused, deny, childFirst;
+    Mode mode = Mode.DEFAULT;
+    SimpleItemContainer samples = new SimpleItemContainer((short) 9);
+
+    static int limit(ItemStack module) { return Fitting.type(module).advanced(module) ? 9 : 4; }
+    static int modes(ItemStack module) { return Fitting.type(module).advanced(module) ? Mode.values().length : 4; }
+
+    @SuppressWarnings("deprecation")
+    static FittingRule read(ItemStack module) {
+        var kind = Fitting.type(module);
+        if (kind == null || !module.isValid()) return null;
+        try {
+            var meta = module.getMetadata();
+            if (meta == null || !meta.containsKey(KEY)) return new FittingRule();
+            if (!meta.isDocument(KEY)) return null;
+            var rule = module.getFromMetadataOrNull(DATA);
+            if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 || rule.mode.ordinal() >= modes(module)
+                    || rule.childFirst && kind != Fitting.NEST || !kind.filter && (rule.mode != Mode.DEFAULT
+                    || rule.deny || !rule.samples.isEmpty()) || !meta.getDocument(KEY).equals(CODEC.encode(rule))) return null;
+            for (short i = 0; i < 9; i++) {
+                var sample = rule.samples.getItemStack(i);
+                if (ItemStack.isEmpty(sample)) continue;
+                if (i >= limit(module) || !sampleAllowed(sample) || sample.getQuantity() != 1) return null;
+            }
+            return rule;
+        } catch (RuntimeException bad) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    ItemStack write(ItemStack module) {
+        try {
+            var changed = module.withMetadata(DATA, this);
+            ItemMetadataValidation.requireValid(changed.getMetadata());
+            return read(changed) == null ? null : changed;
+        } catch (RuntimeException bad) {
+            return null;
+        }
+    }
+
+    private static boolean sampleAllowed(ItemStack stack) {
+        return Cargo.allowed(stack) && !Fitting.ITEMS.containsKey(stack.getItemId());
+    }
+
+    boolean sample(ItemStack item, int limit) {
+        if (!sampleAllowed(item) || limit > 9 || limit <= 0) return false;
+        short empty = -1;
+        for (short i = 0; i < limit; i++) {
+            var there = samples.getItemStack(i);
+            if (Cargo.same(there, item)) return false;
+            if (empty == -1 && ItemStack.isEmpty(there)) empty = i;
+        }
+        if (empty == -1) return false;
+        samples.setItemStackForSlot(empty, item.withQuantity(1), false);
+        if (mode == Mode.DEFAULT || mode == Mode.STOCK) mode = Mode.EXACT;
+        return true;
+    }
+
+    boolean matches(ItemStack item, SimpleItemContainer stock) {
+        if (mode == Mode.DEFAULT) return true;
+        boolean found = mode == Mode.STOCK ? Cargo.count(stock, item) > 0
+            : Containers.stacks(samples).stream().anyMatch(sample -> mode.test(sample, item));
+        return found != deny;
+    }
+}
