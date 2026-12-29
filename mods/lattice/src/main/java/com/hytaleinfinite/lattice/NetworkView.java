@@ -68,6 +68,12 @@ public final class NetworkView {
         return grid.draw((long)requested,simulate,true,null);
     }
 
+    /** Physical liquid balances in mB with overlapping storage bus routes counted once. */
+    public long volume(String fluid) {
+        if (!world.isInThread()) throw new IllegalStateException("Read on the owning world thread");
+        return grid == null || !grid.current() || !grid.live() || fluid == null ? 0 : grid.storage.fluids().getOrDefault(fluid,0L);
+    }
+
     /** Exact exportable stock through currently available paths. A reading grants no reservation. */
     public long stored(com.hypixel.hytale.server.core.inventory.ItemStack sample) {
         if (!world.isInThread()) throw new IllegalStateException("Read on the owning world thread");

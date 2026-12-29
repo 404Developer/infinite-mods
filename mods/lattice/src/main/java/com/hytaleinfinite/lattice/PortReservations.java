@@ -65,7 +65,7 @@ final class PortReservations {
         if (!port.canInsert()) return null;
         if (base instanceof PressPort.End end && inserted.getOrDefault(end.opposite(),List.of()).stream()
                 .anyMatch(other->!end.compatible(item,other))) return null;
-        int high=Math.min(wanted,port.insert(item.withQuantity(wanted),true));
+        int high=Math.min(wanted,port.insertStock(item,wanted,true));
         if (high<1) return null;
         var prior=inserted.computeIfAbsent(base,k->new ArrayList<>());
         // A port may accept only part of this ingredient alongside the rest.

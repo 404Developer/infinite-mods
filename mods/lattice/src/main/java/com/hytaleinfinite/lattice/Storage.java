@@ -65,6 +65,10 @@ final class Storage implements ItemPort {
     private List<ExternalStorage> external(boolean liquid) { return external(liquid,false); }
 
     private List<ExternalStorage> external(boolean liquid,boolean inserting) {
+        return external(liquid,inserting,null);
+    }
+
+    private List<ExternalStorage> external(boolean liquid,boolean inserting,ItemStack offer) {
         if (local!=null) return List.of();
         var result=new ArrayList<ExternalStorage>();
         for (Device d:grid.buses) {
@@ -80,10 +84,11 @@ final class Storage implements ItemPort {
             // another buffer only towards a strictly higher priority.
             if (restocking!=null && view.items() instanceof Stocking.Items local && local.owner().grid==grid
                     && (inserting || restocking.priority<=local.owner().priority)) continue;
-            if (!liquid && !inserting && view.remote() == null && view.machine() == null) {
+            if (!liquid && (!inserting || offer!=null) && view.items()!=null && view.remote()==null && view.machine()==null) {
                 // A controller and a second direct bus can point at the very same drawer.
                 // Preserve each bus's access policy and deduplicate by the restricted source.
-                for (var source : view.items().stockSources()) {
+                var ports = inserting ? view.items().stockInputs(offer) : view.items().stockSources();
+                for (var source : ports) {
                     result.add(source == view.items() ? view : new ExternalStorage(d,source.storageBase(view.base()),
                         source,List.of(),null,view.sender(),null));
                 }
@@ -587,8 +592,7 @@ final class Storage implements ItemPort {
                             if (chests==null) chests=new java.util.HashMap<>();
                             var port=chests.computeIfAbsent(view.source(),k->view.chestImage());
                             if (port==null) {
-                                var offered=view.extract(left,key::isStackableWith,true);
-                                if (!ItemStack.isEmpty(offered)) left-=offered.getQuantity();
+                                left-=view.extractStock(key,left,true);
                             } else while (left>0) {
                                 var paid=port.extract(left,key::isStackableWith,false);
                                 if (ItemStack.isEmpty(paid)) break;
@@ -626,7 +630,7 @@ final class Storage implements ItemPort {
             store.busy=true;
             try {
                 var batch=batches.computeIfAbsent(store,this::snapshot);
-                var views=store.external(liquid,true);
+                var views=store.external(liquid,true,item);
                 int left=amount;
                 for (int rank:batch.ranks(views,true)) {
                     for (int pass=0;pass<2 && left>0;pass++) {
@@ -677,11 +681,17 @@ final class Storage implements ItemPort {
     // Follow ordinary stack limits for any route through an external machine.
     int fromCell(ItemStack sample,int amount,boolean simulate) {
         if (!IndexEntry.known(sample) || !Cell.routable(sample)) return 0;
-        if (amount>sample.getItem().getMaxStack()) for (var bus:grid.buses)
-            if (bus.storageBus() || bus.formation()) {
-                amount=sample.getItem().getMaxStack();
+        int limit=sample.getItem().getMaxStack();
+        if (amount>limit) for (var bus:grid.buses) {
+            if (bus.formation()) { amount=limit; break; }
+            if (!bus.storageBus() || !bus.online()) continue;
+            var view=ExternalStorage.at(bus,false);
+            if (view==null || !view.allows(sample,null,true)) continue;
+            if (view.remote()!=null || view.items()==null || view.items().stockInputs(sample).stream().anyMatch(p->!p.bulkStock())) {
+                amount=limit;
                 break;
             }
+        }
         return route(sample,null,amount,true,simulate);
     }
 
@@ -772,10 +782,9 @@ final class Storage implements ItemPort {
                 } else {
                     Object source=view.source();
                     if (seen.contains(source)) continue;
-                    var stack=view.extract(Math.min(left,key.getItem().getMaxStack()),key::isStackableWith,simulate);
-                    if (ItemStack.isEmpty(stack)) continue;
+                    taken=view.extractStock(key,left,simulate);
+                    if (taken==0) continue;
                     seen.add(source);
-                    taken=stack.getQuantity();
                 }
                 externalMoved+=taken;
                 left-=taken;
@@ -886,7 +895,7 @@ final class Storage implements ItemPort {
             int left=amount-claimed;
             if (left==0) return amount;
             var batch=new Batch(fluid!=null);
-            var views=external(fluid!=null,add);
+            var views=external(fluid!=null,add,sample);
             // An Interface and a bus on a chest can reach the same
             // bank. Reserve it once for both previews and actual writes.
             if (!seen.isEmpty()) batch.mounts.removeIf(m->seen.contains(m.cells.identity));

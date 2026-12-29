@@ -90,7 +90,10 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
         return new ExternalStorage(bus,port.storageBase(base),port,List.of(),null,sender,null);
     }
 
-    Object source() { return items==null ? base : items.storageKey(base); }
+    Object source() {
+        if (items!=null) return items.storageKey(base);
+        return tanks.isEmpty() ? base : FluidLookup.storageKey(tanks.getFirst(),base);
+    }
 
     // Detached preview of an ordinary, already accessible Hytale chest.
     // The live transfer always goes through the original port and its filters.
@@ -116,7 +119,8 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
         if (items instanceof Condenser) return false;
         if (!ItemStack.isEmpty(bus.filter) && !bus.has("Inverter")) return true;
         if (bus.formation()) return false;
-        if (fluid==null) return !ItemStack.isEmpty(items.outputsOnly().extract(1,sample::isStackableWith,true));
+        if (fluid==null) return items.designated(sample)
+            || !ItemStack.isEmpty(items.outputsOnly().extract(1,sample::isStackableWith,true));
         if (remote!=null) return remote.volume(fluid)>0;
         for (var tank:tanks) if (fluid.equals(tank.fluid()) && tank.amount()>0) return true;
         return false;
@@ -153,10 +157,9 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
             // Targeted ports may also expose ingredients on a simulated
             // scan. Actual withdrawals always use the products-only port.
             var port=all ? items : items.outputsOnly();
-            port.extract(Integer.MAX_VALUE,s->{
-                if (all || !filtered || allows(s,null,false)) stock.add(s,s.getQuantity());
-                return false;
-            },true);
+            port.visitStock((s,n)->{
+                if (all || !filtered || allows(s,null,false)) stock.add(s,n);
+            });
         }
     }
 
@@ -180,6 +183,11 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
         return items.outputsOnly().extract(max,s->IndexEntry.known(s) && allows(s,null,false) && filter.test(s),simulate);
     }
 
+    int extractStock(ItemStack sample,int amount,boolean simulate) {
+        if (bus.access==1 || !items.canExtract() || !IndexEntry.known(sample) || !allows(sample,null,false)) return 0;
+        return items.outputsOnly().extractStock(sample,amount,simulate);
+    }
+
     int accepted(int amount,int moved) {
         return bus.voiding() ? amount : moved;
     }
@@ -189,7 +197,7 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
         int left=n;
         if (id==null) {
             if (!items.canInsert()) return 0;
-            left-=items.insert(sample.withQuantity(n),simulate);
+            left-=items.insertStock(sample,n,simulate);
         } else {
             for (var tank:tanks) {
                 if (fill && tank.canInsert()) left-=tank.insert(id,left,simulate);
