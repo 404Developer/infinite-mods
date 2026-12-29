@@ -107,6 +107,7 @@ public final class InventoryChecks {
             ChannelChecks.run(ORE);
             WildsChecks.run(ORE);
             ServiceChecks.run(ORE);
+            ProcessingChecks.run(ORE);
             checkDrawer();
             checkRouting();
             checkCatalogue();

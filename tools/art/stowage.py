@@ -500,6 +500,8 @@ def generate():
     wilds(RES, RENDERS)
     from stowage_services import generate as services
     services(RES, RENDERS)
+    from stowage_processing import generate as processing
+    processing(RES, RENDERS)
 
 
 if __name__ == "__main__":

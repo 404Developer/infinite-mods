@@ -24,7 +24,7 @@ public final class StorePage extends BlockScreen {
         "Less", "More", "Sixteen", "Max", "Clear", "Refill", "Lift");
     private static final List<String> ACTIONS = List.of("Back", "Next", "Bind", "Stow", "Restock",
         "Both", "Earlier", "Later", "Confirm", "Controls");
-    private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets", "RigSockets", "RigSamples", "WildSockets", "ReelSlots");
+    private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets", "RigSockets", "RigSamples", "WildSockets", "ReelSlots", "WorkGrid");
 
     private final Wall wall;
     private final PlacedPack placed;
@@ -33,6 +33,7 @@ public final class StorePage extends BlockScreen {
     private final GearPanel gear = new GearPanel();
     private final Supply supply = new Supply();
     private final WildsPanel wilds = new WildsPanel();
+    private final ProcessingPanel work = new ProcessingPanel();
     private final ServicePanel services = new ServicePanel();
     private ItemStack shell;
     private ReturnTrip.Slot selectedPack;
@@ -91,21 +92,27 @@ public final class StorePage extends BlockScreen {
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String name) { return true; }
     @Override protected List<String> buttons() {
-        if (held != null) return java.util.stream.Stream.of(EDIT, GearPanel.BUTTONS, WildsPanel.BUTTONS, ServicePanel.BUTTONS)
+        if (held != null) return java.util.stream.Stream.of(EDIT, GearPanel.BUTTONS, WildsPanel.BUTTONS, ServicePanel.BUTTONS, ProcessingPanel.BUTTONS)
             .flatMap(List::stream).toList();
-        return java.util.stream.Stream.of(ACTIONS, StoreControls.ACTIONS, SettingsPanel.BUTTONS, GearPanel.BUTTONS, ServicePanel.BUTTONS)
+        return java.util.stream.Stream.of(ACTIONS, StoreControls.ACTIONS, SettingsPanel.BUTTONS, GearPanel.BUTTONS, ServicePanel.BUTTONS, ProcessingPanel.BUTTONS)
             .flatMap(List::stream).toList();
     }
     @Override protected List<String> textFields() {
-        return wall == null ? List.of("RigName", "WildName", "ServiceField") : List.of("Draft", "Find", "PresetName", "ServiceField");
+        return wall == null ? List.of("RigName", "WildName", "ServiceField", "WorkFind") : List.of("Draft", "Find", "PresetName", "ServiceField", "WorkFind");
+    }
+
+    void workChanged(ReturnTrip.Slot slot, ItemStack before) {
+        if (work.open && held == root && slot.equals(held) && shell == before) shell = slot.get();
     }
 
     private ServiceHost serviceHost() {
-        if (!gear.open || held != root || controls != null && !controls.current()) return null;
+        if (!gear.open || held != root || !work.open && controls != null && !controls.current()) return null;
         return ServiceHost.open(Carry.of(world, playerRef), controls == null ? null : controls.focus, placed, pack(x, y, z), held);
     }
 
     @Override protected void input(String field, String value) {
+        if ("WorkFind".equals(field)) { work.input(value); return; }
+        if (work.open) return;
         if ("ServiceField".equals(field)) { services.input(value); return; }
         if (services.open) return;
         if ("WildName".equals(field) && wilds.open) { wilds.draft = value.strip(); return; }
@@ -174,7 +181,8 @@ public final class StorePage extends BlockScreen {
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
         view.visible("#Rig", (held != null || store.supportsGear() && !controls.arranging) && !gear.open && !preferences && !wilds.open);
         view.visible("#ParentPack", held != root);
-        view.visible("#RigPanel", gear.open && !services.open);
+        view.visible("#RigPanel", gear.open && !services.open && !work.open);
+        view.visible("#WorkPanel", work.open);
         view.visible("#ServicePanel", services.open);
         view.visible("#Edit", held != null && !gear.open && !wilds.open);
         view.visible("#WildPanel", wilds.open);
@@ -191,6 +199,11 @@ public final class StorePage extends BlockScreen {
             view.text("#Notice", notice);
             return;
         }
+        if (work.open) {
+            work.show(view, serviceHost());
+            view.text("#Notice", notice.isBlank() ? work.help() : notice);
+            return;
+        }
         if (services.open) {
             services.show(view, serviceHost());
             view.text("#Notice", notice);
@@ -203,6 +216,7 @@ public final class StorePage extends BlockScreen {
                 ? serviceHost() : null, gear.selected);
             ReelPanel.show(view,playerRef,held == null ? store.id() : bag.id(),sockets.getItemStack(gear.selected),held == root);
             services.button(view, sockets, gear.selected, held == root);
+            view.visible("#WorkOpen", held == root && WorkOrder.role(Fitting.type(sockets.getItemStack(gear.selected))));
             gear.canvas(view, held != null && placed == null);
             String help = held == null ? "Click a fitting in your inventory to install. Right-click a socket to remove."
                 : "Choose a socket, then click an item to copy a filter sample.";
@@ -282,6 +296,17 @@ public final class StorePage extends BlockScreen {
         int limit = right ? 1 : Integer.MAX_VALUE;
         notice = "";
         if (index < 0) return;
+        if (work.open) {
+            var host = serviceHost();
+            if (grid.equals("WorkGrid")) notice = work.cell(host, index, right);
+            else if ("Cargo".equals(grid) && index < 27 && host != null && (controls == null || controls.current())) {
+                int slot = page * 27 + index;
+                notice = work.pick(host, host.usable((short) (held == null ? controls.slot(slot) : slot)), right);
+            } else if ("Pockets".equals(grid) && index < pockets.size()) notice = work.pick(host, pockets.get(index), right);
+            else if ("Belt".equals(grid) && index < belt.size()) notice = work.pick(host, belt.get(index), right);
+            if (held != null) shell = held.get();
+            return;
+        }
         if (services.open) {
             if ("Cargo".equals(grid) && index < 27 && (controls == null || controls.current())) {
                 int slot = page * 27 + index;
@@ -510,6 +535,16 @@ public final class StorePage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
         notice = "";
+        if (work.open || ProcessingPanel.BUTTONS.contains(button)) {
+            if (!gear.open || held != root || services.open) return;
+            if (work.open && "Back".equals(button)) page = Math.max(0, page - 1);
+            else if (work.open && "Next".equals(button)) page = Math.min(pages - 1, page + 1);
+            else {
+                notice = work.click(serviceHost(), gear.selected, button);
+                if (held != null) shell = held.get();
+            }
+            return;
+        }
         if (button.startsWith("Supply")) {
             if (!gear.open || held != root || services.open) return;
             notice = supply.handle(serviceHost(),gear.selected,button,-1);

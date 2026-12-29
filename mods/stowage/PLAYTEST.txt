@@ -127,6 +127,16 @@ Try the workshop
     take the other. No further copper should enter the pipe. Test revoking
     access while the menu is open. Rejoin and check the same seed.
 
+29. Keep a Crafting Grid recipe with an oak requirement. Try Pack missing
+    when there is no room for the delivery. Make room, confirm once and
+    craft the batch. The ingredient counts must fall only once.
+
+30. Fit an Automatic Furnace in a placed pack. Choose copper ore, two
+    pieces of ore and six sticks, with no existing heat. Start Repeat.
+    Restart the server while the first bar is cooking. Check the original
+    job finishes once, the second bar follows, and no result appears
+    without the ingredients. Stop and verify the heat that remains.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

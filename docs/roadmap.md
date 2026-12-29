@@ -34,7 +34,8 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [ ] Complete the [Lattice trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic.
 - [x] **Infinite supply** for an authorised player with a server-issued fitting and a paid seed.
   Leave the survival recipe disabled until the pack economy is approved.
-- [ ] Finish processing and the remaining [gameplay groups](stowage/coverage.md).
+- [x] Add [retained recipes, stonecutting and timed processing](../mods/stowage/PROCESSING.md) with manual and repeat controls.
+- [ ] Complete the remaining [gameplay checks](stowage/coverage.md) and cross-mod trials.
 
 ## Released in 0.7.0
 

@@ -342,6 +342,17 @@ Personal automation takes a second opt-in. Food uses missing health on this
 game build. Experience exchange requires a compatible provider such as Rootstock.
 See [recipes, consent, limits and examples](SERVICES.md).
 
+### Make a batch in storage
+
+Choose **Fittings → Recipes** on a fitted chest, barrel, Travel Trunk or pack.
+The Crafting Grid can remember an ingredient choice, find missing materials
+and add them to a pack's list. The Stonecutter makes one batch at a time.
+Furnaces, Smokers and Blast Furnaces can run once or repeat on automatic
+fittings. Check the input cell when two recipes have the same product. The
+ore, dust and crushed forms of silver can have different fuel costs.
+
+See [recipes, returns and restart behaviour](PROCESSING.md).
+
 ### Camp and creature care
 
 Open **Field kit** in the outer pack to manage a deployed Bedroll, carry
@@ -450,5 +461,5 @@ Both [server trials](../../tools/selftest/src/main/java/com/hytaleinfinite/selft
 use two simulated players and reopen the saved workshop. The family trial also runs a Glyph Rover,
 a Circuitry Item Pipe, overlapping Kinetic Stock Links and partner item checks.
 See the [development notes](../../docs/stowage/development.md)
-for evidence and remaining validation. Further processing fittings, live client checks
+for evidence and remaining validation. Live client checks
 and multiplayer trials remain on the [roadmap](../../docs/roadmap.md).

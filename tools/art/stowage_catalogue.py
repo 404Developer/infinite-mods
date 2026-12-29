@@ -14,6 +14,7 @@ GROUPS = {
     "Hopper": "U06", "Pump": "U10", "Disposal": "U04",
     "Creative_Supply": "U11", "Infinite_Supply": "U11",
     "Reel_Player": "U08", "Field_Reel": "U08",
+    "Crafting_Grid": "U07", "Stonecutter": "U07", "Furnace": "U07", "Smoker": "U07",
     "Stack_": "U09", "Compression": "U06",
     "Feeding": "U03", "Consumable": "U03", "Portable_Anvil": "B07", "Portable_Smithy": "B07",
     "Compactor": "U05", "Fibre_Bale": "U05", "Pressed_Felt": "U05",

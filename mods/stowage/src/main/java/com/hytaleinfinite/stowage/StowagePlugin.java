@@ -68,6 +68,7 @@ public final class StowagePlugin extends JavaPlugin {
             Channels.register(this);
             Wilds.register(this);
             ServiceState.register(this);
+            Processing.register(this, tracker);
             ReelSession.register(this);
             for (String shell : PackCanvas.SHELLS.keySet()) {
                 var handler = ParcelHandlers.registerStorage(shell, (world, pos) -> {
