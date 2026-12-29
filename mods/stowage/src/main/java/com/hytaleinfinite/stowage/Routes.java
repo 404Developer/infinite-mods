@@ -1,0 +1,192 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.WorldCache;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** Cache physical paths only. Access, side settings, stock and revisions remain live on every call. */
+final class Routes {
+    private Routes() {}
+    private static final WorldCache<HashMap<Long, Plan>> PLANS = new WorldCache<>();
+    private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid, boolean through, Long gap) {}
+    private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched, int missing) {}
+    record Reservoir(long pos, Cistern tank, Direction face) {}
+    record Result(List<Wall.Member> items, List<Reservoir> tanks, int missing) {}
+
+    static int distance(long a, long b) {
+        return Math.max(Math.abs(x(a) - x(b)), Math.max(Math.abs(y(a) - y(b)), Math.abs(z(a) - z(b))));
+    }
+    static void changed(World world, long pos) {
+        var plans = PLANS.get(world);
+        if (plans != null) plans.entrySet().removeIf(e -> e.getKey() == pos || e.getValue().watched.contains(pos));
+    }
+    static boolean attached(Cabinet hub, long origin, long p, UUID id, StoreLinks child) {
+        return hub != null && hub.hub() && hub.available() && child.parent() != null
+            && child.parent().matches(origin, hub.id()) && hub.links().contains(p, id);
+    }
+    static Cabinet head(World world, long p, Cabinet node) {
+        var parent = node.links().parent();
+        if (parent == null || node.node() == null || !node.node().entrance()) return null;
+        var hub = Cabinet.at(world, parent.pos());
+        return distance(parent.pos(), p) <= NetworkNode.ENVELOPE
+            && attached(hub, parent.pos(), p, node.id(), node.links()) ? hub : null;
+    }
+
+    private static final class Discovery {
+        final World world;
+        final long origin;
+        final Cabinet hub;
+        final ArrayList<Step> steps = new ArrayList<>();
+        final Set<Long> seen = new HashSet<>(), watched = new HashSet<>();
+        int missing;
+
+        Discovery(World world, long origin, Cabinet hub) {
+            this.world = world;
+            this.origin = origin;
+            this.hub = hub;
+            seen.add(origin);
+        }
+        Plan build() {
+            var links = hub.links();
+            // A direct mark takes precedence over an incidental connection.
+            for (int i = 0; i < links.size(); i++) {
+                var mark = links.get(i);
+                visit(mark.pos(), -1, null, mark.id(), null);
+            }
+            neighbours(origin, -1, false);
+            for (int i = 0; i < steps.size(); i++) {
+                var step = steps.get(i);
+                if (step.through) {
+                    var node = Cabinet.at(world, step.pos);
+                    neighbours(step.pos, i, node != null && node.node() == NetworkNode.CONNECTOR);
+                }
+            }
+            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), missing);
+        }
+
+        void neighbours(long pos, int from, boolean bridge) {
+            for (var side : Direction.ALL) {
+                long next = offset(pos, side);
+                if (distance(origin, next) > NetworkNode.ENVELOPE) continue;
+                visit(next, from, side.opposite(), null, null);
+                if (!bridge || seen.contains(next) || Cabinet.at(world, next) != null || Cistern.at(world, next) != null) continue;
+                long beyond = offset(next, side);
+                if (distance(origin, beyond) <= NetworkNode.ENVELOPE) visit(beyond, from, side.opposite(), null, next);
+            }
+        }
+        void visit(long p, int from, Direction side, UUID expected, Long gap) {
+            if (seen.contains(p)) return;
+            watched.add(p);
+            var store = Cabinet.at(world, p);
+            var tank = store == null ? Cistern.at(world, p) : null;
+            boolean direct = expected != null;
+            if (store == null && (tank == null || tank.spec() == null || !tank.spec().drawer())) {
+                if (direct) missing++;
+                return;
+            }
+            boolean marked = tank != null || store.drawer();
+            var node = tank != null ? null : store.node();
+            var id = tank != null ? tank.identity() : store.id();
+            var links = tank != null ? tank.links() : store.links();
+            if (id == null || links == null || store != null && store.hub()) return;
+            if (direct) {
+                if (!expected.equals(id) || !attached(hub, origin, p, id, links)
+                        || distance(origin, p) > (marked ? hub.links().radius() : NetworkNode.ENVELOPE)) {
+                    missing++;
+                    return;
+                }
+                if (node != null && node.entrance()) return;
+            } else {
+                if (links.isolated() || links.parent() != null || node != null && node != NetworkNode.CONNECTOR) return;
+                if (from >= 0 && marked) return;
+                if (node == NetworkNode.CONNECTOR && !hub.links().connected() && from < 0) return;
+            }
+            if (steps.size() >= NetworkNode.MAX_LINKS) { missing++; return; }
+            seen.add(p);
+            boolean through = !marked && (node == NetworkNode.GROUP || node == NetworkNode.CONNECTOR
+                || hub.links().connected() || from >= 0);
+            steps.add(new Step(p, from, side, id, tank != null, through, gap));
+        }
+    }
+
+    private static Plan plan(World world, long origin, Cabinet hub) {
+        var cache = PLANS.computeIfAbsent(world, w -> new HashMap<>());
+        var result = cache.get(origin);
+        if (result == null || !result.controller.equals(hub.id()) || result.settings != hub.links()) {
+            result = new Discovery(world, origin, hub).build();
+            cache.put(origin, result);
+        }
+        return result;
+    }
+
+    static Result resolve(Wall wall) {
+        var world = wall.world;
+        var plan = plan(world, wall.hubPos, wall.hub);
+        var masks = new int[plan.steps.size()];
+        var stores = new ArrayList<Wall.Member>();
+        var tanks = new ArrayList<Reservoir>();
+        var seen = new HashSet<UUID>();
+        int missing = plan.missing;
+        for (var side : Direction.ALL) {
+            long contact = offset(wall.hubPos, side);
+            if (Blocks.sectionRef(world, x(contact), y(contact), z(contact)) == null) missing++;
+        }
+        for (int i = 0; i < masks.length; i++) {
+            var step = plan.steps.get(i);
+            long p = step.pos;
+            int previous = step.parent < 0 ? 0 : masks[step.parent];
+            masks[i] = 3;
+            if (previous == 3 || !Wall.permitted(world, p, step.side, wall.actor)
+                    || step.gap != null && (Blocks.type(world, x(step.gap), y(step.gap), z(step.gap))
+                        != com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY
+                        || !Wall.permitted(world, step.gap, step.side, wall.actor))) {
+                missing++;
+                continue;
+            }
+            if (step.liquid) {
+                var tank = Cistern.at(world, p);
+                if (tank != null && !tank.busy && tank.intact() && step.expected.equals(tank.identity())) {
+                    tanks.add(new Reservoir(p, tank, step.side));
+                } else missing++;
+                continue;
+            }
+            var store = Cabinet.at(world, p);
+            if (store == null || !store.available() || !step.expected.equals(store.id())) {
+                missing++;
+                continue;
+            }
+            masks[i] = previous | wall.shut(store, step.side);
+            if (store.node() == null) missing += wall.append(stores, seen, p, store, step.side, previous);
+        }
+        return new Result(List.copyOf(stores), List.copyOf(tanks), missing);
+    }
+
+    static List<FluidPort> fluids(Wall wall) {
+        int closed = wall.closed();
+        if (closed == 3 || !wall.live()) return List.of();
+        var ports = new ArrayList<FluidPort>();
+        var seen = new LinkedHashSet<Cistern.Body>();
+        for (var source : resolve(wall).tanks()) {
+            for (int i = 0; i < source.tank.spec().cells(); i++) {
+                var body = source.tank.body(i);
+                if (body == null || !body.permitted(null, source.face) || !seen.add(body)) continue;
+                ports.add(FluidStore.gated(body, () -> wall.live() && wall.closed() == closed
+                    && source.tank.body(body.index()) == body && body.permitted(null, source.face)
+                    && resolve(wall).tanks.contains(source), (closed & 1) == 0, (closed & 2) == 0));
+            }
+        }
+        return List.copyOf(ports);
+    }
+}

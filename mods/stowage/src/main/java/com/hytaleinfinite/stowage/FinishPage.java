@@ -58,7 +58,7 @@ public final class FinishPage extends BlockScreen {
             frameDraft = design;
         }
         if (table == null) {
-            linked = wall != null && wall.root.controller();
+            linked = wall != null && wall.root.hub();
             quote = new FinishOrder(wall, carry, linked, pos);
         }
     }
@@ -90,7 +90,7 @@ public final class FinishPage extends BlockScreen {
 
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String button) { return true; }
-    @Override protected List<String> buttons() { return table != null ? PALETTE : wall != null && wall.root.controller() ? GROUP : SINGLE; }
+    @Override protected List<String> buttons() { return table != null ? PALETTE : wall != null && wall.root.hub() ? GROUP : SINGLE; }
 
     private static String material(String id) {
         for (var timber : Finish.Timber.values()) if (id.equals(timber.plank())) return timber.name() + " plank";
@@ -170,9 +170,9 @@ public final class FinishPage extends BlockScreen {
                 "Hold a Finishing Brush and reopen to save a design.";
         } else {
             var carry = Carry.of(world, playerRef);
-            view.visible("#Scope", wall != null && wall.root.controller());
+            view.visible("#Scope", wall != null && wall.root.hub());
             view.text("#ScopeText", linked ? "Controller only" : "Linked stores");
-            view.text("#Target", linked ? "Linked stores" : tank != null ? "Liquid drawer" : wall.root.controller() ? "Controller only" :
+            view.text("#Target", linked ? "Linked stores" : tank != null ? "Liquid drawer" : wall.root.hub() ? "Controller only" :
                 quote.stores == 2 ? "Paired chest" : "Single store");
             view.text("#Summary", quote.changed() + " of " + quote.stores + (quote.stores == 1 ? " store" : " stores")
                 + "    /    " + quote.surfaces + (quote.surfaces == 1 ? " surface" : " surfaces"));

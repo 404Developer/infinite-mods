@@ -33,7 +33,7 @@ def layout(folder):
 
     def button(name, x, y, w, title="", accent=False):
         normal, hover = ("236268", "2b8187") if accent else ("593858", "835175")
-        optional = name in {"Rig", "ParentPack", "Pair", "Half", "Rotate", "Timber", "Profile", "Lock", "Display", "Readout",
+        optional = name in {"Rig", "ParentPack", "StowHand", "StowPockets", "Pair", "Half", "Rotate", "Timber", "Profile", "Lock", "Display", "Readout",
                             "Upgrade", "PackStore", "Sort", "Matches", "Order", "Lift", "Settings", "Arrange"} or name.startswith(("Front", "Rack"))
         write(f'    Button #{name} {{ {rect(x,y,w,34)}')
         if optional:
@@ -114,6 +114,13 @@ def layout(folder):
     button("RigPause", 587, 202, 182, accent=True)
     button("RigNext", 775, 202, 88, ">")
     button("RigOrder", 493, 246, 370)
+    write('    Group #RigUnit { LayoutMode: Full; Visible: false;')
+    text("RigGauge", 493, 246, 370, 30, 16, colour="ffdb89")
+    button("RigUnitFlow", 493, 284, 182)
+    button("RigUnitSide", 681, 284, 182)
+    button("RigUnitAuto", 493, 328, 370)
+    text("RigUnitHint", 493, 367, 370, 40, 14)
+    write('    }')
     write('    Group #RigFilters { LayoutMode: Full; Visible: false;')
     button("RigMode", 493, 246, 244)
     button("RigDeny", 743, 246, 120)
@@ -124,6 +131,8 @@ def layout(folder):
     write(f'    TextField #RigName {{ {rect(493,427,244,34)} Padding: (Left: 8, Right: 8); Background: #352f40;')
     write('      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 32; }')
     button("RigSave", 743, 427, 120, "Rename")
+    button("RigDye", 493, 467, 244)
+    button("RigApply", 743, 467, 120, accent=True)
     button("RigExit", 493, 506, 370, "Back", True)
     write('    }')
     write('    Group #Transfer { LayoutMode: Full; Visible: false;')
@@ -181,6 +190,8 @@ def layout(folder):
     button("Flow", 616, 289, 247)
     button("Upgrade", 493, 333, 181, "Apply held kit", True)
     button("PackStore", 681, 333, 182, "Pack up")
+    button("StowHand", 493, 377, 181, "Stow held", True)
+    button("StowPockets", 681, 377, 182, "Stow matches")
     button("Pair", 493, 377, 181)
     button("Half", 681, 377, 182, "Other half")
     button("Rotate", 493, 377, 116, "Turn")

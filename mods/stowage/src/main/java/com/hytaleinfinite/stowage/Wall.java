@@ -18,21 +18,23 @@ import java.util.function.Predicate;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** A local route never follows another controller. Resolve loaded neighbours on demand only. */
+/** One live entrance. An access point follows its bound controller and never another port. */
 final class Wall implements ItemPort {
     record Member(long pos, Cabinet store, int closed) {
         boolean inlet() { return (closed & 1) == 0; }
         boolean outlet() { return (closed & 2) == 0; }
         void changed(World world) { BlockEntities.markChanged(world, x(pos), y(pos), z(pos)); }
     }
-    record Route(List<Member> members, int unavailable) {
+    record Route(List<Member> members, int unavailable, long epoch, long entry) {
+        Route(List<Member> members, int unavailable) { this(members, unavailable, 0, 0); }
         List<Cabinet> copies() { return members.stream().map(m -> m.store.clone()).toList(); }
     }
     private record Group(Set<UUID> ids) {}
 
     final World world;
     final long pos;
-    final Cabinet root;
+    final Cabinet root, hub;
+    final long hubPos;
     private final Direction face;
     final UUID actor;
     private final boolean automation;
@@ -41,6 +43,8 @@ final class Wall implements ItemPort {
         this.world = world;
         this.pos = pos;
         this.root = root;
+        hub = root.node() == null ? root : Routes.head(world, pos, root);
+        hubPos = root.links().parent() != null && root.node() != null ? root.links().parent().pos() : pos;
         this.face = face;
         this.actor = actor;
         this.automation = automation;
@@ -53,15 +57,25 @@ final class Wall implements ItemPort {
     static Wall open(World world, long pos, Direction face, UUID actor, boolean automation) {
         if (!world.isInThread()) return null;
         var root = Cabinet.at(world, pos);
-        if (root == null) return null;
+        if (root == null || !root.available()) return null;
+        if (root.node() != null && (!root.node().entrance() || !automation && root.node() != NetworkNode.ACCESS)) return null;
         var port = new Wall(world, pos, root, face, actor, automation);
         return port.live() ? port : null;
     }
 
     boolean live() {
         return world.isInThread() && root.available() && Cabinet.at(world, pos) == root
-            && permitted(world, pos, face, actor);
+            && permitted(world, pos, face, actor)
+            && (root.node() == null || hub != null && Routes.head(world, pos, root) == hub
+                && permitted(world, hubPos, null, actor));
     }
+
+    int closed() {
+        if (!automation) return 0;
+        return root.closed(face) | (root == hub ? 0 : hub.closed(null) | root.node().closed);
+    }
+
+    UUID home() { return hub.id(); }
 
     static boolean permitted(World world, long pos, Direction face, UUID actor) {
         if (!MachinePermissions.registered()) return true;
@@ -82,29 +96,19 @@ final class Wall implements ItemPort {
         var stores = new ArrayList<Member>();
         var seen = new HashSet<UUID>();
         if (!root.controller()) {
-            int unavailable = append(stores, seen, pos, root, face);
+            int unavailable = append(stores, seen, pos, root, face, 0);
             return new Route(List.copyOf(stores), unavailable);
         }
-        int missing = 0;
-        for (var side : Direction.ALL) {
-            long next = BlockPos.offset(pos, side);
-            if (Blocks.sectionRef(world, x(next), y(next), z(next)) == null) {
-                missing++;
-                continue;
-            }
-            var store = Cabinet.at(world, next);
-            if (store == null || store.controller()) continue;
-            if (!store.available() || !permitted(world, next, side.opposite(), actor)) {
-                missing++;
-                continue;
-            }
-            missing += append(stores, seen, next, store, side.opposite());
-        }
-        return new Route(List.copyOf(stores), missing);
+        var result = Routes.resolve(this);
+        return new Route(result.items(), result.missing(), hub.revision(), root.revision());
     }
 
-    private int append(List<Member> members, Set<UUID> seen, long p, Cabinet store, Direction approach) {
-        int shut = automation ? root.closed(face) | store.closed(approach) : 0;
+    int shut(Cabinet store, Direction approach) {
+        return automation ? closed() | store.closed(approach) : 0;
+    }
+
+    int append(List<Member> members, Set<UUID> seen, long p, Cabinet store, Direction approach, int previous) {
+        int shut = previous | shut(store, approach);
         if (shut == 3 || !seen.add(store.id())) return shut == 3 ? 1 : 0;
         var first = new Member(p, store, shut);
         members.add(first);
@@ -115,6 +119,8 @@ final class Wall implements ItemPort {
         if (peer == null || !peer.available() || peer.spec() != store.spec() || !store.partner().equals(peer.id())
                 || !store.id().equals(peer.partner()) || peer.side() != dir.opposite()
                 || !permitted(world, next, dir.opposite(), actor)) return 1;
+        if (root.controller() && (peer.links().isolated() || peer.links().parent() != null
+                && !Routes.attached(hub, hubPos, next, peer.id(), peer.links()))) return 1;
         int other = shut | (automation ? peer.closed(dir.opposite()) : 0);
         if (other == 3) return 1;
         if (seen.add(peer.id())) {
@@ -152,8 +158,8 @@ final class Wall implements ItemPort {
 
     @Override public List<ItemPort> stockInputs(ItemStack sample) {
         if (ItemStack.isEmpty(sample)) return List.of();
-        return route().members.stream().filter(Member::inlet).filter(m -> m.store.priority(sample) >= 0)
-            .sorted(java.util.Comparator.comparingInt(m -> m.store.priority(sample)))
+        return route().members.stream().filter(Member::inlet).filter(m -> m.store.routePriority(sample) >= 0)
+            .sorted(java.util.Comparator.comparingInt(m -> m.store.routePriority(sample)))
             .<ItemPort>map(member -> new Source(this, member, true)).toList();
     }
 
@@ -224,7 +230,7 @@ final class Wall implements ItemPort {
             for (var store : stores) {
                 if (!store.available()) continue;
                 for (int part = 0; part < store.spec().compartments(); part++) {
-                    if (store.priority(part, offer) != rank) continue;
+                    if (store.routePriority(part, offer) != rank) continue;
                     left -= store.put(part, offer.withQuantity(left), simulate);
                     if (left == 0) return offer.getQuantity();
                 }
@@ -234,10 +240,14 @@ final class Wall implements ItemPort {
     }
 
     @Override public int insert(ItemStack stack, boolean simulate) {
+        return deposit(stack, false, simulate);
+    }
+
+    int deposit(ItemStack stack, boolean matching, boolean simulate) {
         var members = route().members.stream().filter(Member::inlet).toList();
         if (members.isEmpty()) return 0;
         long[] before = members.stream().mapToLong(m -> m.store.revision()).toArray();
-        int n = distribute(members.stream().map(Member::store).toList(), stack, false, simulate);
+        int n = distribute(members.stream().map(Member::store).toList(), stack, matching, simulate);
         if (!simulate && n > 0) {
             for (int i = 0; i < members.size(); i++) {
                 if (members.get(i).store.revision() != before[i]) members.get(i).changed(world);

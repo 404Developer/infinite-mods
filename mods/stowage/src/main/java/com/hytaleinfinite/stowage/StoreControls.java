@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 /** Selection is per viewer. The chest or compartment on screen is the only manual deposit target. */
 final class StoreControls {
     static final List<String> ACTIONS = java.util.stream.Stream.concat(java.util.stream.Stream.of("Return", "Sort", "Matches", "Rename", "Face", "Flow",
-        "Upgrade", "PackStore", "Pair", "Half", "Rotate", "Lock", "Display", "Timber", "Profile",
+        "Upgrade", "PackStore", "StowHand", "StowPockets", "Pair", "Half", "Rotate", "Lock", "Display", "Timber", "Profile",
         "Order", "Reset", "Readout", "Front0", "Front1", "Front2", "Front3",
         "Arrange", "DoneSlots", "Reserve", "Remember", "Exclude", "Exhibit", "TurnIcon", "StowAll", "StowLike",
         "TakeAll", "TakeLike"), RackControls.ACTIONS.stream()).toList();
@@ -67,9 +67,9 @@ final class StoreControls {
     String shelf() {
         var store = focus.root;
         if (matches != null) return "Search   /   " + matches.size() + (matches.size() == 1 ? " slot" : " slots");
-        if (store.drawer()) return "Front " + (part + 1) + (store.locked(part) ? "   /   locked" : "   /   open");
+        if (store.drawer()) return "Front " + (part + 1) + (store.links().hidden(4) ? "" : store.locked(part) ? "   /   locked" : "   /   open");
         if (store.partner() != null) return other ? "Other half" : "This half";
-        return store.spec().family() == StoreKind.Family.TRUNK ? "Trunk" : store.spec().title();
+        return store.spec().family() == StoreKind.Family.TRUNK ? "Trunk" : store.displayTitle();
     }
 
     private static boolean general(Cabinet store) { return !store.drawer() && !store.controller(); }
@@ -165,6 +165,8 @@ final class StoreControls {
     void show(BlockScreen.View view) {
         var store = focus.root;
         boolean chest = store.spec().family() == StoreKind.Family.CHEST;
+        view.visible("#StowHand", store.controller());
+        view.visible("#StowPockets", store.controller());
         view.visible("#Pair", chest);
         view.visible("#Half", chest && shown.members().size() == 2);
         boolean barrel = store.spec().family() == StoreKind.Family.BARREL;
@@ -192,7 +194,7 @@ final class StoreControls {
         view.visible("#Arrange", !store.controller());
         view.text("#ArrangeText", store.plannable() ? "Slots + moves" : store.spec().rack() ? "Fittings" : "Moves");
         view.text("#PairText", store.partner() == null ? "Join chest" : "Split pair");
-        view.text("#LockText", store.locked(part) ? "Unlock" : "Lock");
+        view.text("#LockText", store.links().hidden(4) ? "Toggle lock" : store.locked(part) ? "Unlock" : "Lock");
         view.text("#DisplayText", store.hidden(part) ? "Show icon" : "Hide icon");
         for (int i = 0; i < 4; i++) view.visible("#Front" + i, store.drawer() && i < store.spec().compartments());
         view.text("#FaceText", face.name());
@@ -204,8 +206,8 @@ final class StoreControls {
         });
         if (draft == null) view.inputValue("#Draft", draft = store.name());
         var sample = store.sample(part);
-        view.text("#Detail", !store.drawer() ? store.spec().title() : "Front " + (part + 1) + "   /   "
-            + (sample == null ? "No sample" : sample.getItemId()));
+        view.text("#Detail", !store.drawer() ? store.displayTitle() : "Front " + (part + 1) + "   /   "
+            + (store.hidden(part) ? "Hidden" : sample == null ? "No sample" : sample.getItemId()));
         String gauge = "Hold tape to pack or a higher kit to upgrade.";
         if (store.spec().armoury()) gauge = "Single tools, weapons and armour only.";
         if (store.controller()) gauge = "Port settings apply to this controller only.";
@@ -258,6 +260,30 @@ final class StoreControls {
         int n = store.withdraw(index, limit, carry.receiver(hotbar));
         if (n > 0) Workshop.dirty(focus);
         return n;
+    }
+
+    private String route(Carry carry, boolean matching) {
+        var port = new ItemPort() {
+            @Override public int insert(ItemStack item, boolean simulate) {
+                return current() ? origin.deposit(item, matching, simulate) : 0;
+            }
+            @Override public boolean canExtract() { return false; }
+            @Override public ItemStack extract(int limit, Predicate<ItemStack> filter, boolean simulate) { return null; }
+        };
+        var bag = matching ? carry.pockets() : carry.hand().container();
+        var start = matching ? (short) 0 : carry.hand().index();
+        int end = matching ? bag.getCapacity() : start + 1;
+        var before = Cargo.grid(bag, start, end - start);
+        int count = 0;
+        for (short i = start; i < end && current(); i++) {
+            var item = bag.getItemStack(i);
+            if (item != before.get(i - start) || !Cargo.automatic(item) || DrawerFittings.isFitting(item.getItemId())) continue;
+            int moved = Containers.move(bag, i, port, item.getQuantity());
+            count += moved;
+            if (moved != 0) refresh();
+        }
+        return count == 0 ? matching ? "No matching supplies in storage." : "Hold supplies that fit in the wall."
+            : "Stowed " + Format.number(count) + " items.";
     }
 
     private String move(Carry carry, boolean incoming, boolean like) {
@@ -334,6 +360,8 @@ final class StoreControls {
         }
         if (button.equals("Flow")) store.cycle(face);
         else if (button.equals("Rename") && draft != null) store.rename(draft);
+        else if (store.controller() && button.equals("StowHand")) return route(carry, false);
+        else if (store.controller() && button.equals("StowPockets")) return route(carry, true);
         else if (store.controller()) return "";
         else if (button.equals("Arrange")) { arranging = true; selected = -1; return ""; }
         else if (button.equals("Upgrade")) return Workshop.upgrade(origin, carry);

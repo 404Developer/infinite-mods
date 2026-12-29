@@ -57,6 +57,7 @@ public final class Packed {
     static ItemStack write(Cabinet source, ItemStack shell) {
         if (!source.intact()) return null;
         var saved = source.clone();
+        saved.forgetLink();
         if (saved.partner() != null) saved.pair(null, null);
         try {
             var item = shell.withMetadata(DATA, saved);
@@ -71,6 +72,7 @@ public final class Packed {
     }
 
     static List<ItemStack> drops(Cabinet store) {
+        if (store.hub() && store.links().range() > 0) return List.of(new ItemStack(NetworkNode.RANGE, store.links().range()));
         if (store.controller() || store.spec() == null) return store.contents();
         var shell = new ItemStack(store.spec().id(), 1);
         var contents = store.contents();

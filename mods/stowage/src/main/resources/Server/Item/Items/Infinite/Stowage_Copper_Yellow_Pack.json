@@ -1,0 +1,109 @@
+{
+  "TranslationProperties": {
+    "Name": "stowagecanvas.items.Stowage_Copper_Yellow_Pack.name",
+    "Description": "stowagecanvas.items.Stowage_Copper_Yellow_Pack.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Copper_Yellow_Pack.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Stowage/Copper_Pack.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Copper_Yellow_Pack.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Tags": {
+    "Infinite": [
+      "PortableStorage",
+      "ItemPort"
+    ],
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ]
+  },
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "PlaceBlock",
+          "RunTime": 0.125
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageOpenPack"
+        }
+      ]
+    }
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Stowage/Copper_Pack.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Stowage/Copper_Yellow_Pack.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#e6a332",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "HitboxType": "Stowage_Copper_Pack",
+    "InteractionHitboxType": "Stowage_Copper_Pack",
+    "BlockEntity": {
+      "Components": {
+        "StowagePlacedPack": {
+          "Kind": "Stowage_Copper_Yellow_Pack"
+        }
+      }
+    },
+    "InteractionHint": "stowage.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "StowageStore"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

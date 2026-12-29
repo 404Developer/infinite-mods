@@ -2,6 +2,9 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InputActionTrigger;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
@@ -77,6 +80,7 @@ final class GearTests {
         set(5,new ItemStack("Stowage_Magnet"));
         set(6,new ItemStack("Stowage_Protection"));
         set(7,new ItemStack(LIGHT,4));
+        set(8,new ItemStack("Plant_Flower_Common_Red",2));
         var page = StorePage.carried(world,user.ref());
         check.accept(page!=null,"Open held pack for nesting");
         user.open(page);
@@ -132,6 +136,38 @@ final class GearTests {
         open(BAG);
     }
 
+    private ItemStack pick, axe;
+
+    private void toolbelt() {
+        bar.clear();
+        pockets.clear();
+        var ref = user.ref().getReference();
+        var armor = ref.getStore().getComponent(ref, InventoryComponent.Armor.getComponentType()).getInventory();
+        armor.clear();
+        var shell = new ItemStack("Stowage_Cobalt_Blue_Pack");
+        var bag = Pack.read(shell);
+        pick = new ItemStack("Tool_Pickaxe_Iron").withDurability(21);
+        axe = new ItemStack("Tool_Hatchet_Iron").withDurability(17);
+        require(bag.fit(new ItemStack("Stowage_Advanced_Tool_Selector")), "Fit tool selector");
+        bag.items().setItemStackForSlot((short) 0, pick, false);
+        bag.items().setItemStackForSlot((short) 1, new ItemStack("Weapon_Sword_Iron"), false);
+        set(1, bag.write(shell));
+        set(0, axe);
+        set(2, new ItemStack(LIGHT, 8));
+        var point = offset(SHELF, 4, 1, 0);
+        require(Blocks.place(world,x(point),y(point),z(point),"Rock_Stone",Direction.UP), "Pick target in reach");
+        user.stand(x(point)+.5, y(SHELF), z(point)+3.5);
+        var eye = com.hytaleinfinite.api.interaction.BlockHit.eye(ref.getStore(), ref);
+        ref.getStore().getComponent(ref, HeadRotation.getComponentType()).setRotation(
+            Rotation3f.lookAt(eye, new Vector3d(x(point) + .5, y(point) + .5, z(point) + .5)));
+        user.forgetMessages();
+    }
+
+    private void shortcut(String key) {
+        user.input("Stowage_" + key, InputActionTrigger.Started);
+        user.input("Stowage_" + key, InputActionTrigger.Completed);
+    }
+
     void play(int step) {
         switch (step) {
             case 0 -> prepare();
@@ -145,45 +181,87 @@ final class GearTests {
             case 32 -> user.type("RigName","Day trip");
             case 36 -> user.click("RigSave");
             case 40 -> user.click("RigOrder");
-            case 44 -> user.click("RigExit");
-            case 48 -> { checkNested(); user.click("Belt",6,false); }
-            case 52 -> user.dismiss();
-            case 56 -> drops();
-            case 63 -> recover();
-            case 70 -> damage();
-            case 74 -> user.click("Lift");
-            case 80 -> {
+            case 44 -> user.click("RigDye");
+            case 48 -> {
+                require(user.text("Notice").contains("Red Flower"), "Preview dye cost");
+                user.click("RigApply");
+            }
+            case 52 -> {
+                require(slot(0).getItemId().equals("Stowage_Adamantite_Red_Pack") && slot(8).getQuantity() == 1,
+                    "Dye loaded pack once");
+                user.click("RigApply");
+            }
+            case 56 -> require(slot(8).getQuantity() == 1, "Repeat dye is free");
+            case 64 -> user.click("RigExit");
+            case 68 -> { checkNested(); user.click("Belt",6,false); }
+            case 72 -> user.dismiss();
+            case 76 -> drops();
+            case 83 -> recover();
+            case 90 -> damage();
+            case 94 -> user.click("Lift");
+            case 100 -> {
                 require(stale!=null && !stale.canInsert() && Containers.stacks(pockets).stream()
-                    .anyMatch(s->Pack.read(s)!=null && "Day trip".equals(Pack.read(s).name())), "Lift guarded pack, close old port");
+                    .anyMatch(s->"Stowage_Adamantite_Red_Pack".equals(s.getItemId()) && "Day trip".equals(Pack.read(s).name())), "Lift guarded pack, close old port");
                 open(SHELF);
             }
-            case 84 -> user.click("Rig");
-            case 88 -> user.click("Belt",4,false);
-            case 92 -> user.click("RigSockets",0,false);
-            case 96 -> user.click("Belt",7,false);
-            case 100 -> {
+            case 104 -> user.click("Rig");
+            case 108 -> user.click("Belt",4,false);
+            case 112 -> user.click("RigSockets",0,false);
+            case 116 -> user.click("Belt",7,false);
+            case 120 -> {
                 require(slot(7).getQuantity()==4 && port(SHELF).insert(new ItemStack(METAL), true)==0
                     && port(SHELF).insert(new ItemStack(LIGHT), true)==1, "Copy filter sample, refuse wrong material");
                 user.click("RigPause");
             }
-            case 104 -> {
+            case 124 -> {
                 require(port(SHELF).insert(new ItemStack(METAL),true)==1, "Paused filter permits other materials");
                 user.click("RigPause");
             }
-            case 108 -> user.click("RigNext");
-            case 112 -> user.click("Belt",5,false);
-            case 116 -> {
+            case 128 -> user.click("RigNext");
+            case 132 -> user.click("Belt",5,false);
+            case 136 -> {
                 require(ItemStack.isEmpty(slot(4)) && ItemStack.isEmpty(slot(5)), "Install two paid fittings");
                 user.dismiss();
                 loose = DroppedItems.spawn(world,new Vector3d(x(SHELF)+3.5,y(SHELF)+.3,z(SHELF)+.5),
                     new Vector3d(),new ItemStack(LIGHT,5));
                 world.getEntityStore().getStore().getComponent(loose, ItemComponent.getComponentType()).setPickupDelay(10);
             }
-            case 135 -> {
+            case 155 -> {
                 require(loose.isValid() && port(SHELF).extract(10,s->true,true)==null, "Magnet honours pickup delay");
                 world.getEntityStore().getStore().getComponent(loose, ItemComponent.getComponentType()).setPickupDelay(0);
             }
-            case 155 -> {
+            case 184 -> toolbelt();
+            case 188 -> shortcut("Toggle_Fitting");
+            case 192 -> {
+                require(!Pack.read(slot(1)).fitted("Stowage_Tool_Selector"), "Pause with quick key");
+                shortcut("Select_Tool");
+            }
+            case 196 -> {
+                require(axe.equals(slot(0)), "Paused selector leaves hand alone");
+                shortcut("Toggle_Fitting");
+            }
+            case 200 -> {
+                var actor = user.ref().getReference();
+                var hit = com.hypixel.hytale.server.core.util.TargetUtil.getTargetBlock(actor, 6, actor.getStore());
+                require(Pack.read(slot(1)).fitted("Stowage_Tool_Selector") && hit != null && hit.equals(
+                    new Vector3i(x(SHELF)+4, y(SHELF)+1, z(SHELF))), "Selector active and aiming at stone " + hit + user.messages());
+                shortcut("Select_Tool");
+            }
+            case 204 -> {
+                require(pick.equals(slot(0)) && axe.equals(Pack.read(slot(1)).items().getItemStack((short)0))
+                    && new ItemStack(LIGHT,8).equals(slot(2)), "Server aim selects best valid tool and preserves actual durability " + user.messages() + slot(0));
+                shortcut("Open_Pack");
+            }
+            case 208 -> user.click("Rig");
+            case 212 -> user.click("Cargo", 0, true);
+            case 216 -> {
+                var actor = user.ref().getReference();
+                require(axe.equals(slot(0)) && pick.equals(Pack.read(slot(1)).items().getItemStack((short) 0))
+                    && actor.getStore().getComponent(actor,InventoryComponent.Hotbar.getComponentType()).getActiveSlot() == 0,
+                    "Manual right-click swaps back without selecting another hotbar slot");
+                user.dismiss();
+            }
+            case 175 -> {
                 require(!loose.isValid(), "Magnet collected a loose matching stack");
                 verify();
             }

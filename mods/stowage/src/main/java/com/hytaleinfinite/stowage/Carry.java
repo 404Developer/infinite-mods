@@ -88,7 +88,9 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         var target = receiver();
         int n = target.insert(stack.withQuantity(Math.min(limit, stack.getQuantity())), true);
         if (n == 0) return 0;
-        Cargo.remove(tray, index, n);
+        if (fitting) {
+            if (!bag.unfit(index)) return 0;
+        } else Cargo.remove(tray, index, n);
         if (!slot.replace(original, bag.write(original))) return 0;
         recover(stack.withQuantity(n));
         return n;

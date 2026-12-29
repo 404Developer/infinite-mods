@@ -71,7 +71,7 @@ public final class ReturnTrip {
         var wall = Wall.open(world, pos, null, actor);
         var held = tag.get();
         return wall != null && wall.root.controller() && isTag(held)
-            && tag.replace(held, held.withMetadata(Pack.HOME, wall.root.id()));
+            && tag.replace(held, held.withMetadata(Pack.HOME, wall.home()));
     }
 
     static boolean isTag(ItemStack item) {
@@ -93,7 +93,7 @@ public final class ReturnTrip {
         revisions = route.members().stream().mapToLong(m -> m.store().revision()).toArray();
         trial = route.copies();
         var bag = Pack.read(original);
-        if (wall.root.controller() && (!isTag(ticket) || !wall.root.id().equals(ticket.getFromMetadataOrNull(Pack.HOME)))) {
+        if (wall.root.controller() && (!isTag(ticket) || !wall.home().equals(ticket.getFromMetadataOrNull(Pack.HOME)))) {
             problem = "Hold a Return Tag and bind it to this controller.";
         } else if (bag == null) problem = "Carry a readable Stowage pack.";
         else if (mode != Mode.RESTOCK && !bag.fitted(Pack.DEPOSIT)) problem = "Fit Deposit to this pack.";

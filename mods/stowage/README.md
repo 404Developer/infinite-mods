@@ -9,6 +9,42 @@ It checks the assets and inventories and writes `build/stowage-test/Infinite-Sto
 The ZIP includes the matching Infinite jars, checksums, licences and [test instructions](PLAYTEST.txt).
 This task leaves installed mods and saves alone. Strict server validation needs matching game assets.
 
+## Open and equip a pack
+
+**P** opens the held pack, then the worn pack, then the first pack in the hotbar or pockets.
+**O** pauses or enables the first socket. Rebind these actions in the game's controls.
+Hold a pack and press Secondary to open it without a shortcut. A Return Tag still opens the worn pack with Primary.
+The tooltip shows its name, slot use, fittings, gauges and the first three stacks. A third-party display override takes precedence.
+
+In **Fittings**, click **Canvas** to preview a colour and its cost, then press **Dye**.
+Madder, Saffron and Indigo each take one corresponding common flower. Amber takes red and yellow,
+Fern takes blue and yellow, and Heather takes red and blue. Select Original and press **Wash** to spend one Fibre.
+Carry or wear the pack to edit its canvas. Its hardware, identity, contents and settings survive. A second press on the same colour is free.
+
+A **Tool Selector** uses **Y** to find the strongest available gathering tool for the targeted block or a weapon for a creature.
+Hold a tool or select an empty hotbar slot. To choose manually, press **P**, choose the selector in **Fittings** and
+right-click a tool in cargo. Protected slots, broken items and filters are respected. The advanced version adds the wider filter set.
+
+| Fitting | Standard | Advanced | Cost to the grid |
+| --- | --- | --- | --- |
+| Reservoir | 8,000 mB | 32,000 mB | Last nine slots |
+| Energy Cell | 100,000 E, up to 1,024 E per transfer | 500,000 E, up to 4,096 E per transfer | Last nine slots |
+
+Clear and unprotect the last row before installing each unit. Select it under **Fittings**, then click a single
+compatible bucket, canister or rechargeable tool in cargo. The item changes in that slot. Automatic service uses
+the first unprotected slot only if it is slot one. For containers choose **Input** to empty them into the tank
+or **Output** to fill them. Pick a world face for pipes or cables. Only a placed pack exposes those connections.
+A supported charging station can also charge the pack as an item. Empty the fitting before pausing or removing it.
+
+## Link a storage wall
+
+The original controller starts with its six neighbours. Use **Secondary** with a Linking Tool on a controller,
+select it and choose **Discover connected** for larger walls. A Store Connector bridges a one-block gap.
+Use a Wall Link for a separate group. Select a drawer or use the region controls to mark several. Each Range Fitting
+extends the starting eight-block drawer radius by eight. A store can belong to only one controller at a time.
+Use Store Input for deliveries, Store Output for collection, Store IO for both and Store Access for local players.
+These are views over the linked storage. They have no extra stock. Use the Linking Tool to check a target before unlinking it.
+
 ## First trip home
 
 At the Workbench, open **Tinkering**. Make a Field Pack, a Field Chest and a Drawer.
@@ -180,7 +216,7 @@ See [drawer fittings and tray controls](WORKSHOP.md) for the separate bulk stora
 | --- | --- | --- |
 | `Stowage_Field_Chest` | 8 planks, 2 fibre | General storage |
 | `Stowage_Drawer` | 6 planks, 1 copper bar | 32 stacks of one exact variant |
-| `Stowage_Store_Controller` | 4 planks, 2 iron bars, 2 copper bars | Connect up to six touching stores |
+| `Stowage_Store_Controller` | 4 planks, 2 iron bars, 2 copper bars | Connect six touching stores or opt into wider links |
 | `Stowage_Field_Pack` | 4 light leather, 6 fibre | 27 slots, one fitting |
 | `Stowage_Iron_Kit` | 4 iron bars, 2 light leather | Upgrade an open Field Pack |
 | `Stowage_Iron_Pack` | Apply the Iron Kit | 54 slots, two distinct fittings |

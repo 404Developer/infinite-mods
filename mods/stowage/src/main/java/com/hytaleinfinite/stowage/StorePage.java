@@ -69,7 +69,7 @@ public final class StorePage extends BlockScreen {
 
     public static StorePage carried(World world, PlayerRef player) {
         var carry = Carry.of(world, player);
-        if (carry == null || !Pack.isPack(carry.hand().get()) && !ReturnTrip.isTag(carry.hand().get())) return null;
+        if (carry == null) return null;
         var target = carry.pack();
         if (target == null || Pack.read(target.get()) == null) return null;
         var p = carry.at();
@@ -81,8 +81,7 @@ public final class StorePage extends BlockScreen {
         if (carry == null) return false;
         if (placed != null) return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
             && placed.live(world, pack(x, y, z), null, playerRef.getUuid()) && held.get() == shell;
-        if (held != null) return (root.equals(carry.hand()) || ReturnTrip.isTag(carry.hand().get()))
-            && root.equals(carry.pack()) && held.get() == shell && shell != null;
+        if (held != null) return root.equals(carry.pack()) && held.get() == shell && shell != null;
         return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && wall.clearLid();
     }
 
@@ -143,7 +142,7 @@ public final class StorePage extends BlockScreen {
         boolean preferences = settings != null && settings.visible;
         boolean manage = controls != null && controls.open && !preferences && !gear.open;
         String packName = bag == null ? "No usable pack" : bag.name();
-        String title = store == null ? packName : store.name().isBlank() ? store.spec().title() : store.name();
+        String title = store == null ? packName : store.name().isBlank() ? store.displayTitle() : store.name();
         view.text("#Title", title.length() > 23 ? title.substring(0, 22) + "…" : title);
         view.text("#Summary", held != null ? Containers.stacks(bag.items()).size() + " / " + bag.items().getCapacity()
             + " slots used" : StowagePlugin.describe(wall));
@@ -171,6 +170,7 @@ public final class StorePage extends BlockScreen {
         view.visible("#List", !preferences && !arranging && !gear.open);
         if (gear.open) {
             gear.show(view, held == null ? store.gear() : bag.sockets(), held != null);
+            gear.canvas(view, held != null && placed == null);
             String help = held == null ? "Click a fitting in your inventory to install. Right-click a socket to remove."
                 : "Choose a socket, then click an item to copy a filter sample.";
             view.text("#Notice", notice.isBlank() ? help : notice);
@@ -263,7 +263,21 @@ public final class StorePage extends BlockScreen {
             if ("RigSamples".equals(grid)) { configure(bag, grid, null, index); return; }
             ItemStack item;
             if ("Cargo".equals(grid) && index < 27 && page * 27 + index < bag.items().getCapacity()) {
-                item = bag.items().getItemStack((short) (page * 27 + index));
+                short source = (short) (page * 27 + index);
+                var role = Fitting.type(bag.sockets().getItemStack(gear.selected));
+                if (PackUnit.role(role)) {
+                    var unit = PackUnit.of(bag, role);
+                    if (unit == null) notice = "Enable this fitting first.";
+                    else if (unit.service(bag, source, false)) save(bag, unit.amount());
+                    else notice = "Select one compatible item in an unprotected cargo slot.";
+                    return;
+                }
+                if (right && placed == null && held == root && role == Fitting.TOOL) {
+                    notice = PackShortcuts.swap(carry, held, shell, bag, source);
+                    shell = held.get();
+                    return;
+                }
+                item = bag.items().getItemStack(source);
             } else if ("Pockets".equals(grid) && index < pockets.size()) item = pockets.get(index);
             else if ("Belt".equals(grid) && index < belt.size()) item = belt.get(index);
             else return;
@@ -423,11 +437,23 @@ public final class StorePage extends BlockScreen {
         if ("Next".equals(button)) { page = Math.min(pages - 1, page + 1); return; }
         if (held != null) {
             if ("ParentPack".equals(button) && held != root) { changePack(root); return; }
-            if ("Rig".equals(button) && !gear.open) { gear.enter(Pack.read(shell).label()); return; }
+            if ("Rig".equals(button) && !gear.open) {
+                var bag = Pack.read(shell);
+                gear.enter(bag.label());
+                gear.swatch = bag.shade();
+                return;
+            }
             if (gear.open) {
                 if ("RigExit".equals(button)) { gear.open = false; return; }
                 var bag = Pack.read(shell);
-                if ("RigSave".equals(button)) {
+                if ("RigDye".equals(button) && placed == null) {
+                    gear.swatch = PackCanvas.next(gear.swatch);
+                    notice = gear.swatch == bag.shade() ? "Current canvas. Nothing to spend."
+                        : gear.swatch.label + "    /    " + PackCanvas.cost(gear.swatch);
+                } else if ("RigApply".equals(button) && placed == null) {
+                    notice = PackCanvas.paint(Carry.of(world, playerRef), held, shell, gear.swatch);
+                    shell = held.get();
+                } else if ("RigSave".equals(button)) {
                     if (bag.rename(gear.draft)) save(bag, "Pack name saved.");
                     else notice = "Choose a name of up to 32 characters.";
                 } else configure(bag, button, null, -1);

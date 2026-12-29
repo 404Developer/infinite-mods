@@ -189,7 +189,7 @@ public final class EnergyLookup {
     }
 
     public static void registerProvider(@Nonnull EnergyProvider provider) {
-        PROVIDERS.add(provider);
+        com.hytaleinfinite.api.Registrations.add(PROVIDERS, provider);
     }
 
     /**

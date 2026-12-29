@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -67,6 +68,15 @@ final class FrameTests {
     private int left(int slot) {
         var s = bar.getItemStack((short) slot);
         return ItemStack.isEmpty(s) ? 0 : s.getQuantity();
+    }
+    private void replace(long p) {
+        var drops = new java.util.ArrayList<ItemStack>();
+        test(ScatterOnBreak.collect(world, p, () -> Blocks.place(world, x(p), y(p), z(p), "air", Direction.UP),
+            drops::add) && drops.size() == 1, "Recover exactly one loaded shell");
+        place(offset(p, Direction.DOWN), "Rock_Stone");
+        bar.setItemStackForSlot((short) 0, drops.getFirst(), false);
+        test(PretendPlayer.placeHeld(player.ref().getReference(), new Vector3i(x(p), y(p), z(p)), RotationTuple.NONE)
+            && left(0) == 0, "Place the paid shell once");
     }
     private boolean matches(long p, Finish finish) {
         return Blocks.finish(world, x(p), y(p), z(p)).equals(finish.code())
@@ -239,6 +249,23 @@ final class FrameTests {
             case 310 -> player.click("UtilityCell");
             case 315 -> player.click("UtilityRun");
             case 320 -> player.dismiss();
+            case 328 -> {
+                var old = fluid(LIQUID);
+                replace(LIQUID);
+                test(old.extract("Water", 1, false) == 0 && fluid(LIQUID).amount() == 4211,
+                    "Close the previous liquid port and keep the new volume");
+            }
+            case 338 -> {
+                var old = ItemLookup.find(world, x(DRAWER), y(DRAWER), z(DRAWER), Direction.UP);
+                var id = Cabinet.at(world, DRAWER).id();
+                replace(DRAWER);
+                test(old.extract(1, stack -> true, false) == null && !id.equals(Cabinet.at(world, DRAWER).id())
+                    && Cabinet.at(world, DRAWER).count(0) == 1, "Replace a fitted drawer with a fresh identity");
+            }
+            case 348 -> {
+                test(matches(DRAWER, FRAME) && matches(LIQUID, FRAME), "Reapply the two paid frames after placement");
+                replace(PRESS);
+            }
         }
     }
 

@@ -451,6 +451,40 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+    Group #RigUnit { LayoutMode: Full; Visible: false;
+    Label #RigGauge { Anchor: (Left: 493, Top: 246, Width: 370, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #RigUnitFlow { Anchor: (Left: 493, Top: 284, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigUnitFlowText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #RigUnitSide { Anchor: (Left: 681, Top: 284, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigUnitSideText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #RigUnitAuto { Anchor: (Left: 493, Top: 328, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigUnitAutoText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label #RigUnitHint { Anchor: (Left: 493, Top: 367, Width: 370, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
     Group #RigFilters { LayoutMode: Full; Visible: false;
     Button #RigMode { Anchor: (Left: 493, Top: 246, Width: 244, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
@@ -494,6 +528,22 @@ $C.@PageOverlay {
     Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Rename";
+    }
+    }
+    Button #RigDye { Anchor: (Left: 493, Top: 467, Width: 244, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigDyeText { Anchor: (Left: 0, Top: 0, Width: 244, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #RigApply { Anchor: (Left: 743, Top: 467, Width: 120, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigApplyText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
     }
     Button #RigExit { Anchor: (Left: 493, Top: 506, Width: 370, Height: 34);
@@ -892,6 +942,24 @@ $C.@PageOverlay {
     Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Pack up";
+    }
+    }
+    Button #StowHand { Anchor: (Left: 493, Top: 377, Width: 181, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Stow held";
+    }
+    }
+    Button #StowPockets { Anchor: (Left: 681, Top: 377, Width: 182, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Stow matches";
     }
     }
     Button #Pair { Anchor: (Left: 493, Top: 377, Width: 181, Height: 34);

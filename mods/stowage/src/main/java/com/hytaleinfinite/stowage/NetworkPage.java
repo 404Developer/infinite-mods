@@ -1,0 +1,210 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.List;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** The tool can reveal labels hidden from the public face. It cannot grant access to a claim. */
+public final class NetworkPage extends BlockScreen {
+    static final List<String> ACTIONS = List.of("Select", "Inspect", "Connected", "RangeUp", "RangeDown", "Add",
+        "Remove", "First", "AddBox", "RemoveBox", "Auto", "NextCell", "Lock", "Recover", "Prune",
+        "Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill");
+    private static final List<String> LABELS = List.of("Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill");
+    private final long pos;
+    private final ReturnTrip.Slot hand;
+    private final java.util.UUID id;
+    private ItemStack held;
+    private Linking.Target target;
+    private Linking.Order order;
+    private String pending = "", notice = "";
+    private int cell;
+
+    private NetworkPage(Carry carry, Vector3i block, Linking.Target target) {
+        super(carry.player(), carry.world(), block, "Pages/Infinite/Stowage_Network.ui");
+        this.target = target;
+        pos = target.pos();
+        id = target.id();
+        hand = carry.hand();
+        held = hand.get();
+    }
+
+    public static NetworkPage open(World world, PlayerRef player, Vector3i block) {
+        var carry = Carry.of(world, player);
+        if (carry == null || ItemStack.isEmpty(carry.hand().get()) || !NetworkTool.LINK.equals(carry.hand().get().getItemId())) return null;
+        var target = Linking.Target.at(world, pack(block.x, block.y, block.z));
+        if (target == null) return null;
+        var page = new NetworkPage(carry, block, target);
+        return page.isThere() ? page : null;
+    }
+
+    @Override protected boolean isThere() {
+        var carry = Carry.of(world, playerRef);
+        var now = Linking.Target.at(world, pos);
+        return carry != null && now != null && id.equals(now.id()) && hand.equals(carry.hand()) && hand.get() == held
+            && carry.at().distanceSquared(x+.5, y+.5, z+.5) <= 36 && Wall.permitted(world, pos, null, playerRef.getUuid());
+    }
+    @Override protected boolean permitInput() { return isThere(); }
+    @Override protected boolean requiresCurrentView(String action) { return true; }
+    @Override protected List<String> buttons() { return ACTIONS; }
+
+    private int cells() { return target.tank() != null ? target.tank().spec().cells() : target.store().spec().compartments(); }
+    private boolean operator() { return playerRef.hasPermission("stowage.network.recover", false); }
+
+    private boolean visible(String action) {
+        return switch (action) {
+            case "Select", "Connected", "RangeUp", "RangeDown" -> target.hub();
+            case "Prune" -> target.hub() && operator();
+            case "Recover" -> target.links().parent() != null && operator();
+            case "Add", "Remove" -> target.eligible();
+            case "Auto" -> target.eligible() && target.links().parent() == null;
+            case "First", "AddBox", "RemoveBox", "Lock" -> target.drawer();
+            case "NextCell" -> target.drawer() && cells() > 1;
+            case "Inspect" -> true;
+            default -> !target.hub() && (target.store() == null || !target.store().controller());
+        };
+    }
+
+    private String details() {
+        if (target.tank() != null) return Cisterns.summary(target.tank(), cell, target.tank().body(cell), true);
+        var tray = target.store();
+        if (target.hub()) {
+            var wall = Wall.open(world, pos, null, playerRef.getUuid());
+            var route = Routes.resolve(wall);
+            return route.items().size() + " trays   /   " + route.tanks().size() + " tanks   /   "
+                + route.missing() + " unavailable   /   radius " + target.links().radius();
+        }
+        if (tray.controller()) return tray.node() == NetworkNode.CONNECTOR ? "Bridges a one-block gap" :
+            "Endpoint   /   " + (Routes.head(world, pos, tray) != null ? "Online" : "Check binding or group");
+        var item = tray.sample(cell);
+        String stock = tray.drawer() ? (tray.locked(cell) ? "Locked   " : "Open   ")
+            + (item == null ? "Empty" : item.getItemId() + "   " + Format.number(tray.count(cell))
+                + " / " + Format.number(tray.capacity(cell))) : tray.contents().size() + " occupied slots";
+        return stock;
+    }
+
+    @Override protected void show(View view) {
+        if (!isThere()) return;
+        target = Linking.Target.at(world, pos);
+        var links = target.links();
+        var mark = NetworkTool.read(held);
+        view.text("#Title", target.title() + "    /    " + BlockPos.toString(pos));
+        view.text("#Selection", mark == null ? "No controller selected" :
+            "Controller    " + BlockPos.toString(mark.pos()) + (mark.resolve(world) == null ? "     offline" : "")
+                + (mark.corner() == null ? "" : "     /     First corner    " + BlockPos.toString(mark.corner())));
+        view.text("#Binding", target.hub() ? links.size() + " direct links    /    " + links.range() + " range fittings"
+            : links.parent() == null ? links.isolated() ? "Isolated from discovery" : "Unmarked" :
+                "Linked to   " + BlockPos.toString(links.parent().pos()));
+        view.text("#Detail", details());
+        String fitting = "";
+        if (target.tank() != null || target.store().spec().rack()) {
+            var rack = target.tank() != null ? target.tank().fittings() : target.store().fittings();
+            fitting = rack.count() + " capacity fittings    /    " + (rack.tool() == null ? "No utility" : rack.tool().type());
+        } else if (!target.store().controller() && target.store().supportsGear()) {
+            fitting = com.hytaleinfinite.api.item.Containers.stacks(target.store().gear()).size() + " store fittings";
+        }
+        view.text("#Fittings", fitting);
+        for (String action : ACTIONS) view.visible("#" + action, visible(action));
+        view.text("#ConnectedText", links.connected() ? "Use adjacent only" : "Discover connected");
+        view.text("#AutoText", links.isolated() ? "Allow discovery" : "Isolate");
+        view.text("#NextCellText", "Front " + (cell + 1) + " / next");
+        for (int i = 0; i < LABELS.size(); i++) {
+            String title = LABELS.get(i);
+            view.text("#" + title + "Text", (links.hidden(1 << i) ? "Show " : "Hide ") + title.toLowerCase(java.util.Locale.ROOT));
+        }
+        view.text("#Notice", notice.isEmpty() ? "Inspect highlights loaded links. The tool reveals hidden labels." : notice);
+    }
+
+    private String save(NetworkTool.Selection next) {
+        if (!hand.replace(held, next.write(held))) return "Tool changed. Reopen.";
+        held = hand.get();
+        NetworkTool.highlight(playerRef, pos, target.hub());
+        return "Selection saved to this Linking Tool.";
+    }
+
+    private String inspect() {
+        NetworkTool.highlight(playerRef, pos, target.hub());
+        if (target.hub()) {
+            var wall = Wall.open(world, pos, null, playerRef.getUuid());
+            var routes = Routes.resolve(wall);
+            for (var member : routes.items()) NetworkTool.highlight(playerRef, member.pos(), false);
+            for (var tank : routes.tanks()) NetworkTool.highlight(playerRef, tank.pos(), false);
+        }
+        return "Highlighted for 8 seconds. Placement " + id.toString().substring(0, 8) + "   /   revision " + target.revision();
+    }
+
+    private String recover(Carry carry, boolean prune) {
+        if (!operator() || !Linking.allowed(carry, pos) || !target.current(world)) return "Recovery denied.";
+        var links = target.links();
+        if (prune) {
+            var next = links;
+            for (int i = 0; i < links.size(); i++) {
+                var p = links.get(i);
+                if (Blocks.sectionRef(world, x(p.pos()), y(p.pos()), z(p.pos())) == null) continue;
+                var other = Linking.Target.at(world, p.pos());
+                if ((other == null || !p.id().equals(other.id())) && Wall.permitted(world, p.pos(), null, playerRef.getUuid())) {
+                    next = next.edit(p.pos(), null);
+                }
+            }
+            target.apply(world, next);
+            return "Retired " + (links.size() - next.size()) + " missing placements.";
+        }
+        var old = links.parent();
+        if (old == null || Blocks.sectionRef(world, x(old.pos()), y(old.pos()), z(old.pos())) == null
+                || !Wall.permitted(world, old.pos(), null, playerRef.getUuid())) return "Load the old controller position first.";
+        var hub = Cabinet.at(world, old.pos());
+        if (hub != null && old.id().equals(hub.id()) && hub.links().contains(pos, id)) return "This link is live. Unlink normally.";
+        target.apply(world, links.bind(null));
+        return "Orphaned link cleared. Discovery stays off.";
+    }
+
+    private String act(Carry carry, String button, Linking.Order previous) {
+        var links = target.links();
+        var mark = NetworkTool.read(held);
+        switch (button) {
+            case "Inspect" -> { return inspect(); }
+            case "Select" -> { return save(new NetworkTool.Selection(world.getWorldConfig().getUuid(), pos, id, null)); }
+            case "First" -> { return mark == null ? "Select a controller first." : save(mark.corner(pos)); }
+            case "NextCell" -> { cell = (cell + 1) % cells(); return ""; }
+            case "RangeUp", "RangeDown" -> { return Linking.range(carry, target, button.equals("RangeUp")); }
+            case "Prune", "Recover" -> { return recover(carry, button.equals("Prune")); }
+            case "Add", "Remove", "AddBox", "RemoveBox" -> {
+                if (previous != null) return previous.commit(carry, held);
+                boolean region = button.endsWith("Box");
+                var edit = Linking.prepare(carry, mark, target, region, button.startsWith("Add"));
+                if (!edit.error().isEmpty()) return edit.error();
+                if (!region) return edit.commit(carry, held);
+                order = edit;
+                pending = button;
+                return "Press again to " + (edit.add() ? "link " : "unlink ") + edit.targets().size() + " drawers.";
+            }
+            default -> {
+                if (!Linking.allowed(carry, pos) || !isThere() || !target.current(world)) return "Cannot edit this block.";
+                if (button.equals("Lock")) {
+                    boolean changed = target.tank() != null ? target.tank().toggle(cell) : target.store().toggleLock(cell, null);
+                    if (changed) Linking.dirty(world, pos);
+                    return changed ? "Sample lock changed." : "Fill this front first.";
+                }
+                var next = button.equals("Connected") ? links.expand() : button.equals("Auto")
+                    ? links.isolated() ? links.reset() : links.bind(null) : links.visibility(1 << LABELS.indexOf(button));
+                target.apply(world, next);
+                return "Settings saved.";
+            }
+        }
+    }
+
+    @Override protected void click(String button) {
+        if (!stillViewing() || !ACTIONS.contains(button) || !visible(button)) return;
+        var old = button.equals(pending) ? order : null;
+        order = null;
+        pending = "";
+        notice = target.current(world) ? act(Carry.of(world, playerRef), button, old) : "Contents changed. Check the updated tray.";
+    }
+}

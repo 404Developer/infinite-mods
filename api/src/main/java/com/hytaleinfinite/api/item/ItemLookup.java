@@ -51,7 +51,7 @@ public final class ItemLookup {
      * implements {@link OpenItems}.
      */
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
-        COMPONENTS.add(type);
+        com.hytaleinfinite.api.Registrations.add(COMPONENTS, type);
         if (ItemPorts.Station.class.isAssignableFrom(type.getTypeClass())) STATIONS.add(type);
     }
 

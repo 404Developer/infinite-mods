@@ -34,8 +34,14 @@ public record StoreKind(String id, String tier, Family family, int compartments,
     }
 
     private static void add(StoreKind kind) { ALL.put(kind.id, kind); }
-    public static StoreKind of(String id) { return ALL.get(id); }
+    public static StoreKind of(String id) {
+        var store = ALL.get(id);
+        return store == null ? NetworkNode.kind(id) : store;
+    }
     public static List<String> blocks() { return List.copyOf(ALL.keySet()); }
+    static List<String> registered() {
+        return java.util.stream.Stream.concat(ALL.keySet().stream(), NetworkNode.ids().stream()).toList();
+    }
     public int capacity() { return compartments * stacks; }
     public boolean divided() { return family == Family.DRAWER || family == Family.LIMITED || family == Family.COMPACT; }
     public boolean compact() { return family == Family.COMPACT; }

@@ -36,7 +36,7 @@ final class Fronts {
         drawer.labelFace = front;
         if (!drawer.drawer()) {
             var plan = drawer.plan();
-            if (plan != null && plan.display >= 0) {
+            if (!drawer.links().hidden(2) && plan != null && plan.display >= 0) {
                 var item = drawer.items().getItemStack((short) plan.display);
                 if (com.hypixel.hytale.server.core.inventory.ItemStack.isEmpty(item)) item = plan.sample(plan.display);
                 if (item != null && item.isValid()) {

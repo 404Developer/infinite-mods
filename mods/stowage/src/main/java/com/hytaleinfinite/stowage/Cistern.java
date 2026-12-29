@@ -61,6 +61,9 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     static ComponentType<ChunkStore, Cistern> type;
     static final BuilderCodec<Cistern> CODEC = BuilderCodec.builder(Cistern.class, Cistern::new)
         .append(new KeyedCodec<>("Kind", Codec.STRING), (c, v) -> c.kind = v, c -> c.kind).add()
+        .append(new KeyedCodec<>("Identity", Codec.UUID_STRING), (c, v) -> c.identity = v, c -> c.identity).add()
+        .append(new KeyedCodec<>("Network", StoreLinks.CODEC), (c, v) -> c.links = v,
+            c -> c.links == StoreLinks.EMPTY ? null : c.links).add()
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (c, v) -> c.version = v, c -> c.version).add()
         .append(new KeyedCodec<>("Finish", Codec.STRING), (c, v) -> c.finish = v,
             c -> c.finish.isEmpty() ? null : c.finish).add()
@@ -75,6 +78,15 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     static final KeyedCodec<Cistern> DATA = new KeyedCodec<>(KEY, CODEC);
 
     private String kind;
+    private UUID identity;
+    private StoreLinks links = StoreLinks.EMPTY;
+    UUID identity() { return identity; }
+    boolean identify(boolean placed) {
+        if (placed || identity == null) { identity = UUID.randomUUID(); return true; }
+        return false;
+    }
+    StoreLinks links() { return links; }
+    void links(StoreLinks value) { links = value; changed(); }
     private int version;
     private Cell[] cells;
     private String finish = "";
@@ -99,6 +111,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     @Override public Cistern clone() {
         var copy = new Cistern();
         copy.kind = kind;
+        copy.identity = identity;
+        copy.links = links;
         copy.version = version;
         copy.rack = rack.copy();
         copy.finish = finish;
@@ -130,6 +144,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     boolean intact() {
         var size = spec();
         if (version != 1 || size == null || cells == null || cells.length != size.cells || rack == null
+                || links == null || !links.valid(false)
                 || Finish.parse(finish) == null || Finish.parse(finish).regional() || !finish.isEmpty() && !size.drawer
                 || !rack.valid(size.drawer ? 4 : 0) || !rack.supports(cells.length, true, false)) return false;
         for (var cell : cells) {
