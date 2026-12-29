@@ -1,6 +1,6 @@
 # Stowage and Lattice network trials
 
-The combined `feature/stowage-lattice` branch exercises the real Storage Bus, a CPU and a live Stowage wall in a disposable 0.8.3 world. The first boundary and scale run used the 193-item workshop and the Lattice branch based on [4b724e0](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7). It passed 976 checks on the first boot and 317 on the second. These are automated server observations for the combined development code. They do not certify an unmodified Lattice build or a graphical client.
+The combined `feature/stowage-lattice` branch exercises the real Storage Bus, a CPU and a live Stowage wall in a disposable 0.8.3 world. The 205-item workshop, based on [Stowage 87aece2](https://github.com/404Developer/infinite-mods/commit/87aece213f744cce49777eda8327226d2c6cdc38) and [Lattice 4b724e0](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7), passed 1,500 checks on the first boot and 797 on the second. The separate Lattice workshop also passed 4,214 and 3,237 checks before the merge of the 205-item Stowage build. These are automated server observations for the combined development code. They do not certify an unmodified Lattice build or a graphical client.
 
 Run the two boots in this checkout with JDK 25 and matching game assets.
 
@@ -14,21 +14,36 @@ The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build
 
 - A mounted compression group holds one bar and one crate. The catalogue quotes 82 bars. The 81-unit preview leaves it unchanged. Payment leaves one, with 64 separate torches untouched. Neither a crate nor a bundle appears as additional spendable stock.
 - [The boundary trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageBoundaryTests.java) stores 19 copper through a controller into a drawer over a section boundary. After a real restart, the test unloads the remote section. Old handles and both bus directions fail. Further queries leave the section asleep. Explicitly loading it restores 19 and the original handle stays expired.
-- [The contention trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageContentionTests.java) creates three separate connected walls. One copper bar remains after the player gets a Restock quote. A pipe, a Lua Rover, the player and an assembler then attempt to take it. Staggering the first action varies the order. The bar went to the CPU at one store, the pack at 64 and the Rover at 256. The pipe was active and received no bar in this run. A repeated confirmation never paid twice. A waiting CPU kept no Fibre and a paid cancellation refunded only its own ingredients.
+- [The contention trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageContentionTests.java) creates three separate connected walls. One copper bar remains after the player gets a Restock quote. A pipe, a Lua Rover, the player and an assembler then attempt to take it. Staggering the first action varies the order. The CPU won at one store, the pack at 64 and the pipe at 256. On each wall a second round let the pipe move first. All three bars reached the receiving barrel. A repeated confirmation never paid twice. A waiting CPU kept no Fibre and a paid cancellation refunded only its own ingredients.
+
+An earlier wrench click hit the end beside the receiving barrel. That test could show the Rover collecting a bar, but could not demonstrate four-way competition. The corrected test points towards the controller and checks the flow at both ends of the pipe.
 
 ## Cost of observing a wall
 
-The test takes 40 idle tick intervals and 40 changes per wall, then repeats after restart. Each busy tick alternates inserting and withdrawing one iron bar. A fresh bus count must follow every edit. Measurements include normal server activity and concurrent work on the host. Wall time between ticks includes the server's own pacing. CPU time is counted for the world thread. The save column is the encoded BSON size of the controller and its cabinets, excluding chunks, companion machinery and filesystem overhead.
+Each wall ran for 120 idle tick intervals and 120 edits, repeated after restart. Every busy interval includes inserting or withdrawing one iron bar and asking the bus for a fresh count. The server saw all 720 changes. The [control world](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageControlClock.java) kept an empty Void section active in the same server process. Only complete intervals within the measured window count towards the control.
 
-| Run | Stores | Idle tick p50 / p95 ms | Busy tick p50 / p95 ms | Mean CPU idle / busy ms | Catalogue p50 / p95 ms | Changes seen | BSON bytes |
+The tables show times in milliseconds. Wall time includes normal tick pacing, other mods and concurrent work on this host. CPU time is the mean time on each world's tick thread. The encoded BSON size covers the controller and its cabinets. It excludes chunks, companion machines and filesystem overhead.
+
+| Start | Stores | Idle tick p50 / p95 | Busy tick p50 / p95 | Mean CPU idle / busy | Catalogue p50 / p95 | Idle / busy member checks | BSON bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| First | 1 | 33.237 / 36.016 | 33.248 / 34.757 | 4.688 / 5.469 | 0.221 / 0.443 | 40 | 551 |
-| First | 64 | 33.357 / 34.381 | 33.467 / 35.364 | 3.516 / 5.859 | 0.607 / 1.141 | 40 | 16,679 |
-| First | 256 | 33.457 / 64.222 | 33.959 / 55.713 | 1.563 / 3.906 | 1.670 / 7.472 | 40 | 65,831 |
-| Reload | 1 | 33.459 / 34.761 | 33.556 / 37.837 | 1.563 / 2.734 | 0.238 / 0.381 | 40 | 551 |
-| Reload | 64 | 33.464 / 34.643 | 33.429 / 34.307 | 0.781 / 2.344 | 0.538 / 0.889 | 40 | 16,679 |
-| Reload | 256 | 33.787 / 34.867 | 33.533 / 34.246 | 1.172 / 3.516 | 1.416 / 1.684 | 40 | 65,831 |
+| First | 1 | 33.278 / 34.586 | 33.361 / 34.448 | 5.339 / 5.078 | 0.202 / 0.313 | 32 / 932 | 551 |
+| First | 64 | 33.318 / 34.256 | 33.339 / 34.718 | 4.167 / 5.599 | 0.498 / 0.796 | 32 / 146,252 | 16,679 |
+| First | 256 | 33.358 / 37.767 | 33.409 / 36.540 | 3.646 / 5.078 | 1.394 / 4.648 | 32 / 676,172 | 65,831 |
+| Reload | 1 | 33.618 / 35.294 | 33.491 / 35.262 | 1.432 / 2.604 | 0.275 / 0.433 | 0 / 900 | 551 |
+| Reload | 64 | 33.670 / 34.999 | 33.458 / 34.911 | 0.911 / 2.214 | 0.537 / 0.810 | 0 / 146,220 | 16,679 |
+| Reload | 256 | 33.643 / 35.134 | 33.531 / 34.845 | 1.563 / 2.865 | 1.486 / 2.197 | 0 / 676,140 | 65,831 |
 
-At 256 stores, the unoptimised test recorded 2,560 member permission calls in 40 idle ticks and 1,536 after restart. A pipe connection query now stops at the first authorised face. A storage bus can use an optional change stamp. A policy, shared channel or fluid route may change independently, so a dynamic stamp still wakes active consumers. The repeat recorded ten idle member checks before and zero after the pipe was removed and the server restarted. Busy catalogue reads still validate every accessible path. Permissions cannot be cached for a transfer.
+| Empty control | Concurrent wall | Idle tick p50 / p95 | Busy tick p50 / p95 | Mean CPU idle / busy | Intervals idle / busy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | 1 | 33.483 / 34.664 | 33.538 / 34.591 | 1.059 / 0.794 | 118 / 118 |
+| First | 64 | 33.565 / 34.617 | 33.515 / 34.667 | 1.059 / 0.530 | 118 / 118 |
+| First | 256 | 33.721 / 37.640 | 33.769 / 41.959 | 0.935 / 0.673 | 117 / 116 |
+| Reload | 1 | 33.624 / 34.722 | 33.619 / 34.689 | 0.935 / 1.444 | 117 / 119 |
+| Reload | 64 | 33.551 / 34.573 | 33.478 / 34.570 | 0.788 / 1.050 | 119 / 119 |
+| Reload | 256 | 33.493 / 35.380 | 33.505 / 34.819 | 0.788 / 1.050 | 119 / 119 |
 
-These short runs reveal avoidable work. Longer real-server measurements against an empty control world and a populated player save are still needed. See the [full compatibility plan](compatibility.md).
+The 256-store wall's first idle p95 was 37.767 ms alongside 37.640 ms in the control. After restart those measurements were 35.134 ms and 35.380 ms. The previous 64.222 ms spike did not recur. These figures do not establish the cause of a single slow tick.
+
+Before the controller changes, 256 stores needed 2,560 member permission calls in 40 idle ticks and 1,536 after restart. The current pipe asks only for the first authorised face. The idle run needed 32 member checks in 120 ticks at each wall size. With the pipe removed after restart, none were needed. The storage bus uses a change stamp to avoid idle catalogue scans. Dynamic routes and active reads still check the live path, including any claims, shared channel or fluid endpoint. A transfer always requires fresh permission. Deep routes with active claim providers remain a useful case for longer profiling on a populated server.
+
+See the [full compatibility plan](compatibility.md).

@@ -45,6 +45,7 @@ public final class StowageLatticeTests extends JavaPlugin {
     private int tick, start, checks;
     private boolean done;
     private ItemStack copper;
+    private final StowageControlClock clock = new StowageControlClock();
     private StowageContentionTests contention;
     private StowageBoundaryTests boundary;
 
@@ -65,13 +66,14 @@ public final class StowageLatticeTests extends JavaPlugin {
                 if (++tick == 1) {
                     log(resume ? "Reopening Stowage and Lattice" : "Mounting Stowage on Lattice");
                     w.getChunkStore().getChunkSectionReferenceAtBlockAsync(X, Y, Z);
+                    clock.start(X, Y, Z);
                     copper = new ItemStack("Ore_Copper");
                     boundary = new StowageBoundaryTests(world,resume,this::check);
                     iron = new ItemStack("Ingredient_Bar_Iron");
                     pick = new ItemStack("Tool_Pickaxe_Iron").withDurability(23);
                 }
                 boundary.tick();
-                if (tick > 2000) throw new AssertionError("Network fixture timed out");
+                if (tick > 4000) throw new AssertionError("Network fixture timed out");
                 var ref = Blocks.sectionRef(w, X, Y, Z);
                 if (ref == null) return;
                 var section = ref.getStore().getComponent(ref, ChunkSection.getComponentType());
@@ -721,7 +723,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         }
         else if (step == 230) verifyCraft();
         int trial = step - (resume ? 240 : 390);
-        if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log);
+        if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log,clock);
         if (trial < 0) return;
         if (trial == 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD)) {
             check(boundary.done(),"Boundary trial completed");

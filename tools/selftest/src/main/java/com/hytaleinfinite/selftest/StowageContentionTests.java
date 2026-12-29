@@ -20,6 +20,7 @@ import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.glyph.GlyphNode;
 import com.hytaleinfinite.lattice.Crafting;
 import com.hytaleinfinite.lattice.Device;
+import com.hytaleinfinite.lattice.ResourceStack;
 import com.hytaleinfinite.stowage.Cabinet;
 import com.hytaleinfinite.stowage.NetworkPage;
 import com.hytaleinfinite.stowage.NetworkTool;
@@ -37,8 +38,8 @@ import static com.hytaleinfinite.api.world.BlockPos.pack;
 
 /** Exercise live controllers, buses and competing users at three sizes. All work stays in the test section. */
 final class StowageContentionTests {
-    static final int PERIOD = 262, RELOAD = 132;
-    private static final int X = 2060, Z = 2060, SAMPLES = 40;
+    private static final int X = 2060, Z = 2060, SAMPLES = 120;
+    static final int PERIOD = 322 + 2*SAMPLES, RELOAD = 52 + 2*SAMPLES;
     private static final int[] SIZES = {1,64,256};
     private final BiConsumer<Boolean,String> check;
     private final Consumer<String> report;
@@ -49,13 +50,15 @@ final class StowageContentionTests {
     private final ItemStack probe = new ItemStack("Ingredient_Bar_Iron");
     private final long[] idle = new long[SAMPLES], busy = new long[SAMPLES], queries = new long[SAMPLES];
     private final java.lang.management.ThreadMXBean timer = ManagementFactory.getThreadMXBean();
-    private long last, cpu, idleCpu;
+    private final StowageControlClock control;
+    private long last, cpu, idleCpu, from, middle;
     private int y, size, contacts, idleContacts;
     private ItemContainer belt;
     private String recipe;
     private MachinePermissions.Registration policy;
 
-    StowageContentionTests(World world, PretendPlayer user, BiConsumer<Boolean,String> check, Consumer<String> report) {
+    StowageContentionTests(World world, PretendPlayer user, BiConsumer<Boolean,String> check, Consumer<String> report, StowageControlClock control) {
+        this.control = control;
         this.world = world;
         this.user = user;
         this.check = check;
@@ -167,23 +170,25 @@ final class StowageContentionTests {
             test(hub.stockStamp().dynamic(),"A live permissions provider keeps active observations dynamic");
             contacts = 0;
             cpu = now();
-            last = System.nanoTime();
-        } else if (step<=SAMPLES) {
-            long time = System.nanoTime();
-            idle[step-1] = time-last;
-            last = time;
-            if (step==SAMPLES) {
-                idleContacts = contacts;
-                contacts = 0;
-                long curr = now();
-                idleCpu = curr-cpu;
-                cpu = curr;
-            }
-        } else if (step<=SAMPLES*2) {
-            int index = step-SAMPLES-1;
-            long time = System.nanoTime();
-            busy[index] = time-last;
-            last = time;
+            from = last = System.nanoTime();
+            return;
+        }
+        long time = System.nanoTime();
+        if (step<=SAMPLES) idle[step-1] = time-last;
+        else busy[step-SAMPLES-1] = time-last;
+        last = time;
+        if (step<SAMPLES) return;
+        if (step==SAMPLES) {
+            middle = time;
+            idleContacts = contacts;
+            contacts = 0;
+            long curr = now();
+            idleCpu = curr-cpu;
+            cpu = curr;
+        }
+        // Include every edit, even the final one, in its corresponding busy interval.
+        if (step<2*SAMPLES) {
+            int index = step-SAMPLES;
             var source = port(1,0);
             boolean add = (index&1)==0;
             if (add) test(source.insert(probe,false)==1,"One measurement insert");
@@ -195,6 +200,13 @@ final class StowageContentionTests {
         } else {
             long busyCpu = now()-cpu;
             policy.close();
+            var quiet = control.window(from,middle);
+            var active = control.window(middle,time);
+            report.accept(String.format(Locale.ROOT,
+                "A08 control %s stores=%d frames=%d/%d idle p50/p95=%s/%sms busy=%s/%sms cpuMean=%.3f/%.3fms",
+                resume ? "reload" : "new",size,quiet.frames().length,active.frames().length,
+                p(quiet.frames(),.5),p(quiet.frames(),.95),p(active.frames(),.5),p(active.frames(),.95),
+                quiet.cpuMillis(),active.cpuMillis()));
             report.accept(String.format(Locale.ROOT,
                 "A08 %s stores=%d frames=%d idle p50/p95=%s/%sms busy=%s/%sms cpuMean=%.3f/%.3fms catalogue=%s/%sms updates=%d memberPolicies=%d/%d cabinetBson=%d",
                 resume ? "reload" : "new",size,SAMPLES,p(idle,.5),p(idle,.95),p(busy,.5),p(busy,.95),
@@ -214,12 +226,17 @@ final class StowageContentionTests {
         user.open(StorePage.open(user.ref(),BlockModule.getBlockEntity(world,X,y,Z)));
     }
 
-    private void startMachines() {
+    private void startRover() {
         var rover = rover();
         rover.save(world,"startup.lua","local ok=turtle.suckDown(1) if ok then print('took one') else print('none left') end");
         rover.boot(world,user.ref().getUuid());
-        var result = PipeInteraction.adjust(world,X,y,Z+1,new BlockHit(Direction.NORTH,0,0,.45));
-        test("circuitry.routing.pull".equals(result),"Set a pipe to pull from the same controller " + result);
+    }
+
+    private void startPipe() {
+        var result = PipeInteraction.adjust(world,X,y,Z+1,new BlockHit(Direction.NORTH,0,0,-.45));
+        var pipe = com.hytaleinfinite.circuitry.transport.ItemPipe.at(world,X,y,Z+1);
+        test("circuitry.routing.pull".equals(result) && pipe.pulls(Direction.NORTH) && !pipe.pulls(Direction.SOUTH),
+            "Set the controller end to pull and the receiving barrel to accept " + result);
     }
 
     private void order() {
@@ -227,7 +244,9 @@ final class StowageContentionTests {
         test(result.startsWith("Queued") && Crafting.suspendJob(node(6),true), "Request and hold one order " + result);
     }
 
-    private void settle() {
+    private void startMachines() { startRover(); startPipe(); }
+
+    private void settle(boolean pipeFirst) {
         var rover = rover();
         var screen = rover.screen();
         test(screen.contains("took one") || screen.contains("none left"), "Lua must execute a real pull " + screen);
@@ -237,7 +256,7 @@ final class StowageContentionTests {
             .mapToInt(ItemStack::getQuantity).sum();
         var cpu = node(6);
         long fromCpu = cpu.reserved(bar);
-        String result = "A08 x" + size + " tag=" + fromTag + " pipe=" + fromPipe + " rover=" + fromRover + " cpu=" + fromCpu;
+        String result = "A08 x" + size + (pipeFirst ? " pipe first" : " competition") + " tag=" + fromTag + " pipe=" + fromPipe + " rover=" + fromRover + " cpu=" + fromCpu;
         report.accept(result);
         test(fromTag+fromPipe+fromRover+fromCpu==1 && node(7).network().stored(bar)==0
             && port(0,0).extract(1,bar::isStackableWith,true)==null, "Exactly one winner " + result);
@@ -248,6 +267,20 @@ final class StowageContentionTests {
         user.dismiss();
         rover.powerOff(world);
         place(0,0,1,"air");
+        if (pipeFirst) {
+            test(fromPipe==1, "Only the earlier pipe may receive this bar");
+            return;
+        }
+        // Reset only the test inventories once the winner and paid refund have been checked.
+        if (fromCpu==1) {
+            test(node(7).network().transfer(node(7),ResourceStack.item(bar,1),false,false)==1,
+                "Recover the refunded bar once");
+        } else if (fromRover==1) rover.inventory().clear();
+        else if (fromPipe==1) {
+            test(bar.equals(port(0,2).extract(1,bar::isStackableWith,false)), "Collect the pipe delivery once");
+        }
+        belt.setItemStackForSlot((short)1,null,false);
+        test(node(7).network().stored(bar)==0, "Clear the previous round");
     }
 
     void run(int step,boolean resume) {
@@ -267,9 +300,10 @@ final class StowageContentionTests {
             case 53 -> pattern();
         }
         int measure = t-(resume ? 40 : 61);
-        if (measure>=0 && measure<=2*SAMPLES+1) measure(measure,resume);
+        if (measure>=0 && measure<=2*SAMPLES) measure(measure,resume);
         if (resume) return;
-        switch (t) {
+        // Offset the scripted competition from the end of the observations.
+        switch (t - 2*SAMPLES + 80) {
             case 149 -> preview();
             case 155 -> user.click("Bind");
             case 161 -> user.click("Restock");
@@ -288,7 +322,23 @@ final class StowageContentionTests {
                 if (index!=0) order();
             }
             case 182,197 -> user.click("Confirm");
-            case 248 -> settle();
+            case 248 -> settle(false);
+            case 258 -> preview();
+            case 264 -> user.click("Bind");
+            case 270 -> user.click("Restock");
+            case 276 -> {
+                test(user.text("Preview").contains("1 out"),"Second preview before the pipe");
+                place(0,0,1,"Circuitry_Item_Pipe");
+            }
+            case 280 -> startPipe();
+            case 316 -> {
+                test(bar.equals(port(0,2).extract(1,bar::isStackableWith,true)), "The pipe delivers before the rivals act");
+                startRover();
+                order();
+                user.click("Confirm");
+            }
+            case 328 -> user.click("Confirm");
+            case 386 -> settle(true);
         }
     }
 }
