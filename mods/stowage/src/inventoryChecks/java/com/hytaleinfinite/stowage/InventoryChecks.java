@@ -85,6 +85,7 @@ public final class InventoryChecks {
             CanvasChecks.run(ORE);
             UnitChecks.run(ORE);
             PipelineChecks.run(ORE, TORCH);
+            DisposalChecks.run(ORE, TORCH);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);

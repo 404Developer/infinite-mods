@@ -13,6 +13,8 @@ RECIPES = {
     "Input_Filter": ("Limit incoming items by sample or existing stock.", [(BLANK, 1), (art.HIDE_ID, 1)]),
     "Output_Filter": ("Filter outgoing automation and supply transfers.", [(BLANK, 1), (art.STEEL, 1)]),
     "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
+    "Disposal": ("Discard selected new items after reviewing the rule. Disabled on installation.",
+                 [(BLANK, 1), (art.STEEL, 3), (art.COPPER, 2)]),
     "Hopper": ("Pull from above and push below a store. Set the rate and batch in Transfer settings.",
                [(BLANK, 1), (art.STEEL, 4), (art.COPPER, 1)]),
     "Pump": ("Connect a placed reservoir or link two tanks through a store. Set the faces in Transfer settings.",
@@ -32,11 +34,14 @@ RECIPES = {
     "Protection": ("Protect a dropped or placed pack. Removing this fitting restores normal handling.",
                    [(BLANK, 1), (art.STEEL, 3), ("Ingredient_Fire_Essence", 1)]),
 }
-FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector", "Hopper", "Pump")
+FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector", "Hopper", "Pump", "Disposal")
 for role in FILTERS:
     RECIPES["Advanced_" + role] = (
         "Nine samples and category, source, data, durability and tag matching. Configure in Fittings.",
         [("Stowage_" + role, 1), (GOLD, 1), (GLASS, 1)])
+
+RECIPES["Advanced_Disposal"] = ("Review a nine-sample filter before enabling deletion. Disabled on installation.",
+                                RECIPES["Advanced_Disposal"][1])
 
 for name in ("Pump", "Hopper"):
     key = "Advanced_" + name
@@ -77,6 +82,12 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Disposal":
+            relief("Hinge", 0, 6, 6, 2)
+            relief("Lid", 0, 4, 14, 2, art.IRON)
+            relief("Bin", 0, -2, 10, 8, art.IRON)
+            for x in (-2, 2):
+                relief("Slot", x, -2, 2, 4, art.DARK, 1)
         elif kind == "Hopper":
             relief("Rim", 0, 5, 14, 2, art.BRASS)
             for i in range(3):

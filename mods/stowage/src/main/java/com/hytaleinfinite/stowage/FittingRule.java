@@ -83,6 +83,7 @@ final class FittingRule {
         .append(new KeyedCodec<>("ChildFirst", Codec.BOOLEAN), (p, v) -> p.childFirst = v, p -> p.childFirst).add()
         .append(new KeyedCodec<>("Samples", SimpleItemContainer.CODEC), (p, v) -> p.samples = v, p -> p.samples).add()
         .append(new KeyedCodec<>("Unit", PackUnit.CODEC), (p, v) -> p.unit = v, p -> p.unit).add()
+        .append(new KeyedCodec<>("Bin", Disposal.CODEC), (p,v) -> p.bin = v, p -> p.bin).add()
         .append(new KeyedCodec<>("Pipe", Pipeline.CODEC), (p, v) -> p.pipe = v, p -> p.pipe).add()
         .build();
     static final KeyedCodec<FittingRule> DATA = new KeyedCodec<>(KEY, CODEC);
@@ -91,6 +92,7 @@ final class FittingRule {
     boolean paused, deny, childFirst;
     PackUnit unit;
     Pipeline pipe;
+    Disposal bin;
     Mode mode = Mode.DEFAULT;
     SimpleItemContainer samples = new SimpleItemContainer((short) 9);
 
@@ -105,12 +107,14 @@ final class FittingRule {
             var meta = module.getMetadata();
             if (meta == null || !meta.containsKey(KEY)) {
                 var rule = new FittingRule();
+                if (kind == Fitting.DISPOSAL) rule.bin = new Disposal();
                 if (Pipeline.role(kind)) rule.pipe = Pipeline.create(kind);
                 return rule;
             }
             if (!meta.isDocument(KEY)) return null;
             var rule = module.getFromMetadataOrNull(DATA);
             if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 || rule.mode.ordinal() >= modes(module)
+                    || (kind == Fitting.DISPOSAL) != (rule.bin != null) || rule.bin != null && !rule.bin.valid(rule)
                     || Pipeline.role(kind) != (rule.pipe != null) || rule.pipe != null && !rule.pipe.valid(module)
                     || rule.unit != null && (!rule.unit.valid(module) || rule.paused && rule.unit.stored != 0)
                     || rule.childFirst && kind != Fitting.NEST || !kind.filter && (rule.mode != Mode.DEFAULT
@@ -131,6 +135,7 @@ final class FittingRule {
         try {
             var kind = Fitting.type(module);
             if (kind == null) return null;
+            if (bin == null && kind == Fitting.DISPOSAL) bin = new Disposal();
             if (pipe == null && Pipeline.role(kind)) pipe = Pipeline.create(kind);
             var changed = module.withMetadata(DATA, this);
             ItemMetadataValidation.requireValid(changed.getMetadata());

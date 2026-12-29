@@ -10,7 +10,7 @@ GROUPS = {
     "Linking_Tool": "N02", "Range_Fitting": "N02", "Store_Connector": "N01", "Wall_Link": "N01",
     "Store_Input": "N03", "Store_Output": "N03", "Store_IO": "N03", "Store_Access": "N03",
     "Link_Key": "N05", "Echo_Drawer": "F05",
-    "Hopper": "U06", "Pump": "U10",
+    "Hopper": "U06", "Pump": "U10", "Disposal": "U04",
     "Reservoir": "B06", "Energy_Cell": "B06",
     "Tool_Selector": "B05", "Blank_Fitting": "U01", "Input_Filter": "U02", "Output_Filter": "U02", "Magnet": "U02",
     "Nesting": "B03", "Protection": "B04", "Obsidian": "F08", "Bundle": "F04", "Crate": "F04",

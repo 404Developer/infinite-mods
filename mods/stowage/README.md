@@ -208,6 +208,22 @@ Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nestin
 
 A Protection fitting prevents ordinary damage and breaking while placed. Use **Lift** to recover the pack. A dropped fitted pack receives invulnerability and loses its despawn timer. This does not change the world's death rules.
 
+### Review a disposal rule
+
+Fit **Disposal** or **Advanced Disposal**. Both start disarmed. Copy a
+stackable sample to the allow list. A deny list, a default or existing-stock
+rule, a filled bucket, gear or portable storage cannot be armed. Choose
+**Deletion settings**. Enable manual deposits, the host's Pickup and Magnet
+collectors, or both. **Overflow only** keeps what fits. **Discard all matches**
+destroys the selected incoming items even if the tray has room.
+
+Choose **Review rule** to see the comparison, source and samples. Choose the
+separate **Confirm deletion** button to arm it. A second click on the review
+button cancels. Changing a filter, changing a source or installing the fitting
+elsewhere disarms it. Stock already in the tray stays put. A direct manual
+deposit reports the amounts discarded and stored. Bulk commands, Return Tag,
+pipe and network ports only count actual storage.
+
 ### Move supplies on a timer
 
 Fit a **Hopper** in an ordinary store. It starts by pulling one item from above

@@ -16,11 +16,13 @@ final class GearPanel {
     String draft = "";
     boolean open, refresh;
     private boolean dirty, options;
+    private final Disposal.Review disposal = new Disposal.Review();
     private Direction face = Direction.UP;
 
     void enter(String label) {
         selected = 0;
         options = false;
+        disposal.clear();
         face = Direction.UP;
         draft = label;
         open = refresh = true;
@@ -34,19 +36,23 @@ final class GearPanel {
         boolean filter = rule != null && type.filter;
         view.text("#SideTitle", "Fittings    /    " + (selected + 1) + " of " + tray.getCapacity());
         view.text("#Modules", rule == null ? "Choose a fitted socket" : module.getItemId().substring(8).replace('_', ' ')
-            + (rule.paused ? "    /    Paused" : "    /    On"));
+            + (rule.paused ? "    /    Paused" : rule.bin == null ? "    /    On"
+                : rule.bin.armed() ? "    /    Armed" : "    /    Disarmed"));
         view.slots("#RigSockets", Cargo.grid(tray, 0, tray.getCapacity()));
         view.visible("#RigPause", rule != null);
         view.visible("#RigPrev", rule != null && selected > 0);
         view.visible("#RigNext", rule != null && selected + 1 < tray.getCapacity());
-        boolean settings = rule != null && rule.pipe != null;
+        boolean settings = rule != null && (rule.pipe != null || rule.bin != null);
+        view.visible("#RigReview", false);
+        if (!options || rule == null || rule.bin == null) disposal.clear();
         if (!settings) options = false;
         view.visible("#RigConfig", settings);
         view.visible("#RigOptions", options);
         view.visible("#RigFilters", filter && !options);
         if (settings) {
-            view.text("#RigConfigText", options ? "Common filters" : "Transfer settings");
-            if (options) showPipeline(view, rule.pipe, type, type.advanced(module));
+            view.text("#RigConfigText", options ? "Common filters" : rule.bin != null ? "Deletion settings" : "Transfer settings");
+            if (options && rule.bin != null) disposal.show(view, module, rule, selected);
+            if (options && rule.pipe != null) showPipeline(view, rule.pipe, type, type.advanced(module));
         }
         view.visible("#RigUnit", rule != null && rule.unit != null);
         if (rule != null && rule.unit != null) {
@@ -93,6 +99,7 @@ final class GearPanel {
     private void showPipeline(BlockScreen.View view, Pipeline pipe, Fitting kind, boolean advanced) {
         boolean pump = kind == Fitting.PUMP;
         var gate = pipe.sample(face);
+        for (int i = 0; i < 4; i++) view.visible("#RigOption" + i, true);
         view.text("#RigOption0Text", face.name());
         view.text("#RigOption1Text", pipe.mode(face));
         view.text("#RigOption2Text", pipe.period() + " ticks");
@@ -115,6 +122,7 @@ final class GearPanel {
     String select(SimpleItemContainer tray, int index) {
         if (index < 0 || index >= tray.getCapacity()) return "";
         selected = (short) index;
+        disposal.clear();
         face = Direction.UP;
         options = false;
         return "";
@@ -127,6 +135,7 @@ final class GearPanel {
         var kind = Fitting.type(module);
         var rule = FittingRule.read(module);
         if (rule == null) return "Select an installed fitting first.";
+        if (!"RigOption5".equals(button) && !"RigOption4".equals(button)) disposal.clear();
         if ("RigPrev".equals(button) || "RigNext".equals(button)) {
             short target = (short) (selected + ("RigPrev".equals(button) ? -1 : 1));
             if (!Fitting.swap(tray, selected, target)) return "No socket in that direction.";
@@ -134,11 +143,16 @@ final class GearPanel {
             dirty = true;
             return "Socket order saved.";
         }
-        if (rule.pipe != null && "RigConfig".equals(button)) {
+        if ((rule.pipe != null || rule.bin != null) && "RigConfig".equals(button)) {
             options = !options;
+            if (rule.bin != null) return options ? "Choose a source and review the deletion rule." : "Use an explicit allow list.";
             return options ? "Configure each world face separately." : "Common filters apply to every face.";
         }
-        if (options && rule.pipe != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
+        if (rule.bin != null && !button.startsWith("RigOption") && !"RigPause".equals(button)) rule.bin.disarm();
+        if (options && rule.bin != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
+            String note = disposal.edit(button, module, rule, selected);
+            if (note != null) return note;
+        } else if (options && rule.pipe != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
             boolean advanced = kind.advanced(module);
             switch (button) {
                 case "RigOption0" -> {
@@ -203,6 +217,7 @@ final class GearPanel {
         if (changed == null) return "Could not save this setting safely.";
         tray.setItemStackForSlot(selected, changed, false);
         dirty = true;
+        if (rule.bin != null) return rule.bin.armed() ? "Rule armed. Discarded items cannot be recovered." : "Disarmed. Review the rule to enable it.";
         return "Fitting saved.";
     }
 }

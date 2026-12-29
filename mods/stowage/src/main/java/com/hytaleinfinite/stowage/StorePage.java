@@ -303,17 +303,19 @@ public final class StorePage extends BlockScreen {
             var shown = hot ? belt : pockets;
             if (index >= shown.size() || ItemStack.isEmpty(source.get()) || source.get() != shown.get(index)) return;
             if (held == null) {
-                int n = controls.deposit(source, limit);
-                notice = n > 0 ? "Stored " + n : "No room or incompatible item.";
+                var receipt = new Disposal.Receipt();
+                int n = controls.deposit(source, limit, receipt);
+                notice = n > 0 ? receipt.message(n, "Stored ") : "No room or incompatible item.";
             } else if (tool == Tool.LIST) setTarget(bag, source.get(), source.get().getQuantity());
             else if (tool == Tool.MOVE && !held.equals(source) && !root.equals(source)) {
                 if (placed != null && held == root && Pack.isKit(source.get().getItemId())) {
                     notice = "Lift the pack before upgrading it.";
                     return;
                 }
-                int n = carry.load(held, source, limit, false);
+                var receipt = new Disposal.Receipt();
+                int n = carry.load(held, source, limit, false, receipt);
                 if (n > 0) shell = held.get();
-                notice = n > 0 ? "Packed " + n : "No room, incompatible fitting or unsafe cargo.";
+                notice = n > 0 ? receipt.message(n, "Packed ") : "No room, incompatible fitting or unsafe cargo.";
             }
         } else if ("Cargo".equals(grid) && index < 27) {
             short i = (short) (page * 27 + index);

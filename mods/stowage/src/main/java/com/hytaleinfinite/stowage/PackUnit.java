@@ -40,7 +40,7 @@ final class PackUnit {
 
     static ItemStack mount(ItemStack fitting) {
         var type = Fitting.type(fitting);
-        if (!role(type)) return fitting;
+        if (!role(type)) return Disposal.mount(fitting);
         var rule = FittingRule.read(fitting);
         if (rule == null || rule.unit != null && rule.unit.stored != 0) return null;
         if (rule.unit == null) rule.unit = new PackUnit();

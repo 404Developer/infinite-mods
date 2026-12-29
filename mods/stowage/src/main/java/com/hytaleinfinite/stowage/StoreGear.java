@@ -33,7 +33,9 @@ final class StoreGear {
         if (kind == null || !kind.store || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
         for (short i = 0; i < tray.getCapacity(); i++) {
             if (ItemStack.isEmpty(tray.getItemStack(i))) {
-                tray.setItemStackForSlot(i, module, false);
+                var mounted = Disposal.mount(module);
+                if (mounted == null) return false;
+                tray.setItemStackForSlot(i, mounted, false);
                 return true;
             }
         }

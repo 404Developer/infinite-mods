@@ -351,9 +351,17 @@ public final class Pack {
 
     int insert(ItemStack offer) { return input(offer) ? Cargo.insert(items, offer, this::protectedSlot, false) : 0; }
 
+    int collect(ItemStack offer) {
+        if (!input(offer)) return 0;
+        return Disposal.admit(Fitting.DISPOSAL.active(sockets), offer, false, () -> insert(offer), null);
+    }
+
+    int manual(ItemStack offer) { return manual(offer, null); }
+
     /** Only a deliberate edit can insert a child. Blank shells acquire an identity before insertion. */
-    int manual(ItemStack offer) {
-        if (!isPack(offer)) return input(offer) ? Cargo.insert(items, offer, 0, false) : 0;
+    int manual(ItemStack offer, Disposal.Receipt receipt) {
+        if (!isPack(offer)) return input(offer) ? Disposal.admit(Fitting.DISPOSAL.active(sockets), offer, true,
+            () -> Cargo.insert(items, offer, 0, false), receipt) : 0;
         if (!fitted(Fitting.NEST.id)) return 0;
         var child = read(offer, true);
         if (child == null || id.equals(child.id)) return 0;

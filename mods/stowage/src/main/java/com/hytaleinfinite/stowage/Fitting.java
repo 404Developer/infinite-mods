@@ -19,6 +19,7 @@ enum Fitting {
     TOOL("Tool_Selector", false, true, true),
     TANK("Reservoir", false, true, false, true),
     CELL("Energy_Cell", false, true, false, true),
+    DISPOSAL("Disposal", true, true, true),
     HOPPER("Hopper", true, false, true),
     PUMP("Pump", true, true, true);
 

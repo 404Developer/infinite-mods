@@ -464,6 +464,14 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         return Cargo.same(sample, item) ? (locked(part) ? 0 : 1) : -1;
     }
 
+    /** A deliberate one-stack deposit or intake by the host's own collector. Bulk commands,
+     * public ports, shared trays, packing and Return Tag previews always use normal storage. */
+    int intake(int part, ItemStack item, boolean manual, boolean simulate, Disposal.Receipt receipt) {
+        if (!available() || part < 0 || part >= spec().compartments() || priority(part,item) < 0) return 0;
+        return Disposal.admit(rule(Fitting.DISPOSAL), item, manual,
+            () -> put(part, item, simulate), simulate ? null : receipt);
+    }
+
     int put(ItemStack item, boolean simulate) {
         return Wall.distribute(List.of(this), item, false, simulate);
     }
