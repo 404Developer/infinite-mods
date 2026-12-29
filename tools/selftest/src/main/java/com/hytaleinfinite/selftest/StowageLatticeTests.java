@@ -22,6 +22,9 @@ import com.hytaleinfinite.lattice.Crafting;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hypixel.hytale.protocol.BenchType;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hytaleinfinite.lattice.ResourceStack;
 import com.hytaleinfinite.stowage.Cabinet;
 import com.hytaleinfinite.stowage.NetworkPage;
@@ -640,6 +643,147 @@ public final class StowageLatticeTests extends JavaPlugin {
             && cpu.reserved(bar)==0 && cpu.reserved(fibre)==0, "One actual output and no duplicate payment");
     }
 
+    /** The native Cookingbench recipe has one primary result and a returned container. */
+    private void knead(int step) {
+        if (!resume) return;
+        if (step == 235) put(8,12,"Stowage_Drawer");
+        if (step != 250 && step != 460) return;
+        var cpu = node(6,14);
+        var net = cpu.network();
+        var water = new ItemStack("*Deco_Tankard_State_Filled_Water");
+        var flour = new ItemStack("Ingredient_Flour");
+        var egg = new ItemStack("Food_Egg");
+        var dough = new ItemStack("Ingredient_Dough");
+        var vessel = new ItemStack("Deco_Tankard");
+        if (step==250) {
+            var pattern = node(3,14);
+            var provider = node(4,14);
+            var recipe = MachineRecipes.automatic(BenchType.Crafting).stream()
+                .filter(r -> r.getPrimaryOutput()!=null && dough.getItemId().equals(r.getPrimaryOutput().getItemId()))
+                .filter(r -> r.getOutputs().length==2).findFirst().orElseThrow();
+            check(port(8,12).insert(flour,false)==1 && Cabinet.toggleLock(world,pack(X+8,Y,Z+12),null,flour),
+                "A04 reserve a flour drawer for the second recipe");
+            try (var tx = node(1,14).beginCellTransaction()) {
+                check(tx.insert(egg,2)==2 && tx.insert(water,1)==1,"Cell holds a full tankard and two eggs");
+                tx.commit();
+            }
+            pattern.bays().setItemStackForSlot((short)0,new ItemStack("Lattice_Blank_Pattern"),false);
+            check(Crafting.encode(pattern,recipe.getId())
+                && Containers.move(pattern.result(),(short)0,provider.bays(),(short)1,1)==1,"Encode the native dough recipe");
+            provider.changed();
+            check(net.stored(flour)==1 && net.stored(egg)==2 && net.stored(water)==1,"A04 materials visible once");
+            String reply = Crafting.request(node(7,14),recipe.getId(),1);
+            check(reply.startsWith("Queued") && cpu.reserved(flour)==1 && cpu.reserved(egg)==2 && cpu.reserved(water)==1,
+                "A04 pay for the dough once " + reply);
+        } else {
+            check(cpu.pending()==0 && net.stored(dough)==1 && net.stored(vessel)==1 && net.stored(flour)==0
+                && net.stored(water)==0 && net.stored(egg)==0,"A04 single dough and empty tankard after crafting");
+            try (var tx = node(1,14).beginCellTransaction()) {
+                check(tx.count(dough)==1 && tx.count(vessel)==1,"Both outputs avoided the locked ingredient drawers");
+            }
+            log("A04: one dough and one returned tankard reached the drive, one flour, two eggs and one filled tankard paid");
+        }
+    }
+
+    private static final String GRANT = "stowage.supply.survival";
+    private static final int[] PRIVATE = {14,18,22};
+
+    private void privateStock(int step) {
+        if (step == 63 && resume) {
+            for (int i = 0; i < PRIVATE.length; i++) verifyPrivate(i,true);
+            return;
+        }
+        if (resume) return;
+        if (step == 0) {
+            for (int x : PRIVATE) {
+                put(x,13,x==22 ? "Stowage_Field_Barrel" : "Stowage_Iron_Barrel");
+                put(x,14,"Lattice_Storage_Bus");
+                put(x,15,"Lattice_Creative_Energy_Cell");
+            }
+        }
+        if (step == 14) for (int x : PRIVATE) node(x,14).configure(Direction.NORTH,null,0,0);
+        int elapsed = step-390;
+        if (elapsed < 0 || elapsed >= PRIVATE.length*85) return;
+        int index = elapsed/85, t = elapsed%85, x = PRIVATE[index];
+        var player = visitor.ref();
+        var ref = player.getReference();
+        var permissions = PermissionsModule.get();
+        String required = index==0 ? GRANT : PermissionsModule.ROOT;
+        switch (t) {
+            case 0 -> {
+                check(new java.util.UUID(0,67).equals(player.getUuid()) && !player.hasPermission(required,false),
+                    "Only the scripted A05 visitor may receive a temporary permission");
+                bar.clear();
+                Player.setGameMode(ref,index==1 ? GameMode.Creative : GameMode.Adventure,ref.getStore());
+                if (index!=2) permissions.addUserPermission(player.getUuid(),java.util.Set.of(required));
+            }
+            case 7 -> {
+                var fitting = new ItemStack(index==0 ? "Stowage_Infinite_Supply"
+                    : index==1 ? "Stowage_Creative_Supply" : "Stowage_Advanced_Disposal");
+                bar.setItemStackForSlot((short)1,fitting,false);
+                if (index!=2) check(port(x,13).insert(copper.withQuantity(2),false)==2,"Seed the ordinary tray");
+                else bar.setItemStackForSlot((short)2,copper,false);
+                openStore(x,13);
+            }
+            case 13 -> visitor.click("Rig");
+            case 19 -> visitor.click("Belt",1,false);
+            case 25 -> {
+                check(ItemStack.isEmpty(bar.getItemStack((short)1)), "A05 install fitting " + index + " / " + visitor.text("Notice"));
+                if (index==2) visitor.click("Belt",2,false);
+                else visitor.click("Cargo",0,false);
+            }
+            case 31 -> {
+                if (index==2) visitor.click("RigConfig");
+                else {
+                    check(count(x,13,copper)==1,"One seed moved to the private fitting");
+                    visitor.dismiss();
+                    permissions.removeUserPermission(player.getUuid(),java.util.Set.of(required));
+                    Player.setGameMode(ref,GameMode.Adventure,ref.getStore());
+                    check(!player.hasPermission(required,false),"Remove the temporary test permission");
+                }
+            }
+            case 37 -> { if (index==2) visitor.click("RigOption0"); }
+            case 43 -> { if (index==2) visitor.click("RigOption1"); }
+            case 49 -> { if (index==2) visitor.click("RigOption2"); }
+            case 55 -> { if (index==2) visitor.click("RigOption5"); }
+            case 61 -> { if (index==2) visitor.click("RigOption4"); }
+            case 67 -> {
+                if (index==2) {
+                    check(visitor.text("Modules").contains("Armed"),"Confirm manual and collector disposal " + visitor.text("Notice"));
+                    visitor.dismiss();
+                }
+            }
+            case 76 -> verifyPrivate(index,false);
+        }
+    }
+
+    private void verifyPrivate(int index, boolean reboot) {
+        int x = PRIVATE[index];
+        var bus = node(x,14);
+        var net = bus.network();
+        var one = ResourceStack.item(copper,1);
+        check(bus.online(),"A05 private stock bus is online");
+        if (index==2) {
+            if (!reboot) {
+                var full = ResourceStack.item(copper,675);
+                check(net.transfer(bus,full,true,true)==675 && net.stored(copper)==0,"Disposal grants no free void space");
+                check(net.transfer(bus,full,true,false)==675,"Only physical storage accepts this batch");
+            }
+            check(net.transfer(bus,one,true,true)==0 && net.transfer(bus,one,true,false)==0 && net.stored(copper)==675
+                && Cabinet.at(world,pack(X+x,Y,Z+13)).contents().stream().filter(copper::isStackableWith)
+                    .mapToInt(ItemStack::getQuantity).sum()==675,"A05 reject overflow without voiding the stock");
+        } else {
+            if (!reboot) {
+                var both = ResourceStack.item(copper,2);
+                check(net.stored(copper)==1 && net.transfer(bus,both,false,true)==1 && net.transfer(bus,both,false,false)==1,
+                    "Withdraw only the paid copper, never the sample");
+            }
+            check(net.stored(copper)==0 && count(x,13,copper)==0 && net.transfer(bus,one,false,false)==0,
+                "A05 no supply copies on the network " + index);
+        }
+        if (index==2) log("A05: private seeds invisible and disposal refused overflow above 675 after " + (reboot ? "restart" : "payment"));
+    }
+
     private void run(int step) {
         if (step == 0 && !resume) {
             buildBuses();
@@ -722,7 +866,9 @@ public final class StowageLatticeTests extends JavaPlugin {
             configureAliases(step);
         }
         else if (step == 230) verifyCraft();
-        int trial = step - (resume ? 240 : 390);
+        knead(step);
+        privateStock(step);
+        int trial = step - (resume ? 480 : 650);
         if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log,clock);
         if (trial < 0) return;
         if (trial == 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD)) {

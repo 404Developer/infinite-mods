@@ -10,6 +10,13 @@ Run the two boots in this checkout with JDK 25 and matching game assets.
 
 The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build/selftest-server` contain the results. Compare the jar list in `stowageLattice.jars.sha256` before comparing results across installations.
 
+## Processing and private fittings
+
+The [215-item workshop](https://github.com/404Developer/infinite-mods/commit/340a7821cb1903d2705d527186ecb24c53f26089) also passed the [combined trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java). It completed 1,535 checks on the first boot and 811 on the second with all eight jars and strict 0.8.3 validation. Lattice's separate scale suite passed 287 checks.
+
+- **A04**. After the suspended fitting order settled, a Cookingbench pattern consumed one flour from a locked drawer and two eggs and a filled tankard from the cell. The drive received one dough and one empty tankard. Neither locked ingredient drawer accepted the products.
+- **A05**. Each private supply fitting took a copper seed from a two-item barrel. Each bus could extract the remaining paid copper exactly once. Neither exposed its seed after permission removal or restart. Another barrel had a confirmed rule for deliberate disposal. The bus filled 675 real spaces. Both previewing and offering the next copper returned zero. After restart, all 675 remained.
+
 ## Transactions
 
 - A mounted compression group holds one bar and one crate. The catalogue quotes 82 bars. The 81-unit preview leaves it unchanged. Payment leaves one, with 64 separate torches untouched. Neither a crate nor a bundle appears as additional spendable stock.
@@ -18,7 +25,7 @@ The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build
 
 An earlier wrench click hit the end beside the receiving barrel. That test could show the Rover collecting a bar, but could not demonstrate four-way competition. The corrected test points towards the controller and checks the flow at both ends of the pipe.
 
-## Cost of observing a wall
+## Cost of observing a wall in the 205-item build
 
 Each wall ran for 120 idle tick intervals and 120 edits, repeated after restart. Every busy interval includes inserting or withdrawing one iron bar and asking the bus for a fresh count. The server saw all 720 changes. The [control world](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageControlClock.java) kept an empty Void section active in the same server process. Only complete intervals within the measured window count towards the control.
 
