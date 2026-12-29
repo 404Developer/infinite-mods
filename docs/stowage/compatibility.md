@@ -39,6 +39,8 @@ The [stack trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest
 
 The separate placed pack test counts only unprotected slots. Verify 90 in, a counted 45 out and another 25 by ordinary pipe. The resulting 20 should remain after restart. With a Compactor fitted in a second pack, a packing list for nine bars must leave the exact nine bars in that pack after a repeated confirmation.
 
+A [Compression group](../../mods/stowage/README.md#link-slots-with-compression) consumes consecutive physical slots. It exposes only its lowest form to automated extraction and catalogue enumeration. The other views on the screen are alternative prices. For a registered recipe, keep its ID, ordered forms and ratios stable. If they change, the old group stays frozen until the provider restores them. The [partner tests](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/CompressionChecks.java) remove a conversion and change its price before restoring it.
+
 ## Pack and third-party trials
 
 **Partial evidence, 28 December 2026.** In the [diagnostic workshop](development.md#verification-and-handover), all five companion mods supplied items that survived a restart. A Glyph Rover removed one copper and a Circuitry Item Pipe returned it. Overlapping Kinetic Stock Links counted seven copper in a drawer and four in a chest once. An order for twelve moved nothing. An order for eleven emptied both stores. The trial also checked denied access, a full drawer signal and three nested storage exclusions. The wider trials below still require matching game assets and each listed behaviour.

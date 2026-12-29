@@ -38,6 +38,8 @@ final class GearPanel {
         view.text("#Modules", rule == null ? "Choose a fitted socket" : module.getItemId().substring(8).replace('_', ' ')
             + (rule.paused ? "    /    Paused" : rule.bin == null ? "    /    On"
                 : rule.bin.armed() ? "    /    Armed" : "    /    Disarmed"));
+        if (rule != null && type == Fitting.COMPRESSION && !rule.paused)
+            view.text("#Modules", "Click cargo to link forms or release an empty group.");
         if (rule != null && type == Fitting.STACK) view.text("#Modules", StackScale.type(module).label() + (rule.paused ? "   /   Paused" : ""));
         view.slots("#RigSockets", Cargo.grid(tray, 0, tray.getCapacity()));
         view.visible("#RigPause", rule != null);
