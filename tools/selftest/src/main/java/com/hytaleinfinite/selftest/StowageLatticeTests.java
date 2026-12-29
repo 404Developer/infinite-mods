@@ -45,6 +45,8 @@ public final class StowageLatticeTests extends JavaPlugin {
     private int tick, start, checks;
     private boolean done;
     private ItemStack copper;
+    private StowageContentionTests contention;
+    private StowageBoundaryTests boundary;
 
     public StowageLatticeTests(JavaPluginInit init) { super(init); }
 
@@ -64,9 +66,11 @@ public final class StowageLatticeTests extends JavaPlugin {
                     log(resume ? "Reopening Stowage and Lattice" : "Mounting Stowage on Lattice");
                     w.getChunkStore().getChunkSectionReferenceAtBlockAsync(X, Y, Z);
                     copper = new ItemStack("Ore_Copper");
+                    boundary = new StowageBoundaryTests(world,resume,this::check);
                     iron = new ItemStack("Ingredient_Bar_Iron");
                     pick = new ItemStack("Tool_Pickaxe_Iron").withDurability(23);
                 }
+                boundary.tick();
                 if (tick > 2000) throw new AssertionError("Network fixture timed out");
                 var ref = Blocks.sectionRef(w, X, Y, Z);
                 if (ref == null) return;
@@ -367,7 +371,7 @@ public final class StowageLatticeTests extends JavaPlugin {
                 case 7, 8 -> Cabinet.CHEST;
                 case 12, 13 -> "Stowage_Echo_Drawer";
                 case 17 -> "Stowage_Compacting_Drawer_3";
-                case 20 -> "Stowage_Field_Barrel";
+                case 20 -> "Stowage_Iron_Barrel";
                 default -> Pack.IRON;
             };
             put(i,19,id);
@@ -375,7 +379,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         }
         for (int i : new int[]{0,7,12,17,20,23}) put(i,21,"Lattice_Creative_Energy_Cell");
         for (int i : new int[]{1,8,13}) put(i,21,"Lattice_Terminal");
-        for (int i : new int[]{1,2,3,7,12,13}) {
+        for (int i : new int[]{1,2,3,7,12,13,20}) {
             check(Blocks.place(world,X+i,Y-1,Z+21,"Rock_Stone",Direction.UP),"A01 platform");
         }
         check(Blocks.place(world,X+8,Y-1,Z+15,"Rock_Stone",Direction.UP),"A04 platform");
@@ -492,7 +496,21 @@ public final class StowageLatticeTests extends JavaPlugin {
                 for (int i : SPANS) put(i,20,"Lattice_Storage_Bus");
             }
             case 311 -> { for (int i : SPANS) node(i,20).configure(Direction.NORTH,null,0,0); }
-            case 376 -> { verifyAliases(false); finish(true); }
+            case 317 -> {
+                bar.clear();
+                bar.setItemStackForSlot((short)1,new ItemStack("Stowage_Compression"),false);
+                check(port(20,19).insert(new ItemStack("Ingredient_Bar_Copper"),false)==1
+                    && port(20,19).insert(new ItemStack("Stowage_Copper_Crate"),false)==1, "Pay for two forms in consecutive slots");
+                openStore(20,19);
+            }
+            case 323 -> visitor.click("Rig");
+            case 329 -> visitor.click("Belt",1,false);
+            case 335 -> visitor.click("Cargo",1,false);
+            case 341 -> {
+                check(ItemStack.isEmpty(bar.getItemStack((short)1)), "Mount Compression in the online barrel " + visitor.text("Notice"));
+                visitor.dismiss();
+            }
+            case 376 -> { verifyAliases(false); consecutive(false); }
         }
     }
 
@@ -519,6 +537,21 @@ public final class StowageLatticeTests extends JavaPlugin {
             }
         }
         check(net.stored(bar)==1 && net.stored(new ItemStack("Stowage_Copper_Bundle"))==0, "Nine orders leave one unit");
+    }
+
+    private void consecutive(boolean reload) {
+        var bus = node(20,20);
+        var net = bus.network();
+        var bar = new ItemStack("Ingredient_Bar_Copper");
+        check(net.stored(new ItemStack("Stowage_Copper_Bundle"))==0
+            && net.stored(new ItemStack("Stowage_Copper_Crate"))==0, "A05 no virtual forms at the Storage Bus");
+        if (!reload) {
+            var request = ResourceStack.item(bar,81);
+            check(net.stored(bar)==82 && net.transfer(bus,request,false,true)==81 && net.stored(bar)==82,
+                "A05 preview one crate against a single 82-unit balance " + net.stored(bar));
+            check(net.transfer(bus,request,false,false)==81, "Pay once for a crate's worth of bars");
+        }
+        check(net.stored(bar)==1 && net.stored(new ItemStack(LIGHT))==64,"A05 one paid bar and the independent torches remain");
     }
 
     private void buildCraft() {
@@ -678,7 +711,7 @@ public final class StowageLatticeTests extends JavaPlugin {
             compact();
             fluids();
             mounted();
-            if (resume) { delivery(); counted(true); verifyAliases(false); resumeCraft(); }
+            if (resume) { delivery(); counted(true); verifyAliases(false); consecutive(true); resumeCraft(); }
             else reserveCraft();
         }
         if (!resume) {
@@ -686,6 +719,15 @@ public final class StowageLatticeTests extends JavaPlugin {
             saturation(step);
             configureAliases(step);
         }
-        else if (step == 230) { verifyCraft(); finish(true); }
+        else if (step == 230) verifyCraft();
+        int trial = step - (resume ? 240 : 390);
+        if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log);
+        if (trial < 0) return;
+        if (trial == 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD)) {
+            check(boundary.done(),"Boundary trial completed");
+            log("A07: " + (resume ? "old handle expired, no forced load, 19 units recovered once" : "19 units saved across a chunk seam"));
+            finish(true);
+        }
+        else contention.run(trial,resume);
     }
 }

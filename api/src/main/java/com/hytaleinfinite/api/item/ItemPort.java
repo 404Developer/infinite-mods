@@ -35,6 +35,16 @@ public interface ItemPort {
     }
 
     /**
+     * Optional change hint covering both item and fluid catalogues at this face.
+     * A stable stamp compares equal until a relevant change. A dynamic stamp asks active
+     * observers to refresh on their normal schedule without scanning stock just to compare.
+     * Use immutable values that do not retain a world, inventory or caller. Null selects a
+     * consumer's ordinary polling strategy. Never use this hint as authority to read or transfer.
+     */
+    record StockStamp(@Nonnull Object token, boolean dynamic) {}
+    @Nullable default StockStamp stockStamp() { return null; }
+
+    /**
      * Physical sources for counting and withdrawing stock through this port. An aggregate can
      * expose one live, restricted port per backing inventory, each with its own storageBase.
      * Keep the original face, filters, permissions and lifetime checks on every source. The

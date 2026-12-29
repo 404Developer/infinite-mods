@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.item.ItemPort.StockStamp;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.WorldCache;
@@ -23,7 +24,7 @@ final class Routes {
     private static final WorldCache<HashMap<Long, Plan>> PLANS = new WorldCache<>();
     private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid, boolean through, Long gap) {}
     private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched,
-                        Map<Long, Integer> paths, int missing) {}
+                        Map<Long, Integer> paths, int missing, Watch watch) {}
     record Reservoir(long pos, Cistern tank, Direction face) {}
     record Result(List<Wall.Member> items, List<Reservoir> tanks, int missing) {}
 
@@ -77,7 +78,7 @@ final class Routes {
             }
             var paths = new HashMap<Long, Integer>();
             for (int i = 0; i < steps.size(); i++) paths.put(steps.get(i).pos, i);
-            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), Map.copyOf(paths), missing);
+            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), Map.copyOf(paths), missing, new Watch());
         }
 
         void neighbours(long pos, int from, boolean bridge) {
@@ -135,6 +136,31 @@ final class Routes {
         return result;
     }
 
+    /** One token per physical plan, invalidated on a committed edit from any of its members. */
+    static final class Watch {
+        private StockStamp value;
+        void invalidate() { value = null; }
+    }
+
+    // Dynamic sources can change outside the membership we can observe. A consumer with
+    // live subscribers refreshes them on its own clock, without a background inventory walk.
+    static final StockStamp DYNAMIC = new StockStamp(new Object(),true);
+
+    static StockStamp stamp(Wall wall) {
+        var plan = plan(wall.world,wall.hubPos,wall.hub);
+        var watch = plan.watch;
+        if (watch.value != null) return watch.value;
+        wall.hub.observe(watch);
+        for (var step : plan.steps) {
+            if (step.liquid || step.gap != null) return watch.value = DYNAMIC;
+            var store = Cabinet.at(wall.world,step.pos);
+            if (store == null || !step.expected.equals(store.id())) return watch.value = DYNAMIC;
+            store.observe(watch);
+            if (store.channel() || store.partner() != null) return watch.value = DYNAMIC;
+        }
+        return watch.value = new StockStamp(new Object(),false);
+    }
+
     private static boolean permitted(Wall wall, Step step) {
         if (!Wall.permitted(wall.world, step.pos, step.side, wall.actor)) return false;
         if (step.gap == null) return true;
@@ -162,7 +188,13 @@ final class Routes {
         return mask == member.closed();
     }
 
-    static Result resolve(Wall wall) {
+    static Result resolve(Wall wall) { return resolve(wall,0); }
+
+    static boolean available(Wall wall, int mask) {
+        return !resolve(wall,mask).items().isEmpty();
+    }
+
+    private static Result resolve(Wall wall, int mask) {
         var world = wall.world;
         var plan = plan(world, wall.hubPos, wall.hub);
         var masks = new int[plan.steps.size()];
@@ -196,8 +228,16 @@ final class Routes {
                 continue;
             }
             masks[i] = previous | wall.shut(store, step.side);
-            if (store.node() == null) missing += wall.append(stores, seen, p, store, step.side, previous);
+            if (store.node() == null) {
+                int first = stores.size();
+                missing += wall.append(stores, seen, p, store, step.side, previous);
+                if (mask != 0) for (int m = first; m < stores.size(); m++) {
+                    var member = stores.get(m);
+                    if ((member.closed() & mask) == 0) return new Result(List.of(member),List.of(),0);
+                }
+            }
         }
+        if (mask != 0) return new Result(List.of(),List.of(),missing);
         return new Result(List.copyOf(stores), List.copyOf(tanks), missing);
     }
 

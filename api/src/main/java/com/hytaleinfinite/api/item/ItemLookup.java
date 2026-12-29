@@ -290,6 +290,7 @@ public final class ItemLookup {
             return inputs.stream().<ItemPort>map(input -> new Saved(input, world, x, y, z, type, owner)).toList();
         }
 
+        @Override public StockStamp stockStamp() { return available() ? port.stockStamp() : null; }
         @Override public boolean bulkStock() { return available() && port.bulkStock(); }
         @Override public boolean designated(@Nonnull ItemStack sample) { return available() && port.designated(sample); }
 
