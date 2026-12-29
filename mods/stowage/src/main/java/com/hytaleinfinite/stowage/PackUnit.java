@@ -31,10 +31,14 @@ final class PackUnit {
 
     static boolean role(Fitting type) { return type == Fitting.CELL || type == Fitting.TANK; }
     static int cost(Fitting type) { return role(type) ? 9 : 0; }
+    static int cost(ItemStack item) {
+        var kind = Fitting.type(item);
+        return kind == Fitting.CARRIER ? (kind.advanced(item) ? 18 : 9) : cost(kind);
+    }
 
     static int space(SimpleItemContainer tray) {
         int used = 0;
-        for (short i = 0; i < tray.getCapacity(); i++) used += cost(Fitting.type(tray.getItemStack(i)));
+        for (short i = 0; i < tray.getCapacity(); i++) used += cost(tray.getItemStack(i));
         return used;
     }
 

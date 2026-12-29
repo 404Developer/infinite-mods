@@ -87,6 +87,15 @@ Try the workshop
     Select the irreversible felt recipe and press Compact now. Expect one
     Pressed Felt and one leftover Fibre after restarting.
 
+21. Fit Stack x4 in a barrel and add 97 copper from four native stacks.
+    Withdraw one stack and expect 72 left. Try Stack x2 before removing
+    the excess. Check the original fitting and all 72 copper remain.
+
+22. Put a Bedroll in a pack and place it on dry, clear ground. Open
+    Field kit and deploy, sleep and fold. Check a carrier with a Chicken
+    in a disposable world. Try a blocked release, then a clear space.
+    Reopen the world and check there is only one Chicken.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

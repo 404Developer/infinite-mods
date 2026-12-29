@@ -19,10 +19,13 @@ enum Fitting {
     TOOL("Tool_Selector", false, true, true),
     TANK("Reservoir", false, true, false, true),
     CELL("Energy_Cell", false, true, false, true),
+    STACK("Stack_2", true, true, false),
     COMPACTOR("Compactor", true, true, true),
     DISPOSAL("Disposal", true, true, true),
     HOPPER("Hopper", true, false, true),
-    PUMP("Pump", true, true, true);
+    PUMP("Pump", true, true, true),
+    BEDROLL("Bedroll", false, true, false),
+    CARRIER("Creature_Carrier", false, true, false, true);
 
     static final String BLANK = "Stowage_Blank_Fitting";
     final String id, upgrade;
@@ -33,6 +36,7 @@ enum Fitting {
             ITEMS.put(kind.id, kind);
             if (kind.upgrade != null) ITEMS.put(kind.upgrade, kind);
         }
+        for (var scale : StackScale.values()) ITEMS.put(scale.id, STACK);
     }
 
     Fitting(String suffix, boolean store, boolean portable, boolean filter) {

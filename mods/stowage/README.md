@@ -224,6 +224,40 @@ stays on the original item. Under **Common filters** select the ingredients.
 The advanced press also offers **Allow 4 bales to felt**. This is an
 irreversible recipe. It starts off. Enabling it allows four Fibre Bales to
 become one Pressed Felt, a component used to make a Compactor.
+Packing-list transfers bypass both processing and disposal. Restocking nine
+bars leaves nine usable bars in the pack even if its Compactor is on.
+
+### Change the stack limit
+
+Craft one fitting at a Workbench under Tinkering. Choose **Fittings** and
+click the new module to install it or replace the existing stack fitting.
+The previous fitting comes back to you. Each half of a joined chest has
+its own fitting. A divided barrel keeps each front separate.
+
+| Host | Multipliers |
+| --- | --- |
+| Chest, barrel or Travel Trunk | ×2, ×3, ×4, ×8, ×16, ×32 |
+| Carried or placed pack | ×1.5, ×2, ×4, ×8, ×16 |
+| Both | Extreme, ÷8, ÷16, ÷32 |
+
+Round down to whole items, with at least one item per slot. For example,
+a normal stack of 25 copper becomes 37 at ×1.5 or three at ÷8. Extreme
+supports 2,147,483,647 stackable items per slot, with the same maximum
+per limited barrel front. Tools and other unique items stay single. The
+grid shows the balance. A normal click or pipe takes at most a native
+stack and a right-click takes one.
+
+To pause, remove or replace the fitting, first make sure every slot fits
+its new limit. If there is too much in any slot the edit is refused. Try
+moving the excess to a different tray. Lifting a pack, packing a barrel
+or upgrading the host preserves its full balance.
+
+### Camp and creature care
+
+Open **Field kit** in the outer pack to manage a deployed Bedroll, carry
+a creature, inspect the weight of your packs or save a list and its
+protected slots. See [the field kit](WILDS.md) for eligible creatures,
+space, permissions, recovery and the two ways to find a stocked pack.
 
 ### Review a disposal rule
 

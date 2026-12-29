@@ -89,7 +89,7 @@ public final class PortPage extends BlockScreen {
         view.text("#Title", "Return Tag");
         view.text("#Summary", type.getId() + "   /   " + face);
         view.text("#Shelf", bag.name() + (bag.pages() == 1 ? "" : "    /    " + (page + 1) + " of " + bag.pages()));
-        view.slots("#Cargo", Cargo.grid(bag.items(), page * 27, 27));
+        view.slots("#Cargo", StackSpace.display(bag.space(), bag.items(), page * 27));
         for (int i = 0; i < 27; i++) view.visible("#Guard" + i, bag.protectedSlot(page * 27 + i));
         view.slots("#Pockets", Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", Cargo.grid(carry.bar(), 0, 9));
@@ -108,7 +108,7 @@ public final class PortPage extends BlockScreen {
         if (index >= tray.getCapacity()) return null;
         var sample = tray.getItemStack(index);
         if (!Cargo.automatic(sample)) return null;
-        int surplus = Cargo.count(bag.items(), sample) - Cargo.count(bag.targets(), sample);
+        int surplus = (int) Math.min(Integer.MAX_VALUE, bag.total(sample) - Cargo.count(bag.targets(), sample));
         var output = port.outputsOnly();
         if (!output.canExtract()) return null;
         if (deposit) {
@@ -122,7 +122,7 @@ public final class PortPage extends BlockScreen {
         if (!bag.permits(Fitting.RESTOCK, sample) || surplus >= 0) return null;
         var offer = output.extract(-surplus, s -> Cargo.same(s, sample), true);
         if (!Cargo.same(sample, offer) || offer.getQuantity() > -surplus) return null;
-        int n = bag.insert(offer);
+        int n = bag.restock(offer);
         return n > 0 ? new Quote(false, index, offer.withQuantity(n)) : null;
     }
 
@@ -150,7 +150,7 @@ public final class PortPage extends BlockScreen {
         notice = "The offer changed. Preview again.";
         if (carry == null || !pending.equals(preview(port, bag, pending.deposit, pending.index))) return;
         int n = pending.stack.getQuantity();
-        if (pending.deposit) Cargo.remove(bag.items(), pending.index, n);
+        if (pending.deposit) bag.debit(pending.index, n);
         // The restock simulation filled this detached pack already. Encode before touching the provider.
         var written = bag.write(shell);
         if (written == null || (port = resolve()) == null) return;
@@ -161,9 +161,7 @@ public final class PortPage extends BlockScreen {
             int moved = port == null ? 0 : port.insert(pending.stack, false);
             if (moved < n) {
                 var remainder = pending.stack.withQuantity(n - moved);
-                var prior = bag.items().getItemStack(pending.index);
-                bag.items().setItemStackForSlot(pending.index, remainder.withQuantity(
-                    n - moved + (ItemStack.isEmpty(prior) ? 0 : prior.getQuantity())), false);
+                StackSpace.refund(bag.space(), bag.items(), pending.index, remainder);
                 var restored = bag.write(shell);
                 if (pack.replace(shell, restored)) shell = restored;
                 else carry.recover(remainder);

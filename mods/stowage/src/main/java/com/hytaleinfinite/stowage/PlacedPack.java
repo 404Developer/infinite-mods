@@ -69,7 +69,9 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
 
     boolean lift(Carry carry, long pos, ItemStack expected) {
         var world = carry.world();
-        if (!PackProtection.editable(this, carry, pos) || !live(world, pos, null, carry.player().getUuid())
+        if (WildsMark.on(Pack.read(expected), Fitting.BEDROLL) != null
+                || WildsLoad.count(carry) + WildsLoad.weight(expected) > WildsLoad.LIMIT
+                || !PackProtection.editable(this, carry, pos) || !live(world, pos, null, carry.player().getUuid())
                 || slot.get() != expected || carry.receiver().insert(expected, true) != 1) return false;
         if (!StorageTransfer.during(world, p -> p == pos, () ->
                 Blocks.place(world, x(pos), y(pos), z(pos), "air", Direction.UP))) return false;
@@ -92,6 +94,39 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
             @Override public boolean canInsert() { return live(world, pos, side, null); }
             @Override public boolean canExtract() { return canInsert(); }
 
+            @Override public boolean bulkStock() { return true; }
+
+            @Override public void visitStock(java.util.function.BiConsumer<ItemStack, Long> sink) {
+                var before = slot.get();
+                if (!current(before)) return;
+                var bag = Pack.read(before);
+                if (bag == null) return;
+                for (short i = 0; i < bag.items().getCapacity() && current(before); i++) {
+                    var item = bag.items().getItemStack(i);
+                    if (!bag.protectedSlot(i) && Cargo.automatic(item) && bag.output(item))
+                        sink.accept(item.withQuantity(1), (long) bag.units(i));
+                }
+            }
+
+            private int transfer(ItemStack sample, int amount, boolean add, boolean simulate) {
+                var before = slot.get();
+                if (amount <= 0 || !current(before) || !Cargo.automatic(sample)) return 0;
+                var bag = Pack.read(before);
+                if (bag == null) return 0;
+                int n = add ? bag.insertAmount(sample, amount) : bag.extractAmount(sample, amount);
+                if (n == 0) return 0;
+                var after = bag.write(before);
+                return after != null && current(before) && (simulate || slot.replace(before, after)) ? n : 0;
+            }
+
+            @Override public int insertStock(ItemStack sample, int amount, boolean simulate) {
+                return transfer(sample, amount, true, simulate);
+            }
+
+            @Override public int extractStock(ItemStack sample, int amount, boolean simulate) {
+                return transfer(sample, amount, false, simulate);
+            }
+
             @Override public boolean canInsertAll(List<ItemStack> offers) {
                 var before = slot.get();
                 if (!current(before) || offers.isEmpty()) return false;
@@ -104,14 +139,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
             }
 
             @Override public int insert(ItemStack offer, boolean simulate) {
-                var before = slot.get();
-                if (!current(before) || !Cargo.automatic(offer)) return 0;
-                var bag = Pack.read(before);
-                if (bag == null) return 0;
-                int n = bag.insert(offer);
-                if (n == 0) return 0;
-                var after = bag.write(before);
-                return after != null && current(before) && (simulate || slot.replace(before, after)) ? n : 0;
+                return Cargo.automatic(offer) ? transfer(offer, offer.getQuantity(), true, simulate) : 0;
             }
 
             @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
@@ -126,7 +154,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                     if (!current(before)) return null;
                     if (!pass) continue;
                     int n = Math.min(max, item.getQuantity());
-                    Cargo.remove(bag.items(), i, n);
+                    bag.debit(i, n);
                     var after = bag.write(before);
                     if (after == null || !current(before) || !simulate && !slot.replace(before, after)) return null;
                     return item.withQuantity(n);
@@ -153,7 +181,9 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                     return view == null ? null : view.tray().reading();
                 }
                 var bag = Pack.read(pack.slot.get());
-                return bag == null ? null : SignalReadings.inventory(bag.items());
+                if (bag == null) return null;
+                return bag.space() == null ? SignalReadings.inventory(bag.items())
+                    : new SignalReadings.Reading(SignalReadings.Kind.ITEMS, bag.space().fullness(bag.items()), bag.items().getCapacity());
             });
         }
         Inspector.register((world, x, y, z, lines) -> {
@@ -168,6 +198,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
             var bag = Pack.read(placed.slot.get());
             if (bag != null) {
                 lines.add(bag.name() + "    /    " + bag.modules());
+                WildsMark.describe(bag, lines::add);
                 for (var role : List.of(Fitting.TANK, Fitting.CELL)) {
                     var unit = PackUnit.of(bag, role);
                     if (unit != null) lines.add(unit.amount() + "    /    " + unit.face() + "    /    " + unit.mode());

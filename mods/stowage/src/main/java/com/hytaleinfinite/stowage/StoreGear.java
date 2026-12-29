@@ -17,7 +17,8 @@ final class StoreGear {
         var roles = EnumSet.noneOf(Fitting.class);
         for (var item : Containers.stacks(tray)) {
             var type = Fitting.type(item);
-            if (type == null || !type.store || !roles.add(type) || FittingRule.read(item) == null) return false;
+            if (type == null || !type.store || type == Fitting.STACK && !StackScale.type(item).store
+                    || !roles.add(type) || FittingRule.read(item) == null) return false;
         }
         return true;
     }
@@ -30,7 +31,8 @@ final class StoreGear {
 
     static boolean install(SimpleItemContainer tray, ItemStack module) {
         var kind = Fitting.type(module);
-        if (kind == null || !kind.store || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
+        if (kind == null || !kind.store || kind == Fitting.STACK && !StackScale.type(module).store
+                || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
         for (short i = 0; i < tray.getCapacity(); i++) {
             if (ItemStack.isEmpty(tray.getItemStack(i))) {
                 var mounted = Disposal.mount(module);
@@ -54,10 +56,17 @@ final class StoreGear {
         var store = wall.root;
         long before = store.revision();
         var trial = store.gear();
-        if (!install(trial, item) || !saves(store, trial) || from.get() != item
+        short occupied = Fitting.type(item) == Fitting.STACK ? Fitting.STACK.index(trial) : -1;
+        ItemStack replaced = occupied < 0 ? null : trial.getItemStack(occupied);
+        if (occupied >= 0) {
+            if (item.equals(replaced)) return false;
+            trial.setItemStackForSlot(occupied, item, false);
+        } else if (!install(trial, item)) return false;
+        if (!saves(store, trial) || from.get() != item
                 || !from.container().removeItemStackFromSlot(from.index(), item, 1, true, true).succeeded()) return false;
         if (wall.live() && store.revision() == before && store.gear(trial)) {
             Workshop.dirty(wall);
+            if (replaced != null) carry.recover(replaced);
             return true;
         }
         carry.recover(item);
@@ -82,7 +91,7 @@ final class StoreGear {
         if (!wall.live() || !wall.root.supportsGear()) return "This store is no longer available.";
         var store = wall.root;
         var trial = store.gear();
-        String operation = panel.operate(trial, button, store.items(), store::preserveSlot);
+        String operation = panel.operate(trial, button, store.items(), i -> store.drawer() || store.preserveSlot(i), store.space());
         if (operation != null) {
             if (panel.changed()) { store.touch(); Workshop.dirty(wall); }
             return operation;

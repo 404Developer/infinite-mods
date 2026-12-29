@@ -496,6 +496,8 @@ def generate():
     gear(RES, RENDERS)
     from stowage_canvas import generate as canvas
     canvas(RES, RENDERS)
+    from stowage_wilds import generate as wilds
+    wilds(RES, RENDERS)
 
 
 if __name__ == "__main__":
