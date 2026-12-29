@@ -121,7 +121,8 @@ public final class Pack {
             return empty;
         }
         try {
-            var data = shell.getMetadata().getDocument(KEY);
+            var data = SaveNumbers.widen(shell.getMetadata().getDocument(KEY), "Protected");
+            data = SaveNumbers.widen(data, "ProtectedHigh");
             if (!data.isInt32("Version") || !data.isString("Id") || !data.isInt64("Protected")) return null;
             int format = data.getInt32("Version").getValue();
             if (format == 1) {
@@ -465,7 +466,7 @@ public final class Pack {
 
     boolean removable(short socket) {
         if (socket < 0 || socket >= sockets.getCapacity()) return false;
-        if (WildsMark.marked(sockets.getItemStack(socket))) return false;
+        if (WildsMark.marked(sockets.getItemStack(socket)) || ReelDeck.occupied(sockets.getItemStack(socket))) return false;
         var kind = Fitting.type(sockets.getItemStack(socket));
         if (kind == Fitting.STACK) return StackSpace.fits(space, items, null);
         if (PackUnit.role(kind)) {

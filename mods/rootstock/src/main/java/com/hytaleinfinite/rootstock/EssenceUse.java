@@ -33,11 +33,12 @@ public final class EssenceUse extends SimpleInstantInteraction {
         static ComponentType<EntityStore,Reserve> type;
         static final BuilderCodec<Reserve> CODEC=BuilderCodec.builder(Reserve.class,Reserve::new)
             .append(new KeyedCodec<>("Points",Codec.INTEGER),(s,v)->s.points=Math.max(0,v),s->s.points).add().build();
-        private int points;
+        int points;
+        boolean exchanging;
         private long nextPreview;
         @Override public Reserve clone(){ var copy=new Reserve(); copy.points=points; return copy; }
     }
-    private static Reserve reserve(Ref<EntityStore> actor) {
+    static Reserve reserve(Ref<EntityStore> actor) {
         var store=actor.getStore();
         var result=store.getComponent(actor,Reserve.type);
         if(result==null) {
@@ -46,28 +47,31 @@ public final class EssenceUse extends SimpleInstantInteraction {
         }
         return result;
     }
-    private static long total(long level) {
+    static long total(long level) {
         if(level<=16) return level*(level+6);
         if(level<=31) return (5*level*level-81*level+720)/2;
         return (9*level*level-325*level+4440)/2;
     }
-    public static int transfer(int points,int charge,boolean withdraw) {
+    static int level(int points) {
         int lo=0,hi=25000;
         while(lo+1<hi) {
             int mid=(lo+hi)/2;
             if(total(mid)<=points) lo=mid; else hi=mid;
         }
-        if(withdraw) return -(int)Math.min(charge,Math.min(Integer.MAX_VALUE-points,total(hi)-points));
+        return lo;
+    }
+    public static int transfer(int points,int charge,boolean withdraw) {
+        int lo=level(points);
+        if(withdraw) return -(int)Math.min(charge,Math.min(Integer.MAX_VALUE-points,total(lo+1)-points));
         long floor=total(lo);
         if(floor==points && lo>0) floor=total(lo-1);
         return (int)Math.min(CAPACITY-charge,points-floor);
     }
     private static int mend(ItemContainer inventory,short slot,int points) {
         var item=inventory.getItemStack(slot);
-        if(points==0 || ItemStack.isEmpty(item) || Grafts.rank(item,"Mending")==0) return points;
-        double amount=Math.min(points*2.0,item.getMaxDurability()-item.getDurability());
-        if(amount<=0 || !inventory.setItemStackForSlot(slot,item.withRestoredDurability(amount),false).succeeded()) return points;
-        return points-(int)Math.ceil(amount*.5);
+        var repair=PersonalExperience.repair(item,points);
+        if(repair==null || !inventory.setItemStackForSlot(slot,repair.item(),false).succeeded()) return points;
+        return points-repair.cost();
     }
     public static int capsule(ItemStack item) {
         if(ItemStack.isEmpty(item)) return 0;

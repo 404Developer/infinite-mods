@@ -37,7 +37,7 @@ public final class Packed {
             return plain;
         }
         try {
-            var data = shell.getMetadata().getDocument(KEY);
+            var data = SaveNumbers.widen(shell.getMetadata().getDocument(KEY), "Revision");
             if (!data.isInt32("Version") || !data.isString("Id") || !data.isDocument("Items")
                     || !data.getDocument("Items").isDocument("Items")) return null;
             var saved = shell.getFromMetadataOrNull(DATA);

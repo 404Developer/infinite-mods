@@ -556,6 +556,73 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+    Group #RigDeck { LayoutMode: Full; Visible: false;
+    ItemGrid #ReelSlots { Anchor: (Left: 493, Top: 244, Width: 224, Height: 72);
+      SlotsPerRow: 6; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 28, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #ReelTrack { Anchor: (Left: 728, Top: 245, Width: 135, Height: 23);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #ReelPlaying { Anchor: (Left: 728, Top: 270, Width: 135, Height: 23);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #ReelHint { Anchor: (Left: 728, Top: 295, Width: 135, Height: 23);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #ReelPlay { Anchor: (Left: 493, Top: 327, Width: 120, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ReelPlayText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #ReelStop { Anchor: (Left: 618, Top: 327, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Stop";
+    }
+    }
+    Button #ReelNext { Anchor: (Left: 743, Top: 327, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Skip";
+    }
+    }
+    Button #ReelRepeat { Anchor: (Left: 493, Top: 371, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ReelRepeatText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #ReelReplay { Anchor: (Left: 618, Top: 371, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Restart";
+    }
+    }
+    Button #ReelShuffle { Anchor: (Left: 743, Top: 371, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ReelShuffleText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
     Group #RigOptions { LayoutMode: Full; Visible: false;
     Button #RigOption0 { Anchor: (Left: 493, Top: 246, Width: 182, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
@@ -724,12 +791,105 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #RigExit { Anchor: (Left: 493, Top: 506, Width: 370, Height: 34);
+    Button #RigExit { Anchor: (Left: 493, Top: 506, Width: 181, Height: 34);
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Back";
+    }
+    }
+    Button #ServiceOpen { Anchor: (Left: 681, Top: 506, Width: 182, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ServiceOpenText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+    Group #ServicePanel { LayoutMode: Full; Visible: false;
+    Button #ServiceMode { Anchor: (Left: 493, Top: 149, Width: 370, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ServiceModeText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label #ServiceHelp { Anchor: (Left: 493, Top: 193, Width: 370, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #ServicePrompt { Anchor: (Left: 493, Top: 193, Width: 67, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    TextField #ServiceField { Anchor: (Left: 560, Top: 193, Width: 198, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;
+      MaxLength: 28; Style: (FontSize: 16, TextColor: #f2e9d6); }
+    Button #ServiceMinus { Anchor: (Left: 764, Top: 193, Width: 46, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 46, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+    Button #ServicePlus { Anchor: (Left: 817, Top: 193, Width: 46, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 46, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    Button #ServiceFirst { Anchor: (Left: 493, Top: 238, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ServiceFirstText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #ServiceAuto { Anchor: (Left: 681, Top: 238, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ServiceAutoText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label #ServiceResult { Anchor: (Left: 493, Top: 285, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    ItemGrid #ServiceBill { Anchor: (Left: 493, Top: 320, Width: 364, Height: 42);
+      SlotsPerRow: 8; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 42, SlotIconSize: 36, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #ServiceDetails { Anchor: (Left: 493, Top: 371, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #ServiceStatus { Anchor: (Left: 493, Top: 418, Width: 370, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #ServiceExit { Anchor: (Left: 493, Top: 506, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Fittings";
+    }
+    }
+    Button #ServiceUse { Anchor: (Left: 681, Top: 506, Width: 182, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ServiceUseText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
     }
     }

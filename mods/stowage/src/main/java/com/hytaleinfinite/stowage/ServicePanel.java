@@ -1,0 +1,201 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** Utility tab within Fittings. A stale screen can never commit a previous quote. */
+final class ServicePanel {
+    static final List<String> BUTTONS = List.of("ServiceOpen", "ServiceExit", "ServiceMode", "ServiceFirst",
+        "ServiceAuto", "ServiceUse", "ServiceMinus", "ServicePlus");
+    boolean open;
+    private boolean refresh, confirmAuto, ready;
+    private short selected = -1, donor = -1, socket;
+    private UUID id;
+    private Fitting role;
+    private ItemStack module;
+    private ServiceMode mode;
+    private List<ServiceMode> modes;
+    private ServiceJob.Quote quote;
+    private String draft = "";
+    private int level;
+
+    private static String label(Fitting role) {
+        if (role == null) return "";
+        return switch (role) {
+            case FEEDING -> "Feeding";
+            case CONSUMABLE -> "Consumables";
+            case EXPERIENCE -> "Experience";
+            case ANVIL -> "Anvil";
+            case SMITHY -> "Smithy";
+            default -> "";
+        };
+    }
+
+    void button(BlockScreen.View view, SimpleItemContainer tray, short index, boolean outer) {
+        var title = index >= tray.getCapacity() ? "" : label(Fitting.type(tray.getItemStack(index)));
+        view.visible("#ServiceOpen", outer && !title.isEmpty());
+        if (!title.isEmpty()) view.text("#ServiceOpenText", title);
+    }
+
+    private void reset() { quote = null; confirmAuto = ready = false; }
+
+    private boolean current(ServiceHost host) {
+        return host != null && host.id.equals(id) && socket >= 0 && socket < host.tray.getCapacity()
+            && module.equals(host.tray.getItemStack(socket));
+    }
+
+    private String enter(ServiceHost host, short index) {
+        if (host == null || index < 0 || index >= host.tray.getCapacity()) return "Choose an outer pack or local store.";
+        var item = host.tray.getItemStack(index);
+        role = Fitting.type(item);
+        if (label(role).isEmpty()) return "Choose a utility fitting.";
+        module = item;
+        socket = index;
+        id = host.id;
+        modes = ServiceMode.choices(role, role.advanced(item));
+        mode = modes.getFirst();
+        selected = donor = -1;
+        level = 0;
+        draft = "";
+        var state = ServiceState.of(host.carry, false);
+        var task = state == null ? null : state.binding(role);
+        if (task != null && task.matches(host, role) && modes.contains(task.setting(role))) {
+            mode = task.setting(role);
+            level = Math.clamp(task.level, 0, 999);
+        }
+        reset();
+        open = refresh = true;
+        return "";
+    }
+
+    String select(int index, boolean right) {
+        if (mode == ServiceMode.COMBINE && right) {
+            donor = (short) index;
+            reset();
+            return index < 0 ? "Choose a donor." : "Donor slot " + (index + 1) + ". Confirming spends that item.";
+        }
+        selected = (short) index;
+        reset();
+        return index < 0 ? "Choose a cargo slot." : "Selected slot " + (index + 1) + ". Preview to check the cost.";
+    }
+
+    void input(String value) {
+        if (open && mode == ServiceMode.RENAME && !draft.equals(value.strip())) {
+            draft = value.strip();
+            reset();
+        } else if (open && role == Fitting.EXPERIENCE) {
+            int next = value.matches("[0-9]{1,3}") ? Integer.parseInt(value) : -1;
+            if (next != level) { level = next; reset(); }
+        }
+    }
+
+    String click(ServiceHost host, short index, String button) {
+        if (!open) return button.equals("ServiceOpen") ? enter(host, index) : "";
+        if ("ServiceExit".equals(button)) { reset(); open = false; return ""; }
+        if (!current(host)) { open = false; reset(); return "Fitting or access changed."; }
+        switch (button) {
+            case "ServiceMode" -> {
+                mode = modes.get((modes.indexOf(mode) + 1) % modes.size());
+                donor = -1;
+                refresh = true;
+            }
+            case "ServiceFirst" -> selected = donor = -1;
+            case "ServiceMinus", "ServicePlus" -> {
+                if (role == Fitting.EXPERIENCE) {
+                    level = Math.clamp(level + (button.equals("ServicePlus") ? 1 : -1), 0, 999);
+                    refresh = true;
+                }
+            }
+            case "ServiceAuto" -> {
+                var state = ServiceState.of(host.carry, true);
+                if (state.binding(role) == null) {
+                    if (!mode.automatic(role) || level < 0) return "Automatic use unavailable.";
+                    if (!confirmAuto) {
+                        reset();
+                        confirmAuto = true;
+                        return "Confirm automatic use of matching cargo in this host. Close the page to start.";
+                    }
+                }
+                reset();
+                var result = state.toggle(host, role, mode, level);
+                module = host.tray.getItemStack(socket);
+                return result;
+            }
+            case "ServiceUse" -> {
+                confirmAuto = false;
+                if (level < 0) return "Enter a whole level from 0 to 999.";
+                var job = mode.plan(host, role, selected, level, draft, false, donor);
+                if (job.commit() == null) {
+                    reset();
+                    quote = job.quote();
+                    return quote.action();
+                }
+                if (!ready || !job.quote().equals(quote)) {
+                    boolean stale = ready;
+                    quote = job.quote();
+                    ready = true;
+                    if (quote.dangerous()) return "Warning! Confirm to poison yourself. This may kill you.";
+                    return stale ? "The quote changed. Check the new preview." : "Review input, result and cost. Confirm once to apply.";
+                }
+                reset();
+                boolean done = job.commit().getAsBoolean();
+                if (done) donor = -1;
+                return done ? "Applied · " + job.quote().action() : "Cancelled. Check access, stock and condition.";
+            }
+            default -> { return ""; }
+        }
+        reset();
+        return "";
+    }
+
+    private static String fit(String line) { return line.length() <= 43 ? line : line.substring(0, 42) + "…"; }
+
+    void show(BlockScreen.View view, ServiceHost host) {
+        boolean live = current(host);
+        boolean xp = role == Fitting.EXPERIENCE;
+        boolean trade = role == Fitting.ANVIL || role == Fitting.SMITHY;
+        boolean name = mode == ServiceMode.RENAME;
+        var state = live ? ServiceState.of(host.carry, false) : null;
+        var task = state == null ? null : state.binding(role);
+        view.text("#SideTitle", label(role) + (live && role == Fitting.SMITHY ? "    /    Tier " + host.smithTier() : ""));
+        view.text("#Modules", !live ? "Fitting or access changed" : role.active(host.tray) == null ? "Paused"
+            : xp ? fit(ExperiencePump.balance(host.carry, level))
+            : trade ? "Select your equipment in cargo." : "Uses matching cargo for you only.");
+        view.text("#ServiceModeText", mode.title + (modes.size() == 1 ? "" : "    ›"));
+        view.visible("#ServiceMinus", xp);
+        view.visible("#ServicePlus", xp);
+        view.visible("#ServiceField", xp || name);
+        view.visible("#ServicePrompt", xp || name);
+        view.visible("#ServiceHelp", !xp && !name);
+        view.text("#ServicePrompt", xp ? "Target" : "Name");
+        if (refresh && (name || xp)) view.inputValue("#ServiceField", xp ? Integer.toString(level) : draft);
+        refresh = false;
+        view.text("#ServiceHelp", switch (role) {
+            case ANVIL -> mode == ServiceMode.COMBINE ? donor < 0 ? "Right-click donor or use first match."
+                : "Spend donor from slot " + (donor + 1) : "Preview the kit's durability penalty.";
+            case SMITHY -> "Uses gear and full crafting materials.";
+            default -> mode == ServiceMode.TOXIC ? "Danger! Deliberate use only." : "Filter samples on the Fittings page.";
+        });
+        view.text("#ServiceFirstText", selected >= 0 ? "Clear slot " + (selected + 1) : trade || mode == ServiceMode.TOXIC
+            ? "Click a cargo slot" : "First eligible slot");
+        view.visible("#ServiceAuto", task != null || mode.automatic(role));
+        view.text("#ServiceAutoText", task == null ? confirmAuto ? "Confirm auto" : "Enable auto"
+            : task.matches(host, role) ? "Stop auto" : "Stop other host");
+        view.text("#ServiceResult", quote == null ? "Input   /   Result   /   Materials consumed" : fit(quote.action()));
+        var icons = new ArrayList<ItemStack>();
+        icons.add(quote == null || quote.input() == null ? ItemStack.EMPTY : quote.input().withQuantity(1));
+        icons.add(quote == null || quote.result() == null ? ItemStack.EMPTY : quote.result());
+        if (quote != null) icons.addAll(quote.cost());
+        while (icons.size() < 8) icons.add(ItemStack.EMPTY);
+        view.slots("#ServiceBill", icons);
+        view.text("#ServiceDetails", quote == null ? "Preview before paying." : fit(quote.details()));
+        view.text("#ServiceStatus", task == null ? mode.automatic(role) ? "Auto · carried or within three blocks" : "Manual use only"
+            : task.setting(role) == null ? "Unknown saved setting · stop to reset"
+            : !task.matches(host, role) ? "Auto active on another host" : "Auto · " + task.setting(role).title + (xp ? " · L" + task.level : ""));
+        view.text("#ServiceUseText", !ready ? "Preview" : quote.dangerous() ? "Poison myself" : "Confirm");
+    }
+}

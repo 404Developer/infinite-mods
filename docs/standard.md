@@ -912,6 +912,31 @@ rounded down, with a minimum of 1 mB while turning. Branches share this allowanc
 Closing a valve cuts the route when the handle reaches its stop. All faces of a
 mechanical tank share one port. Each block adds 8,000 mB and saves its own share.
 
+## Personal experience
+
+The development API offers [ExperienceProvider](../api/src/main/java/com/hytaleinfinite/api/entity/ExperienceProvider.java).
+Register a provider on start-up and invoke the returned cleanup on shutdown.
+Automatic selection requires exactly one provider. Keep its name and level curve
+stable. A negative balance means there is no usable account.
+
+Player-directed exchange compares the expected balance before reserving points.
+Call the supplied inventory commit once, synchronously, on the player's world
+thread. Restore the old balance if it returns false or throws. A failed commit
+must leave the inventory unchanged. Vessel updates and repair quotations must
+leave the original stack alone. See the [Rootstock provider](../mods/rootstock/src/main/java/com/hytaleinfinite/rootstock/PersonalExperience.java)
+and [Stowage pump](../mods/stowage/SERVICES.md#experience--u10).
+
+## Field reels
+
+An optional Stowage integration can register an ordinary item with
+[ReelMedia](../mods/stowage/src/main/java/com/hytaleinfinite/stowage/ReelMedia.java).
+Supply a title, a list of installed sound event IDs and the interval in milliseconds.
+Use short, authorised effects. The player sends one event at a time to its listener.
+The interval can be 100 to 1,000 ms. Each recording can have up to 1,024 events.
+A duplicate item registration fails. Keep the returned registration and close it
+when your plug-in unloads. An ordinary valid item can still be ejected after you
+unregister its recording. Removing the item definition itself needs a migration.
+
 ## Items
 
 New in 0.2. Items pass between blocks through **ports**. The game's chests and furnaces have them

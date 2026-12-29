@@ -15,6 +15,16 @@ RECIPES = {
     "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
     "Fibre_Bale": ("Four Fibre. Use a Compactor or a two-form compacting drawer to unpack it.", [(art.FIBRE, 4)]),
     "Pressed_Felt": ("Four fibre bales pressed into felt. This conversion is irreversible.", [("Stowage_Fibre_Bale", 4)]),
+    "Reel_Player": ("Load one Field Reel from cargo and listen in Fittings. Right-click the reel to return it.",
+                     [(BLANK, 1), (art.COPPER, 3), (GLASS, 1)]),
+    "Advanced_Reel_Player": ("Load a playlist of twelve Field Reels. Choose shuffle, repeat or a starting slot.",
+                              [("Stowage_Reel_Player", 1), (GOLD, 3), (GLASS, 3)]),
+    "Field_Reel_Rain": ("Rain on Canvas. Select this reel in cargo with a Reel Player fitted.",
+                        [(art.FIBRE, 2), (art.COPPER, 1), (GLASS, 1)]),
+    "Field_Reel_Hearth": ("Hearth Embers. A reel of fire and crackling timber.",
+                          [(art.FIBRE, 2), (art.COPPER, 1), (art.WOOD, 2)]),
+    "Field_Reel_Shore": ("Pebble Shore. A reel of surf on small stones.",
+                         [(art.FIBRE, 2), (art.COPPER, 1), (art.STEEL, 1)]),
     "Compression": ("Link consecutive cargo slots for reversible forms of one balance. Empty them to unlink.",
                     [(BLANK, 1), (art.STEEL, 2), (GLASS, 2), ("Stowage_Fibre_Bale", 1)]),
     "Compactor": ("Press reversible batches of four. Choose filters and hand or automatic input in Fittings.",
@@ -86,6 +96,17 @@ for key, (amount, hosts, base, metal, cost, _, _) in SCALES.items():
 def shape(name):
     kind = name.removeprefix("Advanced_")
     box = art.part
+    if kind.startswith("Field_Reel_"):
+        enamel = {"Rain": art.TEAL, "Hearth": art.CEDAR, "Shore": art.LINEN}[kind.split("_")[-1]]
+        reel = [box("Winding", 0, 11, 0, 14, 14, 6, art.PLUM)]
+        for side in (-1, 1):
+            reel.extend([box("Hub", 0, 11, 4*side, 19, 12, 2, enamel),
+                         box("Upper", 0, 18.5, 4*side, 13, 3, 2, enamel),
+                         box("Lower", 0, 3.5, 4*side, 13, 3, 2, enamel),
+                         box("Axle", 0, 11, 6*side, 5, 5, 2, art.BRASS)])
+            for x, y in ((-6,11), (6,11), (0,17), (0,5)):
+                reel.append(box("Notch", x, y, 5.5*side, 3, 3, 1, art.DARK))
+        return reel
     if kind == "Fibre_Bale":
         return [box("Spool", x, y, 0, 10, 9, 20, art.OAK, i % 2)
                 for i, (x,y) in enumerate(((-5,6), (5,6), (-5,15), (5,15)))] + [
@@ -139,6 +160,12 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Reel_Player":
+            for x in (-4, 4):
+                relief("Spool", x, 2, 6, 6, art.LINEN)
+                relief("Spindle", x, 2, 2, 2, art.TEAL, 1)
+            relief("Tape", 0, -3, 12, 2, art.BRASS)
+            relief("Start", 0, -6, 4, 2, art.TEAL)
         elif kind == "Compression":
             relief("Pivot", 0, 0, 14, 2)
             for x, size, hue in ((-5, 2, art.LINEN), (0, 4, art.IRON), (5, 4, art.TEAL)):
@@ -235,7 +262,7 @@ def generate(res, renders):
                     MaxStack=16 if name == "Blank_Fitting" else 64 if name in ("Fibre_Bale", "Pressed_Felt") else 1,
                     PlayerAnimationsId="Item",
                     ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
-        if key != BLANK and name not in ("Fibre_Bale", "Pressed_Felt"):
+        if key != BLANK and not name.startswith("Field_Reel_") and name not in ("Fibre_Bale", "Pressed_Felt"):
             data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseFitting")]))
         if bill:
             ingredients = [{("ResourceTypeId" if item == art.WOOD else "ItemId"): item, "Quantity": n} for item, n in bill]
