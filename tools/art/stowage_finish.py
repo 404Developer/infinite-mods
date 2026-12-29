@@ -90,11 +90,12 @@ class Atlas:
     Keep the same face painters throughout packing, including on the mask pass, so
     the deduplicated face positions (and the padding around them) cannot drift.
     """
-    def __init__(self):
+    def __init__(self, folder=FOLDER):
+        self.folder = folder
         self.shapes = {}
 
     def add(self, definitions, name, state, model):
-        path = f"{FOLDER}/{name}_{state}"
+        path = f"{self.folder}/{name}_{state}"
         self.shapes[path] = model.nodes
         keys = [f"{body}_{trim}" for body, trim in product(SWATCHES, repeat=2) if body != trim or body != "Natural"]
         keys.extend("Frame_" + wood for wood in WOODS)
@@ -102,7 +103,7 @@ class Atlas:
             keys.extend(f"Inlay_{mask}" for mask in range(128))
         for key in keys:
             definitions[f"{state}_Finish_{key}"] = dict(CustomModel=path + ".blockymodel",
-                CustomModelTexture=[dict(Texture=f"{FOLDER}/{key}.png", Weight=1)])
+                CustomModelTexture=[dict(Texture=f"{self.folder}/{key}.png", Weight=1)])
 
     def write(self, common, previews, finish, base_ramps):
         @lru_cache(None)
@@ -123,6 +124,8 @@ class Atlas:
                 assert {region(node) for node in shape} >= set(range(1, 8)), path
             for node in shape:
                 role = 1 if node.name in BODY else 2 if node.name in TRIM else 0
+                if "_Cistern_" in path and node.name in {"Pillar", "Sill"}:
+                    role = 1  # Stained frame, bright metal bindings, readable gauge glass
                 node.paint = surface(node.paint, role, region(node) if barrel else 0)
                 roles.add(role)
                 nodes.append(node)
@@ -157,27 +160,30 @@ class Atlas:
             tex = np.where(mask[:, :, 0:1], layers[body],
                            np.where(mask[:, :, 1:2], layers[trim], layers["Natural"]))
             assert not px.off_palette(tex, base_ramps + tuple(RAMPS.values()))
-            save_png(tex, common / f"{FOLDER}/{body}_{trim}.png")
+            save_png(tex, common / f"{self.folder}/{body}_{trim}.png")
             if (body, trim) in (("Green", "Blackwood"), ("Blue", "Yellow"), ("Lightwood", "Violet")):
                 for sample in ("Iron_Chest_JoinEast", "Copper_Barrel_CedarFlat", "Field_Limited_Barrel_3_Default"):
+                    if sample not in samples:
+                        continue
                     model = samples[sample]
                     model.texture = tex
                     render_preview(model, 320, -32, 20, background="#172030", supersample=2).save(
                         previews / f"{sample}_{body}_{trim}.png")
         for wood in WOODS:
             tex = np.where(mask[:, :, 0:1] + mask[:, :, 1:2], layers[wood], layers["Natural"])
-            save_png(tex, common / f"{FOLDER}/Frame_{wood}.png")
+            save_png(tex, common / f"{self.folder}/Frame_{wood}.png")
         regions = np.rint(mask[:, :, 2:3] * 8).astype(int)
         bits = np.where(regions, (1 << regions) >> 1, 0)
-        for value in range(128):
+        inlays = 128 if "Copper_Barrel_CedarFlat" in samples else 0
+        for value in range(inlays):
             tex = np.where(bits, np.where(bits & value, layers["Blackwood"], layers["Lightwood"]), layers["Natural"])
-            save_png(tex, common / f"{FOLDER}/Inlay_{value}.png")
+            save_png(tex, common / f"{self.folder}/Inlay_{value}.png")
             if value in (42, 83):
                 model = samples["Copper_Barrel_CedarFlat"]
                 model.texture = tex
                 render_preview(model, 320, -32, 26, background="#172030", supersample=2).save(
                     previews / f"Barrel_Inlay_{value}.png")
-        print(f"  Stowage finishes on {len(samples)} shapes, {len(SWATCHES)**2-1+len(WOODS)+128} shared colour sheets, "
+        print(f"  Stowage finishes on {len(samples)} shapes, {len(SWATCHES)**2-1+len(WOODS)+inlays} shared colour sheets, "
               f"{mask.shape[1]}x{mask.shape[0]} pixels each")
 
 
@@ -203,7 +209,7 @@ def layout(folder):
     def button(name, x, y, w, title="", accent=False, swatch=None):
         normal, hover = ("236268", "2b8187") if accent else ("593858", "835175")
         write(f'    Button #{name} {{ {rect(x,y,w,36)}')
-        if name in ("Scope", "Woods", "Inlay"):
+        if name in ("Scope", "Woods", "Inlay", "Partner"):
             write('      Visible: false;')
         write(f'      Style: (Default: (Background: #{normal}), Hovered: (Background: #{hover}),')
         write('              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);')
@@ -220,9 +226,10 @@ def layout(folder):
     panel(6, 6, 776, 478, "2d2933")
     panel(12, 12, 764, 50, "43283e")
     panel(12, 12, 6, 50, "e4ae52")
-    text("Title", 30, 12, 274, 50, 21, colour="ffdb89")
-    button("Woods", 312, 19, 174)
-    button("Inlay", 495, 19, 182)
+    text("Title", 30, 12, 184, 50, 19, colour="ffdb89")
+    button("Partner", 216, 19, 149)
+    button("Woods", 373, 19, 149)
+    button("Inlay", 530, 19, 149)
     button("Close", 690, 19, 72, "Close")
     panel(16, 72, 272, 346, "191b25")
     text("", 26, 82, 252, 32, 14, "FINISH SAMPLE", "ffdb89", True)
@@ -290,6 +297,14 @@ def layout(folder):
             for i in range(7):
                 button("Region"+str(i), 16+i%2*225, 20+i//2*46, 217)
             button("Reverse", 241, 158, 217, "Reverse all")
+            write('    }')
+            write('    Group #Offers { LayoutMode: Full; Visible: false;')
+            text("OfferName", 18, 12, 438, 38, 19, colour="ffdb89", centre=True)
+            text("OfferCode", 18, 52, 438, 28, 14, centre=True)
+            text("OfferHost", 18, 90, 438, 36, 15, colour="7cd9d7", centre=True)
+            button("PrevOffer", 16, 149, 132, "Previous")
+            button("NextHost", 158, 149, 158)
+            button("NextOffer", 326, 149, 132, "Next")
             write('    }')
             panel(16, 208, 442, 70, "171a22")
             text("Recipe", 20, 214, 434, 28, 15, colour="ffdb89", centre=True)

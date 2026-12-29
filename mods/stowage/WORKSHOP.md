@@ -2,6 +2,8 @@
 
 These controls are for the unreleased physical stores. Place a store, use it and choose **Controls**. The selected tray belongs to the viewer. A paired chest has two separate trays. Use **Other half** to switch between them.
 
+See [Moving and finishing liquid stores](COLUMNS.md) for the Column Case, cisterns and add-on finishes.
+
 ## Tray layout and pocket moves
 
 Choose **Slots + moves** on a chest, barrel or placed Travel Trunk. Select a slot in the grid. The slot number follows the physical inventory even during a search.
@@ -13,6 +15,8 @@ Choose **Slots + moves** on a chest, barrel or placed Travel Trunk. Select a slo
 | Release and Forget sample | Release the reservation before clearing its sample. The example cannot be taken out or counted as stock. |
 | Skip in sort | Leaves the selected slot untouched during sorting. A red line marks the exclusion. Reserved slots also stay in place. |
 | Display slot and Turn display | Shows this slot on the front, falling back to its remembered sample when empty. Each turn rotates the item by a quarter turn. Select the same slot again to remove the display. |
+
+Search by translated name or item ID. Use `@source` for an asset pack or item prefix and `#tag` for a tag or category. Multiple terms must all match. Cycle **Sort by** through name, source, count and tag, then press **Sort**. A search changes the displayed slots. Sorting still acts on the whole tray.
 
 Use **Stow all**, **Stow matching**, **Take all** or **Take matching** to move ordinary supplies between your pockets and the whole selected tray or drawer front. These actions skip equipment, the hotbar, protected supplies and incompatible items. A matching deposit can follow a remembered sample. A matching withdrawal needs a matching item in your pockets. Manual stack and single-item clicks remain available outside this panel.
 
@@ -67,7 +71,13 @@ Open the **Finishing Bench** with a **Finishing Brush**. **Timber frames** offer
 
 Use **Barrel inlay** on a tiered general barrel. Switch each of its seven pieces between Lightwood and Blackwood, or choose **Reverse all**. The preview shows staves, head, lower hoop, centre hoop, upper hoop, clinches and badge. These two timbers allow all 128 patterns on both inset and flat profiles. Each new or changed region takes one matching plank. Washing a regional design takes fibre for the changed pieces. Existing body and trim finishes are compared on the same regions.
 
-Save for free. Use **Secondary** to preview on a store, including normal, fluid and compacting drawers. **Apply** checks the quote again and spends only the listed changes. A controller can also include neighbouring liquid drawers when finishing a linked group. Barrel inlays skip incompatible shapes and show the number skipped. If the contents or permissions change before payment, refresh the quote. Filled, locked and fitted liquid drawers retain their frame when picked up.
+Save for free. Use **Secondary** to preview on a store, including normal, fluid and compacting drawers. **Apply** checks the quote again and spends only the listed changes. A controller or a bound entrance can coat the accessible physical group, including connected cisterns and liquid drawers. Barrel inlays skip incompatible shapes and show the number skipped. If the contents or permissions change before payment, refresh the quote. Filled, locked and fitted liquid drawers retain their frame when picked up.
+
+## Converting a native chest
+
+Hold a Field or higher tier kit and use **Secondary** on a closed small furniture chest. Check the shown contents, choose chest or barrel and confirm **Convert**. Keep the original inventory unchanged and leave room for a chest lid. The conversion uses one kit. A special drop table, extra components, a multi-block footprint or incompatible contents can prevent conversion.
+
+In addition to the standard `Furniture_*_Chest_Small` types, the 0.8.3 trial covers `Furniture_Christmas_Chest_Small_Green`, `Furniture_Christmas_Chest_Small_Red`, `Furniture_Christmas_Chest_Small_RedDotted`, `Furniture_Christmas_Chest_Small_White`, `Furniture_Dungeon_Chest_Epic` and `Furniture_Goblin_ChestStolen_Small`. Each kept its own stock after a paid conversion and restart. Unlink marked stores and split chest pairs before packing.
 
 ## Verification and limits
 
@@ -82,4 +92,4 @@ Using the installed Hytale 0.8.3 server and matching game assets, both isolated 
 | Infinite API and Stowage | 1,217 | 226 |
 | Full Infinite mod family | 1,270 | 252 |
 
-Connected-client appearance and optional Lattice integration remain outside these trials. Framing currently covers the controller and its local group. A separate network access point needs its own integration once available.
+These historical workshop trials exclude connected-client appearance and optional Lattice integration. [Later trials](COLUMNS.md) include access points, wider groups and cistern finishes.

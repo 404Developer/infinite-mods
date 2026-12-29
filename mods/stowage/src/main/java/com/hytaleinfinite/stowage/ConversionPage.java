@@ -60,9 +60,19 @@ public final class ConversionPage extends BlockScreen {
         return page.isThere() ? page : null;
     }
 
+    private static boolean plainChest(String id) {
+        if (id.startsWith("Furniture_") && id.endsWith("_Chest_Small")) return true;
+        return switch (id) {
+            case "Furniture_Christmas_Chest_Small_Green", "Furniture_Christmas_Chest_Small_Red",
+                 "Furniture_Christmas_Chest_Small_RedDotted", "Furniture_Christmas_Chest_Small_White",
+                 "Furniture_Dungeon_Chest_Epic", "Furniture_Goblin_ChestStolen_Small" -> true;
+            default -> false;
+        };
+    }
+
     private boolean eligible() {
         var base = Blocks.withoutState(original);
-        if (base == null || !base.getId().startsWith("Furniture_") || !base.getId().endsWith("_Chest_Small")
+        if (base == null || !plainChest(base.getId())
                 || BlockMotion.storageTemplate(original) == null || rotation == null
                 || Blocks.type(world, x, y, z) != original || !rotation.equals(Blocks.rotation(world, x, y, z))
                 || watch.pos() != pos || watch.live() != source || StorageTransfer.moving(world, pos)) return false;

@@ -56,6 +56,7 @@ public final class StowagePlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register("StowageOpenPack", OpenPack.class, OpenPack.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseFitting", UseFitting.class, UseFitting.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageDeployColumn", DeployColumn.class, DeployColumn.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageConvert", ConvertChest.class, ConvertChest.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", SharedPage::placed);
         registrations.record(() -> {
@@ -70,6 +71,7 @@ public final class StowagePlugin extends JavaPlugin {
             ServiceState.register(this);
             Processing.register(this, tracker);
             ReelSession.register(this);
+            connectGlyph();
             for (String shell : PackCanvas.SHELLS.keySet()) {
                 var handler = ParcelHandlers.registerStorage(shell, (world, pos) -> {
                     var pack = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));
@@ -126,9 +128,23 @@ public final class StowagePlugin extends JavaPlugin {
         });
     }
 
+    /** Older or absent Glyph installations keep their normal item and fluid ports. */
+    private void connectGlyph() {
+        try {
+            var peripherals = Class.forName("com.hytaleinfinite.glyph.Peripherals", false, getClass().getClassLoader());
+            peripherals.getMethod("registerInventory", Class.forName(peripherals.getName() + "$Lookup", false, getClass().getClassLoader()));
+            peripherals.getMethod("itemVariant", com.hypixel.hytale.server.core.inventory.ItemStack.class);
+        } catch (ClassNotFoundException | NoSuchMethodException unavailable) {
+            return;
+        }
+        GlyphStock.register();
+    }
+
     @Override protected void shutdown() { registrations.close(); }
 
-    static String describe(Wall port) {
+    static String describe(Wall port) { return describe(port, false); }
+
+    static String describe(Wall port, boolean reveal) {
         var store = port.root;
         if (store.controller()) {
             var route = port.route();
@@ -137,8 +153,8 @@ public final class StowagePlugin extends JavaPlugin {
         if (!store.drawer()) {
             var members = port.route().members();
             int used = members.stream().mapToInt(m -> m.store().contents().size()).sum();
-            return (store.links().hidden(1) ? "Store" : used + " / " + (store.slots() * members.size()) + " slots used")
-                + (store.links().hidden(32) || members.isEmpty() ? "" : "   /   " + 100L * used / (store.slots() * members.size()) + "%")
+            return (!reveal && store.links().hidden(1) ? "Store" : used + " / " + (store.slots() * members.size()) + " slots used")
+                + (!reveal && store.links().hidden(32) || members.isEmpty() ? "" : "   /   " + 100L * used / (store.slots() * members.size()) + "%")
                 + (store.partner() == null ? "" : members.size() == 2 ? "   /   joined" : "   /   other half unavailable");
         }
         var stock = Channels.stock(store);
@@ -146,8 +162,8 @@ public final class StowagePlugin extends JavaPlugin {
         var fronts = new java.util.StringJoiner("   /   ");
         for (int i = 0; i < store.spec().compartments(); i++) {
             var sample = stock.sample(i);
-            fronts.add((!store.links().hidden(4) && stock.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
-                : store.showAmount(i) ? Format.number(stock.count(i)) : "Set"));
+            fronts.add(((reveal || !store.links().hidden(4)) && stock.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
+                : reveal || store.showAmount(i) ? Format.number(stock.count(i)) : "Set"));
         }
         return fronts.toString();
     }

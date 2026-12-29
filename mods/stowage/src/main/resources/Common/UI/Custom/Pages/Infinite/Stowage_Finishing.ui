@@ -10,20 +10,27 @@ $C.@PageOverlay {
     Group { Anchor: (Left: 6, Top: 6, Width: 776, Height: 478); Background: #2d2933; }
     Group { Anchor: (Left: 12, Top: 12, Width: 764, Height: 50); Background: #43283e; }
     Group { Anchor: (Left: 12, Top: 12, Width: 6, Height: 50); Background: #e4ae52; }
-    Label #Title { Anchor: (Left: 30, Top: 12, Width: 274, Height: 50); Text: "";
-      Style: (FontSize: 21, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center); }
-    Button #Woods { Anchor: (Left: 312, Top: 19, Width: 174, Height: 36);
+    Label #Title { Anchor: (Left: 30, Top: 12, Width: 184, Height: 50); Text: "";
+      Style: (FontSize: 19, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center); }
+    Button #Partner { Anchor: (Left: 216, Top: 19, Width: 149, Height: 36);
       Visible: false;
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label #WoodsText { Anchor: (Left: 0, Top: 0, Width: 174, Height: 36); Text: "";
+    Label #PartnerText { Anchor: (Left: 0, Top: 0, Width: 149, Height: 36); Text: "";
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
     }
-    Button #Inlay { Anchor: (Left: 495, Top: 19, Width: 182, Height: 36);
+    Button #Woods { Anchor: (Left: 373, Top: 19, Width: 149, Height: 36);
       Visible: false;
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label #InlayText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 36); Text: "";
+    Label #WoodsText { Anchor: (Left: 0, Top: 0, Width: 149, Height: 36); Text: "";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #Inlay { Anchor: (Left: 530, Top: 19, Width: 149, Height: 36);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #InlayText { Anchor: (Left: 0, Top: 0, Width: 149, Height: 36); Text: "";
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
     }
     Button #Close { Anchor: (Left: 690, Top: 19, Width: 72, Height: 36);
@@ -331,6 +338,32 @@ $C.@PageOverlay {
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label { Anchor: (Left: 0, Top: 0, Width: 217, Height: 36); Text: "Reverse all";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    }
+    Group #Offers { LayoutMode: Full; Visible: false;
+    Label #OfferName { Anchor: (Left: 18, Top: 12, Width: 438, Height: 38); Text: "";
+      Style: (FontSize: 19, RenderBold: true, TextColor: #ffdb89, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    Label #OfferCode { Anchor: (Left: 18, Top: 52, Width: 438, Height: 28); Text: "";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    Label #OfferHost { Anchor: (Left: 18, Top: 90, Width: 438, Height: 36); Text: "";
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cd9d7, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    Button #PrevOffer { Anchor: (Left: 16, Top: 149, Width: 132, Height: 36);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 132, Height: 36); Text: "Previous";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #NextHost { Anchor: (Left: 158, Top: 149, Width: 158, Height: 36);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #NextHostText { Anchor: (Left: 0, Top: 0, Width: 158, Height: 36); Text: "";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #NextOffer { Anchor: (Left: 326, Top: 149, Width: 132, Height: 36);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 132, Height: 36); Text: "Next";
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
     }
     }

@@ -246,6 +246,8 @@ def controller():
 
 
 def fitting(kind):
+    if kind == "Column_Case":
+        return fluids.case(part, OAK, DARK, TEAL, BRASS, LINEN)
     special = network.fitting(kind, part, OAK, PLUM, IRON, BRASS, DARK, TEAL)
     if special:
         return special
@@ -307,6 +309,7 @@ ITEMS = {
                   [(WOOD, 4), (FIBRE, 2)]),
     "Store_Card": ("Hold in a store's Settings to write or read a named preset. Carries no inventory.",
                    [(WOOD, 1), (FIBRE, 2), (COPPER, 1)]),
+    "Column_Case": ("A sealed stack of liquid stores. Secondary on a solid base previews the whole placement.", []),
     "Packing_Tape": ("Hold and choose Pack in a store's controls to keep its stock and settings.", [(FIBRE, 3), (HIDE_ID, 1)]),
     "Reinforced_Tape": ("Makes four seals for packing loaded stores. Hold, then choose Pack.", [(FIBRE, 6), (STEEL, 1), (HIDE_ID, 2)]),
     "Return_Tag": ("Primary opens your worn or carried pack. Use a controller to bind and preview. Secondary on other inventories previews one stack.", [(COPPER, 2), (FIBRE, 1)]),
@@ -353,7 +356,7 @@ def finishes(name, base, model, atlas):
                     "CedarFlat": barrel(tier, CEDAR, True)}
     elif name.endswith("_Chest"):
         variants = {"JoinEast": chest(tier, 1), "JoinWest": chest(tier, -1)}
-    elif name.endswith("_Cistern") or name == "Finishing_Bench":
+    elif name == "Finishing_Bench":
         return None
     else:
         variants = {}
@@ -379,6 +382,7 @@ def generate():
     lacquer.layout(COMMON / "UI/Custom/Pages/Infinite")
     network.layout(COMMON / "UI/Custom/Pages/Infinite")
     atlas = lacquer.Atlas()
+    tanks = lacquer.Atlas(lacquer.FOLDER + "/Liquid")
     language = ["# Infinite Stowage", "interactionHints.open = Press [{key}] to open", ""]
     for name, (description, bill) in ITEMS.items():
         key = "Stowage_" + name
@@ -425,7 +429,7 @@ def generate():
                 Gathering=dict(Breaking=dict(GatherType="Benches")), HitboxType=key, InteractionHitboxType=key,
                 BlockEntity=dict(Components=dict(StowageCabinet=dict(Kind=key))), InteractionHint="stowage.interactionHints.open",
                 Interactions=dict(Use=dict(RequireNewClick=True, Interactions=[use]))))
-            states = finishes(name, base, model, atlas)
+            states = finishes(name, base, model, tanks if name.endswith("_Cistern") else atlas)
             if states:
                 data["BlockType"]["State"] = states
             if name in ("Store_Controller", "Store_Input", "Store_Output", "Store_IO", "Store_Access"):
@@ -455,6 +459,8 @@ def generate():
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenTrunk")]))
         else:
             data.update(Model=base+".blockymodel", Texture=base+".png", ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
+            if name == "Column_Case":
+                data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageDeployColumn")]))
             if name in ("Linking_Tool", "Link_Key"):
                 data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageLink")]))
             if name == "Range_Fitting":
@@ -488,6 +494,7 @@ def generate():
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenPack")]),
                                             Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageUseTag")]))
         write_json(RES / f"Server/Item/Items/Infinite/{key}.json", data)
+    tanks.write(COMMON, RENDERS, finish, RAMPS + tuple(packs.METALS.values()) + (fluids.GLASS,))
     atlas.write(COMMON, RENDERS, finish, RAMPS + tuple(packs.METALS.values()) + (fluids.GLASS,))
     path = RES / "Server/Languages/en-US/stowage.lang"
     path.parent.mkdir(parents=True, exist_ok=True)

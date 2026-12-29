@@ -65,8 +65,7 @@ public final class NetworkPage extends BlockScreen {
             case "Select", "Connected", "RangeUp", "RangeDown" -> target.hub();
             case "Prune" -> target.hub() && operator();
             case "ClearMark" -> target.hub() && NetworkTool.read(held) != null;
-            case "Face", "Flow" -> target.store() != null
-                && (target.store().node() == null || target.store().node().entrance());
+            case "Face", "Flow" -> target.store() == null || target.store().node() == null || target.store().node().entrance();
             case "Recover" -> target.links().parent() != null && operator();
             case "Add", "Remove" -> target.eligible();
             case "Auto" -> target.eligible() && target.links().parent() == null;
@@ -79,7 +78,11 @@ public final class NetworkPage extends BlockScreen {
     }
 
     private String details() {
-        if (target.tank() != null) return Cisterns.summary(target.tank(), cell, target.tank().body(cell), true);
+        if (target.tank() != null) {
+            var body = target.tank().body(cell);
+            return body != null && body.permitted(playerRef.getUuid(), null)
+                ? Cisterns.summary(target.tank(), cell, body, true) : "No access to the whole column.";
+        }
         var tray = target.store();
         if (target.hub()) {
             var wall = Wall.open(world, pos, null, playerRef.getUuid());
@@ -122,7 +125,8 @@ public final class NetworkPage extends BlockScreen {
         view.text("#Fittings", fitting);
         for (String action : ACTIONS) view.visible("#" + action, visible(action));
         view.text("#FaceText", face.name());
-        view.text("#FlowText", target.store() == null ? "" : "Port  /  " + switch (target.store().closed(face)) {
+        int closed = target.store() == null ? target.tank().closed(face) : target.store().closed(face);
+        view.text("#FlowText", "Port  /  " + switch (closed) {
             case 1 -> "Output";
             case 2 -> "Input";
             case 3 -> "Closed";
@@ -154,6 +158,7 @@ public final class NetworkPage extends BlockScreen {
             for (var member : routes.items()) NetworkTool.highlight(playerRef, member.pos(), false);
             for (var tank : routes.tanks()) NetworkTool.highlight(playerRef, tank.pos(), false);
         }
+        if (!operator() && !playerRef.hasPermission("stowage.network.inspect", false)) return "Highlighted for 8 seconds.";
         return "Highlighted for 8 seconds. Placement " + id.toString().substring(0, 8) + "   /   revision " + target.revision();
     }
 
@@ -172,6 +177,7 @@ public final class NetworkPage extends BlockScreen {
                     next = next.edit(p.pos(), null);
                 }
             }
+            if (!operator() || !isThere() || !target.current(world)) return "Recovery denied.";
             target.apply(world, next);
             return "Retired " + (links.size() - next.size()) + " missing placements.";
         }
@@ -180,6 +186,7 @@ public final class NetworkPage extends BlockScreen {
                 || !Wall.permitted(world, old.pos(), null, playerRef.getUuid())) return "Load the old controller position first.";
         var hub = Cabinet.at(world, old.pos());
         if (hub != null && old.id().equals(hub.id()) && hub.links().contains(pos, id)) return "This link is live. Unlink normally.";
+        if (!operator() || !isThere() || !target.current(world)) return "Recovery denied.";
         target.apply(world, links.bind(null));
         return "Orphaned link cleared. Discovery stays off.";
     }
@@ -196,7 +203,8 @@ public final class NetworkPage extends BlockScreen {
             }
             case "Flow" -> {
                 if (!Linking.allowed(carry, pos) || !target.current(world)) return "Cannot change this face.";
-                target.store().cycle(face);
+                if (target.tank() != null) target.tank().cycle(face);
+                else target.store().cycle(face);
                 Linking.dirty(world, pos);
                 return "Port setting saved.";
             }

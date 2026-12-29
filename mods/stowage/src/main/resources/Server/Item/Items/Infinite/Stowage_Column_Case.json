@@ -1,0 +1,38 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Column_Case.name",
+    "Description": "stowage.items.Stowage_Column_Case.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Column_Case.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Stowage/Column_Case.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Column_Case.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageDeployColumn"
+        }
+      ]
+    }
+  }
+}

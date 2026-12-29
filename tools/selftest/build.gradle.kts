@@ -23,6 +23,9 @@ infiniteMod {
         dependencies.put("Infinite:Glyph", "*")
         dependencies.put("Infinite:Circuitry", "*")
     }
+    for (partner in listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals")) {
+        if (providers.gradleProperty("kineticTest").orNull?.removeSuffix("Restricted") == "stowage$partner") dependencies.put("Infinite:$partner", "*")
+    }
     if (!stowage && providers.gradleProperty("kineticTest").orNull != "direct") {
         dependencies.put("Infinite:Circuitry", "*")
         if (providers.gradleProperty("kineticTest").orNull == "glyph") dependencies.put("Infinite:Glyph", "*")

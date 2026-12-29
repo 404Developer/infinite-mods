@@ -17,13 +17,15 @@ import org.joml.Vector3i;
 
 /** One measured container per press. A drawer selection belongs to the viewer, never to a pipe. */
 public final class CisternPage extends BlockScreen {
-    private static final List<String> BUTTONS = List.of("Cell1", "Cell2", "Cell3", "Cell4", "Lock", "Pour", "Fill");
+    private static final List<String> BUTTONS = List.of("Cell1", "Cell2", "Cell3", "Cell4", "Lock", "Pour", "Fill", "Rename", "PackColumn");
     private final Cistern tank;
     private final long pos;
     private final RackControls rack;
     private int index;
     private Cistern.Body shown;
     private int amount;
+    private ColumnOrder offer;
+    private String draft, original;
     private String sample, liquid;
     private boolean locked;
     private ItemStack held;
@@ -59,6 +61,12 @@ public final class CisternPage extends BlockScreen {
         return tank.spec().drawer() ? java.util.stream.Stream.concat(BUTTONS.stream(), RackControls.ACTIONS.stream()).toList() : BUTTONS;
     }
 
+    @Override protected List<String> textFields() { return List.of("Name"); }
+
+    @Override protected void input(String field, String value) {
+        if ("Name".equals(field)) draft = value.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
+    }
+
     @Override protected void show(View view) {
         if (!isThere()) return;
         var carry = Carry.of(world, playerRef);
@@ -69,7 +77,12 @@ public final class CisternPage extends BlockScreen {
         locked = tank.locked(index);
         held = carry.hand().get();
         var spec = tank.spec();
-        String title = spec.drawer() ? "Fluid Drawer" : tank.id().substring("Stowage_".length()).replace('_', ' ');
+        boolean reveal = NetworkTool.reveals(held);
+        var labels = reveal ? StoreLinks.EMPTY : tank.links();
+        if (draft == null) view.inputValue("#Name", original = draft = tank.name());
+        view.text("#PackColumnText", offer == null ? spec.drawer() ? "Pack drawer" : "Pack column" : "Confirm packing");
+        String title = !tank.name().isEmpty() ? tank.name() : spec.drawer() ? "Fluid Drawer" : labels.hidden(8) ? "Cistern"
+            : tank.id().substring("Stowage_".length()).replace('_', ' ');
         view.text("#Title", title + (shown.members().size() == 1 ? "" : "    /    " + shown.members().size() + " sections"));
         view.text("#Hand", ItemStack.isEmpty(held) ? "Hold a container and reopen to transfer."
             : "Holding    " + Format.name(held.getItem(), playerRef.getLanguage()));
@@ -79,16 +92,16 @@ public final class CisternPage extends BlockScreen {
             if (i >= spec.cells()) continue;
             var body = tank.body(i);
             view.text(id + "Text", (index == i ? "Selected   " : "Select   ") + (i + 1) + "      "
-                + Cisterns.summary(tank, i, body));
+                + Cisterns.summary(tank, i, body, reveal));
             for (int step = 1; step <= 10; step++) {
-                view.visible(id + "Level" + step, (long) body.amount() * 10 > (long) (step - 1) * body.capacity());
+                view.visible(id + "Level" + step, !labels.hidden(32) && (long) body.amount() * 10 > (long) (step - 1) * body.capacity());
             }
         }
         view.visible("#Lock", spec.drawer());
         view.visible("#RackBox", spec.drawer());
         if (spec.drawer()) rack.show(view, tank.fittings(), 4, held);
         for (int i = 0; i < 3; i++) view.visible("#Tip" + i, !spec.drawer());
-        view.text("#LockText", locked ? "Unlock type" : "Lock type");
+        view.text("#LockText", labels.hidden(4) ? "Toggle lock" : locked ? "Unlock type" : "Lock type");
         view.text("#Notice", message.isEmpty() ? "Pour into the selected tank or fill one held container." : message);
     }
 
@@ -99,6 +112,7 @@ public final class CisternPage extends BlockScreen {
 
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
+        if (!"PackColumn".equals(button)) offer = null;
         if (RackControls.ACTIONS.contains(button)) {
             message = rack.edit(button, Carry.of(world, playerRef), null, tank, this::current);
             return;
@@ -110,13 +124,34 @@ public final class CisternPage extends BlockScreen {
             return;
         }
         message = "The contents changed. Check the new level.";
+        var order = offer;
+        offer = null;
         if (!current()) return;
+        var carry = Carry.of(world, playerRef);
+        if (button.equals("PackColumn")) {
+            if (carry.hand().get() != held) return;
+            if (order == null) {
+                var preview = ColumnOrder.pack(carry, pos, shown);
+                message = preview.preview();
+                if (preview.error.isEmpty()) offer = preview;
+            } else if (order.commit(carry)) close();
+            else message = order.error;
+            return;
+        }
+        if (button.equals("Rename")) {
+            if (original.equals(tank.name()) && Linking.allowed(carry, pos) && current()
+                    && original.equals(tank.name()) && tank.rename(draft)) {
+                original = draft;
+                message = "Section label saved.";
+            } else message = "Check permissions and the latest label. Reopen to refresh.";
+            return;
+        }
         if (button.equals("Lock")) {
+            if (!Linking.allowed(carry, pos) || !current()) return;
             if (tank.toggle(index)) message = locked ? "Type released." : "Type remembered even when empty.";
             else message = "Fill this drawer before locking it.";
             return;
         }
-        var carry = Carry.of(world, playerRef);
         var hand = carry.hand();
         boolean pour = button.equals("Pour");
         if (ItemStack.isEmpty(held) || hand.get() != held) {

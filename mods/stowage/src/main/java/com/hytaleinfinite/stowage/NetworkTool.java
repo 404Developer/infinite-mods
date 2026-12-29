@@ -36,6 +36,9 @@ public final class NetworkTool extends BlockInteraction {
     private static final BuilderCodec<NetworkTool> CODEC = BuilderCodec.builder(NetworkTool.class, NetworkTool::new,
         SimpleBlockInteraction.CODEC).build();
 
+    static boolean reveals(ItemStack held) {
+        return !ItemStack.isEmpty(held) && (LINK.equals(held.getItemId()) || KEY.equals(held.getItemId()));
+    }
     public static boolean isTool(String id) { return LINK.equals(id) || KEY.equals(id) || NetworkNode.RANGE.equals(id); }
     static void register(JavaPlugin plugin) {
         ItemMetadataValidation.registerCodec(MARK);

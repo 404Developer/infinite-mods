@@ -169,9 +169,12 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     public String name() { return name; }
     public UUID partner() { return partner; }
     public Direction side() { return Direction.values()[side]; }
-    public boolean hidden(int part) { return links.hidden(2) || (hidden & (1 << part)) != 0; }
-    public boolean showAmount(int part) { return !links.hidden(1) && (readout & (1 << (2 * part))) == 0; }
-    public boolean showFill(int part) { return !links.hidden(32) && (readout & (2 << (2 * part))) == 0; }
+    boolean iconOff(int part) { return (hidden & (1 << part)) != 0; }
+    boolean countsOn(int part) { return (readout & (1 << (2 * part))) == 0; }
+    boolean meterOn(int part) { return (readout & (2 << (2 * part))) == 0; }
+    public boolean hidden(int part) { return links.hidden(2) || iconOff(part); }
+    public boolean showAmount(int part) { return !links.hidden(1) && countsOn(part); }
+    public boolean showFill(int part) { return !links.hidden(32) && meterOn(part); }
     String displayTitle() {
         var title = spec().title();
         String tier = spec().tier() + " ";

@@ -41,6 +41,7 @@ public final class InventoryChecks {
             items.put(StoreKind.kit(tier), new Sample(StoreKind.kit(tier), 16));
         }
         for (var id : StoreKind.blocks()) items.put(id, new Sample(id, id.endsWith("_Trunk") ? 1 : 64));
+        items.put(ColumnCase.ID, new Sample(ColumnCase.ID, 1));
         for (var id : Cistern.TYPES.keySet()) items.put(id, new Sample(id, 1));
         for (var id : List.of(LiquidMeasure.BUCKET, LiquidMeasure.WATER)) items.put(id, new Sample(id, 1));
         for (var id : List.of(Packed.TAPE, Packed.STRONG)) items.put(id, new Sample(id, 16));
@@ -82,6 +83,7 @@ public final class InventoryChecks {
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
         ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Cistern.DATA);
+        ItemMetadataValidation.registerCodec(ColumnCase.DATA);
         ItemMetadataValidation.registerCodec(Finish.DATA);
         try {
             checkPacks();
@@ -100,6 +102,7 @@ public final class InventoryChecks {
             SupplyChecks.run(ORE);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
+            ColumnChecks.run();
             StoreChecks.run(ORE, TORCH);
             FinishChecks.run(ORE);
             BulkChecks.run(ORE, TORCH);

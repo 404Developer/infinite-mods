@@ -145,14 +145,23 @@ public record Finish(Shade body, Shade trim, Timber frame, int inlay) {
         return brush(stack) && (stack.getMetadata() == null || !stack.getMetadata().containsKey(KEY));
     }
 
-    public static Finish read(ItemStack stack) {
+    static String brushCode(ItemStack stack) {
         if (!brush(stack)) return null;
         try {
-            String text = stack.getFromMetadataOrNull(DATA);
-            return text != null && text.startsWith("1/") ? parse(text.substring(2)) : null;
+            return stack.getFromMetadataOrNull(DATA);
         } catch (RuntimeException malformed) {
             return null;
         }
+    }
+
+    static Finish nativeDesign(String code) {
+        return code != null && code.startsWith("1/") ? parse(code.substring(2)) : null;
+    }
+
+    public static Finish read(ItemStack stack) {
+        var code = brushCode(stack);
+        var preset = FinishPresets.lookup(code);
+        return preset == null ? nativeDesign(code) : preset.design();
     }
 
     @SuppressWarnings("deprecation")

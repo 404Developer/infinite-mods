@@ -57,18 +57,17 @@ final class DrawerAutomation {
     }
 
     private static int liquid(World world, long pos, Cistern tank, DrawerUtility tool) {
-        var port = tank.body(tool.cell());
+        var body = tank.body(tool.cell());
         var side = tool.face();
-        if (port == null || !port.permitted(null, side) || tank.fittings().tool() != tool) return 0;
+        var port = body == null ? null : body.port(side, 0, () -> tank.fittings().tool() == tool);
+        if (port == null) return 0;
         if (tool.type() == Spring || tool.type() == Drip) {
             String id = tool.type() == Spring ? "Water" : "Lava";
-            if (port.insert(id, 1, true) == 0 || !source(world, pos, side, id)
-                    || !port.permitted(null, side) || tank.fittings().tool() != tool) return 0;
+            if (port.insert(id, 1, true) == 0 || !source(world, pos, side, id)) return 0;
             return port.insert(id, tool.type() == Spring ? 250 : 25, false);
         }
         long next = offset(pos, side);
         for (var other : FluidLookup.findAll(world, x(next), y(next), z(next), side.opposite())) {
-            if (!port.permitted(null, side) || tank.fittings().tool() != tool) return 0;
             int n = tool.type() == Pusher ? FluidLookup.move(port, other, 250) : FluidLookup.move(other, port, 250);
             if (n > 0) return n;
         }

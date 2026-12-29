@@ -64,12 +64,12 @@ final class StoreControls {
         return true;
     }
 
-    String shelf() {
+    String shelf(boolean reveal) {
         var store = focus.root;
         if (matches != null) return "Search   /   " + matches.size() + (matches.size() == 1 ? " slot" : " slots");
-        if (store.drawer()) return "Front " + (part + 1) + (store.links().hidden(4) ? "" : store.locked(part) ? "   /   locked" : "   /   open");
+        if (store.drawer()) return "Front " + (part + 1) + (!reveal && store.links().hidden(4) ? "" : store.locked(part) ? "   /   locked" : "   /   open");
         if (store.partner() != null) return other ? "Other half" : "This half";
-        return store.spec().family() == StoreKind.Family.TRUNK ? "Trunk" : store.displayTitle();
+        return store.spec().family() == StoreKind.Family.TRUNK ? "Trunk" : reveal ? store.spec().title() : store.displayTitle();
     }
 
     private static boolean general(Cabinet store) { return !store.drawer() && !store.controller(); }
@@ -173,7 +173,7 @@ final class StoreControls {
         view.text("#TurnIconText", configured && plan.display == selected ? "Turn   /   " + plan.turn * 90 : "Turn display");
     }
 
-    void show(BlockScreen.View view) {
+    void show(BlockScreen.View view, boolean reveal) {
         var store = focus.root;
         boolean chest = store.spec().family() == StoreKind.Family.CHEST;
         view.visible("#StowHand", store.controller());
@@ -194,8 +194,8 @@ final class StoreControls {
             refreshQuery = false;
         }
         view.visible("#Readout", store.drawer());
-        view.text("#ReadoutText", store.showAmount(part) ? store.showFill(part) ? "Count + fill" : "Count only"
-            : store.showFill(part) ? "Fill only" : "No figures");
+        view.text("#ReadoutText", store.countsOn(part) ? store.meterOn(part) ? "Count + fill" : "Count only"
+            : store.meterOn(part) ? "Fill only" : "No figures");
         view.visible("#Lock", store.drawer());
         view.visible("#Display", store.drawer());
         view.visible("#Upgrade", !store.controller() && !store.spec().rack() && !store.spec().armoury());
@@ -205,8 +205,8 @@ final class StoreControls {
         view.visible("#Arrange", !store.controller());
         view.text("#ArrangeText", store.plannable() ? "Slots + moves" : store.spec().rack() ? "Fittings" : "Moves");
         view.text("#PairText", store.partner() == null ? "Join chest" : "Split pair");
-        view.text("#LockText", store.links().hidden(4) ? "Toggle lock" : store.locked(part) ? "Unlock" : "Lock");
-        view.text("#DisplayText", store.hidden(part) ? "Show icon" : "Hide icon");
+        view.text("#LockText", !reveal && store.links().hidden(4) ? "Toggle lock" : store.locked(part) ? "Unlock" : "Lock");
+        view.text("#DisplayText", store.iconOff(part) ? "Show icon" : "Hide icon");
         for (int i = 0; i < 4; i++) view.visible("#Front" + i, store.drawer() && i < store.spec().compartments());
         view.text("#FaceText", face.name());
         view.text("#FlowText", "Port   /   " + switch (store.closed(face)) {
@@ -217,20 +217,20 @@ final class StoreControls {
         });
         if (draft == null) view.inputValue("#Draft", draft = store.name());
         var sample = store.sample(part);
-        view.text("#Detail", !store.drawer() ? store.displayTitle() : "Front " + (part + 1) + "   /   "
-            + (store.hidden(part) ? "Hidden" : sample == null ? "No sample" : sample.getItemId()));
+        view.text("#Detail", !store.drawer() ? (reveal ? store.spec().title() : store.displayTitle()) : "Front " + (part + 1) + "   /   "
+            + (!reveal && store.hidden(part) ? "Hidden" : sample == null ? "No sample" : sample.getItemId()));
         String gauge = "Hold tape to pack or a higher kit to upgrade.";
         if (store.spec().armoury()) gauge = "Single tools, weapons and armour only.";
         if (store.controller()) gauge = "Port settings apply to this controller only.";
-        view.visible("#Meter", store.drawer() && store.showFill(part));
+        view.visible("#Meter", store.drawer() && (reveal || store.showFill(part)));
         if (store.drawer()) {
             int count = store.count(part);
             long max = store.capacity(part);
             gauge = max == 0 ? store.spec().compact() ? "Use bars, bundles or a matching crate." : store.spec().stacks() + " stacks available"
-                : (store.showAmount(part) ? Format.number(count) + " / " + Format.number(max) : "")
-                + (store.showFill(part) ? "     " + (100L * count / max) + "% full" : "");
+                : (reveal || store.showAmount(part) ? Format.number(count) + " / " + Format.number(max) : "")
+                + (reveal || store.showFill(part) ? "     " + (100L * count / max) + "% full" : "");
             for (int i = 0; i < 20; i++) {
-                view.background("#Fill" + i, max > 0 && i * max < count * 20L ? "#5bc0b5" : "#493846");
+                view.background("#Fill" + i, (reveal || store.showFill(part)) && max > 0 && i * max < count * 20L ? "#5bc0b5" : "#493846");
             }
         }
         view.text("#Gauge", gauge);
@@ -361,6 +361,8 @@ final class StoreControls {
             return "";
         }
         if (!current()) return "The store changed. Check the updated stock.";
+        if (List.of("Flow", "Rename", "Lock", "Display", "Readout", "Reserve", "Remember", "Exclude", "Exhibit", "TurnIcon")
+                .contains(button) && (!Linking.allowed(carry, focus.pos) || !current())) return "Cannot edit this store.";
         if (arranging) {
             if (button.equals("DoneSlots")) { arranging = false; return ""; }
             if (store.spec().rack() && RackControls.ACTIONS.contains(button)) {
@@ -396,7 +398,7 @@ final class StoreControls {
         } else if (button.equals("Reset")) {
             restoreQuery("");
             return "";
-        } else if (button.equals("Pair")) return Workshop.pair(origin);
+        } else if (button.equals("Pair")) return Workshop.pair(origin, carry);
         else if (button.equals("Half")) {
             if (shown.members().size() == 2 && store.partner() != null) {
                 for (var m : shown.members()) {
@@ -423,6 +425,10 @@ final class StoreControls {
         } else if (button.equals("Matches")) return move(carry, true, true);
         else return "";
         Workshop.dirty(focus);
+        if (button.equals("Display") && store.links().hidden(2)
+                || button.equals("Readout") && (store.links().hidden(1) || store.links().hidden(32))) {
+            return "Front saved. The Linking Tool still hides some labels.";
+        }
         return "";
     }
 }

@@ -14,6 +14,49 @@ import org.bson.BsonString;
 import static com.hytaleinfinite.stowage.InventoryChecks.check;
 
 final class FinishChecks {
+    private static boolean rejects(String id, String ore, Finish design, String host) {
+        try {
+            var bad = FinishPresets.register(id, "Example", design, ore, java.util.Set.of(host));
+            bad.close();
+            return false;
+        } catch (IllegalArgumentException rejected) {
+            return true;
+        }
+    }
+
+    private static void partner(String ore, ItemStack blank) {
+        String id = "Example:Harbour";
+        var blue = new Finish(Shade.Blue, Shade.Red);
+        var hosts = java.util.Set.of(Cabinet.CHEST, "Stowage_Field_Cistern", "Stowage_Store_Access");
+        check(rejects("Harbour", ore, blue, Cabinet.CHEST) && rejects("Stowage:Harbour", ore, blue, Cabinet.CHEST)
+            && rejects(id, ore, blue, "Other_Block") && rejects(id, ore, Finish.barrel(4), Cabinet.CHEST),
+            "Require partner namespace and explicit compatible Stowage hosts");
+        var first = FinishPresets.register(id, "Harbour", blue, ore, hosts);
+        ItemStack brush;
+        try {
+            check(rejects(id, ore, blue, Cabinet.CHEST), "Reject duplicate finish provider");
+            var preset = FinishPresets.available().getFirst();
+            var bill = new HashMap<String,Integer>();
+            check(preset.charge(Finish.NATURAL, bill) == 2 && preset.charge(new Finish(Shade.Natural,Shade.Red), bill) == 1
+                && preset.charge(blue,bill) == 0 && bill.equals(Map.of(ore,3)), "Charge per changed surface");
+            brush = preset.write(blank);
+            check(FinishPresets.read(brush) == preset && blue.equals(Finish.read(brush)), "Partner brush round trip");
+        } finally { first.close(); }
+        check(Finish.read(brush) == null && !Finish.blank(brush) && Finish.NATURAL.write(brush) == null,
+            "No unrecognised brush fallback");
+        var altered = FinishPresets.register(id, "Harbour", Finish.frame(Finish.Timber.Redwood), ore, hosts);
+        try { check(Finish.read(brush) == null, "Changed design never reinterprets an old brush"); }
+        finally { altered.close(); }
+        var later = FinishPresets.register(id, "Harbour", blue, ore, hosts);
+        try {
+            first.close();
+            check(blue.equals(Finish.read(brush)), "Re-enable a compatible brush and ignore an old handle");
+        } finally { later.close(); }
+        var absent = FinishPresets.register(id, "Harbour", blue, "Unknown_Material", hosts);
+        try { check(FinishPresets.available().isEmpty(), "Missing partner ingredient makes no offer"); }
+        finally { absent.close(); }
+    }
+
     @SuppressWarnings("deprecation")
     private static void timber(ItemStack blank) {
         var bill = new HashMap<String, Integer>();
@@ -55,6 +98,7 @@ final class FinishChecks {
     @SuppressWarnings("deprecation")
     static void run(String ore) {
         var blank = new ItemStack(Finish.BRUSH);
+        partner(ore, blank);
         check(Finish.blank(blank) && Finish.read(blank) == null, "An unsaved brush cannot wash a store");
         check(Finish.NATURAL.write(new ItemStack(ore)) == null, "Only a brush takes a design");
         check(!Cargo.automatic(blank), "Reserve the brush during automated transfers");

@@ -2,7 +2,6 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
-import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.item.ItemPort.StockStamp;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -25,7 +24,7 @@ final class Routes {
     private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid, boolean through, Long gap) {}
     private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched,
                         Map<Long, Integer> paths, int missing, Watch watch) {}
-    record Reservoir(long pos, Cistern tank, Direction face) {}
+    record Reservoir(long pos, Cistern tank, Direction face, int closed) {}
     record Result(List<Wall.Member> items, List<Reservoir> tanks, int missing) {}
 
     static int distance(long a, long b) {
@@ -97,11 +96,11 @@ final class Routes {
             var store = Cabinet.at(world, p);
             var tank = store == null ? Cistern.at(world, p) : null;
             boolean direct = expected != null;
-            if (store == null && (tank == null || tank.spec() == null || !tank.spec().drawer())) {
+            if (store == null && (tank == null || tank.spec() == null)) {
                 if (direct) missing++;
                 return;
             }
-            boolean marked = tank != null || store.drawer();
+            boolean marked = tank != null ? tank.spec().drawer() : store.drawer();
             var node = tank != null ? null : store.node();
             var id = tank != null ? tank.identity() : store.id();
             var links = tank != null ? tank.links() : store.links();
@@ -115,12 +114,12 @@ final class Routes {
                 if (node != null && node.entrance()) return;
             } else {
                 if (links.isolated() || links.parent() != null || node != null && node != NetworkNode.CONNECTOR) return;
-                if (from >= 0 && marked) return;
+                if (from >= 0 && (marked || tank != null)) return;
                 if (node == NetworkNode.CONNECTOR && !hub.links().connected() && from < 0) return;
             }
             if (steps.size() >= NetworkNode.MAX_LINKS) { missing++; return; }
             seen.add(p);
-            boolean through = !marked && (node == NetworkNode.GROUP || node == NetworkNode.CONNECTOR
+            boolean through = tank == null && !marked && (node == NetworkNode.GROUP || node == NetworkNode.CONNECTOR
                 || hub.links().connected() || from >= 0);
             steps.add(new Step(p, from, side, id, tank != null, through, gap));
         }
@@ -218,7 +217,7 @@ final class Routes {
             if (step.liquid) {
                 var tank = Cistern.at(world, p);
                 if (tank != null && !tank.busy && tank.intact() && step.expected.equals(tank.identity())) {
-                    tanks.add(new Reservoir(p, tank, step.side));
+                    tanks.add(new Reservoir(p, tank, step.side, previous));
                 } else missing++;
                 continue;
             }
@@ -241,6 +240,31 @@ final class Routes {
         return new Result(List.copyOf(stores), List.copyOf(tanks), missing);
     }
 
+    /** The decorative shells on a resolved route include connectors and explicitly bound entrances.
+     * Access to these surfaces never grants a port to the underlying inventory. */
+    static Wall.Route surfaces(Wall wall) {
+        var resolved = resolve(wall);
+        var plan = plan(wall.world, wall.hubPos, wall.hub);
+        var out = new ArrayList<>(resolved.items());
+        int missing = resolved.missing();
+        for (var step : plan.steps) {
+            if (step.liquid) continue;
+            var tray = Cabinet.at(wall.world, step.pos);
+            if (tray != null && tray.node() != null && tray.available() && step.expected.equals(tray.id())
+                    && permitted(wall, step)) out.add(new Wall.Member(step.pos, tray, 0));
+        }
+        var links = wall.hub.links();
+        for (int i = 0; i < links.size(); i++) {
+            var point = links.get(i);
+            var node = Cabinet.at(wall.world, point.pos());
+            if (node == null || node.node() == null || !node.node().entrance()) continue;
+            if (!node.available() || !point.id().equals(node.id()) || head(wall.world, point.pos(), node) != wall.hub
+                    || !Wall.permitted(wall.world, point.pos(), null, wall.actor)) missing++;
+            else out.add(new Wall.Member(point.pos(), node, 0));
+        }
+        return new Wall.Route(List.copyOf(out), missing, wall.hub.revision(), wall.root.revision());
+    }
+
     static List<FluidPort> fluids(Wall wall) {
         int closed = wall.closed();
         if (closed == 3 || !wall.live()) return List.of();
@@ -249,10 +273,10 @@ final class Routes {
         for (var source : resolve(wall).tanks()) {
             for (int i = 0; i < source.tank.spec().cells(); i++) {
                 var body = source.tank.body(i);
-                if (body == null || !body.permitted(null, source.face) || !seen.add(body)) continue;
-                ports.add(FluidStore.gated(body, () -> wall.live() && wall.closed() == closed
-                    && source.tank.body(body.index()) == body && body.permitted(null, source.face)
-                    && resolve(wall).tanks.contains(source), (closed & 1) == 0, (closed & 2) == 0));
+                if (body == null || seen.contains(body)) continue;
+                var port = body.port(source.face, closed | source.closed, () -> wall.live() && wall.closed() == closed
+                    && source.tank.body(body.index()) == body && resolve(wall).tanks.contains(source));
+                if (port != null) { seen.add(body); ports.add(port); }
             }
         }
         return List.copyOf(ports);
