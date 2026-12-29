@@ -55,6 +55,7 @@ tasks.register<Zip>("stowagePlaytest") {
     from(playtestChecksums)
     from("LICENSE", "LICENSE-ASSETS.md")
     from("mods/stowage/PLAYTEST.txt") { rename { "README.txt" } }
+    from("mods/lattice/STOWAGE-TEST.md")
     from(modJars) { into("Mods") }
 }
 
