@@ -1,6 +1,6 @@
 $C = "../../Common.ui";
 $C.@PageOverlay { LayoutMode: Middle;
- Group { Anchor: (Width: 674, Height: 636); Background: #b77d3f;
+ Group { Anchor: (Width: 674, Height: 683); Background: #b77d3f;
   Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }
   Group { Anchor: (Left: 12, Top: 12, Width: 650, Height: 50); Background: #43283e; }
   Label #Title { Anchor: (Left: 29, Top: 12, Width: 500, Height: 50); Style: (FontSize: 21, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: ""; }
@@ -8,6 +8,7 @@ $C.@PageOverlay { LayoutMode: Middle;
   Label { Anchor: (Left: 14, Top: 0, Width: 65, Height: 34); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Close"; }
   }
   Button #Cell1 { Anchor: (Left: 24, Top: 76, Width: 626, Height: 51); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
   Label #Cell1Text { Anchor: (Left: 14, Top: 0, Width: 602, Height: 32); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
     Group #Cell1Level1 { Anchor: (Left: 14, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
     Group #Cell1Level2 { Anchor: (Left: 74, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
@@ -21,6 +22,7 @@ $C.@PageOverlay { LayoutMode: Middle;
     Group #Cell1Level10 { Anchor: (Left: 554, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
   }
   Button #Cell2 { Anchor: (Left: 24, Top: 135, Width: 626, Height: 51); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
   Label #Cell2Text { Anchor: (Left: 14, Top: 0, Width: 602, Height: 32); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
     Group #Cell2Level1 { Anchor: (Left: 14, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
     Group #Cell2Level2 { Anchor: (Left: 74, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
@@ -34,6 +36,7 @@ $C.@PageOverlay { LayoutMode: Middle;
     Group #Cell2Level10 { Anchor: (Left: 554, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
   }
   Button #Cell3 { Anchor: (Left: 24, Top: 194, Width: 626, Height: 51); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
   Label #Cell3Text { Anchor: (Left: 14, Top: 0, Width: 602, Height: 32); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
     Group #Cell3Level1 { Anchor: (Left: 14, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
     Group #Cell3Level2 { Anchor: (Left: 74, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
@@ -47,6 +50,7 @@ $C.@PageOverlay { LayoutMode: Middle;
     Group #Cell3Level10 { Anchor: (Left: 554, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
   }
   Button #Cell4 { Anchor: (Left: 24, Top: 253, Width: 626, Height: 51); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
   Label #Cell4Text { Anchor: (Left: 14, Top: 0, Width: 602, Height: 32); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
     Group #Cell4Level1 { Anchor: (Left: 14, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
     Group #Cell4Level2 { Anchor: (Left: 74, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
@@ -59,9 +63,9 @@ $C.@PageOverlay { LayoutMode: Middle;
     Group #Cell4Level9 { Anchor: (Left: 494, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
     Group #Cell4Level10 { Anchor: (Left: 554, Top: 35, Width: 56, Height: 6); Background: #7cd9d7; Visible: false; }
   }
-  Label #Tip0 { Anchor: (Left: 40, Top: 145, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Each section keeps its own liquid when lifted."; }
-  Label #Tip1 { Anchor: (Left: 40, Top: 181, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Matching cisterns form a column of one liquid."; }
-  Label #Tip2 { Anchor: (Left: 40, Top: 217, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Connect pipes to any section of the column."; }
+  Label #Tip0 { Visible: false; Anchor: (Left: 40, Top: 145, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Each section keeps its own liquid when lifted."; }
+  Label #Tip1 { Visible: false; Anchor: (Left: 40, Top: 181, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Matching cisterns form a column of one liquid."; }
+  Label #Tip2 { Visible: false; Anchor: (Left: 40, Top: 217, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Hold one tape per section to pack a whole column."; }
   Label #Hand { Anchor: (Left: 28, Top: 313, Width: 620, Height: 30); Style: (FontSize: 16, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   Button #Pour { Anchor: (Left: 24, Top: 355, Width: 201, Height: 42); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label { Anchor: (Left: 14, Top: 0, Width: 177, Height: 42); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Pour into tank"; }
@@ -70,48 +74,56 @@ $C.@PageOverlay { LayoutMode: Middle;
   Label { Anchor: (Left: 14, Top: 0, Width: 188, Height: 42); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Fill held container"; }
   }
   Button #Lock { Anchor: (Left: 455, Top: 355, Width: 195, Height: 42); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
   Label #LockText { Anchor: (Left: 14, Top: 0, Width: 171, Height: 42); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
+  TextField #Name { Anchor: (Left: 24, Top: 407, Width: 302, Height: 40); Padding: (Left: 8, Right: 8); Background: #352f40; Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 30; }
+  Button #Rename { Anchor: (Left: 335, Top: 407, Width: 111, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label { Anchor: (Left: 14, Top: 0, Width: 87, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Rename"; }
+  }
+  Button #PackColumn { Anchor: (Left: 455, Top: 407, Width: 195, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #PackColumnText { Anchor: (Left: 14, Top: 0, Width: 171, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
   Group #RackBox { LayoutMode: Full; Visible: false;
-  Button #FitCapacity { Anchor: (Left: 24, Top: 416, Width: 226, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #FitCapacity { Anchor: (Left: 24, Top: 463, Width: 226, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label { Anchor: (Left: 14, Top: 0, Width: 202, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Fit held capacity"; }
   }
-  Button #Rack0 { Anchor: (Left: 258, Top: 416, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #Rack0 { Anchor: (Left: 258, Top: 463, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
   Label #Rack0Text { Anchor: (Left: 14, Top: 0, Width: 68, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #Rack1 { Anchor: (Left: 358, Top: 416, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #Rack1 { Anchor: (Left: 358, Top: 463, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
   Label #Rack1Text { Anchor: (Left: 14, Top: 0, Width: 68, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #Rack2 { Anchor: (Left: 458, Top: 416, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #Rack2 { Anchor: (Left: 458, Top: 463, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
   Label #Rack2Text { Anchor: (Left: 14, Top: 0, Width: 68, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #Rack3 { Anchor: (Left: 558, Top: 416, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #Rack3 { Anchor: (Left: 558, Top: 463, Width: 92, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
   Label #Rack3Text { Anchor: (Left: 14, Top: 0, Width: 68, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #UtilityFit { Anchor: (Left: 24, Top: 464, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #UtilityFit { Anchor: (Left: 24, Top: 511, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityFitText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #UtilityRun { Anchor: (Left: 236, Top: 464, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #UtilityRun { Anchor: (Left: 236, Top: 511, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityRunText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #UtilityFace { Anchor: (Left: 448, Top: 464, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #UtilityFace { Anchor: (Left: 448, Top: 511, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityFaceText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #UtilityRate { Anchor: (Left: 24, Top: 512, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #UtilityRate { Anchor: (Left: 24, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityRateText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #UtilityCell { Anchor: (Left: 236, Top: 512, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #UtilityCell { Anchor: (Left: 236, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityCellText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
-  Button #UtilityPulse { Anchor: (Left: 448, Top: 512, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Button #UtilityPulse { Anchor: (Left: 448, Top: 559, Width: 202, Height: 40); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label #UtilityPulseText { Anchor: (Left: 14, Top: 0, Width: 178, Height: 40); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   }
   }
-  Group { Anchor: (Left: 16, Top: 563, Width: 642, Height: 53); Background: #171a22; }
-  Label #Notice { Anchor: (Left: 28, Top: 563, Width: 619, Height: 53); Style: (FontSize: 15, TextColor: #ffdc9f, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Group { Anchor: (Left: 16, Top: 610, Width: 642, Height: 53); Background: #171a22; }
+  Label #Notice { Anchor: (Left: 28, Top: 610, Width: 619, Height: 53); Style: (FontSize: 15, TextColor: #ffdc9f, RenderBold: true, VerticalAlignment: Center); Text: ""; }
  }
 }

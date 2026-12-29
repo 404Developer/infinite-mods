@@ -18,13 +18,13 @@ final class Linking {
             var store = Cabinet.at(world, p);
             if (store != null && store.available()) return new Target(p, store, null, store.revision());
             var tank = Cistern.at(world, p);
-            if (tank != null && tank.intact() && !tank.busy && tank.spec().drawer() && tank.identity() != null) {
+            if (tank != null && tank.intact() && !tank.busy && tank.identity() != null) {
                 return new Target(p, null, tank, tank.revision());
             }
             return null;
         }
         boolean current(World world) { return equals(at(world, pos)); }
-        boolean drawer() { return tank != null || store.drawer(); }
+        boolean drawer() { return tank != null ? tank.spec().drawer() : store.drawer(); }
         boolean hub() { return store != null && store.hub(); }
         boolean eligible() { return !hub() && (store == null || store.node() != NetworkNode.CONNECTOR); }
         StoreLinks links() { return store == null ? tank.links() : store.links(); }

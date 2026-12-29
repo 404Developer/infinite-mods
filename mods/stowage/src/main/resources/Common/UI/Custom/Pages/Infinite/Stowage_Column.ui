@@ -1,0 +1,21 @@
+$C = "../../Common.ui";
+$C.@PageOverlay { LayoutMode: Middle;
+ Group { Anchor: (Width: 586, Height: 306); Background: #b77d3f;
+  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }
+  Group { Anchor: (Left: 12, Top: 12, Width: 562, Height: 50); Background: #43283e; }
+  Label { Anchor: (Left: 29, Top: 12, Width: 394, Height: 50); Style: (FontSize: 21, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: "Column Case"; }
+  Button #Close { Anchor: (Left: 474, Top: 20, Width: 89, Height: 34); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label { Anchor: (Left: 14, Top: 0, Width: 65, Height: 34); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Close"; }
+  }
+  Label #Summary { Anchor: (Left: 28, Top: 78, Width: 530, Height: 36); Style: (FontSize: 19, TextColor: #7cd9d7, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #Position { Anchor: (Left: 28, Top: 116, Width: 530, Height: 36); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #Notice { Anchor: (Left: 28, Top: 159, Width: 530, Height: 47); Style: (FontSize: 15, TextColor: #ffdc9f, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Button #Refresh { Anchor: (Left: 27, Top: 231, Width: 252, Height: 48); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label { Anchor: (Left: 14, Top: 0, Width: 228, Height: 48); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Refresh preview"; }
+  }
+  Button #Deploy { Anchor: (Left: 294, Top: 231, Width: 264, Height: 48); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
+  Label { Anchor: (Left: 14, Top: 0, Width: 240, Height: 48); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Deploy"; }
+  }
+ }
+}

@@ -47,6 +47,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
         });
         registry.registerSystem(new ScatterOnBreak<>(Cistern.type, Cistern::drops, true) {});
         ItemMetadataValidation.registerCodec(Cistern.DATA);
+        ItemMetadataValidation.registerCodec(ColumnCase.DATA);
         FluidLookup.registerComponent(Cistern.type);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, CisternPage.class, "StowageCistern", CisternPage::open);
         for (var id : Cistern.TYPES.keySet()) {
@@ -76,6 +77,14 @@ final class Cisterns extends RefSystem<ChunkStore> {
         Inspector.register((world, x, y, z, lines) -> {
             var tank = Cistern.at(world, BlockPos.pack(x, y, z));
             if (tank == null || !tank.intact()) return;
+            var first = tank.body(0);
+            if (first == null || !first.permitted(null, null)) return;
+            if (!tank.name().isEmpty()) lines.add(tank.name());
+            if (!tank.links().hidden(8)) lines.add(tank.id().substring(8).replace('_', ' '));
+            if (!tank.links().hidden(16) && !tank.fittings().vacant()) {
+                var tool = tank.fittings().tool();
+                lines.add(tank.fittings().count() + " capacity fittings" + (tool == null ? "" : "   /   " + tool.type()));
+            }
             for (int i = 0; i < tank.spec().cells(); i++) {
                 var port = tank.body(i);
                 if (port != null && port.permitted(null, null)) lines.add(summary(tank, i, port));

@@ -54,6 +54,10 @@ The server keeps authoritative trays in the Stowage plugin data folder's `Channe
 
 Use Secondary with a Linking Tool to inspect individual fronts, toggle a sample lock or hide and restore counts, samples, lock indicators, tier names, fittings and fill information. The tool reveals the details while respecting claims. These options change labels. They do not protect items, hide accessible inventory grids or alter stock counts reported to permitted machines.
 
+**Inspect** normally highlights accessible placements for eight seconds. The permission `stowage.network.inspect` adds a short placement ID and revision to that result. Operators with the recovery permission can also see those diagnostics. A Linking Tool or Link Key temporarily reveals readouts in an open physical store. Removing it restores the display choices. Individual front settings remain saved when the tool hides an entire category.
+
+Use **Port** on a fluid drawer or cistern to configure world-face access. Each section in a column can narrow the available directions. A controller or access point cannot widen the limits on the original tank. [Column Cases](COLUMNS.md) preserve those choices across moves.
+
 The permission `stowage.network.recover` enables **Prune missing links** at a controller and **Clear orphan** at a store whose old controller is gone. Load the relevant locations first. Recovery checks existing permissions and identities and keeps a detached placement isolated. A live link must be removed normally.
 
 ## Verification

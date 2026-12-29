@@ -65,6 +65,7 @@ final class FinishOrder {
 
     final Map<String, Integer> bill = new LinkedHashMap<>();
     final Finish design;
+    final FinishPresets.Preset preset;
     final int stores, surfaces;
     final String problem;
     private final Wall wall;
@@ -89,7 +90,10 @@ final class FinishOrder {
         this.linked = linked;
         hand = carry.hand();
         brush = hand.get();
-        design = Finish.read(brush);
+        // Resolve once. A disappearing provider must never fall back to the native price.
+        var code = Finish.brushCode(brush);
+        preset = FinishPresets.lookup(code);
+        design = preset != null ? preset.design() : Finish.nativeDesign(code);
         revision = wall == null ? 0 : wall.root.revision();
         route = resolve();
         targets = captures(route);
@@ -98,10 +102,12 @@ final class FinishOrder {
         String error = "";
         if (design == null) error = "Save a design at the Finishing Bench first.";
         else if (route.unavailable() != 0) error = "Some stores are unavailable. Check access and loaded neighbours.";
+        else if (targets.isEmpty() && (wall == null || linked)) error = "Check every section, claim and route.";
         else if (stores == 0) error = "No linked stores in reach.";
         else {
             for (var target : targets) {
-                if (design.regional() && !target.barrel()) {
+                String host = target.store == null ? target.tank.id() : target.store.spec().id();
+                if (design.regional() && !target.barrel() || preset != null && !preset.hosts().contains(host)) {
                     excluded++;
                     continue;
                 }
@@ -110,22 +116,36 @@ final class FinishOrder {
                     error = "Store unavailable. Check access.";
                     continue;
                 }
-                int cost = design.cost(old, bill);
+                int cost = preset == null ? design.cost(old, bill) : preset.charge(old, bill);
                 if (cost == 0) continue;
                 changes.add(target);
                 n += cost;
                 if (!target.ready(world, design.code())) error = "Finish unavailable. Refresh the preview.";
             }
-            if (excluded == stores) error = "Seven-piece inlays need a tiered barrel.";
+            if (excluded == stores) error = preset == null ? "Seven-piece inlays need a tiered barrel." : "This preset cannot coat these blocks.";
         }
         skipped = excluded;
         surfaces = n;
         problem = error;
     }
 
+    private Wall controller() {
+        if (wall == null || !linked || !wall.live()) return null;
+        if (wall.root.hub()) return wall;
+        var parent = wall.root.links().parent();
+        if (parent == null || wall.root.node() == null) return null;
+        var hub = Wall.open(world, parent.pos(), null, actor);
+        return hub != null && Routes.attached(hub.root, parent.pos(), anchor, wall.root.id(), wall.root.links())
+            && Routes.distance(parent.pos(), anchor) <= NetworkNode.ENVELOPE ? hub : null;
+    }
+
     private Wall.Route resolve() {
         if (wall == null) return new Wall.Route(List.of(), 0);
-        if (linked || !wall.root.controller() && !wall.root.channel()) return wall.route();
+        if (linked) {
+            var hub = controller();
+            return hub == null ? new Wall.Route(List.of(), 1) : Routes.surfaces(hub);
+        }
+        if (!wall.root.controller() && !wall.root.channel()) return wall.route();
         return wall.live() ? new Wall.Route(List.of(new Wall.Member(anchor, wall.root, 0)), 0)
             : new Wall.Route(List.of(), 1);
     }
@@ -136,21 +156,34 @@ final class FinishOrder {
             var shell = member.store().shared ? Cabinet.at(world, member.pos()) : member.store();
             if (shell != null) result.add(Target.capture(world, member.pos(), shell, null));
         }
-        if (wall == null) addTank(result, anchor);
-        else if (linked && wall.root.hub()) {
-            for (var entry : Routes.resolve(wall).tanks()) addTank(result, entry.pos());
+        if (wall == null) {
+            if (!addTank(result, anchor)) return List.of();
+        } else if (linked) {
+            var hub = controller();
+            if (hub == null) return List.of();
+            for (var entry : Routes.resolve(hub).tanks()) if (!addTank(result, entry.pos())) return List.of();
         }
         return List.copyOf(result);
     }
 
-    private void addTank(List<Target> result, long p) {
+    private boolean addTank(List<Target> result, long p) {
+        if (result.stream().anyMatch(target -> target.pos == p)) return true;
         var tank = Cistern.at(world, p);
-        if (tank != null && tank.spec() != null && tank.spec().drawer()) result.add(Target.capture(world, p, null, tank));
+        if (tank == null || !tank.intact() || tank.busy) return false;
+        if (!linked || tank.spec().drawer()) {
+            result.add(Target.capture(world, p, null, tank));
+            return true;
+        }
+        var body = tank.body(0);
+        if (body == null || !body.permitted(actor, null) || !body.endsLoaded()) return false;
+        for (var part : body.members()) result.add(Target.capture(world, part.position(), null, part));
+        return true;
     }
 
     int changed() { return changes.size(); }
 
     private boolean current(Carry carry) {
+        if (preset != null && FinishPresets.read(brush) != preset) return false;
         if (carry == null || carry.world() != world || !carry.player().getUuid().equals(actor)
                 || carry.at().distanceSquared(x(anchor)+.5, y(anchor)+.5, z(anchor)+.5) > 36
                 || !hand.equals(carry.hand()) || hand.get() != brush || !route.equals(resolve())
@@ -225,6 +258,7 @@ final class FinishOrder {
                 attempted++;
                 if (!target.set(world, design.code())) return "Could not finish the group. Payment returned.";
             }
+            if (preset != null && !preset.live()) return "Preset withdrawn. Payment returned.";
             for (var target : changes) target.commit(world, design);
             committed = true;
             return "Finished " + changes.size() + (changes.size() == 1 ? " store." : " stores.");

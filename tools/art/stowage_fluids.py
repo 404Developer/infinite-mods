@@ -2,6 +2,20 @@
 from functools import partial
 from infinite_art import pixel as px
 
+def case(part, oak, dark, teal, brass, linen):
+    pieces = [part("Skid", 0, 2, 0, 24, 4, 18, dark),
+              part("Lid", 0, 28, 0, 24, 4, 18, oak), part("Cradle", 0, 16, 0, 20, 20, 14, teal),
+              part("Seal", 0, 16, 9, 8, 10, 2, linen), part("Drop", 0, 15, 11, 4, 4, 2, teal),
+              part("Point", 0, 18, 11, 2, 2, 2, teal)]
+    for y in (5, 16, 25):
+        pieces.append(part("Collar", 0, y, 0, 22, 2, 16, brass))
+    for side in (-1, 1):
+        pieces.extend([part("Strap", 7*side, 16, 9, 3, 22, 2, dark),
+                       part("Buckle", 7*side, 21, 11, 5, 4, 2, brass),
+                       part("Grip", 13*side, 27, 0, 2, 4, 10, brass)])
+    return pieces
+
+
 GLASS = px.Ramp("Blue gauge glass", "101E36 123657 175174 287E9D 59BBD0 A0E4ED".split(), 2)
 SIZES = (8000, 12000, 16000, 32000, 64000, 128000)
 
@@ -65,13 +79,13 @@ def register(items, blocks, part, trim, oak, dark, brass, linen):
 
 def layout(folder):
     out = ['$C = "../../Common.ui";', '$C.@PageOverlay { LayoutMode: Middle;',
-           ' Group { Anchor: (Width: 674, Height: 636); Background: #b77d3f;',
+           ' Group { Anchor: (Width: 674, Height: 683); Background: #b77d3f;',
            '  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }',
            '  Group { Anchor: (Left: 12, Top: 12, Width: 650, Height: 50); Background: #43283e; }']
 
     def label(name, x, y, w, h, size=16, colour="f2e9d6", caption=""):
         key = " #"+name if name else ""
-        out.append(f'  Label{key} {{ Anchor: (Left: {x}, Top: {y}, Width: {w}, Height: {h}); '
+        out.append(f'  Label{key} {{ {"Visible: false; " if name.startswith("Tip") else ""}Anchor: (Left: {x}, Top: {y}, Width: {w}, Height: {h}); '
                    f'Style: (FontSize: {size}, TextColor: #{colour}, RenderBold: true, VerticalAlignment: Center); '
                    f'Text: "{caption}"; }}')
 
@@ -81,7 +95,7 @@ def layout(folder):
                    f'Style: (Default: (Background: #{shade}), Hovered: (Background: #{hover}), '
                    'Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);')
         cell = key.startswith("Cell")
-        if key.startswith("Rack"):
+        if cell or key.startswith("Rack") or key in ("Lock", "Deploy"):
             out.append('    Visible: false;')
         label("" if text else key+"Text", 14, 0, w-24, 32 if cell else h, caption=text)
         if cell:
@@ -96,20 +110,38 @@ def layout(folder):
         button("Cell"+str(i+1), 24, 76+i*59, 626, 51)
     for i, line in enumerate(["Each section keeps its own liquid when lifted.",
                               "Matching cisterns form a column of one liquid.",
-                              "Connect pipes to any section of the column."]):
+                              "Hold one tape per section to pack a whole column."]):
         label("Tip"+str(i), 40, 145+36*i, 585, 34, 16, "cfbca5", line)
     label("Hand", 28, 313, 620, 30, 16, "ffdb89")
     button("Pour", 24, 355, 201, 42, "Pour into tank", True)
     button("Fill", 234, 355, 212, 42, "Fill held container", True)
     button("Lock", 455, 355, 195, 42)
+    out.append('  TextField #Name { Anchor: (Left: 24, Top: 407, Width: 302, Height: 40); Padding: (Left: 8, Right: 8); '
+               'Background: #352f40; Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 30; }')
+    button("Rename", 335, 407, 111, 40, "Rename")
+    button("PackColumn", 455, 407, 195, 40, accent=True)
     out.append('  Group #RackBox { LayoutMode: Full; Visible: false;')
-    button("FitCapacity", 24, 416, 226, 40, "Fit held capacity", True)
+    button("FitCapacity", 24, 463, 226, 40, "Fit held capacity", True)
     for i in range(4):
-        button("Rack"+str(i), 258+i*100, 416, 92, 40)
+        button("Rack"+str(i), 258+i*100, 463, 92, 40)
     for i, key in enumerate(("Fit", "Run", "Face", "Rate", "Cell", "Pulse")):
-        button("Utility"+key, 24+i%3*212, 464+i//3*48, 202, 40, accent=i in (0, 5))
+        button("Utility"+key, 24+i%3*212, 511+i//3*48, 202, 40, accent=i in (0, 5))
     out.append('  }')
-    out.append('  Group { Anchor: (Left: 16, Top: 563, Width: 642, Height: 53); Background: #171a22; }')
-    label("Notice", 28, 563, 619, 53, 15, "ffdc9f")
+    out.append('  Group { Anchor: (Left: 16, Top: 610, Width: 642, Height: 53); Background: #171a22; }')
+    label("Notice", 28, 610, 619, 53, 15, "ffdc9f")
     out += [' }', '}']
     (folder / "Stowage_Cistern.ui").write_text("\n".join(out)+"\n", encoding="utf-8", newline="\n")
+
+    out = ['$C = "../../Common.ui";', '$C.@PageOverlay { LayoutMode: Middle;',
+           ' Group { Anchor: (Width: 586, Height: 306); Background: #b77d3f;',
+           '  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }',
+           '  Group { Anchor: (Left: 12, Top: 12, Width: 562, Height: 50); Background: #43283e; }']
+    label("", 29, 12, 394, 50, 21, "ffdb89", "Column Case")
+    button("Close", 474, 20, 89, 34, "Close")
+    label("Summary", 28, 78, 530, 36, 19, "7cd9d7")
+    label("Position", 28, 116, 530, 36)
+    label("Notice", 28, 159, 530, 47, 15, "ffdc9f")
+    button("Refresh", 27, 231, 252, 48, "Refresh preview")
+    button("Deploy", 294, 231, 264, 48, "Deploy", True)
+    out += [' }', '}']
+    (folder / "Stowage_Column.ui").write_text("\n".join(out)+"\n", encoding="utf-8", newline="\n")

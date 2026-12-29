@@ -65,6 +65,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         .append(new KeyedCodec<>("Network", StoreLinks.CODEC), (c, v) -> c.links = v,
             c -> c.links == StoreLinks.EMPTY ? null : c.links).add()
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (c, v) -> c.version = v, c -> c.version).add()
+        .append(new KeyedCodec<>("Name", Codec.STRING), (c,v) -> c.name = v, c -> c.name.isEmpty() ? null : c.name).add()
+        .append(new KeyedCodec<>("Sides", Codec.INTEGER), (c,v) -> c.shut = v, c -> c.shut == 0 ? null : c.shut).add()
         .append(new KeyedCodec<>("Finish", Codec.STRING), (c, v) -> c.finish = v,
             c -> c.finish.isEmpty() ? null : c.finish).add()
         .append(new KeyedCodec<>("Rack", DrawerFittings.CODEC), (c, v) -> c.rack = v,
@@ -89,11 +91,40 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     void links(StoreLinks value) { links = value; changed(); }
     private int version;
     private Cell[] cells;
+    private String name = "";
+    private int shut;
     private String finish = "";
     private long revision;
     boolean busy;
     String finish() { return finish; }
     long revision() { return revision; }
+    long position() { return pos; }
+    String name() { return name; }
+    boolean rename(String value) {
+        if (!live() || !validName(value)) return false;
+        name = value;
+        changed();
+        return true;
+    }
+    private static boolean validName(String value) {
+        return value != null && value.length() <= 30 && value.chars().noneMatch(Character::isISOControl);
+    }
+    long volume() {
+        long total = 0;
+        for (var cell : cells) total += cell.amount;
+        return total;
+    }
+    int closed(Direction face) {
+        if (face != null) return (shut >> (face.ordinal() * 2)) & 3;
+        int result = 0;
+        for (var side : Direction.ALL) result |= closed(side);
+        return result;
+    }
+    void cycle(Direction side) {
+        int shift = side.ordinal() * 2;
+        shut ^= (closed(side) ^ ((closed(side) + 1) & 3)) << shift;
+        changed();
+    }
     void finish(Finish choice) { finish = choice.code(); changed(); }
     private DrawerFittings rack = DrawerFittings.empty();
     private final Body[] cache = new Body[4];
@@ -116,6 +147,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         copy.version = version;
         copy.rack = rack.copy();
         copy.finish = finish;
+        copy.name = name;
+        copy.shut = shut;
         copy.revision = revision;
         if (cells != null) copy.cells = Arrays.stream(cells).map(c -> c == null ? null : c.copy()).toArray(Cell[]::new);
         return copy;
@@ -145,7 +178,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         var size = spec();
         if (version != 1 || size == null || cells == null || cells.length != size.cells || rack == null
                 || links == null || !links.valid(false)
-                || Finish.parse(finish) == null || Finish.parse(finish).regional() || !finish.isEmpty() && !size.drawer
+                || !validName(name) || (shut & ~4095) != 0 || Finish.parse(finish) == null || Finish.parse(finish).regional()
                 || !rack.valid(size.drawer ? 4 : 0) || !rack.supports(cells.length, true, false)) return false;
         for (var cell : cells) {
             if (cell == null || cell.amount < 0 || cell.amount > capacity() || cell.id == null
@@ -171,7 +204,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     }
 
     private boolean live() {
-        return !busy && intact() && (world == null || world.isInThread() && at(world, pos) == this);
+        return !busy && intact() && (world == null || world.isInThread() && at(world, pos) == this
+            && !com.hytaleinfinite.api.world.StorageTransfer.moving(world, pos));
     }
 
     private void changed() {
@@ -237,8 +271,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
 
     private FluidPort port(int index, Direction side) {
         var body = body(index);
-        if (body == null || !body.permitted(null, side)) return null;
-        return FluidStore.gated(body, () -> body.permitted(null, side));
+        return body == null ? null : body.port(side, 0, () -> true);
     }
 
     @Override public List<FluidPort> fluidPorts(Direction side) {
@@ -253,6 +286,27 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
 
     record Body(List<Cistern> members, int index) implements FluidPort {
         @Override public Object storageKey(long adjacentBase) { return members; }
+
+        private int closed(Direction face) {
+            int mask = 0;
+            for (var c : members) mask |= c.closed(face);
+            return mask;
+        }
+
+        FluidPort port(Direction face, int inherited, java.util.function.BooleanSupplier route) {
+            int mask = inherited | closed(face);
+            if (mask == 3 || !permitted(null, face)) return null;
+            return FluidStore.gated(this, () -> route.getAsBoolean() && (inherited | closed(face)) == mask
+                && permitted(null, face), (mask & 1) == 0, (mask & 2) == 0);
+        }
+        boolean endsLoaded() {
+            var first = members.getFirst();
+            if (first.world == null || first.spec().drawer) return true;
+            long a = first.pos, b = members.getLast().pos;
+            return com.hytaleinfinite.api.world.Blocks.sectionRef(first.world, x(a), y(a)-1, z(a)) != null
+                && com.hytaleinfinite.api.world.Blocks.sectionRef(first.world, x(b), y(b)+1, z(b)) != null;
+        }
+
         boolean permitted(UUID actor, Direction face) {
             for (var c : members) {
                 if (!c.live() || c.world != null && !Wall.permitted(c.world, c.pos, face, actor)) return false;
@@ -320,13 +374,22 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         }
     }
 
-    void restore(Cistern saved) { cells = saved.cells; rack = saved.rack; finish = saved.finish; }
+    void restore(Cistern saved) {
+        cells = saved.cells;
+        rack = saved.rack;
+        finish = saved.finish;
+        name = saved.name;
+        shut = saved.shut;
+        links = saved.links.parent() == null ? saved.links : saved.links.bind(null);
+        Arrays.fill(cache, null);
+        revision++;
+    }
 
     @SuppressWarnings("deprecation")
     List<ItemStack> drops() {
         if (!intact()) return List.of();
         var shell = new ItemStack(kind);
-        if (rack.vacant() && finish.isEmpty() && Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
+        if (rack.vacant() && finish.isEmpty() && name.isEmpty() && shut == 0 && links == StoreLinks.EMPTY && Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
         var result = shell.withMetadata(DATA, this);
         ItemMetadataValidation.requireValid(result.getMetadata());
         return List.of(result);

@@ -95,6 +95,811 @@
           }
         ]
       }
+    },
+    "State": {
+      "Definitions": {
+        "Default_Finish_Natural_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Natural_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Natural_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Lightwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Lightwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blackwood_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blackwood_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Red_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Red_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Yellow_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Yellow_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Blue_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Blue_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Orange_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Orange_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Green_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Green_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Natural": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Natural.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Lightwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Lightwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Blackwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Blackwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Red": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Yellow": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Blue": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Orange": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Green": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Violet_Violet": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Violet_Violet.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Darkwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Darkwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Deadwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Deadwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Drywood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Drywood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Goldenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Goldenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Greenwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Greenwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Hardwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Hardwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Redwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Redwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Softwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Softwood.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Default_Finish_Frame_Tropicalwood": {
+          "CustomModel": "Blocks/Infinite/Stowage/Finishes/Liquid/Copper_Cistern_Default.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Finishes/Liquid/Frame_Tropicalwood.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
     }
   }
 }

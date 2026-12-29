@@ -29,13 +29,15 @@ public final class FinishPage extends BlockScreen {
     private Finish dyeDraft = Finish.NATURAL, frameDraft = Finish.frame(Finish.Timber.Lightwood),
         inlayDraft = Finish.barrel(0);
     private FinishOrder quote;
+    private FinishPresets.Preset preset;
+    private int host;
     private boolean trim, linked, mixing;
     private Shade first;
     private String message = "";
 
     private static List<String> palette() {
         var names = new ArrayList<>(List.of("Body", "Trim", "Save", "Wash", "Mix"));
-        names.addAll(List.of("Woods", "Inlay", "Reverse"));
+        names.addAll(List.of("Woods", "Inlay", "Reverse", "Partner", "PrevOffer", "NextOffer", "NextHost"));
         for (var shade : Shade.values()) names.add(shade.name());
         for (int i = 0; i < Finish.Timber.values().length; i++) names.add("Frame" + i);
         for (int i = 0; i < PIECES.length; i++) names.add("Region" + i);
@@ -49,11 +51,12 @@ public final class FinishPage extends BlockScreen {
         pos = BlockPos.pack(x, y, z);
         hand = carry.hand();
         held = hand.get();
+        preset = FinishPresets.read(held);
         design = Finish.read(held);
         if (design == null) design = Finish.NATURAL;
         tank = wall == null && table == null ? Cistern.at(world, pos) : null;
-        frames = design.frame() != null;
-        regions = design.regional();
+        frames = preset == null && design.frame() != null;
+        regions = preset == null && design.regional();
         if (design.body() == design.trim() && (design.body() == Shade.Lightwood || design.body() == Shade.Blackwood)) {
             frameDraft = design;
         }
@@ -73,7 +76,7 @@ public final class FinishPage extends BlockScreen {
         if (table == null && !Finish.brush(carry.hand().get())) return null;
         if (table == null && wall == null) {
             var tank = Cistern.at(world, pos);
-            if (tank == null || !tank.intact() || !tank.spec().drawer()) return null;
+            if (tank == null || !tank.intact() || tank.busy) return null;
         }
         return new FinishPage(carry, block, table, wall);
     }
@@ -90,7 +93,11 @@ public final class FinishPage extends BlockScreen {
 
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String button) { return true; }
-    @Override protected List<String> buttons() { return table != null ? PALETTE : wall != null && wall.root.hub() ? GROUP : SINGLE; }
+    private boolean group() {
+        return tank != null ? !tank.spec().drawer() : wall != null && (wall.root.hub()
+            || wall.root.node() != null && wall.root.links().parent() != null);
+    }
+    @Override protected List<String> buttons() { return table != null ? PALETTE : group() ? GROUP : SINGLE; }
 
     private static String material(String id) {
         for (var timber : Finish.Timber.values()) if (id.equals(timber.plank())) return timber.name() + " plank";
@@ -98,8 +105,17 @@ public final class FinishPage extends BlockScreen {
             case Finish.RED -> "Common red flower";
             case Finish.BLUE -> "Common blue flower";
             case Finish.YELLOW -> "Common yellow flower";
-            default -> "Fibre";
+            case Finish.CLOTH -> "Fibre";
+            default -> id.length() > 25 ? id.substring(0, 24) + "…" : id;
         };
+    }
+
+    private void choose(FinishPresets.Preset next) {
+        host = 0;
+        preset = next;
+        design = next == null ? dyeDraft : next.design();
+        frames = regions = mixing = false;
+        first = null;
     }
 
     private void proof(View view, boolean trim, Shade shade) {
@@ -121,6 +137,8 @@ public final class FinishPage extends BlockScreen {
         view.visible("#Design", bench);
         view.visible("#Estimate", !bench);
         view.text("#Title", bench ? "Finishing Bench" : "Finishing Brush");
+        view.visible("#Partner", bench && (preset != null || !FinishPresets.available().isEmpty()));
+        view.text("#PartnerText", preset != null ? "Body and trim" : "Add-ons");
         view.visible("#Woods", bench);
         view.visible("#Inlay", bench);
         view.visible("#ChestProof", !design.regional());
@@ -143,15 +161,24 @@ public final class FinishPage extends BlockScreen {
         if (bench) {
             view.text("#WoodsText", frames ? "Body and trim" : "Timber frames");
             view.text("#InlayText", regions ? "Body and trim" : "Barrel inlay");
-            view.visible("#Colours", !frames && !regions);
+            view.visible("#Colours", preset == null && !frames && !regions);
+            view.visible("#Offers", preset != null);
             view.visible("#Frames", frames);
             view.visible("#Regions", regions);
-            view.visible("#Mix", !frames && !regions);
+            view.visible("#Mix", preset == null && !frames && !regions);
             view.text("#BodyText", trim ? "Body" : "Editing body");
             view.text("#TrimText", trim ? "Editing trim" : "Trim");
             view.text("#MixText", mixing ? "Cancel mix" : "Mix dyes");
             Shade chosen = trim ? design.trim() : design.body();
-            if (regions) {
+            if (preset != null) {
+                view.text("#OfferName", preset.label());
+                String id = preset.id();
+                view.text("#OfferCode", id.length() > 50 ? id.substring(0,49) + "…" : id);
+                view.text("#OfferHost", preset.hosts().get(host));
+                view.text("#NextHostText", "Host " + (host + 1) + " / " + preset.hosts().size());
+                view.text("#Recipe", material(preset.ingredient()) + "   ×   1 per changed surface");
+                view.text("#Instruction", preset.live() ? "Only the listed blocks can take this finish." : "Unavailable. Select another preset.");
+            } else if (regions) {
                 int dark = Integer.bitCount(design.inlay());
                 view.text("#Recipe", (7 - dark) + " Lightwood   +   " + dark + " Blackwood");
                 view.text("#Instruction", "Toggle pieces. Pay only for changed regions.");
@@ -170,10 +197,13 @@ public final class FinishPage extends BlockScreen {
                 "Hold a Finishing Brush and reopen to save a design.";
         } else {
             var carry = Carry.of(world, playerRef);
-            view.visible("#Scope", wall != null && wall.root.hub());
-            view.text("#ScopeText", linked ? "Controller only" : "Linked stores");
-            view.text("#Target", linked ? "Linked stores" : tank != null ? "Liquid drawer" : wall.root.hub() ? "Controller only" :
-                quote.stores == 2 ? "Paired chest" : "Single store");
+            view.visible("#Scope", group());
+            String group = tank == null ? "Linked stores" : "Whole column";
+            String single = tank != null ? tank.spec().drawer() ? "Liquid drawer" : "This section"
+                : wall.root.hub() ? "Controller only" : wall.root.node() != null ? "This block"
+                : quote.stores == 2 ? "Paired chest" : "Single store";
+            view.text("#ScopeText", linked ? single : group);
+            view.text("#Target", linked ? group : single);
             view.text("#Summary", quote.changed() + " of " + quote.stores + (quote.stores == 1 ? " store" : " stores")
                 + "    /    " + quote.surfaces + (quote.surfaces == 1 ? " surface" : " surfaces"));
             int i = 0;
@@ -185,7 +215,7 @@ public final class FinishPage extends BlockScreen {
                 view.text("#Cost" + i, "");
                 view.text("#Count" + i++, "");
             }
-            tip = !quote.problem.isEmpty() ? quote.problem : quote.skipped > 0 ? "Barrel inlay skips " + quote.skipped
+            tip = !quote.problem.isEmpty() ? quote.problem : quote.skipped > 0 ? "Design skips " + quote.skipped
                 + " incompatible stores." : quote.changed() == 0 ? "Already matches. Nothing to spend." :
                 "Apply to pay from your hotbar and inventory. Matching surfaces are free.";
         }
@@ -205,6 +235,23 @@ public final class FinishPage extends BlockScreen {
             if ("Apply".equals(button)) message = quote.apply(carry);
             if (isThere()) quote = new FinishOrder(wall, carry, linked, pos);
             return;
+        }
+        if (button.equals("Partner") || button.equals("PrevOffer") || button.equals("NextOffer")) {
+            if (button.equals("Partner") && preset != null) { choose(null); return; }
+            var options = FinishPresets.available();
+            if (options.isEmpty()) { message = "No available add-on finishes."; return; }
+            int i = preset == null ? -1 : options.indexOf(preset);
+            if (preset == null && !regions && !frames) dyeDraft = design;
+            choose(options.get(i < 0 ? 0 : Math.floorMod(i + (button.equals("PrevOffer") ? -1 : 1), options.size())));
+            return;
+        }
+        if (button.equals("NextHost")) {
+            if (preset != null) host = (host + 1) % preset.hosts().size();
+            return;
+        }
+        if (preset != null && !button.equals("Save")) {
+            if (!button.equals("Wash") && !button.equals("Woods") && !button.equals("Inlay")) return;
+            choose(null);
         }
         if (button.equals("Woods") || button.equals("Inlay")) {
             if (regions) inlayDraft = design;
@@ -243,7 +290,8 @@ public final class FinishPage extends BlockScreen {
                     message = "Finish or cancel your mix before saving.";
                     return;
                 }
-                if (hand.replace(held, design.write(held))) {
+                var next = preset == null ? design.write(held) : preset.write(held);
+                if (next != null && hand.replace(held, next)) {
                     held = hand.get();
                     message = "Design saved. Use Secondary on a store or controller.";
                 } else message = "Hold a readable Finishing Brush and reopen.";

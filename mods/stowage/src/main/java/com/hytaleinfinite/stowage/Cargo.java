@@ -22,7 +22,7 @@ final class Cargo {
         if (ItemStack.isEmpty(item) || !item.isValid() || item.getItem() == null
                 || item.getQuantity() > item.getItem().getMaxStack() || Containers.holdsItems(item)) return false;
         String id = item.getItemId();
-        if (id.startsWith("Stowage_") && id.endsWith("_Travel_Trunk") || Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
+        if (ColumnCase.ID.equals(id) || id.startsWith("Stowage_") && id.endsWith("_Travel_Trunk") || Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
                 || id.startsWith("Glyph_") && id.endsWith("Rover")
                 || id.startsWith("Kinetic_") && id.endsWith("_Package")) return false;
         var data = item.getMetadata();

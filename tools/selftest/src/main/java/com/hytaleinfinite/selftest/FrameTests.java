@@ -84,8 +84,12 @@ final class FrameTests {
     }
     private void catalogue() {
         for (var timber : Finish.Timber.values()) test(new ItemStack(timber.plank()).isValid(), "Available plank " + timber);
-        for (String id : List.of(FLUID, FLUID + "_2", FLUID + "_4", Cabinet.DRAWER, Cabinet.DRAWER + "_2",
-                Cabinet.DRAWER + "_3", Cabinet.DRAWER + "_4", StoreKind.COMPACT + 2, StoreKind.COMPACT + 3, Cabinet.CONTROLLER)) {
+        var hosts = new java.util.ArrayList<>(List.of(FLUID, FLUID + "_2", FLUID + "_4", Cabinet.DRAWER,
+            Cabinet.DRAWER + "_2", Cabinet.DRAWER + "_3", Cabinet.DRAWER + "_4", StoreKind.COMPACT + 2,
+            StoreKind.COMPACT + 3, Cabinet.CONTROLLER, "Stowage_Store_Access", "Stowage_Store_Input",
+            "Stowage_Store_Output", "Stowage_Store_IO", "Stowage_Store_Connector", "Stowage_Wall_Link"));
+        for (var tier : StoreKind.TIERS) hosts.add("Stowage_" + tier + "_Cistern");
+        for (String id : hosts) {
             var block = BlockType.getAssetMap().getAsset(id);
             for (var timber : Finish.Timber.values()) {
                 var code = Finish.frame(timber).code();

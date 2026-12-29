@@ -150,6 +150,7 @@ Only plain, single-block furniture chests with up to 27 slots qualify. Remove po
 storage first. If another player changes the stock, reopen the preview. A container with
 extra components, unopened loot or an active viewer cannot be converted. For a compatible
 third-party inventory, use a Return Tag to transfer stock without replacing the block.
+See the [additional eligible chests](WORKSHOP.md#converting-a-native-chest) for the Christmas, Dungeon and Goblin variants.
 
 ### Save personal settings
 
@@ -195,6 +196,12 @@ Breaking a section returns the liquid in that section. Placing it back joins com
 Different liquids stay separate. Fluid Drawers divide 32,000 mB evenly across one, two or four cells.
 Hold a supported container, use a vessel and select **Pour** or **Fill** for one container at a time.
 Lock a filled drawer to remember the liquid after draining it.
+
+Hold packing tape and open the vessel. **Pack column** spends one tape per section.
+**Pack drawer** uses one for the entire drawer. Use **Secondary** with the resulting
+[Column Case](COLUMNS.md) on a solid support, check the preview and press **Deploy**.
+Reconnect the new placements after the move. The case keeps the order, contents, names,
+finishes and port settings. A Linking Tool lets you configure the six world faces.
 
 ### Fit and configure a module
 

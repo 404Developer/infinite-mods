@@ -56,17 +56,20 @@ final class Workshop {
         BlockEntities.markChanged(wall.world, x(wall.pos), y(wall.pos), z(wall.pos));
     }
 
-    static String pair(Wall wall) {
+    static String pair(Wall wall, Carry carry) {
         var chest = wall.root;
         long pos = wall.pos;
         var world = wall.world;
         if (chest.spec().family() != StoreKind.Family.CHEST || !wall.live()) return "Choose a chest.";
+        if (!Linking.allowed(carry, pos) || !wall.live()) return "Cannot edit this chest.";
         if (chest.partner() != null) {
             long neighbour = offset(pos, chest.side());
             if (Blocks.sectionRef(world, x(neighbour), y(neighbour), z(neighbour)) == null) return "Load both halves to split.";
             var peer = Cabinet.at(world, neighbour);
             if (peer != null && chest.partner().equals(peer.id()) && chest.id().equals(peer.partner())) {
-                if (!peer.available() || !Wall.permitted(world, neighbour, null, wall.actor)) return "Other half unavailable.";
+                if (!Linking.allowed(carry, neighbour) || !peer.available() || Cabinet.at(world, neighbour) != peer
+                        || !wall.live() || !peer.id().equals(chest.partner()) || !chest.id().equals(peer.partner()))
+                    return "Other half unavailable.";
                 peer.pair(null, null);
                 appearance(world, neighbour, peer);
                 BlockEntities.markChanged(world, x(neighbour), y(neighbour), z(neighbour));
@@ -84,6 +87,8 @@ final class Workshop {
             if (peer == null || peer.root.channel() || peer.root.spec() != chest.spec() || peer.root.partner() != null
                     || !peer.clearLid() || chest.id().equals(peer.root.id())
                     || !rotation.equals(Blocks.rotation(world, x(next), y(next), z(next)))) continue;
+            if (!Linking.allowed(carry, next) || !peer.live() || !wall.live() || chest.partner() != null
+                    || peer.root.partner() != null) return "Cannot edit the other half.";
             chest.pair(peer.root.id(), side);
             peer.root.pair(chest.id(), side.opposite());
             appearance(world, pos, chest);
@@ -100,7 +105,8 @@ final class Workshop {
         var entity = carry.player().getReference();
         var block = Blocks.type(world, x(p), y(p), z(p));
         if (entity == null || !entity.isValid() || block == null
-                || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()) return false;
+                || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()
+                || !world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(block)) return false;
         var hand = carry.hand().get();
         for (var d : Direction.ALL) {
             var contact = new MachinePermissions.Contact(world, carry.player().getUuid(), x(p), y(p), z(p), d,
@@ -208,6 +214,7 @@ final class Workshop {
         var store = wall.root;
         if (store.controller() || !wall.live()) return "Store unavailable.";
         if (store.partner() != null) return "Split the pair before packing.";
+        if (store.links().parent() != null) return "Unlink this store before packing.";
         var hand = carry.hand();
         var tape = hand.get();
         boolean free = store.spec().family() == StoreKind.Family.TRUNK;

@@ -164,14 +164,16 @@ public final class StorePage extends BlockScreen {
         boolean preferences = settings != null && settings.visible;
         boolean manage = controls != null && controls.open && !preferences && !gear.open;
         String packName = bag == null ? "No usable pack" : bag.name();
-        String title = store == null ? packName : store.name().isBlank() ? store.displayTitle() : store.name();
+        boolean reveal = NetworkTool.reveals(carry.hand().get());
+        String title = store == null ? packName : store.name().isBlank()
+            ? (reveal ? store.spec().title() : store.displayTitle()) : store.name();
         view.text("#Title", title.length() > 23 ? title.substring(0, 22) + "…" : title);
         view.text("#Summary", held != null ? Containers.stacks(bag.items()).size() + " / " + bag.items().getCapacity()
-            + " slots used" : StowagePlugin.describe(wall));
+            + " slots used" : StowagePlugin.describe(wall, reveal));
         int size = packView ? bag == null ? 0 : bag.items().getCapacity() : controls.size(playerRef.getLanguage());
         pages = Math.max(1, Math.ceilDiv(size, 27));
         page = Math.clamp(page, 0, pages - 1);
-        String shelf = packView ? packName : controls.shelf();
+        String shelf = packView ? packName : controls.shelf(reveal);
         view.text("#Shelf", shelf + (pages > 1 ? "    /    " + (page + 1) + " of " + pages : ""));
         view.slots("#Cargo", size == 0 ? Collections.nCopies(27, ItemStack.EMPTY)
             : packView ? StackSpace.display(bag.space(), bag.items(), page * 27) : controls.display(page));
@@ -251,7 +253,7 @@ public final class StorePage extends BlockScreen {
                 }
             }
             view.slots("#List", samples);
-            controls.show(view);
+            controls.show(view, reveal);
         } else view.slots("#List", bag == null ? Collections.nCopies(9, ItemStack.EMPTY) : Cargo.grid(bag.targets(), 0, 9));
         if (held != null) {
             view.slots("#Sockets", Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));

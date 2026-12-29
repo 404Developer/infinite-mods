@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "mods/stowage/src/main/resources"
 OUTPUT = ROOT / "docs/stowage/variants.md"
 GROUPS = {
+    "Column_Case": "S05, F02",
     "Bedroll": "B08", "Creature_Carrier": "B09",
     "Linking_Tool": "N02", "Range_Fitting": "N02", "Store_Connector": "N01", "Wall_Link": "N01",
     "Store_Input": "N03", "Store_Output": "N03", "Store_IO": "N03", "Store_Access": "N03",
@@ -34,6 +35,8 @@ GROUPS = {
 
 def recipe(key, data, entries):
     if "Recipe" not in data:
+        if key == "Stowage_Column_Case":
+            return "Pack column with one tape per cistern or fluid drawer"
         if key == "Stowage_Creative_Supply":
             return "Operator issue only · Creative"
         if key == "Stowage_Infinite_Supply":

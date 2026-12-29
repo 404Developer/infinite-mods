@@ -93,6 +93,7 @@ public final class StowageTests extends JavaPlugin {
     public StowageTests(JavaPluginInit init) { super(init); }
 
     @Override protected void setup() {
+        getEntityStoreRegistry().registerSystem(new ColumnTests.Veto());
         getEntityStoreRegistry().registerSystem(new ProcessingTests.Veto());
         getEntityStoreRegistry().registerSystem(new ProcessingTests.Rewards());
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, e -> {
@@ -181,6 +182,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Field reel playback", 220, reels::play, reels::verify));
         var supply = new StowageSupplyTests(world, a, b, this::check);
         extra.add(new Stage("Authorised supply", 180, supply::play, supply::verify));
+        var columns = new ColumnTests(world, a, b, family, this::check);
+        extra.add(new Stage("Column Cases and surfaces", 699, columns::play, columns::verify));
         processing = new ProcessingTests(world, a, b, this::check);
         extra.add(new Stage("Retained grids and processing", 799, processing::play, processing::verify));
         var services = new ServiceTests(world, a, b, partner("Rootstock"), this::check);
