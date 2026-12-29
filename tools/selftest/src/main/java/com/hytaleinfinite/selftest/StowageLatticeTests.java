@@ -131,6 +131,17 @@ public final class StowageLatticeTests extends JavaPlugin {
             var request = ResourceStack.item(copper, 10);
             check(net.transfer(device, request, false, true) == 10 && cell(device) == 8, "Preview combines both sources");
             check(net.transfer(device, request, false, false) == 10, "Withdraw ten once");
+            var bus = node(6,1);
+            bus.priority(0);
+            var current = ResourceStack.item(copper,798);
+            check(net.transfer(device,current,false,false)==798 && net.stored(copper)==0, "Empty the locked drawer");
+            check(port(6,0).insert(iron,true)==0 && net.transfer(device,ResourceStack.item(copper,1),true,true)==1
+                && cell(device)==0, "Incompatible ore refused on a locked empty front");
+            check(net.transfer(device,ResourceStack.item(copper,1),true,false)==1 && cell(device)==0
+                && count(6,0,copper)==1, "Equal priority first fills a designated empty drawer");
+            check(net.transfer(device,ResourceStack.item(copper,797),true,false)==797 && cell(device)==0,
+                "An existing match also wins over an empty cell at equal priority");
+            bus.priority(40);
         }
         check(net.stored(copper) == 798 && cell(device) == 0, "Withdraw first from cell");
     }
@@ -175,6 +186,11 @@ public final class StowageLatticeTests extends JavaPlugin {
     private ItemStack iron, pick;
 
     private void buildBuses() {
+        put(-2,1,"Lattice_Interface");
+        // The storage bus has no cable connection through its working face.
+        put(-2,2,"Lattice_Glass_Cable");
+        put(-1,2,"Lattice_Glass_Cable");
+        put(-1,1,"Lattice_Storage_Bus");
         put(20, 0, "Stowage_Field_Cistern");
         put(20, 1, "Lattice_Import_Bus");
         put(19, 1, "Lattice_Creative_Energy_Cell");
@@ -197,6 +213,7 @@ public final class StowageLatticeTests extends JavaPlugin {
     }
 
     private void primeBuses() {
+        node(-1,1).configure(Direction.WEST,null,0,0);
         var importer = node(20,1);
         importer.configure(Direction.NORTH, null, 0, 0);
         importer.access(2,false);
@@ -233,6 +250,12 @@ public final class StowageLatticeTests extends JavaPlugin {
                 "Bus and unmodified underlying stock agree at " + i + " / " + (net == null ? -1 : net.stored(item)) + " vs " + count(i,7,item));
             check(net.transfer(device,ResourceStack.item(item,n),false,true)==n, "Available once at " + i);
         }
+        var loop = node(-1,1);
+        log("A03: same-grid Interface online=" + node(-2,1).online() + ", bus online=" + loop.online()
+            + ", visible=" + (loop.network()==null ? -1 : loop.network().stored(copper)));
+        check(loop.online() && node(-2,1).online() && loop.network().stored(copper)==11
+            && loop.network().transfer(loop,ResourceStack.item(copper,12),false,true)==11,
+            "A03 an Interface facing a bus on its own grid adds no second supply");
         var bus = node(6,8);
         var net = bus.network();
         var one = ResourceStack.item(torch,1);
@@ -260,6 +283,48 @@ public final class StowageLatticeTests extends JavaPlugin {
         log("A03: pack retained " + count(0,7,iron) + " iron, barrel received " + count(2,7,copper) + " copper");
         check(count(0,7,iron)==3 && count(0,7,copper)==0 && count(2,7,copper)==5 && count(2,7,iron)==0
             && cell(node(1,8))==0, "Filtered import from pack and export to barrel, exactly once");
+    }
+
+    private long localCopper(int dx) {
+        long[] result = {0};
+        for (var source : port(dx,7).stockSources())
+            source.visitStock((s,n) -> { if (s.isStackableWith(copper)) result[0] += n; });
+        return result[0];
+    }
+
+    /** The export must leave the payment on the drive until the actual receiver accepts it. */
+    private void saturation(int step) {
+        if (step==250) {
+            var rack = node(1,8);
+            var target = port(2,7).stockInputs(copper).getFirst();
+            check(target.insertStock(copper,1000,false)==670 && localCopper(2)==675, "A03 fill the entire export barrel");
+            check(rack.network().transfer(rack,ResourceStack.item(copper,3),true,false)==3 && cell(rack)==3,
+                "A03 queue three before a blocked export");
+        }
+        if (step==288) {
+            check(cell(node(1,8))==3 && localCopper(2)==675 && count(0,7,iron)==3, "Full receiver preserves the entire payment");
+            check(port(2,7).stockSources().getFirst().extractStock(copper,673,false)==673 && localCopper(2)==2,
+                "Open space at the destination");
+        }
+        if (step==365) {
+            check(cell(node(1,8))==0 && localCopper(2)==5, "A03 pending three exported once on reopening the barrel");
+            log("A03: full receiver held 675 and three waited, then two plus three after the drain");
+        }
+    }
+
+    private void counted(boolean afterRestart) {
+        var device = node(23,8);
+        var net = device.network();
+        var amount = ResourceStack.item(copper,9001);
+        if (!afterRestart) {
+            check(net.transfer(device,amount,true,true)==9001 && localCopper(23)==0, "Preview 9001 into one fitted pack");
+            check(net.transfer(device,amount,true,false)==9001 && localCopper(23)==9001, "A01 one paid insertion into a scaled pack");
+        }
+        check(net.stored(copper)==9001 && localCopper(23)==9001 && count(23,7,copper)==25,
+            "A01 visible 9001 with native maximum 25");
+        check(net.transfer(device,amount,false,true)==9001 && localCopper(23)==9001, "Capped native view does not cap a catalogue");
+        if (afterRestart) check(net.transfer(device,amount,false,false)==9001 && localCopper(23)==0
+            && net.transfer(device,amount,false,false)==0, "A01 settlement after restart cannot repeat");
     }
 
     private void outages(int step) {
@@ -402,7 +467,18 @@ public final class StowageLatticeTests extends JavaPlugin {
                     && count(12,19,new ItemStack(LIGHT))==64, "Echo stock via peer " + visitor.text("Notice"));
                 visitor.dismiss();
             }
+            case 211 -> {
+                bar.clear();
+                bar.setItemStackForSlot((short)1,new ItemStack("Stowage_Stack_Extreme"),false);
+                openStore(23,7);
+            }
+            case 223 -> visitor.click("Belt",1,false);
+            case 229 -> {
+                check(ItemStack.isEmpty(bar.getItemStack((short)1)), "Activate a real pack fitting " + visitor.text("Notice"));
+                visitor.dismiss();
+            }
             case 253 -> {
+                counted(false);
                 verifyAliases(true);
                 for (int i : SPANS) put(i,20,"air");
             }
@@ -602,11 +678,12 @@ public final class StowageLatticeTests extends JavaPlugin {
             compact();
             fluids();
             mounted();
-            if (resume) { delivery(); verifyAliases(false); resumeCraft(); }
+            if (resume) { delivery(); counted(true); verifyAliases(false); resumeCraft(); }
             else reserveCraft();
         }
         if (!resume) {
             outages(step);
+            saturation(step);
             configureAliases(step);
         }
         else if (step == 230) { verifyCraft(); finish(true); }

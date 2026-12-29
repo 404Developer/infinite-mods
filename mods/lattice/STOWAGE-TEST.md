@@ -31,6 +31,19 @@ pack has not changed.
    another. Leave 250 mB of room for water. A filtered Import Bus should move
    only 250 mB from a 1,000 mB source.
 
+6. Set the drawer and empty drive to equal priority. Empty the locked
+   drawer and insert one matching item. The empty drawer should take it.
+   Repeat with a second matching item. The drive should still be empty.
+7. Try a Storage Bus facing a blank Interface on the same network. Connect
+   both around the side with Glass Cable. The terminal must count the
+   underlying items only once.
+8. Fill the export barrel. Check the pending payment in the drive before
+   and after making room. Only the amount accepted should leave the drive.
+9. Place an Iron Pack and fit Extreme Stack. With 9,001 copper in the pack,
+   compare the terminal and the ordinary face. Expect a catalogue total of
+   9,001 and up to 25 copper per native withdrawal. After restart, check that
+   withdrawing the full amount once exhausts the same balance.
+
 Record the ZIP name, active filters, power, before and after quantities and
 any errors. Real client rendering, multiplayer races and large networks need
 separate checks. Back up the test save before changing builds.
