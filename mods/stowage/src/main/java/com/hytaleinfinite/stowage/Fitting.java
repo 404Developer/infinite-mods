@@ -20,7 +20,13 @@ enum Fitting {
     TANK("Reservoir", false, true, false, true),
     CELL("Energy_Cell", false, true, false, true),
     COMPRESSION("Compression", true, false, false),
+    SUPPLY("Infinite_Supply", true, true, false),
     PLAYER("Reel_Player", true, true, false, true),
+    GRID("Crafting_Grid", true, true, false),
+    CUTTER("Stonecutter", true, true, false),
+    FURNACE("Furnace", "Automatic_Furnace"),
+    SMOKER("Smoker", "Automatic_Smoker"),
+    BLAST("Blast_Furnace", "Automatic_Blast_Furnace"),
     STACK("Stack_2", true, true, false),
     COMPACTOR("Compactor", true, true, true),
     DISPOSAL("Disposal", true, true, true),
@@ -43,11 +49,18 @@ enum Fitting {
             ITEMS.put(kind.id, kind);
             if (kind.upgrade != null) ITEMS.put(kind.upgrade, kind);
         }
+        ITEMS.put(Supply.CREATIVE, SUPPLY);
         for (var scale : StackScale.values()) ITEMS.put(scale.id, STACK);
     }
 
     Fitting(String suffix, boolean store, boolean portable, boolean filter) {
         this(suffix, store, portable, filter, filter);
+    }
+
+    Fitting(String suffix, String automatic) {
+        id = "Stowage_" + suffix;
+        upgrade = "Stowage_" + automatic;
+        store = portable = filter = true;
     }
 
     Fitting(String suffix, boolean store, boolean portable, boolean filter, boolean upgradeable) {

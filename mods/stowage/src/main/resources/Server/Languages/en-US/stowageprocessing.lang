@@ -1,0 +1,17 @@
+# Stowage processing fittings
+items.Stowage_Crafting_Grid.name = Crafting Grid
+items.Stowage_Crafting_Grid.description = Keep a recipe on the fitting. Set materials and pack the missing costs from storage.
+items.Stowage_Stonecutter.name = Stonecutter
+items.Stowage_Stonecutter.description = Cut stone with an eligible Builder's recipe. Select Recipes in Fittings.
+items.Stowage_Furnace.name = Furnace
+items.Stowage_Furnace.description = Smelt one timed furnace batch. Select a recipe and right-click a fuel sample in Recipes.
+items.Stowage_Smoker.name = Smoker
+items.Stowage_Smoker.description = Cook one campfire batch. Choose a fuel and leave room for returns.
+items.Stowage_Blast_Furnace.name = Blast Furnace
+items.Stowage_Blast_Furnace.description = Smelt ore using tier two furnace timing. Paid heat stays with this fitting.
+items.Stowage_Automatic_Furnace.name = Automatic Furnace
+items.Stowage_Automatic_Furnace.description = Repeat a selected furnace recipe while loaded. Use Stop to change it.
+items.Stowage_Automatic_Smoker.name = Automatic Smoker
+items.Stowage_Automatic_Smoker.description = Repeat a selected smoker recipe while loaded. Use Stop to change it.
+items.Stowage_Automatic_Blast_Furnace.name = Automatic Blast Furnace
+items.Stowage_Automatic_Blast_Furnace.description = Repeat a selected blast furnace recipe while loaded. Use Stop to change it.

@@ -2,6 +2,7 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
 import java.util.UUID;
@@ -10,7 +11,10 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** One private trial per operation. Never take payment from player equipment or a second host. */
 final class ServiceHost {
+    final World world;
     final Carry carry;
+    private final UUID actor;
+    private final boolean automated;
     final long pos;
     final UUID id;
     final SimpleItemContainer stock, tray;
@@ -23,6 +27,14 @@ final class ServiceHost {
     private final ItemStack shell;
 
     private ServiceHost(Carry carry, Wall wall, PlacedPack placed, long pos, Slot held, Pack bag) {
+        this(carry.world(), carry.player().getUuid(), carry, wall, placed, pos, held, bag, false);
+    }
+
+    private ServiceHost(World world, UUID actor, Carry carry, Wall wall, PlacedPack placed, long pos,
+                        Slot held, Pack bag, boolean automated) {
+        this.world = world;
+        this.actor = actor;
+        this.automated = automated;
         this.carry = carry;
         this.pos = pos;
         this.wall = wall;
@@ -49,6 +61,34 @@ final class ServiceHost {
         if (bag == null) return null;
         var host = new ServiceHost(carry, null, placed, pos, held, bag);
         return host.live() ? host : null;
+    }
+
+    /** Loaded, local stock only. Repeat work needs machine access in addition to its owner's permission. */
+    static ServiceHost station(World world, long pos, PlacedPack placed, WorkOrder order, Carry carry) {
+        ServiceHost host;
+        if (placed == null) {
+            var wall = Wall.open(world, pos, null, order.owner, order.repeat);
+            if (wall == null || !wall.root.supportsGear() || wall.root.controller()) return null;
+            host = new ServiceHost(world, order.owner, carry, wall, null, pos, null, null, order.repeat);
+        } else {
+            var slot = placed.slot();
+            var bag = Channels.bound(slot.get()) ? null : Pack.read(slot.get());
+            if (bag == null) return null;
+            host = new ServiceHost(world, order.owner, carry, null, placed, pos, slot, bag, order.repeat);
+        }
+        return host.live() ? host : null;
+    }
+
+    ServiceHost fresh() {
+        if (!live()) return null;
+        var next = held == null ? null : Pack.read(shell);
+        if (held != null && next == null) return null;
+        return new ServiceHost(world, actor, carry, wall, placed, pos, held, next, automated);
+    }
+
+    boolean permitsRepeat() {
+        if (carried()) return true;
+        return (wall == null || wall.root.closed(null) == 0) && Wall.permitted(world, pos, null, null);
     }
 
     boolean carried() { return wall == null && placed == null; }
@@ -78,10 +118,11 @@ final class ServiceHost {
     }
 
     boolean live() {
+        if (automated && !permitsRepeat()) return false;
         if (wall != null) return wall.live() && wall.clearLid() && revision == wall.root.revision();
         if (held.get() != shell) return false;
         if (placed == null) return held.equals(carry.pack());
-        return held == placed.slot() && placed.live(carry.world(), pos, null, carry.player().getUuid());
+        return held == placed.slot() && placed.live(world, pos, null, actor);
     }
 
     int units(short i) { return store == null ? bag.units(i) : store.units(i); }
@@ -111,24 +152,30 @@ final class ServiceHost {
 
     /** Reserve a bottle return on the trial. A full host cancels the whole dose. */
     boolean give(ItemStack item) {
+        return !ItemStack.isEmpty(item) && item.getQuantity() == 1 && offer(item);
+    }
+
+    boolean offer(ItemStack item) {
         if (!Cargo.allowed(item) || !Fitting.INPUT.allows(tray, item, stock)) return false;
-        if (store != null && store.drawer()) return store.put(item, false) == 1;
+        int count = item.getQuantity();
+        if (store != null && store.drawer()) return store.put(item, false) == count;
         var space = store == null ? bag.space() : store.space();
         return (space == null ? Cargo.insert(stock, item, this::reserved, false)
-            : space.offer(stock, item, 1, this::reserved, false)) == 1;
+            : space.offer(stock, item, count, this::reserved, false)) == count;
     }
 
     boolean save() {
         if (store == null) {
             var written = bag.write(shell);
             if (written == null || !live() || !held.replace(shell, written)) return false;
-            if (placed != null) BlockEntities.markChanged(carry.world(), x(pos), y(pos), z(pos));
+            if (placed != null) BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+            if (carry != null) Processing.refresh(carry, held, shell);
             return true;
         }
         store.touch();
         if (Packed.write(store, new ItemStack(store.spec().id())) == null || !live()) return false;
         wall.root.adopt(store);
-        BlockEntities.markChanged(carry.world(), x(pos), y(pos), z(pos));
+        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
         return true;
     }
 
@@ -139,7 +186,7 @@ final class ServiceHost {
         if (apply.getAsBoolean()) return true;
         if (before != null && wall.root.revision() == store.revision()) {
             wall.root.adopt(before);
-            BlockEntities.markChanged(carry.world(), x(pos), y(pos), z(pos));
+            BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
         } else if (held != null) {
             var written = bag.write(shell);
             var now = held.get();

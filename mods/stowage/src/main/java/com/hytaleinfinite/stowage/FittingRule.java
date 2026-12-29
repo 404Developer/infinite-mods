@@ -83,7 +83,9 @@ final class FittingRule {
         .append(new KeyedCodec<>("ChildFirst", Codec.BOOLEAN), (p, v) -> p.childFirst = v, p -> p.childFirst).add()
         .append(new KeyedCodec<>("Samples", SimpleItemContainer.CODEC), (p, v) -> p.samples = v, p -> p.samples).add()
         .append(new KeyedCodec<>("Unit", PackUnit.CODEC), (p, v) -> p.unit = v, p -> p.unit).add()
+        .append(new KeyedCodec<>("SupplySeed", ItemStack.CODEC), (p,v) -> p.seed=v, p -> p.seed).add()
         .append(new KeyedCodec<>("Deck", ReelDeck.CODEC), (p,v) -> p.deck = v, p -> p.deck).add()
+        .append(new KeyedCodec<>("Work", WorkOrder.CODEC), (p,v) -> p.work = v, p -> p.work).add()
         .append(new KeyedCodec<>("Press", Compactor.CODEC), (p,v) -> p.press = v, p -> p.press).add()
         .append(new KeyedCodec<>("Bin", Disposal.CODEC), (p,v) -> p.bin = v, p -> p.bin).add()
         .append(new KeyedCodec<>("Pipe", Pipeline.CODEC), (p, v) -> p.pipe = v, p -> p.pipe).add()
@@ -94,7 +96,9 @@ final class FittingRule {
     boolean paused, deny, childFirst;
     PackUnit unit;
     Pipeline pipe;
+    ItemStack seed;
     ReelDeck deck;
+    WorkOrder work;
     Compactor press;
     Disposal bin;
     Mode mode = Mode.DEFAULT;
@@ -112,6 +116,7 @@ final class FittingRule {
             if (meta == null || !meta.containsKey(KEY)) {
                 var rule = new FittingRule();
                 if (kind == Fitting.PLAYER) rule.deck = new ReelDeck(module);
+                if (WorkOrder.role(kind)) rule.work = new WorkOrder();
                 if (kind == Fitting.COMPACTOR) rule.press = new Compactor();
                 if (kind == Fitting.DISPOSAL) rule.bin = new Disposal();
                 if (Pipeline.role(kind)) rule.pipe = Pipeline.create(kind);
@@ -120,7 +125,9 @@ final class FittingRule {
             if (!meta.isDocument(KEY)) return null;
             var rule = module.getFromMetadataOrNull(DATA);
             if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 || rule.mode.ordinal() >= modes(module)
+                    || rule.seed != null && !Supply.accepts(module,rule.seed)
                     || (kind == Fitting.PLAYER) != (rule.deck != null) || rule.deck != null && !rule.deck.valid(module)
+                    || WorkOrder.role(kind) != (rule.work != null) || rule.work != null && !rule.work.valid(module)
                     || (kind == Fitting.COMPACTOR) != (rule.press != null) || rule.press != null && !rule.press.valid(module)
                     || (kind == Fitting.DISPOSAL) != (rule.bin != null) || rule.bin != null && !rule.bin.valid(rule)
                     || Pipeline.role(kind) != (rule.pipe != null) || rule.pipe != null && !rule.pipe.valid(module)
@@ -144,6 +151,7 @@ final class FittingRule {
             var kind = Fitting.type(module);
             if (kind == null) return null;
             if (deck == null && kind == Fitting.PLAYER) deck = new ReelDeck(module);
+            if (work == null && WorkOrder.role(kind)) work = new WorkOrder();
             if (press == null && kind == Fitting.COMPACTOR) press = new Compactor();
             if (bin == null && kind == Fitting.DISPOSAL) bin = new Disposal();
             if (pipe == null && Pipeline.role(kind)) pipe = Pipeline.create(kind);

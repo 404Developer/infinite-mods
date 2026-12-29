@@ -9,6 +9,8 @@ BLANK = "Stowage_Blank_Fitting"
 GOLD = "Ingredient_Bar_Gold"
 GLASS = "Ingredient_Crystal_Blue"
 RECIPES = {
+    "Infinite_Supply": ("Server-issued. Set aside one plain item and draw copies in Adventure with a survival grant.", []),
+    "Creative_Supply": ("Operator fitting for Creative mode. Select one plain item in cargo to seed a private supply.", []),
     "Blank_Fitting": ("A brass contact plate for crafting fittings.", [(art.COPPER, 1), (art.FIBRE, 2)]),
     "Input_Filter": ("Limit incoming items by sample or existing stock.", [(BLANK, 1), (art.HIDE_ID, 1)]),
     "Output_Filter": ("Filter outgoing automation and supply transfers.", [(BLANK, 1), (art.STEEL, 1)]),
@@ -160,6 +162,21 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind in ("Infinite_Supply", "Creative_Supply"):
+            # Twin enamel loops joined under a raised brass keeper.
+            glaze = art.TEAL if kind == "Infinite_Supply" else art.LINEN
+            for sign in (-1,1):
+                relief("Outside", sign*7, 0, 2, 4, glaze)
+                for side in (-1,1):
+                    relief("Shoulder", sign*5, side*3, 4, 2, glaze)
+                    relief("Link", sign*2, side*2, 2, 2, glaze)
+            relief("Keeper", 0, 0, 4, 2, art.BRASS, 1)
+            if kind == "Creative_Supply":
+                relief("Crown", 0, 5, 6, 2, art.BRASS)
+                for x in (-3,0,3): relief("Tooth", x, 7, 2, 2, art.BRASS)
+            else:
+                relief("Pod", 0, -5, 4, 2, art.CEDAR)
+                relief("Sprout", 0, -7, 2, 2, art.LINEN)
         elif kind == "Reel_Player":
             for x in (-4, 4):
                 relief("Spool", x, 2, 6, 6, art.LINEN)

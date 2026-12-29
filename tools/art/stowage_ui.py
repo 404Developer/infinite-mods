@@ -25,7 +25,7 @@ def layout(folder):
         label = f" #{name}" if name else ""
         align = "HorizontalAlignment: Center, " if centre else ""
         write(f'    Label{label} {{ {rect(x,y,w,h)}')
-        if name == "KitHint":
+        if name in {"KitHint", "WorkSearch"}:
             write('      Visible: false;')
         write(f'      Style: (FontSize: {size}, RenderBold: true, TextColor: #{colour}, {align}VerticalAlignment: Center);')
         write(f'      Text: "{value}";')
@@ -33,7 +33,7 @@ def layout(folder):
 
     def button(name, x, y, w, title="", accent=False):
         normal, hover = ("236268", "2b8187") if accent else ("593858", "835175")
-        optional = name in {"Rig", "ParentPack", "StowHand", "StowPockets", "Pair", "Half", "Rotate", "Timber", "Profile", "Lock", "Display", "Readout",
+        optional = (name.startswith("Work") and name not in {"WorkExit", "WorkReset"}) or name in {"ServiceOpen", "Rig", "ParentPack", "StowHand", "StowPockets", "Pair", "Half", "Rotate", "Timber", "Profile", "Lock", "Display", "Readout",
                             "Upgrade", "PackStore", "Sort", "Matches", "Order", "Lift", "Settings", "Arrange"} or name.startswith(("Front", "Rack"))
         write(f'    Button #{name} {{ {rect(x,y,w,34)}')
         if optional:
@@ -133,6 +133,14 @@ def layout(folder):
     button("RigPause", 587, 202, 182, accent=True)
     button("RigNext", 775, 202, 88, ">")
     button("RigOrder", 493, 246, 370)
+    write('    Group #RigSupply { LayoutMode: Full; Visible: false;')
+    grid("SupplyItem", 493, 246, 1, 1, 52)
+    text("SupplyMode", 556, 252, 304, 32, 16, colour="ffdb89")
+    text("SupplyHint", 493, 301, 370, 25, 14)
+    button("SupplyOne", 493, 330, 182, "Take one")
+    button("SupplyStack", 681, 330, 182, "Take stack", True)
+    button("SupplyReturn", 493, 374, 370, "Return seed to cargo")
+    write('    }')
     write('    Group #RigDeck { LayoutMode: Full; Visible: false;')
     grid("ReelSlots", 493, 244, 6, 2, 38)
     text("ReelTrack", 728, 245, 135, 23, 15, colour="ffdb89")
@@ -173,6 +181,28 @@ def layout(folder):
     button("RigApply", 743, 467, 120, accent=True)
     button("RigExit", 493, 506, 181, "Back", True)
     button("ServiceOpen", 681, 506, 182, accent=True)
+    button("WorkOpen", 681, 506, 182, "Recipes", True)
+    write('    }')
+    write('    Group #WorkPanel { LayoutMode: Full; Visible: false;')
+    text("WorkSearch", 493, 149, 52, 34, 15, "Find")
+    write(f'    TextField #WorkFind {{ {rect(541,149,214,34)} Visible: false; Padding: (Left: 8, Right: 8); Background: #352f40;')
+    write('      MaxLength: 42; Style: (FontSize: 16, TextColor: #f2e9d6); }')
+    button("WorkPrev", 762, 149, 47, "<")
+    button("WorkNext", 816, 149, 47, ">")
+    text("WorkRecipe", 493, 188, 370, 27, 15, colour="ffdb89")
+    grid("WorkGrid", 493, 220, 3, 3, 46)
+    text("WorkYield", 649, 220, 214, 25, 14, "PRODUCTS  +  RETURNS", "ffdb89")
+    grid("WorkOutputs", 649, 248, 5, 2, 43)
+    text("WorkBench", 649, 332, 214, 24, 14)
+    text("WorkCost", 493, 359, 370, 25, 14)
+    text("WorkStatus", 493, 386, 370, 25, 14, colour="ffdb89")
+    button("WorkSave", 493, 420, 116, "Keep grid")
+    button("WorkList", 616, 420, 120, "Add to list")
+    button("WorkPack", 743, 420, 120)
+    button("WorkRun", 493, 463, 181, accent=True)
+    button("WorkRepeat", 681, 463, 182, accent=True)
+    button("WorkExit", 493, 506, 181, "Fittings")
+    button("WorkReset", 681, 506, 182)
     write('    }')
     write('    Group #ServicePanel { LayoutMode: Full; Visible: false;')
     button("ServiceMode", 493, 149, 370, accent=True)

@@ -11,6 +11,7 @@ final class GearPanel {
     static final List<String> BUTTONS = List.of("Rig", "RigExit", "RigPause", "RigPrev", "RigNext", "RigMode",
         "RigDeny", "RigClear", "RigSave", "RigOrder", "RigDye", "RigApply", "RigUnitFlow", "RigUnitSide", "RigUnitAuto", "ParentPack",
         "RigConfig", "RigOption0", "RigOption1", "RigOption2", "RigOption3", "RigOption4", "RigOption5",
+        "SupplyOne", "SupplyStack", "SupplyReturn",
         "ReelPlay", "ReelStop", "ReelReplay", "ReelShuffle", "ReelRepeat", "ReelNext");
     short selected;
     Finish.Shade swatch = Finish.Shade.Natural;

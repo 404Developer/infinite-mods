@@ -12,7 +12,9 @@ GROUPS = {
     "Store_Input": "N03", "Store_Output": "N03", "Store_IO": "N03", "Store_Access": "N03",
     "Link_Key": "N05", "Echo_Drawer": "F05",
     "Hopper": "U06", "Pump": "U10", "Disposal": "U04",
+    "Creative_Supply": "U11", "Infinite_Supply": "U11",
     "Reel_Player": "U08", "Field_Reel": "U08",
+    "Crafting_Grid": "U07", "Stonecutter": "U07", "Furnace": "U07", "Smoker": "U07",
     "Stack_": "U09", "Compression": "U06",
     "Feeding": "U03", "Consumable": "U03", "Portable_Anvil": "B07", "Portable_Smithy": "B07",
     "Compactor": "U05", "Fibre_Bale": "U05", "Pressed_Felt": "U05",
@@ -32,6 +34,10 @@ GROUPS = {
 
 def recipe(key, data, entries):
     if "Recipe" not in data:
+        if key == "Stowage_Creative_Supply":
+            return "Operator issue only · Creative"
+        if key == "Stowage_Infinite_Supply":
+            return "Server issue only · Adventure grant required · recipe disabled"
         if key.endswith("_Pack") and len(key.split("_")) == 4:
             _, tier, shade, _ = key.split("_")
             dyes = {"Red": "Red", "Yellow": "Yellow", "Blue": "Blue", "Orange": "Red + Yellow",
@@ -71,7 +77,7 @@ def render():
         f"**{len(entries)} items · {placeable} placeable · {recipes} Workbench recipes**",
         "",
         "Each row is an open gameplay check. The item link opens its actual definition. "
-        "Use Tinkering at the Workbench unless the row calls for an upgrade. "
+        "Use Tinkering at the Workbench unless the row names another route, such as an upgrade or server issue. "
         "The output is one item unless shown otherwise. A recipe in the jar still needs a crafting trial.",
         "",
         "Regenerate with `python tools/art/stowage_catalogue.py" + chr(96)

@@ -86,11 +86,14 @@ public final class StowageTests extends JavaPlugin {
     private FinishTests finishes;
     private record Stage(String title, int end, IntConsumer play, Runnable verify) {}
     private final List<Stage> extra = new ArrayList<>();
+    private ProcessingTests processing;
     private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
 
     @Override protected void setup() {
+        getEntityStoreRegistry().registerSystem(new ProcessingTests.Veto());
+        getEntityStoreRegistry().registerSystem(new ProcessingTests.Rewards());
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, e -> {
             if (e.getWorld().getName().equals("default")) first.compareAndSet(null, e.getWorld());
         });
@@ -127,7 +130,10 @@ public final class StowageTests extends JavaPlugin {
                     if (resume) reopen();
                     else run();
                 }
-                if (resume && tick == ready + 18) finish(true);
+                if (resume && tick == ready + 264) {
+                    processing.resumed();
+                    finish(true);
+                }
                 if (!resume && tick > ready + 4) {
                     if (joined == 0 && (a.hasJoined() & b.hasJoined())) joined = tick + 16;
                     if (joined != 0 && tick >= joined) play(tick - joined);
@@ -163,8 +169,13 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Bedroll and creature carrier", 799, wilds::play, wilds::verify));
         var reels = new StowageReelTests(world, a, b, this::check);
         extra.add(new Stage("Field reel playback", 220, reels::play, reels::verify));
+        var supply = new StowageSupplyTests(world, a, b, this::check);
+        extra.add(new Stage("Authorised supply", 180, supply::play, supply::verify));
+        processing = new ProcessingTests(world, a, b, this::check);
+        extra.add(new Stage("Retained grids and processing", 799, processing::play, processing::verify));
         var services = new ServiceTests(world, a, b, family, this::check);
         extra.add(new Stage("Consumables, portable trades and experience", 799, services::play, services::verify));
+        extra.add(new Stage("In-flight furnace", 159, processing::freeze, () -> {}));
     }
 
     private void playExtra(int step) {

@@ -556,6 +556,45 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+    Group #RigSupply { LayoutMode: Full; Visible: false;
+    ItemGrid #SupplyItem { Anchor: (Left: 493, Top: 246, Width: 48, Height: 48);
+      SlotsPerRow: 1; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #SupplyMode { Anchor: (Left: 556, Top: 252, Width: 304, Height: 32);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #SupplyHint { Anchor: (Left: 493, Top: 301, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #SupplyOne { Anchor: (Left: 493, Top: 330, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Take one";
+    }
+    }
+    Button #SupplyStack { Anchor: (Left: 681, Top: 330, Width: 182, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Take stack";
+    }
+    }
+    Button #SupplyReturn { Anchor: (Left: 493, Top: 374, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Return seed to cargo";
+    }
+    }
+    }
     Group #RigDeck { LayoutMode: Full; Visible: false;
     ItemGrid #ReelSlots { Anchor: (Left: 493, Top: 244, Width: 224, Height: 72);
       SlotsPerRow: 6; AreItemsDraggable: false; RenderEmptySlots: true;
@@ -800,9 +839,137 @@ $C.@PageOverlay {
     }
     }
     Button #ServiceOpen { Anchor: (Left: 681, Top: 506, Width: 182, Height: 34);
+      Visible: false;
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #ServiceOpenText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #WorkOpen { Anchor: (Left: 681, Top: 506, Width: 182, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Recipes";
+    }
+    }
+    }
+    Group #WorkPanel { LayoutMode: Full; Visible: false;
+    Label #WorkSearch { Anchor: (Left: 493, Top: 149, Width: 52, Height: 34);
+      Visible: false;
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Find";
+    }
+    TextField #WorkFind { Anchor: (Left: 541, Top: 149, Width: 214, Height: 34); Visible: false; Padding: (Left: 8, Right: 8); Background: #352f40;
+      MaxLength: 42; Style: (FontSize: 16, TextColor: #f2e9d6); }
+    Button #WorkPrev { Anchor: (Left: 762, Top: 149, Width: 47, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 47, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+    Button #WorkNext { Anchor: (Left: 816, Top: 149, Width: 47, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 47, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+    Label #WorkRecipe { Anchor: (Left: 493, Top: 188, Width: 370, Height: 27);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    ItemGrid #WorkGrid { Anchor: (Left: 493, Top: 220, Width: 134, Height: 134);
+      SlotsPerRow: 3; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 42, SlotIconSize: 36, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #WorkYield { Anchor: (Left: 649, Top: 220, Width: 214, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "PRODUCTS  +  RETURNS";
+    }
+    ItemGrid #WorkOutputs { Anchor: (Left: 649, Top: 248, Width: 211, Height: 82);
+      SlotsPerRow: 5; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 39, SlotIconSize: 33, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    Label #WorkBench { Anchor: (Left: 649, Top: 332, Width: 214, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #WorkCost { Anchor: (Left: 493, Top: 359, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #WorkStatus { Anchor: (Left: 493, Top: 386, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #WorkSave { Anchor: (Left: 493, Top: 420, Width: 116, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 116, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Keep grid";
+    }
+    }
+    Button #WorkList { Anchor: (Left: 616, Top: 420, Width: 120, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Add to list";
+    }
+    }
+    Button #WorkPack { Anchor: (Left: 743, Top: 420, Width: 120, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WorkPackText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #WorkRun { Anchor: (Left: 493, Top: 463, Width: 181, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WorkRunText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #WorkRepeat { Anchor: (Left: 681, Top: 463, Width: 182, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WorkRepeatText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #WorkExit { Anchor: (Left: 493, Top: 506, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Fittings";
+    }
+    }
+    Button #WorkReset { Anchor: (Left: 681, Top: 506, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WorkResetText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
