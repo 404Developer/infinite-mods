@@ -36,6 +36,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         .documentation("Save format version.").add()
         .append(new KeyedCodec<>("Id", Codec.UUID_STRING), (c, v) -> c.id = v, c -> c.id)
         .documentation("Stable identity assigned on placement.").add()
+        .append(new KeyedCodec<>("Channel", Codec.STRING), (c, v) -> c.ticket = v, c -> c.ticket).add()
         .append(new KeyedCodec<>("Network", StoreLinks.CODEC), (c, v) -> c.links = v,
             c -> c.links == StoreLinks.EMPTY ? null : c.links).add()
         .append(new KeyedCodec<>("Revision", Codec.LONG), (c, v) -> c.revision = v, c -> c.revision)
@@ -89,6 +90,12 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     private String finish = "";
     private SlotPlan plan;
     private StoreLinks links = StoreLinks.EMPTY;
+    private String ticket;
+    // Only bank snapshots have this bit. A block or an item never owns the channel tray.
+    boolean shared;
+    String ticket() { return ticket; }
+    void ticket(String value) { ticket = value; revision++; }
+    boolean channel() { return ticket != null || spec() != null && spec().echo(); }
     private World level;
     private long at;
     void attach(World world, long pos) { level = world; at = pos; }
@@ -106,7 +113,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
 
     public static boolean toggleLock(World world, long pos, UUID actor, ItemStack sample) {
         var port = Wall.open(world, pos, null, actor);
-        if (port == null || !port.root.toggleLock(sample)) return false;
+        if (port == null || port.root.channel() || !port.root.toggleLock(sample)) return false;
         BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
         return true;
     }
@@ -130,6 +137,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
 
     public UUID id() { return id; }
     public long revision() { return revision; }
+    void touch() { revision++; }
     public StoreKind spec() { return StoreKind.of(kind); }
     public boolean drawer() { return spec() != null && spec().divided(); }
     public boolean controller() { return hub() || node() != null; }
@@ -157,7 +165,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     }
     SimpleItemContainer items() { return items; }
 
-    boolean supportsGear() { return StoreGear.slots(spec()) > 0; }
+    boolean supportsGear() { return !channel() && StoreGear.slots(spec()) > 0; }
     boolean fitted() { return gear != null && !gear.isEmpty(); }
     boolean advanced(Fitting kind) {
         short i = gear == null ? -1 : kind.index(gear);
@@ -652,6 +660,8 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         invalidPlan = trial.invalidPlan;
         rack = trial.rack.copy();
         links = trial.links;
+        ticket = trial.ticket;
+        shared = trial.shared;
         gear = trial.gear == null ? null : trial.gear();
         bulk = trial.bulk == null ? null : trial.bulk.copy();
         plan = invalidPlan || trial.plan == null ? null : trial.plan.copy(trial.slots());

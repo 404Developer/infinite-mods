@@ -6,6 +6,10 @@ import java.util.Map;
 
 /** The asset ID selects every size. A save or item cannot choose its own capacity. */
 public record StoreKind(String id, String tier, Family family, int compartments, int stacks, int sockets) {
+    public static final String ECHO = "Stowage_Echo_Drawer";
+    private static final StoreKind ECHO_KIND = new StoreKind(ECHO, "Field", Family.DRAWER, 1, 32, 0);
+    // A private inventory schema. The highest pack tier is smaller than a chest of that tier.
+    static final StoreKind PACK_120 = new StoreKind("Stowage_SharedPack120", "Adamantite", Family.CHEST, 1, 120, 0);
     public enum Family { CHEST, BARREL, TRUNK, LIMITED, DRAWER, CONTROLLER, COMPACT, ARMOURY }
     public static final String ARMOURY = "Stowage_Armoury", COMPACT = "Stowage_Compacting_Drawer_";
     public static final List<String> TIERS = List.of("Field", "Copper", "Iron", "Gold", "Cobalt", "Adamantite");
@@ -35,18 +39,21 @@ public record StoreKind(String id, String tier, Family family, int compartments,
 
     private static void add(StoreKind kind) { ALL.put(kind.id, kind); }
     public static StoreKind of(String id) {
+        if (ECHO.equals(id)) return ECHO_KIND;
+        if (PACK_120.id.equals(id)) return PACK_120;
         var store = ALL.get(id);
         return store == null ? NetworkNode.kind(id) : store;
     }
     public static List<String> blocks() { return List.copyOf(ALL.keySet()); }
     static List<String> registered() {
-        return java.util.stream.Stream.concat(ALL.keySet().stream(), NetworkNode.ids().stream()).toList();
+        return java.util.stream.Stream.of(ALL.keySet(), NetworkNode.ids(), List.of(ECHO)).flatMap(java.util.Collection::stream).toList();
     }
     public int capacity() { return compartments * stacks; }
     public boolean divided() { return family == Family.DRAWER || family == Family.LIMITED || family == Family.COMPACT; }
     public boolean compact() { return family == Family.COMPACT; }
     public boolean armoury() { return family == Family.ARMOURY; }
-    public boolean rack() { return family == Family.DRAWER || compact(); }
+    public boolean echo() { return ECHO.equals(id); }
+    public boolean rack() { return family == Family.DRAWER && !echo() || compact(); }
     public String title() { return id.substring("Stowage_".length()).replace('_', ' '); }
     public static String kit(String tier) { return "Stowage_" + tier + "_Kit"; }
 
@@ -57,7 +64,7 @@ public record StoreKind(String id, String tier, Family family, int compartments,
 
     public StoreKind upgrade(String kit) {
         int target = grade(kit);
-        if (target <= TIERS.indexOf(tier) || rack() || armoury() || family == Family.CONTROLLER) return null;
+        if (target <= TIERS.indexOf(tier) || echo() || rack() || armoury() || family == Family.CONTROLLER) return null;
         return of(id.replace("Stowage_" + tier + "_", "Stowage_" + TIERS.get(target) + "_"));
     }
 }

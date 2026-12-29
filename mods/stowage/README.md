@@ -208,6 +208,26 @@ Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nestin
 
 A Protection fitting prevents ordinary damage and breaking while placed. Use **Lift** to recover the pack. A dropped fitted pack receives invulnerability and loses its despawn timer. This does not change the world's death rules.
 
+### Move supplies on a timer
+
+Fit a **Hopper** in an ordinary store. It starts by pulling one item from above
+and pushing one down every 30 ticks. In **Transfer settings**, cycle the world
+face and choose **Off**, **Pull in** or **Push out**. The basic model uses top
+and bottom, batches of one or four, and intervals of 30 or 100 ticks. The
+advanced model adds four horizontal faces, 16 or 64 items and a 10-tick setting.
+Each pulse attempts one outgoing batch before one incoming batch.
+
+A **Pump** starts with its sides closed. In a placed pack, fit a Reservoir too.
+Choose an intake to fill it or an outlet to drain it. In a chest, barrel or
+placed Travel Trunk, set an intake and a different outlet between two tanks.
+The store relays the liquid directly. Use 250 or 500 mB per pulse. An advanced
+pump adds 1,000 and 4,000 mB and the 10-tick interval.
+
+Advanced models accept a sample on each selected face. Click an item for a
+hopper or a filled container for a pump. **Common filters** still apply on
+every side. The store's port settings and claims can also refuse a transfer.
+**Close all sides** stops movement and keeps the samples.
+
 See [drawer fittings and tray controls](WORKSHOP.md) for the separate bulk storage options.
 
 ## First trip ingredients
@@ -251,7 +271,7 @@ With the API and Kinetic builds from this branch, a Stock Link can see a drawer 
 and through a multi-store controller without counting it twice. The ledger queries
 `ItemPort.stockSources()` and withdraws each allocation through the original route.
 On older builds, connect either the controller or its members to avoid counting stock twice.
-Lattice is optional. An [integrated development branch](../../docs/stowage/compatibility.md#digital-storage-trials) tests real buses, priority, canonical stock and shared tanks. Further crafting and failure cases remain open.
+Lattice is optional. An [integrated development branch](../../docs/stowage/compatibility.md#digital-storage-trials) tests real buses, priority, canonical stock, shared tanks and a crafting order paid by a locked drawer and a cell. Larger networks and competing requests remain under test.
 
 ## Verification
 

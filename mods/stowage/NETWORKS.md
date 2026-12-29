@@ -1,0 +1,68 @@
+# Stowage networks
+
+Development build for Hytale 0.8.3. All the items below are Workbench recipes in Tinkering. Their asset names start with `Stowage_`.
+
+## Connect a workshop
+
+1. Place a `Store_Controller`. It can already reach its six immediate neighbours. Hold a `Linking_Tool` and use Secondary on the controller. Choose **Select controller**. The mark travels with this tool.
+2. Use Secondary on another store and choose **Link**. The tool shows the placement coordinates and current binding. For a drawer wall, set **First corner** at one drawer and **Link region** at the opposite drawer. Press again after checking the number. The inclusive box can contain up to 4,096 blocks. A protected or out-of-range drawer cancels the whole edit.
+3. Use **Unlink** or **Unlink region** before assigning the drawer to another controller. Unlinked stores stay isolated until you choose **Allow discovery** or link them again. Unlinking a region skips unmarked drawers.
+4. Use **Inspect** to highlight accessible stores for eight seconds. **Clear selection** on a controller removes the marker and first corner from the tool. These marks and the selected controller identify places. They confer no permissions.
+
+The base drawer radius is eight blocks along each axis. Install up to three `Range_Fitting` items using **Fit range** on the controller for radii of 16, 24 and 32. **Recover range** returns a fitting when there is space and no distant drawer will be stranded. Item drawers, limited barrels, compacting drawers, Echo and fluid drawers use this range. A controller has up to 256 direct marks.
+
+**Discover connected** follows touching chests, barrels, trunks and general storage through a wall. The envelope extends 15 blocks along each axis from the controller. Place a `Store_Connector` in the chain to reach across a single empty block in a straight line. A solid obstruction blocks the route. Place and mark a `Wall_Link` next to a separate group to start another chain. The wall link fits against a wall. It uses the same 15-block envelope. Only explicitly marked drawers and immediate drawer neighbours join this route. Controllers and automation ports do not extend it.
+
+Physical paths are cached. Changing a watched placement or its links invalidates affected routes. Each stock operation rechecks the installations, live permissions, relevant sides and any air gap. Unloaded stores are unavailable. Replacing a controller at the same coordinates does not take over old marks.
+
+## Use ports
+
+Mark each port with the Linking Tool as above. Each port is an entrance to its own controller. Nothing is stored in the port.
+
+| Asset suffix | Item and fluid access | Personal use |
+| --- | --- | --- |
+| `Store_Input` | Insert | Link settings |
+| `Store_Output` | Extract | Link settings |
+| `Store_IO` | Both ways | Link settings |
+| `Store_Access` | Both ways | Open the controller nearby, including Return Tags |
+
+Choose a world face on the Linking Tool screen and cycle **Port** through both ways, output, input and closed. The built-in direction and live claim still apply. An input configured for output closes that face. The other faces keep their own settings. The controller and a direct drawer expose the same underlying storage identity. Stock callers can inspect each accessible member separately through `stockSources` and `stockInputs`. Multiple routes to the same drawer still count once. Fluid drawer cells are separate views of their original tank.
+
+Open **Controls** at the controller or an access point. **Stow held** offers the held stack, including new types. **Stow matches** checks ordinary supplies in storage and keeps the hotbar intact. Both favour a locked sample, then a matching stack or remembered slot. Only a transfer that allows new types can start a new front. Within a priority, explicit links keep their order and neighbours use a fixed traversal order. Equipment, packs and fittings are excluded from automatic deposits.
+
+### Make a return trip
+
+Hold a `Return_Tag` at the controller or either linked access point and choose **Bind**. The binding identifies the controller. With a pack fitted for Deposit, Restock or both, choose **Stow**, **Restock** or **Both** to preview. The pack keeps its requested quantity before offering surplus to existing matches. Equipment and protected slots stay put. Confirm within six blocks of the same entrance.
+
+Another player, a machine or a craft taking items can change the available stock. Confirmation checks the entrance and controller, the members, their versions, the bound tag and selected pack. A stale confirmation transfers nothing and refreshes the quote. Review the new quantities before pressing again. A successful quote can pay out only once.
+
+## Share one inventory
+
+A `Link_Key` pairs two identical empty chests, barrels, item drawers, limited barrels or placed packs. Remove fittings, pairings, sample locks and slot plans first. Packs need the same tier and colour and no protected slots or restock targets. Use Secondary on the first store with the key, choose **New primary** and **Copy code**. Use Secondary with that key on the matching empty second store and choose **Join**.
+
+For an `Echo_Drawer`, hold a Linking Tool and open the drawer with Use. Create a primary and copy its frequency. Repeat at another Echo drawer and choose **Join**. Up to 64 Echo endpoints can share a frequency, including across worlds on the same server. A saved frequency is separate from the tool's selected controller. Only the owner can use a copied code to add a view or change group membership. A player's ability to use a physical store still follows local permissions.
+
+Open a linked store normally to see the shared inventory. Click a stack to transfer or right-click for one. Use **Next front** for divided stores. A linked pack opens the same inventory while carried. Only placed packs expose an automation port. Normal pack fittings, nesting, dyeing, pickup and Return Tag service are unavailable on a linked pack. Detach it first. One shared tray cannot be fitted or upgraded independently through one of its views.
+
+**Clear tool** erases the code from the tool. Empty a group before detaching or resetting it. Detach secondary views before the primary. **Reset channel** on the primary retires the entire empty group after confirmation. At a retired endpoint use **Clear retired**. Breaking a linked store gives back its endpoint shell. The shell carries a reference and the original store settings. Replacing it reconnects to the same stock under a new placement identity. Protect a primary shell as carefully as the stored items.
+
+A shared transfer synchronously rewrites the channel ledger. Keep this cost in mind on very large networks. Ordinary unshared inventory transfers stay in the local world.
+
+The server keeps authoritative trays in the Stowage plugin data folder's `Channels.bson`. Back it up with all worlds and player data while the server is stopped. A disconnect or channel read failure leaves inaccessible stock untouched. Retired or unreadable references cannot create replacement stock. Shared transactions replace the ledger atomically and can roll back a rejected inventory payment. A file replacement and a world save are separate durability boundaries. Admins should restore a consistent backup after a failed save.
+
+## Inspect and recover
+
+Use Secondary with a Linking Tool to inspect individual fronts, toggle a sample lock or hide and restore counts, samples, lock indicators, tier names, fittings and fill information. The tool reveals the details while respecting claims. These options change labels. They do not protect items, hide accessible inventory grids or alter stock counts reported to permitted machines.
+
+The permission `stowage.network.recover` enables **Prune missing links** at a controller and **Clear orphan** at a store whose old controller is gone. Load the relevant locations first. Recovery checks existing permissions and identities and keeps a detached placement isolated. A live link must be removed normally.
+
+## Verification
+
+The strict standalone workshop on the installed Hytale 0.8.3 server and assets passed 1,455 checks before shutdown and 239 after restart. The full family pass ran 1,534 and 265. The isolated network fixture also passed in both configurations. These are development results from successive builds.
+
+- [NetworkTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkTests.java) covers the tool, connected and marked walls, blocked gaps, disconnected controllers, paid range, sided item and fluid access, two access points, hidden samples, protected edits, reserved stock, reach and reset.
+- [ChannelTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ChannelTests.java) moves a loaded Echo shell between two live worlds, rejects another player's copied frequency, removes a primary chest, carries and replaces a linked pack and reopens the saved balances.
+- [NetworkFamilyTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkFamilyTests.java) uses a Signals hopper, a filtered Circuitry pipe, a Glyph Link Port and terminal, and a Rover taking stock during an open Restock preview.
+- [ChannelChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelChecks.java) exercises failed payment rollback, reload, stale snapshots, owner checks, reset and pack capacities. [NetworkChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/NetworkChecks.java) checks link codecs and deterministic routing. The 4,330-check offline suite, carried visual checks, translations, particles and menu atlas passed together.
+
+A competing stock withdrawal exercises the reservation boundary in the local suite. The local fixture does not run a Lattice crafting processor. Its storage bus and crafting checks belong to the optional Lattice suite.

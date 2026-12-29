@@ -18,7 +18,8 @@ import com.hytaleinfinite.stowage.Cabinet;
 import com.hytaleinfinite.stowage.NetworkPage;
 import com.hytaleinfinite.stowage.NetworkTool;
 import com.hytaleinfinite.stowage.StorePage;
-import java.util.List;
+import com.hytaleinfinite.stowage.Pack;
+import com.hytaleinfinite.stowage.SharedPage;
 import java.util.function.BiConsumer;
 import org.joml.Vector3i;
 
@@ -31,22 +32,27 @@ final class NetworkTests {
         BRIDGE = p(2062, 2060), GAP = p(2063, 2060), LAST = p(2064, 2060), TAIL = p(2065, 2060),
         GROUP = p(2053, 2053), REMOTE = p(2054, 2053), DRAWER = p(2064, 2064), FAR = p(2069, 2064),
         FLUID = p(2065, 2064), INPUT = p(2054, 2066), OUTPUT = p(2056, 2066), IO = p(2058, 2066),
-        ACCESS = p(2060, 2066), EXTRA = p(2062, 2066), STRAY = p(2054, 2067);
+        ACCESS = p(2060, 2066), EXTRA = p(2062, 2066), STRAY = p(2054, 2067),
+        ORPHAN = p(2070, 2068), LEAF = p(2067, 2066);
     private static final String CU = "Ingredient_Bar_Copper", FE = "Ingredient_Bar_Iron";
     private final World world;
     private final PretendPlayer a, b;
-    private final boolean family;
+    private ItemPort north;
+    private FluidPort northTank;
+    private ItemStack reserved;
+    private final NetworkFamilyTests devices;
     private final BiConsumer<Boolean, String> check;
     private ItemContainer bar, pockets;
     private MachinePermissions.Registration deny;
-    private ItemPort old;
+    private final ChannelTests channels;
     private static long p(int x, int z) { return pack(x, Y, z); }
 
     NetworkTests(World world, PretendPlayer a, PretendPlayer b, boolean family, BiConsumer<Boolean, String> check) {
         this.world = world;
         this.a = a;
         this.b = b;
-        this.family = family;
+        devices = family ? new NetworkFamilyTests(world, check) : null;
+        channels = new ChannelTests(world, a, b, check);
         this.check = check;
     }
 
@@ -70,6 +76,12 @@ final class NetworkTests {
         test(page != null, "Link tool page at " + at);
         a.open(page);
     }
+    private void second(long at) {
+        b.stand(x(at)+.5, y(at), z(at)+2.5);
+        var page = NetworkPage.open(world, b.ref(), new Vector3i(x(at), y(at), z(at)));
+        test(page != null, "Second controller tool");
+        b.open(page);
+    }
     private void prepare() {
         var ref = a.ref().getReference();
         Player.setGameMode(ref, GameMode.Adventure, ref.getStore());
@@ -83,6 +95,14 @@ final class NetworkTests {
         bar.setItemStackForSlot((short) 1, new ItemStack("Stowage_Range_Fitting"), false);
         place(HUB, Cabinet.CONTROLLER);
         place(SECOND, Cabinet.CONTROLLER);
+        place(ORPHAN, "Stowage_Store_IO");
+        place(LEAF, Cabinet.CHEST);
+        var actor = b.ref().getReference();
+        Player.setGameMode(actor, GameMode.Adventure, actor.getStore());
+        var other = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        other.setActiveSlot((byte) 0, actor, actor.getStore());
+        other.getInventory().setItemStackForSlot((short) 0, new ItemStack(NetworkTool.LINK), false);
+        second(SECOND);
         place(FIRST, Cabinet.CHEST);
         place(BRIDGE, "Stowage_Store_Connector");
         place(LAST, "Stowage_Field_Barrel");
@@ -137,17 +157,56 @@ final class NetworkTests {
             ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS);
     }
 
+    private void transferScreen() {
+        var blank = new ItemStack(Pack.IRON);
+        var bag = Pack.read(blank);
+        test(bag.fit(new ItemStack(Pack.RESTOCK)) && bag.target(new ItemStack(CU), 1), "Fit local restock pack");
+        hold(new ItemStack(Pack.TAG));
+        bar.setItemStackForSlot((short) 1, bag.write(blank), false);
+        stand(SECOND);
+        var page = StorePage.open(a.ref(), BlockModule.getBlockEntity(world, x(SECOND), Y, z(SECOND)));
+        test(page != null, "Open replacement controller");
+        a.open(page);
+    }
+    private void openKey(long p) {
+        stand(p);
+        var page = SharedPage.open(world, a.ref(), new Vector3i(x(p), y(p), z(p)));
+        test(page != null, "Open empty group");
+        a.open(page);
+    }
+
     void play(int step) {
+        channels.play(step);
+        if (devices != null) devices.play(step);
+        switch (step) {
+            case 5 -> b.click("Select");
+            case 10, 25 -> b.dismiss();
+            case 15 -> second(ORPHAN);
+            case 20 -> b.click("Add");
+            case 30 -> {
+                var retained = port(ORPHAN);
+                test(retained != null && retained.insert(new ItemStack(CU), false) == 1, "Live secondary port");
+                put(SECOND, "air");
+                test(!retained.canInsert() && !retained.canExtract(), "Disconnected controller closes cached handles");
+                put(SECOND, Cabinet.CONTROLLER);
+                test((port(ORPHAN) == null || !port(ORPHAN).canInsert()) && !retained.canInsert()
+                    && port(LEAF).extract(1, s -> true, true) != null, "New controller cannot inherit the old binding");
+            }
+        }
         switch (step) {
             case 0 -> prepare();
             case 5, 155, 185 -> a.click("Select");
             case 10 -> a.click("Connected");
             case 15 -> {
                 test(port(HUB).stockSources().size() == 3, "Cross one clear gap from a connector");
+                var held = port(HUB).stockSources().stream().filter(source -> source.storageBase(HUB) == TAIL).findFirst().orElseThrow();
+                deny(BRIDGE);
+                test(!held.canExtract() && port(HUB).stockSources().size() == 1, "A retained downstream handle rechecks its connector");
+                deny.close();
                 put(GAP, "Rock_Stone");
-                test(port(HUB).stockSources().size() == 1, "Gap obstruction closes the downstream branch");
+                test(!held.canExtract() && port(HUB).stockSources().size() == 1, "Gap obstruction closes the downstream branch");
                 put(GAP, "air");
-                test(port(HUB).stockSources().size() == 3, "Opening a gap re-enables the cached branch");
+                test(held.canExtract() && port(HUB).stockSources().size() == 3, "Opening a gap re-enables the cached branch");
                 a.dismiss();
             }
             case 20 -> link(FAR);
@@ -218,10 +277,77 @@ final class NetworkTests {
                     "Held and match-only deposits leave unassigned types alone");
                 a.dismiss();
             }
+            case 565 -> {
+                hold(new ItemStack(NetworkTool.LINK));
+                north = ItemLookup.find(world, x(ACCESS), Y, z(ACCESS), Direction.NORTH);
+                northTank = FluidLookup.find(world, x(ACCESS), Y, z(ACCESS), Direction.NORTH);
+                test(north.canInsert() && northTank.canInsert(), "Open sided access");
+                link(ACCESS);
+            }
+            case 570, 580, 585 -> a.click("Flow");
+            case 575 -> {
+                test(!north.canInsert() && north.canExtract() && port(ACCESS).canInsert()
+                    && !northTank.canInsert() && tank(ACCESS).canInsert(), "Tightening a face revokes held views only there");
+                a.click("Flow");
+            }
+            case 590 -> {
+                test(north.canInsert() && north.canExtract() && northTank.canInsert(), "Re-open the same face");
+                a.dismiss();
+            }
+            case 600 -> transferScreen();
+            case 605 -> a.click("Bind");
+            case 610, 635 -> a.click("Restock");
+            case 615 -> {
+                test(a.text("Preview").contains("1 out"), "Preview one requested bar");
+                reserved = port(SECOND).stockSources().getFirst().extract(1, s -> CU.equals(s.getItemId()), false);
+                test(reserved != null, "Reserve the requested supply for another consumer");
+                a.click("Confirm");
+            }
+            case 620 -> {
+                test(a.text("Notice").contains("Things changed") && a.text("Preview").contains("0 out")
+                    && Pack.read(bar.getItemStack((short) 1)).items().isEmpty(), "Refresh stale quantity without acting");
+                a.click("Confirm");
+            }
+            case 630 -> test(port(LEAF).insert(reserved, false) == 1, "Release competing reservation");
+            case 640 -> {
+                test(a.text("Preview").contains("1 out"), "Restock once the reservation clears");
+                stand(GROUP);
+                a.click("Confirm");
+            }
+            case 645 -> {
+                test(Pack.read(bar.getItemStack((short) 1)).items().isEmpty()
+                    && port(LEAF).extract(1, s -> true, true) != null, "Out-of-reach click cannot debit the store");
+                a.dismiss();
+            }
+            case 660 -> {
+                place(p(2070,2054), Cabinet.CHEST);
+                place(p(2072,2054), Cabinet.CHEST);
+                hold(new ItemStack(NetworkTool.KEY));
+                openKey(p(2070,2054));
+            }
+            case 665 -> a.click("Create");
+            case 670 -> a.click("Copy");
+            case 675, 695, 720, 735 -> a.dismiss();
+            case 680, 725 -> openKey(p(2072,2054));
+            case 685 -> a.click("Join");
+            case 690 -> {
+                notice("Joined");
+                a.click("Reset");
+            }
+            case 700 -> {
+                test(port(p(2072,2054)).canInsert(), "Secondary cannot reset the primary");
+                openKey(p(2070,2054));
+            }
+            case 705, 710 -> a.click("Reset");
+            case 715 -> test(!port(p(2072,2054)).canInsert() && port(p(2070,2054)).canInsert(), "Retire all secondary handles");
+            case 730 -> a.click("Forget");
+            case 740 -> test(port(p(2072,2054)).canInsert()
+                && !port(p(2072,2054)).storageKey(0).equals(port(p(2070,2054)).storageKey(0)), "Restore two independent placements");
         }
     }
 
     void verify() {
+        channels.verify();
         test(port(ACCESS).stockSources().size() == 6 && port(EXTRA).storageKey(EXTRA).equals(port(HUB).storageKey(HUB)),
             "Restore connected routes, region and entrances");
         test(store(DRAWER).locked() && store(DRAWER).hidden(0) && !store(DRAWER).showAmount(0)

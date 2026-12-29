@@ -62,7 +62,7 @@ public final class StorePage extends BlockScreen {
         if (pos == null || carry == null) return null;
         var placed = ref.getStore().getComponent(ref, PlacedPack.type);
         var wall = placed == null ? Wall.open(world, pack(pos.x, pos.y, pos.z), null, player.getUuid()) : null;
-        if (placed != null ? Pack.read(placed.slot().get()) == null : wall == null) return null;
+        if (placed != null ? Pack.read(placed.slot().get()) == null : wall == null || wall.root.channel()) return null;
         var page = new StorePage(carry, pos, wall, placed);
         return page.isThere() ? page : null;
     }
@@ -82,7 +82,7 @@ public final class StorePage extends BlockScreen {
         if (placed != null) return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
             && placed.live(world, pack(x, y, z), null, playerRef.getUuid()) && held.get() == shell;
         if (held != null) return root.equals(carry.pack()) && held.get() == shell && shell != null;
-        return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && wall.clearLid();
+        return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && !wall.root.channel() && wall.clearLid();
     }
 
     @Override protected boolean permitInput() { return isThere(); }
@@ -526,7 +526,7 @@ public final class StorePage extends BlockScreen {
         lines = 0;
         selectedPack = carry.pack();
         selectedTag = wall.root.controller() ? carry.hand() : null;
-        trip = ReturnTrip.preview(world, wall.pos, playerRef.getUuid(), selectedPack, selectedTag, choice);
+        trip = ReturnTrip.local(carry, wall.pos, selectedPack, selectedTag, choice);
         notice = trip == null ? "Store unavailable." : !trip.problem().isEmpty() ? trip.problem()
             : "Preview only. Down goes to the store, up goes into your pack.";
     }
@@ -534,8 +534,8 @@ public final class StorePage extends BlockScreen {
     private void confirm(Carry carry) {
         if (trip == null || !trip.problem().isEmpty()) { notice = "Choose a valid preview first."; return; }
         if (!Objects.equals(selectedPack, carry.pack()) || selectedTag != null && !selectedTag.equals(carry.hand()) || !trip.current()) {
-            trip = null;
-            notice = "Things changed. No transfer made. Choose an action to preview again.";
+            preview(carry, mode);
+            notice = "Things changed. No transfer made. Review the refreshed preview.";
             return;
         }
         if (trip.confirm()) {

@@ -12,7 +12,7 @@ Put one storage bus against the Store Controller. A network terminal should see 
 
 **Release checked.** [Pack 0.0.10](https://github.com/404Developer/hytale-infinite/blob/46f3360b18a03665658cec9bad68e4cdad76d44d/packs/hytale-infinite/pack.json) ships [Infinite 0.9.0](https://github.com/404Developer/infinite-mods/releases/tag/v0.9.0) for Hytale 0.8.x. The [Field Guide](https://github.com/404Developer/infinite-docs/blob/6402a7c28f983fba07dc331dd768d4d37574f914/README.md) lists API, Kinetic, Circuitry, Signals, Rootstock and Glyph. The new Stowage design calls its portable box the **Travel Trunk** to distinguish it from Glyph's 27-slot [Field Case](https://github.com/404Developer/infinite-mods/blob/8e7fccecc2dcba3f9ca8cf0865a257498f248bdd/mods/glyph/README.md#L163-L175) and Circuitry's Carry Case.
 
-**Lattice is the pack's Applied Energistics 2 project.** The [development branch at 4b724e0d8](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7) contains Lattice 0.1.0. Testing uses a local combined branch with partner-side changes. The released pack remains unchanged.
+**Lattice is the pack's Applied Energistics 2 project.** The [development branch at 4b724e0d8](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7) contains Lattice 0.1.0. Testing uses a separate combined branch with partner-side changes. The released pack remains unchanged.
 
 ## Use the existing ports first
 
@@ -52,18 +52,21 @@ The 0.9.0 item port answers a transfer request. A searchable terminal also needs
 
 ## Digital storage trials
 
-**29 December 2026 · combined branch tests.** The first strict two-boot trial on Hytale 0.8.3 passed 87 checks and 12 after restart. It uses physical Lattice storage buses and a powered drive. The fixtures run on `feature/stowage-lattice` against the partner revision above and include changes to how Lattice reads and withdraws stock. Results apply to that combination.
+**29 December 2026 · combined branch tests.** The [extended trial](https://github.com/404Developer/infinite-mods/blob/feature/stowage-lattice/tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java) at `3324b9b9c` passed 169 checks and 30 after restart on Hytale 0.8.3. It uses real powered Lattice networks with Stowage `9b45ce5aa`. The separate `feature/stowage-lattice` branch contains changes to how Lattice reads and withdraws stock. The results apply to that combination.
 
 | Trial | Partial evidence |
 | --- | --- |
 | A01 | A drawer held seven copper and a chest four. Connecting buses to both the controller and drawer originally displayed 18 and previewed 14. Both now report 11, including after reload. |
 | A02 | A high-priority drawer accepted 40 of 48 copper and the cell accepted eight. A ten-item withdrawal emptied the cell and left 798 in the drawer. |
+| A03 | A filtered Import Bus took five copper from a placed pack, leaving three iron. An Export Bus sent exactly five copper to the barrel. Insertion-only and extraction-only buses blocked the reverse transfer. |
+| A04 | An insertion-only bus left an unpaid order waiting. Two-way access allowed a paid order to reserve one copper bar from the drawer and two Fibre from a cell. A competing order failed. Cancellation restored the inputs once. A new paid order was suspended and resumed across restart, producing one Blank Fitting. |
 | A05 | One copper crate and one bar yielded 82 canonical units. The network exposed only the bars. Withdrawing 81 left one after reboot. |
-| A06 | Lava in the first reservoir stayed separate. A 1,000 mB offer to a partly filled water reservoir accepted 250 mB. Two buses on the same column saw 9,000 mB and only 7,000 mB free. |
+| A06 | A powered Import Bus took 250 mB from a cistern holding 1,000 mB. The water reservoir rose from 7,750 to 8,000 mB and the cistern retained 750 mB. The three other cells held 24,000 mB of lava throughout. Two buses on one column saw 9,000 mB and only 7,000 mB free. |
+| A07 | The network lost sight of stock under a denied claim. Cutting power or removing a storage bus left 64 torches available locally. A replacement bus restored access while the retired handle remained invalid. |
 
 The API resolves each member with `stockSources()` and `stockInputs(sample)`. Keep each view's permissions and apply the bus filter before counting. Use `visitStock` for exact balances, `insertStock` and `extractStock` for counted transfers, and `FluidLookup.storageKey` when multiple taps reach a single bank. Large offers require explicit `bulkStock()` support. Always charge for the amount actually transferred.
 
-Run A01–A08 with Stowage and **Lattice** together. Keep separate results for any test substitute. The Lattice runs are open until its build is available.
+Run A01–A08 with Stowage and **Lattice** together. Keep separate results for any test substitute. The recorded checks cover part of these scenarios. The full trials remain open.
 
 Use the [AE2 storage bus](https://guide.appliedenergistics.org/1.21/items-blocks-machines/storage_bus/), [import, export and priority rules](https://guide.appliedenergistics.org/1.21.1/ae2-mechanics/import-export-storage/) and [autocrafting guide](https://guide.appliedenergistics.org/1.21.1/ae2-mechanics/autocrafting/) as player-behaviour references. Confirm the host's actual terminology and available features at integration time.
 

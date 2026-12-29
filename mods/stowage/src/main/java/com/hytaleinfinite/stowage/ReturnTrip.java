@@ -2,11 +2,14 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** One quote for one exact carried pack. Consume it once, on the world's thread. */
@@ -65,6 +68,7 @@ public final class ReturnTrip {
     private final List<Line> lines = new ArrayList<>();
     private ItemStack result;
     private boolean used;
+    private PlayerRef viewer;
     private String problem = "";
 
     public static boolean bind(World world, long pos, UUID actor, Slot tag) {
@@ -81,6 +85,13 @@ public final class ReturnTrip {
     public static ReturnTrip preview(World world, long pos, UUID actor, Slot pack, Slot tag, Mode mode) {
         var wall = Wall.open(world, pos, null, actor);
         return wall == null ? null : new ReturnTrip(wall, pack, tag, mode);
+    }
+
+    /** Interactive quotes also bind reach, active tag and the selected pack to this player. */
+    static ReturnTrip local(Carry carry, long pos, Slot pack, Slot tag, Mode mode) {
+        var trip = preview(carry.world(), pos, carry.player().getUuid(), pack, tag, mode);
+        if (trip != null) trip.viewer = carry.player();
+        return trip;
     }
 
     private ReturnTrip(Wall wall, Slot pack, Slot tag, Mode mode) {
@@ -186,6 +197,12 @@ public final class ReturnTrip {
     public String problem() { return problem; }
 
     public boolean current() {
+        if (viewer != null) {
+            var here = Carry.of(wall.world, viewer);
+            long p = wall.pos;
+            if (here == null || here.at().distanceSquared(BlockPos.x(p)+.5, BlockPos.y(p)+.5, BlockPos.z(p)+.5) > 36
+                    || !Objects.equals(pack, here.pack()) || tag != null && !tag.equals(here.hand())) return false;
+        }
         if (used || !wall.live() || pack == null || pack.get() != original || tag != null && tag.get() != ticket
                 || !route.equals(wall.route())) return false;
         for (int i = 0; i < revisions.length; i++) {
@@ -194,24 +211,11 @@ public final class ReturnTrip {
         return true;
     }
 
-    /** The caller checks the player's continued reach and ownership of both slots. */
+    /** Detached API inventories rely on their caller for ownership. The player page uses local(). */
     public boolean confirm() {
-        if (result == null || !current()) return false;
+        boolean ready = result != null && current();
         used = true;
-        // The only fallible write is the inventory CAS. Keep listeners out of the participating
-        // stores until both sides are visible. The remaining writes swap private trays, without callbacks.
-        for (var member : route.members()) member.store().busy = true;
-        try {
-            if (!pack.replace(original, result)) return false;
-            for (int i = 0; i < revisions.length; i++) {
-                if (trial.get(i).revision() == revisions[i]) continue;
-                var member = route.members().get(i);
-                member.store().adopt(trial.get(i));
-                member.changed(wall.world);
-            }
-            return true;
-        } finally {
-            for (var member : route.members()) member.store().busy = false;
-        }
+        if (!ready) return false;
+        return wall.apply(route.members(), trial, () -> pack.replace(original, result));
     }
 }

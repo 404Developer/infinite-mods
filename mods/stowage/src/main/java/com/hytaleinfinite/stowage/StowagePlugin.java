@@ -57,7 +57,7 @@ public final class StowagePlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register("StowageUseFitting", UseFitting.class, UseFitting.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageConvert", ConvertChest.class, ConvertChest.CODEC);
-        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", StorePage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", SharedPage::placed);
         registrations.record(() -> {
             Finishing.register(this);
             Cisterns.register(this, unpack);
@@ -65,11 +65,22 @@ public final class StowagePlugin extends JavaPlugin {
             PackProtection.register(this);
             Collectors.register(this);
             NetworkTool.register(this);
+            Channels.register(this);
+            for (String shell : PackCanvas.SHELLS.keySet()) {
+                var handler = ParcelHandlers.registerStorage(shell, (world, pos) -> {
+                    var pack = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));
+                    if (pack == null || !pack.live(world, pos, null, null)) return null;
+                    if (!Channels.bound(pack.slot().get())) return pack;
+                    var balance = Channels.resolve(shell, Channels.token(pack.slot().get()));
+                    return balance == null ? null : balance.id();
+                });
+                Registrations.undo(handler::close);
+            }
             for (String block : StoreKind.registered()) {
                 SignalReadings.register(block, (world, x, y, z, kind) -> {
                     if (kind != SignalReadings.Kind.ITEMS) return null;
                     var port = Wall.open(world, pack(x, y, z), null, null);
-                    if (port != null && port.root.spec().rack() && port.canExtract()) return port.root.reading();
+                    if (port != null && !port.root.channel() && port.root.spec().rack() && port.canExtract()) return port.root.reading();
                     return port == null ? null : port.reading();
                 });
                 var link = ParcelHandlers.registerStorage(block, (world, pos) -> {
@@ -78,7 +89,8 @@ public final class StowagePlugin extends JavaPlugin {
                     var members = port.route().members();
                     if (members.size() == 1 || members.size() == 2
                             && members.get(1).store().id().equals(members.getFirst().store().partner())) {
-                        return members.getFirst().store();
+                        var tray = members.getFirst().store();
+                        return tray.shared ? tray.id() : tray;
                     }
                     return port.root;
                 });
@@ -94,14 +106,15 @@ public final class StowagePlugin extends JavaPlugin {
                         : store.fittings().count() + (store.fittings().tool() == null ? 0 : 1);
                     if (fitted > 0) lines.add(fitted + " fittings");
                 }
-                if (!store.drawer()) return;
+                var stock = Channels.stock(store);
+                if (!store.drawer() || stock == null) return;
                 for (int i = 0; i < store.spec().compartments(); i++) {
-                    var sample = store.sample(i);
+                    var sample = stock.sample(i);
                     if (sample == null) continue;
-                    long max = Math.max(1, store.capacity(i));
+                    long max = Math.max(1, stock.capacity(i));
                     lines.add((i + 1) + "   " + (store.hidden(i) ? "Hidden" : sample.getItemId())
-                        + (store.showAmount(i) ? "   " + Format.number(store.count(i)) + " / " + Format.number(max) : "")
-                        + (store.showFill(i) ? "   " + (100L * store.count(i) / max) + "%" : ""));
+                        + (store.showAmount(i) ? "   " + Format.number(stock.count(i)) + " / " + Format.number(max) : "")
+                        + (store.showFill(i) ? "   " + (100L * stock.count(i) / max) + "%" : ""));
                 }
             });
             WorldTicks.register(unpack::expire);
@@ -124,11 +137,13 @@ public final class StowagePlugin extends JavaPlugin {
                 + (store.links().hidden(32) || members.isEmpty() ? "" : "   /   " + 100L * used / (store.slots() * members.size()) + "%")
                 + (store.partner() == null ? "" : members.size() == 2 ? "   /   joined" : "   /   other half unavailable");
         }
+        var stock = Channels.stock(store);
+        if (stock == null) return "No active channel";
         var fronts = new java.util.StringJoiner("   /   ");
         for (int i = 0; i < store.spec().compartments(); i++) {
-            var sample = store.sample(i);
-            fronts.add((!store.links().hidden(4) && store.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
-                : store.showAmount(i) ? Format.number(store.count(i)) : "Set"));
+            var sample = stock.sample(i);
+            fronts.add((!store.links().hidden(4) && stock.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
+                : store.showAmount(i) ? Format.number(stock.count(i)) : "Set"));
         }
         return fronts.toString();
     }
@@ -189,6 +204,7 @@ public final class StowagePlugin extends JavaPlugin {
         for (long pos : positions) {
             var drawer = Cabinet.at(world, pos);
             if (drawer != null && drawer.available()) {
+                MachineFeed.run(world, pos, drawer);
                 Collectors.stationary(world, pos, drawer);
                 DrawerAutomation.tick(world, pos, drawer, null);
                 Fronts.show(labels, world, pos, drawer);

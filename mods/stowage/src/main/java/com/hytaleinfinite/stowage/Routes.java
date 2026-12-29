@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,7 +22,8 @@ final class Routes {
     private Routes() {}
     private static final WorldCache<HashMap<Long, Plan>> PLANS = new WorldCache<>();
     private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid, boolean through, Long gap) {}
-    private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched, int missing) {}
+    private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched,
+                        Map<Long, Integer> paths, int missing) {}
     record Reservoir(long pos, Cistern tank, Direction face) {}
     record Result(List<Wall.Member> items, List<Reservoir> tanks, int missing) {}
 
@@ -73,7 +75,9 @@ final class Routes {
                     neighbours(step.pos, i, node != null && node.node() == NetworkNode.CONNECTOR);
                 }
             }
-            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), missing);
+            var paths = new HashMap<Long, Integer>();
+            for (int i = 0; i < steps.size(); i++) paths.put(steps.get(i).pos, i);
+            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), Map.copyOf(paths), missing);
         }
 
         void neighbours(long pos, int from, boolean bridge) {
@@ -131,6 +135,33 @@ final class Routes {
         return result;
     }
 
+    private static boolean permitted(Wall wall, Step step) {
+        if (!Wall.permitted(wall.world, step.pos, step.side, wall.actor)) return false;
+        if (step.gap == null) return true;
+        long gap = step.gap;
+        return Blocks.type(wall.world, x(gap), y(gap), z(gap)) == com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY
+            && Wall.permitted(wall.world, gap, step.side, wall.actor);
+    }
+
+    /** A stock bus checks one member at a time. Walk only its cached path, still checking every claim. */
+    static boolean present(Wall wall, Wall.Member member) {
+        if (!wall.live() || member.store().channel()) return false;
+        if (!wall.root.controller() || member.store().partner() != null) return wall.route().members().contains(member);
+        var plan = plan(wall.world, wall.hubPos, wall.hub);
+        int i = plan.paths.getOrDefault(member.pos(), -1);
+        if (i < 0 || Cabinet.at(wall.world, member.pos()) != member.store()) return false;
+        int mask = 0;
+        while (i >= 0) {
+            var step = plan.steps.get(i);
+            if (step.liquid || !permitted(wall, step)) return false;
+            var store = Cabinet.at(wall.world, step.pos);
+            if (store == null || !store.available() || !step.expected.equals(store.id())) return false;
+            mask |= wall.shut(store, step.side);
+            i = step.parent;
+        }
+        return mask == member.closed();
+    }
+
     static Result resolve(Wall wall) {
         var world = wall.world;
         var plan = plan(world, wall.hubPos, wall.hub);
@@ -148,10 +179,7 @@ final class Routes {
             long p = step.pos;
             int previous = step.parent < 0 ? 0 : masks[step.parent];
             masks[i] = 3;
-            if (previous == 3 || !Wall.permitted(world, p, step.side, wall.actor)
-                    || step.gap != null && (Blocks.type(world, x(step.gap), y(step.gap), z(step.gap))
-                        != com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY
-                        || !Wall.permitted(world, step.gap, step.side, wall.actor))) {
+            if (previous == 3 || !permitted(wall, step)) {
                 missing++;
                 continue;
             }

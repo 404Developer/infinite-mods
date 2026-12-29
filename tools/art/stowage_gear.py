@@ -13,6 +13,10 @@ RECIPES = {
     "Input_Filter": ("Limit incoming items by sample or existing stock.", [(BLANK, 1), (art.HIDE_ID, 1)]),
     "Output_Filter": ("Filter outgoing automation and supply transfers.", [(BLANK, 1), (art.STEEL, 1)]),
     "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
+    "Hopper": ("Pull from above and push below a store. Set the rate and batch in Transfer settings.",
+               [(BLANK, 1), (art.STEEL, 4), (art.COPPER, 1)]),
+    "Pump": ("Connect a placed reservoir or link two tanks through a store. Set the faces in Transfer settings.",
+             [(BLANK, 1), (art.COPPER, 4), (art.STEEL, 2)]),
     "Reservoir": ("Trade nine pack slots for 8,000 mB. Click a container in cargo to exchange liquid.",
                   [(BLANK, 1), (art.COPPER, 4), (GLASS, 2)]),
     "Advanced_Reservoir": ("Trade nine pack slots for 32,000 mB. Fittings controls the placed port and automatic container slot.",
@@ -28,11 +32,15 @@ RECIPES = {
     "Protection": ("Protect a dropped or placed pack. Removing this fitting restores normal handling.",
                    [(BLANK, 1), (art.STEEL, 3), ("Ingredient_Fire_Essence", 1)]),
 }
-FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector")
+FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector", "Hopper", "Pump")
 for role in FILTERS:
     RECIPES["Advanced_" + role] = (
         "Nine samples and category, source, data, durability and tag matching. Configure in Fittings.",
         [("Stowage_" + role, 1), (GOLD, 1), (GLASS, 1)])
+
+for name in ("Pump", "Hopper"):
+    key = "Advanced_" + name
+    RECIPES[key] = ("Control all six faces with separate filters and larger, faster batches.", RECIPES[key][1])
 
 
 def shape(name):
@@ -69,6 +77,17 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Hopper":
+            relief("Rim", 0, 5, 14, 2, art.BRASS)
+            for i in range(3):
+                relief("Chute", 0, 3-i*2, 12-4*i, 2, art.IRON)
+            relief("Outlet", 0, -4, 4, 4, art.TEAL)
+        elif kind == "Pump":
+            relief("Pipe", 0, 0, 14, 4, art.IRON)
+            relief("Rotor", 0, 0, 8, 8, art.BRASS, 1)
+            relief("Hub", 0, 0, 4, 4, art.TEAL, 2)
+            for sign in (-1, 1):
+                relief("Valve", 6*sign, 0, 2, 6, art.LINEN, 1)
         elif kind == "Reservoir":
             relief("Vessel", 0, 0, 10, 12, art.fluids.GLASS)
             for y in (-6, 6):

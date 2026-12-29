@@ -114,6 +114,12 @@ def layout(folder):
     button("RigPause", 587, 202, 182, accent=True)
     button("RigNext", 775, 202, 88, ">")
     button("RigOrder", 493, 246, 370)
+    write('    Group #RigOptions { LayoutMode: Full; Visible: false;')
+    for n in range(6):
+        button("RigOption"+str(n), 493+(n%2)*188, 246+(n//2)*43, 182)
+    text("RigOptionHint", 493, 374, 370, 35, 14, colour="ffdb89")
+    write('    }')
+    button("RigConfig", 493, 427, 370)
     write('    Group #RigUnit { LayoutMode: Full; Visible: false;')
     text("RigGauge", 493, 246, 370, 30, 16, colour="ffdb89")
     button("RigUnitFlow", 493, 284, 182)

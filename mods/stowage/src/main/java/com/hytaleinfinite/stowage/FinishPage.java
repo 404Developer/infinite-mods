@@ -69,7 +69,7 @@ public final class FinishPage extends BlockScreen {
         long pos = BlockPos.pack(block.x, block.y, block.z);
         if (!Wall.permitted(world, pos, null, player.getUuid())) return null;
         var table = BlockEntities.get(Finishing.Table.type, world, block.x, block.y, block.z);
-        var wall = table == null ? Wall.open(world, pos, null, player.getUuid()) : null;
+        var wall = table == null ? Wall.surface(world, pos, player.getUuid()) : null;
         if (table == null && !Finish.brush(carry.hand().get())) return null;
         if (table == null && wall == null) {
             var tank = Cistern.at(world, pos);

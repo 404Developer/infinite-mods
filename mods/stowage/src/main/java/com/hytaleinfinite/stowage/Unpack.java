@@ -48,7 +48,8 @@ final class Unpack extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         var player = chunk.getComponent(index, Player.getComponentType());
         var bar = chunk.getComponent(index, InventoryComponent.Hotbar.getComponentType());
         var hand = bar == null ? null : new ReturnTrip.Slot(bar.getInventory(), bar.getActiveSlot());
-        boolean valid = pack ? !Packed.sealed(stack) && !Cistern.sealed(stack) && Pack.read(stack) != null
+        boolean valid = pack ? !Packed.sealed(stack) && !Cistern.sealed(stack)
+            && (Channels.bound(stack) ? Channels.validBag(stack) : Pack.read(stack) != null)
             : (cargo != null || liquid != null) && !(Packed.sealed(stack) && Cistern.sealed(stack));
         if (!main || !valid
                 || player == null || hand == null || !stack.equals(hand.get())

@@ -48,8 +48,27 @@ def block(key, p, oak, plum, iron, brass, dark, teal):
     return parts
 
 
+def echo(p, oak, plum, iron, brass, dark, teal):
+    parts = [p("Case", 0, 16, -1.5, 32, 32, 29, oak), p("Recess", 0, 16, 13.5, 28, 28, 1, dark),
+             p("Face", 0, 16, 14.5, 26, 26, 1, plum), p("Well", 0, 14, 15.5, 16, 16, 1, dark),
+             p("Eye", 0, 26, 15.5, 8, 2, 1, brass), p("Lens", 0, 26, 16.5, 4, 3, 1, teal)]
+    for sign in (-1, 1):
+        parts.extend([p("Rail", 0, 16+sign*15, 14.5, 32, 2, 3, iron),
+                      p("Stile", sign*15, 16, 14.5, 2, 28, 3, iron),
+                      p("Inner", sign*9, 14, 15.5, 2, 9, 1, brass),
+                      p("Pulse", sign*12, 14, 15.5, 2, 15, 1, teal)])
+        for alt in (-1, 1):
+            parts.append(p("End", sign*11, 14+8*alt, 15.5, 2, 1, 1, teal))
+    return parts
+
+
 def register(items, blocks, p, oak, plum, iron, brass, dark, teal):
     wood, cu, fe = "Wood_Planks", "Ingredient_Bar_Copper", "Ingredient_Bar_Iron"
+    items["Link_Key"] = ("Use Secondary on matching empty chests, barrels, drawers or placed packs to share a tray.",
+                         [(wood, 1), (fe, 1), ("Ingredient_Bar_Gold", 2)])
+    items["Echo_Drawer"] = ("Hold the Linking Tool and open this drawer to create or copy a private frequency.",
+                            [("Stowage_Drawer", 1), ("Ingredient_Bar_Gold", 2), (cu, 6)])
+    blocks["Echo_Drawer"] = partial(echo, p, oak, plum, iron, brass, dark, teal)
     items["Linking_Tool"] = ("Secondary on a controller to select it, then on a target to link or inspect.",
                              [(wood, 2), (cu, 2), (fe, 1)])
     items["Range_Fitting"] = ("Add eight blocks to marked drawer range. Fit on a controller with the Linking Tool.",
@@ -60,6 +79,11 @@ def register(items, blocks, p, oak, plum, iron, brass, dark, teal):
 
 
 def fitting(name, p, oak, plum, iron, brass, dark, teal):
+    if name == "Link_Key":
+        return [p("Bow", 0, 22, 0, 13, 10, 4, brass), p("Enamel", 0, 22, 2.5, 9, 6, 1, plum),
+                p("Pearl", 0, 22, 3.5, 3, 3, 1, teal), p("Neck", 0, 11, 0, 4, 16, 3, iron),
+                p("Ring", 0, 16, 0, 8, 2, 5, brass), p("Bit", 4.5, 5, 0, 5, 3, 3, brass),
+                p("Ward", 4, 10, 0, 4, 2, 3, brass)]
     if name == "Range_Fitting":
         parts = [p("Dial", 0, 11, 0, 18, 18, 3, dark), p("Face", 0, 11, 2, 15, 15, 1, iron)]
         for i in range(3):
@@ -109,7 +133,8 @@ def layout(folder):
              ("Prune", "Prune missing links", 2, 1), ("Add", "Link", 0, 0), ("Remove", "Unlink", 1, 0),
              ("Auto", "", 2, 0), ("Recover", "Clear orphan", 2, 0), ("First", "First corner", 0, 1),
              ("AddBox", "Link region", 1, 1), ("RemoveBox", "Unlink region", 2, 1), ("NextCell", "", 0, 2),
-             ("Lock", "Toggle sample lock", 1, 2)):
+             ("Lock", "Toggle sample lock", 1, 2), ("ClearMark", "Clear selection", 2, 0),
+             ("Face", "", 2, 2), ("Flow", "", 3, 2)):
         button(key, 27+col*189, 208+row*45, 181, title, row == 0)
     for i, key in enumerate(("Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill")):
         button(key, 27+i%3*252, 365+i//3*45, 244)
@@ -118,3 +143,40 @@ def layout(folder):
     label("Notice", 27, 515, 748, 60, tint="ffdc9f", centre=True)
     lines += [" }", "}"]
     (folder / "Stowage_Network.ui").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\n")
+
+    # Shared inventory uses the same nine-column pitch as the pack and cabinet screens.
+    lines = lines[:2]
+    lines.extend([' Group { Anchor: (Width: 866, Height: 638); Background: #b77d3f;',
+                  '  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }',
+                  '  Group { Anchor: (Left: 12, Top: 12, Width: 842, Height: 50); Background: #43283e; }',
+                  '  Group { Anchor: (Left: 470, Top: 74, Width: 380, Height: 472); Background: #191a22; }'])
+
+    def grid(name, top, rows):
+        lines.append(f'  ItemGrid #{name} {{ Anchor: (Left: 26, Top: {top}, Width: 428, Height: {48*rows-4}); '
+                     'SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true; '
+                     'RenderItemQualityBackground: false; ShowScrollbar: false; '
+                     'Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png"); }')
+
+    label("Title", 26, 12, 430, 50, size=20, tint="ffdb89")
+    label("Status", 474, 12, 265, 50)
+    button("Close", 758, 19, 78, "Close")
+    label("Shelf", 26, 74, 275, 36, size=16)
+    button("Back", 315, 74, 65, "<")
+    button("Next", 387, 74, 65, ">")
+    grid("Cargo", 118, 3)
+    label("", 26, 268, 425, 30, "YOUR INVENTORY", tint="ffdb89")
+    grid("Pockets", 303, 4)
+    grid("Belt", 505, 1)
+    label("Code", 491, 90, 345, 33, size=19, tint="ffdb89")
+    label("Tool", 491, 126, 345)
+    for name, caption, i, j in (("Create", "New primary", 0, 0), ("Join", "Join", 1, 0), ("Copy", "Copy code", 0, 0),
+                              ("Clear", "Clear tool", 1, 1), ("Leave", "Detach", 0, 1), ("Reset", "Reset channel", 0, 2),
+                              ("Forget", "Clear retired", 0, 2), ("Lift", "Lift pack", 1, 2),
+                              ("Lock", "Sample lock", 0, 3), ("Front", "Next front", 1, 3)):
+        button(name, 488+i*176, 180+j*47, 168, caption, j == 0)
+    for i, caption in enumerate(("1   Create a primary on an empty store.", "2   Copy the code with your tool.",
+                                "3   Join from a matching empty store.", "Only the owner can change the group.")):
+        label("", 489, 390+i*33, 350, caption=caption, size=14, tint="cdbca5")
+    label("Notice", 27, 565, 812, 50, tint="ffdc9f", centre=True)
+    lines += [" }", "}"]
+    (folder / "Stowage_Channel.ui").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\n")

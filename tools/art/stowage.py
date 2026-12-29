@@ -428,6 +428,8 @@ def generate():
             states = finishes(name, base, model, atlas)
             if states:
                 data["BlockType"]["State"] = states
+            if name in ("Store_Controller", "Store_Input", "Store_Output", "Store_IO", "Store_Access"):
+                data["Tags"]["Infinite"].append("FluidPort")
             if name in network.NODES:
                 if name in ("Store_Connector", "Wall_Link"):
                     data.pop("Tags")
@@ -453,7 +455,7 @@ def generate():
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenTrunk")]))
         else:
             data.update(Model=base+".blockymodel", Texture=base+".png", ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
-            if name == "Linking_Tool":
+            if name in ("Linking_Tool", "Link_Key"):
                 data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageLink")]))
             if name == "Range_Fitting":
                 data["MaxStack"] = 16
