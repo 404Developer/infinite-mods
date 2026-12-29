@@ -97,6 +97,7 @@ public final class InventoryChecks {
             StackChecks.run(ORE, COPPER);
             CompressionChecks.run(ORE);
             ReelChecks.run(ORE);
+            SupplyChecks.run(ORE);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);

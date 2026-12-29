@@ -163,6 +163,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Bedroll and creature carrier", 799, wilds::play, wilds::verify));
         var reels = new StowageReelTests(world, a, b, this::check);
         extra.add(new Stage("Field reel playback", 220, reels::play, reels::verify));
+        var supply = new StowageSupplyTests(world, a, b, this::check);
+        extra.add(new Stage("Authorised supply", 180, supply::play, supply::verify));
         var services = new ServiceTests(world, a, b, family, this::check);
         extra.add(new Stage("Consumables, portable trades and experience", 799, services::play, services::verify));
     }

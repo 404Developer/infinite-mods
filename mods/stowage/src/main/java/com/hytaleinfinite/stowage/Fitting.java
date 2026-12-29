@@ -20,6 +20,7 @@ enum Fitting {
     TANK("Reservoir", false, true, false, true),
     CELL("Energy_Cell", false, true, false, true),
     COMPRESSION("Compression", true, false, false),
+    SUPPLY("Infinite_Supply", true, true, false),
     PLAYER("Reel_Player", true, true, false, true),
     STACK("Stack_2", true, true, false),
     COMPACTOR("Compactor", true, true, true),
@@ -43,6 +44,7 @@ enum Fitting {
             ITEMS.put(kind.id, kind);
             if (kind.upgrade != null) ITEMS.put(kind.upgrade, kind);
         }
+        ITEMS.put(Supply.CREATIVE, SUPPLY);
         for (var scale : StackScale.values()) ITEMS.put(scale.id, STACK);
     }
 

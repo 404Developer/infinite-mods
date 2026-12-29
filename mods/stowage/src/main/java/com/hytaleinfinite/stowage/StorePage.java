@@ -31,6 +31,7 @@ public final class StorePage extends BlockScreen {
     private final ReturnTrip.Slot root;
     private ReturnTrip.Slot held;
     private final GearPanel gear = new GearPanel();
+    private final Supply supply = new Supply();
     private final WildsPanel wilds = new WildsPanel();
     private final ServicePanel services = new ServicePanel();
     private ItemStack shell;
@@ -198,6 +199,8 @@ public final class StorePage extends BlockScreen {
         if (gear.open) {
             var sockets = held == null ? store.gear() : bag.sockets();
             gear.show(view, sockets, held != null);
+            supply.show(view, held == root && Fitting.type(sockets.getItemStack(gear.selected)) == Fitting.SUPPLY
+                ? serviceHost() : null, gear.selected);
             ReelPanel.show(view,playerRef,held == null ? store.id() : bag.id(),sockets.getItemStack(gear.selected),held == root);
             services.button(view, sockets, gear.selected, held == root);
             gear.canvas(view, held != null && placed == null);
@@ -296,6 +299,13 @@ public final class StorePage extends BlockScreen {
         if (grid.equals("WildSockets")) return;
         if (gear.open && held == root && (grid.equals("ReelSlots") || grid.equals("Cargo"))) {
             var host = serviceHost();
+            if (host != null && Fitting.type(host.module(gear.selected)) == Fitting.SUPPLY) {
+                if (!grid.equals("Cargo") || index >= 27 || controls != null && !controls.current()) return;
+                int slot = page * 27 + index;
+                notice = supply.handle(host,gear.selected,grid,held == null ? controls.slot(slot) : slot);
+                if (held != null) shell = held.get();
+                return;
+            }
             if (host != null && Fitting.type(host.module(gear.selected)) == Fitting.PLAYER) {
                 int slot = grid.equals("Cargo") ? page * 27 + index : index;
                 if (grid.equals("Cargo")) {
@@ -500,6 +510,12 @@ public final class StorePage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
         notice = "";
+        if (button.startsWith("Supply")) {
+            if (!gear.open || held != root || services.open) return;
+            notice = supply.handle(serviceHost(),gear.selected,button,-1);
+            if (held != null) shell = held.get();
+            return;
+        }
         if (button.startsWith("Reel")) {
             if (!gear.open || held != root || services.open) return;
             notice = ReelPanel.handle(serviceHost(),gear.selected,held == null ? controls.focus : null,placed,held,button,-1,false);

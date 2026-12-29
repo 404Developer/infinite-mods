@@ -30,7 +30,10 @@ final class StoreGear {
         return target;
     }
 
-    static boolean install(SimpleItemContainer tray, ItemStack module) {
+    static boolean install(SimpleItemContainer tray, ItemStack module) { return install(tray,module,null); }
+
+    private static boolean install(SimpleItemContainer tray, ItemStack module, Carry carry) {
+        if (!Supply.permitted(module,carry == null ? null : carry.player())) return false;
         var kind = Fitting.type(module);
         if (kind == null || !kind.store || kind == Fitting.STACK && !StackScale.type(module).store
                 || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
@@ -64,10 +67,10 @@ final class StoreGear {
         if (occupied >= 0) {
             if (item.equals(replaced)) return false;
             trial.setItemStackForSlot(occupied, item, false);
-        } else if (!install(trial, item)) return false;
+        } else if (!install(trial, item, carry)) return false;
         if (!saves(store, trial) || from.get() != item
                 || !from.container().removeItemStackFromSlot(from.index(), item, 1, true, true).succeeded()) return false;
-        if (wall.live() && store.revision() == before && store.gear(trial)) {
+        if (wall.live() && store.revision() == before && Supply.permitted(item,carry.player()) && store.gear(trial)) {
             Workshop.dirty(wall);
             if (replaced != null) carry.recover(replaced);
             return true;
@@ -82,7 +85,8 @@ final class StoreGear {
         var trial = store.gear();
         if (index < 0 || index >= trial.getCapacity()) return false;
         var item = trial.getItemStack(index);
-        if (ItemStack.isEmpty(item) || ReelDeck.occupied(item) || carry.receiver().insert(item, true) != 1) return false;
+        if (ItemStack.isEmpty(item) || ReelDeck.occupied(item) || Supply.occupied(item)
+                || !Supply.permitted(item,carry.player()) || carry.receiver().insert(item, true) != 1) return false;
         trial.setItemStackForSlot(index, ItemStack.EMPTY, false);
         if (!store.gear(trial)) return false;
         Workshop.dirty(wall);

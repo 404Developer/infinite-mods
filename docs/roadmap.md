@@ -32,7 +32,9 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] Run the workshop and restart trials with matching Hytale 0.8.3 server and assets.
 - [ ] Verify controls, labels, open screens, reconnects and dropped packs with real clients.
 - [ ] Complete the [Lattice trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic.
-- [ ] Finish processing, controlled infinite supply and the remaining [gameplay groups](stowage/coverage.md).
+- [x] **Infinite supply** for an authorised player with a server-issued fitting and a paid seed.
+  Leave the survival recipe disabled until the pack economy is approved.
+- [ ] Finish processing and the remaining [gameplay groups](stowage/coverage.md).
 
 ## Released in 0.7.0
 

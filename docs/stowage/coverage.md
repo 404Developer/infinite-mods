@@ -18,6 +18,7 @@ The [workshop trial](development.md#the-workshop-trial) now includes the followi
 | U04 | Disarmed by default, separate manual and collector controls, overflow-only or all matches, review, explicit confirmation, retained ordinary port behaviour | Physical clients, unusual third-party items and translations |
 | U05 | Reversible sets of four or nine on insertion or on demand, separate hand and automation triggers, optional one-way felt and material filters | Recipe packs, physical clients and combined fittings |
 | B07, U03 | Portable anvil and smithy, feeding based on health, potions, antidote, returned bottles, filters and personal automation | Real client handling, compatibility beyond the reviewed foods, effects and equipment |
+| U11 | Separate creative and survival permissions, paid single-item seeds, manual deliveries, packed recovery and catalogue isolation | Keep the survival recipe disabled pending an economy decision. Test on a real permission provider and client. |
 | U08 | One or twelve physical reels, pause, resume, restart, skip, shuffle, repeat, three original soundscapes and partner registration | In-game listening with a graphical client and partner content |
 | U06, U10 | Consecutive two- and three-form groups, directional hoppers and pumps, per-face samples, speed and batch settings, reservoir service, relay between tanks and personal experience exchange with Rootstock | Catalogue interactions with compressed groups, a liquid experience provider and long-running transfers |
 

@@ -279,6 +279,36 @@ its new limit. If there is too much in any slot the edit is refused. Try
 moving the excess to a different tray. Lifting a pack, packing a barrel
 or upgrading the host preserves its full balance.
 
+### Issue a private supply
+
+![Creative Supply](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Creative_Supply.png)
+![Infinite Supply](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Infinite_Supply.png)
+
+Neither fitting has a crafting recipe. Issue the item on a test server only
+when its players are meant to have an unlimited source.
+
+| Fitting | Who can use it |
+| --- | --- |
+| `Stowage_Creative_Supply` | A Creative operator with root permission and `stowage.supply.creative` access |
+| `Stowage_Infinite_Supply` | An Adventure player with `stowage.supply.survival` access and the issued fitting |
+
+1. Fit one variant in an outer pack or compatible store. The two share a socket
+   role. They cannot be stacked or installed in a nested pack.
+2. In **Fittings**, select it and click a plain, stackable item in cargo. One
+   physical item becomes the seed. Protected slots, special data, equipment,
+   containers and fittings are excluded.
+3. **Take one** or **Take stack** delivers copies directly to your inventory.
+   The fitting checks the active player again on every request. A changed
+   permission, blocked claim or stale screen can prevent delivery.
+4. **Return seed to cargo** releases the original once. Make room and check
+   the input filter first. Remove the fitting after returning its seed.
+
+A broken fitted store packs the original seed with the fitting. A controller,
+pipe, Return Tag or network catalogue can count and spend the ordinary stock
+only. The seed and its copies are unavailable through automation. Put any
+copies you want to share into a store yourself. The survival recipe will
+remain disabled until the pack's economy has been reviewed.
+
 ### Listen to a Field Reel
 
 ![Reel Player](src/main/resources/Common/Icons/ItemsGenerated/Stowage_Reel_Player.png)

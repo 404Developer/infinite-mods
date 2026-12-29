@@ -75,13 +75,16 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
             replaced = bag.replaceScale(stack);
             n = replaced == null ? 0 : 1;
         }
-        else if (Pack.fitting(stack)) n = bag.fit(stack) ? 1 : 0;
+        else if (Pack.fitting(stack)) {
+            if (Fitting.type(stack) == Fitting.SUPPLY && slot.parent() != null) return 0;
+            n = bag.fit(stack,player) ? 1 : 0;
+        }
         else n = bag.manual(offer, receipt);
         if (n == 0) return 0;
         var written = bag.write(original);
         if (written == null || source.get() != stack || slot.get() != original
                 || !source.container().removeItemStackFromSlot(source.index(), stack, n, true, true).succeeded()) return 0;
-        if (slot.replace(original, written)) {
+        if (Supply.permitted(stack,player) && slot.replace(original, written)) {
             if (replaced != null) recover(replaced);
             return n;
         }
@@ -96,7 +99,7 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         var tray = fitting ? bag.sockets() : bag.items();
         if (index < 0 || index >= tray.getCapacity()) return 0;
         var stack = tray.getItemStack(index);
-        if (ItemStack.isEmpty(stack) || fitting && !bag.removable(index)) return 0;
+        if (ItemStack.isEmpty(stack) || fitting && (!bag.removable(index) || !Supply.permitted(stack,player))) return 0;
         var target = receiver();
         int n = target.insert(stack.withQuantity(Math.min(limit, stack.getQuantity())), true);
         if (n == 0) return 0;

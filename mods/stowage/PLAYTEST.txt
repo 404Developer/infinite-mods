@@ -121,6 +121,12 @@ Try the workshop
     or an upgrade. Change an ingredient before confirming. Check material
     counts, the result and the remaining durability after closing the menu.
 
+28. On a disposable server only, try an operator-issued supply. A regular
+    player without its permission should be unable to install or operate it.
+    Give an authorised player two copper. Seed with one and let a pipe
+    take the other. No further copper should enter the pipe. Test revoking
+    access while the menu is open. Rejoin and check the same seed.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

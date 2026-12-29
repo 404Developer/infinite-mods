@@ -307,12 +307,14 @@ public final class Pack {
     public boolean fitted(String name) {
         var kind = Fitting.ITEMS.get(name);
         if (kind == null || kind.active(sockets) == null) return false;
-        if (kind == Fitting.STACK) return name.equals(sockets.getItemStack(kind.index(sockets)).getItemId());
+        if (kind == Fitting.STACK || kind == Fitting.SUPPLY) return name.equals(sockets.getItemStack(kind.index(sockets)).getItemId());
         return kind.id.equals(name) || kind.advanced(sockets.getItemStack(kind.index(sockets)));
     }
 
-    public boolean fit(ItemStack module) {
-        if (!fitting(module) || WildsMark.marked(module) || Fitting.type(module).index(sockets) >= 0) return false;
+    public boolean fit(ItemStack module) { return fit(module,null); }
+
+    boolean fit(ItemStack module, com.hypixel.hytale.server.core.universe.PlayerRef actor) {
+        if (!Supply.permitted(module,actor) || !fitting(module) || WildsMark.marked(module) || Fitting.type(module).index(sockets) >= 0) return false;
         for (short i = 0; i < sockets.getCapacity(); i++) {
             if (ItemStack.isEmpty(sockets.getItemStack(i))) {
                 var mounted = PackUnit.mount(module);
@@ -466,7 +468,8 @@ public final class Pack {
 
     boolean removable(short socket) {
         if (socket < 0 || socket >= sockets.getCapacity()) return false;
-        if (WildsMark.marked(sockets.getItemStack(socket)) || ReelDeck.occupied(sockets.getItemStack(socket))) return false;
+        if (WildsMark.marked(sockets.getItemStack(socket)) || ReelDeck.occupied(sockets.getItemStack(socket))
+                || Supply.occupied(sockets.getItemStack(socket))) return false;
         var kind = Fitting.type(sockets.getItemStack(socket));
         if (kind == Fitting.STACK) return StackSpace.fits(space, items, null);
         if (PackUnit.role(kind)) {
