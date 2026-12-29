@@ -52,15 +52,15 @@ The 0.9.0 item port answers a transfer request. A searchable terminal also needs
 
 ## Digital storage trials
 
-**29 December 2026 · combined branch tests.** The [extended trial](https://github.com/404Developer/infinite-mods/blob/feature/stowage-lattice/tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java) at `3324b9b9c` passed 169 checks and 30 after restart on Hytale 0.8.3. It uses real powered Lattice networks with Stowage `9b45ce5aa`. The separate `feature/stowage-lattice` branch contains changes to how Lattice reads and withdraws stock. The results apply to that combination.
+**29 December 2026 · combined branch tests.** The [extended trial](https://github.com/404Developer/infinite-mods/blob/feature/stowage-lattice/tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java) at `e25eb0903` passed 275 checks and 36 after restart on Hytale 0.8.3. It uses real powered Lattice networks with Stowage `6ce1b3863`. The separate `feature/stowage-lattice` branch contains changes to how Lattice reads and withdraws stock. The results apply to that combination.
 
 | Trial | Partial evidence |
 | --- | --- |
-| A01 | A drawer held seven copper and a chest four. Connecting buses to both the controller and drawer originally displayed 18 and previewed 14. Both now report 11, including after reload. |
+| A01 | A drawer held seven copper and a chest four. Connecting buses to both the controller and drawer originally displayed 18 and previewed 14. Both now report 11, including after reload. A drawer, its controller and two linked access points together advertised 64 torches once. A chest pair with 32 in each half, two Echo views of one tray, a barrel and a placed pack each advertised 64, retained their stock on disconnection and reported 64 after reconnection and restart. |
 | A02 | A high-priority drawer accepted 40 of 48 copper and the cell accepted eight. A ten-item withdrawal emptied the cell and left 798 in the drawer. |
 | A03 | A filtered Import Bus took five copper from a placed pack, leaving three iron. An Export Bus sent exactly five copper to the barrel. Insertion-only and extraction-only buses blocked the reverse transfer. |
-| A04 | An insertion-only bus left an unpaid order waiting. Two-way access allowed a paid order to reserve one copper bar from the drawer and two Fibre from a cell. A competing order failed. Cancellation restored the inputs once. A new paid order was suspended and resumed across restart, producing one Blank Fitting. |
-| A05 | One copper crate and one bar yielded 82 canonical units. The network exposed only the bars. Withdrawing 81 left one after reboot. |
+| A04 | An insertion-only bus left an unpaid order waiting. Two-way access allowed a paid order to reserve one copper bar from the drawer and two Fibre from a cell. A competing order failed. Cancellation restored the inputs once. A new paid order was suspended and resumed across restart, producing one Blank Fitting. Its reservation through a Store Controller invalidated a player's Return Tag preview. Confirming twice refreshed the requested bar to zero and left the pack empty. |
+| A05 | One copper crate and one bar yielded 82 canonical units. The network exposed only the bars. Withdrawing 81 left one after reboot. Nine requests for nine each on a second drawer also left one. |
 | A06 | A powered Import Bus took 250 mB from a cistern holding 1,000 mB. The water reservoir rose from 7,750 to 8,000 mB and the cistern retained 750 mB. The three other cells held 24,000 mB of lava throughout. Two buses on one column saw 9,000 mB and only 7,000 mB free. |
 | A07 | The network lost sight of stock under a denied claim. Cutting power or removing a storage bus left 64 torches available locally. A replacement bus restored access while the retired handle remained invalid. |
 

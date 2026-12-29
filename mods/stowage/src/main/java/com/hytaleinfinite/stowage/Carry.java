@@ -58,6 +58,10 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
 
     /** Payment follows successful encoding. A listener moving the pack cancels the edit. */
     int load(Slot slot, Slot source, int limit, boolean pickup) {
+        return load(slot, source, limit, pickup, null);
+    }
+
+    int load(Slot slot, Slot source, int limit, boolean pickup, Disposal.Receipt receipt) {
         var original = slot.get();
         var bag = Pack.read(original);
         var stack = source.get();
@@ -67,7 +71,7 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         if (pickup) n = bag.pickup(offer);
         else if (Pack.isKit(stack.getItemId())) n = bag.upgrade(stack.getItemId()) ? 1 : 0;
         else if (Pack.fitting(stack)) n = bag.fit(stack) ? 1 : 0;
-        else n = bag.manual(offer);
+        else n = bag.manual(offer, receipt);
         if (n == 0) return 0;
         var written = bag.write(original);
         if (written == null || source.get() != stack || slot.get() != original

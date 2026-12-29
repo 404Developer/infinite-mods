@@ -500,6 +500,17 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+    Group #RigReview { LayoutMode: Full; Visible: false;
+    Label #RigReviewRule { Anchor: (Left: 493, Top: 246, Width: 370, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    ItemGrid #RigReviewSamples { Anchor: (Left: 493, Top: 288, Width: 365, Height: 37);
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+    }
+    }
     Label #RigOptionHint { Anchor: (Left: 493, Top: 374, Width: 370, Height: 35);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";

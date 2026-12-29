@@ -208,6 +208,39 @@ Rename a pack in **Fittings**. Empty the name to restore the tier name. A Nestin
 
 A Protection fitting prevents ordinary damage and breaking while placed. Use **Lift** to recover the pack. A dropped fitted pack receives invulnerability and loses its despawn timer. This does not change the world's death rules.
 
+### Compact a tray
+
+A **Compactor** turns four Fibre into one Fibre Bale. **Advanced Compactor**
+also packs nine copper, iron or gold bars into a bundle and nine bundles into
+a crate. The material keeps its remainder. **Unpack one** reverses one step
+when the output fits. These are separate items in the tray. A compacting
+drawer instead stores one balance that can be withdrawn in multiple forms.
+
+In **Compaction settings**, choose hand deposits, automated intake or
+**Manual only**. **Compact now** processes matching stock already in the
+tray. Protected, fixed and remembered slots are excluded. Custom item data
+stays on the original item. Under **Common filters** select the ingredients.
+
+The advanced press also offers **Allow 4 bales to felt**. This is an
+irreversible recipe. It starts off. Enabling it allows four Fibre Bales to
+become one Pressed Felt, a component used to make a Compactor.
+
+### Review a disposal rule
+
+Fit **Disposal** or **Advanced Disposal**. Both start disarmed. Copy a
+stackable sample to the allow list. A deny list, a default or existing-stock
+rule, a filled bucket, gear or portable storage cannot be armed. Choose
+**Deletion settings**. Enable manual deposits, the host's Pickup and Magnet
+collectors, or both. **Overflow only** keeps what fits. **Discard all matches**
+destroys the selected incoming items even if the tray has room.
+
+Choose **Review rule** to see the comparison, source and samples. Choose the
+separate **Confirm deletion** button to arm it. A second click on the review
+button cancels. Changing a filter, changing a source or installing the fitting
+elsewhere disarms it. Stock already in the tray stays put. A direct manual
+deposit reports the amounts discarded and stored. Bulk commands, Return Tag,
+pipe and network ports only count actual storage.
+
 ### Move supplies on a timer
 
 Fit a **Hopper** in an ordinary store. It starts by pulling one item from above

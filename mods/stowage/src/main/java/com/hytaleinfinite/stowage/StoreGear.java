@@ -33,7 +33,9 @@ final class StoreGear {
         if (kind == null || !kind.store || kind.index(tray) >= 0 || FittingRule.read(module) == null) return false;
         for (short i = 0; i < tray.getCapacity(); i++) {
             if (ItemStack.isEmpty(tray.getItemStack(i))) {
-                tray.setItemStackForSlot(i, module, false);
+                var mounted = Disposal.mount(module);
+                if (mounted == null) return false;
+                tray.setItemStackForSlot(i, mounted, false);
                 return true;
             }
         }
@@ -80,6 +82,11 @@ final class StoreGear {
         if (!wall.live() || !wall.root.supportsGear()) return "This store is no longer available.";
         var store = wall.root;
         var trial = store.gear();
+        String operation = panel.operate(trial, button, store.items(), store::preserveSlot);
+        if (operation != null) {
+            if (panel.changed()) { store.touch(); Workshop.dirty(wall); }
+            return operation;
+        }
         String message = panel.edit(trial, button, sample, index, true);
         if (!panel.changed()) return message;
         if (!saves(store, trial) || !store.gear(trial)) return "Could not save this fitting safely.";

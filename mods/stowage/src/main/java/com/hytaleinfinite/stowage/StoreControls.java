@@ -240,10 +240,16 @@ final class StoreControls {
     }
 
     int deposit(ReturnTrip.Slot slot, int limit) {
+        return deposit(slot, limit, null);
+    }
+
+    int deposit(ReturnTrip.Slot slot, int limit, Disposal.Receipt receipt) {
         return Containers.move(slot.container(), slot.index(), new ItemPort() {
             @Override public int insert(ItemStack stack, boolean simulate) {
                 if (!current()) return 0;
-                int n = focus.root.spec().compact() ? focus.root.put(stack, simulate) : focus.root.put(part, stack, simulate);
+                int n = focus.root.spec().compact() ? focus.root.put(stack, simulate)
+                    : receipt == null ? focus.root.put(part, stack, simulate)
+                    : focus.root.intake(part, stack, true, simulate, receipt);
                 if (n > 0 && !simulate) Workshop.dirty(focus);
                 return n;
             }

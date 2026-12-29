@@ -33,6 +33,7 @@ public final class Compaction {
     }
 
     static {
+        register(new Recipe("Stowage:Fibre", List.of(Compactor.FIBRE, Compactor.BALE), List.of(4)));
         for (String metal : List.of("Copper", "Iron", "Gold")) {
             register(new Recipe("Stowage:" + metal, List.of("Ingredient_Bar_" + metal,
                 "Stowage_" + metal + "_Bundle", "Stowage_" + metal + "_Crate"), List.of(9, 9)));

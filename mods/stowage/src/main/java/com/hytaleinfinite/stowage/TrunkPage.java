@@ -85,7 +85,8 @@ public final class TrunkPage extends BlockScreen {
             var shown = hot ? belt : pockets;
             var stack = source.get();
             if (hand.equals(source) || index >= shown.size() || ItemStack.isEmpty(stack) || stack != shown.get(index)) return;
-            int n = trial.put(stack.withQuantity(Math.min(limit, stack.getQuantity())), false);
+            var receipt = new Disposal.Receipt();
+            int n = trial.intake(0, stack.withQuantity(Math.min(limit, stack.getQuantity())), true, false, receipt);
             if (n == 0) return;
             var written = Packed.write(trial, shell);
             if (written == null || source.get() != stack || hand.get() != shell
@@ -95,7 +96,7 @@ public final class TrunkPage extends BlockScreen {
                 return;
             }
             shell = hand.get();
-            notice = "Stashed " + n + ".";
+            notice = receipt.message(n, "Stashed ") + ".";
         }
     }
 }

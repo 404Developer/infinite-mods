@@ -117,6 +117,10 @@ def layout(folder):
     write('    Group #RigOptions { LayoutMode: Full; Visible: false;')
     for n in range(6):
         button("RigOption"+str(n), 493+(n%2)*188, 246+(n//2)*43, 182)
+    write('    Group #RigReview { LayoutMode: Full; Visible: false;')
+    text("RigReviewRule", 493, 246, 370, 32, 15, colour="ffdb89")
+    grid("RigReviewSamples", 493, 288, 9, 1, 41)
+    write('    }')
     text("RigOptionHint", 493, 374, 370, 35, 14, colour="ffdb89")
     write('    }')
     button("RigConfig", 493, 427, 370)

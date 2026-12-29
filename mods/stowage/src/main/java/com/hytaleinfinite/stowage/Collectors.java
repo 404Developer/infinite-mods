@@ -54,7 +54,7 @@ final class Collectors {
             boolean near = distance <= 1.25 && pickup != null && (pickup.mode == FittingRule.Mode.DEFAULT
                 ? store.priority(item) >= 0 && store.priority(item) < 2 : pickup.matches(item, store.items()));
             if (!near && (magnet == null || !magnet.matches(item, store.items()))) return 0;
-            int n = store.put(item, false);
+            int n = store.intake(0, item, false, false, null);
             if (n > 0) Workshop.dirty(wall);
             return n;
         });
@@ -75,7 +75,7 @@ final class Collectors {
             // Decode afresh for each candidate so failed validation cannot leave an unpaid detached edit.
             var trial = Pack.read(before);
             if (trial == null) return 0;
-            int n = magnet && trial.permits(Fitting.MAGNET, item) ? trial.insert(item)
+            int n = magnet && trial.permits(Fitting.MAGNET, item) ? trial.collect(item)
                 : placed != null && distance <= 1.25 ? trial.pickup(item) : 0;
             return n > 0 && slot.replace(before, trial.write(before)) ? n : 0;
         });
