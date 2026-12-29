@@ -80,7 +80,13 @@ public final class FluidStore implements FluidPort {
     /** Close outstanding pipe handles when a face is reconfigured or a required fitting is removed. */
     @Nonnull
     public static FluidPort gated(@Nonnull FluidPort port, @Nonnull BooleanSupplier active) {
-        return new Gated(port, active);
+        return gated(port, active, true, true);
+    }
+
+    /** Further restrict a physical port without giving a relay a second tank identity. */
+    @Nonnull
+    public static FluidPort gated(@Nonnull FluidPort port, @Nonnull BooleanSupplier active, boolean allowIn, boolean allowOut) {
+        return new Gated(port, active, allowIn, allowOut);
     }
 
     static FluidPort storage(FluidPort port) {
@@ -88,12 +94,13 @@ public final class FluidStore implements FluidPort {
         return port instanceof Face face ? face.tank() : port;
     }
 
-    private record Gated(FluidPort port, BooleanSupplier active) implements FluidPort {
+    private record Gated(FluidPort port, BooleanSupplier active, boolean allowIn, boolean allowOut) implements FluidPort {
+        @Override @Nonnull public Object storageKey(long adjacentBase) { return port.storageKey(adjacentBase); }
         @Override @Nonnull public String fluid() { return active.getAsBoolean() ? port.fluid() : ""; }
         @Override public int amount() { return active.getAsBoolean() ? port.amount() : 0; }
         @Override public int capacity() { return active.getAsBoolean() ? port.capacity() : 0; }
-        @Override public boolean canInsert() { return active.getAsBoolean() && port.canInsert(); }
-        @Override public boolean canExtract() { return active.getAsBoolean() && port.canExtract(); }
+        @Override public boolean canInsert() { return allowIn && active.getAsBoolean() && port.canInsert(); }
+        @Override public boolean canExtract() { return allowOut && active.getAsBoolean() && port.canExtract(); }
         @Override public int insert(@Nonnull String id, int amount, boolean simulate) {
             return canInsert() ? port.insert(id, amount, simulate) : 0;
         }

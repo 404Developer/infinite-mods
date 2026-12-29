@@ -55,6 +55,18 @@ Try the workshop
     Check that 82 bars, nine bundles and one crate share a single balance.
     Withdrawing the crate should leave one bar.
 
+12. Press P to inspect the active pack. In Fittings, preview a colour, pay
+    with common flowers and repeat the action. Check the name and dye
+    while worn, placed and lifted. Wash with one Fibre to restore plum.
+13. Fit a Tool Selector, aim at stone with an empty hand and press Y. Check
+    the tool and durability. Press O to toggle the first socket.
+14. Fit a Reservoir and an Energy Cell in a Gold Pack. Each takes nine empty
+    slots. In Fittings, click a water bucket in cargo. Connect a cable to
+    the placed pack, charge a drill, then lift and replace the pack.
+15. Use a Linking Tool on a controller and select Discover connected. Check
+    the wall through Store Input and Store Output. Unlink the ports and
+    confirm that the original drawer still holds the expected quantity.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

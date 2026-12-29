@@ -49,6 +49,7 @@ public final class StowagePlugin extends JavaPlugin {
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
         StorePreferences.type = getEntityStoreRegistry().registerComponent(StorePreferences.class,
             "StowagePreferences", StorePreferences.CODEC);
+        PackShortcuts.register(this);
         getEntityStoreRegistry().registerSystem(unpack);
         getEntityStoreRegistry().registerSystem(new Pickup());
         getCodecRegistry(Interaction.CODEC).register("StowageOpenTrunk", OpenTrunk.class, OpenTrunk.CODEC);
@@ -63,7 +64,8 @@ public final class StowagePlugin extends JavaPlugin {
             PlacedPack.register(this, unpack);
             PackProtection.register(this);
             Collectors.register(this);
-            for (String block : StoreKind.blocks()) {
+            NetworkTool.register(this);
+            for (String block : StoreKind.registered()) {
                 SignalReadings.register(block, (world, x, y, z, kind) -> {
                     if (kind != SignalReadings.Kind.ITEMS) return null;
                     var port = Wall.open(world, pack(x, y, z), null, null);
@@ -86,7 +88,12 @@ public final class StowagePlugin extends JavaPlugin {
                 var port = Wall.open(world, pack(x, y, z), null, null);
                 if (port == null) return;
                 var store = port.root;
-                lines.add((store.name().isBlank() ? store.spec().title() : store.name()) + "   /   " + describe(port));
+                lines.add((store.name().isBlank() ? store.displayTitle() : store.name()) + "   /   " + describe(port));
+                if (!store.links().hidden(16) && (store.supportsGear() || store.spec().rack())) {
+                    int fitted = store.supportsGear() ? com.hytaleinfinite.api.item.Containers.stacks(store.gear()).size()
+                        : store.fittings().count() + (store.fittings().tool() == null ? 0 : 1);
+                    if (fitted > 0) lines.add(fitted + " fittings");
+                }
                 if (!store.drawer()) return;
                 for (int i = 0; i < store.spec().compartments(); i++) {
                     var sample = store.sample(i);
@@ -113,13 +120,14 @@ public final class StowagePlugin extends JavaPlugin {
         if (!store.drawer()) {
             var members = port.route().members();
             int used = members.stream().mapToInt(m -> m.store().contents().size()).sum();
-            return used + " / " + (store.slots() * members.size()) + " slots used"
+            return (store.links().hidden(1) ? "Store" : used + " / " + (store.slots() * members.size()) + " slots used")
+                + (store.links().hidden(32) || members.isEmpty() ? "" : "   /   " + 100L * used / (store.slots() * members.size()) + "%")
                 + (store.partner() == null ? "" : members.size() == 2 ? "   /   joined" : "   /   other half unavailable");
         }
         var fronts = new java.util.StringJoiner("   /   ");
         for (int i = 0; i < store.spec().compartments(); i++) {
             var sample = store.sample(i);
-            fronts.add((store.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
+            fronts.add((!store.links().hidden(4) && store.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
                 : store.showAmount(i) ? Format.number(store.count(i)) : "Set"));
         }
         return fronts.toString();
@@ -131,11 +139,18 @@ public final class StowagePlugin extends JavaPlugin {
                                             CommandBuffer<ChunkStore> buffer) {
             var cabinet = buffer.getComponent(ref, Cabinet.type);
             if (cabinet == null) return;
+            var here = BlockEntities.position(ref, buffer);
+            if (here != null) {
+                long p = pack(here.x, here.y, here.z);
+                cabinet.attach(store.getExternalData().getWorld(), p);
+                Routes.changed(store.getExternalData().getWorld(), p);
+            }
             // Ignore a packed shell's old identity. Reloads keep the one assigned on placement.
             if (cabinet.id == null) {
                 if (reason == AddReason.SPAWN) unpack.restore(store.getExternalData().getWorld(),
                     BlockEntities.position(ref, buffer), cabinet);
                 cabinet.id = UUID.randomUUID();
+                cabinet.forgetLink();
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             }
             if (cabinet.drawer() || cabinet.plannable()) super.onEntityAdded(ref, reason, store, buffer);
@@ -149,6 +164,8 @@ public final class StowagePlugin extends JavaPlugin {
         @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
                                              CommandBuffer<ChunkStore> buffer) {
             super.onEntityRemove(ref, reason, store, buffer);
+            var here = BlockEntities.position(ref, buffer);
+            if (here != null) Routes.changed(store.getExternalData().getWorld(), pack(here.x, here.y, here.z));
             var chest = buffer.getComponent(ref, Cabinet.type);
             if (reason != RemoveReason.REMOVE || chest == null || chest.partner() == null || !chest.available()) return;
             var pos = BlockEntities.position(ref, buffer);

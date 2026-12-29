@@ -28,6 +28,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -35,12 +37,15 @@ import java.util.function.Predicate;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** A placed pack has one authoritative shell. The page and automation edit that same slot. */
-public final class PlacedPack implements Component<ChunkStore>, ItemPorts {
+public final class PlacedPack implements Component<ChunkStore>, ItemPorts, FluidPorts {
     static ComponentType<ChunkStore, PlacedPack> type;
     static final BuilderCodec<PlacedPack> CODEC = BuilderCodec.builder(PlacedPack.class, PlacedPack::new)
         .append(new KeyedCodec<>("Kind", Codec.STRING), (p, v) -> p.kind = v, p -> p.kind).add()
         .append(new KeyedCodec<>("Shell", ItemStack.CODEC), (p, v) -> p.init(v), p -> p.slot.get()).add()
         .build();
+
+    private PackPorts.Tank tank;
+    @Override public FluidPort fluidPort(Direction face) { return tank == null ? null : tank.view(face); }
 
     private String kind;
     private final Slot slot = new Slot(new SimpleItemContainer((short) 1), (short) 0);
@@ -136,8 +141,9 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts {
         registry.registerSystem(new Attach(unpack));
         registry.registerSystem(new ScatterOnBreak<>(type, PlacedPack::drops, true) {});
         ItemLookup.registerComponent(type);
-        for (var tier : StoreKind.TIERS) {
-            SignalReadings.register("Stowage_" + tier + "_Pack", (world, x, y, z, mode) -> {
+        PackPorts.register();
+        for (var shell : PackCanvas.SHELLS.keySet()) {
+            SignalReadings.register(shell, (world, x, y, z, mode) -> {
                 if (mode != SignalReadings.Kind.ITEMS) return null;
                 var pack = BlockEntities.get(type, world, x, y, z);
                 if (pack == null || !pack.live(world, pack(x, y, z), null, null)) return null;
@@ -149,7 +155,13 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts {
             var placed = BlockEntities.get(type, world, x, y, z);
             if (placed == null || !placed.live(world, pack(x, y, z), null, null)) return;
             var bag = Pack.read(placed.slot.get());
-            if (bag != null) lines.add(bag.name() + "    /    " + bag.modules());
+            if (bag != null) {
+                lines.add(bag.name() + "    /    " + bag.modules());
+                for (var role : List.of(Fitting.TANK, Fitting.CELL)) {
+                    var unit = PackUnit.of(bag, role);
+                    if (unit != null) lines.add(unit.amount() + "    /    " + unit.face() + "    /    " + unit.mode());
+                }
+            }
         });
     }
 
@@ -177,6 +189,7 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts {
                 placed.init(encoded);
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             }
+            placed.tank = new PackPorts.Tank(placed, world, pack(at.x, at.y, at.z));
             placed.slot.container().registerChangeEvent(event -> BlockEntities.markChanged(world, at.x, at.y, at.z));
         }
 

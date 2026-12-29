@@ -15,7 +15,10 @@ enum Fitting {
     OUTPUT("Output_Filter", true, true, true),
     MAGNET("Magnet", true, true, true),
     NEST("Nesting", false, true, false),
-    GUARD("Protection", false, true, false);
+    GUARD("Protection", false, true, false),
+    TOOL("Tool_Selector", false, true, true),
+    TANK("Reservoir", false, true, false, true),
+    CELL("Energy_Cell", false, true, false, true);
 
     static final String BLANK = "Stowage_Blank_Fitting";
     final String id, upgrade;
@@ -29,8 +32,12 @@ enum Fitting {
     }
 
     Fitting(String suffix, boolean store, boolean portable, boolean filter) {
+        this(suffix, store, portable, filter, filter);
+    }
+
+    Fitting(String suffix, boolean store, boolean portable, boolean filter, boolean upgradeable) {
         this.id = "Stowage_" + suffix;
-        this.upgrade = filter ? "Stowage_Advanced_" + suffix : null;
+        this.upgrade = upgradeable ? "Stowage_Advanced_" + suffix : null;
         this.store = store;
         this.portable = portable;
         this.filter = filter;

@@ -7,7 +7,11 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "mods/stowage/src/main/resources"
 OUTPUT = ROOT / "docs/stowage/variants.md"
 GROUPS = {
-    "Blank_Fitting": "U01", "Input_Filter": "U02", "Output_Filter": "U02", "Magnet": "U02",
+    "Linking_Tool": "N02", "Range_Fitting": "N02", "Store_Connector": "N01", "Wall_Link": "N01",
+    "Store_Input": "N03", "Store_Output": "N03", "Store_IO": "N03", "Store_Access": "N03",
+    "Link_Key": "N05", "Echo_Drawer": "F05",
+    "Reservoir": "B06", "Energy_Cell": "B06",
+    "Tool_Selector": "B05", "Blank_Fitting": "U01", "Input_Filter": "U02", "Output_Filter": "U02", "Magnet": "U02",
     "Nesting": "B03", "Protection": "B04", "Obsidian": "F08", "Bundle": "F04", "Crate": "F04",
     **{"Drawer_" + suffix: "F08" for suffix in ("Collector", "Pusher", "Puller", "Signal", "Overflow",
                                                   "Provider", "Spring", "Drip", "Obsidian")},
@@ -22,6 +26,11 @@ GROUPS = {
 
 def recipe(key, data, entries):
     if "Recipe" not in data:
+        if key.endswith("_Pack") and len(key.split("_")) == 4:
+            _, tier, shade, _ = key.split("_")
+            dyes = {"Red": "Red", "Yellow": "Yellow", "Blue": "Blue", "Orange": "Red + Yellow",
+                    "Green": "Blue + Yellow", "Violet": "Red + Blue"}
+            return f"Fittings → Canvas on a {tier} Pack. Common flowers × 1 each ({dyes[shade]})"
         kit = key.removesuffix("_Pack") + "_Kit"
         if not key.endswith("_Pack") or kit not in entries:
             raise ValueError(f"No acquisition route for {key}")

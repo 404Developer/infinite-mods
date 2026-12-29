@@ -8,6 +8,7 @@ from infinite_art import pixel as px
 from infinite_art.model import Box, Model, hitbox_json, save_png, write_json
 from infinite_art.render import render_icon, render_preview
 from stowage_ui import layout
+import stowage_network as network
 import stowage_packs as packs
 import stowage_fluids as fluids
 import stowage_finish as lacquer
@@ -110,15 +111,15 @@ def chest(tier, join=0):
     return parts + [part("Hasp", 0, 17, 11.5, 6, 10, 1, HIDE, -1)] + tag(16, 13)
 
 
-def pack(iron):
-    parts = [part("Body", 0, 11, 0, 18, 19, 12, PLUM),
+def pack(iron, canvas=PLUM):
+    parts = [part("Body", 0, 11, 0, 18, 19, 12, canvas),
              part("Base", 0, 1, 0, 19, 2, 13, HIDE),
-             part("Flap", 0, 18, 7, 20, 6, 2, PLUM, 1),
-             part("Hem", 0, 14.5, 7, 18, 1, 2, PLUM, 2),
+             part("Flap", 0, 18, 7, 20, 6, 2, canvas, 1),
+             part("Hem", 0, 14.5, 7, 18, 1, 2, canvas, 2),
              part("Pad", 0, 12, 7, 8, 4, 2, HIDE, -1)]
     for s in (-1,1):
-        parts.extend([part("Pocket", 11.5*s, 7, 0, 5, 10, 10, PLUM),
-                      part("Pocket flap", 12*s, 12.5, 0, 6, 3, 11, PLUM, 1),
+        parts.extend([part("Pocket", 11.5*s, 7, 0, 5, 10, 10, canvas),
+                      part("Pocket flap", 12*s, 12.5, 0, 6, 3, 11, canvas, 1),
                       part("Latch", 12*s, 9.5, 5.5, 3, 3, 1, HIDE),
                       part("Stud", 12*s, 10, 6.5, 2, 2, 1, IRON if iron else BRASS),
                       part("Strap", 6*s, 8, 7, 3, 12, 2, HIDE),
@@ -245,6 +246,9 @@ def controller():
 
 
 def fitting(kind):
+    special = network.fitting(kind, part, OAK, PLUM, IRON, BRASS, DARK, TEAL)
+    if special:
+        return special
     hardware = bulk.item(kind, part, TRIM, OAK, PLUM, BRASS, IRON, DARK, TEAL)
     if hardware:
         return hardware
@@ -337,6 +341,7 @@ for i, tier in enumerate(TIERS):
 
 
 bulk.register(ITEMS, BLOCKS, part, drawer, OAK, PLUM, IRON, BRASS, DARK, TEAL)
+network.register(ITEMS, BLOCKS, part, OAK, PLUM, IRON, BRASS, DARK, TEAL)
 VESSELS = fluids.register(ITEMS, BLOCKS, part, {tier: TRIM[tier] for tier in TIERS}, OAK, DARK, BRASS, LINEN)
 
 
@@ -372,6 +377,7 @@ def generate():
     layout(COMMON / "UI/Custom/Pages/Infinite")
     fluids.layout(COMMON / "UI/Custom/Pages/Infinite")
     lacquer.layout(COMMON / "UI/Custom/Pages/Infinite")
+    network.layout(COMMON / "UI/Custom/Pages/Infinite")
     atlas = lacquer.Atlas()
     language = ["# Infinite Stowage", "interactionHints.open = Press [{key}] to open", ""]
     for name, (description, bill) in ITEMS.items():
@@ -408,6 +414,8 @@ def generate():
             data["Recipe"] = dict(Input=ingredients, OutputQuantity=4 if name == "Reinforced_Tape" else 1, BenchRequirement=[bench])
         if block:
             bounds = [((-15, 0, -13), (15, 28, 14))] if name.endswith("_Chest") else [((-16, 0, -16), (16, 32, 16))]
+            if name == "Wall_Link":
+                bounds = [((-12, 5, -16), (12, 27, -7))]
             write_json(RES / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json(bounds))
             use = dict(Type="OpenCustomUI", Page=dict(Id="StowageStore"))
             data.update(Tags=dict(Infinite=["ItemPort"]), BlockType=dict(
@@ -420,7 +428,12 @@ def generate():
             states = finishes(name, base, model, atlas)
             if states:
                 data["BlockType"]["State"] = states
-            if name not in ("Store_Controller", "Finishing_Bench"):
+            if name in network.NODES:
+                if name in ("Store_Connector", "Wall_Link"):
+                    data.pop("Tags")
+                if name != "Store_Access":
+                    use["Page"]["Id"] = "StowageNetwork"
+            elif name not in ("Store_Controller", "Finishing_Bench"):
                 data["BlockType"]["Gathering"]["Breaking"]["DropList"] = "Empty"
             if name == "Finishing_Bench":
                 data.pop("Tags")
@@ -440,6 +453,10 @@ def generate():
                 data["Interactions"] = dict(Primary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageOpenTrunk")]))
         else:
             data.update(Model=base+".blockymodel", Texture=base+".png", ItemSoundSetId="ISS_Items_Ingots", DropOnDeath=True)
+            if name == "Linking_Tool":
+                data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageLink")]))
+            if name == "Range_Fitting":
+                data["MaxStack"] = 16
             if name.endswith("_Kit"):
                 data["Interactions"] = dict(Secondary=dict(RequireNewClick=True, Interactions=[dict(Type="StowageConvert")]))
             if bag:
@@ -475,6 +492,8 @@ def generate():
     path.write_text("\n".join(language)+"\n", encoding="utf-8", newline="\n")
     from stowage_gear import generate as gear
     gear(RES, RENDERS)
+    from stowage_canvas import generate as canvas
+    canvas(RES, RENDERS)
 
 
 if __name__ == "__main__":

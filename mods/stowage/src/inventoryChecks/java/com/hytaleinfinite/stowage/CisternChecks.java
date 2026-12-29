@@ -19,6 +19,18 @@ final class CisternChecks {
     }
 
     static void run() {
+        var tank = new FluidStore(1000);
+        var live = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var inlet = FluidStore.gated(tank, live::get, true, false);
+        var outlet = FluidStore.gated(tank, live::get, false, true);
+        check(FluidLookup.identity(inlet) == FluidLookup.identity(outlet) && inlet.insert("Water", 500, false) == 500
+            && inlet.extract("Water", 300, true) == 0 && outlet.insert("Water", 500, false) == 0
+            && outlet.extract("Water", 100, false) == 100, "Directional exposure keeps one physical fluid identity");
+        var restricted = FluidStore.gated(outlet, live::get, true, false);
+        check(!restricted.canInsert() && !restricted.canExtract(), "Outer filter cannot widen access");
+        live.set(false);
+        check(inlet.capacity() == 0 && !outlet.canExtract() && outlet.extract("Water", 200, false) == 0
+            && tank.amount() == 400, "Expired directional views cannot spend stock");
         check(Cistern.TYPES.size() == 9, "Six cistern tiers and three fluid drawer layouts");
         int[] volumes = {8_000, 12_000, 16_000, 32_000, 64_000, 128_000};
         for (int i = 0; i < volumes.length; i++) {

@@ -13,12 +13,22 @@ RECIPES = {
     "Input_Filter": ("Limit incoming items by sample or existing stock.", [(BLANK, 1), (art.HIDE_ID, 1)]),
     "Output_Filter": ("Filter outgoing automation and supply transfers.", [(BLANK, 1), (art.STEEL, 1)]),
     "Magnet": ("Collect eligible nearby loose items. Choose samples in Fittings.", [(BLANK, 1), (art.STEEL, 3), (GLASS, 1)]),
+    "Reservoir": ("Trade nine pack slots for 8,000 mB. Click a container in cargo to exchange liquid.",
+                  [(BLANK, 1), (art.COPPER, 4), (GLASS, 2)]),
+    "Advanced_Reservoir": ("Trade nine pack slots for 32,000 mB. Fittings controls the placed port and automatic container slot.",
+                           [("Stowage_Reservoir", 1), (GOLD, 4), (GLASS, 4)]),
+    "Energy_Cell": ("Trade nine pack slots for 100,000 E. Accepts cables while placed. Click cargo to charge an item.",
+                    [(BLANK, 1), (art.STEEL, 4), (GLASS, 3)]),
+    "Advanced_Energy_Cell": ("Trade nine pack slots for 500,000 E. Automatic charging uses the first cargo slot.",
+                             [("Stowage_Energy_Cell", 1), (GOLD, 5), (GLASS, 5)]),
+    "Tool_Selector": ("Aim and use Select Tool to swap a tool or weapon. Right-click cargo in Fittings for manual selection.",
+                      [(BLANK, 1), (art.STEEL, 2), (art.HIDE_ID, 2)]),
     "Nesting": ("Carry one level of packs. Right-click a child to open it. Choose pickup order in Fittings.",
                 [(BLANK, 1), (art.HIDE_ID, 4), (GOLD, 2)]),
     "Protection": ("Protect a dropped or placed pack. Removing this fitting restores normal handling.",
                    [(BLANK, 1), (art.STEEL, 3), ("Ingredient_Fire_Essence", 1)]),
 }
-FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet")
+FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector")
 for role in FILTERS:
     RECIPES["Advanced_" + role] = (
         "Nine samples and category, source, data, durability and tag matching. Configure in Fittings.",
@@ -59,6 +69,26 @@ def shape(name):
             relief("Pocket", -1, 1, 8, 8, art.HIDE, 1)
             relief("Inner", 3, -3, 8, 8, art.TEAL, 2)
             relief("Clasp", 3, -2, 2, 4, art.LINEN, 3)
+        elif kind == "Reservoir":
+            relief("Vessel", 0, 0, 10, 12, art.fluids.GLASS)
+            for y in (-6, 6):
+                relief("Collar", 0, y, 12, 2, art.BRASS, 1)
+            for y in (-3, 0, 3):
+                relief("Mark", 3, y, 2, 1, art.LINEN, 1)
+            relief("Reflection", -3, 1, 1, 6, art.TEAL, 1)
+        elif kind == "Energy_Cell":
+            relief("Battery", 0, -1, 10, 12, art.IRON)
+            relief("Terminal", 0, 6, 6, 2, art.BRASS)
+            relief("Core", 0, -1, 8, 10, art.DARK, 1)
+            for i in range(3):
+                relief("Charge", 0, 2-3*i, 6, 2, art.TEAL if i else art.LINEN, 2)
+        elif kind == "Tool_Selector":
+            relief("Handle", 0, -1, 3, 12, art.HIDE)
+            relief("Pick", 0, 4, 12, 3, art.IRON, 1)
+            relief("Heel", 5, 1, 2, 3, art.IRON, 1)
+            relief("Wedge", -5, 1.5, 2, 2, art.LINEN, 1)
+            relief("Grip", 0, -5, 4, 3, art.TEAL, 1)
+            relief("Pin", 0, 4, 2, 2, art.BRASS, 2)
         elif kind == "Protection":
             relief("Shield", 0, 2, 12, 8, art.IRON)
             relief("Heel", 0, -3.5, 8, 3, art.IRON)
@@ -79,13 +109,21 @@ def generate(res, renders):
     common = res / "Common"
     renders.mkdir(parents=True, exist_ok=True)
     lang = ["# Infinite Stowage fittings"]
+    for key, code, title, help_text in (
+            ("Open_Pack", "P", "Open Pack", "Open the held, worn or first carried Stowage pack."),
+            ("Select_Tool", "Y", "Select Tool", "Use a fitted pack to select a tool or weapon for the target."),
+            ("Toggle_Fitting", "O", "Toggle Fitting", "Pause or enable the first fitting of your active pack.")):
+        entry = "shortcuts." + key
+        lang.extend([f"{entry}.name = {title}", f"{entry}.help = {help_text}"])
+        write_json(res / f"Server/InputActions/Stowage_{key}.json",
+                   dict(Name=f"server.stowagegear.{entry}.name", Description=f"server.stowagegear.{entry}.help", Scancode=code))
     for name, (description, bill) in RECIPES.items():
         key = "Stowage_" + name
         stem = "Items/Infinite/Stowage/" + name
         icon = f"Icons/ItemsGenerated/{key}.png"
         model = Model(shape(name))
         model.pack()
-        write_report(key, model, art.RAMPS)
+        write_report(key, model, art.RAMPS + (art.fluids.GLASS,))
         write_json(common / (stem + ".blockymodel"), model.to_json())
         height, width = model.texture.shape[:2]
         save_png(np.pad(model.texture, ((0, -height % 32), (0, -width % 32), (0, 0))), common / (stem + ".png"))

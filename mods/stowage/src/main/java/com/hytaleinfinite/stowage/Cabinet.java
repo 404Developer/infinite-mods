@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
@@ -22,7 +24,7 @@ import java.util.function.Predicate;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** The sole persistent owner of each store. A controller has no inventory. */
-public final class Cabinet implements Component<ChunkStore>, ItemPorts {
+public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPorts {
     public static final String CHEST = "Stowage_Field_Chest", DRAWER = "Stowage_Drawer",
         CONTROLLER = "Stowage_Store_Controller";
     static ComponentType<ChunkStore, Cabinet> type;
@@ -34,6 +36,8 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
         .documentation("Save format version.").add()
         .append(new KeyedCodec<>("Id", Codec.UUID_STRING), (c, v) -> c.id = v, c -> c.id)
         .documentation("Stable identity assigned on placement.").add()
+        .append(new KeyedCodec<>("Network", StoreLinks.CODEC), (c, v) -> c.links = v,
+            c -> c.links == StoreLinks.EMPTY ? null : c.links).add()
         .append(new KeyedCodec<>("Revision", Codec.LONG), (c, v) -> c.revision = v, c -> c.revision)
         .documentation("Changes to contents or sample.").add()
         .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), (c, v) -> c.items = v, c -> c.items)
@@ -84,6 +88,15 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
     private String name = "";
     private String finish = "";
     private SlotPlan plan;
+    private StoreLinks links = StoreLinks.EMPTY;
+    private World level;
+    private long at;
+    void attach(World world, long pos) { level = world; at = pos; }
+    StoreLinks links() { return links; }
+    void links(StoreLinks value) { links = value; revision++; }
+    void forgetLink() { if (links.parent() != null) links = links.reset(); }
+    boolean hub() { return CONTROLLER.equals(kind); }
+    NetworkNode node() { return NetworkNode.of(kind); }
     private BulkBalance bulk;
     private DrawerFittings rack = DrawerFittings.empty();
     private boolean invalidPlan;
@@ -104,7 +117,8 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
             items = new SimpleItemContainer((short) spec().capacity());
             if (spec().compact() && bulk == null) bulk = new BulkBalance();
         }
-        invalidPlan = spec() == null || !StoreGear.valid(spec(), gear) || slots() != spec().capacity() || plan != null && !plan.valid(this)
+        invalidPlan = spec() == null || links == null || !links.valid(hub())
+            || !StoreGear.valid(spec(), gear) || slots() != spec().capacity() || plan != null && !plan.valid(this)
             || rack == null || !rack.valid(spec().rack() ? spec().sockets() : 0)
             || !rack.supports(spec().compartments(), false, spec().compact())
             || (spec().compact() || !rack.vacant()) && bulk == null || bulk != null && !bulk.valid(this);
@@ -118,16 +132,21 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
     public long revision() { return revision; }
     public StoreKind spec() { return StoreKind.of(kind); }
     public boolean drawer() { return spec() != null && spec().divided(); }
-    public boolean controller() { return CONTROLLER.equals(kind); }
+    public boolean controller() { return hub() || node() != null; }
     public boolean locked() { return locked(0); }
     public boolean locked(int part) { return locks[spec().compact() ? 0 : part] != null; }
     ItemStack lock(int part) { return locks[part]; }
     public String name() { return name; }
     public UUID partner() { return partner; }
     public Direction side() { return Direction.values()[side]; }
-    public boolean hidden(int part) { return (hidden & (1 << part)) != 0; }
-    public boolean showAmount(int part) { return (readout & (1 << (2 * part))) == 0; }
-    public boolean showFill(int part) { return (readout & (2 << (2 * part))) == 0; }
+    public boolean hidden(int part) { return links.hidden(2) || (hidden & (1 << part)) != 0; }
+    public boolean showAmount(int part) { return !links.hidden(1) && (readout & (1 << (2 * part))) == 0; }
+    public boolean showFill(int part) { return !links.hidden(32) && (readout & (2 << (2 * part))) == 0; }
+    String displayTitle() {
+        var title = spec().title();
+        String tier = spec().tier() + " ";
+        return links.hidden(8) && title.startsWith(tier) ? title.substring(tier.length()) : title;
+    }
     public int style() { return style; }
     public String finish() { return finish; }
     public int start(int part) { return spec().stacks() * part; }
@@ -411,6 +430,19 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
         return best == 3 ? -1 : best;
     }
 
+    int routePriority(ItemStack item) {
+        int best = 3;
+        for (int p = 0; p < spec().compartments(); p++) {
+            int rank = routePriority(p, item);
+            if (rank >= 0) best = Math.min(best, rank);
+        }
+        return best == 3 ? -1 : best;
+    }
+    int routePriority(int part, ItemStack item) {
+        int rank = priority(part, item);
+        return rank == 0 && !drawer() ? 1 : rank;
+    }
+
     int priority(int part, ItemStack item) {
         if (!accepts(item) || !acceptsInput(item)) return -1;
         if (bulk != null) {
@@ -619,6 +651,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
         finish = trial.finish;
         invalidPlan = trial.invalidPlan;
         rack = trial.rack.copy();
+        links = trial.links;
         gear = trial.gear == null ? null : trial.gear();
         bulk = trial.bulk == null ? null : trial.bulk.copy();
         plan = invalidPlan || trial.plan == null ? null : trial.plan.copy(trial.slots());
@@ -639,5 +672,15 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts {
 
     @Override public ItemPort port(World world, int x, int y, int z, Direction side) {
         return Wall.open(world, pack(x, y, z), side, null);
+    }
+
+    @Override public FluidPort fluidPort(Direction side) {
+        var all = fluidPorts(side);
+        return all.isEmpty() ? null : all.getFirst();
+    }
+    @Override public List<FluidPort> fluidPorts(Direction side) {
+        if (!controller() || level == null || !level.isInThread() || at(level, at) != this) return List.of();
+        var wall = Wall.open(level, at, side, null);
+        return wall == null ? List.of() : Routes.fluids(wall);
     }
 }

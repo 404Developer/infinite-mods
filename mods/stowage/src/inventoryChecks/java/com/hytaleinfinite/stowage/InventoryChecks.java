@@ -36,9 +36,8 @@ public final class InventoryChecks {
         var out = System.out;
         Options.parse(new String[]{"--bare", "--disable-sentry"});
         var items = new HashMap<String, Item>();
+        for (var id : PackCanvas.SHELLS.keySet()) items.put(id, new Sample(id, 1));
         for (var tier : StoreKind.TIERS) {
-            String id = "Stowage_" + tier + "_Pack";
-            items.put(id, new Sample(id, 1));
             items.put(StoreKind.kit(tier), new Sample(StoreKind.kit(tier), 16));
         }
         for (var id : StoreKind.blocks()) items.put(id, new Sample(id, id.endsWith("_Trunk") ? 1 : 64));
@@ -83,11 +82,14 @@ public final class InventoryChecks {
             checkSavedData();
             PackChecks.run(ORE, TORCH);
             GearChecks.run(ORE, TORCH);
+            CanvasChecks.run(ORE);
+            UnitChecks.run(ORE);
             PreferenceChecks.run(ORE);
             CisternChecks.run();
             StoreChecks.run(ORE, TORCH);
             FinishChecks.run(ORE);
             BulkChecks.run(ORE, TORCH);
+            NetworkChecks.run(ORE, TORCH);
             checkDrawer();
             checkRouting();
             checkCatalogue();

@@ -40,9 +40,16 @@ The Armoury accepts up to 4,096 separate unstackable weapons, armour pieces and 
 
 On an item drawer or press, open **Controls → Fittings**. On a fluid drawer, use the fitting row below the reservoirs. Hold a capacity fitting to install it. Click an occupied socket to remove it. Removal or reduction fails if any compartment would overflow.
 
-Standard item and liquid drawers have four capacity sockets. A press has three. Each ×8, ×16, ×24 or ×32 fitting multiplies each compartment's original capacity, including liquid volumes. **Max** provides 2,147,483,647 base units or mB per compartment. **Single** limits a compartment to one native stack or 1,000 mB. Max and Single each require an otherwise empty rack. Products saturate at the same upper limit. Fitted quantities remain compact in saves. The representative stack is included in the total.
+Standard item and liquid drawers have four capacity sockets. A press has three. Each ×8, ×16, ×24 or ×32 fitting multiplies each compartment's original capacity, including liquid volumes. **Max** provides 2,147,483,647 base units or mB per compartment. **Single** limits a compartment to one native stack or 1,000 mB. Max and Single each require an otherwise empty capacity rack. Products saturate at the same upper limit. Fitted quantities remain compact in saves. The representative stack is included in the total.
 
 The Workbench Tinkering category contains all three stores, the compressed metal forms and the fittings.
+
+| Item | Registered IDs |
+| --- | --- |
+| Press | `Stowage_Compacting_Drawer_2`, `Stowage_Compacting_Drawer_3` |
+| Equipment cabinet | `Stowage_Armoury` |
+| Compressed forms | `Stowage_<metal>_Bundle`, `Stowage_<metal>_Crate` with Copper, Iron or Gold |
+| Capacity | `Stowage_Capacity_<size>` with 8, 16, 24, 32, Max or Single |
 
 ## Utility socket
 
@@ -61,3 +68,18 @@ Open the **Finishing Bench** with a **Finishing Brush**. **Timber frames** offer
 Use **Barrel inlay** on a tiered general barrel. Switch each of its seven pieces between Lightwood and Blackwood, or choose **Reverse all**. The preview shows staves, head, lower hoop, centre hoop, upper hoop, clinches and badge. These two timbers allow all 128 patterns on both inset and flat profiles. Each new or changed region takes one matching plank. Washing a regional design takes fibre for the changed pieces. Existing body and trim finishes are compared on the same regions.
 
 Save for free. Use **Secondary** to preview on a store, including normal, fluid and compacting drawers. **Apply** checks the quote again and spends only the listed changes. A controller can also include neighbouring liquid drawers when finishing a linked group. Barrel inlays skip incompatible shapes and show the number skipped. If the contents or permissions change before payment, refresh the quote. Filled, locked and fitted liquid drawers retain their frame when picked up.
+
+## Verification and limits
+
+The Stowage inventory checks exercise custom recipes and their removal during withdrawal, exact item data, 4,096 individual tools, all seven inlay switches across 128 patterns, oversized metadata and four full Max fronts. Those fronts preserve 8,589,934,588 units across a sealed round trip.
+
+The two-player server trials exercise paid installation, rejected claims, stale previews, partial and full destinations, manual disposal and Creative supply, distinct fluid views, reorientation, breaking and replacing loaded stores, stale ports and restart. The offline suite passed 3,385 checks.
+
+Using the installed Hytale 0.8.3 server and matching game assets, both isolated loopback trials passed with normal server validation. Each trial used the same mod jars across both boots.
+
+| Trial | First boot | After restart |
+| --- | ---: | ---: |
+| Infinite API and Stowage | 1,217 | 226 |
+| Full Infinite mod family | 1,270 | 252 |
+
+Connected-client appearance and optional Lattice integration remain outside these trials. Framing currently covers the controller and its local group. A separate network access point needs its own integration once available.

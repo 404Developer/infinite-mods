@@ -134,8 +134,8 @@ final class FinishOrder {
         var result = new ArrayList<Target>();
         for (var member : resolved.members()) result.add(Target.capture(world, member.pos(), member.store(), null));
         if (wall == null) addTank(result, anchor);
-        else if (linked && wall.root.controller()) {
-            for (var side : Direction.ALL) addTank(result, offset(anchor, side));
+        else if (linked && wall.root.hub()) {
+            for (var entry : Routes.resolve(wall).tanks()) addTank(result, entry.pos());
         }
         return List.copyOf(result);
     }

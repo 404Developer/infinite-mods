@@ -23,7 +23,7 @@ public final class FluidLookup {
     private FluidLookup() {}
 
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
-        COMPONENTS.add(type);
+        com.hytaleinfinite.api.Registrations.add(COMPONENTS, type);
     }
 
     @Nullable

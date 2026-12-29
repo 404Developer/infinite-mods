@@ -84,10 +84,16 @@ final class Cisterns extends RefSystem<ChunkStore> {
     }
 
     static String summary(Cistern tank, int index, FluidPort port) {
+        return summary(tank, index, port, false);
+    }
+
+    static String summary(Cistern tank, int index, FluidPort port, boolean reveal) {
+        var labels = reveal ? StoreLinks.EMPTY : tank.links();
         String fluid = port.fluid().isEmpty() ? tank.sample(index) : port.fluid();
         String name = fluid.isEmpty() ? "Empty" : FluidContainers.name(fluid);
-        return (tank.locked(index) ? "Locked  " : "") + name + "    " + Format.number(port.amount())
-            + " / " + Format.number(port.capacity()) + " mB";
+        return (!labels.hidden(4) && tank.locked(index) ? "Locked  " : "") + (labels.hidden(2) ? "Hidden" : name)
+            + (labels.hidden(1) ? "" : "    " + Format.number(port.amount()) + " / " + Format.number(port.capacity()) + " mB")
+            + (labels.hidden(32) || port.capacity() <= 0 ? "" : "    " + (100L * port.amount() / port.capacity()) + "%");
     }
 
     @Override public Query<ChunkStore> getQuery() {
@@ -101,6 +107,10 @@ final class Cisterns extends RefSystem<ChunkStore> {
         if (tank == null || pos == null || !tank.intact()) return;
         var world = store.getExternalData().getWorld();
         tank.attach(world, BlockPos.pack(pos.x, pos.y, pos.z));
+        if (tank.identify(reason == AddReason.SPAWN)) {
+            buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+        }
+        Routes.changed(world, BlockPos.pack(pos.x, pos.y, pos.z));
         if (reason == AddReason.SPAWN && unpack.restore(world, pos, tank)) {
             buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             if (!tank.finish().isEmpty()) world.execute(() -> {
@@ -113,6 +123,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
 
     @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
                                          CommandBuffer<ChunkStore> buffer) {
-        // The lookup verifies live component identity on every operation.
+        var pos = BlockEntities.position(ref, buffer);
+        if (pos != null) Routes.changed(store.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z));
     }
 }

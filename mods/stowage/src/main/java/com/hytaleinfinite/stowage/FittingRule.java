@@ -74,7 +74,7 @@ final class FittingRule {
         }
     }
 
-    private static final String KEY = "StowageFitting";
+    static final String KEY = "StowageFitting";
     private static final BuilderCodec<FittingRule> CODEC = BuilderCodec.builder(FittingRule.class, FittingRule::new)
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (p, v) -> p.version = v, p -> p.version).add()
         .append(new KeyedCodec<>("Mode", Codec.STRING), (p, v) -> p.mode = Mode.valueOf(v), p -> p.mode.name()).add()
@@ -82,11 +82,13 @@ final class FittingRule {
         .append(new KeyedCodec<>("Deny", Codec.BOOLEAN), (p, v) -> p.deny = v, p -> p.deny).add()
         .append(new KeyedCodec<>("ChildFirst", Codec.BOOLEAN), (p, v) -> p.childFirst = v, p -> p.childFirst).add()
         .append(new KeyedCodec<>("Samples", SimpleItemContainer.CODEC), (p, v) -> p.samples = v, p -> p.samples).add()
+        .append(new KeyedCodec<>("Unit", PackUnit.CODEC), (p, v) -> p.unit = v, p -> p.unit).add()
         .build();
     static final KeyedCodec<FittingRule> DATA = new KeyedCodec<>(KEY, CODEC);
 
     private int version = 1;
     boolean paused, deny, childFirst;
+    PackUnit unit;
     Mode mode = Mode.DEFAULT;
     SimpleItemContainer samples = new SimpleItemContainer((short) 9);
 
@@ -103,6 +105,7 @@ final class FittingRule {
             if (!meta.isDocument(KEY)) return null;
             var rule = module.getFromMetadataOrNull(DATA);
             if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 || rule.mode.ordinal() >= modes(module)
+                    || rule.unit != null && (!rule.unit.valid(module) || rule.paused && rule.unit.stored != 0)
                     || rule.childFirst && kind != Fitting.NEST || !kind.filter && (rule.mode != Mode.DEFAULT
                     || rule.deny || !rule.samples.isEmpty()) || !meta.getDocument(KEY).equals(CODEC.encode(rule))) return null;
             for (short i = 0; i < 9; i++) {

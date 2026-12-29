@@ -8,8 +8,9 @@ import java.util.List;
 /** Only the draft and socket selection live on the page. Fitting settings travel on the item. */
 final class GearPanel {
     static final List<String> BUTTONS = List.of("Rig", "RigExit", "RigPause", "RigPrev", "RigNext", "RigMode",
-        "RigDeny", "RigClear", "RigSave", "RigOrder", "ParentPack");
+        "RigDeny", "RigClear", "RigSave", "RigOrder", "RigDye", "RigApply", "RigUnitFlow", "RigUnitSide", "RigUnitAuto", "ParentPack");
     short selected;
+    Finish.Shade swatch = Finish.Shade.Natural;
     String draft = "";
     boolean open, refresh;
     private boolean dirty;
@@ -34,6 +35,16 @@ final class GearPanel {
         view.visible("#RigPrev", rule != null && selected > 0);
         view.visible("#RigNext", rule != null && selected + 1 < tray.getCapacity());
         view.visible("#RigFilters", filter);
+        view.visible("#RigUnit", rule != null && rule.unit != null);
+        if (rule != null && rule.unit != null) {
+            var unit = rule.unit;
+            view.text("#RigGauge", unit.amount());
+            view.text("#RigUnitFlowText", "Flow   /   " + unit.mode());
+            view.text("#RigUnitSideText", unit.face());
+            view.text("#RigUnitAutoText", unit.automatic ? "Cargo slot 1    /    Automatic" : "Cargo slot 1    /    Manual");
+            view.text("#RigUnitHint", !unit.tank() ? "Click cargo to charge an item."
+                : unit.automatic && unit.flow != 1 && unit.flow != 2 ? "Pick Input or Output for auto service." : "Click a bucket or canister in cargo.");
+        }
         view.visible("#RigOrder", type == Fitting.NEST);
         view.visible("#RigName", pack);
         view.visible("#RigSave", pack);
@@ -54,7 +65,16 @@ final class GearPanel {
         else if (rule.mode == FittingRule.Mode.STOCK) effect = rule.deny ? "Exclude existing stock." : "Only existing stock.";
         else if (rule.samples.isEmpty()) effect = rule.deny ? "Empty deny list allows all." : "Empty allow list blocks all.";
         else effect = "Click a sample to clear it.";
-        view.text("#RigHint", effect);
+        view.text("#RigHint", type == Fitting.TOOL ? "Right-click cargo to swap tools." : effect);
+    }
+
+    void canvas(BlockScreen.View view, boolean carried) {
+        view.visible("#RigDye", carried);
+        view.visible("#RigApply", carried);
+        if (carried) {
+            view.text("#RigDyeText", "Canvas    /    " + swatch.label);
+            view.text("#RigApplyText", swatch == Finish.Shade.Natural ? "Wash" : "Dye");
+        }
     }
 
     boolean changed() {
@@ -87,6 +107,12 @@ final class GearPanel {
             case "RigPause" -> {
                 if (!rule.paused && !removable) return "Empty the fitting before pausing it.";
                 rule.paused = !rule.paused;
+            }
+            case "RigUnitFlow", "RigUnitSide", "RigUnitAuto" -> {
+                if (rule.unit == null) return "";
+                if ("RigUnitFlow".equals(button)) rule.unit.flow = (rule.unit.flow + 1) % 4;
+                if ("RigUnitSide".equals(button)) rule.unit.side = (rule.unit.side + 2) % 7 - 1;
+                if ("RigUnitAuto".equals(button)) rule.unit.automatic = !rule.unit.automatic;
             }
             case "RigOrder" -> {
                 if (kind != Fitting.NEST) return "";
