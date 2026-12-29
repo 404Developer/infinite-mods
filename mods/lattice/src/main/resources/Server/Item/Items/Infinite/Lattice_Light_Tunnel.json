@@ -1,0 +1,538 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Light_Tunnel.name",
+    "Description": "lattice.items.Lattice_Light_Tunnel.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Light_Tunnel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Smart_Cable",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Engineering_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Prism_Fixture",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Light_Tunnel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Light_Tunnel.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Light_Tunnel"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Tuned_Item_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Item_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Item_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tuned_Fluid_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Fluid_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Fluid_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tuned_Signal_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Signal_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Signal_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tuned_Power_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Power_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tuned_Network_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Network_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Network_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Send_Item_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Send_Item_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Send_Item_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Send.blockyanim",
+          "Looping": true
+        },
+        "Receive_Item_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Item_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Item_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true
+        },
+        "Clash_Item_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Clash_Item_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Clash_Item_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Send_Fluid_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Send_Fluid_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Send_Fluid_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Send.blockyanim",
+          "Looping": true
+        },
+        "Receive_Fluid_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Fluid_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Fluid_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true
+        },
+        "Clash_Fluid_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Clash_Fluid_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Clash_Fluid_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Send_Signal_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Send_Signal_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Send_Signal_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Send.blockyanim",
+          "Looping": true
+        },
+        "Receive_Signal_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Signal_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Signal_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true
+        },
+        "Clash_Signal_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Clash_Signal_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Clash_Signal_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Send_Power_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Send_Power_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Send_Power_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Send.blockyanim",
+          "Looping": true
+        },
+        "Receive_Power_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Power_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Power_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true
+        },
+        "Clash_Power_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Clash_Power_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Clash_Power_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Send_Light_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Send_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Send_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Send.blockyanim",
+          "Looping": true
+        },
+        "Receive_Light_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true
+        },
+        "Clash_Light_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Clash_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Clash_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Send_Network_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Send_Network_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Send_Network_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Send.blockyanim",
+          "Looping": true
+        },
+        "Receive_Network_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Network_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Network_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true
+        },
+        "Clash_Network_Tunnel": {
+          "CustomModel": "Blocks/Infinite/Lattice/Clash_Network_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Clash_Network_Tunnel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glow1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#111"
+          }
+        },
+        "Glow2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#222"
+          }
+        },
+        "Glow3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#333"
+          }
+        },
+        "Glow4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#444"
+          }
+        },
+        "Glow5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#555"
+          }
+        },
+        "Glow6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#666"
+          }
+        },
+        "Glow7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#777"
+          }
+        },
+        "Glow8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#888"
+          }
+        },
+        "Glow9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#999"
+          }
+        },
+        "Glow10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#aaa"
+          }
+        },
+        "Glow11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#bbb"
+          }
+        },
+        "Glow12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Glow13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#ddd"
+          }
+        },
+        "Glow14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#eee"
+          }
+        },
+        "Glow15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Receive_Light_Tunnel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Tunnel_Receive.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#fff"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Glass_Fibre",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Formation_Core",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Annihilation_Core",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Interface",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Interface",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

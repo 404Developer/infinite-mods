@@ -1,0 +1,88 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Inverted_Toggle_Bus.name",
+    "Description": "lattice.items.Lattice_Inverted_Toggle_Bus.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Inverted_Toggle_Bus.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Toggle_Bus",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Charcoal",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Inverted_Toggle_Bus.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Inverted_Toggle_Bus.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Inverted_Toggle_Bus"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW"
+  }
+}

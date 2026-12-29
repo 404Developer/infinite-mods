@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionTyp
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyRate;
 import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.energy.Rechargeable;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
@@ -145,7 +146,7 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
 
     /** Reservoirs with a closed valve and filled measures keep their normal admission rules. */
     private static boolean ordinary(ItemStack stack) {
-        return stack.isValid() && Equipment.of(stack) == null && !TankExchange.reservoir(stack)
+        return stack.isValid() && Rechargeable.find(stack) == null && !TankExchange.reservoir(stack)
             && !LiquidMeasure.empty(stack) && !FluidContainers.SAMPLE.equals(stack.getItemId())
             && LiquidMeasure.drain(stack) == null;
     }
@@ -154,7 +155,7 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
         if (ItemStack.isEmpty(stack)) return false;
         if (LiquidMeasure.empty(stack)) return true;
         if (stack.getQuantity() != 1) return false;
-        if (Equipment.of(stack) != null) return true;
+        if (Rechargeable.find(stack) != null) return true;
         var vessel = TankExchange.unpack(stack);
         if (vessel == null) return false;
         var tank = vessel.contents();
@@ -184,11 +185,14 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
         return pack != null && pack == input.getItemStack(SLOT) ? packService : 0;
     }
 
-    public long itemEnergy() { return Equipment.energy(displayed()); }
+    public long itemEnergy() {
+        var charge = Rechargeable.find(displayed());
+        return charge == null ? 0 : charge.stored();
+    }
 
     public long itemCapacity() {
-        var kind = Equipment.of(displayed());
-        return kind == null ? 0 : kind.capacity();
+        var charge = Rechargeable.find(displayed());
+        return charge == null ? 0 : charge.capacity();
     }
 
     public float progressShare() {
@@ -200,6 +204,8 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
             float fuel = (float) Equipment.fuel(stack) / kind.fuelCapacity();
             return (packService & CHARGE) == 0 ? fuel : Math.min(charge, fuel);
         }
+        var charge = Rechargeable.find(stack);
+        if (charge != null) return (float) charge.stored() / charge.capacity();
         if (LiquidMeasure.empty(stack)) {
             var measure = LiquidMeasure.fill(stack, fluid.fluid());
             return measure == null ? 0 : Math.min(1f, (float) fluid.amount() / measure.amount());
@@ -247,14 +253,16 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
             return fillContainer(stack);
         }
         var kind = Equipment.of(stack);
-        if (kind == null) return fillTank(stack);
-        if (kind.jetpack()) return servicePack(stack, kind);
-        if (Equipment.energy(stack) < kind.capacity()) {
-            if (charge(input, SLOT, kind, stack, transferLimit()) == 0) {
+        if (kind != null && kind.jetpack()) return servicePack(stack, kind);
+        var target = Rechargeable.find(stack);
+        if (target == null) return fillTank(stack);
+        if (target.stored() < target.capacity()) {
+            long add = charge(input, SLOT, target, stack, transferLimit());
+            if (add == 0) {
                 status = energy == 0 ? Status.NO_ENERGY : Status.BLOCKED;
                 return false;
             }
-            if (Equipment.energy(input.getItemStack(SLOT)) < kind.capacity()) {
+            if (target.stored() + add < target.capacity()) {
                 return true;
             }
         }
@@ -319,7 +327,7 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
         for (int pass = 0; pass < 2; pass++) {
             for (short slot = 0; slot < inventory.getCapacity() && moved < quota && remaining() > 0; slot++) {
                 var stack = inventory.getItemStack(slot);
-                var kind = Equipment.of(stack);
+                var kind = Rechargeable.find(stack);
                 if (kind != null && kind.handheld() == (pass == 0)) {
                     moved += charge(inventory, slot, kind, stack, quota - moved);
                 }
@@ -328,13 +336,12 @@ public final class ChargeStation implements Component<ChunkStore>, EnergyStorage
         return moved;
     }
 
-    private long charge(ItemContainer inventory, short slot, Equipment kind, ItemStack stack, long quota) {
-        long held = Equipment.energy(stack);
-        long add = Math.min(Math.min(quota, remaining()), Math.min(kind.rate(), kind.capacity() - held));
+    private long charge(ItemContainer inventory, short slot, Rechargeable target, ItemStack stack, long quota) {
+        long add = target.accepts(Math.min(quota, remaining()));
         if (add <= 0) {
             return 0;
         }
-        var next = Equipment.charged(stack, held + add);
+        var next = target.add(add);
         boolean replaced = inventory == input ? updateSocket(stack, next) : Equipment.replace(inventory, slot, stack, next);
         if (!replaced) {
             return 0;

@@ -1,0 +1,54 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Ember_Wrench.name",
+    "Description": "lattice.items.Lattice_Ember_Wrench.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Ember_Wrench.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Ember_Prism",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Glass_Fibre",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Ember_Wrench.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Ember_Wrench.png",
+  "DropOnDeath": true,
+  "Quality": "Uncommon",
+  "Parent": "Infinite_Wrench"
+}

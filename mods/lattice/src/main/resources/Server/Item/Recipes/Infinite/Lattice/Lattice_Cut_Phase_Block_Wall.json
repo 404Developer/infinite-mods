@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Phase_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Phase_Block_Wall",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Phase_Block_Wall",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "StructuralCrafting",
+      "Id": "Builders",
+      "Categories": [
+        "Wall"
+      ]
+    }
+  ]
+}

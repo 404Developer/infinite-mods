@@ -1,0 +1,2479 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Crafting_Monitor.name",
+    "Description": "lattice.items.Lattice_Crafting_Monitor.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Monitor.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Crafting_Unit",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Storage_Monitor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Crafting_Monitor"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Connected": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#012"
+          }
+        },
+        "Waiting": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Returning": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Work0": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Dark_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Magenta.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Light_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Lime.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Light_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Brown.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Connected_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Connected_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Connected_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Connected_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Connected_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Connected_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Connected_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Connected_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Connected_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Connected_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Connected_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Connected_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Connected_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Connected_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Connected_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Connected_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Connected_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Waiting_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Waiting_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Waiting_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Returning_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Returning_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Returning_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#042"
+          }
+        },
+        "Work0_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work0_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work0_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work0_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work0_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work0_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work0_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work0_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work0_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work0_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work0_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work0_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work0_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work0_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work0_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work0_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work0_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work1_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work1_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work1_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work1_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work1_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work1_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work1_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work1_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work1_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work1_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work1_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work1_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work1_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work1_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work1_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work1_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work1_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work2_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work2_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work2_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work2_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work2_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work2_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work2_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work2_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work2_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work2_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work2_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work2_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work2_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work2_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work2_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work2_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work2_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work3_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work3_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work3_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work3_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work3_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work3_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work3_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work3_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work3_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work3_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work3_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work3_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work3_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work3_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work3_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work3_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work3_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work4_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work4_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work4_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work4_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work4_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work4_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work4_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work4_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work4_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work4_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work4_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work4_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work4_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work4_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work4_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work4_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work4_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work5_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work5_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work5_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work5_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work5_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work5_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work5_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work5_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work5_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work5_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work5_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work5_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work5_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work5_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work5_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work5_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work5_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work6_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work6_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work6_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work6_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work6_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work6_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work6_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work6_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work6_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work6_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work6_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work6_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work6_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work6_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work6_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work6_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work6_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        },
+        "Work7_1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work7_2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Work7_3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Work7_4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Work7_5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Work7_6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Work7_7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Work7_8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Work7_9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Work7_10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Work7_11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Work7_12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Work7_13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Work7_14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Work7_15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Work7_16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Crafting_Monitor_Work7_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#335"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Crafting_Monitor",
+    "InteractionHitboxType": "Lattice_Crafting_Monitor"
+  }
+}

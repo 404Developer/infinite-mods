@@ -377,6 +377,12 @@ public final class EnergyNetworks {
         return true;
     }
 
+    // Swapping two copies of the same block can replace its component without
+    // removing the block. In that case neither cable lifecycle hook runs.
+    void restored(long pos) {
+        if (moving(pos)) changed.add(pos);
+    }
+
     private void invalidate(long pos) {
         Network previous = networks.get(pos);
         if (previous != null) previous.stale = true;

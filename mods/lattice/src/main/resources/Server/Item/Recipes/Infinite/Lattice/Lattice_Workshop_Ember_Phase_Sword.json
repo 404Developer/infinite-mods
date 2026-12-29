@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Phase_Template",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Block",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Ember_Sword",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Phase_Sword",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Phase_Sword",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

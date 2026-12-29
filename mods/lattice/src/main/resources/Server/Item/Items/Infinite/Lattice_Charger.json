@@ -1,0 +1,138 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Charger.name",
+    "Description": "lattice.items.Lattice_Charger.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Charger.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Charger.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Charger.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Charger"
+        },
+        "LatticeEnergy": {
+          "Capacity": 4000
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Charging": {
+          "CustomModel": "Blocks/Infinite/Lattice/Charger_Charging.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Charger_Charging.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#058"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Charger_Charging.blockyanim",
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Lattice_Mote",
+              "TargetNodeName": "Glint",
+              "Scale": 1
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Lattice_Charger_Coil"
+        },
+        "Ready": {
+          "CustomModel": "Blocks/Infinite/Lattice/Charger_Ready.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Charger_Ready.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#052"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Charger",
+    "InteractionHitboxType": "Lattice_Charger"
+  }
+}

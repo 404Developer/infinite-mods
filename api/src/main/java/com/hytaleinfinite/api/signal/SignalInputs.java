@@ -70,6 +70,9 @@ public final class SignalInputs {
         void tick(World world);
         int input(World world, long pos);
 
+        /** False while a registered receiver is still waiting for its first settled input. */
+        default boolean sampled(World world, long pos) { return true; }
+
         /** Drivers without a channel layer read zero. */
         default int bundled(World world, long pos, Direction face) { return 0; }
 
@@ -129,6 +132,7 @@ public final class SignalInputs {
             }
         }
         @Override public int input(World world, long pos) { return wiring.input(world, pos); }
+        @Override public boolean sampled(World world, long pos) { return wiring.sampled(world, pos); }
         @Override public int bundled(World world, long pos, Direction face) { return wiring.bundled(world, pos, face); }
         @Override public int input(World world, long pos, Direction face) { return wiring.input(world, pos, face); }
     }
@@ -146,6 +150,11 @@ public final class SignalInputs {
     /** Standalone meters can update their displays themselves when no wiring mod is sampling them. */
     public static boolean hasDriver() {
         return driver != null;
+    }
+
+    /** A zero before the initial sample is unknown, not a falling edge. */
+    public static boolean sampled(World world, long pos) {
+        return driver == null || driver.sampled(world, pos);
     }
 
     /** Last settled mask on a bundle connected to this face. */

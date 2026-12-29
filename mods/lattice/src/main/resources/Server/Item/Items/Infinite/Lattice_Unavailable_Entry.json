@@ -1,0 +1,25 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Unavailable_Entry.name",
+    "Description": "lattice.items.Lattice_Unavailable_Entry.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Lattice_Unavailable_Entry.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Unavailable_Entry.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Unavailable_Entry.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": false
+}

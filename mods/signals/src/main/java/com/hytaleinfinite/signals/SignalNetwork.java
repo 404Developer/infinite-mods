@@ -207,6 +207,10 @@ public final class SignalNetwork {
         return (face.ordinal() + 1) * 4;
     }
 
+    boolean sampled(long pos) {
+        return machines.containsKey(pos) && !boundary.sleeping(pos);
+    }
+
     int input(long pos) {
         return inputs.get(pos) & SignalInputs.MAX;
     }

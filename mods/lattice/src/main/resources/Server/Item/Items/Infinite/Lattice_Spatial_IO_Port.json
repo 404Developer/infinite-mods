@@ -1,0 +1,101 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Spatial_IO_Port.name",
+    "Description": "lattice.items.Lattice_Spatial_IO_Port.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Spatial_IO_Port.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_IO_Port",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Pearl",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Matrix_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Engineering_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Spatial_IO_Port.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Spatial_IO_Port.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Spatial_IO_Port"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Radiant_Glass.name",
+    "Description": "lattice.items.Lattice_Radiant_Glass.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Radiant_Glass.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Prism_Glass",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Lattice_Charged_Prism",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Radiant_Glass.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Radiant_Glass.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#7acbe8",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "VariantRotation": "NESW",
+    "Light": {
+      "Color": "#bff"
+    },
+    "Particles": [
+      {
+        "SystemId": "Lattice_Glint",
+        "TargetNodeName": "Reflection1",
+        "Scale": 1
+      }
+    ]
+  }
+}

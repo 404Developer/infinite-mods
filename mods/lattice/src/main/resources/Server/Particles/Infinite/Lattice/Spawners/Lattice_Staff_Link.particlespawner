@@ -1,0 +1,88 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LightInfluence": 0,
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": false,
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Lattice_Staff_Arc.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.43,
+          "Max": 0.58
+        }
+      },
+      "Opacity": 1,
+      "Rotation": {
+        "Z": {
+          "Min": -180,
+          "Max": 180
+        }
+      },
+      "FrameIndex": {
+        "Min": 0,
+        "Max": 0
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 0.85,
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 0
+        }
+      },
+      "26": {
+        "FrameIndex": {
+          "Min": 1,
+          "Max": 1
+        }
+      },
+      "52": {
+        "FrameIndex": {
+          "Min": 2,
+          "Max": 2
+        }
+      },
+      "55": {
+        "Opacity": 1
+      },
+      "78": {
+        "FrameIndex": {
+          "Min": 3,
+          "Max": 3
+        }
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.28,
+            "Max": 0.28
+          }
+        }
+      }
+    }
+  },
+  "ParticleLifeSpan": {
+    "Min": 0.13,
+    "Max": 0.21
+  },
+  "SpawnRate": {
+    "Min": 1,
+    "Max": 1
+  },
+  "SpawnBurst": true,
+  "MaxConcurrentParticles": 1,
+  "TotalParticles": {
+    "Min": 1,
+    "Max": 1
+  },
+  "LifeSpan": 0.31
+}

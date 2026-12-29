@@ -118,6 +118,18 @@ public final class GantryDisplays {
         }
     }
 
+    /** The union of moving props from both frames and mounted props at rest. */
+    public static boolean intersectsLoad(World world, BlockMotion.LoadArea area) {
+        var scene = WORLDS.get(world);
+        if (scene == null) return false;
+        if (scene.current.keySet().longStream().anyMatch(area)
+                || scene.previous.keySet().longStream().anyMatch(area)) return true;
+        for (var entry : scene.landed.long2ObjectEntrySet()) {
+            if (entry.getValue().mounted && area.test(entry.getLongKey())) return true;
+        }
+        return false;
+    }
+
     /** A tool or hold can change its real data while its normal model is covered. */
     public static boolean hidden(World world, long pos) {
         Prop prop = display(world, pos);

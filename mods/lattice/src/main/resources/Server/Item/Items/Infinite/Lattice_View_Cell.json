@@ -1,0 +1,59 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_View_Cell.name",
+    "Description": "lattice.items.Lattice_View_Cell.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_View_Cell.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Item_Housing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Prism_Glass",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Calculation_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/View_Cell.blockymodel",
+  "Texture": "Items/Infinite/Lattice/View_Cell.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true
+}

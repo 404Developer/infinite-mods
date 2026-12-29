@@ -1,0 +1,129 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Vibration_Chamber.name",
+    "Description": "lattice.items.Lattice_Vibration_Chamber.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Vibration_Chamber.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Charcoal",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Vibration_Chamber.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Vibration_Chamber.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Vibration_Chamber"
+        },
+        "LatticeEnergy": {
+          "Capacity": 16000
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Producing": {
+          "CustomModel": "Blocks/Infinite/Lattice/Vibration_Chamber_Producing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Vibration_Chamber_Producing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Vibration_Chamber_Producing.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 1,
+          "Light": {
+            "Color": "#952"
+          },
+          "Particles": [
+            {
+              "SystemId": "Lattice_Cinder",
+              "TargetNodeName": "Spark1",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Vibration_Chamber",
+    "InteractionHitboxType": "Lattice_Vibration_Chamber"
+  }
+}

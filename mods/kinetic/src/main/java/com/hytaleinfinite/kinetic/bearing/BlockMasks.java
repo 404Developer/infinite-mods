@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.bearing;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.WorldCache;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -34,6 +35,17 @@ public final class BlockMasks {
         if (removed != null) {
             removed.restore(world);
         }
+    }
+
+    boolean covers(World world, BlockMotion.LoadArea area) {
+        var active = worlds.get(world);
+        if (active == null) return false;
+        for (Frame frame : active.values()) {
+            for (long source : frame.cells) {
+                if (area.test(source)) return true;
+            }
+        }
+        return false;
     }
 
     boolean covers(World world, long cell) {

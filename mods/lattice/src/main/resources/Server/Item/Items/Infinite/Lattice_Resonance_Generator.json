@@ -1,0 +1,132 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Resonance_Generator.name",
+    "Description": "lattice.items.Lattice_Resonance_Generator.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Resonance_Generator.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Charged_Prism",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Lattice_Engineering_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Resonance_Generator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Resonance_Generator.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Resonance_Generator"
+        },
+        "LatticeEnergy": {
+          "Capacity": 4000
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Producing": {
+          "CustomModel": "Blocks/Infinite/Lattice/Resonance_Generator_Producing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Resonance_Generator_Producing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Resonance_Generator_Producing.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 1,
+          "Light": {
+            "Color": "#075"
+          },
+          "Particles": [
+            {
+              "SystemId": "Lattice_Mote",
+              "TargetNodeName": "Facet2",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Resonance_Generator",
+    "InteractionHitboxType": "Lattice_Resonance_Generator"
+  }
+}

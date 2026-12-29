@@ -1,0 +1,49 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Flawed_Budding_Prism.name",
+    "Description": "lattice.items.Lattice_Flawed_Budding_Prism.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Flawed_Budding_Prism.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Flawed_Budding_Prism.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Flawed_Budding_Prism.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#7acbe8",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "ItemId": "Lattice_Chipped_Budding_Prism"
+      }
+    },
+    "VariantRotation": "NESW",
+    "RandomTickProcedure": {
+      "Type": "LatticeGrowth"
+    }
+  }
+}

@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -145,6 +146,10 @@ public final class Bearings {
     }
 
     /** A swinging door still owns its source cells until the atomic turn or release. */
+    public static boolean swinging(World world, BlockMotion.LoadArea area) {
+        return MASKS.covers(world, area);
+    }
+
     public static boolean swinging(World world, long cell) {
         return MASKS.covers(world, cell);
     }

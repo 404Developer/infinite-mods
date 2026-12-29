@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Void_Essence",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Dust",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Phase_Pearl",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Phase_Pearl",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

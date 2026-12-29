@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Lattice_Formation_Core",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Memory_4K",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Energy_Cell",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Matter_Cannon",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Matter_Cannon",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Illuminated_Panel.name",
+    "Description": "lattice.items.Lattice_Illuminated_Panel.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Bright_Panel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Sky_Dust",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Illuminated_Panel"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Lit0": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Clear.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Clear.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#888"
+          }
+        },
+        "Lit1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#778"
+          }
+        },
+        "Lit2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Orange.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#831"
+          }
+        },
+        "Lit3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Magenta.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#827"
+          }
+        },
+        "Lit4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#368"
+          }
+        },
+        "Lit5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Yellow.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#862"
+          }
+        },
+        "Lit6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Lime.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#582"
+          }
+        },
+        "Lit7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Pink.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#845"
+          }
+        },
+        "Lit8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#568"
+          }
+        },
+        "Lit9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#678"
+          }
+        },
+        "Lit10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Cyan.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#178"
+          }
+        },
+        "Lit11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Purple.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#438"
+          }
+        },
+        "Lit12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#138"
+          }
+        },
+        "Lit13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Brown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#842"
+          }
+        },
+        "Lit14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#384"
+          }
+        },
+        "Lit15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#812"
+          }
+        },
+        "Lit16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Illuminated_Panel_Black.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#558"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Illuminated_Panel",
+    "InteractionHitboxType": "Lattice_Illuminated_Panel"
+  }
+}

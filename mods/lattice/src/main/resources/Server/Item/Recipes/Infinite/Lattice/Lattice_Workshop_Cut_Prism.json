@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Prism_Block",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Cut_Prism",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Cut_Prism",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

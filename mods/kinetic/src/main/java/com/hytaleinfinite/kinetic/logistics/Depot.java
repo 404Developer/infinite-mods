@@ -19,7 +19,12 @@ import com.hytaleinfinite.api.item.OpenItems;
 import com.hytaleinfinite.api.item.Treated;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.CarriedInventory;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import java.util.function.Predicate;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -29,7 +34,7 @@ import org.joml.Vector3d;
  * "KineticDepot": a stand with one stack of things on it, for machines overhead to work on, and
  * what they've made of them round it. See {@link Depots}.
  */
-public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
+public final class Depot implements Component<ChunkStore>, ItemPorts, ItemPort, Worktop, CarriedInventory {
     public static final String ID = "KineticDepot";
     /** How many stacks of what's been made on it there's room for. */
     public static final short MADE_SLOTS = 4;
@@ -59,10 +64,13 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     private final SimpleItemContainer items = new SimpleItemContainer((short) 1);
     private final SimpleItemContainer made = new SimpleItemContainer(MADE_SLOTS);
     private final CombinedItemContainer cargo = new CombinedItemContainer(items, made);
+    private final ContainerPort free = new ContainerPort(List.of(items), List.of(made, items));
+    private final ContainerPort working = new ContainerPort(List.of(items), List.of(made));
+    private boolean lifted;
 
     /** Keep both input and finished stacks aboard. Never lift a workpiece during a machine stroke. */
     @Nullable CombinedItemContainer cargo() {
-        return claimed == 0 ? cargo : null;
+        return !lifted && claimed == 0 ? cargo : null;
     }
 
     /** What a machine made last, lying where it was made until the machine starts again; then null. */
@@ -74,7 +82,7 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     private Treated treated = new Treated();
 
     boolean available() {
-        return claimed == 0 && justMade == null;
+        return !lifted && claimed == 0 && justMade == null;
     }
 
     public Depot() {}
@@ -199,7 +207,42 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     @Override
     @Nonnull
     public ItemPort port(@Nullable Direction side) {
-        return new ContainerPort(List.of(items), claimed > 0 ? List.of(made) : List.of(made, items));
+        return this;
+    }
+
+    @Override public boolean canInsert() { return !lifted; }
+    @Override public boolean canExtract() { return !lifted; }
+    @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
+        return lifted ? 0 : free.insert(stack, simulate);
+    }
+    @Override public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+        return !lifted && free.canInsertAll(stacks);
+    }
+
+    @Override @Nullable
+    public ItemStack extract(int max, @Nonnull Predicate<ItemStack> match, boolean simulate) {
+        return lifted ? null : (claimed > 0 ? working : free).extract(max, match, simulate);
+    }
+
+    @Override public boolean validCargo(String blockId) {
+        if (lifted || !"Kinetic_Depot".equals(blockId)) return false;
+        for (var stack : contents()) {
+            if (!stack.isValid() || stack.getQuantity() > stack.getItem().getMaxStack()) return false;
+        }
+        return true;
+    }
+
+    @Override public boolean readyToLift(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        return !lifted && claimed == 0 && Depots.at(world, x, y, z) == this
+            && !Depots.isUnderMachine(world, x, y, z) && Bonds.detached(world, pos);
+    }
+
+    @Override public boolean releaseCargo(World world, long pos) {
+        if (!StorageTransfer.moving(world, pos) || !readyToLift(world, pos)) return false;
+        lifted = true;
+        takeAll();
+        return cargo.isEmpty();
     }
 
     /** How many of a thing have been made on it, that are still there. */

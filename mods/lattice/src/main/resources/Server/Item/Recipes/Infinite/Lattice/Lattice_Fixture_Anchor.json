@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Charged_Prism",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Cable_Anchor",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Prism_Fixture",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Prism_Fixture",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

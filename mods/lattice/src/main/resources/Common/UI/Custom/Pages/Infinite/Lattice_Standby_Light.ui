@@ -1,0 +1,35 @@
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 464, Height: 216);
+    Group { Anchor: (Left: 0, Top: 0, Width: 464, Height: 216); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    Label {
+      Text: "WIRELESS TERMINAL";
+      Anchor: (Left: 26, Top: 6, Width: 412, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #1c495a, VerticalAlignment: Center);
+    }
+    Label #State {
+      Anchor: (Left: 26, Top: 58, Width: 412, Height: 34);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #122c3b, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+    }
+    Label {
+      Text: "Move into range to reconnect. Transfers paused.";
+      Anchor: (Left: 26, Top: 96, Width: 412, Height: 28);
+      Style: (FontSize: 15, TextColor: #1c495a, VerticalAlignment: Center);
+    }
+    Button #Close {
+      Anchor: (Left: 314, Top: 150, Width: 124, Height: 36);
+      Style: (Default: (Background: #cee3eb), Hovered: (Background: #afe8f1), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+      Label {
+        Text: "Close";
+        Style: (FontSize: 14, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+  }
+}

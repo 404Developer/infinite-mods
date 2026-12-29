@@ -72,6 +72,13 @@ public final class Battery implements Component<ChunkStore>, CarriedPower.Device
     private long socketVersion;
     private final SimpleItemContainer socket = new SimpleItemContainer((short) 1);
 
+    @Override public boolean releaseForTransfer() {
+        energy = 0;
+        socket.clear();
+        socketVersion++;
+        return true;
+    }
+
     public SimpleItemContainer socket() { return socket; }
     @Override public List<ItemStack> contents() { return Containers.stacks(socket); }
     public boolean expandable() { return large || portable; }

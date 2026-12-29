@@ -1,0 +1,47 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Smooth_Sky_Stone",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Controller",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Calculation_Press",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Engineering_Press",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Logic_Press",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Silicon_Press",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Spent_Core",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Spent_Core",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

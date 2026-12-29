@@ -1,0 +1,78 @@
+$C = "../../Common.ui";
+
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 120;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 32);
+  Style: (Default: (Background: #cee3eb), Hovered: (Background: #afe8f1), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+};
+
+@Caption = Label {
+  Style: (FontSize: 14, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 268;
+  @Colour = #1c495a;
+  @Size = 14;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 26);
+  Style: (FontSize: @Size, TextColor: @Colour, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 534, Height: 683);
+    Group { Anchor: (Left: 0, Top: 0, Width: 534, Height: 683); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    @Line { @X = 28; @Y = 6; @W = 400; @Size = 17; @Colour = #082536; Text: "TERMINAL SETTINGS"; }
+    Button #Close {
+      Anchor: (Left: 484, Top: 3, Width: 32, Height: 32);
+      Style: (Default: (Background: "../../Common/ContainerCloseButton.png"), Hovered: (Background: "../../Common/ContainerCloseButtonHovered.png"), Pressed: (Background: "../../Common/ContainerCloseButtonPressed.png"), Sounds: $C.@ButtonsCancel);
+    }
+    @Line { @X = 28; @Y = 63; @W = 260; Text: "Interface theme"; }
+    @Key #Theme { @X = 294; @Y = 60; @W = 212; @Caption #ThemeText {} }
+    @Line { @X = 28; @Y = 98; @W = 260; Text: "Pin requested products"; }
+    @Key #AutoPin { @X = 294; @Y = 95; @W = 212; @Caption #AutoPinText {} }
+    @Line { @X = 28; @Y = 133; @W = 260; Text: "Show completed orders"; }
+    @Key #Notice { @X = 294; @Y = 130; @W = 212; @Caption #NoticeText {} }
+    @Line { @X = 28; @Y = 168; @W = 260; Text: "Remember search this session"; }
+    @Key #Recall { @X = 294; @Y = 165; @W = 82; @Caption #RecallText {} }
+    @Key #FocusSearch { @X = 382; @Y = 165; @W = 124; @Caption #FocusSearchText {} }
+    @Line { @X = 28; @Y = 203; @W = 260; Text: "Search tooltips by mod name"; }
+    @Key #ModNames { @X = 294; @Y = 200; @W = 212; @Caption #ModNamesText {} }
+    @Line { @X = 28; @Y = 238; @W = 260; Text: "When you close the manual grid"; }
+    @Key #Cleanup { @X = 294; @Y = 235; @W = 212; @Caption #CleanupText {} }
+    @Line { @X = 28; @Y = 273; @W = 260; Text: "Right-click takes"; }
+    @Key #Half { @X = 294; @Y = 270; @W = 212; @Caption #HalfText {} }
+    @Line { @X = 28; @Y = 308; @W = 260; Text: "Upgrades on cell tooltips"; }
+    @Key #Upgrades { @X = 294; @Y = 305; @W = 212; @Caption #UpgradesText {} }
+    @Line { @X = 28; @Y = 343; @W = 260; Text: "Contents on cell tooltips"; }
+    @Key #Contents { @X = 294; @Y = 340; @W = 212; @Caption #ContentsText {} }
+    @Line { @X = 28; @Y = 378; @W = 260; Text: "Items listed on each tooltip"; }
+    @Key #Fewer { @X = 294; @Y = 375; @W = 48; @Caption { Text: "−"; } }
+    @Line #EntriesText { @X = 365; @Y = 378; @W = 90; }
+    @Key #More { @X = 458; @Y = 375; @W = 48; @Caption { Text: "+"; } }
+    @Line { @X = 28; @Y = 413; @W = 260; Text: "Stock rows and quantities"; }
+    @Key #Rows { @X = 294; @Y = 410; @W = 105; @Caption #RowsText {} }
+    @Key #LargeCounts { @X = 405; @Y = 410; @W = 101; @Caption #LargeCountsText {} }
+    @Line { @X = 28; @Y = 448; @W = 260; Text: "Save stock settings for"; }
+    @Key #Scope { @X = 294; @Y = 445; @W = 212; @Caption #ScopeText {} }
+    @Line { @X = 28; @Y = 483; @W = 260; Text: "Default sort"; }
+    @Key #Sort { @X = 294; @Y = 480; @W = 212; @Caption #SortText {} }
+    @Line { @X = 28; @Y = 518; @W = 260; Text: "Default stock view"; }
+    @Key #View { @X = 294; @Y = 515; @W = 212; @Caption #ViewText {} }
+    @Line { @X = 28; @Y = 553; @W = 260; Text: "Opening page"; }
+    @Key #Start { @X = 294; @Y = 550; @W = 212; @Caption #StartText {} }
+    Group { Anchor: (Left: 28, Top: 586, Width: 478, Height: 2); Background: #8daab8; }
+    @Line #Note { @X = 28; @Y = 591; @W = 478; @Colour = #873900; }
+    @Key #Defaults { @X = 28; @Y = 625; @W = 144; @Caption { Text: "Defaults"; } }
+    @Key #Save { @X = 294; @Y = 625; @W = 212; @Caption { Text: "Save and return"; } }
+  }
+}

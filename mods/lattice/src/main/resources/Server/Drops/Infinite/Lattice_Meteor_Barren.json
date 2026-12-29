@@ -1,0 +1,11 @@
+{
+  "Container": {
+    "Type": "Single",
+    "Item": {
+      "ItemId": "Lattice_Spent_Core",
+      "QuantityMin": 1,
+      "QuantityMax": 1
+    },
+    "Weight": 100
+  }
+}

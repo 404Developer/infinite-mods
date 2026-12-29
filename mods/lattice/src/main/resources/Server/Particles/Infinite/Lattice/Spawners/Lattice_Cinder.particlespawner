@@ -1,0 +1,65 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": false,
+  "LightInfluence": 0,
+  "SpawnBurst": false,
+  "MaxConcurrentParticles": 3,
+  "SpawnRate": {
+    "Min": 3,
+    "Max": 3
+  },
+  "ParticleLifeSpan": {
+    "Min": 0.455,
+    "Max": 0.65
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.358,
+      "Max": 0.65
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 38,
+      "Max": 80
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Lattice_Cinder.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.14,
+          "Max": 0.23
+        }
+      },
+      "Opacity": 1
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 1
+      },
+      "55": {
+        "Opacity": 0.86
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.02,
+            "Max": 0.05
+          }
+        }
+      }
+    }
+  }
+}

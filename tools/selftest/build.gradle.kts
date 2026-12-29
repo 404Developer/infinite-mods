@@ -24,6 +24,7 @@ infiniteMod {
         // Optional, though the wiring suites need it: the server stops a mod's dependents when it
         // reloads that mod, and the reload suite has to outlive Signals.
         optionalDependencies.put("Infinite:Signals", "*")
+        dependencies.put("Infinite:Lattice", "*")
     }
 }
 
@@ -41,4 +42,5 @@ dependencies {
     compileOnly(project(":kinetic"))
     compileOnly(project(":circuitry"))
     compileOnly(project(":signals"))
+    compileOnly(project(":lattice"))
 }

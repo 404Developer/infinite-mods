@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Chiseled_Prism",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Prism",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Prism",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

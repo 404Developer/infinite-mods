@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Smart_Dense_Cable",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Void",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Smart_Dense_Cable_Black",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Smart_Dense_Cable_Black",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

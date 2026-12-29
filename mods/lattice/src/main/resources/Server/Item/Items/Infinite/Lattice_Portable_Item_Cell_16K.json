@@ -1,0 +1,171 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Portable_Item_Cell_16K.name",
+    "Description": "lattice.items.Lattice_Portable_Item_Cell_16K.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Memory_16K",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Item_Housing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Terminal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Energy_Cell",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Portable_Item_Cell_16K.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld"
+        }
+      ]
+    }
+  },
+  "State": {
+    "White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_White.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_White.png"
+    },
+    "Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Orange.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Orange.png"
+    },
+    "Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Magenta.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Magenta.png"
+    },
+    "Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Light_Blue.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Light_Blue.png"
+    },
+    "Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Yellow.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Yellow.png"
+    },
+    "Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Lime.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Lime.png"
+    },
+    "Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Pink.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Pink.png"
+    },
+    "Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Gray.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Gray.png"
+    },
+    "Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Light_Gray.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Light_Gray.png"
+    },
+    "Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Cyan.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Cyan.png"
+    },
+    "Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Purple.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Purple.png"
+    },
+    "Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Blue.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Blue.png"
+    },
+    "Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Brown.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Brown.png"
+    },
+    "Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Green.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Green.png"
+    },
+    "Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Red.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Red.png"
+    },
+    "Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Portable_Item_Cell_16K_Black.png",
+      "Icon": "Icons/ItemsGenerated/Lattice_Portable_Item_Cell_16K_Black.png"
+    }
+  }
+}

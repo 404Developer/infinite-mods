@@ -1,0 +1,100 @@
+$C = "../../Common.ui";
+
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 120;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #cee3eb), Hovered: (Background: #afe8f1), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+};
+
+@Caption = Label {
+  Style: (FontSize: 14, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 268;
+  @Colour = #1c495a;
+  @Size = 14;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 26);
+  Style: (FontSize: @Size, TextColor: @Colour, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Grid = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @Columns = 1;
+  @Drag = false;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @Columns;
+  AreItemsDraggable: @Drag;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4, SlotBackground: "Lattice/SlotLight.png");
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 814, Height: 516);
+    Group { Anchor: (Left: 0, Top: 0, Width: 512, Height: 180); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    Group { Anchor: (Left: 0, Top: 186, Width: 512, Height: 330); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    Group { Anchor: (Left: 518, Top: 0, Width: 296, Height: 516); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    @Grid #Badge { @X = 24; @Y = 50; }
+    @Line { @X = 24; @Y = 6; @W = 397; @Size = 17; @Colour = #082536; Text: "NETWORK TOOL"; }
+    @Line #Hint { @X = 84; @Y = 47; @W = 270; }
+    Button #Close {
+      Anchor: (Left: 462, Top: 3, Width: 32, Height: 32);
+      Style: (Default: (Background: "../../Common/ContainerCloseButton.png"), Hovered: (Background: "../../Common/ContainerCloseButtonHovered.png"), Pressed: (Background: "../../Common/ContainerCloseButtonPressed.png"), Sounds: $C.@ButtonsCancel);
+    }
+    @Line #Credit { @X = 84; @Y = 74; @W = 266; @Colour = #006278; }
+    @Key #ExportGrid { @X = 354; @Y = 57; @W = 134; Visible: false; @Caption { Text: "Export grid"; } }
+    @Grid #Kit { @X = 24; @Y = 111; @W = 464; @Columns = 9; @Drag = true; InventorySectionId: 102; }
+    @Line #Reply { @X = 140; @Y = 192; @W = 202; @Colour = #873900; }
+    @Line #ClickCue { @X = 294; @Y = 192; @W = 48; @Size = 15; @Colour = #03596d; Visible: false; Text: "CTRL"; }
+    @Key #PickPlace { @X = 354; @Y = 188; @W = 134; @Caption #PickPlaceText {} }
+    @Line { @X = 24; @Y = 192; @W = 108; @Size = 17; @Colour = #173c50; Text: "INVENTORY"; }
+    @Grid #Storage { @X = 24; @Y = 234; @W = 464; @H = 204; @Columns = 9; @Drag = true; InventorySectionId: 100; }
+    @Grid #Hotbar { @X = 24; @Y = 450; @W = 464; @Columns = 9; @Drag = true; InventorySectionId: 101; }
+
+    @Line #Network { @X = 537; @Y = 6; @W = 254; @Size = 17; @Colour = #006278; }
+    @Line #Channels { @X = 537; @Y = 90; @W = 259; @Colour = #082536; }
+    @Line #Capacity { @X = 537; @Y = 119; @W = 259; }
+    @Line #Supply { @X = 537; @Y = 148; @W = 259; @Colour = #006278; }
+    @Line #Draw { @X = 537; @Y = 176; @W = 259; @Colour = #873900; }
+    @Key #Units { @X = 537; @Y = 209; @W = 147; @Caption #UnitText {} }
+    @Key #EnergyUnits { @X = 692; @Y = 209; @W = 102; @Caption #EnergyText {} }
+    @Line #Components { @X = 537; @Y = 257; @W = 259; @Colour = #082536; }
+    @Grid #Parts { @X = 537; @Y = 292; @W = 256; @H = 100; @Columns = 5; }
+    Label #Fault0 { Visible: false; HitTestVisible: false; Anchor: (Left: 541, Top: 294, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault1 { Visible: false; HitTestVisible: false; Anchor: (Left: 593, Top: 294, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault2 { Visible: false; HitTestVisible: false; Anchor: (Left: 645, Top: 294, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault3 { Visible: false; HitTestVisible: false; Anchor: (Left: 697, Top: 294, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault4 { Visible: false; HitTestVisible: false; Anchor: (Left: 749, Top: 294, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault5 { Visible: false; HitTestVisible: false; Anchor: (Left: 541, Top: 346, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault6 { Visible: false; HitTestVisible: false; Anchor: (Left: 593, Top: 346, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault7 { Visible: false; HitTestVisible: false; Anchor: (Left: 645, Top: 346, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault8 { Visible: false; HitTestVisible: false; Anchor: (Left: 697, Top: 346, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    Label #Fault9 { Visible: false; HitTestVisible: false; Anchor: (Left: 749, Top: 346, Width: 40, Height: 16); Background: #ad2136; Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, ShrinkTextToFit: true); }
+    @Line #Detail { @X = 537; @Y = 393; @W = 259; }
+    @Line #PartRate { @X = 537; @Y = 419; @W = 259; @Colour = #006278; }
+    @Key #Previous { @X = 537; @Y = 450; @W = 71; @Caption { Text: "Back"; } }
+    @Line #Page { @X = 637; @Y = 454; @W = 80; }
+    @Key #Next { @X = 723; @Y = 450; @W = 71; @Caption { Text: "Next"; } }
+  }
+}

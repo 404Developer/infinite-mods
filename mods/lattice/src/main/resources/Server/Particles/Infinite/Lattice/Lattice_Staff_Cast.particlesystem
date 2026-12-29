@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Staff_Flash"
+    },
+    {
+      "SpawnerId": "Lattice_Staff_Flare"
+    }
+  ],
+  "BoundingRadius": 2,
+  "CullDistance": 32,
+  "LifeSpan": 0.7
+}

@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Engineering_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Spatial_Component_2",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Spatial_Component_16",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Spatial_Component_16",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

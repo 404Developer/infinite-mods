@@ -1,0 +1,463 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Spatial_Pylon.name",
+    "Description": "lattice.items.Lattice_Spatial_Pylon.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Spatial_Pylon.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Matrix_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Prism_Glass",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Spatial_Pylon"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "WaitingY0": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY0.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY0",
+          "InteractionHitboxType": "Lattice_PylonY0",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "DarkY1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkY1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkY1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY1",
+          "InteractionHitboxType": "Lattice_PylonY1"
+        },
+        "WaitingY1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY1",
+          "InteractionHitboxType": "Lattice_PylonY1",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyY1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyY1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyY1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY1",
+          "InteractionHitboxType": "Lattice_PylonY1",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkY2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkY2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkY2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY2",
+          "InteractionHitboxType": "Lattice_PylonY2"
+        },
+        "WaitingY2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY2",
+          "InteractionHitboxType": "Lattice_PylonY2",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyY2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyY2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyY2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY2",
+          "InteractionHitboxType": "Lattice_PylonY2",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkY3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkY3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkY3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY3",
+          "InteractionHitboxType": "Lattice_PylonY3"
+        },
+        "WaitingY3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingY3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY3",
+          "InteractionHitboxType": "Lattice_PylonY3",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyY3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyY3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyY3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonY3",
+          "InteractionHitboxType": "Lattice_PylonY3",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkX1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkX1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkX1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX1",
+          "InteractionHitboxType": "Lattice_PylonX1"
+        },
+        "WaitingX1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingX1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingX1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX1",
+          "InteractionHitboxType": "Lattice_PylonX1",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyX1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyX1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyX1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX1",
+          "InteractionHitboxType": "Lattice_PylonX1",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkX2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkX2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkX2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX2",
+          "InteractionHitboxType": "Lattice_PylonX2"
+        },
+        "WaitingX2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingX2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingX2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX2",
+          "InteractionHitboxType": "Lattice_PylonX2",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyX2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyX2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyX2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX2",
+          "InteractionHitboxType": "Lattice_PylonX2",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkX3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkX3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkX3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX3",
+          "InteractionHitboxType": "Lattice_PylonX3"
+        },
+        "WaitingX3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingX3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingX3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX3",
+          "InteractionHitboxType": "Lattice_PylonX3",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyX3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyX3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyX3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonX3",
+          "InteractionHitboxType": "Lattice_PylonX3",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkZ1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkZ1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkZ1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ1",
+          "InteractionHitboxType": "Lattice_PylonZ1"
+        },
+        "WaitingZ1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingZ1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingZ1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ1",
+          "InteractionHitboxType": "Lattice_PylonZ1",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyZ1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyZ1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyZ1.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ1",
+          "InteractionHitboxType": "Lattice_PylonZ1",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkZ2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkZ2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkZ2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ2",
+          "InteractionHitboxType": "Lattice_PylonZ2"
+        },
+        "WaitingZ2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingZ2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingZ2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ2",
+          "InteractionHitboxType": "Lattice_PylonZ2",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyZ2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyZ2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyZ2.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ2",
+          "InteractionHitboxType": "Lattice_PylonZ2",
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "DarkZ3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkZ3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_DarkZ3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ3",
+          "InteractionHitboxType": "Lattice_PylonZ3"
+        },
+        "WaitingZ3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingZ3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_WaitingZ3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ3",
+          "InteractionHitboxType": "Lattice_PylonZ3",
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "ReadyZ3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyZ3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Spatial_Pylon_ReadyZ3.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Lattice_PylonZ3",
+          "InteractionHitboxType": "Lattice_PylonZ3",
+          "Light": {
+            "Color": "#045"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Spatial_Pylon",
+    "InteractionHitboxType": "Lattice_Spatial_Pylon"
+  }
+}

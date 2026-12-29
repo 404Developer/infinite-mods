@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Power_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Glass_Cable",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Glass_Cable",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

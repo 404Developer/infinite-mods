@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Memory_4K",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Lattice_Calculation_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Prism_Glass",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Memory_16K",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Memory_16K",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

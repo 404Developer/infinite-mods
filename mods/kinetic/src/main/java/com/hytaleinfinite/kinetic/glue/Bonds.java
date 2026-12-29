@@ -57,7 +57,17 @@ public final class Bonds implements Resource<ChunkStore> {
 
     public static void setup(KineticPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerResource(Bonds.class, ID, CODEC);
-        BlockMotion.registerLoadCheck(Bonds::partOfLoad);
+        BlockMotion.registerLoadCheck(new BlockMotion.LoadCheck() {
+            @Override public boolean includes(World world, long pos) {
+                return partOfLoad(world, pos);
+            }
+
+            @Override public boolean intersects(World world, BlockMotion.LoadArea area) {
+                Bonds bonds = of(world);
+                return bonds == null || bonds.graph.intersects(area) || KineticNetworks.of(world).intersectsLoad(area)
+                    || Bearings.swinging(world, area) || GantryDisplays.intersectsLoad(world, area);
+            }
+        });
     }
 
     /** Unlike a glue selection this check also applies to fillers and other non-selectable cells. */

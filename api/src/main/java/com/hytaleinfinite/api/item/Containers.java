@@ -16,6 +16,11 @@ import javax.annotation.Nullable;
 public final class Containers {
     private Containers() {}
 
+    /** A machine tray can take fewer items than a normal inventory slot. */
+    public interface Intake {
+        int roomFor(ItemStack item);
+    }
+
     /** Even plain materials may have a default container config with zero slots. */
     public static boolean holdsItems(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
@@ -75,6 +80,7 @@ public final class Containers {
         }
         ItemStack there = to.getItemStack(toSlot);
         int room = stack.getItem().getMaxStack() - (ItemStack.isEmpty(there) ? 0 : there.getQuantity());
+        if (to instanceof Intake limited) room = Math.min(room, limited.roomFor(stack));
         int moving = Math.min(Math.min(most, stack.getQuantity()), room);
         if (moving <= 0 || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
             return 0;

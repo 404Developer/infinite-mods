@@ -1,0 +1,133 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Charged_Staff.name",
+    "Description": "lattice.items.Lattice_Charged_Staff.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Charged_Staff.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Staff",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Charged_Prism",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Energy_Card",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Charged_Staff.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Charged_Staff.png",
+  "ItemSoundSetId": "ISS_Weapons_Wood",
+  "DropOnDeath": true,
+  "Quality": "Rare",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld",
+          "Effects": {
+            "ItemAnimationId": "SwingRight",
+            "ClearAnimationOnFinish": false,
+            "Particles": [
+              {
+                "SystemId": "Lattice_Staff_Cast",
+                "TargetNodeName": "Anode",
+                "TargetEntityPart": "PrimaryItem",
+                "Scale": 1
+              }
+            ],
+            "FirstPersonParticles": [
+              {
+                "SystemId": "Lattice_Staff_Cast",
+                "TargetNodeName": "Anode",
+                "TargetEntityPart": "PrimaryItem",
+                "Scale": 0.78
+              }
+            ],
+            "WorldSoundEventId": "SFX_Staff_Flame_Consume_Charge_1",
+            "LocalSoundEventId": "SFX_Staff_Flame_Consume_Charge_1_Local"
+          }
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld",
+          "Effects": {
+            "ItemAnimationId": "CastSummonCharged",
+            "ClearAnimationOnFinish": false,
+            "Particles": [
+              {
+                "SystemId": "Lattice_Staff_Cast",
+                "TargetNodeName": "Anode",
+                "TargetEntityPart": "PrimaryItem",
+                "Scale": 1
+              }
+            ],
+            "FirstPersonParticles": [
+              {
+                "SystemId": "Lattice_Staff_Cast",
+                "TargetNodeName": "Anode",
+                "TargetEntityPart": "PrimaryItem",
+                "Scale": 0.78
+              }
+            ],
+            "WorldSoundEventId": "SFX_Staff_Flame_Consume_Charge_1",
+            "LocalSoundEventId": "SFX_Staff_Flame_Consume_Charge_1_Local"
+          }
+        }
+      ]
+    }
+  },
+  "Particles": [
+    {
+      "SystemId": "Lattice_Staff_Aura",
+      "TargetNodeName": "Corona",
+      "TargetEntityPart": "PrimaryItem",
+      "Scale": 1
+    }
+  ],
+  "FirstPersonParticles": [
+    {
+      "SystemId": "Lattice_Staff_Aura",
+      "TargetNodeName": "Corona",
+      "TargetEntityPart": "PrimaryItem",
+      "Scale": 1
+    }
+  ]
+}

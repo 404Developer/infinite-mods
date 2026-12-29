@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Prism",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Stick",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Prism_Hoe",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Prism_Hoe",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

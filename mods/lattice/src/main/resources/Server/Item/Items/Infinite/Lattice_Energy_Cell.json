@@ -1,0 +1,142 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Energy_Cell.name",
+    "Description": "lattice.items.Lattice_Energy_Cell.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Energy_Cell.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Lattice_Prism",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Energy_Cell.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Energy_Cell.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Energy_Cell"
+        },
+        "LatticeEnergy": {
+          "Capacity": 200000
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Charge1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Energy_Cell_Charge1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Energy_Cell_Charge1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Charge2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Energy_Cell_Charge2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Energy_Cell_Charge2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Charge3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Energy_Cell_Charge3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Energy_Cell_Charge3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Charge4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Energy_Cell_Charge4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Energy_Cell_Charge4.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Energy_Cell",
+    "InteractionHitboxType": "Lattice_Energy_Cell"
+  }
+}

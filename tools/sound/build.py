@@ -1262,6 +1262,8 @@ def main() -> None:
     factory_sounds()
     from machinery import build_machinery_sounds
     build_machinery_sounds()
+    from lattice import build_inscriber
+    build_inscriber()
     from workshop import build_workshop_sounds
     build_workshop_sounds()
     from foundry import build_foundry_sounds

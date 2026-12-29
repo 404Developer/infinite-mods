@@ -1,0 +1,43 @@
+{
+  "Input": [
+    {
+      "ItemId": "Bench_Furnace",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Energy_Acceptor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Vibration_Chamber",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Vibration_Chamber",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

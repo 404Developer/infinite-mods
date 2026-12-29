@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Prism_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Cut_Prism",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Cut_Prism",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "StructuralCrafting",
+      "Id": "Builders",
+      "Categories": [
+        "Smooth"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Pulse_Charge.name",
+    "Description": "lattice.items.Lattice_Pulse_Charge.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Pulse_Charge.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Charged_Prism",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Rift_Dust",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Sky_Dust",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Pulse_Charge.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Pulse_Charge.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Pulse_Charge"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "ExplosionReactionState": "Struck",
+    "State": {
+      "Definitions": {
+        "Armed": {
+          "CustomModel": "Blocks/Infinite/Lattice/Pulse_Charge_Armed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Pulse_Charge_Armed.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#a52"
+          }
+        },
+        "Struck": {
+          "CustomModel": "Blocks/Infinite/Lattice/Pulse_Charge_Armed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Pulse_Charge_Armed.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#a52"
+          }
+        },
+        "Fuse": {
+          "Light": {
+            "Color": "#421"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Pulse_Charge",
+    "InteractionHitboxType": "Lattice_Pulse_Charge"
+  }
+}

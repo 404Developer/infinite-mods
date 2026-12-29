@@ -1,0 +1,47 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Lab_Copier.name",
+    "Description": "lattice.items.Lattice_Lab_Copier.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Lab_Copier.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Lab_Copier.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Lab_Copier.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": false,
+  "Quality": "Rare",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeLabUse"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeLabUse"
+        }
+      ]
+    }
+  }
+}

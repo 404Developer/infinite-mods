@@ -1,0 +1,131 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Sky_Stone_Tank.name",
+    "Description": "lattice.items.Lattice_Sky_Stone_Tank.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Sky_Stone_Tank.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Sky_Stone",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Lattice_Prism_Glass",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Sky_Stone_Tank.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Sky_Stone_Tank.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeSkyTank": {}
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeTankUse"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Level1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Sky_Stone_Tank_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Sky_Stone_Tank_1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Sky_Stone_Tank_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Sky_Stone_Tank_2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Sky_Stone_Tank_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Sky_Stone_Tank_3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Sky_Stone_Tank_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Sky_Stone_Tank_4.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Sky_Stone_Tank",
+    "InteractionHitboxType": "Lattice_Sky_Stone_Tank"
+  },
+  "Tags": {
+    "Infinite": [
+      "FluidPort",
+      "ItemPort"
+    ]
+  }
+}

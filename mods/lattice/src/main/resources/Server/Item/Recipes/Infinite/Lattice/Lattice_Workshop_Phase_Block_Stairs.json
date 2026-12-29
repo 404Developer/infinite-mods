@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Phase_Block",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Phase_Block_Stairs",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Phase_Block_Stairs",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

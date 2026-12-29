@@ -179,6 +179,8 @@ public final class ChargeStationPage extends ServicePage<ChargeStation> {
             }
             return Format.number(station.itemEnergy()) + " / " + Format.number(gear.capacity()) + " E";
         }
+        if (station.itemCapacity() > 0)
+            return Format.number(station.itemEnergy()) + " / " + Format.number(station.itemCapacity()) + " E";
         var vessel = TankExchange.unpack(stack);
         if (vessel != null) {
             var tank = vessel.contents();

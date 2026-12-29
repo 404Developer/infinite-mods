@@ -23,6 +23,9 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedInventory;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -34,7 +37,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** Eight drawers. A drawer keeps a single stackable kind until its last stack leaves. */
-public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort {
+public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort, CarriedInventory {
     public static final String ID = "KineticToolbox";
     public static final String PREFIX = "Kinetic_Toolbox_";
     public static final java.util.Map<String, String> TINTS = java.util.Map.ofEntries(
@@ -87,6 +90,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
     @Nullable UUID linkId;
     int openTicks;
     int closingTicks;
+    private boolean lifted;
 
     @Nullable
     public static Toolbox at(World world, int x, int y, int z) {
@@ -184,14 +188,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !stack.getItemId().startsWith(PREFIX)) return null;
         try {
             var box = stack.getFromMetadataOrNull(PACKED);
-            if (box == null || !stack.getItemId().equals(box.item)) return null;
-            for (short i = 0; i < box.items.getCapacity(); i++) {
-                var here = box.items.getItemStack(i);
-                if (ItemStack.isEmpty(here)) continue;
-                if (!here.isValid() || here.getQuantity() > here.getItem().getMaxStack()
-                        || box.find(here, false) != i / STACKS) return null;
-            }
-            return box;
+            return box != null && stack.getItemId().equals(box.item) && box.validDrawers() ? box : null;
         } catch (RuntimeException malformed) {
             return null;
         }
@@ -239,6 +236,35 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         return mode = mode.next(true, true, true);
     }
 
+    @Override public boolean validCargo(String blockId) {
+        return !lifted && blockId.equals(item) && TINTS.containsValue(item) && validDrawers();
+    }
+
+    private boolean validDrawers() {
+        for (short i = 0; i < items.getCapacity(); i++) {
+            var here = items.getItemStack(i);
+            if (ItemStack.isEmpty(here)) continue;
+            if (!here.isValid() || here.getQuantity() > here.getItem().getMaxStack()
+                    || find(here, false) != i / STACKS) return false;
+        }
+        return true;
+    }
+
+    @Override public boolean readyToLift(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        return !lifted && openTicks == 0 && closingTicks == 0 && at(world, x, y, z) == this
+            && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
+            && Bonds.detached(world, pos);
+    }
+
+    @Override public boolean releaseCargo(World world, long pos) {
+        if (!StorageTransfer.moving(world, pos) || !readyToLift(world, pos)) return false;
+        lifted = true;
+        items.clear();
+        return items.isEmpty();
+    }
+
+    @Override
     public List<ItemStack> contents() {
         return Containers.stacks(items);
     }
@@ -330,12 +356,12 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
 
     @Override
     public boolean canInsert() {
-        return mode.in();
+        return !lifted && mode.in();
     }
 
     @Override
     public boolean canExtract() {
-        return mode.out();
+        return !lifted && mode.out();
     }
 
     @Override

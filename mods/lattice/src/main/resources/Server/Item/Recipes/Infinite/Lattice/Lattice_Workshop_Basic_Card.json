@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Bar_Gold",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Calculation_Processor",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Basic_Card",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Basic_Card",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

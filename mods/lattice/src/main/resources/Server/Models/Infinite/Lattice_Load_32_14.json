@@ -1,0 +1,17 @@
+{
+  "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+  "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png",
+  "EyeHeight": 0.15,
+  "HitBox": {
+    "Min": {
+      "X": -0.2,
+      "Y": 0,
+      "Z": -0.2
+    },
+    "Max": {
+      "X": 0.2,
+      "Y": 0.4,
+      "Z": 0.2
+    }
+  }
+}

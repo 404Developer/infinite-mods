@@ -1,0 +1,61 @@
+{
+  "Container": {
+    "Type": "Multiple",
+    "Containers": [
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Lattice_Logic_Press",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Lattice_Engineering_Press",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Lattice_Silicon_Press",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Lattice_Calculation_Press",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Lattice_Guide",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      },
+      {
+        "Type": "Single",
+        "Item": {
+          "ItemId": "Lattice_Spent_Core",
+          "QuantityMin": 1,
+          "QuantityMax": 1
+        },
+        "Weight": 100
+      }
+    ]
+  }
+}

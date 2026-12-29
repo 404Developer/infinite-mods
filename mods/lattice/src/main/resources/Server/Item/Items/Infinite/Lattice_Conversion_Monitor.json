@@ -1,0 +1,661 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Conversion_Monitor.name",
+    "Description": "lattice.items.Lattice_Conversion_Monitor.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Storage_Monitor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Annihilation_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Formation_Core",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Conversion_Monitor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Conversion_Monitor"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Port1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join16.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port17": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join17.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port18": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join18.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port19": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join19.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port20": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join20.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port21": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join21.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port22": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join22.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port23": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join23.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port24": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join24.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port25": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join25.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port26": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join26.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port27": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join27.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port28": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join28.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port29": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join29.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port30": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join30.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port31": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join31.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port32": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join32.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port33": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join33.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port34": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join34.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port35": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join35.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port36": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join36.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port37": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join37.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port38": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join38.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port39": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join39.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port40": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join40.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port41": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join41.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port42": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join42.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port43": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join43.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port44": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join44.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port45": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join45.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port46": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join46.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port47": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join47.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port48": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join48.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port49": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join49.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port50": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join50.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port51": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join51.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port52": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join52.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port53": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join53.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port54": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join54.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port55": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join55.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port56": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join56.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port57": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join57.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port58": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join58.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port59": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join59.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port60": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join60.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port61": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join61.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port62": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join62.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Port63": {
+          "CustomModel": "Blocks/Infinite/Lattice/Display/Join63.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Conversion_Monitor_Ports.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Display"
+  }
+}

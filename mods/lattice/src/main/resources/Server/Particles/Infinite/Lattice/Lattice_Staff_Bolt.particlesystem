@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Staff_Link"
+    }
+  ],
+  "BoundingRadius": 2,
+  "CullDistance": 32,
+  "LifeSpan": 0.7
+}

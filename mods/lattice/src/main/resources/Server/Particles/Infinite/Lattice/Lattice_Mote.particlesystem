@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Mote"
+    }
+  ],
+  "CullDistance": 24,
+  "BoundingRadius": 1.5
+}

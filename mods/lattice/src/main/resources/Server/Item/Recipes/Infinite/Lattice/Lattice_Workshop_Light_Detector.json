@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Cable_Anchor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Ember_Prism",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Light_Detector",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Light_Detector",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

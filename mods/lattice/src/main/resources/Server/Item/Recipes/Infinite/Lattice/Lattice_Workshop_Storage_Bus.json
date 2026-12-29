@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Interface",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Crank",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Storage_Bus",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Storage_Bus",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Engineering_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Smooth_Sky_Stone",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Controller",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Controller",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

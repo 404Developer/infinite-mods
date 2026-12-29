@@ -1,0 +1,135 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Wireless_Access_Point.name",
+    "Description": "lattice.items.Lattice_Wireless_Access_Point.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Wireless_Access_Point.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Glass_Cable",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Calculation_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Wireless_Receiver",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Wireless_Access_Point.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Wireless_Access_Point.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Wireless_Access_Point"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Waiting": {
+          "CustomModel": "Blocks/Infinite/Lattice/Wireless_Access_Point_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Wireless_Access_Point_Waiting.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Broadcast": {
+          "CustomModel": "Blocks/Infinite/Lattice/Wireless_Access_Point_Broadcast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Wireless_Access_Point_Broadcast.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#056"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Wireless_Access_Point_Broadcast.blockyanim",
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Lattice_Mote",
+              "TargetNodeName": "Beacon1",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Wireless_Access_Point",
+    "InteractionHitboxType": "Lattice_Wireless_Access_Point"
+  }
+}

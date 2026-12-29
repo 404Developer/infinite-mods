@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Creative_Cell.name",
+    "Description": "lattice.items.Lattice_Creative_Cell.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Creative_Cell.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Creative_Cell.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Creative_Cell.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true
+}

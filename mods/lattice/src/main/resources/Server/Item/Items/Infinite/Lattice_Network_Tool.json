@@ -1,0 +1,88 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Network_Tool.name",
+    "Description": "lattice.items.Lattice_Network_Tool.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Network_Tool.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Prism_Wrench",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Terminal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Calculation_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Network_Tool.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Network_Tool.png",
+  "DropOnDeath": true,
+  "Quality": "Rare",
+  "Parent": "Infinite_Wrench",
+  "Utility": {
+    "Compatible": true,
+    "Usable": true
+  },
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Infinite_Wrench",
+          "Turn": true
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Infinite_WrenchRay",
+          "Failed": {
+            "Type": "Infinite_Wrench"
+          }
+        }
+      ]
+    },
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld"
+        }
+      ]
+    }
+  }
+}

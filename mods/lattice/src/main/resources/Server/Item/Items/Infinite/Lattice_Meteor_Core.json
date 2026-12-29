@@ -1,0 +1,63 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Meteor_Core.name",
+    "Description": "lattice.items.Lattice_Meteor_Core.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Meteor_Core.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Meteor_Core.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Meteor_Core.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#7acbe8",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "DropList": "Lattice_Meteor"
+      }
+    },
+    "VariantRotation": "NESW",
+    "BlockEntity": {
+      "Components": {
+        "LatticeMeteorBeacon": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Barren": {
+          "Gathering": {
+            "Breaking": {
+              "GatherType": "Rocks",
+              "DropList": "Lattice_Meteor_Barren"
+            }
+          }
+        }
+      }
+    }
+  }
+}

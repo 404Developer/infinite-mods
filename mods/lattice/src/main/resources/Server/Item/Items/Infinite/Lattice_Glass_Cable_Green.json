@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Glass_Cable_Green.name",
+    "Description": "lattice.items.Lattice_Glass_Cable_Green.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Glass_Cable_Green.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Glass_Cable",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Lattice_Paintball_Green",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Glass_Cable.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Glass_Cable_Green.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Glass_Cable",
+          "Setting": 14
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "HitboxType": "Lattice_Link0",
+    "InteractionHitboxType": "Lattice_Link0"
+  },
+  "Model": "Items/Infinite/Lattice/Carry/Glass_Cable.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Carry/Glass_Cable_Green.png",
+  "Interactions": {
+    "Secondary": "Block_Secondary"
+  }
+}

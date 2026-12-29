@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.energy.KeepEnergy;
+import com.hytaleinfinite.api.energy.Rechargeable;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
@@ -52,6 +53,7 @@ import com.hytaleinfinite.circuitry.machine.PressurePlate;
 import com.hytaleinfinite.circuitry.machine.AssemblyVariants;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
+import com.hytaleinfinite.circuitry.equipment.Equipment;
 import com.hytaleinfinite.circuitry.mining.MiningMachines;
 import com.hytaleinfinite.circuitry.transmission.Transmission;
 import com.hytaleinfinite.circuitry.machine.SteamTurbines;
@@ -207,8 +209,16 @@ public final class CircuitryPlugin extends JavaPlugin {
         registerSystems();
     }
 
+    private Runnable removeCharger;
+
+    @Override
+    protected void shutdown() {
+        if (removeCharger != null) removeCharger.run();
+    }
+
     @Override
     protected void start() {
+        removeCharger = Rechargeable.register(Equipment::rechargeable);
         MachineFinishes.start();
     }
 

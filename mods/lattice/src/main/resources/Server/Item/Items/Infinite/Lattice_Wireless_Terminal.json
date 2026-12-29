@@ -1,0 +1,69 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Wireless_Terminal.name",
+    "Description": "lattice.items.Lattice_Wireless_Terminal.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Wireless_Terminal.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Terminal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Energy_Cell",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Wireless_Receiver",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Wireless_Terminal.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Wireless_Terminal.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld"
+        }
+      ]
+    }
+  }
+}

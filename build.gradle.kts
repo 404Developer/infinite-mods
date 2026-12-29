@@ -287,7 +287,7 @@ tasks.register<Exec>("checkMods") {
     doLast {
         // The server reports problems in its log but still exits cleanly, so read the log. A
         // problem is a warning or error, with the lines that follow it, that mentions our mods.
-        val ours = Regex("infinite|kinetic|circuitry|rootstock|glyph|\\bsignals\\b", RegexOption.IGNORE_CASE)
+        val ours = Regex("infinite|kinetic|circuitry|lattice|rootstock|glyph|\\bsignals\\b", RegexOption.IGNORE_CASE)
         val entry = Regex("""^\[\d{4}/\d{2}/\d{2} [\d:]+\s+(\w+)]""")
         val colour = Regex("\u001B\\[[0-9;]*m")
         val problems = mutableListOf<String>()
@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph")
+        val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "lattice", "latticeSurvival", "latticeScale")
         require(suite in suites) { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
@@ -350,7 +350,7 @@ tasks.register("selfTest") {
         """.trimIndent())
         val mods = work.resolve("mods")
         mods.mkdirs()
-        if (suite.startsWith("gate") || suite == "stockWorld" || suite == "transmission" || suite == "automation" || suite == "glyph") {
+        if (suite.startsWith("gate") || suite == "stockWorld" || suite == "transmission" || suite == "automation" || suite == "glyph" || suite == "lattice") {
             config.copyTo(work.resolve("universe/worlds/farshore/config.json"))
         }
         if (suite == "building") {
@@ -362,6 +362,60 @@ tasks.register("selfTest") {
             val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
             kinetic.parentFile.mkdirs()
             kinetic.writeText("""{"NativeTrainGrids":true}""")
+        }
+        if (suite == "latticeScale") {
+            // Let a single disposable network cross each progress threshold.
+            val settings = mods.resolve("Infinite_Lattice/Lattice.json")
+            settings.parentFile.mkdirs()
+            settings.writeText("""
+                {
+                  "ChannelMode": "infinite",
+                  "GridEnergyStoragePerNode": 41,
+                  "PowerUsageMultiplier": 0.5,
+                  "ChargerChargeRate": 1.5,
+                  "WirelessBaseRange": 10,
+                  "WirelessBoosterRangeMultiplier": 3,
+                  "WirelessBoosterExp": 2,
+                  "WirelessBaseCost": 2,
+                  "WirelessCostMultiplier": 5,
+                  "WirelessHighWirelessCount": 3,
+                  "WirelessTerminalDrainMultiplier": 0.5,
+                  "WirelessTerminalBattery": 58000,
+                  "PortableCellBattery": 9000,
+                  "ChargedStaffBattery": 11000,
+                  "EntropyManipulatorBattery": 43000,
+                  "ColourApplicatorBattery": 62000,
+                  "MatterCannonBattery": 72000,
+                  "SpatialPowerMultiplier": 40,
+                  "SpatialPowerExponent": 1,
+                  "SpatialAnchorEnableRandomTicks": false,
+                  "CraftingCalculationTimePerTick": 0,
+                  "UnsupportedDeveloperTools": true,
+                  "ImportBusMin": 2,
+                  "ImportBusMax": 8,
+                  "ExportBusMin": 4,
+                  "ExportBusMax": 12,
+                  "IOPortMin": 3,
+                  "IOPortMax": 9,
+                  "ChargerMin": 6,
+                  "ChargerMax": 14,
+                  "InscriberMin": 2,
+                  "InscriberMax": 6,
+                  "LightTunnelMin": 3,
+                  "LightTunnelMax": 12,
+                  "VibrationChamberMin": 3,
+                  "VibrationChamberMax": 7,
+                  "InterfaceMin": 3,
+                  "InterfaceMax": 8,
+                  "AnnihilationPlaneMin": 3,
+                  "AnnihilationPlaneMax": 13,
+                  "FormationPlaneEntityLimit": 0,
+                  "GrowthAcceleratorSpeed": 4,
+                  "AnnihilationPlaneSkyDustGeneration": false,
+                  "SpawnPressesInMeteorites": false,
+                  "SpawnFlawlessOnly": true
+                }
+            """.trimIndent())
         }
         if (suite == "treeCorpus") {
             // Survey the full range on a disposable server. Ordinary installations keep their configured bound.
@@ -452,6 +506,9 @@ tasks.register("selfTest") {
         } else if (suite == "rootstock") {
             runServer("rootstockFreeze")
             runServer("rootstockResume")
+        } else if (suite == "lattice") {
+            runServer("latticeFreeze")
+            runServer("latticeResume")
         } else if (suite == "railRestart") {
             runServer("railFreeze")
             runServer("railResume")

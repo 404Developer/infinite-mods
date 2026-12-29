@@ -2,6 +2,7 @@ package com.hytaleinfinite.circuitry.energy;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.energy.Rechargeable;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
@@ -23,16 +24,15 @@ record ChargingSocket(SimpleItemContainer items, BooleanSupplier active, boolean
     }
 
     static boolean accepts(@Nullable ItemStack stack) {
-        return !ItemStack.isEmpty(stack) && (Battery.CRYSTAL.equals(stack.getItemId()) || Equipment.of(stack) != null);
+        return !ItemStack.isEmpty(stack) && (Battery.CRYSTAL.equals(stack.getItemId()) || Rechargeable.find(stack) != null);
     }
 
     static long charge(SimpleItemContainer items, long available) {
         var item = items.getItemStack((short) 0);
-        var kind = Equipment.of(item);
-        if (kind == null || item.getQuantity() != 1) return 0;
-        long before = Equipment.energy(item);
-        long add = Math.min(Math.min(kind.rate(), kind.capacity() - before), available);
-        return add > 0 && Equipment.replace(items, (short) 0, item, Equipment.charged(item, before + add)) ? add : 0;
+        var charge = Rechargeable.find(item);
+        if (charge == null) return 0;
+        long add = charge.accepts(available);
+        return add > 0 && Equipment.replace(items, (short) 0, item, charge.add(add)) ? add : 0;
     }
 
     @Override @Nonnull public ItemPort outputsOnly() {
@@ -59,8 +59,8 @@ record ChargingSocket(SimpleItemContainer items, BooleanSupplier active, boolean
         if (!canExtract()) return null;
         if (finished && !buffer) {
             var item = items.getItemStack((short) 0);
-            var equipment = Equipment.of(item);
-            if (equipment == null || Equipment.energy(item) < equipment.capacity()) return null;
+            var charge = Rechargeable.find(item);
+            if (charge == null || charge.stored() < charge.capacity()) return null;
         }
         return ContainerPort.of(items).extract(max, item -> filter.test(item) && canExtract(), simulate);
     }

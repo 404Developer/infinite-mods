@@ -47,12 +47,15 @@ record BareControlTests(SelfTest test, World world, PretendPlayer visitor, Inven
     private String state() { return Blocks.state(world, at.x, at.y, at.z); }
 
     /** Send the hit that a client would give the block interaction after the server resolves its root. */
-    boolean use() {
+    boolean use() { return use(true); }
+
+    /** Native chests use the game's Open_Container root, which also accepts held Use. */
+    boolean use(boolean requireNewClick) {
         var block = Blocks.type(world, at.x, at.y, at.z);
         var key = block.getInteractions() == null ? null : block.getInteractions().get(InteractionType.Use);
         var root = key == null ? null : RootInteraction.getAssetMap().getAsset(key);
-        if (!test.expect(root != null && root.toPacket().requireNewClick,
-                "a separate Use binding survives in " + block.getId() + " / " + state())) return false;
+        if (!test.expect(root != null && (!requireNewClick || root.toPacket().requireNewClick),
+                (requireNewClick ? "a separate Use binding survives in " : "a Use binding exists in ") + block.getId() + " / " + state())) return false;
         var ref = visitor.ref().getReference();
         boolean[] queued = {false};
         ref.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {

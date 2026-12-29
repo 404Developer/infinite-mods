@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Ember_Pickaxe.name",
+    "Description": "lattice.items.Lattice_Ember_Pickaxe.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Ember_Pickaxe.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Ember_Prism",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Glass_Fibre",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Ember_Pickaxe.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Ember_Pickaxe.png",
+  "DropOnDeath": true,
+  "Quality": "Uncommon",
+  "MaxDurability": 500,
+  "Parent": "Tool_Pickaxe_Iron"
+}

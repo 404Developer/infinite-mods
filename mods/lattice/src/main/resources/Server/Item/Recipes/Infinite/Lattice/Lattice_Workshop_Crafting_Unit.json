@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Calculation_Processor",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Glass_Cable",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Logic_Processor",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Crafting_Unit",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Crafting_Unit",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

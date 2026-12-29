@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.fluid;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidCooling;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.world.Direction;
@@ -200,7 +201,7 @@ final class PumpPressure implements PumpPath.Flow {
             if (other == null) continue;
             used.add(other.pos);
             used.add(pos);
-            String product = Cooling.product(other.liquid, liquid, false);
+            String product = FluidCooling.product(other.liquid, liquid, false);
             int rate = Math.min(drive.rate, other.drive.rate);
             var a = other.drive.pump;
             var b = drive.pump;

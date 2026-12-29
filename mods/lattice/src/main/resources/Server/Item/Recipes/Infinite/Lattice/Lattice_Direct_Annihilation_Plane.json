@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Annihilation_Core",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Annihilation_Plane",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Annihilation_Plane",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

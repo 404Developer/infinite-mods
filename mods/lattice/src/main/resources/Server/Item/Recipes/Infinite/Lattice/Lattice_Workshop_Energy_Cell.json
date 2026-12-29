@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Prism",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Phase_Dust",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Prism_Glass",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Energy_Cell",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Energy_Cell",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

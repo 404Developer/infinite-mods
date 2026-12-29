@@ -1,0 +1,1407 @@
+$C = "../../Common.ui";
+
+@MainAction = Button {
+  @X = 529;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 256, Height: 38);
+  Style: $C.@DefaultButtonStyle;
+};
+
+@ActionLabel = Label {
+  HitTestVisible: false;
+  Style: (FontSize: 15, RenderBold: true, TextColor: #ffffff, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+};
+
+@Material = ItemGrid {
+  @Y = 0;
+  Anchor: (Left: 23, Top: @Y, Width: 26, Height: 26);
+  HitTestVisible: false;
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 26, SlotIconSize: 24, SlotSpacing: 0, SlotBackground: "Lattice/SlotLight.png");
+};
+
+@Strong = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 256;
+  @Size = 17;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 26);
+  HitTestVisible: false;
+  Style: (FontSize: @Size, RenderBold: true, TextColor: #082536, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+};
+
+@RecipeRow = Group {
+  @Y = 0;
+  Anchor: (Left: 0, Top: @Y, Width: 464, Height: 34);
+  Background: #cee3eb;
+};
+
+@RecipeButton = Button {
+  Anchor: (Left: 0, Top: 0, Width: 464, Height: 34);
+  Style: (Default: (Background: #ffffff(0.0)), Hovered: (Background: #475f70(0.16)), Pressed: (Background: #94cbd8(0.34)), Sounds: $C.@ButtonSounds);
+};
+
+@RecipeIcon = ItemGrid {
+  Anchor: (Left: 5, Top: 2, Width: 30, Height: 30);
+  HitTestVisible: false;
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: false;
+  ShowScrollbar: false;
+  Style: (SlotSize: 30, SlotIconSize: 28, SlotSpacing: 0, SlotBackground: "Lattice/SlotLight.png");
+};
+
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 120;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: (Default: (Background: #cee3eb), Hovered: (Background: #afe8f1), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+};
+
+@Caption = Label {
+  Style: (FontSize: 14, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 268;
+  @Colour = #1c495a;
+  @Size = 14;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 26);
+  Style: (FontSize: @Size, TextColor: @Colour, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Grid = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @Columns = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @Columns;
+  AreItemsDraggable: true;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4, SlotBackground: "Lattice/SlotLight.png");
+};
+
+@Tray = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 40;
+  @Columns = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @W);
+  SlotsPerRow: @Columns;
+  AreItemsDraggable: true;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 40, SlotIconSize: 35, SlotSpacing: 2, SlotBackground: "Lattice/SlotLight.png");
+};
+
+@Count = Label {
+  @X = 0;
+  @Y = 0;
+  Visible: false;
+  HitTestVisible: false;
+  Anchor: (Left: @X, Top: @Y, Width: 40, Height: 17);
+  Background: #f2fafc(0.94);
+  Style: (FontSize: 13, RenderBold: true, TextColor: #004b60, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Big = Label {
+  @X = 0;
+  @Y = 0;
+  Visible: false;
+  HitTestVisible: false;
+  Anchor: (Left: @X, Top: @Y, Width: 48, Height: 21);
+  Background: #f2fafc(0.94);
+  Style: (FontSize: 18, RenderBold: true, TextColor: #004b60, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 13);
+};
+
+@Fitting = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  Anchor: (Left: @X, Top: @Y, Width: 42, Height: 42);
+  SlotsPerRow: 1;
+  AreItemsDraggable: true;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 42, SlotIconSize: 38, SlotSpacing: 2, SlotBackground: "Lattice/SlotLight.png");
+};
+
+@ProviderRow = ItemGrid {
+  @Y = 0;
+  Anchor: (Left: 0, Top: @Y, Width: 464, Height: 44);
+  SlotsPerRow: 9;
+  AreItemsDraggable: true;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 44, SlotIconSize: 40, SlotSpacing: 8, SlotBackground: "Lattice/SlotLight.png");
+};
+
+@Heading = Label {
+  @X = 24;
+  @Y = 6;
+  @W = 200;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 26);
+  HitTestVisible: false;
+  Style: (FontName: "Secondary", FontSize: 17, RenderBold: true, RenderUppercase: true, TextColor: #173c50, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+};
+
+@RailKey = Button {
+  @Y = 0;
+  Anchor: (Left: 0, Top: @Y, Width: 42, Height: 42);
+  Style: (Default: (Background: #cee3eb), Hovered: (Background: #afe8f1), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+  TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+};
+
+@Symbol = Group {
+  Anchor: (Left: 5, Top: 5, Width: 32, Height: 32);
+  HitTestVisible: false;
+};
+
+@Chevron = Group {
+  @X = 0;
+  @Y = 0;
+  HitTestVisible: false;
+  Anchor: (Left: @X, Top: @Y, Width: 26, Height: 26);
+  Background: "../../Common/RunicArrow.png";
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 1096, Height: 690);
+  Group #Disconnected {
+    Visible: false;
+    LayoutMode: Full;
+    Anchor: (Left: 316, Top: 237, Width: 464, Height: 216);
+    Group { Anchor: (Left: 0, Top: 0, Width: 464, Height: 216); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    Label {
+      Text: "WIRELESS TERMINAL";
+      Anchor: (Left: 26, Top: 6, Width: 412, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #1c495a, VerticalAlignment: Center);
+    }
+    Label #RadioReason {
+      Anchor: (Left: 26, Top: 58, Width: 412, Height: 34);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #122c3b, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+    }
+    Label {
+      Text: "Transfers paused. Your place is saved.";
+      Anchor: (Left: 26, Top: 96, Width: 412, Height: 28);
+      Style: (FontSize: 15, TextColor: #1c495a, VerticalAlignment: Center);
+    }
+    Button #LeaveRadio {
+      Anchor: (Left: 314, Top: 150, Width: 124, Height: 36);
+      Style: (Default: (Background: #cee3eb), Hovered: (Background: #afe8f1), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+      Label {
+        HitTestVisible: false;
+        Text: "Close";
+        Style: (FontSize: 14, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+  }
+  Group #Dock {
+    Visible: false;
+    Anchor: (Left: 242, Top: 0, Width: 612, Height: 690);
+    Group #DirectTabs {
+      Visible: false;
+      Anchor: (Left: 5, Top: 8, Width: 44, Height: 552);
+      @RailKey #Tab0 { @Y = 0; Visible: false; @Symbol #Tab0Icon {} }
+      Group #Current0 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 2, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab1 { @Y = 46; Visible: false; @Symbol #Tab1Icon {} }
+      Group #Current1 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 48, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab2 { @Y = 92; Visible: false; @Symbol #Tab2Icon {} }
+      Group #Current2 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 94, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab3 { @Y = 138; Visible: false; @Symbol #Tab3Icon {} }
+      Group #Current3 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 140, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab4 { @Y = 184; Visible: false; @Symbol #Tab4Icon {} }
+      Group #Current4 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 186, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab5 { @Y = 230; Visible: false; @Symbol #Tab5Icon {} }
+      Group #Current5 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 232, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab6 { @Y = 276; Visible: false; @Symbol #Tab6Icon {} }
+      Group #Current6 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 278, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab7 { @Y = 322; Visible: false; @Symbol #Tab7Icon {} }
+      Group #Current7 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 324, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab8 { @Y = 368; Visible: false; @Symbol #Tab8Icon {} }
+      Group #Current8 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 370, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab9 { @Y = 414; Visible: false; @Symbol #Tab9Icon {} }
+      Group #Current9 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 416, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab10 { @Y = 460; Visible: false; @Symbol #Tab10Icon {} }
+      Group #Current10 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 462, Width: 4, Height: 38); Background: #873900; }
+      @RailKey #Tab11 { @Y = 506; Visible: false; @Symbol #Tab11Icon {} }
+      Group #Current11 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 508, Width: 4, Height: 38); Background: #873900; }
+    }
+    Group #DirectAmount {
+      Visible: false;
+      Anchor: (Left: 924, Top: 258, Width: 126, Height: 340);
+      Background: #e1edf2;
+
+      @Line { @X = 12; @Y = 4; @W = 104; @Size = 12; Text: "AMOUNT"; }
+      @Line { @X = 12; @Y = 190; @W = 104; @Size = 12; Text: "STACKS"; }
+      @Key #Less1 { @X = 4; @Y = 31; @W = 57; @Caption { Text: "-1"; } }
+      @Key #More1 { @X = 65; @Y = 31; @W = 57; @Caption { Text: "+1"; } }
+      @Key #Less10 { @X = 4; @Y = 70; @W = 57; @Caption { Text: "-10"; } }
+      @Key #More10 { @X = 65; @Y = 70; @W = 57; @Caption { Text: "+10"; } }
+      @Key #Less100 { @X = 4; @Y = 109; @W = 57; @Caption { Text: "-100"; } }
+      @Key #More100 { @X = 65; @Y = 109; @W = 57; @Caption { Text: "+100"; } }
+      @Key #Less1000 { @X = 4; @Y = 148; @W = 57; @Caption { Text: "-1000"; } }
+      @Key #More1000 { @X = 65; @Y = 148; @W = 57; @Caption { Text: "+1000"; } }
+      @Key #Less16 { @X = 4; @Y = 219; @W = 57; @Caption { Text: "-16"; } }
+      @Key #More16 { @X = 65; @Y = 219; @W = 57; @Caption { Text: "+16"; } }
+      @Key #Less32 { @X = 4; @Y = 258; @W = 57; @Caption { Text: "-32"; } }
+      @Key #More32 { @X = 65; @Y = 258; @W = 57; @Caption { Text: "+32"; } }
+      @Key #Less64 { @X = 4; @Y = 297; @W = 57; @Caption { Text: "-64"; } }
+      @Key #More64 { @X = 65; @Y = 297; @W = 57; @Caption { Text: "+64"; } }
+    }
+    Group #Shell {
+    Anchor: (Left: 50, Top: 0, Width: 815, Height: 690);
+    Group #WorkFrame { Anchor: (Left: 0, Top: 0, Width: 512, Height: 352); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+    Group #PackFrame {
+      Visible: false;
+      Anchor: (Left: 0, Top: 360, Width: 512, Height: 330);
+      Group { Anchor: (Left: 0, Top: 0, Width: 512, Height: 330); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+      Button #OpenInventory {
+        Anchor: (Left: 18, Top: 3, Width: 122, Height: 32);
+        TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+        Style: (Default: (Background: #ffffff(0.0)), Hovered: (Background: #afe8f1(0.5)), Pressed: (Background: #94cbd8), Sounds: $C.@ButtonSounds);
+        @Heading { @X = 6; @Y = 3; @W = 98; Text: "Inventory"; }
+        Group { Anchor: (Left: 105, Top: 9, Width: 14, Height: 14); HitTestVisible: false; Background: "../../Common/RunicArrow.png"; }
+      }
+      @Line #Reply { @X = 144; @Y = 6; @W = 344; @Colour = #873900; }
+      @Line #ClickCue { @X = 440; @Y = 6; @W = 48; @Size = 15; @Colour = #03596d; Visible: false; Text: "CTRL"; }
+    }
+    Group #Side {
+      Visible: false;
+      Anchor: (Left: 512, Top: 0, Width: 303, Height: 690);
+      Group { Anchor: (Left: 0, Top: 0, Width: 303, Height: 690); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: #cee3eb; }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: #e1edf2; }
+    }
+      @Heading #SideTitle { @W = 256; }
+      @Line #State { @X = 17; @Y = 46; @W = 262; }
+      @Line #Hint { @X = 17; @Y = 616; @W = 262; @Colour = #152a39; }
+      @Line #Coach { @X = 17; @Y = 645; @W = 262; @Size = 13; Visible: false; }
+    }
+    @Heading #Title {}
+    Button #Close {
+      Anchor: (Left: 462, Top: 3, Width: 32, Height: 32);
+      Style: (Default: (Background: "../../Common/ContainerCloseButton.png"), Hovered: (Background: "../../Common/ContainerCloseButtonHovered.png"), Pressed: (Background: "../../Common/ContainerCloseButtonPressed.png"), Sounds: $C.@ButtonsCancel);
+    }
+    Group #BrowserBar {
+      Visible: false;
+      Anchor: (Left: 227, Top: 5, Width: 226, Height: 28);
+      Group #SearchPlate { Anchor: (Left: 0, Top: 0, Width: 226, Height: 28); Background: #ffffff; }
+      Group { Anchor: (Left: 8, Top: 6, Width: 16, Height: 16); Background: "../../Common/SearchIcon.png"; HitTestVisible: false; }
+      TextField #Search {
+        Anchor: (Left: 28, Top: 0, Width: 194, Height: 28);
+        Padding: (Left: 3, Right: 3);
+        Style: (FontSize: 15, TextColor: #122c3b);
+        PlaceholderStyle: (FontSize: 14, TextColor: #475f70);
+        PlaceholderText: "Search...";
+        MaxLength: 64;
+      }
+      @Key #ClearSearch { @X = 176; @Y = 0; @W = 50; Visible: false; Anchor: (Left: 176, Top: 0, Width: 50, Height: 28); @Caption { Text: "Clear"; } }
+    }
+    @Line #DeviceState { @X = 233; @Y = 6; @W = 218; Visible: false; }
+    Group #RecipeList {
+      Visible: false;
+      Anchor: (Left: 24, Top: 43, Width: 464, Height: 216);
+      @RecipeRow #RecipeRow0 {
+        @Y = 0;
+        Visible: false;
+        @RecipeIcon #RecipeIcon0 {}
+        @RecipeButton #Pick0 {
+          Visible: false;
+          @Strong #RecipeName0 { @X = 45; @Y = 4; @W = 278; @Size = 15; }
+          @Line #RecipeCount0 { @X = 335; @Y = 4; @W = 123; HitTestVisible: false; }
+          Group #Chosen0 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #e96916; }
+        }
+      }
+      @RecipeRow #RecipeRow1 {
+        @Y = 36;
+        Visible: false;
+        @RecipeIcon #RecipeIcon1 {}
+        @RecipeButton #Pick1 {
+          Visible: false;
+          @Strong #RecipeName1 { @X = 45; @Y = 4; @W = 278; @Size = 15; }
+          @Line #RecipeCount1 { @X = 335; @Y = 4; @W = 123; HitTestVisible: false; }
+          Group #Chosen1 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #e96916; }
+        }
+      }
+      @RecipeRow #RecipeRow2 {
+        @Y = 72;
+        Visible: false;
+        @RecipeIcon #RecipeIcon2 {}
+        @RecipeButton #Pick2 {
+          Visible: false;
+          @Strong #RecipeName2 { @X = 45; @Y = 4; @W = 278; @Size = 15; }
+          @Line #RecipeCount2 { @X = 335; @Y = 4; @W = 123; HitTestVisible: false; }
+          Group #Chosen2 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #e96916; }
+        }
+      }
+      @RecipeRow #RecipeRow3 {
+        @Y = 108;
+        Visible: false;
+        @RecipeIcon #RecipeIcon3 {}
+        @RecipeButton #Pick3 {
+          Visible: false;
+          @Strong #RecipeName3 { @X = 45; @Y = 4; @W = 278; @Size = 15; }
+          @Line #RecipeCount3 { @X = 335; @Y = 4; @W = 123; HitTestVisible: false; }
+          Group #Chosen3 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #e96916; }
+        }
+      }
+      @RecipeRow #RecipeRow4 {
+        @Y = 144;
+        Visible: false;
+        @RecipeIcon #RecipeIcon4 {}
+        @RecipeButton #Pick4 {
+          Visible: false;
+          @Strong #RecipeName4 { @X = 45; @Y = 4; @W = 278; @Size = 15; }
+          @Line #RecipeCount4 { @X = 335; @Y = 4; @W = 123; HitTestVisible: false; }
+          Group #Chosen4 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #e96916; }
+        }
+      }
+      @RecipeRow #RecipeRow5 {
+        @Y = 180;
+        Visible: false;
+        @RecipeIcon #RecipeIcon5 {}
+        @RecipeButton #Pick5 {
+          Visible: false;
+          @Strong #RecipeName5 { @X = 45; @Y = 4; @W = 278; @Size = 15; }
+          @Line #RecipeCount5 { @X = 335; @Y = 4; @W = 123; HitTestVisible: false; }
+          Group #Chosen5 { Visible: false; HitTestVisible: false; Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #e96916; }
+        }
+      }
+      @Line #Nothing { @X = 12; @Y = 72; @W = 442; @Size = 16; Visible: false; }
+    }
+    @Line #StockHeader { @X = 36; @Y = 48; @W = 254; @Colour = #122c3b; Visible: false; }
+    @Line #StockCaption { @X = 24; @Y = 78; @W = 464; Visible: false; Text: "REQUESTS    /    SELECT A SLOT"; }
+    @Key #Erase { @X = 365; @Y = 66; @W = 123; Visible: false; @Caption { Text: "Erase card"; } }
+    @Grid #Targets { @X = 24; @Y = 106; @W = 464; @Columns = 9; Visible: false; InventorySectionId: 137; }
+    @Line #StockLabel { @X = 24; @Y = 164; @W = 464; Visible: false; Text: "ON HAND    /    CTRL-CLICK TO TAKE"; }
+    @Grid #OnHand { @X = 24; @Y = 192; @W = 464; @Columns = 9; Visible: false; InventorySectionId: 138; }
+    Group #ProviderList {
+      Visible: false;
+      Anchor: (Left: 24, Top: 101, Width: 480, Height: 221);
+      LayoutMode: TopScrolling;
+      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      Group #ProviderBand0 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider0Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider0 { @Y = 27; Visible: false; InventorySectionId: 143; }
+      }
+      Group #ProviderBand1 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider1Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider1 { @Y = 27; Visible: false; InventorySectionId: 144; }
+      }
+      Group #ProviderBand2 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider2Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider2 { @Y = 27; Visible: false; InventorySectionId: 145; }
+      }
+      Group #ProviderBand3 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider3Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider3 { @Y = 27; Visible: false; InventorySectionId: 146; }
+      }
+      Group #ProviderBand4 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider4Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider4 { @Y = 27; Visible: false; InventorySectionId: 147; }
+      }
+      Group #ProviderBand5 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider5Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider5 { @Y = 27; Visible: false; InventorySectionId: 148; }
+      }
+      Group #ProviderBand6 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider6Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider6 { @Y = 27; Visible: false; InventorySectionId: 149; }
+      }
+      Group #ProviderBand7 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider7Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider7 { @Y = 27; Visible: false; InventorySectionId: 150; }
+      }
+      Group #ProviderBand8 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider8Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider8 { @Y = 27; Visible: false; InventorySectionId: 151; }
+      }
+      Group #ProviderBand9 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider9Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider9 { @Y = 27; Visible: false; InventorySectionId: 152; }
+      }
+      Group #ProviderBand10 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider10Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider10 { @Y = 27; Visible: false; InventorySectionId: 153; }
+      }
+      Group #ProviderBand11 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider11Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider11 { @Y = 27; Visible: false; InventorySectionId: 154; }
+      }
+      Group #ProviderBand12 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider12Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider12 { @Y = 27; Visible: false; InventorySectionId: 155; }
+      }
+      Group #ProviderBand13 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider13Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider13 { @Y = 27; Visible: false; InventorySectionId: 156; }
+      }
+      Group #ProviderBand14 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider14Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider14 { @Y = 27; Visible: false; InventorySectionId: 157; }
+      }
+      Group #ProviderBand15 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider15Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider15 { @Y = 27; Visible: false; InventorySectionId: 158; }
+      }
+      Group #ProviderBand16 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider16Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider16 { @Y = 27; Visible: false; InventorySectionId: 159; }
+      }
+      Group #ProviderBand17 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider17Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider17 { @Y = 27; Visible: false; InventorySectionId: 160; }
+      }
+      Group #ProviderBand18 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider18Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider18 { @Y = 27; Visible: false; InventorySectionId: 161; }
+      }
+      Group #ProviderBand19 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider19Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider19 { @Y = 27; Visible: false; InventorySectionId: 162; }
+      }
+      Group #ProviderBand20 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider20Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider20 { @Y = 27; Visible: false; InventorySectionId: 163; }
+      }
+      Group #ProviderBand21 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider21Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider21 { @Y = 27; Visible: false; InventorySectionId: 164; }
+      }
+      Group #ProviderBand22 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider22Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider22 { @Y = 27; Visible: false; InventorySectionId: 165; }
+      }
+      Group #ProviderBand23 {
+        Visible: false;
+        Anchor: (Width: 464, Height: 72);
+        @Line #Provider23Title { @X = 0; @Y = 0; @W = 464; Visible: false; }
+        @ProviderRow #Provider23 { @Y = 27; Visible: false; InventorySectionId: 166; }
+      }
+    }
+    Group #IndexScroll {
+      Visible: false;
+      Anchor: (Left: 24, Top: 44, Width: 480, Height: 209);
+      LayoutMode: TopScrolling;
+      ScrollbarStyle: $C.@DefaultScrollbarStyle;
+      Group #IndexContent {
+        Anchor: (Width: 464, Height: 209);
+        Group #Pinned0 { Visible: false; Anchor: (Left: 0, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned1 { Visible: false; Anchor: (Left: 52, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned2 { Visible: false; Anchor: (Left: 104, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned3 { Visible: false; Anchor: (Left: 156, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned4 { Visible: false; Anchor: (Left: 208, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned5 { Visible: false; Anchor: (Left: 260, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned6 { Visible: false; Anchor: (Left: 312, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned7 { Visible: false; Anchor: (Left: 364, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Pinned8 { Visible: false; Anchor: (Left: 416, Top: 0, Width: 48, Height: 3); Background: #e96916; }
+        Group #Working0 { Visible: false; Anchor: (Left: 0, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working1 { Visible: false; Anchor: (Left: 52, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working2 { Visible: false; Anchor: (Left: 104, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working3 { Visible: false; Anchor: (Left: 156, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working4 { Visible: false; Anchor: (Left: 208, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working5 { Visible: false; Anchor: (Left: 260, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working6 { Visible: false; Anchor: (Left: 312, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working7 { Visible: false; Anchor: (Left: 364, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        Group #Working8 { Visible: false; Anchor: (Left: 416, Top: 0, Width: 24, Height: 3); Background: #00a7be; }
+        @Grid #Index { @X = 0; @Y = 5; @W = 464; @H = 204; @Columns = 9; InventorySectionId: 102; }
+        Group #Counts {
+          Anchor: (Left: 0, Top: 5, Width: 464, Height: 204);
+          LayoutMode: Full;
+          Visible: false;
+          HitTestVisible: false;
+          @Count #Count0 { @X = 7; @Y = 30; }
+          @Big #Big0 { @X = 0; @Y = 27; }
+          @Count #Count1 { @X = 59; @Y = 30; }
+          @Big #Big1 { @X = 52; @Y = 27; }
+          @Count #Count2 { @X = 111; @Y = 30; }
+          @Big #Big2 { @X = 104; @Y = 27; }
+          @Count #Count3 { @X = 163; @Y = 30; }
+          @Big #Big3 { @X = 156; @Y = 27; }
+          @Count #Count4 { @X = 215; @Y = 30; }
+          @Big #Big4 { @X = 208; @Y = 27; }
+          @Count #Count5 { @X = 267; @Y = 30; }
+          @Big #Big5 { @X = 260; @Y = 27; }
+          @Count #Count6 { @X = 319; @Y = 30; }
+          @Big #Big6 { @X = 312; @Y = 27; }
+          @Count #Count7 { @X = 371; @Y = 30; }
+          @Big #Big7 { @X = 364; @Y = 27; }
+          @Count #Count8 { @X = 423; @Y = 30; }
+          @Big #Big8 { @X = 416; @Y = 27; }
+          @Count #Count9 { @X = 7; @Y = 82; }
+          @Big #Big9 { @X = 0; @Y = 79; }
+          @Count #Count10 { @X = 59; @Y = 82; }
+          @Big #Big10 { @X = 52; @Y = 79; }
+          @Count #Count11 { @X = 111; @Y = 82; }
+          @Big #Big11 { @X = 104; @Y = 79; }
+          @Count #Count12 { @X = 163; @Y = 82; }
+          @Big #Big12 { @X = 156; @Y = 79; }
+          @Count #Count13 { @X = 215; @Y = 82; }
+          @Big #Big13 { @X = 208; @Y = 79; }
+          @Count #Count14 { @X = 267; @Y = 82; }
+          @Big #Big14 { @X = 260; @Y = 79; }
+          @Count #Count15 { @X = 319; @Y = 82; }
+          @Big #Big15 { @X = 312; @Y = 79; }
+          @Count #Count16 { @X = 371; @Y = 82; }
+          @Big #Big16 { @X = 364; @Y = 79; }
+          @Count #Count17 { @X = 423; @Y = 82; }
+          @Big #Big17 { @X = 416; @Y = 79; }
+          @Count #Count18 { @X = 7; @Y = 134; }
+          @Big #Big18 { @X = 0; @Y = 131; }
+          @Count #Count19 { @X = 59; @Y = 134; }
+          @Big #Big19 { @X = 52; @Y = 131; }
+          @Count #Count20 { @X = 111; @Y = 134; }
+          @Big #Big20 { @X = 104; @Y = 131; }
+          @Count #Count21 { @X = 163; @Y = 134; }
+          @Big #Big21 { @X = 156; @Y = 131; }
+          @Count #Count22 { @X = 215; @Y = 134; }
+          @Big #Big22 { @X = 208; @Y = 131; }
+          @Count #Count23 { @X = 267; @Y = 134; }
+          @Big #Big23 { @X = 260; @Y = 131; }
+          @Count #Count24 { @X = 319; @Y = 134; }
+          @Big #Big24 { @X = 312; @Y = 131; }
+          @Count #Count25 { @X = 371; @Y = 134; }
+          @Big #Big25 { @X = 364; @Y = 131; }
+          @Count #Count26 { @X = 423; @Y = 134; }
+          @Big #Big26 { @X = 416; @Y = 131; }
+          @Count #Count27 { @X = 7; @Y = 186; }
+          @Big #Big27 { @X = 0; @Y = 183; }
+          @Count #Count28 { @X = 59; @Y = 186; }
+          @Big #Big28 { @X = 52; @Y = 183; }
+          @Count #Count29 { @X = 111; @Y = 186; }
+          @Big #Big29 { @X = 104; @Y = 183; }
+          @Count #Count30 { @X = 163; @Y = 186; }
+          @Big #Big30 { @X = 156; @Y = 183; }
+          @Count #Count31 { @X = 215; @Y = 186; }
+          @Big #Big31 { @X = 208; @Y = 183; }
+          @Count #Count32 { @X = 267; @Y = 186; }
+          @Big #Big32 { @X = 260; @Y = 183; }
+          @Count #Count33 { @X = 319; @Y = 186; }
+          @Big #Big33 { @X = 312; @Y = 183; }
+          @Count #Count34 { @X = 371; @Y = 186; }
+          @Big #Big34 { @X = 364; @Y = 183; }
+          @Count #Count35 { @X = 423; @Y = 186; }
+          @Big #Big35 { @X = 416; @Y = 183; }
+          @Count #Count36 { @X = 7; @Y = 238; }
+          @Big #Big36 { @X = 0; @Y = 235; }
+          @Count #Count37 { @X = 59; @Y = 238; }
+          @Big #Big37 { @X = 52; @Y = 235; }
+          @Count #Count38 { @X = 111; @Y = 238; }
+          @Big #Big38 { @X = 104; @Y = 235; }
+          @Count #Count39 { @X = 163; @Y = 238; }
+          @Big #Big39 { @X = 156; @Y = 235; }
+          @Count #Count40 { @X = 215; @Y = 238; }
+          @Big #Big40 { @X = 208; @Y = 235; }
+          @Count #Count41 { @X = 267; @Y = 238; }
+          @Big #Big41 { @X = 260; @Y = 235; }
+          @Count #Count42 { @X = 319; @Y = 238; }
+          @Big #Big42 { @X = 312; @Y = 235; }
+          @Count #Count43 { @X = 371; @Y = 238; }
+          @Big #Big43 { @X = 364; @Y = 235; }
+          @Count #Count44 { @X = 423; @Y = 238; }
+          @Big #Big44 { @X = 416; @Y = 235; }
+          @Count #Count45 { @X = 7; @Y = 290; }
+          @Big #Big45 { @X = 0; @Y = 287; }
+          @Count #Count46 { @X = 59; @Y = 290; }
+          @Big #Big46 { @X = 52; @Y = 287; }
+          @Count #Count47 { @X = 111; @Y = 290; }
+          @Big #Big47 { @X = 104; @Y = 287; }
+          @Count #Count48 { @X = 163; @Y = 290; }
+          @Big #Big48 { @X = 156; @Y = 287; }
+          @Count #Count49 { @X = 215; @Y = 290; }
+          @Big #Big49 { @X = 208; @Y = 287; }
+          @Count #Count50 { @X = 267; @Y = 290; }
+          @Big #Big50 { @X = 260; @Y = 287; }
+          @Count #Count51 { @X = 319; @Y = 290; }
+          @Big #Big51 { @X = 312; @Y = 287; }
+          @Count #Count52 { @X = 371; @Y = 290; }
+          @Big #Big52 { @X = 364; @Y = 287; }
+          @Count #Count53 { @X = 423; @Y = 290; }
+          @Big #Big53 { @X = 416; @Y = 287; }
+          @Count #Count54 { @X = 7; @Y = 342; }
+          @Big #Big54 { @X = 0; @Y = 339; }
+          @Count #Count55 { @X = 59; @Y = 342; }
+          @Big #Big55 { @X = 52; @Y = 339; }
+          @Count #Count56 { @X = 111; @Y = 342; }
+          @Big #Big56 { @X = 104; @Y = 339; }
+          @Count #Count57 { @X = 163; @Y = 342; }
+          @Big #Big57 { @X = 156; @Y = 339; }
+          @Count #Count58 { @X = 215; @Y = 342; }
+          @Big #Big58 { @X = 208; @Y = 339; }
+          @Count #Count59 { @X = 267; @Y = 342; }
+          @Big #Big59 { @X = 260; @Y = 339; }
+          @Count #Count60 { @X = 319; @Y = 342; }
+          @Big #Big60 { @X = 312; @Y = 339; }
+          @Count #Count61 { @X = 371; @Y = 342; }
+          @Big #Big61 { @X = 364; @Y = 339; }
+          @Count #Count62 { @X = 423; @Y = 342; }
+          @Big #Big62 { @X = 416; @Y = 339; }
+          @Count #Count63 { @X = 7; @Y = 394; }
+          @Big #Big63 { @X = 0; @Y = 391; }
+          @Count #Count64 { @X = 59; @Y = 394; }
+          @Big #Big64 { @X = 52; @Y = 391; }
+          @Count #Count65 { @X = 111; @Y = 394; }
+          @Big #Big65 { @X = 104; @Y = 391; }
+          @Count #Count66 { @X = 163; @Y = 394; }
+          @Big #Big66 { @X = 156; @Y = 391; }
+          @Count #Count67 { @X = 215; @Y = 394; }
+          @Big #Big67 { @X = 208; @Y = 391; }
+          @Count #Count68 { @X = 267; @Y = 394; }
+          @Big #Big68 { @X = 260; @Y = 391; }
+          @Count #Count69 { @X = 319; @Y = 394; }
+          @Big #Big69 { @X = 312; @Y = 391; }
+          @Count #Count70 { @X = 371; @Y = 394; }
+          @Big #Big70 { @X = 364; @Y = 391; }
+          @Count #Count71 { @X = 423; @Y = 394; }
+          @Big #Big71 { @X = 416; @Y = 391; }
+          @Count #Count72 { @X = 7; @Y = 446; }
+          @Big #Big72 { @X = 0; @Y = 443; }
+          @Count #Count73 { @X = 59; @Y = 446; }
+          @Big #Big73 { @X = 52; @Y = 443; }
+          @Count #Count74 { @X = 111; @Y = 446; }
+          @Big #Big74 { @X = 104; @Y = 443; }
+          @Count #Count75 { @X = 163; @Y = 446; }
+          @Big #Big75 { @X = 156; @Y = 443; }
+          @Count #Count76 { @X = 215; @Y = 446; }
+          @Big #Big76 { @X = 208; @Y = 443; }
+          @Count #Count77 { @X = 267; @Y = 446; }
+          @Big #Big77 { @X = 260; @Y = 443; }
+          @Count #Count78 { @X = 319; @Y = 446; }
+          @Big #Big78 { @X = 312; @Y = 443; }
+          @Count #Count79 { @X = 371; @Y = 446; }
+          @Big #Big79 { @X = 364; @Y = 443; }
+          @Count #Count80 { @X = 423; @Y = 446; }
+          @Big #Big80 { @X = 416; @Y = 443; }
+          @Count #Count81 { @X = 7; @Y = 498; }
+          @Big #Big81 { @X = 0; @Y = 495; }
+          @Count #Count82 { @X = 59; @Y = 498; }
+          @Big #Big82 { @X = 52; @Y = 495; }
+          @Count #Count83 { @X = 111; @Y = 498; }
+          @Big #Big83 { @X = 104; @Y = 495; }
+          @Count #Count84 { @X = 163; @Y = 498; }
+          @Big #Big84 { @X = 156; @Y = 495; }
+          @Count #Count85 { @X = 215; @Y = 498; }
+          @Big #Big85 { @X = 208; @Y = 495; }
+          @Count #Count86 { @X = 267; @Y = 498; }
+          @Big #Big86 { @X = 260; @Y = 495; }
+          @Count #Count87 { @X = 319; @Y = 498; }
+          @Big #Big87 { @X = 312; @Y = 495; }
+          @Count #Count88 { @X = 371; @Y = 498; }
+          @Big #Big88 { @X = 364; @Y = 495; }
+          @Count #Count89 { @X = 423; @Y = 498; }
+          @Big #Big89 { @X = 416; @Y = 495; }
+          @Count #Count90 { @X = 7; @Y = 550; }
+          @Big #Big90 { @X = 0; @Y = 547; }
+          @Count #Count91 { @X = 59; @Y = 550; }
+          @Big #Big91 { @X = 52; @Y = 547; }
+          @Count #Count92 { @X = 111; @Y = 550; }
+          @Big #Big92 { @X = 104; @Y = 547; }
+          @Count #Count93 { @X = 163; @Y = 550; }
+          @Big #Big93 { @X = 156; @Y = 547; }
+          @Count #Count94 { @X = 215; @Y = 550; }
+          @Big #Big94 { @X = 208; @Y = 547; }
+          @Count #Count95 { @X = 267; @Y = 550; }
+          @Big #Big95 { @X = 260; @Y = 547; }
+          @Count #Count96 { @X = 319; @Y = 550; }
+          @Big #Big96 { @X = 312; @Y = 547; }
+          @Count #Count97 { @X = 371; @Y = 550; }
+          @Big #Big97 { @X = 364; @Y = 547; }
+          @Count #Count98 { @X = 423; @Y = 550; }
+          @Big #Big98 { @X = 416; @Y = 547; }
+          @Count #Count99 { @X = 7; @Y = 602; }
+          @Big #Big99 { @X = 0; @Y = 599; }
+          @Count #Count100 { @X = 59; @Y = 602; }
+          @Big #Big100 { @X = 52; @Y = 599; }
+          @Count #Count101 { @X = 111; @Y = 602; }
+          @Big #Big101 { @X = 104; @Y = 599; }
+          @Count #Count102 { @X = 163; @Y = 602; }
+          @Big #Big102 { @X = 156; @Y = 599; }
+          @Count #Count103 { @X = 215; @Y = 602; }
+          @Big #Big103 { @X = 208; @Y = 599; }
+          @Count #Count104 { @X = 267; @Y = 602; }
+          @Big #Big104 { @X = 260; @Y = 599; }
+          @Count #Count105 { @X = 319; @Y = 602; }
+          @Big #Big105 { @X = 312; @Y = 599; }
+          @Count #Count106 { @X = 371; @Y = 602; }
+          @Big #Big106 { @X = 364; @Y = 599; }
+          @Count #Count107 { @X = 423; @Y = 602; }
+          @Big #Big107 { @X = 416; @Y = 599; }
+          @Count #Count108 { @X = 7; @Y = 654; }
+          @Big #Big108 { @X = 0; @Y = 651; }
+          @Count #Count109 { @X = 59; @Y = 654; }
+          @Big #Big109 { @X = 52; @Y = 651; }
+          @Count #Count110 { @X = 111; @Y = 654; }
+          @Big #Big110 { @X = 104; @Y = 651; }
+          @Count #Count111 { @X = 163; @Y = 654; }
+          @Big #Big111 { @X = 156; @Y = 651; }
+          @Count #Count112 { @X = 215; @Y = 654; }
+          @Big #Big112 { @X = 208; @Y = 651; }
+          @Count #Count113 { @X = 267; @Y = 654; }
+          @Big #Big113 { @X = 260; @Y = 651; }
+          @Count #Count114 { @X = 319; @Y = 654; }
+          @Big #Big114 { @X = 312; @Y = 651; }
+          @Count #Count115 { @X = 371; @Y = 654; }
+          @Big #Big115 { @X = 364; @Y = 651; }
+          @Count #Count116 { @X = 423; @Y = 654; }
+          @Big #Big116 { @X = 416; @Y = 651; }
+          @Count #Count117 { @X = 7; @Y = 706; }
+          @Big #Big117 { @X = 0; @Y = 703; }
+          @Count #Count118 { @X = 59; @Y = 706; }
+          @Big #Big118 { @X = 52; @Y = 703; }
+          @Count #Count119 { @X = 111; @Y = 706; }
+          @Big #Big119 { @X = 104; @Y = 703; }
+          @Count #Count120 { @X = 163; @Y = 706; }
+          @Big #Big120 { @X = 156; @Y = 703; }
+          @Count #Count121 { @X = 215; @Y = 706; }
+          @Big #Big121 { @X = 208; @Y = 703; }
+          @Count #Count122 { @X = 267; @Y = 706; }
+          @Big #Big122 { @X = 260; @Y = 703; }
+          @Count #Count123 { @X = 319; @Y = 706; }
+          @Big #Big123 { @X = 312; @Y = 703; }
+          @Count #Count124 { @X = 371; @Y = 706; }
+          @Big #Big124 { @X = 364; @Y = 703; }
+          @Count #Count125 { @X = 423; @Y = 706; }
+          @Big #Big125 { @X = 416; @Y = 703; }
+          @Count #Count126 { @X = 7; @Y = 758; }
+          @Big #Big126 { @X = 0; @Y = 755; }
+          @Count #Count127 { @X = 59; @Y = 758; }
+          @Big #Big127 { @X = 52; @Y = 755; }
+          @Count #Count128 { @X = 111; @Y = 758; }
+          @Big #Big128 { @X = 104; @Y = 755; }
+          @Count #Count129 { @X = 163; @Y = 758; }
+          @Big #Big129 { @X = 156; @Y = 755; }
+          @Count #Count130 { @X = 215; @Y = 758; }
+          @Big #Big130 { @X = 208; @Y = 755; }
+          @Count #Count131 { @X = 267; @Y = 758; }
+          @Big #Big131 { @X = 260; @Y = 755; }
+          @Count #Count132 { @X = 319; @Y = 758; }
+          @Big #Big132 { @X = 312; @Y = 755; }
+          @Count #Count133 { @X = 371; @Y = 758; }
+          @Big #Big133 { @X = 364; @Y = 755; }
+          @Count #Count134 { @X = 423; @Y = 758; }
+          @Big #Big134 { @X = 416; @Y = 755; }
+          @Count #Count135 { @X = 7; @Y = 810; }
+          @Big #Big135 { @X = 0; @Y = 807; }
+          @Count #Count136 { @X = 59; @Y = 810; }
+          @Big #Big136 { @X = 52; @Y = 807; }
+          @Count #Count137 { @X = 111; @Y = 810; }
+          @Big #Big137 { @X = 104; @Y = 807; }
+          @Count #Count138 { @X = 163; @Y = 810; }
+          @Big #Big138 { @X = 156; @Y = 807; }
+          @Count #Count139 { @X = 215; @Y = 810; }
+          @Big #Big139 { @X = 208; @Y = 807; }
+          @Count #Count140 { @X = 267; @Y = 810; }
+          @Big #Big140 { @X = 260; @Y = 807; }
+          @Count #Count141 { @X = 319; @Y = 810; }
+          @Big #Big141 { @X = 312; @Y = 807; }
+          @Count #Count142 { @X = 371; @Y = 810; }
+          @Big #Big142 { @X = 364; @Y = 807; }
+          @Count #Count143 { @X = 423; @Y = 810; }
+          @Big #Big143 { @X = 416; @Y = 807; }
+          @Count #Count144 { @X = 7; @Y = 862; }
+          @Big #Big144 { @X = 0; @Y = 859; }
+          @Count #Count145 { @X = 59; @Y = 862; }
+          @Big #Big145 { @X = 52; @Y = 859; }
+          @Count #Count146 { @X = 111; @Y = 862; }
+          @Big #Big146 { @X = 104; @Y = 859; }
+          @Count #Count147 { @X = 163; @Y = 862; }
+          @Big #Big147 { @X = 156; @Y = 859; }
+          @Count #Count148 { @X = 215; @Y = 862; }
+          @Big #Big148 { @X = 208; @Y = 859; }
+          @Count #Count149 { @X = 267; @Y = 862; }
+          @Big #Big149 { @X = 260; @Y = 859; }
+          @Count #Count150 { @X = 319; @Y = 862; }
+          @Big #Big150 { @X = 312; @Y = 859; }
+          @Count #Count151 { @X = 371; @Y = 862; }
+          @Big #Big151 { @X = 364; @Y = 859; }
+          @Count #Count152 { @X = 423; @Y = 862; }
+          @Big #Big152 { @X = 416; @Y = 859; }
+          @Count #Count153 { @X = 7; @Y = 914; }
+          @Big #Big153 { @X = 0; @Y = 911; }
+          @Count #Count154 { @X = 59; @Y = 914; }
+          @Big #Big154 { @X = 52; @Y = 911; }
+          @Count #Count155 { @X = 111; @Y = 914; }
+          @Big #Big155 { @X = 104; @Y = 911; }
+          @Count #Count156 { @X = 163; @Y = 914; }
+          @Big #Big156 { @X = 156; @Y = 911; }
+          @Count #Count157 { @X = 215; @Y = 914; }
+          @Big #Big157 { @X = 208; @Y = 911; }
+          @Count #Count158 { @X = 267; @Y = 914; }
+          @Big #Big158 { @X = 260; @Y = 911; }
+          @Count #Count159 { @X = 319; @Y = 914; }
+          @Big #Big159 { @X = 312; @Y = 911; }
+          @Count #Count160 { @X = 371; @Y = 914; }
+          @Big #Big160 { @X = 364; @Y = 911; }
+          @Count #Count161 { @X = 423; @Y = 914; }
+          @Big #Big161 { @X = 416; @Y = 911; }
+          @Count #Count162 { @X = 7; @Y = 966; }
+          @Big #Big162 { @X = 0; @Y = 963; }
+          @Count #Count163 { @X = 59; @Y = 966; }
+          @Big #Big163 { @X = 52; @Y = 963; }
+          @Count #Count164 { @X = 111; @Y = 966; }
+          @Big #Big164 { @X = 104; @Y = 963; }
+          @Count #Count165 { @X = 163; @Y = 966; }
+          @Big #Big165 { @X = 156; @Y = 963; }
+          @Count #Count166 { @X = 215; @Y = 966; }
+          @Big #Big166 { @X = 208; @Y = 963; }
+          @Count #Count167 { @X = 267; @Y = 966; }
+          @Big #Big167 { @X = 260; @Y = 963; }
+          @Count #Count168 { @X = 319; @Y = 966; }
+          @Big #Big168 { @X = 312; @Y = 963; }
+          @Count #Count169 { @X = 371; @Y = 966; }
+          @Big #Big169 { @X = 364; @Y = 963; }
+          @Count #Count170 { @X = 423; @Y = 966; }
+          @Big #Big170 { @X = 416; @Y = 963; }
+          @Count #Count171 { @X = 7; @Y = 1018; }
+          @Big #Big171 { @X = 0; @Y = 1015; }
+          @Count #Count172 { @X = 59; @Y = 1018; }
+          @Big #Big172 { @X = 52; @Y = 1015; }
+          @Count #Count173 { @X = 111; @Y = 1018; }
+          @Big #Big173 { @X = 104; @Y = 1015; }
+          @Count #Count174 { @X = 163; @Y = 1018; }
+          @Big #Big174 { @X = 156; @Y = 1015; }
+          @Count #Count175 { @X = 215; @Y = 1018; }
+          @Big #Big175 { @X = 208; @Y = 1015; }
+          @Count #Count176 { @X = 267; @Y = 1018; }
+          @Big #Big176 { @X = 260; @Y = 1015; }
+          @Count #Count177 { @X = 319; @Y = 1018; }
+          @Big #Big177 { @X = 312; @Y = 1015; }
+          @Count #Count178 { @X = 371; @Y = 1018; }
+          @Big #Big178 { @X = 364; @Y = 1015; }
+          @Count #Count179 { @X = 423; @Y = 1018; }
+          @Big #Big179 { @X = 416; @Y = 1015; }
+          @Count #Count180 { @X = 7; @Y = 1070; }
+          @Big #Big180 { @X = 0; @Y = 1067; }
+          @Count #Count181 { @X = 59; @Y = 1070; }
+          @Big #Big181 { @X = 52; @Y = 1067; }
+          @Count #Count182 { @X = 111; @Y = 1070; }
+          @Big #Big182 { @X = 104; @Y = 1067; }
+          @Count #Count183 { @X = 163; @Y = 1070; }
+          @Big #Big183 { @X = 156; @Y = 1067; }
+          @Count #Count184 { @X = 215; @Y = 1070; }
+          @Big #Big184 { @X = 208; @Y = 1067; }
+          @Count #Count185 { @X = 267; @Y = 1070; }
+          @Big #Big185 { @X = 260; @Y = 1067; }
+          @Count #Count186 { @X = 319; @Y = 1070; }
+          @Big #Big186 { @X = 312; @Y = 1067; }
+          @Count #Count187 { @X = 371; @Y = 1070; }
+          @Big #Big187 { @X = 364; @Y = 1067; }
+          @Count #Count188 { @X = 423; @Y = 1070; }
+          @Big #Big188 { @X = 416; @Y = 1067; }
+          @Count #Count189 { @X = 7; @Y = 1122; }
+          @Big #Big189 { @X = 0; @Y = 1119; }
+          @Count #Count190 { @X = 59; @Y = 1122; }
+          @Big #Big190 { @X = 52; @Y = 1119; }
+          @Count #Count191 { @X = 111; @Y = 1122; }
+          @Big #Big191 { @X = 104; @Y = 1119; }
+          @Count #Count192 { @X = 163; @Y = 1122; }
+          @Big #Big192 { @X = 156; @Y = 1119; }
+          @Count #Count193 { @X = 215; @Y = 1122; }
+          @Big #Big193 { @X = 208; @Y = 1119; }
+          @Count #Count194 { @X = 267; @Y = 1122; }
+          @Big #Big194 { @X = 260; @Y = 1119; }
+          @Count #Count195 { @X = 319; @Y = 1122; }
+          @Big #Big195 { @X = 312; @Y = 1119; }
+          @Count #Count196 { @X = 371; @Y = 1122; }
+          @Big #Big196 { @X = 364; @Y = 1119; }
+          @Count #Count197 { @X = 423; @Y = 1122; }
+          @Big #Big197 { @X = 416; @Y = 1119; }
+          @Count #Count198 { @X = 7; @Y = 1174; }
+          @Big #Big198 { @X = 0; @Y = 1171; }
+          @Count #Count199 { @X = 59; @Y = 1174; }
+          @Big #Big199 { @X = 52; @Y = 1171; }
+          @Count #Count200 { @X = 111; @Y = 1174; }
+          @Big #Big200 { @X = 104; @Y = 1171; }
+          @Count #Count201 { @X = 163; @Y = 1174; }
+          @Big #Big201 { @X = 156; @Y = 1171; }
+          @Count #Count202 { @X = 215; @Y = 1174; }
+          @Big #Big202 { @X = 208; @Y = 1171; }
+          @Count #Count203 { @X = 267; @Y = 1174; }
+          @Big #Big203 { @X = 260; @Y = 1171; }
+          @Count #Count204 { @X = 319; @Y = 1174; }
+          @Big #Big204 { @X = 312; @Y = 1171; }
+          @Count #Count205 { @X = 371; @Y = 1174; }
+          @Big #Big205 { @X = 364; @Y = 1171; }
+          @Count #Count206 { @X = 423; @Y = 1174; }
+          @Big #Big206 { @X = 416; @Y = 1171; }
+          @Count #Count207 { @X = 7; @Y = 1226; }
+          @Big #Big207 { @X = 0; @Y = 1223; }
+          @Count #Count208 { @X = 59; @Y = 1226; }
+          @Big #Big208 { @X = 52; @Y = 1223; }
+          @Count #Count209 { @X = 111; @Y = 1226; }
+          @Big #Big209 { @X = 104; @Y = 1223; }
+          @Count #Count210 { @X = 163; @Y = 1226; }
+          @Big #Big210 { @X = 156; @Y = 1223; }
+          @Count #Count211 { @X = 215; @Y = 1226; }
+          @Big #Big211 { @X = 208; @Y = 1223; }
+          @Count #Count212 { @X = 267; @Y = 1226; }
+          @Big #Big212 { @X = 260; @Y = 1223; }
+          @Count #Count213 { @X = 319; @Y = 1226; }
+          @Big #Big213 { @X = 312; @Y = 1223; }
+          @Count #Count214 { @X = 371; @Y = 1226; }
+          @Big #Big214 { @X = 364; @Y = 1223; }
+          @Count #Count215 { @X = 423; @Y = 1226; }
+          @Big #Big215 { @X = 416; @Y = 1223; }
+        }
+      }
+    }
+    Group #Middle {
+      Visible: false;
+      Anchor: (Left: 24, Top: 213, Width: 464, Height: 124);
+      @Tray #CraftGrid { @W = 124; @Columns = 3; Visible: false; InventorySectionId: 103; }
+      @Tray #Samples { @W = 124; @Columns = 3; Visible: false; InventorySectionId: 139; }
+      @Chevron { @X = 139; @Y = 49; }
+      @Line #ResultName { @X = 173; @Y = 6; @W = 75; @Size = 13; }
+      @Tray #CraftResult { @X = 180; @Y = 42; Visible: false; InventorySectionId: 104; }
+      @Tray #Example { @X = 180; @Y = 42; Visible: false; InventorySectionId: 140; }
+      @Line #ResultCount { @X = 155; @Y = 88; @W = 90; @Size = 13; }
+      @Line #StripLabel { @X = 250; @Y = 42; @W = 214; @Colour = #122c3b; Visible: false; }
+      @Line #SampleCaption { @X = 309; @Y = 84; @W = 101; Visible: false; }
+      @Key #StockLeft { @X = 250; @Y = 79; @W = 50; Visible: false; @Caption { Text: "<"; } }
+      @Key #StockRight { @X = 414; @Y = 79; @W = 50; Visible: false; @Caption { Text: ">"; } }
+      @Key #TrayBag { @X = 250; @Y = 86; @W = 108; Visible: false; @Caption { Text: "To inventory"; } }
+      @Key #TraySystem { @X = 365; @Y = 86; @W = 99; Visible: false; @Caption { Text: "To system"; } }
+    }
+    Group #MakeHere {
+      Visible: false;
+      Anchor: (Left: 274, Top: 256, Width: 214, Height: 38);
+      @MainAction #ChooseRecipe { @X = 0; @Y = 0; Visible: false; Anchor: (Left: 0, Top: 0, Width: 214, Height: 38); @ActionLabel { Text: "Choose recipe"; } }
+    }
+    @Key #Draft { @X = 585; @Y = 289; @W = 200; Visible: false; @Caption #DraftText {} }
+    Group #Pagination {
+      Visible: false;
+      Anchor: (Left: 0, Top: 298, Width: 505, Height: 40);
+    @Key #Previous { @X = 24; @Y = 0; @W = 46; Visible: false; @Caption { Text: "<"; } }
+    @Line #Page { @X = 82; @Y = 4; @W = 240; }
+    @Key #Pace { @X = 329; @Y = 0; @W = 101; Visible: false; @Caption #PaceText {} }
+    @Key #Freeze { @X = 329; @Y = 0; @W = 101; Visible: false; @Caption #FreezeText {} }
+    @Key #Next { @X = 442; @Y = 0; @W = 46; Visible: false; @Caption { Text: ">"; } }
+
+    }
+    Group #PageControls {
+      Anchor: (Left: 0, Top: 261, Width: 506, Height: 90);
+      @Key #ReadyFilter { @X = 277; @Y = 0; @W = 211; Visible: false; @Caption #ReadyFilterText {} }
+    }
+    Group #Pack {
+      Visible: false;
+      Anchor: (Left: 0, Top: 408, Width: 506, Height: 264);
+      @Grid #Storage { @X = 24; @Y = 0; @W = 464; @H = 204; @Columns = 9; InventorySectionId: 100; }
+      @Grid #Hotbar { @X = 24; @Y = 216; @W = 464; @Columns = 9; InventorySectionId: 101; }
+    }
+    Group #FullPanel {
+      Visible: false;
+      Anchor: (Left: 0, Top: 0, Width: 815, Height: 690);
+    @Key #Overflow { @X = 585; @Y = 119; @W = 200; Visible: false; @Caption #OverflowText {} }
+    Group #GridTips {
+      Anchor: (Left: 529, Top: 106, Width: 256, Height: 161);
+      Visible: false;
+      @Strong { @Y = 0; @Size = 15; Text: "Drag the result to a slot"; }
+      @Line { @Y = 29; Text: "Ctrl-click    /    One batch to inventory"; }
+      @Line { @Y = 55; Text: "Shift + click    /    One to system"; }
+      @Line { @Y = 81; Text: "Right-click    /    Stack to inventory"; }
+    }
+    @Key #GridBulk { @X = 529; @Y = 224; @W = 124; Visible: false; @Caption #GridBulkText { Text: "Fill pack"; } }
+    @Line #GridStack { @X = 689; @Y = 224; @W = 96; @Size = 12; Visible: false; Text: "Into inventory"; }
+    @Key #Bulk { @X = 529; @Y = 170; @W = 124; Visible: false; @Caption #BulkText { Text: "All stacks"; } }
+    @Key #Deposit { @X = 661; @Y = 170; @W = 124; Visible: false; @Caption #DepositText { Text: "Store all"; } }
+    @Line #PartRate { @X = 529; @Y = 174; @W = 256; Visible: false; }
+    TextField #ProcessCount {
+      Visible: false;
+      Anchor: (Left: 585, Top: 289, Width: 64, Height: 34);
+      Background: #ffffff;
+      Padding: (Left: 6, Right: 4);
+      Style: (FontSize: 14, TextColor: #122c3b);
+      PlaceholderStyle: (FontSize: 13, TextColor: #475f70);
+      PlaceholderText: "Count";
+      MaxLength: 64;
+    }
+    TextField #ProviderName {
+      Visible: false;
+      Anchor: (Left: 529, Top: 289, Width: 120, Height: 34);
+      Background: #ffffff;
+      Padding: (Left: 8, Right: 4);
+      Style: (FontSize: 14, TextColor: #122c3b);
+      PlaceholderStyle: (FontSize: 13, TextColor: #475f70);
+      PlaceholderText: "Provider name";
+      MaxLength: 24;
+    }
+    TextField #Amount {
+      Visible: false;
+      Anchor: (Left: 529, Top: 289, Width: 120, Height: 34);
+      Background: #ffffff;
+      Padding: (Left: 10, Right: 6);
+      Style: (FontSize: 15, TextColor: #122c3b);
+      PlaceholderStyle: (FontSize: 14, TextColor: #475f70);
+      PlaceholderText: "Number";
+      MaxLength: 64;
+    }
+    @Key #Set { @X = 655; @Y = 289; @W = 65; Visible: false; @Caption { Text: "Set"; } }
+    @Key #Step { @X = 726; @Y = 289; @W = 59; Visible: false; @Caption #StepText { Text: "±1"; } }
+    @Line #Selection { @X = 529; @Y = 345; @W = 256; @Colour = #873900; }
+    @Line #Cost { @X = 529; @Y = 371; @W = 256; }
+    @Line #CostMore { @X = 529; @Y = 397; @W = 256; }
+    @Key #Digit0 { @X = 529; @Y = 379; @W = 58; Visible: false;
+      @Caption #Digit0Text {}
+      Group #Ink0 { Anchor: (Left: 5, Right: 5, Top: 26, Height: 5); Background: #11c4c9; }
+    }
+    @Key #Digit1 { @X = 595; @Y = 379; @W = 58; Visible: false;
+      @Caption #Digit1Text {}
+      Group #Ink1 { Anchor: (Left: 5, Right: 5, Top: 26, Height: 5); Background: #11c4c9; }
+    }
+    @Key #Digit2 { @X = 661; @Y = 379; @W = 58; Visible: false;
+      @Caption #Digit2Text {}
+      Group #Ink2 { Anchor: (Left: 5, Right: 5, Top: 26, Height: 5); Background: #11c4c9; }
+    }
+    @Key #Digit3 { @X = 727; @Y = 379; @W = 58; Visible: false;
+      @Caption #Digit3Text {}
+      Group #Ink3 { Anchor: (Left: 5, Right: 5, Top: 26, Height: 5); Background: #11c4c9; }
+    }
+    @Key #Minus { @X = 529; @Y = 480; @W = 40; Visible: false; @Caption { Text: "-"; } }
+    @Key #Plus { @X = 745; @Y = 480; @W = 40; Visible: false; @Caption { Text: "+"; } }
+    @Line #Value { @X = 577; @Y = 484; @W = 158; @Colour = #082536; }
+    }
+    @Line #StockStatus { @X = 24; @Y = 261; @W = 464; Visible: false; }
+    Group #Machine {
+      Visible: false;
+      Anchor: (Left: 0, Top: 0, Width: 815, Height: 690);
+      @Chevron #Flow { Visible: false; }
+      @Line #WorkStatus { @Size = 18; @Colour = #082536; Visible: false; HitTestVisible: false; }
+      Group #WorkTrack {
+        Visible: false;
+        HitTestVisible: false;
+        Anchor: (Left: 119, Top: 142, Width: 184, Height: 22);
+        Background: #091621;
+        Group #WorkFill {
+          Visible: false;
+          Anchor: (Left: 2, Top: 2, Width: 1, Height: 18);
+          Background: #34dcf5;
+        }
+      }
+      Group #FuelTrack {
+        Visible: false;
+        HitTestVisible: false;
+        Anchor: (Left: 115, Top: 123, Width: 219, Height: 14);
+        Background: #091621;
+        Group #FuelFill {
+          Visible: false;
+          Anchor: (Left: 2, Top: 2, Width: 1, Height: 10);
+          Background: #e96916;
+        }
+      }
+      Group #PressInputs {
+        Visible: false;
+        Anchor: (Left: 24, Top: 88, Width: 74, Height: 130);
+        @Line #PressTop { @Y = 0; @W = 74; Text: "Top"; }
+        @Line #PressMiddle { @Y = 52; @W = 74; Text: "Item"; }
+        @Line #PressBottom { @Y = 104; @W = 74; Text: "Bottom"; }
+      }
+      @Line #PressStatus { @Size = 18; @Colour = #082536; Visible: false; }
+      Group #PressTrack {
+        Visible: false;
+        Anchor: (Left: 167, Top: 142, Width: 144, Height: 22);
+        Background: #091621;
+        Group #PressFill {
+          Visible: false;
+          Anchor: (Left: 2, Top: 2, Width: 1, Height: 18);
+          Background: #34dcf5;
+        }
+      }
+      @Line #SlotLegend { @X = 24; @Y = 48; @W = 464; Visible: false; }
+      @Line #Upgrades { @X = 354; @Y = 48; @W = 134; Text: "Upgrades"; Visible: false; }
+    @Line #BayTitle { @X = 529; @Y = 78; Visible: false; }
+    @Grid #Focus { @X = 529; @Y = 112; Visible: false; InventorySectionId: 142; }
+    @Fitting #Fit0 { @X = 524; @Y = 112; Visible: false; InventorySectionId: 116; }
+    @Fitting #Fit1 { @X = 569; @Y = 112; Visible: false; InventorySectionId: 117; }
+    @Fitting #Fit2 { @X = 614; @Y = 112; Visible: false; InventorySectionId: 118; }
+    @Fitting #Fit3 { @X = 659; @Y = 112; Visible: false; InventorySectionId: 119; }
+    @Fitting #Fit4 { @X = 704; @Y = 112; Visible: false; InventorySectionId: 120; }
+    @Fitting #Fit5 { @X = 749; @Y = 112; Visible: false; InventorySectionId: 121; }
+    @Fitting #Fit6 { @X = 524; @Y = 158; Visible: false; InventorySectionId: 122; }
+    @Fitting #Fit7 { @X = 569; @Y = 158; Visible: false; InventorySectionId: 123; }
+    @Fitting #Fit8 { @X = 614; @Y = 158; Visible: false; InventorySectionId: 124; }
+    @Fitting #Fit9 { @X = 659; @Y = 158; Visible: false; InventorySectionId: 125; }
+    @Fitting #Fit10 { @X = 704; @Y = 158; Visible: false; InventorySectionId: 126; }
+    @Fitting #Fit11 { @X = 749; @Y = 158; Visible: false; InventorySectionId: 127; }
+    @Grid #Bay0 { @X = 529; @Y = 112; Visible: false; InventorySectionId: 106; }
+    @Grid #Bay1 { @X = 581; @Y = 112; Visible: false; InventorySectionId: 107; }
+    @Grid #Bay2 { @X = 633; @Y = 112; Visible: false; InventorySectionId: 108; }
+    @Grid #Bay3 { @X = 685; @Y = 112; Visible: false; InventorySectionId: 109; }
+    @Grid #Bay4 { @X = 737; @Y = 112; Visible: false; InventorySectionId: 110; }
+    @Grid #Bay5 { @X = 529; @Y = 164; Visible: false; InventorySectionId: 111; }
+    @Grid #Bay6 { @X = 581; @Y = 164; Visible: false; InventorySectionId: 112; }
+    @Grid #Bay7 { @X = 633; @Y = 164; Visible: false; InventorySectionId: 113; }
+    @Grid #Bay8 { @X = 685; @Y = 164; Visible: false; InventorySectionId: 114; }
+    @Grid #Bay9 { @X = 737; @Y = 164; Visible: false; InventorySectionId: 115; }
+    @Line #Summary { @X = 529; @Y = 219; @W = 256; @Colour = #082536; Visible: false; }
+    @Line #Detail { @X = 529; @Y = 246; @W = 256; Visible: false; }
+    @Key #VoidCell { @X = 685; @Y = 289; @W = 100; Visible: false; @Caption #VoidCellText {} }
+    @Key #ConfirmVoid { @X = 685; @Y = 289; @W = 100; Visible: false; @Caption #ConfirmVoidText { Text: "Confirm void"; } }
+    @Grid #PortCard0 { @X = 529; @Y = 282; Visible: false; InventorySectionId: 133; }
+    @Grid #PortCard1 { @X = 581; @Y = 282; Visible: false; InventorySectionId: 134; }
+    @Grid #PortCard2 { @X = 633; @Y = 282; Visible: false; InventorySectionId: 135; }
+    @Grid #Output { @X = 529; @Y = 282; Visible: false; InventorySectionId: 136; }
+    @Grid #Card { @X = 529; @Y = 164; Visible: false; InventorySectionId: 128; }
+    @Grid #Card1 { @X = 581; @Y = 164; Visible: false; InventorySectionId: 129; }
+    @Grid #Card2 { @X = 633; @Y = 164; Visible: false; InventorySectionId: 130; }
+    @Grid #Card3 { @X = 685; @Y = 164; Visible: false; InventorySectionId: 131; }
+    @Grid #Card4 { @X = 737; @Y = 164; Visible: false; InventorySectionId: 132; }
+    @Line #SlotsText { @X = 585; @Y = 293; @W = 146; Visible: false; }
+    @Key #Mode { @X = 529; @Y = 435; @W = 124; Visible: false; @Caption #ModeText {} }
+    @Key #Face { @X = 661; @Y = 435; @W = 124; Visible: false; @Caption #FaceText {} }
+    }
+    @MainAction #CraftSystem { @X = 661; @Y = 525; Visible: false; @ActionLabel { Text: "To system"; } }
+    @MainAction #Action { @Y = 525; Visible: false; @ActionLabel #ActionText {} }
+    @Key #Reset { @X = 529; @Y = 569; @W = 256; Visible: false; @Caption #ResetText {} }
+    Group #RecipePanel {
+      Visible: false;
+      Anchor: (Left: 506, Top: 66, Width: 302, Height: 455);
+      @Line #RecipeType { @X = 23; @Y = 10; @W = 256; @Size = 13; }
+      Group #EmptyRecipe {
+        Visible: false;
+        Anchor: (Left: 0, Top: 47, Width: 302, Height: 312);
+        @Strong #EmptyTitle { @X = 23; @Y = 0; @Size = 19; }
+        @Line #EmptyA { @X = 23; @Y = 50; @W = 260; @Colour = #122c3b; }
+        @Line #EmptyB { @X = 23; @Y = 82; @W = 260; @Colour = #122c3b; }
+        @Line #EmptyC { @X = 23; @Y = 114; @W = 260; @Colour = #122c3b; }
+        @Line #EmptyD { @X = 23; @Y = 168; @W = 260; }
+        @Line #EmptyE { @X = 23; @Y = 194; @W = 260; }
+      }
+      Group #Formula {
+        Visible: false;
+        Anchor: (Left: 0, Top: 42, Width: 302, Height: 412);
+        @Grid #ProductIcon { @X = 23; @Y = 0; InventorySectionId: 105; }
+        @Strong #ProductName { @X = 81; @Y = 0; @W = 198; }
+        @Line #ProductAmount { @X = 81; @Y = 26; @W = 198; }
+        Group { Anchor: (Left: 23, Top: 63, Width: 256, Height: 2); Background: #8daab8; }
+        @Line #BillTitle { @X = 23; @Y = 71; @W = 164; @Size = 13; }
+        @Line #BillCount { @X = 198; @Y = 71; @W = 84; @Size = 12; }
+        @Material #Material0 { @Y = 100; Visible: false; }
+        @Line #Ingredient0 { @X = 23; @Y = 100; @W = 168; @Colour = #122c3b; }
+        @Strong #Have0 { @X = 198; @Y = 100; @W = 86; @Size = 14; }
+        @Material #Material1 { @Y = 130; Visible: false; }
+        @Line #Ingredient1 { @X = 23; @Y = 130; @W = 168; @Colour = #122c3b; }
+        @Strong #Have1 { @X = 198; @Y = 130; @W = 86; @Size = 14; }
+        @Material #Material2 { @Y = 160; Visible: false; }
+        @Line #Ingredient2 { @X = 23; @Y = 160; @W = 168; @Colour = #122c3b; }
+        @Strong #Have2 { @X = 198; @Y = 160; @W = 86; @Size = 14; }
+        @Material #Material3 { @Y = 190; Visible: false; }
+        @Line #Ingredient3 { @X = 23; @Y = 190; @W = 168; @Colour = #122c3b; }
+        @Strong #Have3 { @X = 198; @Y = 190; @W = 86; @Size = 14; }
+        @Material #Material4 { @Y = 220; Visible: false; }
+        @Line #Ingredient4 { @X = 23; @Y = 220; @W = 168; @Colour = #122c3b; }
+        @Strong #Have4 { @X = 198; @Y = 220; @W = 86; @Size = 14; }
+        @Material #Material5 { @Y = 250; Visible: false; }
+        @Line #Ingredient5 { @X = 23; @Y = 250; @W = 168; @Colour = #122c3b; }
+        @Strong #Have5 { @X = 198; @Y = 250; @W = 86; @Size = 14; }
+        @Line #BillStatus { @X = 23; @Y = 279; @W = 168; @Colour = #004b60; Visible: false; }
+        @Line #Shortage { @X = 23; @Y = 279; @W = 168; @Colour = #873900; Visible: false; }
+        @Key #NextCost { @X = 198; @Y = 276; @W = 81; Visible: false; @Caption #NextCostText {} }
+        Group #QuickQuantity {
+          Visible: false;
+          Anchor: (Left: 23, Top: 319, Width: 256, Height: 34);
+          @Key #FewerBatches { @X = 0; @Y = 0; @W = 40; @Caption { Text: "-"; } }
+          @Strong #BatchTotal { @X = 55; @Y = 4; @W = 152; @Size = 15; }
+          @Key #MoreBatches { @X = 216; @Y = 0; @W = 40; @Caption { Text: "+"; } }
+        }
+        @Line #Destination { @X = 23; @Y = 369; @W = 256; @Colour = #004b60; }
+      }
+    }
+    @Key #BrowseStock { @X = 529; @Y = 569; @W = 256; Visible: false; @Caption #BrowseStockText {} }
+    Group #SendTo {
+      Visible: false;
+      Anchor: (Left: 529, Top: 427, Width: 256, Height: 38);
+      @Key #SendSystem { @X = 0; @Y = 0; @W = 124; @Caption { Text: "System"; } }
+      @Key #SendBag { @X = 132; @Y = 0; @W = 124; @Caption { Text: "Inventory"; } }
+      Group #SystemActive { Anchor: (Left: 0, Top: 34, Width: 124, Height: 4); Background: #00a7be; }
+      Group #BagActive { Anchor: (Left: 132, Top: 34, Width: 124, Height: 4); Background: #00a7be; Visible: false; }
+    }
+    Group #ToolPanel {
+      Visible: false;
+      Anchor: (Left: 16, Top: 254, Width: 480, Height: 86);
+      Background: #e1edf2;
+
+      @Line { @X = 8; @Y = 3; @W = 464; Text: "NETWORK TOOL    /    Ctrl-click to fit    •    Right-click to take"; }
+      @Grid #ToolSlots { @X = 8; @Y = 30; @W = 464; @Columns = 9; InventorySectionId: 141; }
+    }
+    Group #HelpSheet {
+      Visible: false;
+      Anchor: (Left: 14, Top: 40, Width: 484, Height: 304);
+      Background: #e1edf2;
+    Group #HowTo {
+      Visible: false;
+      Anchor: (Left: 10, Top: 6, Width: 464, Height: 250);
+
+
+      @Line { @X = 16; @Y = 12; @W = 130; @Size = 13; Text: "HOW TO USE"; }
+      @Strong #Purpose { @X = 16; @Y = 42; @W = 432; @Size = 20; }
+      Group { Anchor: (Left: 16, Top: 84, Width: 30, Height: 30); Background: #cee3eb; @Caption { Text: "1"; } }
+      @Line #Instruction0 { @X = 58; @Y = 86; @W = 390; @Colour = #122c3b; @Size = 15; }
+      Group { Anchor: (Left: 16, Top: 132, Width: 30, Height: 30); Background: #cee3eb; @Caption { Text: "2"; } }
+      @Line #Instruction1 { @X = 58; @Y = 134; @W = 390; @Colour = #122c3b; @Size = 15; }
+      Group { Anchor: (Left: 16, Top: 180, Width: 30, Height: 30); Background: #cee3eb; @Caption { Text: "3"; } }
+      @Line #Instruction2 { @X = 58; @Y = 182; @W = 390; @Colour = #122c3b; @Size = 15; }
+      @Line #MachineNote { @X = 16; @Y = 218; @W = 432; @Colour = #873900; }
+    }
+      Group #Welcome {
+        Visible: false;
+        Anchor: (Left: 10, Top: 6, Width: 464, Height: 250);
+        @Strong #HomeTitle { @X = 12; @Y = 4; @W = 432; @Size = 19; }
+        @Line #TakeHint { @X = 12; @Y = 37; @W = 432; @Colour = #122c3b; }
+        @Line #StoreHint { @X = 12; @Y = 65; @W = 432; @Colour = #122c3b; }
+        @Line #StockHint { @X = 12; @Y = 93; @W = 432; }
+        @Key #OrderItem { @X = 12; @Y = 140; @W = 134; @Caption { Text: "Auto-craft"; } }
+        @Key #ViewJobs { @X = 158; @Y = 140; @W = 144; @Caption #ViewJobsText {} }
+        @Key #ManualGrid { @X = 314; @Y = 140; @W = 138; Visible: false; @Caption { Text: "Manual grid"; } }
+        @Line #ManualHint { @X = 12; @Y = 192; @W = 435; Visible: false; Text: "Ctrl-click to take the result. Shift-click to store it."; }
+        @Line #NoBench { @X = 12; @Y = 192; @W = 435; Visible: false; Text: "Use a Crafting Terminal to craft from storage."; }
+      }
+      @Key #ShowDevices { @X = 22; @Y = 259; @W = 440; Visible: false; @Caption #ShowDevicesText {} }
+    }
+  }
+    Group #Rail {
+      Anchor: (Left: 565, Top: 8, Width: 44, Height: 672);
+      @RailKey #ExtraTools { @Y = 0; Visible: false; TooltipText: "More controls";
+        Group {
+          Anchor: (Left: 10, Top: 10, Width: 22, Height: 22);
+          HitTestVisible: false;
+          Group { HitTestVisible: false; Anchor: (Left: 9, Top: 0, Width: 4, Height: 22); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 0, Top: 9, Width: 22, Height: 4); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 3, Top: 3, Width: 4, Height: 4); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 15, Top: 3, Width: 4, Height: 4); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 3, Top: 15, Width: 4, Height: 4); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 15, Top: 15, Width: 4, Height: 4); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 5, Top: 5, Width: 12, Height: 12); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 3, Top: 7, Width: 16, Height: 8); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 7, Top: 3, Width: 8, Height: 16); Background: #122c3b; }
+          Group { HitTestVisible: false; Anchor: (Left: 8, Top: 8, Width: 6, Height: 6); Background: #cee3eb; }
+          Group { HitTestVisible: false; Anchor: (Left: 7, Top: 9, Width: 8, Height: 4); Background: #cee3eb; }
+          Group { HitTestVisible: false; Anchor: (Left: 9, Top: 7, Width: 4, Height: 8); Background: #cee3eb; }
+        }
+        @Caption #ExtraToolsText { Visible: false; }
+      }
+      @RailKey #Explain { @Y = 46; Visible: false; TooltipText: "How to use";
+        @Caption #ExplainMark { Text: "?"; HitTestVisible: false; Style: (FontSize: 23, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center); }
+        @Caption #ExplainText { Visible: false; }
+      }
+      @RailKey #Sort { @Y = 92; Visible: false; TooltipText: "Sort";
+        @Caption #SortMark { Text: "A-Z"; HitTestVisible: false; }
+        @Caption #SortText { Visible: false; }
+      }
+      @RailKey #Source { @Y = 138; Visible: false; TooltipText: "Change view";
+        @Symbol #SourceIcon {}
+        @Caption #SourceText { Visible: false; }
+      }
+      @RailKey #Expand { @Y = 184; Visible: false; TooltipText: "Expand";
+        @Caption #ExpandMark { Text: "+"; HitTestVisible: false; Style: (FontSize: 23, RenderBold: true, TextColor: #122c3b, HorizontalAlignment: Center, VerticalAlignment: Center); }
+        @Caption #ExpandText { Visible: false; }
+      }
+      @RailKey #Options { @Y = 230; Visible: false; TooltipText: "Terminal settings";
+        @Symbol #OptionIcon {}
+      }
+      @RailKey #IOFaces { @Y = 276; Visible: false; TooltipText: "Change sided access";
+        @Symbol #PortIcon {}
+        @Caption #IOFacesText { Visible: false; }
+      }
+      @RailKey #Partition { @Y = 322; Visible: false; TooltipText: "Partition";
+        @Symbol #PartitionIcon {}
+      }
+      @RailKey #Traffic { @Y = 368; Visible: false; TooltipText: "Options";
+        @Symbol #TrafficIcon {}
+        @Caption #TrafficText { Visible: false; }
+      }
+      @RailKey #ToolToggle { @Y = 414; Visible: false; TooltipText: "Tool cards";
+        @Symbol #ToolIcon {}
+        @Caption #ToolText { Visible: false; }
+      }
+      @RailKey #Pin { @Y = 460; Visible: false; TooltipText: "Edit pins";
+        @Symbol #PinIcon {}
+        @Caption #PinText { Visible: false; }
+      }
+      @RailKey #Cable { @Y = 506; Visible: false; TooltipText: "Back to cable";
+        @Symbol #CableIcon {}
+      }
+      @RailKey #PickPlace { @Y = 552; Visible: false; TooltipText: "Pick and place";
+        @Symbol #MoveIcon {}
+        @Caption #PickPlaceText { Visible: false; }
+      }
+      @RailKey #MountedMove { @Y = 598; Visible: false; TooltipText: "Pick and place";
+        @Symbol #MountedIcon {}
+        @Caption #MountedMoveText { Visible: false; }
+      }
+    }
+  }
+  }
+}

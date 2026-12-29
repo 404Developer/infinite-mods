@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Annihilation_Core",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Formation_Core",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Illuminated_Panel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Logic_Processor",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Terminal",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Terminal",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

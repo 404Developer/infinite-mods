@@ -1,0 +1,49 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Damaged_Budding_Prism.name",
+    "Description": "lattice.items.Lattice_Damaged_Budding_Prism.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Damaged_Budding_Prism.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Damaged_Budding_Prism.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Damaged_Budding_Prism.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#7acbe8",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "ItemId": "Lattice_Prism_Block"
+      }
+    },
+    "VariantRotation": "NESW",
+    "RandomTickProcedure": {
+      "Type": "LatticeGrowth"
+    }
+  }
+}

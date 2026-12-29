@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Glass_Cable",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Deco_Lever",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Toggle_Bus",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Toggle_Bus",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

@@ -143,7 +143,16 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         long pos = Blocks.base(world, at.x, at.y, at.z);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.withoutState(Blocks.type(world, x, y, z));
-        if (type == null || !type.getId().startsWith("Kinetic_")) return null;
+        if (type == null) return null;
+        if (!type.getId().startsWith("Kinetic_")) {
+            if (!goggles) return null;
+            var reading = Inspector.read(world, x, y, z, viewer, crouching);
+            if (reading == null) return null;
+            var asset = Item.getAssetMap().getAsset(type.getId());
+            String title = asset == null ? type.getId().replace('_', ' ') : Format.name(asset, language);
+            var body = reading.lines().stream().limit(crouching ? LINES : 3).map(line -> fit(line, 41)).toList();
+            return new LensReading(fit(title, 30), fit(reading.heading(), 30), body, -1, false);
+        }
         String id = type.getId().substring(8);
         var driveBlock = KineticBlock.of(type);
         var node = driveBlock == null ? null : KineticNetworks.of(world).node(x, y, z);

@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Prism_Axe.name",
+    "Description": "lattice.items.Lattice_Prism_Axe.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Prism_Axe.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Prism",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Glass_Fibre",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Prism_Axe.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Prism_Axe.png",
+  "DropOnDeath": true,
+  "Quality": "Uncommon",
+  "MaxDurability": 500,
+  "Parent": "Tool_Hatchet_Iron"
+}

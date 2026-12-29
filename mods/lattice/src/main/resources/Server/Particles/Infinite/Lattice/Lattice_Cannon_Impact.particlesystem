@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Staff_Pulse"
+    },
+    {
+      "SpawnerId": "Lattice_Staff_Shards"
+    }
+  ],
+  "BoundingRadius": 2,
+  "CullDistance": 96,
+  "LifeSpan": 0.65
+}

@@ -1,0 +1,51 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Memory_Card_Brown.name",
+    "Description": "lattice.items.Lattice_Memory_Card_Brown.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Memory_Card_Brown.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Memory_Card_Brown.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Memory_Card_Brown.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true,
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld"
+        }
+      ]
+    }
+  }
+}

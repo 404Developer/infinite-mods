@@ -160,6 +160,16 @@ public final class Generator implements Component<ChunkStore>, CarriedPower.Devi
         return liquidSeconds(TankExchange.supply(stack)) > 0;
     }
 
+    @Override public boolean releaseForTransfer() {
+        energy = 0;
+        fuel.clear();
+        returns.clear();
+        tank.set("", 0);
+        burning = burnTime = burnError = remainderE = 0;
+        burningFluid = "";
+        return true;
+    }
+
     public SimpleItemContainer returns() { return returns; }
 
     boolean unloadContainer() {

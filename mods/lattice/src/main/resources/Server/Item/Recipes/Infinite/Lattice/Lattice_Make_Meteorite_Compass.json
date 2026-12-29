@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Survey_Compass",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Meteorite_Compass",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Meteorite_Compass",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Lattice_Charger"
+    }
+  ],
+  "TimeSeconds": 1
+}

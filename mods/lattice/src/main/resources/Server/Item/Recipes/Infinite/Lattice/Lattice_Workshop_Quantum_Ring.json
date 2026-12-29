@@ -1,0 +1,43 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Lattice_Energy_Cell",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Engineering_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Logic_Processor",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Smart_Dense_Cable",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Quantum_Ring",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Quantum_Ring",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

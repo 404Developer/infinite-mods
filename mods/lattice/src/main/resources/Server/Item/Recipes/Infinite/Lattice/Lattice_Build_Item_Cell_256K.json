@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Memory_256K",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Glass_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Item_Cell_256K",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Item_Cell_256K",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Smart_Cable_Magenta.name",
+    "Description": "lattice.items.Lattice_Smart_Cable_Magenta.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Smart_Cable_Magenta.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Smart_Cable",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Lattice_Paintball_Magenta",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Smart_Cable.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Smart_Cable_Magenta.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Smart_Cable",
+          "Setting": 3
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "HitboxType": "Lattice_Link0",
+    "InteractionHitboxType": "Lattice_Link0"
+  },
+  "Model": "Items/Infinite/Lattice/Carry/Smart_Cable.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Carry/Smart_Cable_Magenta.png",
+  "Interactions": {
+    "Secondary": "Block_Secondary"
+  }
+}

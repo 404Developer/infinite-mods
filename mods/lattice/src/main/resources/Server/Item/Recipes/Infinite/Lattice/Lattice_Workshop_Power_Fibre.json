@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Glass_Fibre",
+      "Quantity": 6
+    },
+    {
+      "ItemId": "Lattice_Prism_Dust",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Power_Fibre",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Power_Fibre",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

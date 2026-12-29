@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Phase_Hoe.name",
+    "Description": "lattice.items.Lattice_Phase_Hoe.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Phase_Hoe.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Phase_Template",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Lattice_Prism_Hoe",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Phase_Hoe.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Phase_Hoe.png",
+  "DropOnDeath": true,
+  "Quality": "Rare",
+  "MaxDurability": 900,
+  "Parent": "Tool_Hoe_Iron"
+}

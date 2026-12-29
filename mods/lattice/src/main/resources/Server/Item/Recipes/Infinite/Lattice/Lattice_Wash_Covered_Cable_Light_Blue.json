@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Covered_Cable_Light_Blue",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Solvent",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Covered_Cable",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Covered_Cable",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

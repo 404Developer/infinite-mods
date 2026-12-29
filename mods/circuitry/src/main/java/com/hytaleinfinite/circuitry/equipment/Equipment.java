@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.ItemEnergy;
+import com.hytaleinfinite.api.energy.Rechargeable;
 import com.hytaleinfinite.circuitry.arcane.Glyph;
 import com.hytaleinfinite.circuitry.suit.SuitMode;
 import java.util.HashMap;
@@ -101,6 +102,13 @@ public enum Equipment {
     @Nullable
     public static Equipment of(@Nullable ItemStack stack) {
         return ItemStack.isEmpty(stack) || stack.getQuantity() != 1 ? null : BY_ID.get(stack.getItemId());
+    }
+
+    @Nullable
+    public static Rechargeable rechargeable(ItemStack stack) {
+        var kind = of(stack);
+        return kind == null ? null : new Rechargeable(energy(stack), kind.capacity, kind.rate, kind.handheld(),
+            amount -> charged(stack, amount));
     }
 
     public static long energy(@Nullable ItemStack stack) {

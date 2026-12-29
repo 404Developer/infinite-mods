@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Engineering_Press",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Metal_Iron",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Engineering_Press",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Engineering_Press",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Lattice_Inscriber"
+    }
+  ],
+  "TimeSeconds": 1
+}

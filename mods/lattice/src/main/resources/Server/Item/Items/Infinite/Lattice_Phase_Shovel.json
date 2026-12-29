@@ -1,0 +1,128 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Phase_Shovel.name",
+    "Description": "lattice.items.Lattice_Phase_Shovel.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Phase_Shovel.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Phase_Template",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Prism_Shovel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Phase_Shovel.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Phase_Shovel.png",
+  "DropOnDeath": true,
+  "Quality": "Rare",
+  "MaxDurability": 750,
+  "Parent": "Tool_Shovel_Iron",
+  "Tool": {
+    "Specs": [
+      {
+        "GatherType": "SoftBlocks",
+        "Power": 1.2
+      },
+      {
+        "GatherType": "Soils",
+        "Power": 0.6
+      },
+      {
+        "GatherType": "Woods",
+        "Power": 0.06
+      },
+      {
+        "GatherType": "Rocks",
+        "Power": 0.06
+      },
+      {
+        "GatherType": "Benches",
+        "Power": 0.6
+      },
+      {
+        "GatherType": "Metals",
+        "Power": 0.0012,
+        "IsIncorrect": true
+      },
+      {
+        "GatherType": "OreCopper",
+        "Power": 0.0552
+      },
+      {
+        "GatherType": "OreIron",
+        "Power": 0.0504
+      },
+      {
+        "GatherType": "OreSilver",
+        "Power": 0.0504
+      },
+      {
+        "GatherType": "OreGold",
+        "Power": 0.0504
+      },
+      {
+        "GatherType": "OreThorium",
+        "Power": 0.0432
+      },
+      {
+        "GatherType": "OreCobalt",
+        "Power": 0.0432
+      },
+      {
+        "GatherType": "OreAdamantite",
+        "Power": 0.0384
+      },
+      {
+        "GatherType": "OreMithril",
+        "Power": 0.0336
+      }
+    ],
+    "DurabilityLossBlockTypes": [
+      {
+        "BlockSets": [
+          "Stone",
+          "Rock",
+          "Ores",
+          "Soil",
+          "Wood"
+        ],
+        "DurabilityLossOnHit": 0.05
+      }
+    ]
+  }
+}

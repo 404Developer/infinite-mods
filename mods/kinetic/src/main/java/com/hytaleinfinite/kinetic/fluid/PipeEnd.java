@@ -1,8 +1,8 @@
 package com.hytaleinfinite.kinetic.fluid;
 
-import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.fluid.FluidTicker;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidCooling;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
@@ -10,7 +10,6 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
@@ -63,25 +62,6 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
             && clear() && !OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell))) ? WorldLiquids.liquid(fluid) : "";
     }
 
-    /** Only supported ordinary water between two renewable horizontal neighbours is inexhaustible. */
-    private boolean renewable() {
-        var fluid = Fluids.fluid(world, x(cell), y(cell), z(cell));
-        if (fluid == null || !"Water_Source".equals(fluid.getId())) return false;
-        int below = y(cell) - 1;
-        var base = Fluids.fluid(world, x(cell), below, z(cell));
-        if (base == null) {
-            var floor = Blocks.type(world, x(cell), below, z(cell));
-            if (floor == null || floor.getMaterial() != BlockMaterial.Solid) return false;
-        } else if (!"Water_Source".equals(base.getId())) return false;
-        int neighbours = 0;
-        for (Direction d : Direction.ALL) {
-            if (d.dy != 0) continue;
-            var side = Fluids.fluid(world, x(cell) + d.dx, y(cell), z(cell) + d.dz);
-            if (side != null && "Water_Source".equals(side.getId()) && ++neighbours == 2) return true;
-        }
-        return false;
-    }
-
     @Override public int capacity() { return VOLUME; }
     @Override public int amount() {
         return pipe.buffer.amount() > 0 ? pipe.buffer.amount() : source().isEmpty() ? 0 : VOLUME;
@@ -102,7 +82,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
         int n = Math.min(max, VOLUME);
         if (simulate) return n;
         if (!permit() || !id.equals(source()) || pipe.buffer.amount() != 0) return 0;
-        if (!renewable() && !Fluids.set(world, x(cell), y(cell), z(cell), null, 0)) return 0;
+        if (!Fluids.renewableWater(world, x(cell), y(cell), z(cell)) && !Fluids.set(world, x(cell), y(cell), z(cell), null, 0)) return 0;
         pipe.buffer.set(id, VOLUME - n);
         PipeSpray.drip(world, pipe, at, cell, id);
         changed(true);
@@ -119,7 +99,7 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
         if (OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))) return "Water".equals(id);
         var current = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current))
-            || Cooling.into(world, cell, id, current) != null;
+            || FluidCooling.into(world, cell, id, current) != null;
     }
 
     @Override
@@ -149,11 +129,11 @@ record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long
         String rock = null;
         if (n > 0 && canPour(id)) {
             var other = Fluids.fluid(world, x(cell), y(cell), z(cell));
-            rock = Cooling.into(world, cell, id, other);
+            rock = FluidCooling.into(world, cell, id, other);
             if (pipe.buffer.amount() == measure) {
                 poured = OutletFire.lit(Blocks.type(world, x(cell), y(cell), z(cell)))
                     ? OutletFire.douse(world, x(cell), y(cell), z(cell))
-                    : rock != null ? Cooling.place(world, cell, rock, other)
+                    : rock != null ? FluidCooling.place(world, cell, rock, other)
                     : measure < VOLUME || !WorldLiquids.hasSource(id)
                     || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
             }

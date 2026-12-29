@@ -1,0 +1,82 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LightInfluence": 0.6,
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": true,
+  "ParticleLifeSpan": {
+    "Min": 0.38,
+    "Max": 0.72
+  },
+  "LifeSpan": 0.78,
+  "SpawnRate": {
+    "Min": 8,
+    "Max": 8
+  },
+  "SpawnBurst": true,
+  "MaxConcurrentParticles": 8,
+  "TotalParticles": {
+    "Min": 8,
+    "Max": 8
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.65,
+      "Max": 1.5
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 32,
+      "Max": 87
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Lattice_Steam.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.17,
+          "Max": 0.28
+        }
+      },
+      "Opacity": 0.8,
+      "Rotation": {
+        "Z": {
+          "Min": -180,
+          "Max": 180
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 0.76
+      },
+      "33": {
+        "Opacity": 0.56,
+        "Scale": {
+          "X": {
+            "Min": 0.46,
+            "Max": 0.62
+          }
+        }
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.7,
+            "Max": 0.96
+          }
+        }
+      }
+    }
+  }
+}

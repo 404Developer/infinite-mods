@@ -1,0 +1,69 @@
+$C = "../../Common.ui";
+
+@Key = Button {
+  @X = 0;
+  @Y = 0;
+  @W = 120;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 34);
+  Style: $C.@SecondaryButtonStyle;
+};
+
+@Caption = Label {
+  Style: (FontSize: 14, RenderBold: true, TextColor: #eff9ff, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Line = Label {
+  @X = 0;
+  @Y = 0;
+  @W = 268;
+  @Colour = #9cdbec;
+  @Size = 14;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: 26);
+  Style: (FontSize: @Size, TextColor: @Colour, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+};
+
+@Grid = ItemGrid {
+  @X = 0;
+  @Y = 0;
+  @W = 48;
+  @H = 48;
+  @Columns = 1;
+  Anchor: (Left: @X, Top: @Y, Width: @W, Height: @H);
+  SlotsPerRow: @Columns;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4, SlotBackground: "../Memories/SlotDefault.png");
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 544, Height: 390);
+    Group { Anchor: (Left: 0, Top: 0, Width: 544, Height: 390); HitTestVisible: false;
+      Group { Anchor: (Left: 0, Top: 0, Right: 0, Height: 38); Background: (TexturePath: "../../Common/ContainerHeaderNoRunes.png", HorizontalBorder: 35, VerticalBorder: 0); }
+      Group { Anchor: (Left: 0, Top: 38, Right: 0, Bottom: 0); Background: (TexturePath: "../../Common/ContainerPatch.png", Border: 23); }
+    }
+    @Line { @X = 32; @Y = 6; @Size = 18; @Colour = #f1f6fa; Text: "Phase Researcher"; }
+    @Line #Rank { @X = 32; @Y = 58; @W = 128; @Size = 15; @Colour = #51eaff; }
+    @Line #Progress { @X = 200; @Y = 58; @W = 268; }
+    Button #Close {
+      Anchor: (Left: 494, Top: 3, Width: 32, Height: 32);
+      Style: (Default: (Background: "../../Common/ContainerCloseButton.png"), Hovered: (Background: "../../Common/ContainerCloseButtonHovered.png"), Pressed: (Background: "../../Common/ContainerCloseButtonPressed.png"), Sounds: $C.@ButtonsCancel);
+    }
+    @Grid #Offers { @X = 40; @Y = 99; @W = 464; @Columns = 9; }
+    Group { Anchor: (Left: 32, Top: 163, Width: 480, Height: 116); Background: #1a2d3c; }
+    @Grid #Payment { @X = 44; @Y = 174; }
+    @Line { @X = 104; @Y = 172; @W = 152; @Colour = #ffac63; Text: "You pay"; }
+    @Line #Price { @X = 104; @Y = 195; @W = 152; @Colour = #f1f6fa; }
+    @Grid #Reward { @X = 284; @Y = 174; }
+    @Line { @X = 344; @Y = 172; @W = 152; @Colour = #51eaff; Text: "You receive"; }
+    @Line #Yield { @X = 344; @Y = 195; @W = 152; @Colour = #f1f6fa; }
+    @Line #Stock { @X = 44; @Y = 238; @W = 280; }
+    @Key #Trade { @X = 360; @Y = 234; @W = 140; @Caption { Text: "Trade"; } }
+    @Line #Reply { @X = 32; @Y = 292; @W = 480; @Size = 16; @Colour = #ffac63; }
+    @Line { @X = 32; @Y = 334; @W = 480; Text: "Click a reward to see its price. Offers refill daily."; }
+  }
+}

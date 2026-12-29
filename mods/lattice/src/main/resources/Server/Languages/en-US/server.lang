@@ -1,0 +1,10 @@
+lattice.open.wireless = Open Wireless Terminal
+lattice.open.wirelessHelp = Open either paired wireless terminal in range. Press again to close at no extra cost.
+lattice.open.crafting = Open Wireless Crafting Terminal
+lattice.open.craftingHelp = Open a paired Wireless Crafting Terminal in range. Press again to close at no extra cost.
+lattice.open.items = Open Portable Item Cell
+lattice.open.itemsHelp = Open a charged Portable Item Cell of any tier. Press again to close at no extra cost.
+lattice.open.fluids = Open Portable Fluid Cell
+lattice.open.fluidsHelp = Open a charged Portable Fluid Cell of any tier. Press again to close at no extra cost.
+lattice.select.left = Lattice direct click (left Ctrl)
+lattice.select.right = Lattice direct click (right Ctrl)

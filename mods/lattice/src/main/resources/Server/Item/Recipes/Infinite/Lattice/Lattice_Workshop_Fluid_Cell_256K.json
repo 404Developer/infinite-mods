@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Prism_Glass",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Lattice_Memory_256K",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Fluid_Cell_256K",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Fluid_Cell_256K",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

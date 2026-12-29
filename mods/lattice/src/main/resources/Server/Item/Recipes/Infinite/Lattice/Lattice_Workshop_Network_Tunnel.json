@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Lattice_Engineering_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Network_Tunnel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Network_Tunnel",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

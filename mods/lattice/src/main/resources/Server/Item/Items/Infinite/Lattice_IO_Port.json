@@ -1,0 +1,189 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_IO_Port.name",
+    "Description": "lattice.items.Lattice_IO_Port.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_IO_Port.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Glass_Cable",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Lattice_Drive",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Logic_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/IO_Port.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/IO_Port.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "IO_Port",
+          "Access": 1,
+          "TransferWhenFull": true,
+          "SidedCells": true,
+          "Eject": true
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Online": {
+          "CustomModel": "Blocks/Infinite/Lattice/IO_Port_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/IO_Port_Online.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#023"
+          }
+        },
+        "Waiting": {
+          "CustomModel": "Blocks/Infinite/Lattice/IO_Port_Waiting.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/IO_Port_Waiting.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Finished": {
+          "CustomModel": "Blocks/Infinite/Lattice/IO_Port_Finished.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/IO_Port_Finished.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#052"
+          }
+        },
+        "Unload": {
+          "CustomModel": "Blocks/Infinite/Lattice/IO_Port_Unload.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/IO_Port_Unload.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#058"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/IO_Port_Unload.blockyanim",
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Lattice_Mote",
+              "TargetNodeName": "ReaderEye",
+              "Scale": 1
+            }
+          ]
+        },
+        "Fill": {
+          "CustomModel": "Blocks/Infinite/Lattice/IO_Port_Fill.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/IO_Port_Fill.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#426"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/IO_Port_Fill.blockyanim",
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Lattice_Mote",
+              "TargetNodeName": "ReaderEye",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_IO_Port",
+    "InteractionHitboxType": "Lattice_IO_Port"
+  }
+}

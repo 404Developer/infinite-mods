@@ -155,6 +155,9 @@ public final class ToolboxPage extends BlockScreen {
     }
 
     @Override protected void showLive(@Nonnull View view) {
+        // Keep the lid open between screen updates, including the 30-tick
+        // refresh interval while the client acknowledges the previous view.
+        box.openTicks = Math.max(box.openTicks, Math.max(32, world.getTps()));
         var links = actor.getStore().getComponent(actor, ToolboxLinks.type);
         var selected = links != null && links.matches(world, pos, box, slot);
         view.text("#Title", box.name(playerRef.getLanguage()));

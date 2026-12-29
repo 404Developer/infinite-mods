@@ -1,0 +1,51 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Prism_Cluster.name",
+    "Description": "lattice.items.Lattice_Prism_Cluster.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Prism_Cluster.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Prism_Cluster.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Prism_Cluster.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#7acbe8",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "ItemId": "Lattice_Prism",
+        "Quantity": 4
+      }
+    },
+    "Light": {
+      "Color": "#136"
+    },
+    "HitboxType": "Lattice_Prism_Cluster",
+    "InteractionHitboxType": "Lattice_Prism_Cluster"
+  }
+}

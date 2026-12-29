@@ -1,0 +1,969 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Paint.name",
+    "Description": "lattice.items.Lattice_Paint.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Paint.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "Support": {},
+    "BlockEntity": {
+      "Components": {
+        "LatticePaintLayer": {}
+      }
+    },
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Paint.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Paint.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "HitboxType": "Lattice_Paint",
+    "InteractionHitboxType": "Lattice_Paint",
+    "State": {
+      "Definitions": {
+        "Ink_White": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_White": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#bcc"
+          }
+        },
+        "Ink_Orange": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Orange.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Orange": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Orange.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#c62"
+          }
+        },
+        "Ink_Magenta": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Magenta": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Magenta.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#c4b"
+          }
+        },
+        "Ink_Light_Blue": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Light_Blue": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#59c"
+          }
+        },
+        "Ink_Yellow": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Yellow": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Yellow.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ca3"
+          }
+        },
+        "Ink_Lime": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Lime.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Lime.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Lime": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Lime.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#8c3"
+          }
+        },
+        "Ink_Pink": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Pink.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Pink": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Pink.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#c79"
+          }
+        },
+        "Ink_Gray": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Gray": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#9ac"
+          }
+        },
+        "Ink_Light_Gray": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Light_Gray": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#abc"
+          }
+        },
+        "Ink_Cyan": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Cyan": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Cyan.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#1cc"
+          }
+        },
+        "Ink_Purple": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Purple.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Purple": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Purple.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#75c"
+          }
+        },
+        "Ink_Blue": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Blue": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#35c"
+          }
+        },
+        "Ink_Brown": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Brown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Brown.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Brown": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Brown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#c74"
+          }
+        },
+        "Ink_Green": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Green": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#5c6"
+          }
+        },
+        "Ink_Red": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Red": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#c34"
+          }
+        },
+        "Ink_Black": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Black.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lumen_Black": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Black.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#88c"
+          }
+        },
+        "Ink_White_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_White_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_White_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#eff"
+          }
+        },
+        "Ink_Orange_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Orange.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Orange_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Orange.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Orange_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Orange.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#f72"
+          }
+        },
+        "Ink_Magenta_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Magenta_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Magenta_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Magenta.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#f5e"
+          }
+        },
+        "Ink_Light_Blue_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Light_Blue_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Light_Blue_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#6cf"
+          }
+        },
+        "Ink_Yellow_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Yellow_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Yellow_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Yellow.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fd4"
+          }
+        },
+        "Ink_Lime_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Lime.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Lime_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Lime.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Lime_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Lime.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#af4"
+          }
+        },
+        "Ink_Pink_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Pink.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Pink_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Pink.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Pink_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Pink.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#f9b"
+          }
+        },
+        "Ink_Gray_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Gray_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Gray_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#bcf"
+          }
+        },
+        "Ink_Light_Gray_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Light_Gray_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Light_Gray_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Gray.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ddf"
+          }
+        },
+        "Ink_Cyan_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Cyan_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Cyan_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Cyan.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#1ff"
+          }
+        },
+        "Ink_Purple_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Purple.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Purple_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Purple.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Purple_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Purple.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#96f"
+          }
+        },
+        "Ink_Blue_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Blue_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Blue_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Blue.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#37f"
+          }
+        },
+        "Ink_Brown_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Brown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Brown_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Brown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Brown_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Brown.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#f84"
+          }
+        },
+        "Ink_Green_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Green_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Green_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#6f8"
+          }
+        },
+        "Ink_Red_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Red_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Red_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#f34"
+          }
+        },
+        "Ink_Black_L12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Black.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#ccc"
+          }
+        },
+        "Ink_Black_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Ink_Black.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#fff"
+          }
+        },
+        "Lumen_Black_L15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Paint_Lumen_Black.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Black.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#abf"
+          }
+        }
+      }
+    }
+  }
+}

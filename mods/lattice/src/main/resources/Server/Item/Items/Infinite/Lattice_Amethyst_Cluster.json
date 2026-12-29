@@ -1,0 +1,59 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Amethyst_Cluster.name",
+    "Description": "lattice.items.Lattice_Amethyst_Cluster.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Amethyst_Cluster.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Amethyst_Cluster.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Amethyst_Cluster.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#aa80ff",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks",
+        "ItemId": "Ingredient_Crystal_Purple",
+        "Quantity": 4
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "Support": {
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "Light": {
+      "Color": "#326"
+    },
+    "HitboxType": "Lattice_Amethyst_Cluster",
+    "InteractionHitboxType": "Lattice_Amethyst_Cluster"
+  }
+}

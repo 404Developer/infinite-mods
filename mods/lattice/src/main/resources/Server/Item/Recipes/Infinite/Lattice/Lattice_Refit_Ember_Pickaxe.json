@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Phase_Template",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Lattice_Ember_Pickaxe",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Phase_Pickaxe",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Phase_Pickaxe",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

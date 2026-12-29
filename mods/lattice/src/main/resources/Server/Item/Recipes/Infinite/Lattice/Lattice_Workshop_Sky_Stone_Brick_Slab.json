@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Sky_Stone_Brick",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Sky_Stone_Brick_Slab",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Sky_Stone_Brick_Slab",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

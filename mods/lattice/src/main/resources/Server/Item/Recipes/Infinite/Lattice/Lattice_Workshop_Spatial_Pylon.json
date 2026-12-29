@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Glass_Cable",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Phase_Crystal",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Dust",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Lattice_Prism_Glass",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Spatial_Pylon",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Spatial_Pylon",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

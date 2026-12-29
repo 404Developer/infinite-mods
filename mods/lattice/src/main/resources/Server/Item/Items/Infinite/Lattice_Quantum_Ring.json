@@ -1,0 +1,138 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Quantum_Ring.name",
+    "Description": "lattice.items.Lattice_Quantum_Ring.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Quantum_Ring.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Matrix_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Memory_1K",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Engineering_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Quantum_Ring.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Quantum_Ring.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Quantum_Ring"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Powered": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Ring_Powered.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Ring_Powered.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#024"
+          }
+        },
+        "Linked": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Ring_Linked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Ring_Linked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#056"
+          }
+        },
+        "Conflict": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Ring_Conflict.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Ring_Conflict.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#510"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Quantum_Ring",
+    "InteractionHitboxType": "Lattice_Quantum_Ring"
+  }
+}

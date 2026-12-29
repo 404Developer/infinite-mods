@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Engineering_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Illuminated_Panel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Pattern_Provider",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Pattern_Access_Terminal",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Pattern_Access_Terminal",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

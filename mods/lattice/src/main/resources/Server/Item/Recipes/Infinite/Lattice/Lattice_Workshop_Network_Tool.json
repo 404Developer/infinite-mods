@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Furniture_Crude_Chest_Small",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Illuminated_Panel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Calculation_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Prism_Wrench",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Network_Tool",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Network_Tool",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

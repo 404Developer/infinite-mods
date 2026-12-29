@@ -4,7 +4,9 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.protocol.InputActionTrigger;
 import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.player.ClientInputAction;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
@@ -19,7 +21,10 @@ import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.ui.PatchStyle;
 import com.hypixel.hytale.server.core.ui.Value;
+import com.hypixel.hytale.server.core.ui.Anchor;
 import com.hypixel.hytale.server.core.ui.ItemGridSlot;
+import com.hypixel.hytale.server.core.ui.PatchStyle;
+import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
@@ -40,6 +45,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -89,11 +95,33 @@ public abstract class BlockScreen extends CustomUIPage {
     // What's heard from its player's game, which isn't on the world's thread.
     /** Whether anything has been. */
     private volatile boolean heard;
-    /** Remember which clicks arrived before acknowledgment, even if the next world tick runs after it. */
-    private record Incoming(String data, boolean current) {}
+    /** Use the acknowledgement at receipt, even if the next world tick runs later. */
+    private record Incoming(String data, int acknowledged, boolean direct) {}
+    // Snapshot the modifier when the packet arrives. Press, click and release
+    // can all be queued before the world processes a single tick.
+    private final AtomicInteger modifiers = new AtomicInteger();
+    private final Set<String> pickups = new java.util.HashSet<>();
+    private record Lift(int slot, int section, ItemStack key) {}
+    private final Map<String, Lift> lifts = new HashMap<>();
+    private volatile BooleanSupplier localModifier;
+    private boolean renderedDirect;
+    private int contentSent;
+
+    private Incoming incoming(String data,int acknowledged) {
+        return new Incoming(data,acknowledged,directClick());
+    }
+
+    private boolean directClick() {
+        var local=localModifier;
+        return local==null ? modifiers.get()!=0 : local.getAsBoolean();
+    }
     private final Queue<Incoming> clicks = new ConcurrentLinkedQueue<>();
-    /** How much of what it was sent the player's game hasn't confirmed yet. */
-    private final AtomicInteger unconfirmed = new AtomicInteger();
+    private final AtomicInteger confirmed = new AtomicInteger();
+    private volatile int sent;
+    /** Last page update that changed the contents of a grid. World thread only. */
+    private int slotsSent;
+    private boolean suspended;
+    private int resumeAt;
     /** Whether the player has closed it. */
     private volatile boolean dismissed;
 
@@ -112,6 +140,12 @@ public abstract class BlockScreen extends CustomUIPage {
 
     /** Recheck access before the initial view and each input, without polling policies on display updates. */
     protected boolean permitInput() { return true; }
+
+    /** A temporary outage may show an inert view until isThere succeeds again.
+     * Removed blocks and invalid items still close by default. */
+    protected boolean canWaitForAccess() { return false; }
+    protected void showUnavailable(View view) {}
+    protected void accessRestored(View view) {}
 
     /** The names of its buttons, apart from {@value #CLOSE}. */
     @Nonnull
@@ -138,6 +172,15 @@ public abstract class BlockScreen extends CustomUIPage {
 
     protected void previewClick(@Nonnull String grid, int slot, boolean right) {}
 
+    /** Shift is optional on native slot events. Absent modifier data leaves
+     * every ordinary picker action unchanged. */
+    protected void previewClick(@Nonnull String grid, int slot, boolean right, boolean shift) {
+        previewClick(grid, slot, right);
+    }
+
+    /** Optional third-button action. Pages that do not handle it keep their existing click behavior. */
+    protected boolean previewMiddleClick(@Nonnull String grid, int slot) { return false; }
+
     /** Only opted-in buttons send pointer events. Hovering never dispatches a click. */
     @Nonnull protected Collection<String> hoverButtons() { return List.of(); }
     protected void hover(@Nonnull String button, boolean entered) {}
@@ -145,8 +188,63 @@ public abstract class BlockScreen extends CustomUIPage {
     /** An edit to a declared text control, including an empty string when the player clears it. */
     protected void input(@Nonnull String field, @Nonnull String value) {}
 
-    /** Extra bindings for controls such as alternate clicks and text submission. */
+    /** Optional extra bindings for controls such as alternate clicks or submitting a text field. */
     protected void bindControls(@Nonnull UIEventBuilder events) {}
+
+    /** Opt in per layout. Section IDs in the UI start at 100, in this order.
+     * A page interprets routes between real slots and its own virtual stores. */
+    protected List<String> dragGrids() { return List.of(); }
+
+    /** Pages opting in bind two input actions with suffixes LCtrl and RCtrl.
+     * Ordinary left presses on movable stacks belong to the native drag. */
+    @Nullable protected String clickModifierPrefix() { return null; }
+
+    /** Optional host-only modifier when a modal page suspends gameplay input.
+     * May be queried by the packet listener as well as the world thread. */
+    @Nullable protected BooleanSupplier localClickModifier() { return null; }
+
+    /** Redraw a modifier hint alongside the draggable flags, never on a timer. */
+    protected void showClickModifier(View view,boolean held) {}
+
+    /** The item's server-side identity, before applying any presentation-only badges. */
+    protected ItemStack dragKey(String grid,int index) { return displayedStack(grid,index); }
+
+    protected void drop(@Nonnull String source,int from,@Nonnull String target,int to,int count,boolean right) {}
+
+    /** Only for fixed slots that the page can recheck against live contents.
+     * Virtual rows and actions wait for the whole display by default. */
+    protected boolean fixedDrop(@Nonnull String source,@Nonnull String target) { return false; }
+
+    /** Only real inventory slots on a page that rechecks their contents on click. */
+    protected boolean fixedClick(@Nonnull String grid) { return false; }
+
+    /** Optional deliberate two-click placement. Never reserve items on the first click. */
+    protected boolean targetClick(String grid,int index,boolean right,boolean current) { return false; }
+
+    protected final boolean hasSlot(String grid,int index) {
+        var image=grids.get("#"+grid);
+        return image!=null && image.contains(index);
+    }
+
+    /** The real carried slots. Never resolve an arbitrary grid name as the bag. */
+    @Nullable
+    protected final ItemContainer carriedGrid(String grid) {
+        return STORAGE.equals(grid) || HOTBAR.equals(grid) ? carried(grid) : null;
+    }
+
+    protected final boolean displayed(String grid,int index,@Nullable ItemStack stack) {
+        var image=grids.get("#"+grid);
+        return image!=null && image.matches(index,stack);
+    }
+
+    protected final boolean gridShown(String grid) {
+        return grids.containsKey("#"+grid) && !Boolean.FALSE.equals(shown.get("#"+grid+".Visible"));
+    }
+
+    protected final ItemStack displayedStack(String grid,int index) {
+        var image=grids.get("#"+grid);
+        return image==null ? ItemStack.EMPTY : image.stack(index);
+    }
 
     /** True for a button whose action depends on which results the player is seeing. */
     protected boolean requiresCurrentView(@Nonnull String button) { return false; }
@@ -194,6 +292,26 @@ public abstract class BlockScreen extends CustomUIPage {
         public static Slot output(@Nonnull String grid, @Nonnull ItemContainer items, int slot) {
             return new Slot(grid, items, (short) slot, stack -> false);
         }
+    }
+
+    /** Supply a viewer's description for changed icons in pack screens. Return
+     * null to leave a stack alone. Slot identity and transfers continue to use
+     * the original stack. Run the returned hook when unloading the provider. */
+    @Nonnull
+    public static Runnable registerItemTooltip(@Nonnull java.util.function.BiFunction<java.util.UUID, ItemStack,
+                                              com.hypixel.hytale.server.core.Message> renderer) {
+        return ItemGridView.registerTooltip(renderer);
+    }
+
+    /** Resolve each heading or paragraph with the same translation and parameter
+     * handling used for grid icons. Join its styled children before splitting.
+     * A missing translation is still identifiable by its key. */
+    @Nonnull
+    public static List<String> tooltipLines(@Nonnull String language,
+                                           com.hypixel.hytale.server.core.Message... sections) {
+        return java.util.Arrays.stream(sections)
+            .flatMap(section -> ItemGridView.render(section.getFormattedMessage(), language, 0, true).lines())
+            .toList();
     }
 
     /** Makes a screen for a block; null if it's no block that has that screen. */
@@ -248,13 +366,20 @@ public abstract class BlockScreen extends CustomUIPage {
         ui.append(layout);
         shown.clear();
         grids.clear();
+        pickups.clear();
+        lifts.clear();
+        suspended=false;
+        resumeAt=0;
         if (!permitInput()) {
             // The page manager finishes installing a new page after build returns.
             world.execute(this::shut);
             return;
         }
         if (isThere()) {
+            localModifier=localClickModifier();
+            renderedDirect=directClick();
             View view = new View(ui);
+            showClickModifier(view,renderedDirect);
             show(view);
             showLive(view);
             List<Slot> slots = showSlots(view);
@@ -276,9 +401,15 @@ public abstract class BlockScreen extends CustomUIPage {
             events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#" + field,
                 EventData.of(Click.BUTTON, field).append(Click.VALUE, "#" + field + ".Value"), false);
         }
+        for (var name:dragGrids()) {
+            for (var type:List.of(CustomUIEventBindingType.Dropped,CustomUIEventBindingType.SlotMouseDragCompleted,
+                    CustomUIEventBindingType.SlotClickReleaseWhileDragging))
+                events.addEventBinding(type,"#"+name,EventData.of(GridDrop.TARGET,name).append(GridDrop.EVENT,type.name()),false);
+        }
         bindControls(events);
         bindButton(events, CLOSE);
-        unconfirmed.set(1);
+        confirmed.set(0);
+        contentSent=slotsSent=sent=1;
         OPEN.add(this);
     }
 
@@ -297,24 +428,36 @@ public abstract class BlockScreen extends CustomUIPage {
      * other: on one that sends something every tick, that's most of them.
      */
     private static void hear(@Nonnull PlayerRef player, @Nonnull Packet packet) {
-        if (!(packet instanceof CustomPageEvent event)) {
-            return;
-        }
+        if (!(packet instanceof CustomPageEvent) && !(packet instanceof ClientInputAction)) return;
         for (BlockScreen screen : OPEN) {
-            if (screen.playerRef.getUuid().equals(player.getUuid())) {
-                screen.hear(event);
-            }
+            if (screen.dismissed || !screen.playerRef.getUuid().equals(player.getUuid())) continue;
+            if (packet instanceof CustomPageEvent event) screen.hear(event);
+            else if (packet instanceof ClientInputAction key) screen.modifier(key);
         }
+    }
+
+    private void modifier(ClientInputAction key) {
+        String prefix=clickModifierPrefix();
+        if (prefix==null || key.actionId==null || !key.actionId.startsWith(prefix)) return;
+        int bit=switch (key.actionId.substring(prefix.length())) {
+            case "LCtrl" -> 1;
+            case "RCtrl" -> 2;
+            default -> 0;
+        };
+        if (bit==0) return;
+        if (key.trigger==InputActionTrigger.Started) modifiers.getAndUpdate(n->n|bit);
+        else if (key.trigger==InputActionTrigger.Completed || key.trigger==InputActionTrigger.Canceled)
+            modifiers.getAndUpdate(n->n & ~bit);
     }
 
     private void hear(CustomPageEvent event) {
         heard = true;
         if (event.type == CustomPageEventType.Acknowledge) {
-            unconfirmed.updateAndGet(updates -> Math.max(0, updates - 1));
+            confirmed.updateAndGet(n -> n < sent ? n + 1 : n);
         } else if (event.type == CustomPageEventType.Dismiss) {
             dismissed = true;
         } else if (event.data != null) {
-            clicks.add(new Incoming(event.data, unconfirmed.get() == 0));
+            clicks.add(incoming(event.data, confirmed.get()));
         }
     }
 
@@ -322,25 +465,83 @@ public abstract class BlockScreen extends CustomUIPage {
     @Override
     public final void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull String click) {
         if (!heard) {
-            clicks.add(new Incoming(click, true));
+            clicks.add(incoming(click, sent));
         }
     }
 
-    private void click(Click click, boolean current) {
+    private boolean validSource(GridDrop move) {
+        if (grids.get("#"+move.source()).acceptsSection(move.section(),move.from())) return true;
+        // A stale release completes only its own pickup. Don't let it
+        // block a fresh drop or clear a newer press on the same square.
+        var lift=lifts.get(move.source());
+        if (lift!=null && lift.slot()==move.from() && lift.section()==move.section()) lifts.remove(move.source());
+        return false;
+    }
+
+    private void click(Click click, int acknowledged,boolean direct) {
+        boolean current=acknowledged>=contentSent && acknowledged<=sent;
+        direct|=click.control;
         if (CLOSE.equals(click.button)) {
             closeButton();
             shut();
+        } else if (suspended || acknowledged<resumeAt) {
+            // Even a queued direct action must wait for the new contents.
+            return;
         } else if (!permitInput()) {
-            shut();
+            if (!canWaitForAccess()) shut();
         } else if (!isThere()) {
             return;
+        } else if (click.drop!=null) {
+            if (dragGrids().isEmpty() || direct && clickModifierPrefix()!=null) return;
+            var move=GridDrop.read(click.drop,dragGrids(),grids);
+            boolean dispatch=move!=null && validSource(move) && (current || acknowledged>=slotsSent && fixedDrop(move.source(),move.target()))
+                && gridShown(move.source()) && gridShown(move.target()) && !move.sameSlots(lastDrop);
+            if (TRACE_DROPS && dropReports++<12)
+                LOGGER.atInfo().log("Grid drop %s current=%s routed=%s",GridDrop.summary(click.drop,dragGrids()),current,dispatch);
+            if (dispatch) {
+                lastDrop=move;
+                // The drop carries the item ID but not its custom name, cell
+                // contents or other metadata. Check the original exact key
+                // when the client supplied a press. Amounts can still change.
+                var lift=lifts.get(move.source());
+                if (lift!=null && lift.slot()==move.from()) {
+                    // A different explicit ID, already checked against the displayed
+                    // slot by GridDrop, proves this is a new drag even without a
+                    // second press. Same-ID events can be delayed completions.
+                    var id=GridDrop.reportedItem(click.drop);
+                    if (ItemStack.isEmpty(lift.key())) return;
+                    if (id==null || id.equals(lift.key().getItemId())) {
+                        var key=dragKey(move.source(),move.from());
+                        if (ItemStack.isEmpty(key) || !lift.key().isStackableWith(key)) return;
+                    }
+                }
+                lifts.clear();
+                drop(move.source(),move.from(),move.target(),move.to(),move.count(),move.right());
+            }
         } else if (click.enter != null || click.exit != null) {
             String name = click.enter != null ? click.enter : click.exit;
             if (hoverButtons().contains(name)) hover(name, click.enter != null);
         } else if (click.grid != null) {
+            if (TRACE_DROPS && clickModifierPrefix()!=null && direct && dropReports++<12)
+                LOGGER.atInfo().log("Grid direct click current=%s",current);
+            // Returning to the source can also emit SlotClicking. Never
+            // quick-transfer or craft from a plain pickup or its release.
+            if (clickModifierPrefix()!=null && !direct && !click.shift && !click.right && !click.middle
+                    && pickups.contains("#"+click.grid) && hasSlot(click.grid,click.slot)
+                    && !ItemStack.isEmpty(displayedStack(click.grid,click.slot))) {
+                var key=acknowledged>=slotsSent ? dragKey(click.grid,click.slot) : ItemStack.EMPTY;
+                lifts.put(click.grid,new Lift(click.slot,grids.get("#"+click.grid).section(),key));
+                return;
+            }
+            // Like a drag between fixed slots, a click can race a cosmetic
+            // progress update without racing a new image of the actual item.
+            boolean confirmedSlot=current || acknowledged>=slotsSent && fixedClick(click.grid);
+            if (targetClick(click.grid,click.slot,click.right,confirmedSlot)) return;
             if (previewGrids().contains(click.grid)) {
-                if (current && click.slot >= 0) previewClick(click.grid, click.slot, click.right);
-            } else click(click.grid, click.slot, click.right, current);
+                if (current && click.slot >= 0 && (!click.middle || !previewMiddleClick(click.grid, click.slot))) {
+                    previewClick(click.grid, click.slot, click.right, click.shift);
+                }
+            } else click(click.grid, click.slot, click.right, confirmedSlot);
         } else if (click.value != null) {
             if (click.button != null && textFields().contains(click.button)) {
                 input(click.button, click.value);
@@ -464,14 +665,32 @@ public abstract class BlockScreen extends CustomUIPage {
         }
     }
 
+    private static final boolean TRACE_DROPS=BlockScreen.class.getResource("/TraceGridDrops")!=null;
+    private int dropReports;
+    private GridDrop lastDrop;
+
     private void tick() {
+        lastDrop=null;
         boolean clicked = false;
         for (Incoming event = clicks.poll(); event != null && isOpen(); event = clicks.poll()) {
-            click(Click.of(event.data), event.current);
+            click(Click.of(event.data), event.acknowledged,event.direct);
             clicked = true;
         }
+        boolean direct=!dismissed && directClick();
+        if (direct!=renderedDirect && stillViewing()) {
+            renderedDirect=direct;
+            // This update changes only the client gesture. Keep a click that
+            // raced it eligible against the last confirmed contents.
+            View input=new View(new UICommandBuilder());
+            for (String element:pickups) input.pickup(element,!direct);
+            showClickModifier(input,direct);
+            if (input.changed) {
+                sent++;
+                sendUpdate(input.ui);
+            }
+        }
         boolean second = ++ticks % UPDATE_EVERY == 0;
-        if (second || !dismissed && (clicked || unconfirmed.get() == 0)) {
+        if (second || !dismissed && (clicked || confirmed.get() == sent)) {
             update(clicked, second || clicked);
         }
     }
@@ -481,18 +700,41 @@ public abstract class BlockScreen extends CustomUIPage {
      * something, if nothing has, to {@code answer} a click: that lets the screen take the next.
      */
     private void update(boolean answer, boolean all) {
-        if (!isOpen() || !isThere()) {
+        if (!isOpen()) {
             shut();
             return;
         }
         View view = new View(new UICommandBuilder());
-        if (all) {
-            show(view);
+        if (!isThere()) {
+            if (!canWaitForAccess()) {
+                shut();
+                return;
+            }
+            if (!suspended) {
+                suspended=true;
+                lifts.clear();
+                for (var entry:grids.entrySet()) {
+                    int id=entry.getValue().abandonDrags();
+                    if (id!=0) view.ui.set(entry.getKey()+".InventorySectionId",id);
+                }
+                view.slotsChanged=view.changed=true;
+            }
+            showUnavailable(view);
+        } else {
+            if (suspended) {
+                suspended=false;
+                resumeAt=sent+1;
+                view.slotsChanged=view.changed=true;
+                accessRestored(view);
+                all=true;
+            }
+            if (all) show(view);
+            showLive(view);
+            showSlots(view);
         }
-        showLive(view);
-        showSlots(view);
         if (answer || view.changed) {
-            unconfirmed.incrementAndGet();
+            if (view.slotsChanged) slotsSent=sent+1;
+            contentSent=++sent;
             sendUpdate(view.ui);
         }
     }
@@ -532,9 +774,34 @@ public abstract class BlockScreen extends CustomUIPage {
     public final class View {
         private final UICommandBuilder ui;
         private boolean changed;
+        private boolean slotsChanged;
 
         private View(UICommandBuilder ui) {
             this.ui = ui;
+        }
+
+        /** Set initial focus only when the page opens, without stealing focus during refreshes. */
+        public void autoFocus(@Nonnull String element) {
+            String property = element + ".AutoFocus";
+            if (shown.putIfAbsent(property, true) == null) {
+                ui.set(property, true);
+                changed = true;
+            }
+        }
+
+        /** Size a scrolling viewport and its children to the current page. */
+        public void bounds(@Nonnull String element, int left, int top, int width, int height) {
+            String property = element + ".Anchor";
+            record Bounds(int left, int top, int width, int height) {}
+            var next = new Bounds(left, top, width, height);
+            if (next.equals(shown.put(property, next))) return;
+            var anchor = new Anchor();
+            anchor.setLeft(Value.of(left));
+            anchor.setTop(Value.of(top));
+            anchor.setWidth(Value.of(width));
+            anchor.setHeight(Value.of(height));
+            ui.setObject(property, anchor);
+            changed = true;
         }
 
         /** Explicitly replace a text field after a user action. Unrelated refreshes keep typed input. */
@@ -579,6 +846,25 @@ public abstract class BlockScreen extends CustomUIPage {
             }
         }
 
+        /** A button can have a short face and a description that follows the current action. */
+        public void tooltip(@Nonnull String element, @Nonnull String description) {
+            String property = element + ".TooltipText";
+            if (!description.equals(shown.put(property, description))) {
+                ui.set(property, description);
+                changed = true;
+            }
+        }
+
+        /** Most recent plain label, including changes made during this render. */
+        public String label(@Nonnull String element) {
+            return shown.get(element + ".Text") instanceof String value ? value : "";
+        }
+
+        /** For controls declared hidden whose visibility is managed by this view. */
+        public boolean shown(@Nonnull String element) {
+            return Boolean.TRUE.equals(shown.get(element + ".Visible"));
+        }
+
         /** Whether an element can be seen. In the layout it can't: those that should be are shown as the screen opens. */
         public void visible(@Nonnull String element, boolean visible) {
             String property = element + ".Visible";
@@ -589,13 +875,45 @@ public abstract class BlockScreen extends CustomUIPage {
             }
         }
 
+        /** Toggle a drag-capable grid between direct slot clicks and native pickup.
+         * This only changes the input gesture. Drop handlers still check the source. */
+        public void draggable(@Nonnull String element, boolean enabled) {
+            if (clickModifierPrefix()!=null) {
+                if (enabled) pickups.add(element);
+                else pickups.remove(element);
+                enabled&=!renderedDirect;
+            }
+            pickup(element,enabled);
+        }
+
+        private void pickup(String element,boolean enabled) {
+            String property = element + ".AreItemsDraggable";
+            if (!Boolean.valueOf(enabled).equals(shown.put(property, enabled))) {
+                ui.set(property, enabled);
+                slotsChanged = changed = true;
+            }
+        }
+
         /** What's in each slot of a grid: {@link ItemStack#EMPTY} in an empty one. */
         public void slots(@Nonnull String element, @Nonnull List<ItemStack> stacks) {
             ItemGridView grid = grids.computeIfAbsent(element, key -> new ItemGridView());
-            ItemGridSlot[] slots = grid.update(stacks, playerRef.getLanguage());
+            ItemGridSlot[] slots = grid.update(stacks, playerRef.getLanguage(), playerRef.getUuid());
+            // A same-looking replacement may change only server metadata.
+            // Track it even when no new icons need to be sent.
+            if (clickModifierPrefix()!=null) {
+                String name=element.substring(1);
+                int position=dragGrids().indexOf(name);
+                if (position>=0) {
+                    int section=grid.trackSection(position,i->dragKey(name,i));
+                    if (section!=0) {
+                        ui.set(element+".InventorySectionId",section);
+                        slotsChanged=changed=true;
+                    }
+                }
+            }
             if (slots != null) {
                 ui.set(element + ".Slots", slots);
-                changed = true;
+                slotsChanged = changed = true;
             }
         }
     }
@@ -608,10 +926,11 @@ public abstract class BlockScreen extends CustomUIPage {
      * @param grid the grid of slots, or null
      * @param slot which of the grid's slots, from 0; or -1
      * @param right whether it was with the right mouse button
+     * @param middle whether it was with the middle mouse button
      * @param value the edited text for a field event, or null
      */
-    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right, @Nullable String value,
-                         @Nullable String enter, @Nullable String exit) {
+    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right, boolean middle, boolean shift, boolean control, @Nullable String value,
+                         @Nullable String enter, @Nullable String exit, @Nullable BsonDocument drop) {
         static final String BUTTON = "Button";
         static final String ENTER = "Enter", EXIT = "Exit";
         static final String GRID = "Grid";
@@ -623,13 +942,21 @@ public abstract class BlockScreen extends CustomUIPage {
         static Click of(String data) {
             BsonDocument json = BsonDocument.parse(data);
             return new Click(text(json, BUTTON), text(json, GRID), number(json, SLOT),
-                number(json, MOUSE_BUTTON) == RIGHT, text(json, VALUE), text(json, ENTER), text(json, EXIT));
+                number(json, MOUSE_BUTTON) == RIGHT, number(json, MOUSE_BUTTON) == 2,
+                held(json,"ShiftHeld"), held(json,"CtrlHeld") || held(json,"ControlHeld") || held(json,"Ctrl"), text(json, VALUE), text(json, ENTER), text(json, EXIT),
+                json.containsKey(GridDrop.TARGET) ? json : null);
         }
 
         @Nullable
         private static String text(BsonDocument json, String key) {
             BsonValue value = json.get(key);
             return value != null && value.isString() ? value.asString().getValue() : null;
+        }
+
+        private static boolean held(BsonDocument json,String key) {
+            BsonValue value = json.get(key);
+            return value != null && (value.isBoolean() ? value.asBoolean().getValue()
+                : "true".equalsIgnoreCase(text(json, key)) || number(json, key) == 1);
         }
 
         private static int number(BsonDocument json, String key) {

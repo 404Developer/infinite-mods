@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Advanced_Card",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Furniture_Crude_Torch",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Inverter_Card",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Inverter_Card",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

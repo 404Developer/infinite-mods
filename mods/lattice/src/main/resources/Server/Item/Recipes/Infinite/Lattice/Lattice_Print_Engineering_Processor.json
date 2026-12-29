@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Engineering_Print",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Silicon_Print",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Engineering_Processor",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Engineering_Processor",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Lattice_Inscriber"
+    }
+  ],
+  "TimeSeconds": 1
+}

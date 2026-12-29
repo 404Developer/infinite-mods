@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Paintball_Lime",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Lumen_Paintball_Lime",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Lumen_Paintball_Lime",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

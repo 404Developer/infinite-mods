@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Covered_Dense_Cable",
+      "Quantity": 16
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Green",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Covered_Dense_Cable_Brown",
+    "Quantity": 16
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Covered_Dense_Cable_Brown",
+      "Quantity": 16
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

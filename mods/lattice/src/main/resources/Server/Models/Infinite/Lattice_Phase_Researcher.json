@@ -1,0 +1,17 @@
+{
+  "Model": "NPC/Infinite/Lattice/Lattice_Phase_Researcher.blockymodel",
+  "Texture": "NPC/Infinite/Lattice/Lattice_Phase_Researcher.png",
+  "EyeHeight": 0.5,
+  "HitBox": {
+    "Min": {
+      "X": -0.35,
+      "Y": 0.06,
+      "Z": -0.21
+    },
+    "Max": {
+      "X": 0.35,
+      "Y": 0.86,
+      "Z": 0.21
+    }
+  }
+}

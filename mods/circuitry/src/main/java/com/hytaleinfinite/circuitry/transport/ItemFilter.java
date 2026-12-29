@@ -237,6 +237,7 @@ public final class ItemFilter implements Component<ChunkStore> {
         private ItemPort source() { return products && !targeted() ? backing.outputsOnly() : backing; }
 
         @Override public long storageBase(long adjacentBase) { return backing.storageBase(base); }
+        @Override public Object storageKey(long adjacentBase) { return backing.storageKey(base); }
 
         private boolean accepts(ItemStack item, boolean withdrawal) {
             for (ItemFilter filter : filters) {

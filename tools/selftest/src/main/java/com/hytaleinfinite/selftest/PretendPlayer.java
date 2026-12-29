@@ -27,6 +27,8 @@ import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
 import com.hypixel.hytale.protocol.packets.interface_.CustomHud;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
+import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBinding;
+import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
@@ -148,16 +150,28 @@ final class PretendPlayer {
     private volatile boolean invited;
     volatile ShowTriggerVolumePastePrefabPreview blueprint;
     volatile com.hypixel.hytale.protocol.packets.player.DisplayDebug surveyOutline;
+    final java.util.List<com.hypixel.hytale.protocol.packets.player.DisplayDebug> fieldOutlines =
+        new java.util.concurrent.CopyOnWriteArrayList<>();
     final AtomicInteger projections = new AtomicInteger();
     private boolean readyToJoin;
     private boolean readyToPlay;
 
     /** What they see of the parts that come and go on the page they have open. */
     private final Set<String> seen = ConcurrentHashMap.newKeySet();
+    final Set<String> layouts = ConcurrentHashMap.newKeySet();
+
+    private void rememberLayouts(CustomUICommand[] commands) {
+        if (commands == null) return;
+        for (var command : commands) {
+            if (command.text != null && command.text.endsWith(".ui")) layouts.add(command.text);
+        }
+    }
     /** What they see in each grid of slots on it, and read on each label. */
     private final Map<String, List<String>> slots = new ConcurrentHashMap<>();
     private final Map<String, String> texts = new ConcurrentHashMap<>();
     private final AtomicInteger pages = new AtomicInteger();
+    final Map<String, String> compass = new ConcurrentHashMap<>();
+    final Map<String, BsonDocument> compassMarks = new ConcurrentHashMap<>();
     final Map<String, String> captions = new ConcurrentHashMap<>();
     final Map<String, String> cab = new ConcurrentHashMap<>();
     final Map<String, String> instruments = new ConcurrentHashMap<>();
@@ -176,6 +190,8 @@ final class PretendPlayer {
     /** How their game's been told to move them: at just so much, each time. */
     private final List<Vector3d> moves = new CopyOnWriteArrayList<>();
     /** Items they see in the world, and where each is, by the game's number for it. */
+    final List<String> progressNotices = new CopyOnWriteArrayList<>();
+    final List<String> orderNotices = new CopyOnWriteArrayList<>();
     private final List<String> milestones = new CopyOnWriteArrayList<>();
     List<String> milestones() { return milestones; }
 
@@ -410,8 +426,105 @@ final class PretendPlayer {
         game.handle(new CustomPageEvent(CustomPageEventType.Data, "{\"Button\":\"" + button + "\"}"));
     }
 
-    /** They click on a slot, with the left mouse button or the right. */
+    private volatile CustomUIEventBinding[] pageBindings;
+    private final Map<Integer,Integer> sections = new ConcurrentHashMap<>();
+
+    // The UI declares the first section of each grid. Later updates can
+    // replace it. Capture the actual wire value before simulating a long drag.
+    int dragSection(int initial) { return sections.getOrDefault(initial,initial); }
+
+    // Exercise the destination binding actually emitted by the page. A named
+    // grid alone cannot tell the test whether the client subscribed to Dropped.
+    boolean release(int section,int from,String target,int to,String item,int quantity) {
+        return releaseCaptured(dragSection(section),from,target,to,item,quantity);
+    }
+
+    boolean releaseCaptured(int section,int from,String target,int to,String item,int quantity) {
+        var bindings=pageBindings;
+        if (bindings==null) return false;
+        for (var binding:bindings) {
+            if (binding.type!=CustomUIEventBindingType.Dropped || !("#"+target).equals(binding.selector)) continue;
+            var event=BsonDocument.parse(binding.data)
+                .append("SlotIndex",new org.bson.BsonInt32(to))
+                .append("SourceInventorySectionId",new org.bson.BsonInt32(section))
+                .append("SourceItemGridIndex",new org.bson.BsonInt32(from))
+                .append("SourceSlotId",new org.bson.BsonInt32(-1))
+                .append("ItemStackId",new BsonString(item))
+                .append("ItemStackQuantity",new org.bson.BsonInt32(quantity))
+                .append("PressedMouseButton",new org.bson.BsonInt32(1));
+            game.handle(new CustomPageEvent(CustomPageEventType.Data,event.toJson()));
+            return true;
+        }
+        return false;
+    }
+
+    // A right drag reports the destination on SlotClickReleaseWhileDragging.
+    boolean rightRelease(int section,int from,String target,int to,String item) {
+        if (pageBindings==null) return false;
+        for (var binding:pageBindings) {
+            if (binding.type!=CustomUIEventBindingType.SlotClickReleaseWhileDragging
+                    || !("#"+target).equals(binding.selector)) continue;
+            var event=BsonDocument.parse(binding.data)
+                .append("SlotIndex",new org.bson.BsonInt32(to))
+                .append("DragSourceInventorySectionId",new org.bson.BsonInt32(dragSection(section)))
+                .append("DragSourceItemGridIndex",new org.bson.BsonInt32(from))
+                .append("DragSourceSlotId",new org.bson.BsonInt32(from))
+                .append("DragItemStackId",new BsonString(item))
+                .append("DragPressedMouseButton",new org.bson.BsonInt32(3));
+            game.handle(new CustomPageEvent(CustomPageEventType.Data,event.toJson()));
+            return true;
+        }
+        return false;
+    }
+
+    void drag(int section,int from,String target,int to,String item,boolean one) {
+        drag(section,from,target,to,item,one,0);
+    }
+
+    void drag(int section,int from,String target,int to,String item,boolean one,int quantity) {
+        dragCaptured(dragSection(section),from,target,to,item,one,quantity);
+    }
+
+    void dragCaptured(int section,int from,String target,int to,String item,boolean one,int quantity) {
+        var event=new BsonDocument("DropGrid",new BsonString(target))
+            .append("SlotIndex",new org.bson.BsonInt32(to))
+            .append("DragSourceInventorySectionId",new org.bson.BsonInt32(section))
+            .append("DragSourceSlotId",new org.bson.BsonInt32(from))
+            .append("DragItemStackId",new BsonString(item))
+            .append("DragPressedMouseButton",new org.bson.BsonInt32(one ? 3 : 1));
+        if (quantity>0) event.append("DragItemStackQuantity",new org.bson.BsonInt32(quantity));
+        game.handle(new CustomPageEvent(CustomPageEventType.Data,event.toJson()));
+    }
+
+    void middleClick(String grid, int slot) {
+        game.handle(new CustomPageEvent(CustomPageEventType.Data,
+            "{\"Grid\":\"" + grid + "\",\"SlotIndex\":" + slot + ",\"PressedMouseButton\":2}"));
+    }
+
+    void shiftClick(String grid, int slot, boolean right) {
+        game.handle(new CustomPageEvent(CustomPageEventType.Data,
+            "{\"Grid\":\"" + grid + "\",\"SlotIndex\":" + slot + ",\"ShiftHeld\":true,\"PressedMouseButton\":" + (right ? 3 : 1) + "}"));
+    }
+
+    /** Simulate a physical modifier through the same packet watcher as the client. */
+    void control(boolean right,com.hypixel.hytale.protocol.InputActionTrigger trigger) {
+        var event=new com.hypixel.hytale.protocol.packets.player.ClientInputAction(
+            right ? "Lattice_Select_RCtrl" : "Lattice_Select_LCtrl",trigger);
+        PacketAdapters.__handleInbound(ref().getPacketHandler(),event);
+    }
+
+    /** The direct action on a slot. Lattice drag sources use Ctrl for a direct left click. */
     void click(String grid, int slot, boolean right) {
+        var actor=ref().getReference();
+        var page=actor.getStore().getComponent(actor,com.hypixel.hytale.server.core.entity.entities.Player.getComponentType()).getPageManager().getCustomPage();
+        boolean ctrl=!right && (page instanceof com.hytaleinfinite.lattice.Console
+                || page instanceof com.hytaleinfinite.lattice.NetworkTool) && text(grid+".AreItemsDraggable").equals("true");
+        if (ctrl) control(false,com.hypixel.hytale.protocol.InputActionTrigger.Started);
+        try { plainClick(grid,slot,right); }
+        finally { if (ctrl) control(false,com.hypixel.hytale.protocol.InputActionTrigger.Completed); }
+    }
+
+    void plainClick(String grid, int slot, boolean right) {
         game.handle(new CustomPageEvent(CustomPageEventType.Data,
             "{\"Grid\":\"" + grid + "\",\"SlotIndex\":" + slot + ",\"PressedMouseButton\":" + (right ? 3 : 1) + "}"));
     }
@@ -439,10 +552,13 @@ final class PretendPlayer {
             arrived.absolutePosition = arrival.modelTransform.position;
             game.handle(arrived);
         } else if (packet instanceof CustomHud hud && ("Infinite_Kinetic_Instruments".equals(hud.hudId)
+            || "Infinite_Lattice_Compass".equals(hud.hudId)
             || "Infinite_Kinetic_Tools".equals(hud.hudId)
             || "Infinite_Kinetic_Captions".equals(hud.hudId)
             || "Infinite_Kinetic_Cab".equals(hud.hudId))) {
+            rememberLayouts(hud.commands);
             var readings = switch (hud.hudId) {
+                case "Infinite_Lattice_Compass" -> compass;
                 case "Infinite_Kinetic_Cab" -> cab;
                 case "Infinite_Kinetic_Tools" -> tools;
                 case "Infinite_Kinetic_Captions" -> captions;
@@ -451,9 +567,14 @@ final class PretendPlayer {
             if (hud.clear) {
                 readings.clear();
                 if (readings == instruments) instrumentStyle.clear();
+                if (readings == compass) compassMarks.clear();
             }
             if (hud.commands != null) {
                 for (var command : hud.commands) {
+                    if (readings == compass && command.selector != null && command.data != null && command.selector.endsWith(".Anchor")) {
+                        var data = BsonDocument.parse(command.data).get("0");
+                        if (data != null && data.isDocument()) compassMarks.put(command.selector, data.asDocument());
+                    }
                     if (readings == instruments && command.selector != null && command.data != null
                             && (command.selector.endsWith(".Anchor") || command.selector.endsWith(".Background"))) {
                         var data = BsonDocument.parse(command.data).get("0");
@@ -467,7 +588,10 @@ final class PretendPlayer {
             }
             if (readings == instruments) instrumentUpdates.incrementAndGet();
         } else if (packet instanceof CustomPage page) {
+            rememberLayouts(page.commands);
             if (page.isInitial) {
+                pageBindings=page.eventBindings;
+                sections.clear();
                 seen.clear();
                 slots.clear();
                 texts.clear();
@@ -481,8 +605,9 @@ final class PretendPlayer {
         } else if (packet instanceof com.hypixel.hytale.protocol.packets.player.DisplayDebug outline
                 && outline.shape == com.hypixel.hytale.protocol.DebugShape.Cube
                 && outline.flags == com.hypixel.hytale.server.core.modules.debug.DebugUtils.FLAG_NO_SOLID
-                && outline.matrix != null && outline.matrix.length == 16 && outline.color.y() > .8f) {
-            surveyOutline = outline;
+                && outline.matrix != null && outline.matrix.length == 16) {
+            if (outline.color.y() > .8f) surveyOutline = outline;
+            if (outline.time == 12) fieldOutlines.add(outline);
         } else if (packet instanceof ShowTriggerVolumePastePrefabPreview model) {
             blueprint = model;
             projections.incrementAndGet();
@@ -503,6 +628,12 @@ final class PretendPlayer {
                     && y >= cancel.regionMin.y && y <= cancel.regionMax.y
                     && z >= cancel.regionMin.z && z <= cancel.regionMax.z;
             });
+        } else if (packet instanceof com.hypixel.hytale.protocol.packets.interface_.Notification note
+                && note.message != null && "Lattice milestone".equals(note.message.rawText)) {
+            progressNotices.add(note.secondaryMessage == null ? "" : note.secondaryMessage.messageId);
+        } else if (packet instanceof com.hypixel.hytale.protocol.packets.interface_.Notification note
+                && note.message != null && "Lattice order complete".equals(note.message.rawText)) {
+            orderNotices.add(note.secondaryMessage == null ? "" : note.secondaryMessage.rawText);
         } else if (packet instanceof com.hypixel.hytale.protocol.packets.interface_.Notification note
                 && note.message != null && "Workshop milestone".equals(note.message.rawText)) {
             milestones.add(note.secondaryMessage == null ? "" : note.secondaryMessage.rawText);
@@ -574,8 +705,12 @@ final class PretendPlayer {
             int dot = command.selector.lastIndexOf('.');
             String part = dot < 0 ? command.selector : command.selector.substring(0, dot);
             BsonValue value = BsonDocument.parse(command.data).get("0");
-            if (command.selector.endsWith(".AutoFocus")) {
-                texts.put(part+".AutoFocus",Boolean.toString(value.asBoolean().getValue()));
+            if (command.selector.endsWith(".AutoFocus") || command.selector.endsWith(".AreItemsDraggable")) {
+                texts.put(command.selector,Boolean.toString(value.asBoolean().getValue()));
+            } else if (command.selector.endsWith(".InventorySectionId")) {
+                int section=value.asNumber().intValue();
+                sections.put(100+section%100,section);
+                texts.put(command.selector,Integer.toString(section));
             } else if (command.selector.endsWith(".Slots")) {
                 slots.put(part, value.asArray().stream().map(slot -> stack(slot.asDocument())).toList());
             } else if (command.selector.endsWith(".Text") || command.selector.endsWith(".Value") && value.isString()) {

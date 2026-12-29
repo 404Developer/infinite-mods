@@ -1,0 +1,164 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Quantum_Link.name",
+    "Description": "lattice.items.Lattice_Quantum_Link.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Quantum_Link.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Controller",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Dense_Energy_Cell",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Lattice_Memory_16K",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 8
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Quantum_Link.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Quantum_Link.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Quantum_Link"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Powered": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Link_Powered.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Link_Powered.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#024"
+          }
+        },
+        "Primed": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Link_Primed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Link_Primed.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#305"
+          }
+        },
+        "Linked": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Link_Linked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Link_Linked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#056"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Quantum_Link_Orbit.blockyanim",
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Lattice_Phase",
+              "TargetNodeName": "Inner0",
+              "Scale": 1
+            }
+          ]
+        },
+        "Conflict": {
+          "CustomModel": "Blocks/Infinite/Lattice/Quantum_Link_Conflict.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Quantum_Link_Conflict.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#510"
+          }
+        }
+      }
+    },
+    "HitboxType": "Lattice_Quantum_Link",
+    "InteractionHitboxType": "Lattice_Quantum_Link"
+  }
+}

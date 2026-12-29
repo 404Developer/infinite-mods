@@ -1,0 +1,76 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LightInfluence": 0,
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": false,
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Lattice_Phase.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.18,
+          "Max": 0.29
+        }
+      },
+      "Opacity": 1,
+      "Rotation": {
+        "Z": {
+          "Min": -180,
+          "Max": 180
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 0.85
+      },
+      "55": {
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.03,
+            "Max": 0.03
+          }
+        }
+      }
+    }
+  },
+  "ParticleLifeSpan": {
+    "Min": 0.2,
+    "Max": 0.42
+  },
+  "SpawnRate": {
+    "Min": 13,
+    "Max": 13
+  },
+  "SpawnBurst": true,
+  "MaxConcurrentParticles": 13,
+  "TotalParticles": {
+    "Min": 13,
+    "Max": 13
+  },
+  "LifeSpan": 0.52,
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 1.6,
+      "Max": 3.8
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": -75,
+      "Max": 75
+    }
+  }
+}

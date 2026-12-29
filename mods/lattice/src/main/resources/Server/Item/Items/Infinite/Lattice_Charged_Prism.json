@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Charged_Prism.name",
+    "Description": "lattice.items.Lattice_Charged_Prism.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Charged_Prism.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Charged_Prism.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Charged_Prism.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true
+}

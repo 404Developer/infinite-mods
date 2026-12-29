@@ -214,11 +214,16 @@ final class SelfTest {
         boolean printer = System.getProperty("infinite.test", "").startsWith("printer");
         boolean rift = "acceleratorResume".equals(System.getProperty("infinite.test"));
         boolean fission = System.getProperty("infinite.test", "").startsWith("fission");
+        boolean lattice = System.getProperty("infinite.test", "").startsWith("lattice");
         boolean restart = "circuitryFreeze".equals(System.getProperty("infinite.test"))
             || "circuitryResume".equals(System.getProperty("infinite.test"));
-        if (direct || glyph || rootstock || reload || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
+        if (direct || lattice || glyph || rootstock || reload || gate || stockWorld || printer || restart || rift || fission || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
-            step(0, () -> when(center::isDone, 600, () -> {
+            // Cold terrain generation can outlast 600 ticks on a busy host.
+            // Only the initial section wait changes. All in-world deadlines
+            // and the whole-suite watchdog still apply.
+            int startupTicks = lattice ? Math.max(600, 90 * world.getTps()) : 600;
+            step(0, () -> when(center::isDone, startupTicks, () -> {
                 var ref = center.getNow(null);
                 if (ref == null) {
                     fail("test section did not load");
@@ -232,6 +237,12 @@ final class SelfTest {
                     .run("glyphResume".equals(System.getProperty("infinite.test")), this::finish));
                 else if (rootstock) later(4, () -> new RootstockTests(this, world, OX + 2, DY + 3, OZ + 2)
                     .run("rootstockResume".equals(System.getProperty("infinite.test")), this::finish));
+                else if ("latticeScale".equals(System.getProperty("infinite.test"))) later(4, () ->
+                    new LatticeScaleTests(this, world, OX + 6, DY - 16, OZ + 6).run(this::finish));
+                else if ("latticeSurvival".equals(System.getProperty("infinite.test"))) later(4, () ->
+                    new LatticeSurvivalTests(this, world, OX + 7, DY, OZ + 7).run(this::finish));
+                else if (lattice) later(4, () -> new LatticeTests(this, world, OX + 2, DY + 3, OZ + 2)
+                    .run("latticeResume".equals(System.getProperty("infinite.test")), this::finish));
                 else if (restart) later(4, () -> new CircuitryRestartTests(this, world, OX, DY, OZ)
                     .run("circuitryResume".equals(System.getProperty("infinite.test")), this::finish));
                 else if (fission) later(4, () -> new FissionRestartTests(this, world, OX, DY, OZ)
@@ -253,9 +264,16 @@ final class SelfTest {
             // The resumed rift also scans three full 33³ shells for vetoed and approved pulls.
             int deadline = rift ? 1200 + 3 * (282 + 3 * world.getTps()) : "gate".equals(System.getProperty("infinite.test")) ? 2600
                 : glyph ? 2100 + ("glyphFreeze".equals(System.getProperty("infinite.test")) ? 150 : 90) * world.getTps()
+                // Survival plays the progression chain, then pays 703 fixed orders and the wall batches across
+                // 18 production lanes (up to 150 seconds), and finishes with the dye trials.
+                : "latticeSurvival".equals(System.getProperty("infinite.test")) ? 1800 + 240 * world.getTps()
+                // The restart visitor now runs the tray and two-player input
+                // trials before the final scene reloads. Allow time for the
+                // whole itinerary without extending any individual wait.
+                : lattice ? 1800 + ("latticeResume".equals(System.getProperty("infinite.test")) ? 450 : 120) * world.getTps()
                 : restart || reload ? 1200 + 24 * world.getTps() : 1200;
             step(deadline, () -> {
-                fail(glyph ? "Glyph workshop timed out" : rootstock ? "Rootstock test timed out" : rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : reload ? "Signals reload timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
+                fail(lattice ? "Lattice server trial timed out" : glyph ? "Glyph workshop timed out" : rootstock ? "Rootstock test timed out" : rift ? "Accelerator restart timed out" : fission ? "Fission restart timed out" : restart ? "Circuitry restart timed out" : printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : reload ? "Signals reload timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -965,6 +983,7 @@ final class SelfTest {
             // Both plants need a nearby player, including the small one beyond the far wall.
             case "fissionFreeze", "fissionResume" -> wake(OX, new int[]{DY, DY + 32, DY + 64})
                 | wake(OX + 64, new int[]{DY + 64});
+            case "latticeFreeze", "latticeResume", "latticeSurvival", "latticeScale" -> wake(OX, new int[]{DY, DY + 32, DY + 64, DY + 96});
             case "glyphFreeze", "glyphResume", "rootstockFreeze", "rootstockResume", "grid", "direct", "signalsReload", "acceleratorResume", "circuitryFreeze", "circuitryResume", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
@@ -2378,6 +2397,11 @@ final class SelfTest {
         if (!Blocks.place(world, x, y, z, id, facing)
                 && !("air".equals(id) && Blocks.type(world, x, y, z) == BlockType.EMPTY)) {
             fail("could not place " + id + " at " + x + " " + y + " " + z);
+        } else if ("Lattice_Interface".equals(id)) {
+            // The shared machines use a direct grid inlet for inspection
+            // and supply. Blank-slot fixtures use Blocks.place directly.
+            var inlet=com.hytaleinfinite.lattice.Device.at(world,x,y,z);
+            if (inlet!=null) inlet.configure(facing,null,0,0);
         }
     }
 

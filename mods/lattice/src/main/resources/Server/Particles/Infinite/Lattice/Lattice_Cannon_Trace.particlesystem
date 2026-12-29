@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Cannon_Trace"
+    }
+  ],
+  "BoundingRadius": 1,
+  "CullDistance": 96,
+  "LifeSpan": 0.32
+}

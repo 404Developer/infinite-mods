@@ -914,6 +914,15 @@ public final class PoweredMachine implements Component<ChunkStore>, CarriedPower
         return held;
     }
 
+    @Override public boolean releaseForTransfer() {
+        energy = 0;
+        input.clear();
+        output.clear();
+        separated.set("", 0);
+        clearBatch();
+        return true;
+    }
+
     private void clearBatch() {
         making = null;
         progress = 0;

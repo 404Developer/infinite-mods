@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Logic_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Prism",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Memory_1K",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Memory_1K",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Cell_Chest.name",
+    "Description": "lattice.items.Lattice_Cell_Chest.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Cell_Chest.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Terminal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Glass_Cable",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort",
+      "FluidPort",
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Cell_Chest.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Cell_Chest",
+          "Mode": 2
+        },
+        "LatticeEnergy": {
+          "Capacity": 4000
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "LatticeFaceUse"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Lit0": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Online.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Lit1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_White.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Lit2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Orange.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#520"
+          }
+        },
+        "Lit3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Magenta.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#514"
+          }
+        },
+        "Lit4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Light_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#235"
+          }
+        },
+        "Lit5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Yellow.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#541"
+          }
+        },
+        "Lit6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Lime.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#351"
+          }
+        },
+        "Lit7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Pink.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#523"
+          }
+        },
+        "Lit8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#345"
+          }
+        },
+        "Lit9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Light_Gray.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#445"
+          }
+        },
+        "Lit10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Cyan.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#045"
+          }
+        },
+        "Lit11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Purple.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#315"
+          }
+        },
+        "Lit12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#125"
+          }
+        },
+        "Lit13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Brown.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#521"
+          }
+        },
+        "Lit14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Green.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#252"
+          }
+        },
+        "Lit15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Red.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#511"
+          }
+        },
+        "Lit16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Cell_Chest_Black.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Cell_Chest_Online.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#335"
+          }
+        }
+      }
+    }
+  }
+}

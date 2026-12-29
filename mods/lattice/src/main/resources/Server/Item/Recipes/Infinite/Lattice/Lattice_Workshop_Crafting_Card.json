@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Basic_Card",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Bench_WorkBench",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Crafting_Card",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Crafting_Card",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Lattice/Charger_Coil_1.ogg",
+        "Sounds/Infinite/Lattice/Charger_Coil_2.ogg"
+      ],
+      "Looping": true,
+      "FadeIn": 0.03,
+      "Volume": 0
+    }
+  ],
+  "Volume": -7,
+  "MaxInstance": 8,
+  "Parent": "SFX_Attn_Quiet"
+}

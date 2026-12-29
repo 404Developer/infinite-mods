@@ -1,0 +1,22 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Lattice/Chamber_Burn_1.ogg",
+        "Sounds/Infinite/Lattice/Chamber_Burn_2.ogg",
+        "Sounds/Infinite/Lattice/Chamber_Burn_3.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 1,
+      "RandomSettings": {
+        "MinPitch": -0.12,
+        "MaxPitch": 0.12,
+        "MinVolume": -0.4,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -8,
+  "MaxInstance": 5,
+  "Parent": "SFX_Attn_Quiet"
+}

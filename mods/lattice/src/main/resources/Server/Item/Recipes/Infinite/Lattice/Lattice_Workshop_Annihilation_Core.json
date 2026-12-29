@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Logic_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Phase_Dust",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Ember_Prism",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Annihilation_Core",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Annihilation_Core",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

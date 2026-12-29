@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Entangled_Singularity.name",
+    "Description": "lattice.items.Lattice_Entangled_Singularity.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Entangled_Singularity.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Entangled_Singularity.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Entangled_Singularity.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true
+}

@@ -1,0 +1,164 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Assembler.name",
+    "Description": "lattice.items.Lattice_Assembler.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Assembler.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Annihilation_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Formation_Core",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Engineering_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Assembler.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Assembler.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Assembler"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Online": {
+          "CustomModel": "Blocks/Infinite/Lattice/Assembler_Online.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Assembler_Online.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#023"
+          }
+        },
+        "Stalled": {
+          "CustomModel": "Blocks/Infinite/Lattice/Assembler_Stalled.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Assembler_Stalled.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#420"
+          }
+        },
+        "Ready": {
+          "CustomModel": "Blocks/Infinite/Lattice/Assembler_Ready.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Assembler_Ready.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#052"
+          }
+        },
+        "Printing": {
+          "CustomModel": "Blocks/Infinite/Lattice/Assembler_Printing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Assembler_Printing.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#068"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Assembler_Printing.blockyanim",
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Lattice_Mote",
+              "TargetNodeName": "Lens1",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Assembler",
+    "InteractionHitboxType": "Lattice_Assembler"
+  }
+}

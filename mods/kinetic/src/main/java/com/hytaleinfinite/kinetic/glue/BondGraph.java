@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.glue;
 
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -133,6 +134,10 @@ final class BondGraph {
     }
 
     /** A read-only safety check. Leave stale face cleanup to the regular sweep. */
+    boolean intersects(BlockMotion.LoadArea area) {
+        return nodes.keySet().longStream().anyMatch(area);
+    }
+
     boolean attached(long pos) {
         return nodes.containsKey(pos);
     }

@@ -43,6 +43,7 @@ public final class SelfTestPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new RiftContactTests.Guard());
         getEntityStoreRegistry().registerSystem(new PulverizerGuardTests.Guard());
         getEntityStoreRegistry().registerSystem(new BreakGuard());
+        getEntityStoreRegistry().registerSystem(new LatticeStrikeGuard());
         getEntityStoreRegistry().registerSystem(new FieldContactTests.Protection());
         getEntityStoreRegistry().registerSystem(new TreeSettlementTests());
         getEntityStoreRegistry().registerSystem(new AssemblyPracticeTests.Placement());
@@ -65,7 +66,7 @@ public final class SelfTestPlugin extends JavaPlugin {
                 return;
             }
             if ((suite.startsWith("gate") || suite.equals("stockWorld") || suite.equals("transmission")
-                    || suite.equals("automation") || suite.equals("augments") || suite.startsWith("glyph")
+                    || suite.equals("automation") || suite.equals("augments") || suite.startsWith("glyph") || suite.startsWith("lattice")
                     || suite.equals("circuitryFreeze") || suite.equals("circuitryResume") || accelerator)
                     && !"default".equals(name)) return;
             first.compareAndSet(null, event.getWorld());

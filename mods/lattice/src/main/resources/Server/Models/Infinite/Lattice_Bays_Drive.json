@@ -1,0 +1,239 @@
+{
+  "Model": "NPC/Infinite/Lattice/Lattice_Bays.blockymodel",
+  "Texture": "NPC/Infinite/Lattice/Lattice_Bays.png",
+  "EyeHeight": 0.5,
+  "HitBox": {
+    "Min": {
+      "X": -0.4,
+      "Y": 0.05,
+      "Z": -0.4
+    },
+    "Max": {
+      "X": 0.4,
+      "Y": 0.95,
+      "Z": 0.4
+    }
+  },
+  "RandomAttachmentSets": {
+    "Bay0": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay1": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay2": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay3": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay4": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay5": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay6": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_6.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_6.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_6.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_6.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_6.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay7": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_7.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_7.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_7.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_7.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_7.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay8": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_8.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_8.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_8.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_8.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_8.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    },
+    "Bay9": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_9.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_9.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_9.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_9.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Drive_9.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Drive_Full.png"
+      }
+    }
+  }
+}

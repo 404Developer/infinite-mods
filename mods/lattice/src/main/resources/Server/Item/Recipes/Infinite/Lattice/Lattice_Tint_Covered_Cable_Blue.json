@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Covered_Cable",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Blue",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Covered_Cable_Blue",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Covered_Cable_Blue",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

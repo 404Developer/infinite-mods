@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Steam"
+    }
+  ],
+  "BoundingRadius": 2,
+  "CullDistance": 36,
+  "LifeSpan": 0.85
+}

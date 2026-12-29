@@ -1,0 +1,957 @@
+{
+  "Model": "NPC/Infinite/Lattice/Lattice_Branches_32.blockymodel",
+  "Texture": "NPC/Infinite/Lattice/Lattice_Branches_32.png",
+  "EyeHeight": 0.15,
+  "HitBox": {
+    "Min": {
+      "X": -0.48,
+      "Y": -0.35,
+      "Z": -0.48
+    },
+    "Max": {
+      "X": 0.48,
+      "Y": 0.7,
+      "Z": 0.48
+    }
+  },
+  "RandomAttachmentSets": {
+    "Hub": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Load_32.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    },
+    "Arm0": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    },
+    "Arm1": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_1.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    },
+    "Arm2": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_2.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    },
+    "Arm3": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_3.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    },
+    "Arm4": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_4.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    },
+    "Arm5": {
+      "N0": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_0.png"
+      },
+      "N1": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_1.png"
+      },
+      "N2": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_2.png"
+      },
+      "N3": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_3.png"
+      },
+      "N4": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_4.png"
+      },
+      "N5": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_5.png"
+      },
+      "N6": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_6.png"
+      },
+      "N7": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_7.png"
+      },
+      "N8": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_8.png"
+      },
+      "N9": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_9.png"
+      },
+      "N10": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_10.png"
+      },
+      "N11": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_11.png"
+      },
+      "N12": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_12.png"
+      },
+      "N13": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_13.png"
+      },
+      "N14": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_14.png"
+      },
+      "N15": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_15.png"
+      },
+      "N16": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_16.png"
+      },
+      "N17": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_17.png"
+      },
+      "N18": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_18.png"
+      },
+      "N19": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_19.png"
+      },
+      "N20": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_20.png"
+      },
+      "N21": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_21.png"
+      },
+      "N22": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_22.png"
+      },
+      "N23": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_23.png"
+      },
+      "N24": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_24.png"
+      },
+      "N25": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_25.png"
+      },
+      "N26": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_26.png"
+      },
+      "N27": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_27.png"
+      },
+      "N28": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_28.png"
+      },
+      "N29": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_29.png"
+      },
+      "N30": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_30.png"
+      },
+      "N31": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_31.png"
+      },
+      "N32": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Branches_32_5.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Load_32_32.png"
+      }
+    }
+  }
+}

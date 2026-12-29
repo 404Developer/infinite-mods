@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Prism_Glass",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Yellow",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Radiant_Glass",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Radiant_Glass",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

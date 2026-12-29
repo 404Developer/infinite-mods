@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Void_Essence",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Rift_Dust",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Rift_Dust",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Lattice_Inscriber"
+    }
+  ],
+  "TimeSeconds": 1
+}

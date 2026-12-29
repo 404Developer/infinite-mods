@@ -101,7 +101,7 @@ public final class Depots {
     }
 
     /** Whether a machine that works from above stands over this block, with nothing between them. */
-    private static boolean isUnderMachine(World world, int x, int y, int z) {
+    static boolean isUnderMachine(World world, int x, int y, int z) {
         KineticBlock over = KineticBlock.of(Blocks.type(world, x, y + 2, z));
         return over != null && over.overhead() && Blocks.isClear(Blocks.type(world, x, y + 1, z));
     }

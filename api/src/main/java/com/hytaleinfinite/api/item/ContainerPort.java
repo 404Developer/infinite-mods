@@ -41,6 +41,11 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
         int done = 0;
         for (ItemContainer container : into) {
             ItemStack rest = done == 0 ? stack : stack.withQuantity(wanted - done);
+            if (container instanceof Containers.Intake limited) {
+                int room = limited.roomFor(rest);
+                if (room <= 0) continue;
+                if (room < rest.getQuantity()) rest = rest.withQuantity(room);
+            }
             done += simulate ? room(container, rest) : add(container, rest);
             if (done >= wanted) {
                 break;

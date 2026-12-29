@@ -247,7 +247,7 @@ public final class EnergyLookup {
             if (component instanceof EnergyStorage storage) {
                 if (!accessible(component, world, x, y, z, base, side)) return null;
                 long source = side == null ? base : BlockPos.pack(x + side.dx, y + side.dy, z + side.dz);
-                return new Saved(storage, world, bx, by, bz, type, source);
+                return new Saved(storage, world, bx, by, bz, type, source, side);
             }
         }
         // A linked layer may filter its own sided view using its host's current setting.
@@ -502,11 +502,14 @@ public final class EnergyLookup {
 
     /** A block component's storage that flags the block's chunk for saving whenever it changes. */
     private record Saved(EnergyStorage storage, World world, int x, int y, int z,
-                         ComponentType<ChunkStore, ? extends Component<ChunkStore>> type, long source) implements EnergyStorage {
+                         ComponentType<ChunkStore, ? extends Component<ChunkStore>> type, long source,
+                         @Nullable Direction side) implements EnergyStorage {
         // A moving or rebuilt machine leaves its former store detached, even if the next
         // machine to occupy this cell has the same block id.
         private boolean available() {
-            return BlockEntities.get(type, world, x, y, z) == storage && Assemblies.isReady(world, x, y, z);
+            // A wrench can rotate a fixed socket without replacing the component.
+            return BlockEntities.get(type, world, x, y, z) == storage && Assemblies.isReady(world, x, y, z)
+                && (side == null || !(storage instanceof ControllerPorts ports) || ports.hasPort(world, x, y, z, side));
         }
 
         @Override

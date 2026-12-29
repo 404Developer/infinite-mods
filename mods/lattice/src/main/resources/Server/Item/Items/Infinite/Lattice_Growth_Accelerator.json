@@ -1,0 +1,143 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Growth_Accelerator.name",
+    "Description": "lattice.items.Lattice_Growth_Accelerator.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Growth_Accelerator.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Power_Fibre",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Lattice_Phase_Crystal",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Lattice_Charged_Prism",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Growth_Accelerator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Growth_Accelerator.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Growth_Accelerator"
+        },
+        "LatticeEnergy": {
+          "Capacity": 4000
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Powered": {
+          "CustomModel": "Blocks/Infinite/Lattice/Growth_Accelerator_Powered.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Growth_Accelerator_Powered.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#058"
+          }
+        },
+        "Growth": {
+          "CustomModel": "Blocks/Infinite/Lattice/Growth_Accelerator_Growth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Lattice/Growth_Accelerator_Growth.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Lattice/Growth_Accelerator_Growth.blockyanim",
+          "Looping": false,
+          "Light": {
+            "Color": "#49A"
+          },
+          "Particles": [
+            {
+              "SystemId": "Lattice_Sprout",
+              "TargetNodeName": "Wake1",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Lattice_Growth_Accelerator",
+    "InteractionHitboxType": "Lattice_Growth_Accelerator"
+  }
+}

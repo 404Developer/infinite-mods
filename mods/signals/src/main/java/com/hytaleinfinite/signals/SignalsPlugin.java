@@ -121,6 +121,11 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     }
 
     @Override
+    public boolean sampled(World world, long pos) {
+        return SignalNetwork.of(world).sampled(pos);
+    }
+
+    @Override
     public int input(World world, long pos) {
         return SignalNetwork.of(world).input(pos);
     }

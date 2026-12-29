@@ -1,0 +1,637 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Survey_Compass.name",
+    "Description": "lattice.items.Lattice_Survey_Compass.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Survey_Compass.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Lattice/Survey_Compass.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "LatticeHandheld"
+        }
+      ]
+    }
+  },
+  "ItemAppearanceConditions": {
+    "Lattice_Bearing": [
+      {
+        "Condition": [
+          1,
+          1
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_1.blockymodel"
+      },
+      {
+        "Condition": [
+          2,
+          2
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_2.blockymodel"
+      },
+      {
+        "Condition": [
+          3,
+          3
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_3.blockymodel"
+      },
+      {
+        "Condition": [
+          4,
+          4
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_4.blockymodel"
+      },
+      {
+        "Condition": [
+          5,
+          5
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_5.blockymodel"
+      },
+      {
+        "Condition": [
+          6,
+          6
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_6.blockymodel"
+      },
+      {
+        "Condition": [
+          7,
+          7
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_7.blockymodel"
+      },
+      {
+        "Condition": [
+          8,
+          8
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_8.blockymodel"
+      },
+      {
+        "Condition": [
+          9,
+          9
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_9.blockymodel"
+      },
+      {
+        "Condition": [
+          10,
+          10
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_10.blockymodel"
+      },
+      {
+        "Condition": [
+          11,
+          11
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_11.blockymodel"
+      },
+      {
+        "Condition": [
+          12,
+          12
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_12.blockymodel"
+      },
+      {
+        "Condition": [
+          13,
+          13
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_13.blockymodel"
+      },
+      {
+        "Condition": [
+          14,
+          14
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_14.blockymodel"
+      },
+      {
+        "Condition": [
+          15,
+          15
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_15.blockymodel"
+      },
+      {
+        "Condition": [
+          16,
+          16
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_16.blockymodel"
+      },
+      {
+        "Condition": [
+          17,
+          17
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_17.blockymodel"
+      },
+      {
+        "Condition": [
+          18,
+          18
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_18.blockymodel"
+      },
+      {
+        "Condition": [
+          19,
+          19
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_19.blockymodel"
+      },
+      {
+        "Condition": [
+          20,
+          20
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_20.blockymodel"
+      },
+      {
+        "Condition": [
+          21,
+          21
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_21.blockymodel"
+      },
+      {
+        "Condition": [
+          22,
+          22
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_22.blockymodel"
+      },
+      {
+        "Condition": [
+          23,
+          23
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_23.blockymodel"
+      },
+      {
+        "Condition": [
+          24,
+          24
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_24.blockymodel"
+      },
+      {
+        "Condition": [
+          25,
+          25
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_25.blockymodel"
+      },
+      {
+        "Condition": [
+          26,
+          26
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_26.blockymodel"
+      },
+      {
+        "Condition": [
+          27,
+          27
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_27.blockymodel"
+      },
+      {
+        "Condition": [
+          28,
+          28
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_28.blockymodel"
+      },
+      {
+        "Condition": [
+          29,
+          29
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_29.blockymodel"
+      },
+      {
+        "Condition": [
+          30,
+          30
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_30.blockymodel"
+      },
+      {
+        "Condition": [
+          31,
+          31
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_31.blockymodel"
+      },
+      {
+        "Condition": [
+          32,
+          32
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_32.blockymodel"
+      },
+      {
+        "Condition": [
+          33,
+          33
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_33.blockymodel"
+      },
+      {
+        "Condition": [
+          34,
+          34
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_34.blockymodel"
+      },
+      {
+        "Condition": [
+          35,
+          35
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_35.blockymodel"
+      },
+      {
+        "Condition": [
+          36,
+          36
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_36.blockymodel"
+      },
+      {
+        "Condition": [
+          37,
+          37
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_37.blockymodel"
+      },
+      {
+        "Condition": [
+          38,
+          38
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_38.blockymodel"
+      },
+      {
+        "Condition": [
+          39,
+          39
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_39.blockymodel"
+      },
+      {
+        "Condition": [
+          40,
+          40
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_40.blockymodel"
+      },
+      {
+        "Condition": [
+          41,
+          41
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_41.blockymodel"
+      },
+      {
+        "Condition": [
+          42,
+          42
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_42.blockymodel"
+      },
+      {
+        "Condition": [
+          43,
+          43
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_43.blockymodel"
+      },
+      {
+        "Condition": [
+          44,
+          44
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_44.blockymodel"
+      },
+      {
+        "Condition": [
+          45,
+          45
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_45.blockymodel"
+      },
+      {
+        "Condition": [
+          46,
+          46
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_46.blockymodel"
+      },
+      {
+        "Condition": [
+          47,
+          47
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_47.blockymodel"
+      },
+      {
+        "Condition": [
+          48,
+          48
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_48.blockymodel"
+      },
+      {
+        "Condition": [
+          49,
+          49
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_49.blockymodel"
+      },
+      {
+        "Condition": [
+          50,
+          50
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_50.blockymodel"
+      },
+      {
+        "Condition": [
+          51,
+          51
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_51.blockymodel"
+      },
+      {
+        "Condition": [
+          52,
+          52
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_52.blockymodel"
+      },
+      {
+        "Condition": [
+          53,
+          53
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_53.blockymodel"
+      },
+      {
+        "Condition": [
+          54,
+          54
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_54.blockymodel"
+      },
+      {
+        "Condition": [
+          55,
+          55
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_55.blockymodel"
+      },
+      {
+        "Condition": [
+          56,
+          56
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_56.blockymodel"
+      },
+      {
+        "Condition": [
+          57,
+          57
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_57.blockymodel"
+      },
+      {
+        "Condition": [
+          58,
+          58
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_58.blockymodel"
+      },
+      {
+        "Condition": [
+          59,
+          59
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_59.blockymodel"
+      },
+      {
+        "Condition": [
+          60,
+          60
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_60.blockymodel"
+      },
+      {
+        "Condition": [
+          61,
+          61
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_61.blockymodel"
+      },
+      {
+        "Condition": [
+          62,
+          62
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_62.blockymodel"
+      },
+      {
+        "Condition": [
+          63,
+          63
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_63.blockymodel"
+      },
+      {
+        "Condition": [
+          64,
+          64
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_64.blockymodel"
+      },
+      {
+        "Condition": [
+          65,
+          65
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_65.blockymodel"
+      },
+      {
+        "Condition": [
+          66,
+          66
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_66.blockymodel"
+      },
+      {
+        "Condition": [
+          67,
+          67
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_67.blockymodel"
+      },
+      {
+        "Condition": [
+          68,
+          68
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_68.blockymodel"
+      },
+      {
+        "Condition": [
+          69,
+          69
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_69.blockymodel"
+      },
+      {
+        "Condition": [
+          70,
+          70
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_70.blockymodel"
+      },
+      {
+        "Condition": [
+          71,
+          71
+        ],
+        "Texture": "Items/Infinite/Lattice/Survey_Compass.png",
+        "Model": "Items/Infinite/Lattice/Bearing/Survey_Compass_71.blockymodel"
+      }
+    ]
+  }
+}

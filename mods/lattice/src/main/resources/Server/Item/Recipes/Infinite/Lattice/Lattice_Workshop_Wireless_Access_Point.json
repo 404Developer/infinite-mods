@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Calculation_Processor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Glass_Cable",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Wireless_Receiver",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Wireless_Access_Point",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Wireless_Access_Point",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

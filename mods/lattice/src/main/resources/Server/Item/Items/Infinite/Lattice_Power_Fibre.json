@@ -1,0 +1,413 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Power_Fibre.name",
+    "Description": "lattice.items.Lattice_Power_Fibre.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Lattice_Power_Fibre.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 100,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Lattice_Glass_Fibre",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Lattice_Charged_Prism",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 3,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Lattice/Power_Fibre.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d6d8da",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "LatticeDevice": {
+          "Kind": "Power_Fibre"
+        }
+      }
+    },
+    "InteractionHint": "lattice.interactionHints.console",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "LatticeConsole"
+            }
+          }
+        ]
+      }
+    },
+    "HitboxType": "Lattice_Link0",
+    "InteractionHitboxType": "Lattice_Link0",
+    "State": {
+      "Definitions": {
+        "Join1": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_1.blockymodel",
+          "HitboxType": "Lattice_Link1",
+          "InteractionHitboxType": "Lattice_Link1"
+        },
+        "Join2": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_2.blockymodel",
+          "HitboxType": "Lattice_Link2",
+          "InteractionHitboxType": "Lattice_Link2"
+        },
+        "Join3": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_3.blockymodel",
+          "HitboxType": "Lattice_Link3",
+          "InteractionHitboxType": "Lattice_Link3"
+        },
+        "Join4": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_4.blockymodel",
+          "HitboxType": "Lattice_Link4",
+          "InteractionHitboxType": "Lattice_Link4"
+        },
+        "Join5": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_5.blockymodel",
+          "HitboxType": "Lattice_Link5",
+          "InteractionHitboxType": "Lattice_Link5"
+        },
+        "Join6": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_6.blockymodel",
+          "HitboxType": "Lattice_Link6",
+          "InteractionHitboxType": "Lattice_Link6"
+        },
+        "Join7": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_7.blockymodel",
+          "HitboxType": "Lattice_Link7",
+          "InteractionHitboxType": "Lattice_Link7"
+        },
+        "Join8": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_8.blockymodel",
+          "HitboxType": "Lattice_Link8",
+          "InteractionHitboxType": "Lattice_Link8"
+        },
+        "Join9": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_9.blockymodel",
+          "HitboxType": "Lattice_Link9",
+          "InteractionHitboxType": "Lattice_Link9"
+        },
+        "Join10": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_10.blockymodel",
+          "HitboxType": "Lattice_Link10",
+          "InteractionHitboxType": "Lattice_Link10"
+        },
+        "Join11": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_11.blockymodel",
+          "HitboxType": "Lattice_Link11",
+          "InteractionHitboxType": "Lattice_Link11"
+        },
+        "Join12": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_12.blockymodel",
+          "HitboxType": "Lattice_Link12",
+          "InteractionHitboxType": "Lattice_Link12"
+        },
+        "Join13": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_13.blockymodel",
+          "HitboxType": "Lattice_Link13",
+          "InteractionHitboxType": "Lattice_Link13"
+        },
+        "Join14": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_14.blockymodel",
+          "HitboxType": "Lattice_Link14",
+          "InteractionHitboxType": "Lattice_Link14"
+        },
+        "Join15": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_15.blockymodel",
+          "HitboxType": "Lattice_Link15",
+          "InteractionHitboxType": "Lattice_Link15"
+        },
+        "Join16": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_16.blockymodel",
+          "HitboxType": "Lattice_Link16",
+          "InteractionHitboxType": "Lattice_Link16"
+        },
+        "Join17": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_17.blockymodel",
+          "HitboxType": "Lattice_Link17",
+          "InteractionHitboxType": "Lattice_Link17"
+        },
+        "Join18": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_18.blockymodel",
+          "HitboxType": "Lattice_Link18",
+          "InteractionHitboxType": "Lattice_Link18"
+        },
+        "Join19": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_19.blockymodel",
+          "HitboxType": "Lattice_Link19",
+          "InteractionHitboxType": "Lattice_Link19"
+        },
+        "Join20": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_20.blockymodel",
+          "HitboxType": "Lattice_Link20",
+          "InteractionHitboxType": "Lattice_Link20"
+        },
+        "Join21": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_21.blockymodel",
+          "HitboxType": "Lattice_Link21",
+          "InteractionHitboxType": "Lattice_Link21"
+        },
+        "Join22": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_22.blockymodel",
+          "HitboxType": "Lattice_Link22",
+          "InteractionHitboxType": "Lattice_Link22"
+        },
+        "Join23": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_23.blockymodel",
+          "HitboxType": "Lattice_Link23",
+          "InteractionHitboxType": "Lattice_Link23"
+        },
+        "Join24": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_24.blockymodel",
+          "HitboxType": "Lattice_Link24",
+          "InteractionHitboxType": "Lattice_Link24"
+        },
+        "Join25": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_25.blockymodel",
+          "HitboxType": "Lattice_Link25",
+          "InteractionHitboxType": "Lattice_Link25"
+        },
+        "Join26": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_26.blockymodel",
+          "HitboxType": "Lattice_Link26",
+          "InteractionHitboxType": "Lattice_Link26"
+        },
+        "Join27": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_27.blockymodel",
+          "HitboxType": "Lattice_Link27",
+          "InteractionHitboxType": "Lattice_Link27"
+        },
+        "Join28": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_28.blockymodel",
+          "HitboxType": "Lattice_Link28",
+          "InteractionHitboxType": "Lattice_Link28"
+        },
+        "Join29": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_29.blockymodel",
+          "HitboxType": "Lattice_Link29",
+          "InteractionHitboxType": "Lattice_Link29"
+        },
+        "Join30": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_30.blockymodel",
+          "HitboxType": "Lattice_Link30",
+          "InteractionHitboxType": "Lattice_Link30"
+        },
+        "Join31": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_31.blockymodel",
+          "HitboxType": "Lattice_Link31",
+          "InteractionHitboxType": "Lattice_Link31"
+        },
+        "Join32": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_32.blockymodel",
+          "HitboxType": "Lattice_Link32",
+          "InteractionHitboxType": "Lattice_Link32"
+        },
+        "Join33": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_33.blockymodel",
+          "HitboxType": "Lattice_Link33",
+          "InteractionHitboxType": "Lattice_Link33"
+        },
+        "Join34": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_34.blockymodel",
+          "HitboxType": "Lattice_Link34",
+          "InteractionHitboxType": "Lattice_Link34"
+        },
+        "Join35": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_35.blockymodel",
+          "HitboxType": "Lattice_Link35",
+          "InteractionHitboxType": "Lattice_Link35"
+        },
+        "Join36": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_36.blockymodel",
+          "HitboxType": "Lattice_Link36",
+          "InteractionHitboxType": "Lattice_Link36"
+        },
+        "Join37": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_37.blockymodel",
+          "HitboxType": "Lattice_Link37",
+          "InteractionHitboxType": "Lattice_Link37"
+        },
+        "Join38": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_38.blockymodel",
+          "HitboxType": "Lattice_Link38",
+          "InteractionHitboxType": "Lattice_Link38"
+        },
+        "Join39": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_39.blockymodel",
+          "HitboxType": "Lattice_Link39",
+          "InteractionHitboxType": "Lattice_Link39"
+        },
+        "Join40": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_40.blockymodel",
+          "HitboxType": "Lattice_Link40",
+          "InteractionHitboxType": "Lattice_Link40"
+        },
+        "Join41": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_41.blockymodel",
+          "HitboxType": "Lattice_Link41",
+          "InteractionHitboxType": "Lattice_Link41"
+        },
+        "Join42": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_42.blockymodel",
+          "HitboxType": "Lattice_Link42",
+          "InteractionHitboxType": "Lattice_Link42"
+        },
+        "Join43": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_43.blockymodel",
+          "HitboxType": "Lattice_Link43",
+          "InteractionHitboxType": "Lattice_Link43"
+        },
+        "Join44": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_44.blockymodel",
+          "HitboxType": "Lattice_Link44",
+          "InteractionHitboxType": "Lattice_Link44"
+        },
+        "Join45": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_45.blockymodel",
+          "HitboxType": "Lattice_Link45",
+          "InteractionHitboxType": "Lattice_Link45"
+        },
+        "Join46": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_46.blockymodel",
+          "HitboxType": "Lattice_Link46",
+          "InteractionHitboxType": "Lattice_Link46"
+        },
+        "Join47": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_47.blockymodel",
+          "HitboxType": "Lattice_Link47",
+          "InteractionHitboxType": "Lattice_Link47"
+        },
+        "Join48": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_48.blockymodel",
+          "HitboxType": "Lattice_Link48",
+          "InteractionHitboxType": "Lattice_Link48"
+        },
+        "Join49": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_49.blockymodel",
+          "HitboxType": "Lattice_Link49",
+          "InteractionHitboxType": "Lattice_Link49"
+        },
+        "Join50": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_50.blockymodel",
+          "HitboxType": "Lattice_Link50",
+          "InteractionHitboxType": "Lattice_Link50"
+        },
+        "Join51": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_51.blockymodel",
+          "HitboxType": "Lattice_Link51",
+          "InteractionHitboxType": "Lattice_Link51"
+        },
+        "Join52": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_52.blockymodel",
+          "HitboxType": "Lattice_Link52",
+          "InteractionHitboxType": "Lattice_Link52"
+        },
+        "Join53": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_53.blockymodel",
+          "HitboxType": "Lattice_Link53",
+          "InteractionHitboxType": "Lattice_Link53"
+        },
+        "Join54": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_54.blockymodel",
+          "HitboxType": "Lattice_Link54",
+          "InteractionHitboxType": "Lattice_Link54"
+        },
+        "Join55": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_55.blockymodel",
+          "HitboxType": "Lattice_Link55",
+          "InteractionHitboxType": "Lattice_Link55"
+        },
+        "Join56": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_56.blockymodel",
+          "HitboxType": "Lattice_Link56",
+          "InteractionHitboxType": "Lattice_Link56"
+        },
+        "Join57": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_57.blockymodel",
+          "HitboxType": "Lattice_Link57",
+          "InteractionHitboxType": "Lattice_Link57"
+        },
+        "Join58": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_58.blockymodel",
+          "HitboxType": "Lattice_Link58",
+          "InteractionHitboxType": "Lattice_Link58"
+        },
+        "Join59": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_59.blockymodel",
+          "HitboxType": "Lattice_Link59",
+          "InteractionHitboxType": "Lattice_Link59"
+        },
+        "Join60": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_60.blockymodel",
+          "HitboxType": "Lattice_Link60",
+          "InteractionHitboxType": "Lattice_Link60"
+        },
+        "Join61": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_61.blockymodel",
+          "HitboxType": "Lattice_Link61",
+          "InteractionHitboxType": "Lattice_Link61"
+        },
+        "Join62": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_62.blockymodel",
+          "HitboxType": "Lattice_Link62",
+          "InteractionHitboxType": "Lattice_Link62"
+        },
+        "Join63": {
+          "CustomModel": "Blocks/Infinite/Lattice/Power_Fibre_63.blockymodel",
+          "HitboxType": "Lattice_Link63",
+          "InteractionHitboxType": "Lattice_Link63"
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Lattice/Carry/Power_Fibre.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Carry/Power_Fibre.png",
+  "Interactions": {
+    "Secondary": "Block_Secondary"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Chiseled_Prism",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Chiseled_Prism_Slab",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Chiseled_Prism_Slab",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "StructuralCrafting",
+      "Id": "Builders",
+      "Categories": [
+        "HalfSlab"
+      ]
+    }
+  ]
+}

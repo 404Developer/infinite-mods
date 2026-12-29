@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Lattice_Sky_Stone",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Lattice_Prism_Glass",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Sky_Stone_Tank",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Sky_Stone_Tank",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

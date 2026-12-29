@@ -1,0 +1,80 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LightInfluence": 0,
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": false,
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Lattice_Mote.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.17,
+          "Max": 0.24
+        }
+      },
+      "Opacity": 1,
+      "Rotation": {
+        "Z": {
+          "Min": -180,
+          "Max": 180
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 0.85
+      },
+      "55": {
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.04,
+            "Max": 0.04
+          }
+        }
+      }
+    }
+  },
+  "ParticleLifeSpan": {
+    "Min": 0.32,
+    "Max": 0.46
+  },
+  "SpawnRate": {
+    "Min": 12,
+    "Max": 12
+  },
+  "SpawnBurst": false,
+  "MaxConcurrentParticles": 6,
+  "EmitOffset": {
+    "X": {
+      "Min": -0.28,
+      "Max": 0.28
+    },
+    "Y": {
+      "Min": -0.11,
+      "Max": 0.12
+    },
+    "Z": {
+      "Min": -0.18,
+      "Max": 0.18
+    }
+  },
+  "Attractors": [
+    {
+      "RadialAxis": {
+        "Y": 1
+      },
+      "RadialAcceleration": -4,
+      "RadialTangentImpulse": 0.8
+    }
+  ]
+}

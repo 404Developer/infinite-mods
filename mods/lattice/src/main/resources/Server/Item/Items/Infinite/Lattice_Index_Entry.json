@@ -1,0 +1,1784 @@
+{
+  "TranslationProperties": {
+    "Name": "lattice.items.Lattice_Index_Entry.name",
+    "Description": "lattice.items.Lattice_Index_Entry.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Lattice_Index_Entry.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Lattice/Index_Entry.blockymodel",
+  "Texture": "Items/Infinite/Lattice/Index_Entry.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": false,
+  "State": {
+    "Terminal_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Default.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_White.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Orange.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Lime.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Pink.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Purple.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Brown.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Green.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Red.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Terminal_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Terminal_Black.png",
+      "Model": "Items/Infinite/Lattice/Panel_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Terminal.png"
+    },
+    "Crafting_Terminal_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Default.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_White.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Orange.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Lime.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Pink.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Purple.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Brown.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Green.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Red.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Crafting_Terminal_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Crafting_Terminal_Black.png",
+      "Model": "Items/Infinite/Lattice/Panel_Crafting_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+    },
+    "Pattern_Terminal_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Default.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_White.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Orange.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Lime.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Pink.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Purple.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Brown.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Green.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Red.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Terminal_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Terminal_Black.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Default.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_White.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Orange.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Lime.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Pink.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Purple.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Brown.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Green.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Red.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Pattern_Access_Terminal_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal_Black.png",
+      "Model": "Items/Infinite/Lattice/Panel_Pattern_Access_Terminal.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Access_Terminal.png"
+    },
+    "Storage_Monitor_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Default.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_White.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Orange.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Lime.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Pink.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Purple.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Brown.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Green.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Red.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Storage_Monitor_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Storage_Monitor_Black.png",
+      "Model": "Items/Infinite/Lattice/Panel_Storage_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Monitor.png"
+    },
+    "Conversion_Monitor_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Default.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_White.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Orange.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Lime.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Pink.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Purple.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Blue.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Brown.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Green.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Red.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Conversion_Monitor_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Panel_Conversion_Monitor_Black.png",
+      "Model": "Items/Infinite/Lattice/Panel_Conversion_Monitor.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Conversion_Monitor.png"
+    },
+    "Bright_Panel_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Clear.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Clear.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_White.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_White.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Orange.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Orange.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Magenta.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Magenta.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Light_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Light_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Yellow.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Yellow.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Lime.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Lime.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Pink.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Pink.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Light_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Light_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Cyan.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Cyan.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Purple.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Purple.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Brown.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Brown.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Green.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Green.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Red.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Red.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Bright_Panel_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Bright_Panel_Black.png",
+      "Model": "Blocks/Infinite/Lattice/Bright_Panel_Black.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Bright_Panel.png"
+    },
+    "Illuminated_Panel_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Clear.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Clear.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_White.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_White.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Orange.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Orange.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Magenta.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Magenta.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Yellow.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Yellow.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Lime.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Lime.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Pink.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Pink.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Light_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Cyan.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Cyan.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Purple.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Purple.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Brown.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Brown.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Green.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Green.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Red.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Red.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Illuminated_Panel_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Illuminated_Panel_Black.png",
+      "Model": "Blocks/Infinite/Lattice/Illuminated_Panel_Black.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Illuminated_Panel.png"
+    },
+    "Dark_Panel_Default": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Clear.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Clear.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_White.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_White.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Orange.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Orange.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Magenta.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Magenta.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Light_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Light_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Yellow.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Yellow.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Lime.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Lime.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Pink.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Pink.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Light_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Light_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Cyan.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Cyan.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Purple.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Purple.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Brown.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Brown.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Green.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Green.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Red.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Red.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Dark_Panel_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Dark_Panel_Black.png",
+      "Model": "Blocks/Infinite/Lattice/Dark_Panel_Black.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Dark_Panel.png"
+    },
+    "Item_Tunnel_Send": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Item_Tunnel_Send.png",
+      "Model": "Items/Infinite/Lattice/Mount_Item_Tunnel_Send.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Item_Tunnel.png"
+    },
+    "Item_Tunnel_Receive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Item_Tunnel_Receive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Item_Tunnel_Receive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Item_Tunnel.png"
+    },
+    "Item_Tunnel_IdleSend": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Item_Tunnel_IdleSend.png",
+      "Model": "Items/Infinite/Lattice/Mount_Item_Tunnel_IdleSend.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Item_Tunnel.png"
+    },
+    "Item_Tunnel_IdleReceive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Item_Tunnel_IdleReceive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Item_Tunnel_IdleReceive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Item_Tunnel.png"
+    },
+    "Item_Tunnel_Clash": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Item_Tunnel_Clash.png",
+      "Model": "Items/Infinite/Lattice/Mount_Item_Tunnel_Clash.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Item_Tunnel.png"
+    },
+    "Fluid_Tunnel_Send": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_Send.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_Send.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Tunnel.png"
+    },
+    "Fluid_Tunnel_Receive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_Receive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_Receive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Tunnel.png"
+    },
+    "Fluid_Tunnel_IdleSend": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_IdleSend.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_IdleSend.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Tunnel.png"
+    },
+    "Fluid_Tunnel_IdleReceive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_IdleReceive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_IdleReceive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Tunnel.png"
+    },
+    "Fluid_Tunnel_Clash": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_Clash.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Tunnel_Clash.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Tunnel.png"
+    },
+    "Signal_Tunnel_Send": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Signal_Tunnel_Send.png",
+      "Model": "Items/Infinite/Lattice/Mount_Signal_Tunnel_Send.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Signal_Tunnel.png"
+    },
+    "Signal_Tunnel_Receive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Signal_Tunnel_Receive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Signal_Tunnel_Receive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Signal_Tunnel.png"
+    },
+    "Signal_Tunnel_IdleSend": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Signal_Tunnel_IdleSend.png",
+      "Model": "Items/Infinite/Lattice/Mount_Signal_Tunnel_IdleSend.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Signal_Tunnel.png"
+    },
+    "Signal_Tunnel_IdleReceive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Signal_Tunnel_IdleReceive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Signal_Tunnel_IdleReceive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Signal_Tunnel.png"
+    },
+    "Signal_Tunnel_Clash": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Signal_Tunnel_Clash.png",
+      "Model": "Items/Infinite/Lattice/Mount_Signal_Tunnel_Clash.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Signal_Tunnel.png"
+    },
+    "Power_Tunnel_Send": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Power_Tunnel_Send.png",
+      "Model": "Items/Infinite/Lattice/Mount_Power_Tunnel_Send.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Power_Tunnel.png"
+    },
+    "Power_Tunnel_Receive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Power_Tunnel_Receive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Power_Tunnel_Receive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Power_Tunnel.png"
+    },
+    "Power_Tunnel_IdleSend": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Power_Tunnel_IdleSend.png",
+      "Model": "Items/Infinite/Lattice/Mount_Power_Tunnel_IdleSend.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Power_Tunnel.png"
+    },
+    "Power_Tunnel_IdleReceive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Power_Tunnel_IdleReceive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Power_Tunnel_IdleReceive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Power_Tunnel.png"
+    },
+    "Power_Tunnel_Clash": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Power_Tunnel_Clash.png",
+      "Model": "Items/Infinite/Lattice/Mount_Power_Tunnel_Clash.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Power_Tunnel.png"
+    },
+    "Light_Tunnel_Send": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Light_Tunnel_Send.png",
+      "Model": "Items/Infinite/Lattice/Mount_Light_Tunnel_Send.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Light_Tunnel.png"
+    },
+    "Light_Tunnel_Receive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Light_Tunnel_Receive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Light_Tunnel_Receive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Light_Tunnel.png"
+    },
+    "Light_Tunnel_IdleSend": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Light_Tunnel_IdleSend.png",
+      "Model": "Items/Infinite/Lattice/Mount_Light_Tunnel_IdleSend.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Light_Tunnel.png"
+    },
+    "Light_Tunnel_IdleReceive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Light_Tunnel_IdleReceive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Light_Tunnel_IdleReceive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Light_Tunnel.png"
+    },
+    "Light_Tunnel_Clash": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Light_Tunnel_Clash.png",
+      "Model": "Items/Infinite/Lattice/Mount_Light_Tunnel_Clash.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Light_Tunnel.png"
+    },
+    "Network_Tunnel_Send": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Network_Tunnel_Send.png",
+      "Model": "Items/Infinite/Lattice/Mount_Network_Tunnel_Send.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Network_Tunnel_Receive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Network_Tunnel_Receive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Network_Tunnel_Receive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Network_Tunnel_IdleSend": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Network_Tunnel_IdleSend.png",
+      "Model": "Items/Infinite/Lattice/Mount_Network_Tunnel_IdleSend.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Network_Tunnel_IdleReceive": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Network_Tunnel_IdleReceive.png",
+      "Model": "Items/Infinite/Lattice/Mount_Network_Tunnel_IdleReceive.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Network_Tunnel_Clash": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Network_Tunnel_Clash.png",
+      "Model": "Items/Infinite/Lattice/Mount_Network_Tunnel_Clash.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Energy_Acceptor_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Energy_Acceptor_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Energy_Acceptor_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Energy_Acceptor.png"
+    },
+    "Power_Fibre_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Power_Fibre_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Power_Fibre_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Power_Fibre.png"
+    },
+    "Toggle_Bus_Off": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Toggle_Bus_Off.png",
+      "Model": "Items/Infinite/Lattice/Mount_Toggle_Bus_Off.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Toggle_Bus.png"
+    },
+    "Toggle_Bus_On": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Toggle_Bus_On.png",
+      "Model": "Items/Infinite/Lattice/Mount_Toggle_Bus_On.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Toggle_Bus.png"
+    },
+    "Inverted_Toggle_Bus_Off": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Inverted_Toggle_Bus_Off.png",
+      "Model": "Items/Infinite/Lattice/Mount_Inverted_Toggle_Bus_Off.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Inverted_Toggle_Bus.png"
+    },
+    "Inverted_Toggle_Bus_On": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Inverted_Toggle_Bus_On.png",
+      "Model": "Items/Infinite/Lattice/Mount_Inverted_Toggle_Bus_On.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Inverted_Toggle_Bus.png"
+    },
+    "Import_Bus_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Import_Bus_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Import_Bus_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Import_Bus.png"
+    },
+    "Export_Bus_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Export_Bus_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Export_Bus_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Export_Bus.png"
+    },
+    "Storage_Bus_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Storage_Bus_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Storage_Bus_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Storage_Bus.png"
+    },
+    "Fluid_Import_Bus_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Import_Bus_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Import_Bus_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Import_Bus.png"
+    },
+    "Fluid_Export_Bus_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Fluid_Export_Bus_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Fluid_Export_Bus_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Fluid_Export_Bus.png"
+    },
+    "Level_Emitter_Idle": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Level_Emitter_Idle.png",
+      "Model": "Items/Infinite/Lattice/Mount_Level_Emitter_Idle.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Level_Emitter.png"
+    },
+    "Level_Emitter_Active": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Level_Emitter_Active.png",
+      "Model": "Items/Infinite/Lattice/Mount_Level_Emitter_Active.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Level_Emitter.png",
+      "Particles": [
+        {
+          "SystemId": "Lattice_Red_Dust",
+          "TargetNodeName": "Point",
+          "Scale": 0.75
+        }
+      ]
+    },
+    "Energy_Emitter_Idle": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Energy_Emitter_Idle.png",
+      "Model": "Items/Infinite/Lattice/Mount_Energy_Emitter_Idle.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Energy_Emitter.png"
+    },
+    "Energy_Emitter_Active": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Energy_Emitter_Active.png",
+      "Model": "Items/Infinite/Lattice/Mount_Energy_Emitter_Active.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Energy_Emitter.png"
+    },
+    "Interface_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Interface_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Interface_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Interface.png"
+    },
+    "Pattern_Provider_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Pattern_Provider_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Pattern_Provider_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Pattern_Provider.png"
+    },
+    "Annihilation_Plane_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Annihilation_Plane_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Annihilation_Plane_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Annihilation_Plane.png"
+    },
+    "Formation_Plane_Face": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Mount_Formation_Plane_Face.png",
+      "Model": "Items/Infinite/Lattice/Mount_Formation_Plane_Face.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Formation_Plane.png"
+    },
+    "Tone_WHITE": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_White.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_ORANGE": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Orange.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_MAGENTA": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Magenta.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_LIGHT_BLUE": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Light_Blue.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_YELLOW": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Yellow.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_LIME": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Lime.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_PINK": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Pink.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_GRAY": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Gray.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_LIGHT_GRAY": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Light_Gray.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_CYAN": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Cyan.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_PURPLE": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Purple.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_BLUE": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Blue.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_BROWN": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Brown.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_GREEN": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Green.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_RED": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Red.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Tone_BLACK": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Lattice/Address_Black.png",
+      "Model": "Items/Infinite/Lattice/Address.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Network_Tunnel.png"
+    },
+    "Paint_Ink_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_White.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_White.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_White": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_White.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_White.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Orange.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Orange.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Orange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Orange.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Orange.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Magenta.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Magenta": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Magenta.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Magenta.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Light_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Light_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Yellow.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Yellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Yellow.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Yellow.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Lime.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Lime.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Lime": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Lime.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Lime.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Pink.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Pink.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Pink": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Pink.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Pink.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Light_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Light_Gray": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Gray.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Light_Gray.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Cyan.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Cyan": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Cyan.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Cyan.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Purple.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Purple.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Purple": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Purple.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Purple.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Blue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Blue.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Blue.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Brown.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Brown.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Brown": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Brown.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Brown.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Green.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Green.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Green": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Green.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Green.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Red.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Red.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Red": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Red.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Red.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Ink_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Ink_Black.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Ink_Black.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    },
+    "Paint_Lumen_Black": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Blocks/Infinite/Lattice/Paint_Lumen_Black.png",
+      "Model": "Blocks/Infinite/Lattice/Paint_Lumen_Black.blockymodel",
+      "Icon": "Icons/ItemsGenerated/Lattice_Paint.png"
+    }
+  }
+}

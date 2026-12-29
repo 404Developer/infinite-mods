@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Lattice_Phase_Dust",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Prism",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Lattice_Rift_Dust",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Lattice_Wireless_Booster",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Lattice_Wireless_Booster",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

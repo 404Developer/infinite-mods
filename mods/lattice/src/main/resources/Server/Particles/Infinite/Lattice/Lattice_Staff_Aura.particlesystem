@@ -1,0 +1,12 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Lattice_Staff_Orbit"
+    },
+    {
+      "SpawnerId": "Lattice_Staff_Current"
+    }
+  ],
+  "BoundingRadius": 2,
+  "CullDistance": 32
+}

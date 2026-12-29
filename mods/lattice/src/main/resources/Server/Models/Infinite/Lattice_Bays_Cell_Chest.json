@@ -1,0 +1,41 @@
+{
+  "Model": "NPC/Infinite/Lattice/Lattice_Bays.blockymodel",
+  "Texture": "NPC/Infinite/Lattice/Lattice_Bays.png",
+  "EyeHeight": 0.5,
+  "HitBox": {
+    "Min": {
+      "X": -0.4,
+      "Y": 0.05,
+      "Z": -0.4
+    },
+    "Max": {
+      "X": 0.4,
+      "Y": 0.95,
+      "Z": 0.4
+    }
+  },
+  "RandomAttachmentSets": {
+    "Bay0": {
+      "Off": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_Off.png"
+      },
+      "Empty": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_Empty.png"
+      },
+      "Used": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_Used.png"
+      },
+      "Types": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_Types.png"
+      },
+      "Full": {
+        "Model": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_0.blockymodel",
+        "Texture": "NPC/Infinite/Lattice/Lattice_Bays_Cell_Chest_Full.png"
+      }
+    }
+  }
+}
