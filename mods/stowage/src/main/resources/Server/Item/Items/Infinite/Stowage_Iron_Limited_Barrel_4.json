@@ -1,0 +1,104 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Iron_Limited_Barrel_4.name",
+    "Description": "stowage.items.Stowage_Iron_Limited_Barrel_4.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Iron_Limited_Barrel_4.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "MaxStack": 64,
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 7
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Stowage_Iron_Kit",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Stowage/Iron_Limited_Barrel_4.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Stowage/Iron_Limited_Barrel_4.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "HitboxType": "Stowage_Iron_Limited_Barrel_4",
+    "InteractionHitboxType": "Stowage_Iron_Limited_Barrel_4",
+    "BlockEntity": {
+      "Components": {
+        "StowageCabinet": {
+          "Kind": "Stowage_Iron_Limited_Barrel_4"
+        }
+      }
+    },
+    "InteractionHint": "stowage.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "StowageStore"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

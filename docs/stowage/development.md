@@ -1,14 +1,23 @@
-# Stowage · first development build
+# Stowage · workshop development build
 
 [Approved design](README.md) · [Gameplay coverage](coverage.md) · [Compatibility trials](compatibility.md)
 
-**28 December 2026 · Unreleased**
+**29 December 2026 · Unreleased**
 
-The `feature/stowage` branches in `infinite-mods` and `infinite-docs` track the first trip home. The published pack remains Hytale: Infinite 0.0.10 with six Infinite 0.9.0 jars. Stowage's local jar version follows that library baseline. It does not reserve a release number.
+The `feature/stowage` branches in `infinite-mods` and [infinite-docs](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md) track the expanded workshop. Use the seven jars built together when testing with companion mods. The published pack remains Hytale: Infinite 0.0.10 with six Infinite 0.9.0 jars. Stowage's local jar version follows that library baseline. It does not reserve a release number.
 
 ## What is in the jar
 
-These are the actual inventory icons. Nine recipes use the **Tinkering** category at the Workbench. The Iron Pack is an in-place upgrade. Check the [item definitions](../../mods/stowage/src/main/resources/Server/Item/Items/Infinite) and [English descriptions](../../mods/stowage/src/main/resources/Server/Languages/en-US/stowage.lang) when changing the guide.
+The [catalogue](variants.md) contains 74 item definitions. 62 are placeable, including all six pack tiers. 69 recipes use **Tinkering** at the Workbench. The five higher packs come from upgrading a loaded pack. See the [controls and capacities](../../mods/stowage/README.md#expand-the-workshop).
+
+- **47 stores and controllers** include six grades each of chest, barrel and Travel Trunk, 24 divided barrels, four item drawer layouts and a Store Controller. The three-front drawer adds a matching layout for the three-compartment barrel.
+- **Nine liquid blocks** include six cisterns and three Fluid Drawers. Each drawer has a total of 32,000 mB, divided equally across its cells.
+- **Six wearable packs** have 27 to 120 slots. A pack takes the chest armour slot and grants no armour. Only placed packs expose item ports. Lift the pack before upgrading.
+- **Twelve tools and fittings** include five tier kits, two tapes, the Return Tag, Pickup, Deposit, Restock and Refill.
+
+### Supplies for the first trip
+
+These ten original items still support the first workshop trial. Use the [item definitions](../../mods/stowage/src/main/resources/Server/Item/Items/Infinite) and [English descriptions](../../mods/stowage/src/main/resources/Server/Languages/en-US/stowage.lang) when changing the guide.
 
 | Icon | Item ID | Scope | Ingredients or upgrade | Behaviour to check |
 | --- | --- | --- | --- | --- |
@@ -31,9 +40,13 @@ These are the actual inventory icons. Nine recipes use the **Tinkering** categor
 4. Hold the Return Tag and use the controller. Select **Bind held Return Tag here**, then **Both**. Before confirmation, check that the drawer, chest and pack are unchanged. **Confirm transfer** should leave eight copper, 16 torches and the protected pickaxe in the pack. The drawer is full and the chest has three torches. A repeat should move nothing.
 5. Try a stale preview after a competing pull or a claim change. Reopen the same world and check all balances, the surviving empty drawer sample, the tag binding and the protected slot. Verify that a port obtained before block replacement no longer transfers anything.
 
-The carried pack uses the hotbar or ordinary inventory. Wearing or placing it, remote access, multi-compartment drawers, a wider network, tanks and the higher tiers remain on the [checklist](coverage.md). The full groups remain open.
+### Extend the trial
 
-Before introducing the 81-slot Gold Pack, migrate the current 64-bit protected-slot field to a format that covers every slot. Prove that existing marks survive the migration and that protecting slot 65 leaves slot 1 unchanged.
+1. Join two matching chests with clear lids. Put different supplies in each, hold two higher kits and upgrade the pair. Split it and check both balances. Search a tray by name, sort it, turn a barrel, choose a cedar flat top and close one port. Pack a divided barrel and check each front after placing it again.
+2. Wear a Copper Pack and use **Primary** on a Return Tag. Fit Refill, upgrade to Adamantite and top up three hotbar torches to 16. Protect slots 65 and 120. Unequip the pack, place it with **Primary** and try a pipe. Lift it and check that the old port stops immediately. Break and replace another loaded pack and restart the world.
+3. Fill three stacked Field Cisterns with 19,000 mB. Lift the middle section. The other two should have 8,000 and 3,000 mB. Put the section back to restore all 19,000. Transfer 250 mB and verify a balance of 18,750. Use the fourth cell of a Fluid Drawer and keep its lock after draining it.
+
+The [pack codec](../../mods/stowage/src/main/java/com/hytaleinfinite/stowage/Pack.java) reads earlier Field and Iron saves and writes version 2 on the next edit. The second protection word starts at slot 65. The tests cover preserved marks, independence from slot 1, mismatched shells, unknown data and invalid slots. Keep a backup and use a separate save for development builds.
 
 ## Interfaces for other mods
 
@@ -43,7 +56,9 @@ Use the matching development builds of API, Kinetic and Circuitry when testing o
 
 For a native chest or another provider, use **Secondary** with the Return Tag on an accessible face. Select a pack slot to stow or a list entry to restock. The [external inventory screen](../../mods/stowage/src/main/java/com/hytaleinfinite/stowage/PortPage.java) previews one stack at a time. It rechecks the face, placement, reach, player inventory and available amount before committing. It needs a stable storage identity or a live block entity. It does not make that inventory a controller member.
 
-On this branch, [`Containers.holdsItems`](../../api/src/main/java/com/hytaleinfinite/api/item/Containers.java) recognises native containers and a custom inventory marked with `"Tags": {"Infinite": ["PortableStorage"]}`. Mark both empty and filled bags to let other mods prevent nesting. Use the matching development API for that check. A tag gives no access to the bag's contents.
+On this branch, [`Containers.holdsItems`](../../api/src/main/java/com/hytaleinfinite/api/item/Containers.java) recognises native containers, a sealed store with `StowageStore` metadata and a custom inventory marked with `"Tags": {"Infinite": ["PortableStorage"]}`. Mark both empty and filled bags to let other mods prevent nesting. Use the matching development API for that check. A tag gives no access to the bag's contents.
+
+Resolve [liquid ports](../../api/src/main/java/com/hytaleinfinite/api/fluid/FluidLookup.java) on the world thread. The loaded sections in a compatible cistern column share a storage identity. Check permissions across the whole column. Call `findAll` for separate Fluid Drawer cells and respect the quantity each port actually accepts. Resolve a new port after a split or join.
 
 [StockView](../../mods/stowage/src/main/java/com/hytaleinfinite/stowage/StockView.java) is a read-only Stowage snapshot. Query it only when Stowage is available. Use the actor for a player operation and the automation context for a machine. Treat a missing view as inaccessible. Merge by world and **member ID**, then by item variant. Adding totals by endpoint counts overlapping views twice. Each balance uses a one-item example and a separate quantity. Recheck permissions, identity and revision before any action.
 
@@ -51,11 +66,12 @@ Lattice is the pack's Applied Energistics 2 project. Its bus, crafting reservati
 
 ## Verification and handover
 
-From the repository root with JDK 25, run the following checks. The first two commands need no game installation. Use a matching 0.8.x server and game assets for the last three.
+From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task assembles a separate ZIP in `build/stowage-test` with [installation instructions](../../mods/stowage/PLAYTEST.txt), licences and checksums for the player jars. Use a matching 0.8.x server and game assets for the last three.
 
 ```powershell
 .\gradlew.bat build
 .\gradlew.bat checkItemVisuals checkUiTranslations checkUiAtlas checkParticles
+.\gradlew.bat stowagePlaytest
 .\gradlew.bat checkMods
 .\gradlew.bat selfTest -PkineticTest=stowage
 .\gradlew.bat selfTest -PkineticTest=stowageFamily
@@ -63,14 +79,15 @@ From the repository root with JDK 25, run the following checks. The first two co
 
 | Check | Evidence and remaining work |
 | --- | --- |
-| Compilation and inventory | The repository builds with Hytale 0.8.3. The previous 0.8.0 Maven artefact returned HTTP 404. The manifest range remains `^0.8.0`. Run `:stowage:checkInventory` alone for [67 isolated checks](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/InventoryChecks.java). They use real inventory codecs and synthetic item definitions. |
-| Asset checks | Item visuals, translations, UI atlas and particles pass. Menu art is close to the pack's internal budget. Recheck it when adding images. |
+| Compilation and inventory | The repository builds with Hytale 0.8.3. The manifest range remains `^0.8.0`. The [1,143 isolated checks](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/InventoryChecks.java) use real inventory codecs and synthetic item definitions. They cover upgrade paths, tray boundaries, permissions, saved cargo, protection and changes of fluid. |
+| Asset checks | Item visuals, translations, UI atlas and particles pass. Regeneration matched all 434 Stowage resources and 74 preview images byte for byte. The menu atlas has only 6,680 pixels spare. Recheck it when adding images. |
 | Kinetic regression | After the change to overlapping stock views, the existing `stock` suite passed 1,081 checks in a disposable diagnostic world. Repeat `.\gradlew.bat selfTest -PkineticTest=stock` with matching assets. |
-| First trip in a diagnostic world | With API and Stowage, 123 checks passed before shutdown and 21 on reboot. The [workshop trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageTests.java) exercises the 40 copper deposit, 13 torch withdrawal, protected pickaxe, tag binding, stale and repeated requests, simulated claim denial, empty lock, stock identity, signal output, inspector and block replacement. It also checks native chest restocking and a provider that accepts only three of the eight items it quoted. |
-| Current family in a diagnostic world | All seven development jars loaded together. The expanded trial passed 174 checks before shutdown and 47 on reboot. Two Kinetic Stock Links correctly counted eleven copper through overlapping views. An order for twelve left the stores alone and an order for eleven emptied them once. Two simulated players set up the trip through the menu and competed to confirm it. A Glyph Rover took one copper from the drawer and a Circuitry Item Pipe returned it. Kinetic Cogwheel, Circuitry Core Silicon, Signals Lever, Rootstock Imperium Ingot and Glyph Paper went in through the controller and came out once through the chest after restart. Simulated inserts rejected Glyph Field Case, Circuitry Carry Case and Kinetic Toolbox. |
+| API and Stowage diagnostic | 711 checks passed before shutdown and 192 on reboot. The [workshop trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageTests.java) exercised the 40 copper deposit, 13 torch withdrawal, protected pickaxe, tag binding, stale and repeated requests, simulated claim denial, empty lock, stock identity, signal output, inspector and block replacement. It also checked native chest restocking and a provider accepting three of eight offered items. |
+| Every placeable variant | Both suites placed and reopened [47 stores and controllers](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StoreTests.java), plus [six packs and nine liquid blocks](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageTravelTests.java). Checks include a paired upgrade, a rotated cedar barrel, a taped three-way barrel, a dropped trunk, a worn upgrade and a lifted pack whose previous pipe no longer worked. A second pack kept seven torches after breaking, placing and restarting. A split column recovered all 19,000 mB, then delivered exactly 250 mB to the partly filled drawer. |
+| Seven-mod diagnostic | 764 checks passed before shutdown and 218 on reboot. Two Kinetic Stock Links counted eleven copper through overlapping views. An order for twelve left the stores alone and an order for eleven emptied them once. Two simulated players competed to confirm a transfer. A Glyph Rover took one copper from the drawer and a Circuitry Item Pipe returned it. Kinetic Cogwheel, Circuitry Core Silicon, Signals Lever, Rootstock Imperium Ingot and Glyph Paper went in through the controller and came out once through the chest after restart. Simulated inserts rejected Glyph Field Case, Circuitry Carry Case and Kinetic Toolbox. |
 | Server validation | **Blocked on matching assets.** The installed game is 0.7.7. The 0.8.3 server rejects those assets with exit 6 even in an empty test folder. The 0.7.7 server lacks the inventory metadata validation class required by Infinite API. `checkMods` now fails on a non-zero server exit even when the logs contain no Infinite-specific error. |
 | Real clients | Open. Test physical keys, slot feedback, labels after rotation, disconnects, death, two players opening the same store, a pipe and a Glyph Rover. |
-| Field Guide | Local `infinite-docs` revision `2a1ba0c` includes the workshop, recipes, controls, compatibility table and mod author notes. The guide build passed 370 automated tests, 444 browser layout checks and 115 automated accessibility checks. The ten item definitions, recipes, names, descriptions, stack limits and icons match the development jar. |
+| Field Guide | The [workshop guide](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md) and [mod author notes](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage-API.md) cover the unreleased branch. From `infinite-docs`, `node tools/stowage.js --check ../infinite-mods` matched 74 items, 69 recipes and 136 images. |
 | Release | No deployment. Repeat the [release baseline checks](README.md#delivery-through-switchyard) at handover. Keep Launcher Worker on hold until an accepted candidate is ready. |
 
 Each diagnostic run used a fresh loopback-only void world on server 0.8.3, with validation failures tolerated for the older assets. Both Stowage trials reopened their original worlds with the same jars. The family trial powers down the Rover once the pipe returns the copper. An earlier run left its startup program enabled and saw an inconsistent stock reading on reload. Test an actively transferring workshop separately, accounting for items in transit. Repeat the normal Gradle trials with matching assets and strict validation before treating them as release evidence.

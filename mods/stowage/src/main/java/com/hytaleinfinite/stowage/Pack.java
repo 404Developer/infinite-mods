@@ -8,33 +8,41 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.api.item.Containers;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Detached edit of a single pack. Only the encoded stack owns the cargo. */
 public final class Pack {
     public static final String FIELD = "Stowage_Field_Pack", IRON = "Stowage_Iron_Pack", KIT = "Stowage_Iron_Kit";
     public static final String TAG = "Stowage_Return_Tag", DEPOSIT = "Stowage_Deposit",
-        RESTOCK = "Stowage_Restock", PICKUP = "Stowage_Pickup";
-    private static final Set<String> FITTINGS = Set.of(DEPOSIT, RESTOCK, PICKUP);
+        RESTOCK = "Stowage_Restock", PICKUP = "Stowage_Pickup", REFILL = "Stowage_Refill";
+    private static final Set<String> FITTINGS = Set.of(DEPOSIT, RESTOCK, PICKUP, REFILL);
+    private static final List<String> SHELLS = StoreKind.TIERS.stream().map(t -> "Stowage_" + t + "_Pack").toList();
+    private static final int[] SLOTS = {27, 45, 54, 81, 108, 120};
+    private static final int[] SOCKETS = {1, 1, 2, 3, 5, 7};
     private static final Set<String> TRAYS = Set.of("Items", "Sockets", "List");
     static final KeyedCodec<UUID> HOME = new KeyedCodec<>("StowageHome", Codec.UUID_STRING);
     private static final String KEY = "StowagePack";
-    static final KeyedCodec<Pack> DATA = new KeyedCodec<>(KEY, BuilderCodec.builder(Pack.class, Pack::new)
+    private static final BuilderCodec<Pack> CODEC = BuilderCodec.builder(Pack.class, Pack::new)
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (p, v) -> p.version = v, p -> p.version).add()
         .append(new KeyedCodec<>("Id", Codec.UUID_STRING), (p, v) -> p.id = v, p -> p.id).add()
         .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), (p, v) -> p.items = v, p -> p.items).add()
         .append(new KeyedCodec<>("Sockets", SimpleItemContainer.CODEC), (p, v) -> p.sockets = v, p -> p.sockets).add()
         .append(new KeyedCodec<>("List", SimpleItemContainer.CODEC), (p, v) -> p.targets = v, p -> p.targets).add()
         .append(new KeyedCodec<>("Protected", Codec.LONG), (p, v) -> p.protectedSlots = v, p -> p.protectedSlots).add()
-        .build());
+        .append(new KeyedCodec<>("ProtectedHigh", Codec.LONG), (p, v) -> p.protectedHigh = v, p -> p.protectedHigh).add()
+        .build();
+    static final KeyedCodec<Pack> DATA = new KeyedCodec<>(KEY, CODEC);
 
-    private int version = 1;
+    // The shell determines the tier. No saved field may grant space or unlock a higher tier.
+    private int version = 2, grade;
     private UUID id = UUID.randomUUID();
     private SimpleItemContainer items = new SimpleItemContainer((short) 27);
     private SimpleItemContainer sockets = new SimpleItemContainer((short) 1);
     private SimpleItemContainer targets = new SimpleItemContainer((short) 9);
-    private long protectedSlots;
+    private long protectedSlots, protectedHigh;
 
     private Pack() {}
 
@@ -43,30 +51,43 @@ public final class Pack {
     }
 
     static boolean isPack(ItemStack item) {
-        return !ItemStack.isEmpty(item) && (FIELD.equals(item.getItemId()) || IRON.equals(item.getItemId()));
+        return !ItemStack.isEmpty(item) && SHELLS.contains(item.getItemId());
     }
+
+    static boolean isKit(String id) { return StoreKind.grade(id) > 0; }
 
     /** Refuse a damaged or newer payload intact. A blank shell is the only source of a fresh pack. */
     @SuppressWarnings("deprecation")
     public static Pack read(ItemStack shell) {
         if (!isPack(shell) || shell.getQuantity() != 1) return null;
-        boolean iron = IRON.equals(shell.getItemId());
+        int tier = SHELLS.indexOf(shell.getItemId());
         if (shell.getMetadata() == null || !shell.getMetadata().containsKey(KEY)) {
             var empty = new Pack();
-            if (iron) empty.upgrade();
+            if (tier > 0) empty.enlarge(tier);
             return empty;
         }
         try {
             var data = shell.getMetadata().getDocument(KEY);
-            if (!data.containsKey("Version") || !data.containsKey("Id") || !data.containsKey("Protected")) return null;
+            if (!data.isInt32("Version") || !data.isString("Id") || !data.isInt64("Protected")) return null;
+            int format = data.getInt32("Version").getValue();
+            if (format == 1) {
+                if (data.containsKey("ProtectedHigh") || !(tier == 0 || IRON.equals(shell.getItemId()))) return null;
+            } else if (format != 2 || !data.isInt64("ProtectedHigh")) return null;
             // A native tray with its slot map missing decodes as empty. Never write that over a damaged save.
             for (var key : TRAYS) {
                 if (!data.isDocument(key) || !data.getDocument(key).isDocument("Items")) return null;
             }
             var pack = shell.getFromMetadataOrNull(DATA);
-            if (pack == null || pack.version != 1 || pack.id == null || pack.targets.getCapacity() != 9
-                    || pack.sockets.getCapacity() != (iron ? 2 : 1) || pack.items.getCapacity() != (iron ? 54 : 27)
-                    || pack.protectedSlots >>> pack.items.getCapacity() != 0) return null;
+            if (pack == null || pack.version != format || pack.id == null || pack.targets.getCapacity() != 9
+                    || pack.sockets.getCapacity() != SOCKETS[tier] || pack.items.getCapacity() != SLOTS[tier]
+                    || SLOTS[tier] < Long.SIZE && pack.protectedSlots >>> SLOTS[tier] != 0
+                    || pack.protectedHigh >>> Math.max(0, SLOTS[tier] - Long.SIZE) != 0) return null;
+            // A native decoder can omit unrecognised fields or invalid slots. Do not migrate a lossy read.
+            var roundTrip = CODEC.encode(pack).asDocument();
+            if (format == 1) roundTrip.remove("ProtectedHigh");
+            if (!roundTrip.equals(data)) return null;
+            pack.grade = tier;
+            pack.version = 2;
             var installed = new HashSet<String>();
             for (var module : Containers.stacks(pack.sockets)) {
                 if (!fitting(module) || !installed.add(module.getItemId())) return null;
@@ -84,13 +105,14 @@ public final class Pack {
 
     @SuppressWarnings("deprecation")
     public ItemStack write(ItemStack shell) {
-        if (!isPack(shell) || shell.getQuantity() != 1 || IRON.equals(shell.getItemId()) && !iron()) return null;
+        if (!isPack(shell) || shell.getQuantity() != 1 || SHELLS.indexOf(shell.getItemId()) > grade) return null;
         try {
-            if (iron() && FIELD.equals(shell.getItemId())) shell = new ItemStack(IRON, 1, shell.getMetadata());
+            String upgraded = SHELLS.get(grade);
+            if (!upgraded.equals(shell.getItemId())) shell = new ItemStack(upgraded, 1, shell.getMetadata());
             ItemStack result = shell.withMetadata(DATA, this);
             ItemMetadataValidation.requireValid(result.getMetadata());
             var check = read(result);
-            if (check == null || !id.equals(check.id) || protectedSlots != check.protectedSlots
+            if (check == null || !id.equals(check.id) || protectedSlots != check.protectedSlots || protectedHigh != check.protectedHigh
                     || !equal(items, check.items) || !equal(sockets, check.sockets) || !equal(targets, check.targets)) return null;
             return result;
         } catch (RuntimeException invalid) {
@@ -102,21 +124,36 @@ public final class Pack {
         return a.getCapacity() == b.getCapacity() && Cargo.grid(a, 0, a.getCapacity()).equals(Cargo.grid(b, 0, b.getCapacity()));
     }
 
-    public boolean iron() { return items.getCapacity() == 54; }
+    public boolean iron() { return IRON.equals(SHELLS.get(grade)); }
+    public String name() { return StoreKind.TIERS.get(grade) + " Pack"; }
+    int pages() { return Math.ceilDiv(items.getCapacity(), 27); }
+    String modules() {
+        if (sockets.isEmpty()) return "No fittings installed";
+        return Containers.stacks(sockets).stream().map(s -> s.getItemId().substring("Stowage_".length()).replace('_', ' '))
+            .collect(Collectors.joining("   "));
+    }
     public UUID id() { return id; }
     public SimpleItemContainer items() { return items; }
     SimpleItemContainer sockets() { return sockets; }
     SimpleItemContainer targets() { return targets; }
 
-    public boolean upgrade() {
-        if (iron()) return false;
-        var larger = new SimpleItemContainer((short) 54);
+    public boolean upgrade() { return upgrade(KIT); }
+
+    public boolean upgrade(String kit) {
+        int target = StoreKind.grade(kit);
+        if (target <= grade) return false;
+        enlarge(target);
+        return true;
+    }
+
+    private void enlarge(int target) {
+        var larger = new SimpleItemContainer((short) SLOTS[target]);
         Containers.copy(items, larger);
         items = larger;
-        var pair = new SimpleItemContainer((short) 2);
-        Containers.copy(sockets, pair);
-        sockets = pair;
-        return true;
+        var fittings = new SimpleItemContainer((short) SOCKETS[target]);
+        Containers.copy(sockets, fittings);
+        sockets = fittings;
+        grade = target;
     }
 
     public boolean fitted(String name) {
@@ -137,11 +174,16 @@ public final class Pack {
 
     public boolean protect(int slot) {
         if (slot < 0 || slot >= items.getCapacity()) return false;
-        protectedSlots ^= 1L << slot;
+        if (slot < Long.SIZE) protectedSlots ^= 1L << slot;
+        else protectedHigh ^= 1L << (slot - Long.SIZE);
         return protectedSlot(slot);
     }
 
-    public boolean protectedSlot(int slot) { return (protectedSlots & (1L << slot)) != 0; }
+    public boolean protectedSlot(int slot) {
+        if (slot < 0 || slot >= items.getCapacity()) return false;
+        return slot < Long.SIZE ? (protectedSlots & (1L << slot)) != 0
+            : (protectedHigh & (1L << (slot - Long.SIZE))) != 0;
+    }
 
     public boolean target(ItemStack sample, int quantity) {
         if (!Cargo.automatic(sample) || quantity < 0 || quantity > sample.getItem().getMaxStack()) return false;
@@ -156,7 +198,24 @@ public final class Pack {
         return true;
     }
 
-    int insert(ItemStack offer) { return Cargo.insert(items, offer, protectedSlots, false); }
+    int insert(ItemStack offer) { return Cargo.insert(items, offer, this::protectedSlot, false); }
+
+    /** Top up an existing hotbar stack to its list target, or one native stack if unlisted. */
+    int refill(ItemStack held) {
+        if (!fitted(REFILL) || !Cargo.automatic(held)) return 0;
+        int target = Cargo.count(targets, held);
+        if (target == 0) target = held.getItem().getMaxStack();
+        int missing = target - held.getQuantity();
+        int moved = 0;
+        for (short i = (short) (items.getCapacity() - 1); i >= 0 && moved < missing; i--) {
+            var supply = items.getItemStack(i);
+            if (protectedSlot(i) || !Cargo.same(supply, held)) continue;
+            int take = Math.min(missing - moved, supply.getQuantity());
+            Cargo.remove(items, i, take);
+            moved += take;
+        }
+        return moved;
+    }
 
     public int pickup(ItemStack offer) {
         return fitted(PICKUP) && Cargo.automatic(offer)

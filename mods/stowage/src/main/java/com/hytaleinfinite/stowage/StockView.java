@@ -16,10 +16,10 @@ public record StockView(UUID endpoint, List<Member> members, int unavailable) {
     public record Balance(ItemStack example, long quantity) {}
 
     public static StockView read(World world, long pos, Direction face, UUID actor) {
-        var port = Wall.open(world, pos, face, actor);
+        var port = Wall.open(world, pos, face, actor, true);
         if (port == null) return null;
         var route = port.route();
-        var members = route.members().stream().map(m -> snapshot(m.store())).toList();
+        var members = route.members().stream().filter(Wall.Member::outlet).map(m -> snapshot(m.store())).toList();
         return new StockView(port.root.id(), members, route.unavailable());
     }
 

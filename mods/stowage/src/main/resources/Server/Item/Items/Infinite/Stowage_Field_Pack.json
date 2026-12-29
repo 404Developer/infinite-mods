@@ -20,7 +20,7 @@
     ]
   },
   "MaxStack": 1,
-  "PlayerAnimationsId": "Item",
+  "PlayerAnimationsId": "Block",
   "Recipe": {
     "Input": [
       {
@@ -49,10 +49,31 @@
   "DropOnDeath": true,
   "Tags": {
     "Infinite": [
-      "PortableStorage"
+      "PortableStorage",
+      "ItemPort"
+    ],
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
     ]
   },
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "PlaceBlock",
+          "RunTime": 0.125
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [
@@ -60,6 +81,51 @@
           "Type": "StowageOpenPack"
         }
       ]
+    }
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Stowage/Field_Pack.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Stowage/Field_Pack.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#593858",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "HitboxType": "Stowage_Field_Pack",
+    "InteractionHitboxType": "Stowage_Field_Pack",
+    "BlockEntity": {
+      "Components": {
+        "StowagePlacedPack": {
+          "Kind": "Stowage_Field_Pack"
+        }
+      }
+    },
+    "InteractionHint": "stowage.interactionHints.open",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "StowageStore"
+            }
+          }
+        ]
+      }
     }
   }
 }

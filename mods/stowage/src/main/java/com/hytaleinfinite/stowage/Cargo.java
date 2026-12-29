@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.api.item.Containers;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /** Slot arithmetic shared by live stores, carried packs and private transfer previews. */
 final class Cargo {
@@ -21,18 +22,19 @@ final class Cargo {
         if (ItemStack.isEmpty(item) || !item.isValid() || item.getItem() == null
                 || item.getQuantity() > item.getItem().getMaxStack() || Containers.holdsItems(item)) return false;
         String id = item.getItemId();
-        if (Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
+        if (id.startsWith("Stowage_") && id.endsWith("_Travel_Trunk") || Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
                 || id.startsWith("Glyph_") && id.endsWith("Rover")
                 || id.startsWith("Kinetic_") && id.endsWith("_Package")) return false;
         var data = item.getMetadata();
         return data == null || !(data.containsKey("CircuitryStorage") || data.containsKey("KineticFreightItems")
-            || data.containsKey("KineticPackedToolbox") || data.containsKey("StowagePack"));
+            || data.containsKey("KineticPackedToolbox") || data.containsKey("StowagePack")
+            || data.containsKey("StowageStore"));
     }
 
     static boolean automatic(ItemStack item) {
         return allowed(item) && item.getMaxDurability() <= 0 && item.getItem().getArmor() == null
             && item.getItem().getWeapon() == null && item.getItem().getTool() == null
-            && !item.getItemId().equals(Pack.TAG) && !item.getItemId().equals(Pack.KIT) && !Pack.fitting(item);
+            && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId()) && !Pack.fitting(item);
     }
 
     static List<ItemStack> grid(ItemContainer items, int start, int length) {
@@ -53,13 +55,17 @@ final class Cargo {
         return total;
     }
 
-    /** Fill like stacks before opening a slot. Pack protection also applies to empty slots. */
     static int insert(SimpleItemContainer items, ItemStack offer, long protectedSlots, boolean simulate) {
+        return insert(items, offer, i -> i < Long.SIZE && (protectedSlots & (1L << i)) != 0, simulate);
+    }
+
+    /** Fill like stacks before opening a slot. Pack protection also applies to empty slots. */
+    static int insert(SimpleItemContainer items, ItemStack offer, IntPredicate reserved, boolean simulate) {
         if (!allowed(offer)) return 0;
         int left = offer.getQuantity();
         for (int pass = 0; pass < 2; pass++) {
             for (short i = 0; i < items.getCapacity(); i++) {
-                if ((protectedSlots & (1L << i)) != 0) continue;
+                if (reserved.test(i)) continue;
                 var here = items.getItemStack(i);
                 boolean empty = ItemStack.isEmpty(here);
                 if (pass == 0 ? !same(here, offer) : !empty) continue;

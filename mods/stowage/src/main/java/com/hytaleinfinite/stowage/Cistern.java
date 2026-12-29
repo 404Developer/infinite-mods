@@ -1,0 +1,287 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** Each section owns its own liquid even when several tanks share one port. */
+public final class Cistern implements Component<ChunkStore>, FluidPorts {
+    record Spec(int cells, int capacity, boolean drawer) {}
+    static final Map<String, Spec> TYPES = new LinkedHashMap<>();
+    static {
+        int[] sizes = {8_000, 12_000, 16_000, 32_000, 64_000, 128_000};
+        for (int i = 0; i < sizes.length; i++) {
+            TYPES.put("Stowage_" + StoreKind.TIERS.get(i) + "_Cistern", new Spec(1, sizes[i], false));
+        }
+        for (int n : new int[]{1, 2, 4}) {
+            TYPES.put("Stowage_Fluid_Drawer" + (n == 1 ? "" : "_" + n), new Spec(n, 32_000 / n, true));
+        }
+    }
+
+    private static final class Cell {
+        static final BuilderCodec<Cell> CODEC = BuilderCodec.builder(Cell.class, Cell::new)
+            .append(new KeyedCodec<>("Liquid", Codec.STRING), (c, v) -> c.id = v, c -> c.id).add()
+            .append(new KeyedCodec<>("Volume", Codec.INTEGER), (c, v) -> c.amount = v, c -> c.amount).add()
+            .append(new KeyedCodec<>("Locked", Codec.BOOLEAN), (c, v) -> c.locked = v, c -> c.locked).add()
+            .build();
+
+        String id = "";
+        int amount;
+        boolean locked;
+
+        Cell copy() {
+            var copy = new Cell();
+            copy.id = id;
+            copy.amount = amount;
+            copy.locked = locked;
+            return copy;
+        }
+    }
+
+    static ComponentType<ChunkStore, Cistern> type;
+    static final BuilderCodec<Cistern> CODEC = BuilderCodec.builder(Cistern.class, Cistern::new)
+        .append(new KeyedCodec<>("Kind", Codec.STRING), (c, v) -> c.kind = v, c -> c.kind).add()
+        .append(new KeyedCodec<>("Version", Codec.INTEGER), (c, v) -> c.version = v, c -> c.version).add()
+        .append(new KeyedCodec<>("Cells", new ArrayCodec<>(Cell.CODEC, n -> {
+            if (n > 4) throw new IllegalArgumentException("Too many fluid compartments");
+            return new Cell[n];
+        })), (c, v) -> c.cells = v, c -> c.cells).add()
+        .afterDecode(Cistern::initialise).build();
+    private static final String KEY = "StowageLiquid";
+    static final KeyedCodec<Cistern> DATA = new KeyedCodec<>(KEY, CODEC);
+
+    private String kind;
+    private int version;
+    private Cell[] cells;
+    private final Body[] cache = new Body[4];
+    private World world;
+    private long pos;
+
+    private void initialise() {
+        if (version == 0 && cells == null && spec() != null) {
+            version = 1;
+            cells = new Cell[spec().cells];
+            Arrays.setAll(cells, i -> new Cell());
+        }
+    }
+
+    @Override public Cistern clone() {
+        var copy = new Cistern();
+        copy.kind = kind;
+        copy.version = version;
+        if (cells != null) copy.cells = Arrays.stream(cells).map(c -> c == null ? null : c.copy()).toArray(Cell[]::new);
+        return copy;
+    }
+
+    Spec spec() { return TYPES.get(kind); }
+    String id() { return kind; }
+    String sample(int index) { return cells[index].id; }
+    boolean locked(int index) { return cells[index].locked; }
+    void attach(World world, long pos) { this.world = world; this.pos = pos; }
+
+    boolean intact() {
+        var size = spec();
+        if (version != 1 || size == null || cells == null || cells.length != size.cells) return false;
+        for (var cell : cells) {
+            if (cell == null || cell.amount < 0 || cell.amount > size.capacity || cell.id == null
+                    || cell.locked && !size.drawer || (cell.amount > 0 || cell.locked ? !valid(cell.id) : !cell.id.isEmpty())) return false;
+        }
+        return true;
+    }
+
+    private static boolean valid(String id) { return id != null && !id.isBlank() && id.length() <= 256; }
+
+    boolean toggle(int index) {
+        if (!live() || !spec().drawer || index < 0 || index >= cells.length) return false;
+        var cell = cells[index];
+        if (cell.id.isEmpty()) return false;
+        cell.locked = !cell.locked;
+        if (cell.amount == 0) cell.id = "";
+        changed();
+        return true;
+    }
+
+    static Cistern at(World world, long pos) {
+        return BlockEntities.get(type, world, x(pos), y(pos), z(pos));
+    }
+
+    private boolean live() {
+        return intact() && (world == null || world.isInThread() && at(world, pos) == this);
+    }
+
+    private void changed() {
+        if (world != null) BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+    }
+
+    private Cistern neighbour(Direction direction) {
+        long p = offset(pos, direction);
+        if (world == null || y(p) != y(pos) + direction.dy) return null;
+        var next = at(world, p);
+        return next != null && next.world == world && next.pos == p && kind.equals(next.kind) && next.intact() ? next : null;
+    }
+
+    /** Scan only this vertical run. Empty sections join the lower liquid at a boundary. */
+    private List<Cistern> sections() {
+        if (world == null || spec().drawer) return List.of(this);
+        var bottom = this;
+        while (true) {
+            var lower = bottom.neighbour(Direction.DOWN);
+            if (lower == null) break;
+            bottom = lower;
+        }
+        var group = new ArrayList<Cistern>();
+        String liquid = "";
+        boolean found = false;
+        for (var c = bottom; c != null; c = c.neighbour(Direction.UP)) {
+            String next = c.sample(0);
+            if (!next.isEmpty() && !liquid.isEmpty() && !liquid.equals(next)) {
+                if (found) break;
+                group.clear();
+            }
+            if (!next.isEmpty()) liquid = next;
+            group.add(c);
+            if (c == this) found = true;
+        }
+        return List.copyOf(group);
+    }
+
+    Body body(int index) {
+        if (index < 0 || !live() || index >= cells.length) return null;
+        var group = sections();
+        var first = group.getFirst();
+        var old = first.cache[index];
+        if (old == null || !old.members.equals(group)) first.cache[index] = new Body(group, index);
+        return first.cache[index];
+    }
+
+    /** Use findAll for named liquid routing. A single-port pipe can select a drawer by side. */
+    @Override public FluidPort fluidPort(Direction side) {
+        if (!live()) return null;
+        return port(first(side), side);
+    }
+
+    private int first(Direction side) {
+        return (side == null ? 0 : switch (side) {
+            case EAST -> 1;
+            case NORTH -> 2;
+            case WEST -> 3;
+            default -> 0;
+        }) % cells.length;
+    }
+
+    private FluidPort port(int index, Direction side) {
+        var body = body(index);
+        if (body == null || !body.permitted(null, side)) return null;
+        return FluidStore.gated(body, () -> body.permitted(null, side));
+    }
+
+    @Override public List<FluidPort> fluidPorts(Direction side) {
+        if (!live()) return List.of();
+        var ports = new ArrayList<FluidPort>();
+        for (int n = 0; n < cells.length; n++) {
+            var port = port((first(side) + n) % cells.length, side);
+            if (port != null) ports.add(port);
+        }
+        return List.copyOf(ports);
+    }
+
+    record Body(List<Cistern> members, int index) implements FluidPort {
+        boolean permitted(UUID actor, Direction face) {
+            for (var c : members) {
+                if (!c.live() || c.world != null && !Wall.permitted(c.world, c.pos, face, actor)) return false;
+            }
+            return members.getFirst().world == null || members.equals(members.getFirst().sections());
+        }
+
+        @Override public String fluid() {
+            for (var c : members) if (c.cells[index].amount > 0) return c.sample(index);
+            return "";
+        }
+
+        @Override public int amount() {
+            int total = 0;
+            for (var c : members) total += c.cells[index].amount;
+            return total;
+        }
+
+        @Override public int capacity() { return members.size() * members.getFirst().spec().capacity; }
+
+        @Override public int insert(String id, int requested, boolean simulate) {
+            if (!valid(id) || requested <= 0) return 0;
+            for (var c : members) if (!c.sample(index).isEmpty() && !id.equals(c.sample(index))) return 0;
+            int n = Math.min(requested, capacity() - amount());
+            if (!simulate && n > 0) move(id, n, true);
+            return n;
+        }
+
+        @Override public int extract(String id, int requested, boolean simulate) {
+            if (requested <= 0 || !valid(id) || !id.equals(fluid())) return 0;
+            int n = Math.min(requested, amount());
+            if (!simulate && n > 0) move(id, n, false);
+            return n;
+        }
+
+        private void move(String id, int remaining, boolean fill) {
+            for (var section : fill ? members : members.reversed()) {
+                var cell = section.cells[index];
+                int n = Math.min(remaining, fill ? section.spec().capacity - cell.amount : cell.amount);
+                if (n == 0) continue;
+                cell.amount += fill ? n : -n;
+                cell.id = cell.amount > 0 || cell.locked ? id : "";
+                section.changed();
+                remaining -= n;
+                if (remaining == 0) break;
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean sealed(ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && stack.getMetadata() != null && stack.getMetadata().containsKey(KEY);
+    }
+
+    @SuppressWarnings("deprecation")
+    static Cistern read(ItemStack shell) {
+        if (!sealed(shell) || shell.getQuantity() != 1 || !TYPES.containsKey(shell.getItemId())) return null;
+        try {
+            var data = shell.getMetadata().getDocument(KEY);
+            var saved = shell.getFromMetadataOrNull(DATA);
+            return saved != null && saved.intact() && shell.getItemId().equals(saved.kind)
+                && data.equals(CODEC.encode(saved)) ? saved : null;
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    void restore(Cistern saved) { cells = saved.cells; }
+
+    @SuppressWarnings("deprecation")
+    List<ItemStack> drops() {
+        if (!intact()) return List.of();
+        var shell = new ItemStack(kind);
+        if (Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
+        var result = shell.withMetadata(DATA, this);
+        ItemMetadataValidation.requireValid(result.getMetadata());
+        return List.of(result);
+    }
+}

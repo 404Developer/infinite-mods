@@ -1,0 +1,106 @@
+"""Section tanks and individually measured drawer fronts in the workshop palette."""
+from functools import partial
+from infinite_art import pixel as px
+
+GLASS = px.Ramp("Blue gauge glass", "101E36 123657 175174 287E9D 59BBD0 A0E4ED".split(), 2)
+SIZES = (8000, 12000, 16000, 32000, 64000, 128000)
+
+
+def column(part, trim, dark, brass, linen):
+    pieces = [part("Reservoir", 0, 16, 0, 26, 24, 26, GLASS),
+              part("Cap", 0, 30.5, 0, 16, 1, 16, brass),
+              part("Fill port", 0, 31.5, 0, 10, 1, 10, dark)]
+    for y in (3, 29):
+        pieces.append(part("Hoop", 0, y, 0, 32, 2, 32, trim, 1))
+    pieces.append(part("Sill", 0, 1, 0, 30, 2, 30, dark, 1))
+    for s in (-1, 1):
+        for t in (-1, 1):
+            pieces += [part("Pillar", s*13.5, 16, t*13, 5, 24, 4, dark, 1),
+                       part("Binding", s*13.5, 16, t*15.5, 2, 18, 1, trim, 1)]
+            for y in (5.5, 26.5):
+                pieces.append(part("Bolt", s*13.5, y, t*15.5, 2, 2, 1, brass, 1))
+        pieces.append(part("Reflection", s*9.5, 18, 13.5, 1, 18, 1, GLASS, 2))
+        pieces.append(part("Side light", s*13.5, 17, 7, 1, 20, 2, GLASS, 1))
+    for i in range(8):
+        width = 5 if i % 2 == 0 else 3
+        pieces.append(part("Measure", 8-width/2, 6+i*2.75, 13.5, width, 1, 1, linen, 1))
+    return pieces + [part("Tap", 0, 8, 14, 5, 5, 2, brass),
+                     part("Valve", 0, 8, 15.5, 3, 3, 1, dark, 1)]
+
+
+def drawer(part, oak, dark, brass, linen, n):
+    cols, rows = min(n, 2), 2 if n == 4 else 1
+    pieces = [part("Case", 0, 16, -2, 32, 32, 28, oak), part("Seat", 0, 16, 12.5, 31, 31, 1, dark)]
+    for i in range(n):
+        x, y = (0 if cols == 1 else i%2*15-7.5), (16 if rows == 1 else 23.5-i//2*15)
+        w, h = 30//cols-1, 30//rows-1
+        pieces += [part("Surround", x, y, 13.5, w, h, 1, brass),
+                   part("Glass", x, y, 14.5, w-2, h-2, 1, GLASS),
+                   part("Spigot", x, y-h/2+3, 15.5, 5, 3, 1, brass, 1),
+                   part("Light", x-w/2+2.5, y, 15.5, 1, h-5, 1, GLASS, 2)]
+        for j in range(3 if rows == 2 else 7):
+            pieces.append(part("Division", x+w/2-3, y+h/2-3-j*3, 15.5, 2, 1, 1, linen))
+    return pieces
+
+
+def register(items, blocks, part, trim, oak, dark, brass, linen):
+    names = set()
+    for i, (tier, metal) in enumerate(trim.items()):
+        key = tier + "_Cistern"
+        capacity = SIZES[i]
+        bill = [("Wood_Planks", 6), ("Ingredient_Bar_Copper", 2)]
+        if i:
+            bill.append(("Stowage_" + tier + "_Kit", 1))
+        items[key] = (f"{capacity:,} mB. Stack matching cisterns vertically. Each section keeps its own contents on break.", bill)
+        blocks[key] = partial(column, part, metal, dark, brass, linen)
+        names.add(key)
+    for n in (1, 2, 4):
+        key = "Fluid_Drawer" + ("" if n == 1 else f"_{n}")
+        items[key] = (f"{32000//n:,} mB per reservoir. Select one to fill or lock its type.",
+                      [("Wood_Planks", 6), ("Ingredient_Bar_Copper", n), ("Ingredient_Bar_Iron", 2)])
+        blocks[key] = partial(drawer, part, oak, dark, brass, linen, n)
+        names.add(key)
+    return names
+
+
+def layout(folder):
+    out = ['$C = "../../Common.ui";', '$C.@PageOverlay { LayoutMode: Middle;',
+           ' Group { Anchor: (Width: 674, Height: 488); Background: #b77d3f;',
+           '  Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }',
+           '  Group { Anchor: (Left: 12, Top: 12, Width: 650, Height: 50); Background: #43283e; }']
+
+    def label(name, x, y, w, h, size=16, colour="f2e9d6", caption=""):
+        key = " #"+name if name else ""
+        out.append(f'  Label{key} {{ Anchor: (Left: {x}, Top: {y}, Width: {w}, Height: {h}); '
+                   f'Style: (FontSize: {size}, TextColor: #{colour}, RenderBold: true, VerticalAlignment: Center); '
+                   f'Text: "{caption}"; }}')
+
+    def button(key, x, y, w, h, text="", accent=False):
+        shade, hover = ("236268", "2b8187") if accent else ("593858", "835175")
+        out.append(f'  Button #{key} {{ Anchor: (Left: {x}, Top: {y}, Width: {w}, Height: {h}); '
+                   f'Style: (Default: (Background: #{shade}), Hovered: (Background: #{hover}), '
+                   'Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);')
+        cell = key.startswith("Cell")
+        label("" if text else key+"Text", 14, 0, w-24, 32 if cell else h, caption=text)
+        if cell:
+            for j in range(10):
+                out.append(f'    Group #{key}Level{j+1} {{ Anchor: (Left: {14+60*j}, Top: 35, Width: 56, Height: 6); '
+                           'Background: #7cd9d7; Visible: false; }')
+        out.append('  }')
+
+    label("Title", 29, 12, 500, 50, 21, "ffdb89")
+    button("Close", 563, 20, 89, 34, "Close")
+    for i in range(4):
+        button("Cell"+str(i+1), 24, 76+i*59, 626, 51)
+    for i, line in enumerate(["Each section keeps its own liquid when lifted.",
+                              "Matching cisterns form a column of one liquid.",
+                              "Connect pipes to any section of the column."]):
+        label("Tip"+str(i), 40, 145+36*i, 585, 34, 16, "cfbca5", line)
+    label("Hand", 28, 313, 620, 30, 16, "ffdb89")
+    button("Pour", 24, 355, 201, 42, "Pour into tank", True)
+    button("Fill", 234, 355, 212, 42, "Fill held container", True)
+    button("Lock", 455, 355, 195, 42)
+    out.append('  Group { Anchor: (Left: 16, Top: 415, Width: 642, Height: 53); Background: #171a22; }')
+    label("Notice", 28, 415, 619, 53, 15, "ffdc9f")
+    out += [' }', '}']
+    (folder / "Stowage_Cistern.ui").write_text("\n".join(out)+"\n", encoding="utf-8", newline="\n")

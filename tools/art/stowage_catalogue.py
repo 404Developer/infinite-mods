@@ -1,0 +1,82 @@
+"""Write the Stowage development checklist from the registered assets. No game install required."""
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / "mods/stowage/src/main/resources"
+OUTPUT = ROOT / "docs/stowage/variants.md"
+GROUPS = {
+    "Chest": "S01", "Limited_Barrel": "S03", "Barrel": "S02", "Travel_Trunk": "S04",
+    "Cistern": "S05", "Kit": "S06 · B01", "Tape": "S06", "Fluid_Drawer": "F02",
+    "Drawer": "F01", "Pack": "B01", "Pickup": "U02", "Deposit": "B02", "Restock": "B02",
+    "Refill": "B02", "Store_Controller": "N01 · N03 · N04", "Return_Tag": "N06",
+}
+
+
+def recipe(key, data, entries):
+    if "Recipe" not in data:
+        kit = key.removesuffix("_Pack") + "_Kit"
+        if not key.endswith("_Pack") or kit not in entries:
+            raise ValueError(f"No acquisition route for {key}")
+        return f"Apply 1 × {kit} to a lower pack"
+    spec = data["Recipe"]
+    bench = spec["BenchRequirement"]
+    if not any(b["Id"] == "Workbench" and "Workbench_Tinkering" in b["Categories"] for b in bench):
+        raise ValueError(f"Unexpected station for {key}")
+    parts = [f"{i['Quantity']} × {i.get('ItemId') or i.get('ResourceTypeId')}" for i in spec["Input"]]
+    quantity = spec["OutputQuantity"]
+    return ", ".join(parts) + (f" → {quantity}" if quantity != 1 else "")
+
+
+def render():
+    lang = (ASSETS / "Server/Languages/en-US/stowage.lang").read_text(encoding="utf-8")
+    labels = dict(line.split(" = ", 1) for line in lang.splitlines() if " = " in line)
+    files = sorted((ASSETS / "Server/Item/Items/Infinite").glob("Stowage_*.json"))
+    entries = {file.stem: json.loads(file.read_text(encoding="utf-8")) for file in files}
+    recipes = sum("Recipe" in item for item in entries.values())
+    placeable = sum("BlockType" in item for item in entries.values())
+    lines = [
+        "# Stowage · registered items and recipes",
+        "",
+        "[Gameplay groups and reference revisions](coverage.md#reference-snapshots) · "
+        "[Controls and test evidence](development.md) · "
+        "[Field Guide](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md)",
+        "",
+        f"**{len(entries)} items · {placeable} placeable · {recipes} Workbench recipes**",
+        "",
+        "Each row is an open gameplay check. The item link opens its actual definition. "
+        "Use Tinkering at the Workbench unless the row calls for an upgrade. "
+        "The output is one item unless shown otherwise. A recipe in the jar still needs a crafting trial.",
+        "",
+        "Regenerate with `python tools/art/stowage_catalogue.py" + chr(96)
+        + " after changing the assets. Add `--check` to verify this list.",
+        "",
+        "| Icon | Item ID | Group | Ingredients or upgrade | Expected behaviour |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for file in files:
+        key = file.stem
+        item = entries[key]
+        group = next(value for name, value in GROUPS.items() if "_" + name in key)
+        prefix = f"items.{key}."
+        icon = ASSETS / "Common" / item["Icon"]
+        if not icon.is_file():
+            raise FileNotFoundError(icon)
+        lines.append(f"| ![{labels[prefix + 'name']}](../../{icon.relative_to(ROOT).as_posix()}) "
+                     f"| [{key}](../../{file.relative_to(ROOT).as_posix()}) | {group} "
+                     f"| {recipe(key, item, entries)} | {labels[prefix + 'description']} |")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    text = render()
+    if args.check:
+        if OUTPUT.read_text(encoding="utf-8") != text:
+            raise SystemExit("Stowage variants are stale. Run python tools/art/stowage_catalogue.py")
+    else:
+        OUTPUT.write_text(text, encoding="utf-8", newline="\n")
+    print(text.splitlines()[4])

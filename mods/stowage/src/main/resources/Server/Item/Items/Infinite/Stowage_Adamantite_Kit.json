@@ -1,0 +1,50 @@
+{
+  "TranslationProperties": {
+    "Name": "stowage.items.Stowage_Adamantite_Kit.name",
+    "Description": "stowage.items.Stowage_Adamantite_Kit.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Stowage_Adamantite_Kit.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "MaxStack": 16,
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Adamantite",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Model": "Items/Infinite/Stowage/Adamantite_Kit.blockymodel",
+  "Texture": "Items/Infinite/Stowage/Adamantite_Kit.png",
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true
+}

@@ -25,8 +25,10 @@ public final class OpenPack extends SimpleInstantInteraction {
         var ref = buffer.getComponent(entity, PlayerRef.getComponentType());
         if (player == null || ref == null) return;
         var carry = Carry.of(buffer.getExternalData().getWorld(), ref);
-        if (carry == null || context.getHeldItemContainer() != carry.bar() || context.getHeldItemSlot() != carry.active()
-                || !Pack.isPack(context.getHeldItem()) || !context.getHeldItem().equals(carry.hand().get())) return;
+        if (carry == null || context.getHeldItemContainer() != carry.bar() || context.getHeldItemSlot() != carry.active()) return;
+        var hand = context.getHeldItem();
+        boolean tag = type == InteractionType.Primary && ReturnTrip.isTag(hand);
+        if ((!tag && !Pack.isPack(hand)) || !hand.equals(carry.hand().get())) return;
         var page = StorePage.carried(carry.world(), ref);
         if (page == null) return;
         player.getPageManager().openCustomPage(entity, buffer.getStore(), page);

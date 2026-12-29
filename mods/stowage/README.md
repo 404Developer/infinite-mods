@@ -4,18 +4,23 @@
 It needs Infinite API 0.9.0. Use the API built from this branch for recognition of portable
 storage by other mods. No other Infinite mod is required to play.
 
+For a separate test instance, run `./gradlew stowagePlaytest` from the repository root with JDK 25.
+It checks the assets and inventories and writes `build/stowage-test/Infinite-Stowage-playtest.zip`.
+The ZIP includes the matching Infinite jars, checksums, licences and [test instructions](PLAYTEST.txt).
+This task leaves installed mods and saves alone. Strict server validation needs matching game assets.
+
 ## First trip home
 
 At the Workbench, open **Tinkering**. Make a Field Pack, a Field Chest and a Drawer.
 Place a Store Controller between the two stores. Each store must touch one of its six faces.
 The controller uses the loaded, permitted neighbours directly and holds no stock of its own.
 
-1. **Mark the drawer.** Hold copper ore, use the empty Drawer and select **Lock sample**.
+1. **Mark the drawer.** Hold copper ore, use the empty Drawer and open **Controls** to lock its sample.
    The sample is a label. It costs nothing, contributes nothing to stock and survives at zero.
    An occupied drawer takes its sample from its contents. Use the same button to unlock it.
 2. **Put supplies away.** Use a store and click an inventory slot to put a stack in.
    Click a store slot to take it back. Right-click moves one. The Field Chest holds 27 stacks.
-   **Store matching stacks** takes matching supplies from ordinary storage, leaving the hotbar alone.
+   In **Controls**, **Stow like** takes matching supplies from ordinary storage, leaving the hotbar alone.
 3. **Pack for the road.** Hold the Field Pack and press **Secondary**. In **Move**, click items
    to transfer them, a fitting to install it or an occupied socket to remove its fitting.
    Pickup collects new additions to ordinary storage that match cargo or the packing list.
@@ -29,7 +34,7 @@ The controller uses the loaded, permitted neighbours directly and holds no stock
    or right-click it to remove it. The list holds nine exact variants, each up to a native stack.
 6. **Come home.** Hold the Return Tag and use the controller. Select **Bind held Return Tag here**.
    Choose **Stow**, **Restock** or **Both**, review all pages and **Confirm transfer**.
-   The controller uses the first pack in hotbar order, then ordinary storage. Keep the tag
+   The controller looks for a worn pack first, then checks the hotbar and ordinary storage. Keep the tag
    in hand. Changing packs, stores or permissions invalidates the preview. Select the action again.
 
 Stow sends surplus to locked drawers first, then matching stores. It leaves unfamiliar supplies
@@ -52,7 +57,58 @@ Put 16 torches in the chest and select **Both**.
 Confirming the same list again moves nothing. With another stack limit, leave 40 spaces in
 the drawer and split the carried 48 across legal stacks.
 
-## Items
+## Expand the workshop
+
+The [item catalogue](../../docs/stowage/variants.md) lists all 74 IDs, inventory icons and recipes.
+Higher packs need a kit. Chests, barrels, divided barrels and Travel Trunks also have direct recipes.
+Use a kit of any higher tier to skip grades. A paired chest costs one kit per half.
+
+| Tier | Pack slots | Pack sockets | Chest, barrel or trunk slots | Cistern per section |
+| --- | ---: | ---: | ---: | ---: |
+| Field | 27 | 1 | 27 | 8,000 mB |
+| Copper | 45 | 1 | 45 | 12,000 mB |
+| Iron | 54 | 2 | 54 | 16,000 mB |
+| Gold | 81 | 3 | 81 | 32,000 mB |
+| Cobalt | 108 | 5 | 108 | 64,000 mB |
+| Adamantite | 120 | 7 | 132 | 128,000 mB |
+
+### Carry, wear and place a pack
+
+- Equip a pack in the chest armour slot. It gives no armour and occupies the same slot as a chest piece.
+  Press **Primary** with a Return Tag to open it. With several packs, a held pack takes priority,
+  then the worn pack, the first pack on the hotbar and finally the first one in ordinary storage.
+- Fit **Refill** and choose **Refill matching hotbar stacks**. It tops up each existing stack
+  from unprotected pack slots to its list target, or a normal stack if unlisted. It leaves empty
+  hotbar slots alone. Seven sockets are available at the top tier, with four distinct fittings so far.
+- Press **Primary** with the pack itself to place it. Use the block to edit it. Pipes can use
+  unprotected cargo while it is placed. Select **Lift pack into inventory** with room to spare,
+  or break it to recover a single pack. Lift it before applying a kit.
+
+### Organise and move stores
+
+In **Controls**, select the world face and cycle the port through both ways, output only, input
+only or closed. Name a store, or search a general tray by item ID or localised name. **Clear search**
+restores the full view. **Sort** rearranges the whole tray by name, source ID or count.
+
+- **Chests** need clear lids. Place two matching chests side by side facing the same way,
+  choose **Join chest** and switch trays with **Other half**. **Split pair** keeps each half's stock.
+- **Barrels** work under a solid roof. **Turn** changes the orientation. Choose oak or cedar
+  and an inset or flat head. Divided barrels and item drawers have one to four independent fronts.
+  Aim at a front or select it in the screen. Its lock, sample icon, count and fill display are independent.
+- **Travel Trunks** open in the hand with **Primary**. Place one to use its ports and break it
+  to carry the contents away. For other stores, split any pair, hold tape and choose **Pack up**.
+  Reinforced Tape makes four seals. A store with over 27 occupied slots tries to seal on break.
+  If the contents cannot be encoded, breaking releases them separately.
+
+### Store liquids
+
+Stack cisterns of one tier vertically. A column fills from the bottom and drains from the top.
+Breaking a section returns the liquid in that section. Placing it back joins compatible neighbours.
+Different liquids stay separate. Fluid Drawers divide 32,000 mB evenly across one, two or four cells.
+Hold a supported container, use a vessel and select **Pour** or **Fill** for one container at a time.
+Lock a filled drawer to remember the liquid after draining it.
+
+## First trip ingredients
 
 | ID | Ingredients | Use |
 | --- | --- | --- |
@@ -81,6 +137,11 @@ For integrations, resolve a fresh [Infinite item port](../../docs/standard.md#mo
 and check `previewInsertFrom` for overlapping stores. Respect the actual amount accepted.
 Use `outputsOnly()` when collecting products. Carried packs expose no automation port.
 
+For liquids, `FluidLookup.findAll` exposes the individual drawer cells. Single-port access
+starts at cell one on south, up or down, two on east, three on north and four on west,
+wrapping for smaller drawers. Use `FluidLookup.identity` to count a cistern column once.
+Resolve a fresh port after a split, a join, a permission change or a block replacement.
+
 [StockView](src/main/java/com/hytaleinfinite/stowage/StockView.java) gives a read-only snapshot
 for a player UUID or an unattended caller. Merge overlapping routes by world and member UUID,
 then by exact variant. Recheck access and revisions before use. A snapshot cannot reserve stock.
@@ -98,16 +159,17 @@ The last three commands require matching game and server assets.
 
 ```sh
 ./gradlew :stowage:build
-./gradlew checkItemVisuals checkUiAtlas checkUiTranslations
+./gradlew checkItemVisuals checkUiAtlas checkUiTranslations checkParticles
+python tools/art/stowage_catalogue.py --check
 ./gradlew checkMods
 ./gradlew selfTest -PkineticTest=stowage
 ./gradlew selfTest -PkineticTest=stowageFamily
 ```
 
-The first build includes [offline inventory checks](src/inventoryChecks/java/com/hytaleinfinite/stowage/InventoryChecks.java).
+The build includes [offline inventory checks](src/inventoryChecks/java/com/hytaleinfinite/stowage/InventoryChecks.java).
 Both [server trials](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageTests.java)
 use two simulated players and reopen the saved workshop. The family trial also runs a Glyph Rover,
 a Circuitry Item Pipe, overlapping Kinetic Stock Links and partner item checks.
 See the [development notes](../../docs/stowage/development.md)
-for evidence and remaining validation. Wearing and placing a pack, linked access points,
-remote transfers, further tiers and paired stores remain on the [roadmap](../../docs/roadmap.md).
+for evidence and remaining validation. Linked access points, remote transfers, more fittings
+and compacting drawers remain on the [roadmap](../../docs/roadmap.md).

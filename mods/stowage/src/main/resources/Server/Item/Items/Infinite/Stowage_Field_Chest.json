@@ -65,7 +65,8 @@
     "ParticleColor": "#B87333",
     "Gathering": {
       "Breaking": {
-        "GatherType": "Benches"
+        "GatherType": "Benches",
+        "DropList": "Empty"
       }
     },
     "HitboxType": "Stowage_Field_Chest",
@@ -89,6 +90,28 @@
             }
           }
         ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "JoinEast": {
+          "CustomModel": "Blocks/Infinite/Stowage/Field_Chest_JoinEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Field_Chest_JoinEast.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "JoinWest": {
+          "CustomModel": "Blocks/Infinite/Stowage/Field_Chest_JoinWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Field_Chest_JoinWest.png",
+              "Weight": 1
+            }
+          ]
+        }
       }
     }
   }

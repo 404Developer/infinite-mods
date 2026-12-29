@@ -1,8 +1,15 @@
 # Stowage · block and upgrade checklist
 
-[Approved design](README.md) · [First build and trial results](development.md) · [18 compatibility checks](compatibility.md) · **45 gameplay groups**
+[Approved design](README.md) · [Trial results](development.md) · [Registered variants and recipes](variants.md) · [18 compatibility checks](compatibility.md) · **45 gameplay groups**
 
-The [first workshop trial](development.md#the-workshop-trial) exercises parts of S01, C01, F01, B01, B02, U01, U02, N01, N03, N04 and N06. Keep each group open until the remaining variants and controls in its row also have evidence.
+The [workshop trial](development.md#the-workshop-trial) now includes the following parts of the plan. Each row remains open until its remaining variants and controls have evidence. The [item catalogue](variants.md) maps the actual IDs and upgrade paths to the groups below.
+
+| Groups | Working on the development branch | Still to check or build |
+| --- | --- | --- |
+| S01–S04, S06, C01, C03, F01 | Six tiers of chests, barrels, divided barrels and Travel Trunks, one to four item drawer fronts, pairs, lid clearance, packing, names, search, sorting, oak and cedar barrel finishes, locks and readouts | Physical controls and labels on clients, full crafting, plain container conversion, finishes, more transfer modes, tools and presets |
+| S05, F02 | Six cistern sizes, vertical columns, one, two and four liquid cells, container exchange, sided liquid ports and type locks | More pipe and container providers, active flow on unload and restart, moving a whole column |
+| B01, B02, U01, U02 | Six packs, wearing, placing, lifting, step and skipped upgrades, two protection words, packing list and four fittings | Equipment conflicts, player appearance, dyes, advanced filters, magnets, additional fittings and real client input |
+| N01, N03, N04, N06 | Six adjacent stores, per-face modes, local Return Tag and a separate one-stack external transfer | Wider links, access points, active automation, craft reservations and Lattice |
 
 These groups are the starting scope for Worker and Docs Worker. Before building a family, expand its rows into one entry per registered variant, recipe path, interaction, setting and upgrade grade. For each entry keep the reference revision, local item ID, expected outcome, verified difference if any, automated test or manual evidence, and Field Guide link. Use **Open**, **Verified**, **Adapted** or **Blocked**. An adaptation needs a recorded decision. Never count an unavailable dependency as passing.
 

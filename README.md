@@ -27,9 +27,10 @@ Search for an item to find its controls, ingredients, uses and assembly plan.
 
 ## In development
 
-[Stowage](mods/stowage/README.md) adds a Field Chest, a locking Drawer and a pack you can upgrade
-while it is full. At the workshop, use a Return Tag to preview which supplies will go into the
-stores and what you will take on the next trip. This branch contains the first playable trial.
+[Stowage](mods/stowage/README.md) adds paired chests, barrels, Travel Trunks, divided drawers,
+cisterns and six tiers of packs. Wear your pack on the road, put it down for a pipe to fill
+and use a Return Tag at home to preview what goes into storage and what stays with you.
+See the [development build and trials](docs/stowage/development.md) for controls and limits.
 Stowage is unreleased and the published pack still contains the six jars above.
 
 ## Program a Glyph Terminal
@@ -874,7 +875,8 @@ compiling needs no game install; the tasks that run the mods need Hytale install
 ./gradlew checkMods  # loads them in the real server and fails on any plugin or asset error
 ./gradlew selfTest   # starts a headless server with a world, builds test machines, checks them
 ./gradlew selfTest -PkineticTest=glyph  # checks the Glyph workshop and restarts the server
-./gradlew :stowage:checkInventory       # tests pack saves, drawer rules and routing without a game install
+./gradlew :stowage:checkInventory       # tests pack saves, stores, fluid handling and routing without a game install
+./gradlew stowagePlaytest               # writes build/stowage-test/Infinite-Stowage-playtest.zip without deploying
 ./gradlew selfTest -PkineticTest=stowage        # tests API and Stowage across a server restart
 ./gradlew selfTest -PkineticTest=stowageFamily  # adds partner items, a Glyph Rover and a Circuitry pipe
 ```

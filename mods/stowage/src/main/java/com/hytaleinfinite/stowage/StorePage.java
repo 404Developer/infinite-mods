@@ -21,18 +21,19 @@ import static com.hytaleinfinite.api.world.BlockPos.pack;
 public final class StorePage extends BlockScreen {
     private enum Tool { MOVE, LIST, PROTECT }
     private static final List<String> EDIT = List.of("Back", "Next", "Move", "ListMode", "Guard",
-        "Less", "More", "Sixteen", "Max", "Clear");
+        "Less", "More", "Sixteen", "Max", "Clear", "Refill", "Lift");
     private static final List<String> ACTIONS = List.of("Back", "Next", "Bind", "Stow", "Restock",
-        "Both", "Earlier", "Later", "Confirm");
+        "Both", "Earlier", "Later", "Confirm", "Controls");
     private static final List<String> GRIDS = List.of("Cargo", "Pockets", "Belt", "List", "Sockets");
 
     private final Wall wall;
+    private final PlacedPack placed;
     private final ReturnTrip.Slot held;
     private ItemStack shell;
     private ReturnTrip.Slot selectedPack;
     private ReturnTrip.Slot selectedTag;
-    private long revision;
-    private int page, lines;
+    private final StoreControls controls;
+    private int page, pages, lines;
     private Tool tool = Tool.MOVE;
     private String notice = "";
     private ItemStack selected;
@@ -40,10 +41,12 @@ public final class StorePage extends BlockScreen {
     private ReturnTrip trip;
     private List<ItemStack> pockets = List.of(), belt = List.of();
 
-    private StorePage(Carry carry, Vector3i block, Wall wall) {
+    private StorePage(Carry carry, Vector3i block, Wall wall, PlacedPack placed) {
         super(carry.player(), carry.world(), block, "Pages/Infinite/Stowage.ui");
         this.wall = wall;
-        held = wall == null ? carry.hand() : null;
+        this.placed = placed;
+        controls = wall == null ? null : new StoreControls(wall, Fronts.aimed(carry.player(), block, wall));
+        held = placed != null ? placed.slot() : wall == null ? carry.pack() : null;
         if (held != null) shell = held.get();
     }
 
@@ -53,29 +56,44 @@ public final class StorePage extends BlockScreen {
         var pos = BlockEntities.position(ref, ref.getStore());
         var carry = Carry.of(world, player);
         if (pos == null || carry == null) return null;
-        var wall = Wall.open(world, pack(pos.x, pos.y, pos.z), null, player.getUuid());
-        if (wall == null) return null;
-        var page = new StorePage(carry, pos, wall);
+        var placed = ref.getStore().getComponent(ref, PlacedPack.type);
+        var wall = placed == null ? Wall.open(world, pack(pos.x, pos.y, pos.z), null, player.getUuid()) : null;
+        if (placed != null ? Pack.read(placed.slot().get()) == null : wall == null) return null;
+        var page = new StorePage(carry, pos, wall, placed);
         return page.isThere() ? page : null;
     }
 
     public static StorePage carried(World world, PlayerRef player) {
         var carry = Carry.of(world, player);
-        if (carry == null || Pack.read(carry.hand().get()) == null) return null;
+        if (carry == null || !Pack.isPack(carry.hand().get()) && !ReturnTrip.isTag(carry.hand().get())) return null;
+        var target = carry.pack();
+        if (target == null || Pack.read(target.get()) == null) return null;
         var p = carry.at();
-        return new StorePage(carry, new Vector3i((int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z)), null);
+        return new StorePage(carry, new Vector3i((int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z)), null, null);
     }
 
     @Override protected boolean isThere() {
         var carry = Carry.of(world, playerRef);
         if (carry == null) return false;
-        if (held != null) return held.equals(carry.hand()) && held.get() == shell;
-        return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live();
+        if (placed != null) return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
+            && placed.live(world, pack(x, y, z), null, playerRef.getUuid()) && held.get() == shell;
+        if (held != null) return (held.equals(carry.hand()) || ReturnTrip.isTag(carry.hand().get()))
+            && held.equals(carry.pack()) && held.get() == shell;
+        return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && wall.clearLid();
     }
 
     @Override protected boolean permitInput() { return isThere(); }
     @Override protected boolean requiresCurrentView(String name) { return true; }
-    @Override protected List<String> buttons() { return held == null ? ACTIONS : EDIT; }
+    @Override protected List<String> buttons() {
+        if (held != null) return EDIT;
+        return java.util.stream.Stream.concat(ACTIONS.stream(), StoreControls.ACTIONS.stream()).toList();
+    }
+    @Override protected List<String> textFields() { return wall == null ? List.of() : List.of("Draft", "Find"); }
+    @Override protected void input(String field, String value) {
+        if (controls == null) return;
+        controls.input(field, value);
+        if ("Find".equals(field)) page = 0;
+    }
     @Override protected List<String> previewGrids() { return GRIDS; }
 
     private String name(ItemStack stack) {
@@ -85,10 +103,13 @@ public final class StorePage extends BlockScreen {
 
     private String instruction() {
         if (held != null) return switch (tool) {
-            case MOVE -> "Click to move a stack. Right-click for one. Click a fitting or an Iron Kit to install.";
+            case MOVE -> "Click to move a stack. Right-click for one. Click a fitting or a higher kit to install.";
             case LIST -> "Click a supply in either inventory to set its target. Click a list entry to adjust or clear it.";
             case PROTECT -> "Click a pack slot to toggle protection. A gold bar marks a protected slot.";
         };
+        if (controls.open) return wall.root.drawer()
+            ? "Select a front. Click for a stack or right-click for one. Lock the stored or held sample."
+            : "Choose a face to configure automation. Type a label and press Name to save it.";
         if (wall.root.controller()) return "Hold the Return Tag, bind it here and choose Stow, Restock or Both to preview.";
         return wall.root.drawer() ? "Click to move a stack or right-click for one. Lock uses the drawer contents or held sample."
             : "Click to move a stack or right-click for one. Choose a pack action to preview.";
@@ -101,41 +122,56 @@ public final class StorePage extends BlockScreen {
         shell = currentPack == null ? null : currentPack.get();
         var bag = Pack.read(shell);
         boolean packView = held != null || wall.root.controller();
-        String packName = bag == null ? "No usable pack" : bag.iron() ? "Iron Pack" : "Field Pack";
-        view.text("#Title", held != null ? packName : wall.root.controller() ? "Store Controller"
-            : wall.root.drawer() ? "Drawer" : "Field Chest");
+        if (controls != null) controls.refresh();
+        var store = controls == null ? null : controls.focus.root;
+        boolean manage = controls != null && controls.open;
+        String packName = bag == null ? "No usable pack" : bag.name();
+        String title = store == null ? packName : store.name().isBlank() ? store.spec().title() : store.name();
+        view.text("#Title", title.length() > 23 ? title.substring(0, 22) + "…" : title);
         view.text("#Summary", held != null ? Containers.stacks(bag.items()).size() + " / " + bag.items().getCapacity()
             + " slots used" : StowagePlugin.describe(wall));
-        if (wall != null) revision = wall.root.revision();
-        int size = packView ? bag == null ? 0 : bag.items().getCapacity() : wall.root.slots();
-        page = Math.min(page, size > 27 ? 1 : 0);
-        String shelf = packView ? packName : wall.root.drawer() ? "Drawer stacks" : "Chest";
-        view.text("#Shelf", shelf + (size > 27 ? "    /    " + (page + 1) + " of 2" : ""));
+        int size = packView ? bag == null ? 0 : bag.items().getCapacity() : controls.size(playerRef.getLanguage());
+        pages = Math.max(1, Math.ceilDiv(size, 27));
+        page = Math.clamp(page, 0, pages - 1);
+        String shelf = packView ? packName : controls.shelf();
+        view.text("#Shelf", shelf + (pages > 1 ? "    /    " + (page + 1) + " of " + pages : ""));
         view.slots("#Cargo", size == 0 ? Collections.nCopies(27, ItemStack.EMPTY)
-            : Cargo.grid(packView ? bag.items() : wall.root.items(), page * 27, 27));
+            : packView ? Cargo.grid(bag.items(), page * 27, 27) : controls.grid(page));
         for (int i = 0; i < 27; i++) {
             view.visible("#Guard" + i, packView && bag != null && bag.protectedSlot(page * 27 + i));
         }
         view.slots("#Pockets", pockets = Cargo.grid(carry.pockets(), 0, 36));
         view.slots("#Belt", belt = Cargo.grid(carry.bar(), 0, 9));
         view.visible("#Edit", held != null);
-        view.visible("#Transfer", held == null);
-        view.text("#SideTitle", held == null ? packName + "   /   Packing list" : "Packing list   /   " + switch (tool) {
+        view.visible("#Transfer", held == null && !manage);
+        view.visible("#Manage", manage);
+        view.text("#SideTitle", manage ? "Store controls" : held == null ? packName + "   /   Packing list" : "Packing list   /   " + switch (tool) {
             case MOVE -> "Move";
             case LIST -> "Set list";
             case PROTECT -> "Protect";
         });
-        view.text("#Modules", bag == null ? "Carry a pack to use a fitting" :
-            (bag.fitted(Pack.PICKUP) ? "Pickup   " : "") + (bag.fitted(Pack.DEPOSIT) ? "Deposit   " : "")
-            + (bag.fitted(Pack.RESTOCK) ? "Restock" : "") + (bag.sockets().isEmpty() ? "No fittings installed" : ""));
-        view.slots("#List", bag == null ? Collections.nCopies(9, ItemStack.EMPTY) : Cargo.grid(bag.targets(), 0, 9));
+        view.text("#Modules", manage ? store.drawer() ? "Front samples   /   click an icon to select" : store.controller() ? "Automation ports on this controller" : "Search by name, source or item ID"
+            : bag == null ? "Carry a pack to use a fitting" : bag.modules());
+        if (manage) {
+            var samples = new java.util.ArrayList<ItemStack>();
+            if (store.drawer()) {
+                for (int i = 0; i < store.spec().compartments(); i++) {
+                    var sample = store.sample(i);
+                    samples.add(sample == null ? ItemStack.EMPTY : sample);
+                }
+            }
+            view.slots("#List", samples);
+            controls.show(view);
+        } else view.slots("#List", bag == null ? Collections.nCopies(9, ItemStack.EMPTY) : Cargo.grid(bag.targets(), 0, 9));
         if (held != null) {
             view.slots("#Sockets", Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
+            view.visible("#Lift", placed != null);
+            view.visible("#KitHint", placed == null);
             view.text("#Selection", selected == null ? "Select a supply to set its target"
                 : name(selected) + "   /   " + Cargo.count(bag.targets(), selected) + " wanted");
-        } else {
+        } else if (!manage) {
             view.text("#BindText", wall.root.controller() ? "Bind held Return Tag here" : wall.root.drawer()
-                ? wall.root.locked() ? "Unlock sample" : "Lock sample" : "Store matching stacks");
+                ? store.locked(controls.part) ? "Unlock sample" : "Lock sample" : "Store matching stacks");
             showTrip(view);
         }
         view.text("#Notice", notice.isBlank() ? instruction() : notice);
@@ -169,19 +205,28 @@ public final class StorePage extends BlockScreen {
         int limit = right ? 1 : Integer.MAX_VALUE;
         notice = "";
         if (held == null && wall.root.controller()) return;
-        if (held == null && revision != wall.root.revision()) { notice = "The store changed. Check the updated stacks."; return; }
+        if (held == null && !controls.current()) { notice = "The store changed. Check the updated stacks."; return; }
         trip = null;
         var bag = Pack.read(shell);
+        if (controls != null && controls.open && grid.equals("List") && index < 4 && wall.root.drawer()) {
+            notice = controls.click("Front" + index, carry);
+            page = 0;
+            return;
+        }
         if ("Pockets".equals(grid) || "Belt".equals(grid)) {
             boolean hot = "Belt".equals(grid);
             var source = new ReturnTrip.Slot(hot ? carry.bar() : carry.pockets(), (short) index);
             var shown = hot ? belt : pockets;
             if (index >= shown.size() || ItemStack.isEmpty(source.get()) || source.get() != shown.get(index)) return;
             if (held == null) {
-                int n = Containers.move(source.container(), source.index(), wall, limit);
+                int n = controls.deposit(source, limit);
                 notice = n > 0 ? "Stored " + n : "No room or incompatible item.";
             } else if (tool == Tool.LIST) setTarget(bag, source.get(), source.get().getQuantity());
             else if (tool == Tool.MOVE && !held.equals(source)) {
+                if (placed != null && Pack.isKit(source.get().getItemId())) {
+                    notice = "Lift the pack before upgrading it.";
+                    return;
+                }
                 int n = carry.load(held, source, limit, false);
                 if (n > 0) shell = held.get();
                 notice = n > 0 ? "Packed " + n : "No room, incompatible fitting or unsafe cargo.";
@@ -189,8 +234,7 @@ public final class StorePage extends BlockScreen {
         } else if ("Cargo".equals(grid) && index < 27) {
             short i = (short) (page * 27 + index);
             if (held == null) {
-                int n = wall.root.withdraw(i, limit, carry.receiver());
-                if (n > 0) inventoryChanged();
+                int n = controls.withdraw(i, limit, carry);
                 notice = n > 0 ? "Withdrew " + n : "Nothing moved. Check your inventory space.";
             } else if (i < bag.items().getCapacity()) {
                 var stack = bag.items().getItemStack(i);
@@ -202,7 +246,7 @@ public final class StorePage extends BlockScreen {
                     else unload(carry, false, i, limit);
                 }
             }
-        } else if (held != null && grid.equals("Sockets") && index < 2) {
+        } else if (held != null && grid.equals("Sockets") && index < bag.sockets().getCapacity()) {
             unload(carry, true, (short) index, 1);
         } else if (held != null && grid.equals("List") && index < 9) {
             var target = bag.targets().getItemStack((short) index);
@@ -238,13 +282,30 @@ public final class StorePage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !buttons().contains(button)) return;
         notice = "";
-        if ("Back".equals(button)) { page = 0; return; }
-        if ("Next".equals(button)) { page = 1; return; }
+        if ("Back".equals(button)) { page = Math.max(0, page - 1); return; }
+        if ("Next".equals(button)) { page = Math.min(pages - 1, page + 1); return; }
         if (held != null) {
             switch (button) {
                 case "Move" -> tool = Tool.MOVE;
                 case "ListMode" -> tool = Tool.LIST;
                 case "Guard" -> tool = Tool.PROTECT;
+                case "Lift" -> {
+                    var carry = Carry.of(world, playerRef);
+                    if (placed == null || carry == null) return;
+                    if (placed.lift(carry, pack(x, y, z), shell)) close();
+                    else notice = "Check inventory space and permission to remove the pack.";
+                }
+                case "Refill" -> {
+                    var carry = Carry.of(world, playerRef);
+                    if (carry == null) return;
+                    int n = 0;
+                    for (short i = 0; i < belt.size() && held.get() == shell; i++) {
+                        int took = carry.refill(held, i, belt.get(i));
+                        if (took > 0) shell = held.get();
+                        n += took;
+                    }
+                    notice = n > 0 ? "Refilled " + n + " supplies." : "Fit Refill and keep matching supplies in your pack.";
+                }
                 default -> {
                     if (selected == null) { notice = "Select a list entry first."; return; }
                     var bag = Pack.read(shell);
@@ -262,32 +323,26 @@ public final class StorePage extends BlockScreen {
         }
         var carry = Carry.of(world, playerRef);
         if (carry == null) return;
+        if (button.equals("Controls") || controls.open) {
+            if (controls.open && !StoreControls.ACTIONS.contains(button)) return;
+            trip = null;
+            notice = controls.click(button, carry);
+            if (button.startsWith("Front") || button.equals("Half")) page = 0;
+            return;
+        }
         switch (button) {
             case "Bind" -> {
                 trip = null;
                 if (wall.root.controller()) {
                     notice = ReturnTrip.bind(world, wall.pos, playerRef.getUuid(), carry.hand())
                         ? "Tag bound. Choose a transfer to preview." : "Hold a Return Tag first.";
-                } else if (wall.root.drawer()) {
-                    if (revision != wall.root.revision() || !Cabinet.toggleLock(world, wall.pos, playerRef.getUuid(), carry.hand().get()))
-                        notice = "Check the drawer or hold an item to mark an empty drawer.";
-                } else if (wall.root.revision() != revision) notice = "The chest changed. Check the updated stacks.";
-                else storeMatches(carry);
+                } else notice = controls.click(wall.root.drawer() ? "Lock" : "Matches", carry);
             }
             case "Stow", "Restock", "Both" -> preview(carry, Mode.valueOf(button.toUpperCase(java.util.Locale.ROOT)));
             case "Earlier" -> lines--;
             case "Later" -> lines++;
             case "Confirm" -> confirm(carry);
         }
-    }
-
-    private void storeMatches(Carry carry) {
-        int n = 0;
-        for (short i = 0; i < carry.pockets().getCapacity(); i++) {
-            var stack = carry.pockets().getItemStack(i);
-            if (Cargo.automatic(stack) && wall.root.priority(stack) == 1) n += Containers.move(carry.pockets(), i, wall, stack.getQuantity());
-        }
-        notice = "Stored " + n + " matching supplies from ordinary storage.";
     }
 
     private void preview(Carry carry, Mode choice) {

@@ -1,5 +1,6 @@
 package com.hytaleinfinite.stowage;
 
+import com.hypixel.hytale.protocol.ItemArmorSlot;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -12,7 +13,7 @@ import com.hytaleinfinite.stowage.ReturnTrip.Slot;
 import java.util.List;
 import org.joml.Vector3d;
 
-/** Only the hotbar and ordinary storage participate. Armour, tools and utility slots are never enumerated. */
+/** Only a worn Stowage pack is read from armour. Transfer grids never enumerate equipment. */
 record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer pockets, short active, Vector3d at) {
     static Carry of(World world, PlayerRef player) {
         var ref = player.getReference();
@@ -28,8 +29,19 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
 
     Slot hand() { return new Slot(bar, active); }
 
+    Slot worn() {
+        var ref = player == null ? null : player.getReference();
+        if (ref == null || !ref.isValid() || ref.getStore().getExternalData().getWorld() != world) return null;
+        var armor = ref.getStore().getComponent(ref, InventoryComponent.Armor.getComponentType());
+        if (armor == null) return null;
+        var chest = new Slot(armor.getInventory(), (short) ItemArmorSlot.Chest.getValue());
+        return Pack.isPack(chest.get()) ? chest : null;
+    }
+
     Slot pack() {
         if (Pack.isPack(hand().get())) return hand();
+        var worn = worn();
+        if (worn != null) return worn;
         for (var bag : List.of(bar, pockets)) {
             for (short i = 0; i < bag.getCapacity(); i++) {
                 if (Pack.isPack(bag.getItemStack(i))) return new Slot(bag, i);
@@ -49,7 +61,7 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         var offer = stack.withQuantity(Math.min(stack.getQuantity(), limit));
         int n;
         if (pickup) n = bag.pickup(offer);
-        else if (Pack.KIT.equals(stack.getItemId())) n = bag.upgrade() ? 1 : 0;
+        else if (Pack.isKit(stack.getItemId())) n = bag.upgrade(stack.getItemId()) ? 1 : 0;
         else if (Pack.fitting(stack)) n = bag.fit(stack) ? 1 : 0;
         else n = Cargo.insert(bag.items(), offer, 0, false);
         if (n == 0) return 0;
@@ -76,6 +88,22 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         if (!slot.replace(original, bag.write(original))) return 0;
         recover(stack.withQuantity(n));
         return n;
+    }
+
+    /** A deliberate hotbar refill. Pay from the pack first, and never replace a changed stack. */
+    int refill(Slot slot, short index, ItemStack shown) {
+        var target = new Slot(bar, index);
+        if (target.equals(slot) || target.get() != shown || !Cargo.automatic(shown)) return 0;
+        var original = slot.get();
+        var bag = Pack.read(original);
+        if (bag == null) return 0;
+        int n = bag.refill(shown);
+        if (n == 0) return 0;
+        var written = bag.write(original);
+        if (target.get() != shown || !slot.replace(original, written)) return 0;
+        if (target.replace(shown, shown.withQuantity(shown.getQuantity() + n))) return n;
+        if (!slot.replace(written, original)) recover(shown.withQuantity(n));
+        return 0;
     }
 
     void recover(ItemStack stack) {

@@ -48,6 +48,14 @@
   "ItemSoundSetId": "ISS_Items_Ingots",
   "DropOnDeath": true,
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageOpenPack"
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

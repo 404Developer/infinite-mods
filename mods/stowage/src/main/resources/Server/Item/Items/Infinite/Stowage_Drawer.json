@@ -65,7 +65,8 @@
     "ParticleColor": "#B87333",
     "Gathering": {
       "Breaking": {
-        "GatherType": "Benches"
+        "GatherType": "Benches",
+        "DropList": "Empty"
       }
     },
     "HitboxType": "Stowage_Drawer",

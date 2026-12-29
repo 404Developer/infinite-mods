@@ -2,7 +2,9 @@
 
 [Design review](README.md) · [Gameplay coverage](coverage.md) · **18 integration checks, all open**
 
-The [first build](development.md#interfaces-for-other-mods) exposes item ports and a read-only Stowage catalogue. The partner trials below cover more than those interfaces. A simulated consumer can test identity and variant handling. Only a run with the actual partner can close its trial.
+The [development build](development.md#interfaces-for-other-mods) exposes sided item ports, liquid ports and a read-only catalogue of physical stores. A placed pack can transfer eligible cargo. Lifting it closes the port. The partner trials below cover more than those interfaces. A simulated consumer can test identity and variant handling. Only a run with the actual partner can close its trial.
+
+The [diagnostic trials](development.md#verification-and-handover) exercise some of I01–I10. They include a paid placement, reopening paired trays, replacing the middle of a filled column, lifting a pack while a caller holds its port, and checking that Kinetic counts overlapping stock once. A matching game installation, real clients and the longer partner scenarios remain outstanding. Keep A01–A08 open until a Lattice build is available.
 
 ## What players should be able to do
 

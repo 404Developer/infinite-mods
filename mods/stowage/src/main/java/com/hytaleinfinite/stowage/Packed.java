@@ -1,0 +1,86 @@
+package com.hytaleinfinite.stowage;
+
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.bson.BsonDocument;
+import org.bson.BsonString;
+
+/** Only the physical shell holds the inventory in transit. No link into the old wall survives. */
+public final class Packed {
+    public static final String TAPE = "Stowage_Packing_Tape", STRONG = "Stowage_Reinforced_Tape";
+    private static final String KEY = "StowageStore";
+    static final KeyedCodec<Cabinet> DATA = new KeyedCodec<>(KEY, Cabinet.CODEC);
+    private Packed() {}
+
+    static boolean tape(ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && (TAPE.equals(stack.getItemId()) || STRONG.equals(stack.getItemId()));
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean sealed(ItemStack shell) {
+        return !ItemStack.isEmpty(shell) && shell.getMetadata() != null && shell.getMetadata().containsKey(KEY);
+    }
+
+    @SuppressWarnings("deprecation")
+    public static Cabinet read(ItemStack shell) {
+        if (ItemStack.isEmpty(shell) || shell.getQuantity() != 1 || !shell.isValid()) return null;
+        var type = StoreKind.of(shell.getItemId());
+        if (type == null || type.family() == StoreKind.Family.CONTROLLER) return null;
+        if (!sealed(shell)) {
+            if (type.family() != StoreKind.Family.TRUNK) return null;
+            var plain = Cabinet.CODEC.decode(new BsonDocument("Kind", new BsonString(type.id())));
+            plain.id = UUID.randomUUID();
+            return plain;
+        }
+        try {
+            var data = shell.getMetadata().getDocument(KEY);
+            if (!data.isInt32("Version") || !data.isString("Id") || !data.isDocument("Items")
+                    || !data.getDocument("Items").isDocument("Items")) return null;
+            var saved = shell.getFromMetadataOrNull(DATA);
+            if (saved == null || saved.spec() != type || saved.partner() != null || !saved.intact()) return null;
+            // Reject any lossy decode, including an out-of-bounds or unrecognised slot.
+            var encoded = Cabinet.CODEC.encode(saved).asDocument();
+            for (var field : data.entrySet()) {
+                if (!field.getValue().equals(encoded.get(field.getKey()))) return null;
+            }
+            return saved;
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    static ItemStack write(Cabinet source, ItemStack shell) {
+        if (!source.intact()) return null;
+        var saved = source.clone();
+        if (saved.partner() != null) saved.pair(null, null);
+        try {
+            var item = shell.withMetadata(DATA, saved);
+            ItemMetadataValidation.requireValid(item.getMetadata());
+            var decoded = read(item);
+            if (decoded == null || !saved.id().equals(decoded.id())
+                    || !Cargo.grid(saved.items(), 0, saved.slots()).equals(Cargo.grid(decoded.items(), 0, decoded.slots()))) return null;
+            return item;
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    static List<ItemStack> drops(Cabinet store) {
+        if (store.controller() || store.spec() == null) return store.contents();
+        var shell = new ItemStack(store.spec().id(), 1);
+        var contents = store.contents();
+        if (store.spec().family() == StoreKind.Family.TRUNK || contents.size() > 27) {
+            var item = write(store, shell);
+            if (item != null) return List.of(item);
+        }
+        var loose = new ArrayList<ItemStack>(contents.size() + 1);
+        loose.add(shell);
+        loose.addAll(contents);
+        return loose;
+    }
+}

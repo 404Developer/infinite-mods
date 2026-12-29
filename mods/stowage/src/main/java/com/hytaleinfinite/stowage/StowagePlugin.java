@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -22,11 +23,8 @@ import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
-import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.api.world.Direction;
-import java.util.List;
+import com.hytaleinfinite.api.world.BlockEntities;
 import java.util.UUID;
-import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -34,6 +32,7 @@ public final class StowagePlugin extends JavaPlugin {
     private final Registrations registrations = new Registrations();
     private final ItemDisplays labels = new ItemDisplays();
     private Tracker tracker;
+    private final Unpack unpack = new Unpack();
 
     public StowagePlugin(JavaPluginInit init) { super(init); }
 
@@ -41,16 +40,21 @@ public final class StowagePlugin extends JavaPlugin {
         var registry = getChunkStoreRegistry();
         Cabinet.type = registry.registerComponent(Cabinet.class, "StowageCabinet", Cabinet.CODEC);
         registry.registerSystem(tracker = new Tracker());
-        registry.registerSystem(new ScatterOnBreak<>(Cabinet.type, Cabinet::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(Cabinet.type, Packed::drops, true) {});
         ItemLookup.registerComponent(Cabinet.type);
+        ItemMetadataValidation.registerCodec(Packed.DATA);
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        getEntityStoreRegistry().registerSystem(unpack);
         getEntityStoreRegistry().registerSystem(new Pickup());
+        getCodecRegistry(Interaction.CODEC).register("StowageOpenTrunk", OpenTrunk.class, OpenTrunk.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageOpenPack", OpenPack.class, OpenPack.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", StorePage::open);
         registrations.record(() -> {
-            for (String block : List.of(Cabinet.CHEST, Cabinet.DRAWER, Cabinet.CONTROLLER)) {
+            Cisterns.register(this, unpack);
+            PlacedPack.register(this, unpack);
+            for (String block : StoreKind.blocks()) {
                 SignalReadings.register(block, (world, x, y, z, kind) -> {
                     if (kind != SignalReadings.Kind.ITEMS) return null;
                     var port = Wall.open(world, pack(x, y, z), null, null);
@@ -60,14 +64,30 @@ public final class StowagePlugin extends JavaPlugin {
                     var port = Wall.open(world, pos, null, null);
                     if (port == null) return null;
                     var members = port.route().members();
-                    return members.size() == 1 ? members.getFirst().store() : port.root;
+                    if (members.size() == 1 || members.size() == 2
+                            && members.get(1).store().id().equals(members.getFirst().store().partner())) {
+                        return members.getFirst().store();
+                    }
+                    return port.root;
                 });
                 Registrations.undo(link::close);
             }
             Inspector.register((world, x, y, z, lines) -> {
                 var port = Wall.open(world, pack(x, y, z), null, null);
-                if (port != null) lines.add(describe(port));
+                if (port == null) return;
+                var store = port.root;
+                lines.add((store.name().isBlank() ? store.spec().title() : store.name()) + "   /   " + describe(port));
+                if (!store.drawer()) return;
+                for (int i = 0; i < store.spec().compartments(); i++) {
+                    var sample = store.sample(i);
+                    if (sample == null) continue;
+                    long max = (long) store.spec().stacks() * sample.getItem().getMaxStack();
+                    lines.add((i + 1) + "   " + (store.hidden(i) ? "Hidden" : sample.getItemId())
+                        + (store.showAmount(i) ? "   " + Format.number(store.count(i)) + " / " + Format.number(max) : "")
+                        + (store.showFill(i) ? "   " + (100L * store.count(i) / max) + "%" : ""));
+                }
             });
+            WorldTicks.register(unpack::expire);
             WorldTicks.register(this::showLabels);
         });
     }
@@ -80,26 +100,58 @@ public final class StowagePlugin extends JavaPlugin {
             var route = port.route();
             return route.members().size() + " linked   /   " + route.unavailable() + " unavailable sides";
         }
-        if (!store.drawer()) return store.contents().size() + " / 27 slots used";
-        var sample = store.sample();
-        if (sample == null) return "Unassigned   /   32 stacks";
-        int count = Cargo.count(store.items(), sample);
-        return (store.locked() ? "Locked   " : "Open   ") + Format.number(count) + " / "
-            + Format.number(32L * sample.getItem().getMaxStack()) + "   " + sample.getItemId();
+        if (!store.drawer()) {
+            var members = port.route().members();
+            int used = members.stream().mapToInt(m -> m.store().contents().size()).sum();
+            return used + " / " + (store.slots() * members.size()) + " slots used"
+                + (store.partner() == null ? "" : members.size() == 2 ? "   /   joined" : "   /   other half unavailable");
+        }
+        var fronts = new java.util.StringJoiner("   /   ");
+        for (int i = 0; i < store.spec().compartments(); i++) {
+            var sample = store.sample(i);
+            fronts.add((store.locked(i) ? "Locked " : "") + (sample == null ? "Empty"
+                : store.showAmount(i) ? Format.number(store.count(i)) : "Set"));
+        }
+        return fronts.toString();
     }
 
-    private static final class Tracker extends BlockTracker {
+    private final class Tracker extends BlockTracker {
         Tracker() { super(Cabinet.type); }
         @Override public void onEntityAdded(Ref<ChunkStore> ref, AddReason reason, Store<ChunkStore> store,
                                             CommandBuffer<ChunkStore> buffer) {
             var cabinet = buffer.getComponent(ref, Cabinet.type);
             if (cabinet == null) return;
-            // Asset templates carry no ID. Allocate on placement, never during a query.
+            // Ignore a packed shell's old identity. Reloads keep the one assigned on placement.
             if (cabinet.id == null) {
+                if (reason == AddReason.SPAWN) unpack.restore(store.getExternalData().getWorld(),
+                    BlockEntities.position(ref, buffer), cabinet);
                 cabinet.id = UUID.randomUUID();
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             }
             if (cabinet.drawer()) super.onEntityAdded(ref, reason, store, buffer);
+            if (reason == AddReason.SPAWN && cabinet.available() && cabinet.style() != 0) {
+                var pos = BlockEntities.position(ref, buffer);
+                var world = store.getExternalData().getWorld();
+                if (pos != null) world.execute(() -> Workshop.appearance(world, pack(pos.x, pos.y, pos.z), cabinet));
+            }
+        }
+
+        @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
+                                             CommandBuffer<ChunkStore> buffer) {
+            super.onEntityRemove(ref, reason, store, buffer);
+            var chest = buffer.getComponent(ref, Cabinet.type);
+            if (reason != RemoveReason.REMOVE || chest == null || chest.partner() == null || !chest.available()) return;
+            var pos = BlockEntities.position(ref, buffer);
+            if (pos == null) return;
+            var world = store.getExternalData().getWorld();
+            long next = offset(pack(pos.x, pos.y, pos.z), chest.side());
+            world.execute(() -> {
+                var peer = Cabinet.at(world, next);
+                if (peer == null || !peer.available() || !chest.partner().equals(peer.id()) || !chest.id().equals(peer.partner())) return;
+                peer.pair(null, null);
+                Workshop.appearance(world, next, peer);
+                BlockEntities.markChanged(world, x(next), y(next), z(next));
+            });
         }
     }
 
@@ -109,19 +161,7 @@ public final class StowagePlugin extends JavaPlugin {
         labels.keep(world, positions);
         for (long pos : positions) {
             var drawer = Cabinet.at(world, pos);
-            if (drawer == null) continue;
-            var front = Direction.SOUTH.toWorld(Blocks.rotation(world, x(pos), y(pos), z(pos)));
-            if (drawer.labelRevision == drawer.revision() && drawer.labelFace == front) continue;
-            drawer.labelRevision = drawer.revision();
-            drawer.labelFace = front;
-            var sample = drawer.sample();
-            if (sample == null || !sample.isValid()) {
-                labels.show(world, pos);
-                continue;
-            }
-            var at = new Vector3d(x(pos) + .5 + front.dx * .53, y(pos) + .4, z(pos) + .5 + front.dz * .53);
-            float yaw = (float) Math.atan2(-front.dx, -front.dz);
-            labels.show(world, pos, new ItemDisplays.Shown(sample, at, yaw, drawer.items().isEmpty() ? .43f : .68f));
+            if (drawer != null && drawer.available()) Fronts.show(labels, world, pos, drawer);
         }
     }
 }

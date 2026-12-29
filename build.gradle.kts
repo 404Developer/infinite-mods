@@ -3,11 +3,14 @@
 //   gradlew checkMods   load every mod in the real Hytale server (no world) and fail on any error;
 //                       first, check item visuals, particles and UI translations
 //   gradlew selfTest    build test machines in a headless world and check them
+//   gradlew stowagePlaytest   assemble a test ZIP without changing a game installation
 //   gradlew deploy      copy every mod into the Hytale: Infinite pack's instance to play-test it
 //
 // They find Hytale and the launcher's data in their default places; pass -Phytale.home=... or
 // -Pinfinite.deployDir=... to change that.
 
+import java.security.MessageDigest
+import java.util.HexFormat
 import javax.imageio.ImageIO
 
 val appData: String = System.getenv("APPDATA") ?: ""
@@ -23,6 +26,36 @@ val releaseProjects = subprojects.filter { it.name != "selftest" }
 
 val modJars = provider {
     releaseProjects.map { it.tasks.named<Jar>("jar").get().archiveFile.get().asFile }
+}
+
+val playtestChecksums = tasks.register("stowagePlaytestChecksums") {
+    dependsOn(releaseProjects.map { "${it.path}:jar" })
+    val jars = files(modJars)
+    inputs.files(jars).withPathSensitivity(PathSensitivity.NAME_ONLY)
+    val sums = layout.buildDirectory.file("stowage-test/checksums/SHA256SUMS.txt")
+    outputs.file(sums)
+    doLast {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val lines = jars.sortedBy { it.name }.map { jar ->
+            val hash = HexFormat.of().formatHex(digest.digest(jar.readBytes()))
+            "$hash  Mods/${jar.name}"
+        }
+        sums.get().asFile.writeText(lines.joinToString("\n", postfix = "\n"))
+    }
+}
+
+tasks.register<Zip>("stowagePlaytest") {
+    group = "infinite"
+    description = "Checks and bundles the Stowage development jars for a separate test instance."
+    dependsOn(":stowage:checkInventory", "checkItemVisuals", "checkUiTranslations", "checkUiAtlas", "checkParticles")
+    archiveFileName.set("Infinite-Stowage-playtest.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("stowage-test"))
+    entryCompression = ZipEntryCompression.STORED
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(playtestChecksums)
+    from("LICENSE", "LICENSE-ASSETS.md")
+    from("mods/stowage/PLAYTEST.txt") { rename { "README.txt" } }
+    from(modJars) { into("Mods") }
 }
 
 tasks.register("deploy") {

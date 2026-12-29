@@ -62,7 +62,7 @@ public final class ReturnTrip {
         var bag = Pack.read(original);
         if (wall.root.controller() && (!isTag(ticket) || !wall.root.id().equals(ticket.getFromMetadataOrNull(Pack.HOME)))) {
             problem = "Hold a Return Tag and bind it to this controller.";
-        } else if (bag == null) problem = "Carry a readable Field or Iron Pack.";
+        } else if (bag == null) problem = "Carry a readable Stowage pack.";
         else if (mode != Mode.RESTOCK && !bag.fitted(Pack.DEPOSIT)) problem = "Fit Deposit to this pack.";
         else if (mode != Mode.STOW && !bag.fitted(Pack.RESTOCK)) problem = "Fit Restock to this pack.";
         else if (route.members().isEmpty()) problem = "No accessible stores. Check placement and claims.";

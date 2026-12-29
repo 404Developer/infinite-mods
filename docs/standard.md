@@ -1125,7 +1125,9 @@ and the final change has a null `current()`. Reconnect to a replacement station.
 - In the development build, `Containers.holdsItems(stack)` recognises both native containers with
   positive capacity and items that declare `"Tags": {"Infinite": ["PortableStorage"]}`.
   Use this tag on a bag with a custom save format so other mods can prevent nesting even when
-  the bag is empty. It grants no access to the contents.
+  the bag is empty. It grants no access to the contents. A sealed Stowage store uses the
+  same ID as an ordinary block. The helper also recognises its `StowageStore` metadata.
+  Check the actual stack before accepting it into another portable store.
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
   component: `new ScatterOnBreak<>(type, MyMachine::contents) {}`.
 

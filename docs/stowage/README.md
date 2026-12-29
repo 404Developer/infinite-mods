@@ -6,7 +6,7 @@ Carry the workshop on your back. Come home, use the brass tag and put everything
 
 ![A Stowage workshop with a wall of one, two and four-way drawers, a controller, a water tank, a field pack and a chest](workshop.png)
 
-[First development build](development.md) · [Nine-page visual review](Stowage.pdf) · [Gameplay checklist](coverage.md) · [Compatibility plan](compatibility.md) · [Six tiers](tiers.png) · [Art prompts](art-brief.md)
+[Development build](development.md) · [Item and recipe list](variants.md) · [Nine-page visual review](Stowage.pdf) · [Gameplay checklist](coverage.md) · [Compatibility plan](compatibility.md) · [Six tiers](tiers.png) · [Art prompts](art-brief.md)
 
 ## The decision
 
@@ -24,7 +24,7 @@ Build one optional mod with the matching Infinite API as its only required mod. 
 
 The [18 compatibility checks](compatibility.md) supplement the [45 gameplay groups](coverage.md). These are targets to verify. A simulated partner can exercise the interface during development. Only tests with the real mods establish compatibility.
 
-**Development status.** The [first build on `feature/stowage`](development.md) includes ten items, three of them placeable stores or controllers. The illustrations here are design studies. See the [development notes](development.md#the-workshop-trial) for current controls, working limits and test results. Neither Stowage nor Lattice ships in pack 0.0.10.
+**Development status.** The [workshop build on `feature/stowage`](development.md) has 74 item definitions, including 62 placeable blocks and packs. Its 69 Workbench recipes include kits to upgrade a loaded pack. The illustrations here are design studies. See the [actual icons and recipes](variants.md) and [workshop trial](development.md#the-workshop-trial) for current controls, working limits and test results. Neither Stowage nor Lattice ships in pack 0.0.10.
 
 ## The first trip home
 

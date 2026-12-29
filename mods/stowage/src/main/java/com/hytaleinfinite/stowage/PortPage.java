@@ -88,7 +88,7 @@ public final class PortPage extends BlockScreen {
         if (carry == null || bag == null) return;
         view.text("#Title", "Return Tag");
         view.text("#Summary", type.getId() + "   /   " + face);
-        view.text("#Shelf", bag.iron() ? "Iron Pack    /    " + (page + 1) + " of 2" : "Field Pack");
+        view.text("#Shelf", bag.name() + (bag.pages() == 1 ? "" : "    /    " + (page + 1) + " of " + bag.pages()));
         view.slots("#Cargo", Cargo.grid(bag.items(), page * 27, 27));
         for (int i = 0; i < 27; i++) view.visible("#Guard" + i, bag.protectedSlot(page * 27 + i));
         view.slots("#Pockets", Cargo.grid(carry.pockets(), 0, 36));
@@ -142,8 +142,8 @@ public final class PortPage extends BlockScreen {
         quote = null;
         var bag = Pack.read(shell);
         if (bag == null) return;
-        if ("Back".equals(button)) { page = 0; return; }
-        if ("Next".equals(button)) { page = bag.iron() ? 1 : 0; return; }
+        if ("Back".equals(button)) { page = Math.max(0, page - 1); return; }
+        if ("Next".equals(button)) { page = Math.min(page + 1, bag.pages() - 1); return; }
         if (!"Send".equals(button) || pending == null) { notice = "Select a stack first."; return; }
         var port = resolve();
         var carry = Carry.of(world, playerRef);

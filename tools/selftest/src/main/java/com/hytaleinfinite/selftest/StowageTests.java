@@ -36,6 +36,8 @@ import com.hytaleinfinite.glyph.GlyphNode;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.stowage.Cabinet;
 import com.hytaleinfinite.stowage.Pack;
+import com.hytaleinfinite.stowage.Packed;
+import com.hytaleinfinite.stowage.StoreKind;
 import com.hytaleinfinite.stowage.PortPage;
 import com.hytaleinfinite.stowage.ReturnTrip;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
@@ -73,6 +75,9 @@ public final class StowageTests extends JavaPlugin {
     private World world;
     private int tick, ready, checks, joined;
     private boolean done;
+    private StoreTests stores;
+    private StowageTravelTests travel;
+    private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
 
@@ -151,8 +156,13 @@ public final class StowageTests extends JavaPlugin {
             && !Containers.holdsItems(new ItemStack(ORE)), "Both empty packs advertise portable storage");
         var recipes = MachineRecipes.automatic(BenchType.Crafting).stream().filter(r -> r.getPrimaryOutput() != null)
             .map(r -> r.getPrimaryOutput().getItemId()).filter(id -> id != null && id.startsWith("Stowage_")).collect(Collectors.toSet());
-        check(recipes.equals(Set.of(Cabinet.CHEST, Cabinet.DRAWER, Cabinet.CONTROLLER, Pack.FIELD, Pack.KIT, Pack.TAG,
-            Pack.DEPOSIT, Pack.RESTOCK, Pack.PICKUP)), "Workbench recipe set " + recipes);
+        var expected = new java.util.HashSet<>(StoreKind.blocks());
+        for (int i = 1; i < StoreKind.TIERS.size(); i++) expected.add(StoreKind.kit(StoreKind.TIERS.get(i)));
+        expected.addAll(Set.of(Pack.FIELD, Pack.TAG, Pack.DEPOSIT, Pack.RESTOCK, Pack.PICKUP, Pack.REFILL, Packed.TAPE, Packed.STRONG));
+        for (var tier : StoreKind.TIERS) expected.add("Stowage_" + tier + "_Cistern");
+        expected.addAll(List.of("Stowage_Fluid_Drawer", "Stowage_Fluid_Drawer_2", "Stowage_Fluid_Drawer_4"));
+        expected.removeAll(recipes);
+        check(expected.isEmpty(), "Missing workbench recipes " + expected);
         for (long pos : List.of(HOME, DRAWER, CHEST, EMPTY, SAFE)) put(offset(pos, Direction.DOWN), "Rock_Stone");
         put(HOME, Cabinet.CONTROLLER);
         put(DRAWER, Cabinet.DRAWER);
@@ -332,7 +342,15 @@ public final class StowageTests extends JavaPlugin {
                 b.dismiss();
             }
             case 148 -> {
-                if (family) pullRover();
+                if (family) {
+                    // Lua runs on its own thread. Wait for the observed pull before connecting the pipe.
+                    var rover = GlyphNode.at(world, x(ROVER), y(ROVER), z(ROVER));
+                    if (!rover.screen().contains("collected copper") && roverWait++ < 120) {
+                        joined++;
+                        return;
+                    }
+                    pullRover();
+                }
             }
             case 150 -> {
                 check(port(SAFE).insert(new ItemStack(TORCH, 17), false) == 17, "Seed native supply");
@@ -357,9 +375,15 @@ public final class StowageTests extends JavaPlugin {
                 if (family) checkFamilyItems();
                 check(Containers.move(player, bag.index(), port(SAFE), 1) == 1
                     && Containers.move(player, tag.index(), port(SAFE), 1) == 1, "Save pack and tag in native chest");
-                log("First trip complete. Restart with the same workshop.");
+                log("First trip complete. Testing the larger stores.");
+                stores = new StoreTests(world, a, b, family, this::check);
             }
-            case 204 -> finish(true);
+            case 407 -> travel = new StowageTravelTests(world, a, this::check);
+            case 569 -> finish(true);
+            default -> {
+                if (step >= 204 && step <= 399) stores.play(step - 204);
+                if (step >= 413 && step <= 557) travel.play(step - 413);
+            }
         }
     }
 
@@ -519,6 +543,8 @@ public final class StowageTests extends JavaPlugin {
     }
 
     private void reopen() {
+        new StoreTests(world, a, b, family, this::check).verify();
+        new StowageTravelTests(world, a, this::check).verify();
         var safe = port(SAFE);
         player.setItemStackForSlot(tag.index(), safe.extract(1, item -> Pack.TAG.equals(item.getItemId()), false));
         player.setItemStackForSlot(bag.index(), safe.extract(1, item -> Pack.IRON.equals(item.getItemId()), false));

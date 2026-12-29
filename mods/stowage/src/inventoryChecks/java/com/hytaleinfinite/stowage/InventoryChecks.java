@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
@@ -34,7 +35,16 @@ public final class InventoryChecks {
         var out = System.out;
         Options.parse(new String[]{"--bare", "--disable-sentry"});
         var items = new HashMap<String, Item>();
-        for (var id : List.of(Pack.FIELD, Pack.IRON, Pack.KIT, Pack.TAG, Pack.PICKUP, Pack.DEPOSIT, Pack.RESTOCK)) {
+        for (var tier : StoreKind.TIERS) {
+            String id = "Stowage_" + tier + "_Pack";
+            items.put(id, new Sample(id, 1));
+            if (!tier.equals("Field")) items.put(StoreKind.kit(tier), new Sample(StoreKind.kit(tier), 16));
+        }
+        for (var id : StoreKind.blocks()) items.put(id, new Sample(id, id.endsWith("_Trunk") ? 1 : 64));
+        for (var id : Cistern.TYPES.keySet()) items.put(id, new Sample(id, 1));
+        for (var id : List.of(LiquidMeasure.BUCKET, LiquidMeasure.WATER)) items.put(id, new Sample(id, 1));
+        for (var id : List.of(Packed.TAPE, Packed.STRONG)) items.put(id, new Sample(id, 16));
+        for (var id : List.of(Pack.TAG, Pack.PICKUP, Pack.DEPOSIT, Pack.RESTOCK, Pack.REFILL)) {
             items.put(id, new Sample(id, 1));
         }
         items.put(ORE, new Sample(ORE, 64));
@@ -48,10 +58,15 @@ public final class InventoryChecks {
         });
         ItemMetadataValidation.registerCodec(Pack.DATA);
         ItemMetadataValidation.registerCodec(Pack.HOME);
+        ItemMetadataValidation.registerCodec(Packed.DATA);
+        ItemMetadataValidation.registerCodec(Cistern.DATA);
         try {
             checkPacks();
             checkCarriedSlots();
             checkSavedData();
+            PackChecks.run(ORE, TORCH);
+            CisternChecks.run();
+            StoreChecks.run(ORE, TORCH);
             checkDrawer();
             checkRouting();
             checkCatalogue();
@@ -64,7 +79,7 @@ public final class InventoryChecks {
         }
     }
 
-    private static void check(boolean passed, String description) {
+    static void check(boolean passed, String description) {
         if (!passed) throw new AssertionError(description);
         checks++;
     }
@@ -151,7 +166,7 @@ public final class InventoryChecks {
             check(Pack.read(new ItemStack(Pack.FIELD, 1, data)) == null, "Refuse missing contents within " + key);
         }
         var future = saved.getMetadata().clone();
-        future.getDocument("StowagePack").put("Version", new BsonInt32(2));
+        future.getDocument("StowagePack").put("Version", new BsonInt32(3));
         check(Pack.read(new ItemStack(Pack.FIELD, 1, future)) == null, "Refuse a future format");
         check(Cargo.count(Pack.read(saved).items(), variant(1)) == 4, "Original pack stays readable");
     }

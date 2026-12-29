@@ -19,7 +19,7 @@
       -3
     ]
   },
-  "MaxStack": 1,
+  "MaxStack": 16,
   "PlayerAnimationsId": "Item",
   "Recipe": {
     "Input": [
