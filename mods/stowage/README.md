@@ -413,6 +413,12 @@ See [drawer fittings and tray controls](WORKSHOP.md) for the separate bulk stora
 | `Stowage_Restock` | 1 iron bar, 1 light leather | Refill supplies on the list |
 | `Stowage_Return_Tag` | 2 copper bars, 1 fibre | Bind locally and preview transfers |
 
+## A stock alarm with Glyph
+
+Use a Link Port and a Display to show when a controller holds fewer than ten
+copper bars. The [stock alarm guide](GLYPH.md) includes a complete Lua example,
+paged variant counts, ordinary transfers and operator controls.
+
 ## Other inventories
 
 Hold the Return Tag and use **Secondary** on a compatible inventory. Click one pack stack

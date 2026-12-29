@@ -316,6 +316,11 @@ On a Lattice Interface, a powered Drive can hold several liquids even when `tank
 
 ### Optional peripherals from other plugins
 
+Stowage adds [read-only stock pages and a low-stock display](../stowage/GLYPH.md)
+to compatible inventories. An existing Link Port keeps its inventory address.
+Server authors can [attach an inventory catalogue](../../docs/standard.md#inventory-catalogues-for-glyph)
+without replacing the ordinary slot methods.
+
 Run `peripherals` to see the sides and network names available to the computer. An add-on can give one block a group of named devices. Use `peripheral.find(type)` to get all matches as separate values. Assigning the result to one variable takes the first match. Use `peripheral.wrap(name)` to choose a specific device. A script can listen for `peripheral` and `peripheral_detach` when access changes.
 
 A saved method follows its side or network name. While that name is absent, the method returns one `nil`. When the original device reconnects, the same method works again. If a different device takes its place, calling a method it lacks raises `No such method`. Check the current type with the name, for example `peripheral.hasType("left", "modem")`. A wrapper still reports the types it had when you made it.

@@ -137,6 +137,12 @@ Try the workshop
     job finishes once, the second bar follows, and no result appears
     without the ingredients. Stop and verify the heat that remains.
 
+31. Connect a Glyph Terminal to a Store Controller and Display using Link
+    Ports. From a wall holding eleven copper bars, send four to a separate
+    barrel and take two back. Read LOW 9 on the Display. A direct Link Port
+    to the same drawer must not move stock back through the controller.
+    Try revoking access while the programme is running.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

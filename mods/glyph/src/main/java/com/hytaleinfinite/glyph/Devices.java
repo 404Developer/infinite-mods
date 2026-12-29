@@ -75,7 +75,14 @@ final class Devices {
         var items=GenericMethods.INVENTORY?ItemLookup.find(w,x,y,z,d!=null && d.press()?null:side):null;
         List<FluidPort> fluids=GenericMethods.FLUID_STORAGE?FluidLookup.findAll(w,x,y,z,side):List.of();
         var power=GenericMethods.ENERGY_STORAGE?EnergyLookup.find(w,x,y,z,side):null;
-        if (items!=null) types.add("inventory");
+        if (items!=null) {
+            types.add("inventory");
+            // An extra view of the same stock keeps the address of the existing inventory.
+            if (d==null && extension==null) {
+                extension=Peripherals.inventory(w,x,y,z,side);
+                if (extension!=null) types.add(extension.type());
+            }
+        }
         if (power!=null) types.add("energy_storage");
         if (!fluids.isEmpty()) types.add("fluid_storage");
         if (GenericMethods.SPEED && KineticNetworks.of(w).node(x,y,z)!=null) types.add("kinetic");

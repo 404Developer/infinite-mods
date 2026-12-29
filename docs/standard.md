@@ -942,6 +942,22 @@ unregister its recording. Removing the item definition itself needs a migration.
 New in 0.2. Items pass between blocks through **ports**. The game's chests and furnaces have them
 already, so anything that follows the standard works with those too.
 
+### Inventory catalogues for Glyph
+
+An add-on that already exposes a generic inventory can use
+[`Peripherals.registerInventory(lookup)`](../mods/glyph/src/main/java/com/hytaleinfinite/glyph/Peripherals.java)
+to add read methods. The extra type follows `inventory` so existing Link Port
+addresses remain valid. Explicit devices have priority. Glyph omits inventory
+extensions if the operator disables `list` or `getItemDetail`. Retain the
+registration and close it on shutdown. Avoid probing or loading an entire
+route during discovery. Resolve the current, permitted sources at call time.
+`Peripherals.itemVariant(stack)` supplies the same opaque variant as the
+ordinary Lua inventory. A plain item has an empty variant string.
+
+The [Stowage example](../mods/stowage/GLYPH.md) offers one page of at most
+32 rows and an exact count. The extra view can never authorise a transfer.
+Keep normal face, access, filter and overlap checks on the existing item port.
+
 ### Watching an aggregate inventory
 
 The development API offers an optional `ItemPort.stockStamp()` for background

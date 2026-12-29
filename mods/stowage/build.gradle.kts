@@ -9,6 +9,7 @@ infiniteMod {
     displayName = "Infinite Stowage"
     description = "Carry a field pack, label drawers and restock at the workshop with a Return Tag."
     mainClass = "com.hytaleinfinite.stowage.StowagePlugin"
+    optionalDependencies.put("Infinite:Glyph", "*")
     dependencies.putAll(mapOf(
         "Infinite:API" to ">=0.9.0",
         "Hytale:BlockModule" to "*",
@@ -19,6 +20,7 @@ infiniteMod {
 
 dependencies {
     compileOnly(project(":api"))
+    compileOnly(project(":glyph"))
 }
 
 // Check real inventory codecs and routing without installing or launching the game.

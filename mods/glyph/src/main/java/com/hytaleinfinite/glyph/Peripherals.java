@@ -20,7 +20,13 @@ public final class Peripherals {
     private static final System.Logger LOG=System.getLogger(Peripherals.class.getName());
     private static final boolean LOG_CALL_ERRORS=!"false".equalsIgnoreCase(System.getProperty("infinite.glyph.logComputerErrors"));
     private static final List<Lookup> lookups=new CopyOnWriteArrayList<>();
+    private static final List<Lookup> inventories=new CopyOnWriteArrayList<>();
     private static final Map<String,RoverDevice> roverDevices=new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Opaque variant used by list and getItemDetail. A plain stack uses the empty string. */
+    public static String itemVariant(com.hypixel.hytale.server.core.inventory.ItemStack stack) {
+        return ItemVariant.of(stack);
+    }
 
     @FunctionalInterface
     public interface RoverDevice {
@@ -146,19 +152,41 @@ public final class Peripherals {
 
     /** Retain the registration and close it when the plugin stops. */
     public static Registration register(Lookup lookup) {
+        return register(lookups,lookup);
+    }
+
+    /**
+     * Offer extra read methods on an existing generic inventory without changing its primary
+     * type or Link Port address. Explicit devices take precedence. Disabling either inventory
+     * listing or detail on the server disables these catalogues too.
+     */
+    public static Registration registerInventory(Lookup lookup) {
+        return register(inventories,lookup);
+    }
+
+    private static Registration register(List<Lookup> providers,Lookup lookup) {
         Objects.requireNonNull(lookup);
         Lookup registered=lookup::find;
-        lookups.add(registered);
-        return ()->lookups.remove(registered);
+        providers.add(registered);
+        return ()->providers.remove(registered);
     }
 
     static Device find(World world,int x,int y,int z,Direction face) {
-        for (var lookup:lookups) {
+        return find(lookups,world,x,y,z,face);
+    }
+
+    static Device inventory(World world,int x,int y,int z,Direction face) {
+        if (inventories.isEmpty() || !GenericMethods.allowed("list") || !GenericMethods.allowed("getItemDetail")) return null;
+        return find(inventories,world,x,y,z,face);
+    }
+
+    private static Device find(List<Lookup> providers,World world,int x,int y,int z,Direction face) {
+        for (var lookup:providers) {
             try {
                 var device=lookup.find(world,x,y,z,face);
                 if (device!=null) return device;
             } catch (RuntimeException failure) {
-                if (lookups.remove(lookup)) FailureReport.log(LOG,System.Logger.Level.WARNING,"Disabled failed peripheral lookup",failure);
+                if (providers.remove(lookup)) FailureReport.log(LOG,System.Logger.Level.WARNING,"Disabled failed peripheral lookup",failure);
             }
         }
         return null;

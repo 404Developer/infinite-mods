@@ -58,6 +58,23 @@ A [Compression group](../../mods/stowage/README.md#link-slots-with-compression) 
 | I09 | Portable and nested inventories | Check Glyph Field Case, Circuitry Carry Case, Stowage Travel Trunk, backpacks, packed blocks and third-party bags in both directions. Withhold automatic access while carried. Reject unknown nested stores, self-reference, recursive mounts and loops through shared channels. Preserve ordinary cargo. |
 | I10 | Server rules and optional mods | Test a claims provider, a recipe viewer and an equipment add-on when available. Check denied users, automated callers, filters and read-only modes. On a copied save, disable and re-enable each optional provider. Preserve unresolved item data and suppress unavailable recipes. If a save cannot be loaded losslessly, block the unsafe operation and document recovery. |
 
+### Reproduce a single companion
+
+With matching Hytale 0.8.3 files, run `./gradlew selfTest -PkineticTest=stowageGlyph`.
+Replace `stowageGlyph` with `stowageKinetic`, `stowageRootstock`, `stowageSignals` or
+`stowageCircuitry`. Each test reopens its own disposable world with the same
+jars. The manifest beside the log identifies the exact files. The ordinary
+`stowage` and `stowageFamily` suites still cover the minimal and complete
+workshops. Each single-companion trial includes an item round trip through a
+controller. A successful boot by itself cannot establish every interaction.
+
+[The Glyph trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageGlyphTests.java)
+uses actual Lua, two remote inventory paths, a Display and a Rover. It checks
+two different pickaxe durabilities, eleven bars split between two stores, a
+four-bar push, a two-bar pull, a claim change while the wrapper is held and
+a 1,750 mB water reading. Try the [stock alarm](../../mods/stowage/GLYPH.md).
+The `stowageGlyphRestricted` suite disables generic listing for both boots.
+
 ## Digital storage trials
 
 **29 December 2026 · combined branch tests.** The [extended trial](https://github.com/404Developer/infinite-mods/blob/66cc2799195fd451a42b45df352bf7e9aeed01ef/tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java) at `66cc27991` passed 296 checks and 40 after restart on Hytale 0.8.3. It uses real powered Lattice networks with Stowage `28aecb123`. The separate `feature/stowage-lattice` branch contains changes to how Lattice reads and withdraws stock. The results apply to that combination.

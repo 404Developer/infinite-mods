@@ -70,6 +70,7 @@ public final class StowagePlugin extends JavaPlugin {
             ServiceState.register(this);
             Processing.register(this, tracker);
             ReelSession.register(this);
+            connectGlyph();
             for (String shell : PackCanvas.SHELLS.keySet()) {
                 var handler = ParcelHandlers.registerStorage(shell, (world, pos) -> {
                     var pack = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));
@@ -124,6 +125,18 @@ public final class StowagePlugin extends JavaPlugin {
             WorldTicks.register(unpack::expire);
             WorldTicks.register(this::showLabels);
         });
+    }
+
+    /** Older or absent Glyph installations keep their normal item and fluid ports. */
+    private void connectGlyph() {
+        try {
+            var peripherals = Class.forName("com.hytaleinfinite.glyph.Peripherals", false, getClass().getClassLoader());
+            peripherals.getMethod("registerInventory", Class.forName(peripherals.getName() + "$Lookup", false, getClass().getClassLoader()));
+            peripherals.getMethod("itemVariant", com.hypixel.hytale.server.core.inventory.ItemStack.class);
+        } catch (ClassNotFoundException | NoSuchMethodException unavailable) {
+            return;
+        }
+        GlyphStock.register();
     }
 
     @Override protected void shutdown() { registrations.close(); }

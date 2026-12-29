@@ -366,14 +366,16 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
+        val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
+            .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "stowage", "stowageFamily")
-        require(suite in suites) { "Unknown self-test selection: $suite" }
+        require(suite in suites || suite in partners) { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
             ?: if (suite == "full") 30L else 10L
         require(timeoutMinutes > 0) { "selfTestTimeoutMinutes must be positive" }
         // Each scenario has its own world, log and loopback port beside a running full suite.
-        val testPort = 55299 + suites.indexOf(suite)
+        val testPort = if (suite in partners) 55410 + partners.indexOf(suite) else 55299 + suites.indexOf(suite)
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
         val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
         val config = work.resolve("universe/worlds/default/config.json")
@@ -448,6 +450,7 @@ tasks.register("selfTest") {
         val subset = when (suite) {
             "direct" -> listOf(":api", ":kinetic")
             "stowage" -> listOf(":api", ":stowage")
+            in partners -> listOf(":api", ":stowage", ":" + suite.removePrefix("stowage").removeSuffix("Restricted").lowercase())
             else -> null
         }
         val tested = subset?.map {
@@ -468,6 +471,7 @@ tasks.register("selfTest") {
             val process = ProcessBuilder(
                 File(System.getProperty("java.home"), "bin/java").path,
                 "-Dinfinite.test=$scenario",
+                *if (suite == "stowageGlyphRestricted") arrayOf("-Dinfinite.glyph.disabledGenericMethods=inventory#list") else emptyArray(),
                 // Compare every partial wiring solve with a complete one, unless the solving is being timed.
                 "-Dinfinite.signals.audit=${scenario != "signalsCost"}",
                 "-jar", "${hytaleHome.get()}/Server/HytaleServer.jar",

@@ -87,6 +87,7 @@ public final class StowageTests extends JavaPlugin {
     private record Stage(String title, int end, IntConsumer play, Runnable verify) {}
     private final List<Stage> extra = new ArrayList<>();
     private ProcessingTests processing;
+    private StowageGlyphTests glyph;
     private int roverWait;
 
     public StowageTests(JavaPluginInit init) { super(init); }
@@ -132,6 +133,7 @@ public final class StowageTests extends JavaPlugin {
                 }
                 if (resume && tick == ready + 264) {
                     processing.resumed();
+                    if (glyph!=null) glyph.resumed();
                     finish(true);
                 }
                 if (!resume && tick > ready + 4) {
@@ -147,13 +149,21 @@ public final class StowageTests extends JavaPlugin {
 
     private void log(String message) { getLogger().atInfo().log("[SelfTest] %s", message); }
 
+    private boolean partner(String name) {
+        return family || System.getProperty("infinite.test","").startsWith("stowage" + name);
+    }
+
     private void schedule() {
         // Trials run in registration order with an interval for both clients to dismiss their pages.
+        if (partner("Glyph")) {
+            glyph = new StowageGlyphTests(world, this::check);
+            extra.add(new Stage("Glyph catalogue and stock alarm", 359, glyph::play, () -> {}));
+        }
         var bulk = new BulkTests(world, a, b, family, this::check);
         extra.add(new Stage("Bulk workshop", 399, bulk::play, bulk::verify));
         var gear = new GearTests(world, a, this::check);
         extra.add(new Stage("Portable and store fittings", 225, gear::play, gear::verify));
-        var units = new PackUnitTests(world, a, family, this::check);
+        var units = new PackUnitTests(world, a, partner("Circuitry"), this::check);
         extra.add(new Stage("Pack utilities", 78, units::play, units::verify));
         var feed = new MachineFeedTests(world, a, this::check);
         extra.add(new Stage("Gravity feed and pumps", 224, feed::play, feed::verify));
@@ -173,7 +183,7 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Authorised supply", 180, supply::play, supply::verify));
         processing = new ProcessingTests(world, a, b, this::check);
         extra.add(new Stage("Retained grids and processing", 799, processing::play, processing::verify));
-        var services = new ServiceTests(world, a, b, family, this::check);
+        var services = new ServiceTests(world, a, b, partner("Rootstock"), this::check);
         extra.add(new Stage("Consumables, portable trades and experience", 799, services::play, services::verify));
         extra.add(new Stage("In-flight furnace", 159, processing::freeze, () -> {}));
     }
@@ -185,6 +195,7 @@ public final class StowageTests extends JavaPlugin {
             step -= stage.end + 12;
             if (step < 0) return;
         }
+        if (glyph!=null) glyph.beforeShutdown();
         finish(true);
     }
 
@@ -442,11 +453,11 @@ public final class StowageTests extends JavaPlugin {
                     freight();
                 }
                 balances();
-                if (family) checkFamilyItems();
+                checkFamilyItems();
                 check(Containers.move(player, bag.index(), port(SAFE), 1) == 1
                     && Containers.move(player, tag.index(), port(SAFE), 1) == 1, "Save pack and tag in native chest");
                 log("First trip complete. Testing the larger stores.");
-                stores = new StoreTests(world, a, b, family, this::check);
+                stores = new StoreTests(world, a, b, partner("Circuitry"), this::check);
             }
             case 407 -> travel = new StowageTravelTests(world, a, this::check);
             case 561 -> kits = new StowageKitTests(world, a, this::check);
@@ -597,11 +608,12 @@ public final class StowageTests extends JavaPlugin {
 
     /** Exercise actual partner items through public ports without adding plugin dependencies. */
     private void checkFamilyItems() {
-        check(!new CarryCase().takes(bag.get()), "Carry Case refuses a loaded pack");
+        if (partner("Circuitry")) check(!new CarryCase().takes(bag.get()), "Carry Case refuses a loaded pack");
         var controller = port(HOME);
         var chest = port(CHEST);
         for (var id : List.of("Kinetic_Cogwheel", "Circuitry_Core_Silicon", "Signals_Lever",
                 "Rootstock_Imperium_Ingot", "Glyph_Paper")) {
+            if (!partner(id.substring(0,id.indexOf('_')))) continue;
             var item = new ItemStack(id);
             check(item.isValid(), "Family item is registered: " + id);
             if (!resume) {
@@ -613,13 +625,14 @@ public final class StowageTests extends JavaPlugin {
             if (resume) check(controller.extract(1, item::equals, true) == null, "Consumed exactly once: " + id);
         }
         for (var id : List.of("Glyph_Field_Case", "Circuitry_Carry_Case", "Kinetic_Toolbox_Brown")) {
+            if (!partner(id.substring(0,id.indexOf('_')))) continue;
             var portable = new ItemStack(id);
             check(portable.isValid() && controller.insert(portable, true) == 0, "Refuse nested storage: " + id);
         }
     }
 
     private void reopen() {
-        new StoreTests(world, a, b, family, this::check).verify();
+        new StoreTests(world, a, b, partner("Circuitry"), this::check).verify();
         new StowageTravelTests(world, a, this::check).verify();
         new StowageKitTests(world, a, this::check).verify();
         new StowageSettingsTests(world, a, b, this::check).verify();
@@ -629,7 +642,7 @@ public final class StowageTests extends JavaPlugin {
         player.setItemStackForSlot(tag.index(), safe.extract(1, item -> Pack.TAG.equals(item.getItemId()), false));
         player.setItemStackForSlot(bag.index(), safe.extract(1, item -> Pack.IRON.equals(item.getItemId()), false));
         balances();
-        if (family) checkFamilyItems();
+        checkFamilyItems();
         var stale = port(CHEST);
         put(CHEST, "air");
         put(CHEST, Cabinet.CHEST);
