@@ -24,6 +24,15 @@ import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hytaleinfinite.lattice.ResourceStack;
 import com.hytaleinfinite.stowage.Cabinet;
+import com.hytaleinfinite.stowage.NetworkPage;
+import com.hytaleinfinite.stowage.NetworkTool;
+import com.hytaleinfinite.stowage.Pack;
+import com.hytaleinfinite.stowage.SharedPage;
+import com.hytaleinfinite.stowage.StorePage;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import org.joml.Vector3i;
 import java.util.concurrent.atomic.AtomicReference;
 import static com.hytaleinfinite.api.world.BlockPos.pack;
 
@@ -71,6 +80,8 @@ public final class StowageLatticeTests extends JavaPlugin {
                         WorldChunk.getComponentType()).addKeepLoaded();
                     section.addKeepLoaded();
                 }
+                // The fake client still performs an asynchronous Hytale login and chunk handshake.
+                if (!resume && tick == start+16 && !visitor.hasJoined()) { start++; return; }
                 if (tick >= start) run(tick - start);
             } catch (Throwable failure) {
                 getLogger().atSevere().withCause(failure).log("[SelfTest] Stowage and Lattice failed");
@@ -275,15 +286,171 @@ public final class StowageLatticeTests extends JavaPlugin {
             mounted();
             delivery();
             log("A07: reconnection, replacement and power loss preserved stock");
-            finish(true);
         }
+    }
+
+    private final PretendPlayer visitor = new PretendPlayer(67);
+    private ItemContainer bar;
+    private static final int[] SPANS = {0,1,2,3,7,8,12,13,17,20,23};
+
+    private void buildAliases() {
+        for (int i : SPANS) {
+            String id = switch (i) {
+                case 0 -> "Stowage_Drawer";
+                case 1 -> Cabinet.CONTROLLER;
+                case 2, 3 -> "Stowage_Store_Access";
+                case 7, 8 -> Cabinet.CHEST;
+                case 12, 13 -> "Stowage_Echo_Drawer";
+                case 17 -> "Stowage_Compacting_Drawer_3";
+                case 20 -> "Stowage_Field_Barrel";
+                default -> Pack.IRON;
+            };
+            put(i,19,id);
+            put(i,20,"Lattice_Storage_Bus");
+        }
+        for (int i : new int[]{0,7,12,17,20,23}) put(i,21,"Lattice_Creative_Energy_Cell");
+        for (int i : new int[]{1,8,13}) put(i,21,"Lattice_Terminal");
+        for (int i : new int[]{1,2,3,7,12,13}) {
+            check(Blocks.place(world,X+i,Y-1,Z+21,"Rock_Stone",Direction.UP),"A01 platform");
+        }
+        check(Blocks.place(world,X+8,Y-1,Z+15,"Rock_Stone",Direction.UP),"A04 platform");
+    }
+
+    private void primeAliases() {
+        for (int i : SPANS) node(i,20).configure(Direction.NORTH,null,0,0);
+        var torches = new ItemStack(LIGHT,64);
+        for (int i : new int[]{0,20,23}) check(port(i,19).insert(torches,false)==64, "64 torches at " + i);
+        for (int i : new int[]{7,8}) check(port(i,19).insert(torches.withQuantity(32),false)==32, "Chest prefill " + i);
+        check(port(17,19).insert(new ItemStack("Stowage_Copper_Crate"),false)==1 &&
+            port(17,19).insert(new ItemStack("Ingredient_Bar_Copper"),false)==1, "Second 82-bar balance");
+        visitor.join();
+    }
+
+    private void openStore(int x, int z) {
+        visitor.stand(X+x+.5,Y,Z+z+2.5);
+        var page = StorePage.open(visitor.ref(),BlockModule.getBlockEntity(world,X+x,Y,Z+z));
+        check(page!=null, "Open physical store "+x+" / "+z);
+        visitor.open(page);
+    }
+
+    private void openLink(int x, boolean echo) {
+        visitor.stand(X+x+.5,Y,Z+21.5);
+        var p = new Vector3i(X+x,Y,Z+19);
+        if (echo) visitor.open(SharedPage.open(world,visitor.ref(),p));
+        else visitor.open(NetworkPage.open(world,visitor.ref(),p));
+    }
+
+    private void configureAliases(int step) {
+        switch (step) {
+            case 37 -> {
+                check(visitor.hasJoined(), "Return Tag user joined");
+                visitor.keepUp(true);
+                var ref = visitor.ref().getReference();
+                var hot = ref.getStore().getComponent(ref,InventoryComponent.Hotbar.getComponentType());
+                hot.setActiveSlot((byte)0,ref,ref.getStore());
+                bar = hot.getInventory();
+                bar.clear();
+                ref.getStore().getComponent(ref,InventoryComponent.Storage.getComponentType()).getInventory().clear();
+                var shell = new ItemStack(Pack.IRON);
+                var bag = Pack.read(shell);
+                check(bag.fit(new ItemStack(Pack.RESTOCK)) && bag.target(new ItemStack("Ingredient_Bar_Copper"),1),
+                    "Restock the same copper bar the assembler wants");
+                bar.setItemStackForSlot((short)0,new ItemStack(Pack.TAG),false);
+                bar.setItemStackForSlot((short)1,bag.write(shell),false);
+                openStore(8,13);
+            }
+            case 43 -> visitor.click("Bind");
+            case 49 -> visitor.click("Restock");
+            case 55 -> check(visitor.text("Preview").contains("1 out"), "A04 preview saw the last bar " + visitor.text("Notice"));
+            case 67, 74 -> visitor.click("Confirm");
+            case 71 -> check(visitor.text("Preview").contains("0 out") && visitor.text("Notice").contains("Things changed"),
+                "A04 redraws stale preview after actual CPU reservation " + visitor.text("Notice"));
+            case 79 -> {
+                check(Pack.read(bar.getItemStack((short)1)).items().isEmpty() &&
+                    node(6,14).reserved(new ItemStack("Ingredient_Bar_Copper"))==1, "Exactly one consumer paid after repeated confirmation");
+                visitor.dismiss();
+                log("A04: a real CPU reservation invalidated an open Return Tag preview. The pack received zero.");
+            }
+            case 86 -> {
+                bar.setItemStackForSlot((short)0,new ItemStack(NetworkTool.LINK),false);
+                openLink(1,false);
+            }
+            case 91 -> visitor.click("Select");
+            case 96,111,126,152,179 -> visitor.dismiss();
+            case 101 -> openLink(2,false);
+            case 116 -> openLink(3,false);
+            case 106,121 -> visitor.click("Add");
+            case 132 -> {
+                check(count(2,19,new ItemStack(LIGHT))==64 && count(3,19,new ItemStack(LIGHT))==64,
+                    "Both access points share the same drawer");
+                bar.setItemStackForSlot((short)0,ItemStack.EMPTY,false);
+                openStore(7,19);
+            }
+            case 137 -> visitor.click("Controls");
+            case 142 -> visitor.click("Pair");
+            case 147 -> check(port(7,19).stockSources().size()==2, "Join the pair from the actual store menu " + visitor.text("Notice"));
+            case 159 -> {
+                bar.setItemStackForSlot((short)0,new ItemStack(NetworkTool.LINK),false);
+                openLink(12,true);
+            }
+            case 165 -> visitor.click("Create");
+            case 171 -> visitor.click("Copy");
+            case 185 -> openLink(13,true);
+            case 191 -> visitor.click("Join");
+            case 198 -> {
+                check(visitor.text("Notice").contains("Joined") && port(13,19).insert(new ItemStack(LIGHT,64),false)==64
+                    && count(12,19,new ItemStack(LIGHT))==64, "Echo stock via peer " + visitor.text("Notice"));
+                visitor.dismiss();
+            }
+            case 253 -> {
+                verifyAliases(true);
+                for (int i : SPANS) put(i,20,"air");
+            }
+            case 297 -> {
+                for (int i : new int[]{0,12,20,23}) check(count(i,19,new ItemStack(LIGHT))==64, "Local stock after unmount " + i);
+                var left = Cabinet.at(world,pack(X+7,Y,Z+19));
+                var right = Cabinet.at(world,pack(X+8,Y,Z+19));
+                check(left.contents().getFirst().getQuantity()==32
+                    && right.contents().getFirst().getQuantity()==32, "Physical halves retain 32 each");
+                for (int i : new int[]{1,8,13}) check(node(i,21).network().stored(new ItemStack(LIGHT))==0, "No stock on detached grid");
+                for (int i : SPANS) put(i,20,"Lattice_Storage_Bus");
+            }
+            case 311 -> { for (int i : SPANS) node(i,20).configure(Direction.NORTH,null,0,0); }
+            case 376 -> { verifyAliases(false); finish(true); }
+        }
+    }
+
+    private void verifyAliases(boolean firstVisit) {
+        for (int i : new int[]{1,8,13,20,23}) {
+            var bus = node(i,20);
+            var terminal = i<20 ? node(i,21) : bus;
+            var net = terminal.network();
+            var sample = new ItemStack(LIGHT);
+            long shown = net.stored(sample);
+            var request = ResourceStack.item(sample,96);
+            int offered = net.transfer(terminal,request,false,true);
+            log("A01: row "+i+" displayed "+shown+", preview "+offered);
+            check(bus.online() && terminal.online() && shown==64 && offered==64 && net.stored(sample)==64,
+                "Source once at "+i+" / "+shown+" / "+offered);
+        }
+        var bus = node(17,20);
+        var net = bus.network();
+        var bar = new ItemStack("Ingredient_Bar_Copper");
+        if (firstVisit) {
+            for (int left=82; left>1; left-=9) {
+                check(net.stored(bar)==left && net.transfer(bus,ResourceStack.item(bar,9),false,false)==9,
+                    "Nine canonical bars from "+left);
+            }
+        }
+        check(net.stored(bar)==1 && net.stored(new ItemStack("Stowage_Copper_Bundle"))==0, "Nine orders leave one unit");
     }
 
     private void buildCraft() {
         String[] line = {"Creative_Energy_Cell", "Drive", "Interface", "Pattern_Terminal", "Pattern_Provider", "Assembler",
             "Crafting_Storage_1K", "Crafting_Terminal", "Storage_Bus"};
         for (int i = 0; i < line.length; i++) put(i,14,"Lattice_" + line[i]);
-        put(8,13,"Stowage_Drawer");
+        put(8,13,Cabinet.CONTROLLER);
+        put(9,13,"Stowage_Drawer");
         check(Blocks.place(world,X+4,Y+1,Z+14,"Lattice_Controller",Direction.UP), "Power the pattern network");
     }
 
@@ -294,7 +461,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         node(8,14).configure(Direction.NORTH,null,0,0);
         node(8,14).priority(60);
         var bar = new ItemStack("Ingredient_Bar_Copper");
-        check(port(8,13).insert(bar,false)==1 && Cabinet.toggleLock(world,pack(X+8,Y,Z+13),null,bar),
+        check(port(8,13).insert(bar,false)==1 && Cabinet.toggleLock(world,pack(X+9,Y,Z+13),null,bar),
             "Set dedicated copper drawer for crafting");
     }
 
@@ -366,6 +533,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         if (step == 0 && !resume) {
             buildBuses();
             buildCraft();
+            buildAliases();
             put(0, 0, "Stowage_Drawer");
             put(1, 0, "Stowage_Store_Controller");
             put(2, 0, "Stowage_Field_Chest");
@@ -390,6 +558,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         if (step == 14 && !resume) {
             primeBuses();
             prepareCraft();
+            primeAliases();
             for (int i = 0; i < 2; i++) node(i, 1).configure(Direction.NORTH, null, 0, 0);
             var rack = node(1, 2);
             rack.bays().setItemStackForSlot((short) 0, new ItemStack("Lattice_Item_Cell_4K"), false);
@@ -433,10 +602,13 @@ public final class StowageLatticeTests extends JavaPlugin {
             compact();
             fluids();
             mounted();
-            if (resume) { delivery(); resumeCraft(); }
+            if (resume) { delivery(); verifyAliases(false); resumeCraft(); }
             else reserveCraft();
         }
-        if (!resume) outages(step);
+        if (!resume) {
+            outages(step);
+            configureAliases(step);
+        }
         else if (step == 230) { verifyCraft(); finish(true); }
     }
 }
