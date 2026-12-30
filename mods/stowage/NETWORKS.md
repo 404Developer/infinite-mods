@@ -137,8 +137,9 @@ The permission `stowage.network.recover` enables **Prune missing links** at a co
 
 Run `gradlew.bat selfTest -PkineticTest=stowageRoutes` on a matching 0.8.3
 installation. This [two-boot trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageRoutes.java)
-needs only the API and Stowage gameplay jars. It uses an automated player
-for the Linking Tool and detached inventory slots for Return Tags.
+needs only the API and Stowage gameplay jars. It checks the Linking Tool
+and Return Tag menus with simulated players. Separate inventory slots
+let the test hold many Return Tag previews open at once.
 
 * One neighbour is visible at first. Connected discovery reaches the first
   fifteen barrels, leaving the sixteenth private.
@@ -157,6 +158,38 @@ for the Linking Tool and detached inventory slots for Return Tags.
 * All 64 pending Restock previews see 15 Copper Ore. Only the first
   confirmation transfers stock. Retrying each request delivers nothing.
   The one ore beyond the 15-block boundary stays where it was.
+
+### Check overlapping controllers
+
+The same command runs [RouteBoundaries](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/RouteBoundaries.java).
+Use these counts to check a workshop with more than one entrance.
+
+* **Count each barrel once.** Two controllers can each reach 240 barrels.
+  They share 224, leaving 256 distinct barrels across the two views.
+  Twelve Restock previews each request four of the five Copper Ore tagged
+  `Origin=Ridge`. Only one succeeds. Its pack returns all four once,
+  leaving five again.
+* **Check both editors.** Two players mark the same 64 drawers for
+  different controllers. Denying one drawer cancels the entire edit.
+  After a fresh review, the first editor links all 64. The second
+  editor's old preview links none.
+* **Retry a two-way transfer.** The pack starts with seven Copper Bars and
+  three tagged Copper Ore. **Both** shows **5 in** and **4 out**. Withdrawing
+  one ordinary Copper Ore from the drawer before confirmation cancels
+  both parts of the transfer. Return that ore and preview again. Confirming
+  twice leaves two bars, four ordinary ore and all three tagged ore in
+  the pack, including after restart.
+* **Unload the middle of a route.** Both ends of a 92-store route stay
+  loaded while its connecting section is absent. Reads leave that section
+  unloaded. After an explicit reload, both controllers see all 92 stores.
+  Old offers still fail. Fresh ones work.
+
+For add-ons, request `stockInputs(sample)` again when a priority fills.
+An offer for tagged ore only accepts that variant. On a route with several
+stores, a divided drawer with one space left on its locked front takes
+one bar. The next locked drawer takes the other 24 before an empty front
+can claim them. Recheck permissions during callbacks and discard old
+offers after a link changes.
 
 ### Reconnect two viewers
 
