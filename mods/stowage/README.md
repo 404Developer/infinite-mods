@@ -19,13 +19,14 @@ Let Infinite handle the official sign-in window if it appears.
 
 Each preview has its own pack ID. To update the same preview, back up its test world and choose
 **Update from file…** in its instance settings. The task leaves installed mods and saves alone.
-The companion ZIP is for a dedicated test server. See the [playtest instructions](PLAYTEST.txt)
+The dedicated server ZIP has the same base name as the launcher archive.
+Keep both files from the same build. See the [playtest instructions](PLAYTEST.txt)
 for checksums, co-op steps and recovery.
 
 ## Open and equip a pack
 
 **I** opens the held pack, then the worn pack, then the first pack in the hotbar or pockets.
-**L** pauses or enables the first socket. Rebind these actions in the game's controls if you have saved bindings from an earlier preview.
+**L** pauses or enables the first socket. Give each key a deliberate press. Rebind these actions in the game's controls if you have saved bindings from an earlier preview.
 Hold a pack and press Secondary to open it without a shortcut. A Return Tag still opens the worn pack with Primary.
 The tooltip shows its name, slot use, fittings, gauges and the first three stacks. A third-party display override takes precedence.
 
@@ -524,5 +525,5 @@ Both [server trials](../../tools/selftest/src/main/java/com/hytaleinfinite/selft
 use two simulated players and reopen the saved workshop. The family trial also runs a Glyph Rover,
 a Circuitry Item Pipe, overlapping Kinetic Stock Links and partner item checks.
 See the [development notes](../../docs/stowage/development.md)
-for evidence and remaining validation. Live client checks
-and multiplayer trials remain on the [roadmap](../../docs/roadmap.md).
+for the Windows Field Pack results and [preview menu checks](PLAYTEST.txt).
+Additional client and multiplayer trials remain on the [roadmap](../../docs/roadmap.md).

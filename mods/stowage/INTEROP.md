@@ -56,6 +56,34 @@ Keep the bridge installed while these items are in use. Call
 asset tag still apply. This interface only identifies portable storage.
 It gives no permission to open, mount or modify the item.
 
+## Recognise a native inventory
+
+A partner may attach a native `ItemStackItemContainer` to an item that
+normally has no slots. The travel rules check the **actual stack**. An
+empty attached inventory counts. `Containers.holdsItems(stack)` also
+recognises a packed block, a fitted Rover and other portable shells. A
+bridge should declare its own opaque data as shown above.
+
+* `Containers.hasAttachedInventory(stack)` checks a native configuration,
+  a native inventory envelope or a bridge declaration. Stowage uses it
+  to refuse a second inventory attached to a shell it already manages.
+* `Containers.isPortableSlot(container, slot)` follows the slot through
+  a combined inventory. `ContainerPort` can put a whole pack into the
+  ordinary side of that inventory. It cannot put the pack into a pocket.
+  Moving or swapping in the opposite direction follows the same rule.
+* A bridge can register while a player is looking at a packing list.
+  Refresh the view and preview the trip again. Removing the bridge does
+  not revive a quote from before it was registered.
+* A stack accepted as ordinary cargo may later become a carrier. Where
+  the original stack can still be read safely, withdraw it manually.
+  It cannot be copied as a filter sample or consumed as a machine input.
+  If an item definition is missing, follow [Recovery](#recovery).
+
+The [independent dock](../../tools/interop/src/main/java/example/interop/PocketDock.java)
+and [I09 trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/PortablePartnerTests.java)
+check the native container, mixed slots, late declarations and the original
+durability and contents after removal. The dock belongs to the test mod.
+
 ## Offer a fitting, a conversion or a finish
 
 Compile this part against Stowage. Use your own namespace and supply the item

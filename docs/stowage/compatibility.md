@@ -1,8 +1,10 @@
 # Stowage · compatibility plan
 
-[Design review](README.md) · [Gameplay coverage](coverage.md) · **18 integration checks, all open**
+[Design review](README.md) · [Gameplay coverage](coverage.md) · **18 integration checks with server evidence**
 
 The [development build](development.md#interfaces-for-other-mods) exposes sided item ports, liquid ports and a read-only catalogue of physical stores. A placed pack can transfer eligible cargo. Lifting it closes the port. The partner trials below cover more than those interfaces. A simulated consumer can test identity and variant handling. Only a run with the actual partner can close its trial.
+
+The [Field Guide checklist](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage-Coverage.md) separates the tested server behaviour from open acceptance checks. I03, I09 and I10 include an independent test provider. Those trials cannot certify a different add-on or server policy.
 
 The [workshop runs](development.md#verification-and-handover) include conversion, lifting, packing, automation and reboot. The current installation has matching Hytale 0.8.3 assets. The integrated Lattice test uses a separate checkout. The table below records remaining work on each partner.
 
@@ -59,6 +61,21 @@ A [Compression group](../../mods/stowage/README.md#link-slots-with-compression) 
 | I08 | Glyph Terminal and Rover | Discover the controller over a Link Port. List distinct variants, move stock using permitted push and pull methods, read fluid amounts and display a low-stock alert. Test Rover deposit and collection. A denied operation moves zero. Aim two ports at the same slot and check they cannot move stock into itself. |
 | I09 | Portable and nested inventories | Check Glyph Field Case, Circuitry Carry Case, Stowage Travel Trunk, backpacks, packed blocks and third-party bags in both directions. Withhold automatic access while carried. Reject unknown nested stores, self-reference, recursive mounts and loops through shared channels. Preserve ordinary cargo. |
 | I10 | Server rules and optional mods | Test a claims provider, a recipe viewer and an equipment add-on when available. Check denied users, automated callers, filters and read-only modes. On a copied save, disable and re-enable each optional provider. Preserve unresolved item data and suppress unavailable recipes. If a save cannot be loaded losslessly, block the unsafe operation and document recovery. |
+
+### Portable storage and saves
+
+The [I09 trial](../../mods/stowage/INTEROP.md#recognise-a-native-inventory)
+uses an independent dock with a native item inventory. The same combined
+view must accept a whole pack in ordinary storage and refuse it inside
+the docked bag. The test also changes a bridge declaration between preview
+and payment. A stale Return Tag must leave both original items intact.
+
+The [combined branch](https://github.com/404Developer/infinite-mods/tree/a6238bbee928defee080c474f0e5f7653cc2d73a) applies the Lattice intake limit to the machine part of a mixed inventory, including direct moves to a specific slot. The [workshop evidence](development.md#preview-4) records both builds.
+
+For I03, I09 and I10 the test-only partner exercises the development interfaces.
+The result applies to the tested declarations and inventory formats.
+Repeat the relevant checks with the actual add-ons and claim rules on the
+target server before declaring those combinations supported.
 
 ### Reproduce a single companion
 

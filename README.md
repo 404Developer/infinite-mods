@@ -44,7 +44,8 @@ Stowage is unreleased and the published pack still contains the six jars above.
 For the [Stowage playtest](mods/stowage/README.md), run `./gradlew stowagePlaytest`.
 In **Hytale: Infinite**, open **Library → Browse modpacks → From a .infpack file…** and choose the file under
 `build/stowage-test`. Play the new instance in a fresh Hytale 0.8.3 world.
-The combined `feature/stowage-lattice` preview installs as a separate instance.
+The combined [feature/stowage-lattice preview](https://github.com/404Developer/infinite-mods/tree/feature/stowage-lattice) installs as a separate instance.
+For server testing, use the [matching ZIP and workshop checklist](mods/stowage/PLAYTEST.txt).
 Try the [family workshop](mods/stowage/PARTNERS.md) or the [independent provider and migration trials](mods/stowage/INTEROP.md).
 
 ## Program a Glyph Terminal
