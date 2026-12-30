@@ -129,7 +129,9 @@ The local inventory suite passed 8,093 checks, including registration lifetimes,
 
 ### Full server results
 
-All three isolated 0.8.3 installations used the same Stowage jar for this service pass. The counts include the wider Stowage suite. Each second boot reopened the first boot's world and player data with the same set of jars. Each process exited successfully with strict asset and plugin validation.
+See the [preview .4 results and commands](../../docs/stowage/development.md#preview-4) for the packaged builds. With API and Stowage alone the pump refused payment and the tank stayed empty. With Rootstock or the independent provider the [service tests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ServiceTrials.java) checked the saved account and both tanks again after restart.
+
+The table below records the earlier tests before [integration of the service changes](https://github.com/404Developer/infinite-mods/commit/ac85405ecda1ab5c5d0ed5a41baae3c708bddd39). All three isolated 0.8.3 installations used the same Stowage jar for that pass. The counts include the wider Stowage suite. Each second boot reopened the first boot's world and player data with the same set of jars. Each process exited successfully with strict asset and plugin validation.
 
 | Installation | First boot | Restart |
 | --- | ---: | ---: |
