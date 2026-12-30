@@ -15,7 +15,7 @@ infiniteMod {
     description = "Program Lua terminals, build tracked rovers and connect your workshop."
     mainClass = "com.hytaleinfinite.glyph.GlyphPlugin"
     dependencies.putAll(mapOf(
-        "Infinite:API" to ">=0.9.0",
+        "Infinite:API" to ">=0.10.0",
         "Hytale:BlockModule" to "*",
         "Hytale:Crafting" to "*",
         "Hytale:InteractionModule" to "*",

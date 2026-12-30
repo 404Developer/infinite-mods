@@ -1,5 +1,12 @@
 # Stowage and Lattice compatibility playtest
 
+**Use a fresh workshop.** Both development builds require the same Infinite API
+0.10.0. Older preview .4 builds used two different APIs labelled 0.9.0.
+Mixing these can prevent the server from starting. Breaking a fitted store
+in .4 after a definition or stack limit changes can destroy contents.
+Stop the old server and back up the entire save and plugin data before
+making a disposable copy for any migration test.
+
 In Hytale: Infinite, open **Library → Browse modpacks**. Under **Install from elsewhere**,
 choose **From a .infpack file…**. Selecting `Infinite-Stowage-Lattice-playtest.infpack`
 installs it immediately. Choose **Go play**, check **Stowage + Lattice** shows **8/8 mods**
@@ -16,8 +23,8 @@ pack has not changed.
 ## Check the client and machine slots
 
 Pair `Infinite-Stowage-Lattice-playtest.infpack` with the matching
-`Infinite-Stowage-Lattice-playtest.zip`. The combined build includes its
-own API and companion changes. Keep the eight jars together.
+`Infinite-Stowage-Lattice-playtest.zip`. Keep the eight jars together so the
+companion mods on the client and server match.
 
 Open a terminal and check each navigation button for missing icons. Try a
 Circuitry machine, a Glyph screen and a native dropdown before checking

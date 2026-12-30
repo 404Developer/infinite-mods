@@ -2,6 +2,9 @@
 
 **Hytale: Infinite · Approved design · 28 December 2026 · In development**
 
+**Preview .4 has a confirmed risk of lost items.** Read the
+[safety warning, decisions and revised plan](parity.md) before testing.
+
 Carry the workshop on your back. Come home, use the brass tag and put everything back where it belongs.
 
 ![A Stowage workshop with a wall of one, two and four-way drawers, a controller, a water tank, a field pack and a chest](workshop.png)

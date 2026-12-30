@@ -47,6 +47,8 @@ public final class StowageRoutes extends JavaPlugin {
     private StowageSessions sessions;
     private StowageMeters meters;
     private RouteBoundaries boundaries;
+    private RouteControls controls;
+    private boolean controlsDone;
     private CompletableFuture<Boolean> near;
     private CompletableFuture<Ref<ChunkStore>> far;
     private MachinePermissions.Registration claim;
@@ -73,6 +75,7 @@ public final class StowageRoutes extends JavaPlugin {
         done = true;
         if (claim != null) claim.close();
         if (boundaries != null) boundaries.close();
+        if (controls != null) controls.close();
         log(passed ? "DONE: all " + checks + " checks passed" : "DONE: checks failed after " + checks);
         HytaleServer.get().shutdownServer();
     }
@@ -108,8 +111,15 @@ public final class StowageRoutes extends JavaPlugin {
                 if (store.getComponent(ref,dormant)!=null) store.tryRemoveComponent(ref,dormant);
             }
             if (n < 0) return;
+            if (n >= 180 && !controlsDone) {
+                if (controls == null) controls = new RouteControls(w, resume, this::test, this::log);
+                controlsDone = controls.tick();
+            }
             if (boundaries != null) {
-                if (boundaries.tick()) finish(true);
+                if (boundaries.tick()) {
+                    test(controlsDone, "Mixed controller controls completed");
+                    finish(true);
+                }
             } else if (n >= 180) {
                 if (sessions==null) sessions = new StowageSessions(w,resume,X+10,Y,Z-20,this::test);
                 if (meters==null && sessions.tick()) {
@@ -175,12 +185,16 @@ public final class StowageRoutes extends JavaPlugin {
             case 0 -> prepare();
             case 6 -> {
                 for (int i=0;i<16;i++) test(port(at(0,i)).insert(ORE,false)==1,"Seed the chain at " + i);
-                test(amount(HUB,ORE)==1,"Adjacent-only mode ignores the rest");
+                test(amount(HUB,ORE)==15,"New controllers discover a connected wall immediately");
                 test(port(FIRST).insert(BAR,false)==1 && port(LAST).insert(BAR,false)==1,"Seed lock samples");
                 open(HUB);
             }
-            case 10 -> user.click("Select");
-            case 14 -> user.click("Connected");
+            case 9 -> user.click("Select");
+            case 12 -> user.click("Connected");
+            case 15 -> {
+                test(amount(HUB,ORE)==1,"Adjacent-only mode ignores the rest");
+                user.click("Connected");
+            }
             case 18 -> {
                 test(amount(HUB,ORE)==15 && amount(at(0,15),ORE)==1,"Exactly the first fifteen connected stores");
                 user.dismiss();

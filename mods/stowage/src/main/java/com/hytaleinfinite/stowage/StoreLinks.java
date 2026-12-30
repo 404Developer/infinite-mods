@@ -27,8 +27,9 @@ final class StoreLinks {
     private Point[] links = new Point[0];
     private boolean connected, isolated;
     private int range;
-    private int hidden;
+    private int hidden, priority;
     static final StoreLinks EMPTY = new StoreLinks();
+    static StoreLinks freshController() { return StowageSettings.current().discovery() ? EMPTY.expand() : EMPTY; }
     static final BuilderCodec<StoreLinks> CODEC = BuilderCodec.builder(StoreLinks.class, StoreLinks::new)
         .append(new KeyedCodec<>("Controller", Point.CODEC), (t, v) -> t.parent = v, t -> t.parent).add()
         .append(new KeyedCodec<>("Links", new ArrayCodec<>(Point.CODEC, n -> {
@@ -39,6 +40,8 @@ final class StoreLinks {
         .append(new KeyedCodec<>("Isolated", Codec.BOOLEAN), (t, v) -> t.isolated = v, t -> t.isolated).add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (t, v) -> t.range = v, t -> t.range).add()
         .append(new KeyedCodec<>("Conceal", Codec.INTEGER), (t, v) -> t.hidden = v, t -> t.hidden).add()
+        .append(new KeyedCodec<>("Priority", Codec.INTEGER),
+            (t, v) -> t.priority = v, t -> t.priority == 0 ? null : t.priority).add()
         .build();
 
     private StoreLinks() {}
@@ -49,10 +52,12 @@ final class StoreLinks {
         isolated = old.isolated;
         range = old.range;
         hidden = old.hidden;
+        priority = old.priority;
     }
 
     boolean valid(boolean hub) {
-        if (links == null || links.length > NetworkNode.MAX_LINKS || range < 0 || range > NetworkNode.MAX_RANGE
+        if (links == null || links.length > NetworkNode.MAX_LINKS || range < 0 || range > NetworkNode.SAVED_FITTINGS
+                || priority < 0 || hub && priority != 0
                 || (hidden & ~63) != 0 || parent != null && (parent.id == null || isolated || hub)
                 || !hub && (connected || range > 0 || links.length != 0)) return false;
         var ids = new HashSet<UUID>();
@@ -65,7 +70,13 @@ final class StoreLinks {
     int size() { return links.length; }
     Point get(int i) { return links[i]; }
     int range() { return range; }
-    int radius() { return 8 * (range + 1); }
+    int radius() { return StowageSettings.current().drawerRadius(range > 0); }
+    int priority() { return priority; }
+    StoreLinks priority(int value) {
+        var copy = new StoreLinks(this);
+        copy.priority = value;
+        return copy;
+    }
     boolean connected() { return connected; }
     boolean isolated() { return isolated; }
     boolean hidden(int bit) { return (hidden & bit) != 0; }

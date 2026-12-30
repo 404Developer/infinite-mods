@@ -77,6 +77,41 @@ $C.@PageOverlay {
     Label #TrimName { Anchor: (Left: 127, Top: 357, Width: 141, Height: 30); Text: "";
       Style: (FontSize: 17, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center); }
     }
+    Group #PanelProof { LayoutMode: Full; Visible: false;
+    Group { Anchor: (Left: 49, Top: 129, Width: 204, Height: 165); Background: #101219; }
+    Group #PanelCase { Anchor: (Left: 52, Top: 132, Width: 198, Height: 159); Background: #e5bf88; }
+    Group #PanelEdge { Anchor: (Left: 53, Top: 146, Width: 18, Height: 145); Background: #976342; }
+    Group { Anchor: (Left: 71, Top: 146, Width: 179, Height: 145); Background: #211725; }
+    Group #PanelRail { Anchor: (Left: 74, Top: 149, Width: 173, Height: 139); Background: #4a475c; }
+    Group #PanelFace0 { Anchor: (Left: 81, Top: 156, Width: 76, Height: 59); Background: #b94b3b; }
+    Group #PanelLight0 { Anchor: (Left: 81, Top: 156, Width: 76, Height: 4); Background: #f2ab75; }
+    Group { Anchor: (Left: 103, Top: 194, Width: 32, Height: 10); Background: #432119; }
+    Group { Anchor: (Left: 105, Top: 193, Width: 28, Height: 7); Background: #df9645; }
+    Group #PanelFace1 { Anchor: (Left: 164, Top: 156, Width: 76, Height: 59); Background: #b94b3b; }
+    Group #PanelLight1 { Anchor: (Left: 164, Top: 156, Width: 76, Height: 4); Background: #f2ab75; }
+    Group { Anchor: (Left: 186, Top: 194, Width: 32, Height: 10); Background: #432119; }
+    Group { Anchor: (Left: 188, Top: 193, Width: 28, Height: 7); Background: #df9645; }
+    Group #PanelFace2 { Anchor: (Left: 81, Top: 222, Width: 76, Height: 59); Background: #b94b3b; }
+    Group #PanelLight2 { Anchor: (Left: 81, Top: 222, Width: 76, Height: 4); Background: #f2ab75; }
+    Group { Anchor: (Left: 103, Top: 260, Width: 32, Height: 10); Background: #432119; }
+    Group { Anchor: (Left: 105, Top: 259, Width: 28, Height: 7); Background: #df9645; }
+    Group #PanelFace3 { Anchor: (Left: 164, Top: 222, Width: 76, Height: 59); Background: #b94b3b; }
+    Group #PanelLight3 { Anchor: (Left: 164, Top: 222, Width: 76, Height: 4); Background: #f2ab75; }
+    Group { Anchor: (Left: 186, Top: 260, Width: 32, Height: 10); Background: #432119; }
+    Group { Anchor: (Left: 188, Top: 259, Width: 28, Height: 7); Background: #df9645; }
+    Label { Anchor: (Left: 44, Top: 301, Width: 80, Height: 28); Text: "Sides";
+      Style: (FontSize: 15, RenderBold: true, TextColor: #d69b62, VerticalAlignment: Center); }
+    Label #Zone0 { Anchor: (Left: 130, Top: 301, Width: 143, Height: 28); Text: "";
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center); }
+    Label { Anchor: (Left: 44, Top: 332, Width: 80, Height: 28); Text: "Front";
+      Style: (FontSize: 15, RenderBold: true, TextColor: #d69b62, VerticalAlignment: Center); }
+    Label #Zone1 { Anchor: (Left: 130, Top: 332, Width: 143, Height: 28); Text: "";
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center); }
+    Label { Anchor: (Left: 44, Top: 363, Width: 80, Height: 28); Text: "Dividers";
+      Style: (FontSize: 15, RenderBold: true, TextColor: #d69b62, VerticalAlignment: Center); }
+    Label #Zone2 { Anchor: (Left: 130, Top: 363, Width: 143, Height: 28); Text: "";
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center); }
+    }
     Group #BarrelProof { LayoutMode: Full; Visible: false;
     Group { Anchor: (Left: 66, Top: 139, Width: 172, Height: 226); Background: #13111d; }
     Group #Piece0 { Anchor: (Left: 73, Top: 155, Width: 158, Height: 206); Background: #e5bf88; }
@@ -288,6 +323,38 @@ $C.@PageOverlay {
     Group { Anchor: (Left: 7, Top: 7, Width: 22, Height: 22); Background: #211b25; }
     Group { Anchor: (Left: 9, Top: 9, Width: 18, Height: 18); Background: #ac5350; }
     Label { Anchor: (Left: 28, Top: 0, Width: 114, Height: 36); Text: "Tropicalwood";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #Panels { Anchor: (Left: 316, Top: 158, Width: 142, Height: 36);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 142, Height: 36); Text: "Frame pieces";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    }
+    Group #PanelParts { LayoutMode: Full; Visible: false;
+    Button #Panel0 { Anchor: (Left: 16, Top: 20, Width: 442, Height: 36);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Panel0Text { Anchor: (Left: 0, Top: 0, Width: 442, Height: 36); Text: "";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #Panel1 { Anchor: (Left: 16, Top: 66, Width: 442, Height: 36);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Panel1Text { Anchor: (Left: 0, Top: 0, Width: 442, Height: 36); Text: "";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #Panel2 { Anchor: (Left: 16, Top: 112, Width: 442, Height: 36);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #Panel2Text { Anchor: (Left: 0, Top: 0, Width: 442, Height: 36); Text: "";
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+    Button #SingleWood { Anchor: (Left: 16, Top: 158, Width: 442, Height: 36);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 442, Height: 36); Text: "Back to one timber";
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center); }
     }
     }

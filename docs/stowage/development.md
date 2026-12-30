@@ -4,6 +4,12 @@
 
 **30 December 2026 · Unreleased**
 
+**Hold preview .4 for disposable tests only.** Breaking a fitted store after an item
+definition changes can lose most of its contents. The
+[safety review and acceptance tests](parity.md) take precedence over the historical
+test results below. Keep the published API and the two .4 copies separate. Both new
+development builds use the same Infinite API 0.10.0.
+
 The `feature/stowage` branches in `infinite-mods` and [infinite-docs](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md) track the expanded workshop. Use the seven jars built together when testing with companion mods. The published pack remains Hytale: Infinite 0.0.10 with six Infinite 0.9.0 jars. Stowage's local jar version follows that library baseline. It does not reserve a release number.
 
 ## What is in the jar
@@ -85,9 +91,78 @@ The [Lattice branch](https://github.com/404Developer/infinite-mods/commit/4b724e
 
 ## Testing the launcher preview
 
-The [seven-mod baseline](https://github.com/404Developer/infinite-mods/tree/cd6b7453a04f47a809a9ed87c602383ad4e34856) and [eight-mod baseline with Lattice](https://github.com/404Developer/infinite-mods/tree/c3d9c8994e16f3dc67fae111f72d7312dd8b9353) use separate instance IDs. Version `0.0.10-stowage.3` was tested on Windows. For testing use preview `0.0.10-stowage.4` from the [seven-mod branch](https://github.com/404Developer/infinite-mods/tree/feature/stowage) or the [eight-mod branch](https://github.com/404Developer/infinite-mods/tree/feature/stowage-lattice). The released instance stays on 0.0.10.
+The [seven-mod baseline](https://github.com/404Developer/infinite-mods/tree/cd6b7453a04f47a809a9ed87c602383ad4e34856) and [eight-mod baseline with Lattice](https://github.com/404Developer/infinite-mods/tree/c3d9c8994e16f3dc67fae111f72d7312dd8b9353) use separate instance IDs. Version `0.0.10-stowage.3` was tested on Windows. The subsequent `.4` build is held for the [save defects](parity.md). The released instance stays on 0.0.10.
 
 For a new instance choose **Library → Browse modpacks → Install from elsewhere → From a .infpack file…** in Hytale: Infinite. Choosing the archive installs it immediately. Choose **Go play** and check **7/7 mods** or **8/8 mods** before pressing **Play**. For an existing preview, close the game, back up the test world and choose **Instance → Update from file…** for the same variant. The local upgrade trial kept a save, a custom configuration and the original game folders in both variants. Reapplying the same archive changed no jars. An update using the other pack ID was refused.
+
+### Checking the two unpublished builds
+
+Keep the seven-mod and Lattice workspaces separate. Build each with JDK 25 and
+`./gradlew stowagePlaytest checkMods`. Each result contains a Hytale: Infinite
+installation archive and the matching server ZIP. Leave the pair together.
+The following check reads the two pairs without installing them. Adjust the
+two paths for your checkouts.
+
+```powershell
+py -B tools/verify/test_stowage_previews.py
+$seven = "build/stowage-test/Infinite-Stowage-playtest.infpack"
+$eight = "../stowage-lattice/build/stowage-test/Infinite-Stowage-Lattice-playtest.infpack"
+py -B tools/verify/stowage_previews.py $seven $eight --version 0.0.10-stowage.5-dev
+```
+
+The check covers the identities and counts, the mod manifests, the API floor,
+all files in both bundles and each server checksum. It compares the actual
+Infinite API and Stowage JARs across both builds. A matching version string
+alone can hide a binary difference. Run `checkApiLinkage` on each build for
+the independent method and field checks. These checks do not enrol a pack in
+an update feed or change the published pack.
+
+The local `0.0.10-stowage.5-dev` rehearsal passed on the seven- and eight-mod
+trees. The two server ZIPs matched all 15 JARs in the respective launcher
+archives. Both copies of Infinite API 0.10.0 had SHA-256
+`da353925b906e8a157ff7fe66e746b7769c4bdbd39fbf93ee6476d6a1729f4ab`.
+Both Stowage copies had SHA-256
+`e65b677df3207bb0a683bf590b47c65fe4ce47c84e86466d41bc33a1080b5767`.
+This identifies the rehearsal build only.
+
+The offline Hytale: Infinite installer used isolated instance folders for
+each variant, first for a fresh installation and then for a preview .4
+update. It enabled the expected seven and eight mods on 0.8.3, required no
+manual downloads, restored the original folders after handover, retained
+the test save and settings markers and refused the other preview's ID.
+This tests the launcher's file handling. The separate server migration
+suite checks actual world contents. Neither run starts a graphical client.
+
+### Verify stock across preview versions
+
+Use two trusted **local** installer archives from the same family. The new
+archive must have its matching server ZIP alongside it. Set `JAVA_HOME` to
+JDK 25. For example, in the seven-mod checkout with preview .4 archived in
+its own folder, run the following.
+
+```powershell
+$old = "build/stowage-test/0.0.10-stowage.4/Infinite-Stowage-playtest.infpack"
+$new = "build/stowage-test/Infinite-Stowage-playtest.infpack"
+$server = "$env:APPDATA/Hytale/install/release/package/game/latest/Server/HytaleServer.jar"
+py -B tools/verify/stowage_saved_stock.py $old $new $server
+```
+
+Use the matching 0.8.3 server. The [runner](../../tools/verify/stowage_saved_stock.py)
+loads the two sets of JARs in separate JVMs. The [fixture](../../tools/verify/CheckSavedStock.java)
+uses the original codecs and test item definitions. Files live in a temporary
+directory. No player or world is needed.
+
+Each preview family passed 70 item cases. A drawer, an empty locked front with
+a second balance, a chest, a divided barrel, a press, a compressed chest and
+an Iron Pack went through ten changes of stack limits or available items.
+The test checks .4 shells as well as loose blocks saved or broken under the
+new definitions. Each affected block yields one sealed store. Restoring the
+definitions recovers the exact paid stock, including the 50,000-item drawer.
+
+Each family also passed 12 liquid configurations. The older JARs filled and
+locked every cell on one-, two- and four-front drawers with each capacity
+fitting. Both placed and packed copies retained their previous volumes.
+Deposits resumed only after the level fell below the smaller limit.
 
 ### Preview .4
 

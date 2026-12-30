@@ -77,7 +77,7 @@ final class PackPickupLimit extends EntityTickingSystem<EntityStore> {
             var carry = Carry.of(world,player);
             if (carry == null) continue;
             var id = player.getUuid();
-            if (WildsLoad.count(carry) + pulse.reserved.getOrDefault(id,0) + weight > WildsLoad.LIMIT) {
+            if (!WildsLoad.accepts(carry, item.getItemStack(), pulse.reserved.getOrDefault(id, 0))) {
                 item.setPickupDelay(dt + 0.05f);
                 return;
             }

@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
@@ -378,7 +379,7 @@ final class Machines {
         // An external inventory listener can invalidate a planned delivery mid-transfer.
         int left = taken.getQuantity() - count;
         if (left > 0) {
-            left -= source.insert(taken.withQuantity(left), false);
+            left -= StockTransfer.insert(source,taken.withQuantity(left),false);
             if (left > 0) DroppedItems.scatter(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos),
                 List.of(taken.withQuantity(left)));
         }

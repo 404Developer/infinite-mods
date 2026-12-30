@@ -1,5 +1,11 @@
 Infinite Stowage | Unreleased workshop playtest
 
+This checklist targets 0.0.10-stowage.5-dev with Infinite API 0.10.0.
+Use a fresh disposable world. Keep the matching server and client files
+together. Do not mix individual jars with .4 or the published pack. A .4
+store with a missing item or a changed stack limit can lose its contents
+when broken. Leave old worlds untouched and test only with backups.
+
 Install through Hytale: Infinite
 
 1. Close any running game. Open the Hytale: Infinite launcher and select
@@ -135,9 +141,10 @@ Try the workshop
     Check that 82 bars, nine bundles and one crate share a single balance.
     Withdrawing the crate should leave one bar.
 
-12. Press I to inspect the active pack. In Fittings, preview a colour, pay
-    with common flowers and repeat the action. Check the name and dye
-    while worn, placed and lifted. Wash with one Fibre to restore plum.
+12. Press I to inspect the active pack. In Fittings, choose Indigo for Body
+    and Madder for Trim. Apply on a plain pack with one common blue and one
+    common red flower. Applying again costs nothing. Check the name and
+    colours while worn, placed and lifted. Wash both for two Fibre.
 13. Fit a Tool Selector, aim at stone with an empty hand and press Y. Check
     the tool and durability. Press L to toggle the first socket.
 14. Fit a Reservoir and an Energy Cell in a Gold Pack. Each takes nine empty
@@ -146,7 +153,8 @@ Try the workshop
     Check that the exact cyan mB and amber E readings change and the menu
     stays open. Charge a drill. Inspect both pockets from each side, lift the
     pack and check both badges vanish. Replace it and check the balances.
-15. Use a Linking Tool on a controller and select Discover connected. Check
+15. Use a Linking Tool on a new controller. Check Discover connected is on
+    with default server settings. Leave it on for this test. Check
     the wall through Store Input and Store Output. Unlink the ports and
     confirm that the original drawer still holds the expected quantity.
 
@@ -159,23 +167,28 @@ Try the workshop
 18. Use a Link Key with compatible empty stores. Add stock through one view,
     remove it through the other and restart. Try two Echo Drawers on the
     same frequency as well. Stop the test server and back up all worlds,
-    players and plugin directories together. Keep Channels.bson, its
-    .receipt and any .session file together. Never remove the receipt
-    or session marker to reopen stock.
+    players and plugin directories together. Include Channels.bson, its
+    .receipt and any .session, .journal and .held files. Never remove a
+    file to reopen stock. Operators can inspect with /stowagerecovery.
 
 19. In a fresh barrel fit Disposal, sample copper and enable Manual. Try
     Review rule twice to cancel. Review again and confirm deletion using
     a few test items only. Check the exact discarded and stored quantities.
-    A pipe and a Return Tag must still deliver only into genuine storage.
+    With Ports off, a pipe and a Return Tag need genuine storage. Turn
+    Ports on in overflow mode and read the warning. Only confirm on a
+    disposable setup. A pipe should store what fits and discard matching
+    surplus. A Return Tag should still keep every unstorable item.
 
 20. Fit an Advanced Compactor to a barrel. Insert 17 Fibre. Unpack one of
     the four bales, then check that you have five Fibre and three bales.
     Select the irreversible felt recipe and press Compact now. Expect one
     Pressed Felt and one leftover Fibre after restarting.
 
-21. Fit Stack x4 in a barrel and add 97 copper from four native stacks.
+21. Fit Stack x4 in a Field Barrel and add 97 copper from four native stacks.
     Withdraw one stack and expect 72 left. Try Stack x2 before removing
     the excess. Check the original fitting and all 72 copper remain.
+    In a separate Iron Barrel install x4 and x2 together. One slot should
+    hold 200 copper. A third stack fitting must be refused in a Gold Barrel.
 
 22. Put a Bedroll in a pack and place it on dry, clear ground. Open
     Field kit and deploy, sleep and fold. Check a carrier with a Chicken
@@ -228,6 +241,45 @@ Try the workshop
     barrel and take two back. Read LOW 9 on the Display. A direct Link Port
     to the same drawer must not move stock back through the controller.
     Try revoking access while the programme is running.
+
+32. Name a Field Barrel, add stock and use Packing Tape. Keep it in a
+    pocket, hold a Gold Kit and press Primary. Select the barrel. Cancel
+    once. Check both items stayed put. Repeat and choose Confirm and pay.
+    Expect one fewer kit and a Gold Barrel in the same pocket. Place it.
+    Expect the same name, stock and finishes, 81 slots and three sockets.
+
+33. Put a second Travel Trunk in a pocket. Open the held trunk with Primary.
+    Right-click the other trunk. Move one bar, then Return to held trunk.
+    Only the second trunk should contain the bar. From All packs, right-click
+    one more bar, then click the second trunk. Place it and check for two
+    bars. Break the trunk, place it again and recheck the count.
+
+34. On an empty Electric Drill, let its first charge meter appear. Select
+    an Energy Cell with 2,048 units under Fittings and click the drill in
+    your belt. A changed selection must spend nothing. On a fresh selection
+    expect 512 in the drill and 1,536 in the pack. Keep automatic service off.
+
+35. Choose Consumables, Item conditions. Add a potion in cargo, choose a
+    condition and enable auto. Right-click its list icon. Expect a prompt
+    to stop auto. Once stopped, remove the rule even if the last matching
+    dose is gone. Check another player's list stayed unchanged.
+
+36. Equip a two-colour pack. Check both colours from the other player's
+    view. Place it, approach each side, open it with Use and lift it.
+    After a restart check the icon, trim, collision and contents. Report
+    any "Failed to find inherited parent asset" lines naming a Stowage pack.
+
+37. In the Lattice preview, use an isolated Storage Bus with no drive or
+    Void Card. In a Field Barrel, allow copper ore on Advanced Disposal.
+    Enable port overflow and confirm the loss warning. Offer 682 copper
+    through the terminal. The barrel should hold 675 and seven should stay
+    with you. A second deposit into the full barrel should take nothing.
+    Ordinary pipes can still destroy overflow. Only connect the bus here.
+
+38. Repeat with a locked Water drawer, an armed Overflow fitting and a
+    32,000 mB capacity. Leave 2 mB free. Offer 7 mB from the network.
+    It should spend 2 mB and leave 5 at the source. Restart and check
+    that the next offer stays at its source in full.
 
 Check the physical displays in Adventure mode
 

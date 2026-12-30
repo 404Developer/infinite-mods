@@ -1,6 +1,5 @@
 package com.hytaleinfinite.stowage;
 
-import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.CraftRecipeEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -19,6 +18,8 @@ public final class Processing {
     private Processing() {}
 
     static void register(StowagePlugin plugin, BlockTracker cabinets) {
+        Compaction.discovery(true);
+        com.hytaleinfinite.api.Registrations.undo(() -> Compaction.discovery(false));
         var packs = new BlockTracker(PlacedPack.type) {};
         plugin.getChunkStoreRegistry().registerSystem(packs);
         WorldTicks.register(world -> {
@@ -28,21 +29,24 @@ public final class Processing {
                 var carry = Carry.of(world, player);
                 if (carry == null) continue;
                 online.put(player.getUuid(), carry);
-                var slot = carry.pack();
-                if (slot != null && busy(slot.get()) && !Channels.bound(slot.get())) {
+                for (var outer : carry.packs()) outer.visit(slot -> {
+                    if (!busy(slot.get()) || Channels.bound(slot.get())) return;
                     var bag = Pack.read(slot.get());
-                    if (bag != null) pulse(world, 0, null, carry, bag.sockets(), online);
-                }
+                    if (bag != null) pulse(world, 0, null, carry, slot, bag.sockets(), online);
+                });
             }
             for (long pos : cabinets.positions(world)) {
                 var store = Cabinet.at(world, pos);
-                if (store != null && store.fitted()) pulse(world, pos, null, null, store.gear(), online);
+                if (store != null && store.fitted()) pulse(world, pos, null, null, null, store.gear(), online);
             }
             for (long pos : packs.positions(world)) {
                 var placed = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));
-                if (placed == null || !busy(placed.slot().get())) continue;
-                var bag = Pack.read(placed.slot().get());
-                if (bag != null) pulse(world, pos, placed, null, bag.sockets(), online);
+                if (placed == null) continue;
+                placed.slot().visit(slot -> {
+                    if (!busy(slot.get())) return;
+                    var bag = Pack.read(slot.get());
+                    if (bag != null) pulse(world, pos, placed, null, slot, bag.sockets(), online);
+                });
             }
         });
     }
@@ -65,7 +69,7 @@ public final class Processing {
         return false;
     }
 
-    private static void pulse(World world, long pos, PlacedPack placed, Carry carried, SimpleItemContainer tray,
+    private static void pulse(World world, long pos, PlacedPack placed, Carry carried, ReturnTrip.Slot slot, SimpleItemContainer tray,
                               Map<UUID, Carry> online) {
         for (short i = 0; i < tray.getCapacity(); i++) {
             var item = tray.getItemStack(i);
@@ -78,8 +82,8 @@ public final class Processing {
             if (carried != null && carried != actor) continue;
             if (!order.repeat && (actor == null || carried == null && actor.at().distanceSquared(
                     x(pos) + .5, y(pos) + .5, z(pos) + .5) > 64)) continue;
-            var host = carried == null ? ServiceHost.station(world, pos, placed, order, actor)
-                : ServiceHost.open(carried, null, null, 0, carried.pack());
+            var host = carried == null ? ServiceHost.station(world, pos, placed, order, actor, slot)
+                : ServiceHost.open(carried, null, null, 0, slot);
             if (host == null || !host.id.equals(order.host) || !item.equals(host.module(i))) continue;
             var recipe = ProcessRecipe.book(kind).stream().filter(r -> r.id().equals(order.recipe)).findFirst().orElse(null);
             if (recipe == null || !recipe.eligible(order.repeat ? null : actor)) continue;
@@ -115,14 +119,6 @@ public final class Processing {
         if (!host.saveFitting(socket, rule.write(item))) return false;
         if (ref != null && ref.isValid()) ref.getStore().invoke(ref, new CraftRecipeEvent.Post(bill.recipe.source(), 1));
         return true;
-    }
-
-    static void refresh(Carry carry, ReturnTrip.Slot slot, ItemStack before) {
-        var ref = carry.player().getReference();
-        if (ref == null || !ref.isValid()) return;
-        var body = ref.getStore().getComponent(ref, Player.getComponentType());
-        if (body != null && body.getPageManager().getCustomPage() instanceof StorePage page)
-            page.workChanged(slot, before);
     }
 
     /** Read-only in-flight status for a local station. A missing or stopped job returns -1. */

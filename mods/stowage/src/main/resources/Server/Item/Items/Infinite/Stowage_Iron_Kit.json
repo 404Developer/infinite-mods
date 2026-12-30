@@ -55,6 +55,14 @@
           "Type": "StowageConvert"
         }
       ]
+    },
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "StowageOpenRefit"
+        }
+      ]
     }
   }
 }

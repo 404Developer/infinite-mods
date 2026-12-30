@@ -63,12 +63,18 @@ final class Rations {
         return dose != null && dose.seconds == (mode == ANTIDOTE ? 3 : mode == STAMINA || mode == TIRED ? 30 : 15) ? dose : null;
     }
 
-    private static boolean present(EffectControllerComponent effects, String id) {
+    static boolean restorative(String id) {
+        if (POTIONS.containsKey(id)) return true;
+        var provider=ServiceDose.find(id);
+        return provider!=null && provider.kind()!=ServiceDose.Kind.FOOD && !FOOD.containsKey(id) && !HARM.containsKey(id);
+    }
+
+    static boolean present(EffectControllerComponent effects, String id) {
         int index = EntityEffect.getAssetMap().getIndexOrDefault(id, -1);
         return index >= 0 && effects.hasEffect(index);
     }
 
-    private static boolean poisoned(EffectControllerComponent effects) {
+    static boolean poisoned(EffectControllerComponent effects) {
         return POISONS.stream().anyMatch(id -> present(effects, id));
     }
 
@@ -84,6 +90,7 @@ final class Rations {
                 && motion.getMovementStates().crouching) return false;
         var health = stats.get(DefaultEntityStatTypes.getHealth());
         if (health == null || !(health.get() > 0)) return false;
+        if (mode == CONDITIONS) return true;
         if (mode == TOXIC) return !poisoned(effects) && !present(effects, "Antidote")
             && carry.player().hasPermission("stowage.services.harmful", false);
         if (mode == ANTIDOTE) return poisoned(effects) && !present(effects, "Antidote");
@@ -115,7 +122,7 @@ final class Rations {
         if (extra == null || mode == TOXIC || mode == ANTIDOTE || HARM.containsKey(extra.item())
                 || FOOD.containsKey(extra.item()) || POTIONS.containsKey(extra.item())) return null;
         if (automatic && (rule.deny || rule.mode != FittingRule.Mode.EXACT && rule.mode != FittingRule.Mode.TYPE)) return null;
-        boolean stamina = mode == STAMINA || mode == TIRED;
+        boolean stamina = mode == STAMINA || mode == TIRED || mode == CONDITIONS && extra.kind()==ServiceDose.Kind.STAMINA;
         if (extra.kind() != (role == Fitting.FEEDING ? ServiceDose.Kind.FOOD
                 : stamina ? ServiceDose.Kind.STAMINA : ServiceDose.Kind.HEALTH)) return null;
         var effect = EntityEffect.getAssetMap().getAsset(extra.effect());
@@ -131,7 +138,8 @@ final class Rations {
         return new Dose(List.of(extra.effect()), extra.empty(), seconds, (stamina ? "Restore stamina" : "Heal") + " · " + seconds + "s");
     }
 
-    static ServiceJob plan(ServiceHost host, Fitting role, FittingRule rule, ServiceMode mode, short selected, boolean automatic) {
+    static ServiceJob plan(ServiceHost host, Fitting role, FittingRule rule, ServiceMode mode, short selected,
+                           boolean automatic, PotionPlan.Entry[] conditions) {
         var carry = host.carry;
         var ref = carry.player().getReference();
         var current = ref.getStore().getComponent(ref, EffectControllerComponent.getComponentType());
@@ -139,16 +147,25 @@ final class Rations {
             return stop("Harmful food requires permission and an explicit slot.");
         if (current == null || !needed(carry, mode, current)) return stop("Condition not met. Stand up in Adventure mode.");
         var state = ServiceState.of(carry, false);
+        if (mode==CONDITIONS && (role!=Fitting.CONSUMABLE
+                || !PotionPlan.valid(conditions,FittingRule.limit(host.tray.getItemStack(role.index(host.tray))))))
+            return stop("Choose conditions for your potions first.");
+        long wait=Long.MAX_VALUE;
         for (short i = 0; i < host.stock.getCapacity(); i++) {
             if (selected >= 0 && selected != i) continue;
             var input = host.usable(i);
             if (input == null || !input.getItem().isConsumable() || !rule.matches(input, host.stock)) continue;
-            var nativeDose = dose(role, mode, input.getItemId());
+            var condition = mode==CONDITIONS ? PotionPlan.find(conditions,input.getItemId()) : null;
+            if (mode==CONDITIONS && (condition==null || !condition.matches(carry,current))) continue;
+            var nativeDose = mode==CONDITIONS ? POTIONS.get(input.getItemId()) : dose(role, mode, input.getItemId());
             var declaration = nativeDose == null ? ServiceDose.find(input.getItemId()) : null;
             var dose = nativeDose == null ? extra(declaration, role, mode, automatic, rule) : nativeDose;
             if (dose == null || !Cargo.same(new ItemStack(input.getItemId()), input)) continue;
             long delay = state == null ? 0 : state.remaining(dose.seconds);
-            if (delay > 0) return stop("Cooldown · wait " + Math.ceilDiv(delay, 1000) + "s.");
+            if (delay > 0) { wait=Math.min(wait,delay); continue; }
+            boolean antidote=input.getItemId().equals("Potion_Antidote");
+            if (antidote && (present(current,"Antidote") || condition!=null
+                    && condition.trigger()==PotionPlan.When.DEBUFF && !poisoned(current))) continue;
             var effects = effects(carry, dose, current);
             if (effects == null || effects.isEmpty()) continue;
             var bottle = dose.vessel == null ? null : new ItemStack(dose.vessel);
@@ -162,6 +179,9 @@ final class Rations {
                 if (paid.remaining(dose.seconds) > 0 || !needed(carry, mode, current)) return false;
                 return host.dose(() -> {
                     if (declaration != null && ServiceDose.find(input.getItemId()) != declaration) return false;
+                    if (!ref.isValid() || ref.getStore().getComponent(ref,EffectControllerComponent.getComponentType())!=current
+                            || !needed(carry,mode,current) || condition!=null && !condition.matches(carry,current)
+                            || paid.remaining(dose.seconds)>0) return false;
                     boolean applied = false;
                     for (var effect : effects) {
                         boolean success = mode == TOXIC ? current.addEffect(ref, effect, 2, OverlapBehavior.EXTEND, ref.getStore())
@@ -169,7 +189,7 @@ final class Rations {
                         if (!success && !applied) return false;
                         applied |= success;
                     }
-                    if (mode == ANTIDOTE) for (var id : POISONS) {
+                    if (antidote) for (var id : POISONS) {
                         if (present(current, id)) current.removeEffect(ref, EntityEffect.getAssetMap().getIndex(id), ref.getStore());
                     }
                     paid.paid(dose.seconds);
@@ -177,6 +197,7 @@ final class Rations {
                 });
             });
         }
+        if (wait!=Long.MAX_VALUE) return stop("Cooldown · wait " + Math.ceilDiv(wait,1000) + "s.");
         return stop("No eligible dose. Check filters and active effects.");
     }
 }

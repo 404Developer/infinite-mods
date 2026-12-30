@@ -12,6 +12,57 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 final class CompressionChecks {
     private CompressionChecks() {}
 
+    private static void fronts(ItemStack bar, ItemStack bundle, ItemStack crate, ItemStack compression) {
+        for (String tier : StoreKind.TIERS) for (int faces=1; faces<=4; faces++) {
+            var tank=NetworkChecks.create("Stowage_"+tier+"_Limited_Barrel_"+faces);
+            var hardware=tank.gear();
+            check(StoreGear.install(hardware,compression) && tank.gear(hardware)==(faces>1),
+                "Only enable compression where a second front exists");
+            if (faces<2) continue;
+            int first=faces==4 ? 1 : 0, middle=first+1;
+            int size=bar.getItem().getMaxStack();
+            check(tank.put(first,bar.withQuantity(size),false)==size && tank.put(first,bar.withQuantity(17),false)==17
+                && tank.put(middle,bundle.withQuantity(3),false)==3 && tank.toggleLock(middle,bundle),
+                "Load multiple stacks and an exact higher-front lock");
+            int total=size+44;
+            if (faces>2) {
+                check(tank.put(middle+1,crate,false)==1,"Include the third form");
+                total+=81;
+            }
+            String action=tank.compress(tank.start(first)+1);
+            check(tank.compressed() && tank.intact() && tank.count(first)==total && tank.count(middle)==total/9
+                && tank.items().isEmpty() && tank.locked(middle),"Link complete fronts from the second stack / "+action);
+            var group=tank.linked(tank.start(first));
+            check(group.first()==tank.start(first) && group.span()==tank.spec().stacks()*Math.min(3,faces)
+                && tank.units(group.first()+1)==0 && tank.visible(group.first()+1)==null,"Never back the same form twice");
+            check(tank.put(first,bundle,true)==0 && tank.put(middle,bar,true)==0 && tank.put(middle,crate,true)==0,
+                "A manual front accepts only its displayed form");
+            check(tank.acceptAmount(bundle,3,true)==3 && tank.acceptAmount(bundle,3,false)==3,
+                "Accept a higher form without requiring the first front");
+            total+=27;
+            var totals=new java.util.HashMap<ItemStack,Long>();
+            tank.report(totals::put);
+            check(totals.size()==1 && totals.getOrDefault(bar,-1L)==total,"Report only the base balance");
+            var reread=Packed.read(Packed.write(tank,new ItemStack(tank.spec().id())));
+            check(reread!=null && reread.count(first)==total && reread.count(middle)==total/9
+                && reread.capacity(first)==tank.capacity(first),"Sealed compression reads the same prices");
+            if (!tier.equals("Adamantite")) {
+                var next=reread.resized(reread.spec().upgrade(StoreKind.kit("Adamantite")));
+                check(next!=null && next.count(first)==total && next.count(middle)==total/9
+                    && next.capacity(first)>tank.capacity(first) && next.locked(middle)
+                    && tank.linked(tank.start(first)).first()==tank.start(first),"Promotion maps each form to its new physical front");
+                reread=next;
+            }
+            var pocket=new SimpleItemContainer((short)1);
+            check(reread.withdraw(reread.start(middle),2,com.hytaleinfinite.api.item.ContainerPort.of(pocket))==2
+                && pocket.getItemStack((short)0).equals(bundle.withQuantity(2))
+                && reread.withdrawAmount(bar,Integer.MAX_VALUE,false)==total-18,"Two withdrawn bundles cost 18 base units");
+            reread.compress(reread.start(first));
+            check(!reread.compressed() && reread.locked(middle) && reread.remembered(reread.start(first))==null
+                && reread.sample(middle).equals(bundle),"Unlink only after empty and keep the independent lock");
+        }
+    }
+
     static void run(String ore) {
         var bar = new ItemStack("Ingredient_Bar_Copper");
         var bundle = new ItemStack("Stowage_Copper_Bundle");
@@ -22,7 +73,8 @@ final class CompressionChecks {
         check(StoreGear.install(tray,compactor) && !StoreGear.install(tray,compression), "Compactor blocks Compression");
         var barrel = NetworkChecks.create("Stowage_Iron_Limited_Barrel_2");
         tray = barrel.gear();
-        check(StoreGear.install(tray,compression) && !barrel.gear(tray), "Limited fronts cannot share a compression group");
+        check(StoreGear.install(tray,compression) && barrel.gear(tray), "Limited fronts accept one compression group");
+        fronts(bar, bundle, crate, compression);
         var chest = NetworkChecks.create("Stowage_Gold_Chest");
         var fittings = chest.gear();
         check(StoreGear.install(fittings,compression) && !StoreGear.install(fittings,compactor)

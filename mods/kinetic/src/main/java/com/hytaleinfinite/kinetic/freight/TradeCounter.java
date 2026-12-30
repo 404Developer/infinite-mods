@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -65,7 +66,7 @@ final class TradeCounter {
             // A port that changed between the preflight and the withdrawal may reject a return.
             // Save every refused remainder in the owner's drawer, including across a restart.
             for (ItemStack lot : taken) {
-                int returned = stock.canInsert() ? stock.insert(lot, false) : 0;
+                int returned = stock.canInsert() ? StockTransfer.insert(stock, lot, false) : 0;
                 if (returned < lot.getQuantity()) shop.cargo.add(lot.withQuantity(lot.getQuantity() - returned));
             }
             if (empty >= 0 && payment.equals(hand.getItemStack(first.slot))) Containers.move(hand, empty, hand, first.slot, change);
@@ -90,7 +91,7 @@ final class TradeCounter {
         for (ItemStack line : lines) {
             int left = line.getQuantity();
             while (left > 0) {
-                ItemStack part = stock.extract(left, stack -> StockNetwork.matches(line, stack), false);
+                ItemStack part = StockTransfer.extract(stock, left, stack -> StockNetwork.matches(line, stack), false);
                 if (ItemStack.isEmpty(part)) return false;
                 Parcel.combine(taken, part);
                 if (!StockNetwork.matches(line, part) || part.getQuantity() > left) return false;

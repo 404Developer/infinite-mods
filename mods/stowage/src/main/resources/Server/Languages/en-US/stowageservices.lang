@@ -2,11 +2,11 @@
 items.Stowage_Feeding.name = Feeding
 items.Stowage_Feeding.description = Feed from matching cargo at your chosen health threshold. Set up in Fittings.
 items.Stowage_Advanced_Feeding.name = Advanced Feeding
-items.Stowage_Advanced_Feeding.description = Adds nine filter samples, a higher health threshold and deliberate toxic food with permission.
+items.Stowage_Advanced_Feeding.description = Sixteen filter samples and a higher health threshold. Harmful food needs manual confirmation and permission.
 items.Stowage_Consumable.name = Consumable
-items.Stowage_Consumable.description = Use a health, stamina or antidote potion from cargo. Leave room for the empty bottle.
+items.Stowage_Consumable.description = Set one condition or four personal potion rules. Leave room for the empty bottle.
 items.Stowage_Advanced_Consumable.name = Advanced Consumable
-items.Stowage_Advanced_Consumable.description = Adds nine filter samples and more health and stamina thresholds.
+items.Stowage_Advanced_Consumable.description = Set up to eight personal potion rules or choose a health, stamina or antidote condition.
 items.Stowage_Portable_Anvil.name = Portable Anvil
 items.Stowage_Portable_Anvil.description = Pack fitting. Select equipment in cargo to repair, combine or rename it.
 items.Stowage_Portable_Smithy.name = Portable Smithy

@@ -51,7 +51,7 @@ final class ProviderChecks {
             reject(() -> FittingProviders.register(new Definition("partner:other",ITEM,Role.OUTPUT,true,Set.of(Host.PACK))));
             reject(() -> FittingProviders.register(new Definition(ID,"Fixture_Other",Role.PICKUP,false,Set.of(Host.CHEST))));
             check(input.equals(FittingProviders.definition(ITEM)) && Fitting.type(module)==Fitting.INPUT
-                && FittingRule.limit(module)==9 && !Cargo.automatic(module),"Custom role and grade are active");
+                && FittingRule.limit(module)==16 && !Cargo.automatic(module),"Custom role and grade are active");
             var rule = FittingRule.read(module);
             check(rule.sample(sample,9) && !rule.sample(module,9),"Allow ordinary samples only");
             var settings = rule.write(module);
@@ -98,7 +98,7 @@ final class ProviderChecks {
             try {
                 var basic = new ItemStack(def.item());
                 var tray = chest.gear();
-                check(FittingRule.limit(basic)==4 && StoreGear.install(tray,basic) && StoreGear.valid(chest.spec(),tray)
+            check(FittingRule.limit(basic)==9 && StoreGear.install(tray,basic) && StoreGear.valid(chest.spec(),tray)
                     && !Pack.read(shell).fit(basic),"Chest-only registration " + role);
             } finally { registration.close(); }
         }

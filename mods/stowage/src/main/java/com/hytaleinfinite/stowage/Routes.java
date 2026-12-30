@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.item.ItemPort.StockStamp;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -22,7 +23,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class Routes {
     private Routes() {}
     private static final WorldCache<HashMap<Long, Plan>> PLANS = new WorldCache<>();
-    private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid, boolean through, Long gap) {}
+    private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid,
+                        boolean through, Long gap, int priority) {}
     private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched,
                         Map<Long, Integer> paths, Set<Long> boundaries, int missing, Watch watch) {}
     record Reservoir(long pos, Cistern tank, Direction face, int closed) {}
@@ -43,7 +45,7 @@ final class Routes {
         var parent = node.links().parent();
         if (parent == null || node.node() == null || !node.node().entrance()) return null;
         var hub = Cabinet.at(world, parent.pos());
-        return distance(parent.pos(), p) <= NetworkNode.ENVELOPE
+        return distance(parent.pos(), p) <= NetworkNode.reach()
             && attached(hub, parent.pos(), p, node.id(), node.links()) ? hub : null;
     }
 
@@ -69,6 +71,10 @@ final class Routes {
                 visit(mark.pos(), -1, null, mark.id(), null);
             }
             neighbours(origin, -1, false);
+            // Drawers are terminal direct marks or immediate neighbours. At this point
+            // there are no parent indices to invalidate. Stable ordering before the
+            // walk also selects the preferred accessible shell of a shared balance.
+            steps.sort(java.util.Comparator.comparingInt(Step::priority).reversed());
             for (int i = 0; i < steps.size(); i++) {
                 var step = steps.get(i);
                 if (step.through) {
@@ -85,11 +91,11 @@ final class Routes {
         void neighbours(long pos, int from, boolean bridge) {
             for (var side : Direction.ALL) {
                 long next = offset(pos, side);
-                if (distance(origin, next) > NetworkNode.ENVELOPE) continue;
+                if (distance(origin, next) > NetworkNode.reach()) continue;
                 visit(next, from, side.opposite(), null, null);
                 if (!bridge || seen.contains(next) || Cabinet.at(world, next) != null || Cistern.at(world, next) != null) continue;
                 long beyond = offset(next, side);
-                if (distance(origin, beyond) <= NetworkNode.ENVELOPE) visit(beyond, from, side.opposite(), null, next);
+                if (distance(origin, beyond) <= NetworkNode.reach()) visit(beyond, from, side.opposite(), null, next);
             }
         }
         private static long section(long p) {
@@ -115,7 +121,7 @@ final class Routes {
             if (id == null || links == null || store != null && store.hub()) return;
             if (direct) {
                 if (!expected.equals(id) || !attached(hub, origin, p, id, links)
-                        || distance(origin, p) > (marked ? hub.links().radius() : NetworkNode.ENVELOPE)) {
+                        || distance(origin, p) > (marked ? hub.links().radius() : NetworkNode.reach())) {
                     missing++;
                     return;
                 }
@@ -129,7 +135,7 @@ final class Routes {
             seen.add(p);
             boolean through = tank == null && !marked && (node == NetworkNode.GROUP || node == NetworkNode.CONNECTOR
                 || hub.links().connected() || from >= 0);
-            steps.add(new Step(p, from, side, id, tank != null, through, gap));
+            steps.add(new Step(p, from, side, id, tank != null, through, gap, marked ? links.priority() : 0));
         }
     }
 
@@ -205,13 +211,17 @@ final class Routes {
         return mask == member.closed();
     }
 
-    static Result resolve(Wall wall) { return resolve(wall,0); }
+    static Result resolve(Wall wall) { return resolve(wall, 0, null); }
+
+    // A group display edit also needs the second physical shell of a shared tray.
+    // Normal stock queries continue to return that balance exactly once.
+    static Result physical(Wall wall, Set<Long> shells) { return resolve(wall, 0, shells); }
 
     static boolean available(Wall wall, int mask) {
-        return !resolve(wall,mask).items().isEmpty();
+        return !resolve(wall, mask, null).items().isEmpty();
     }
 
-    private static Result resolve(Wall wall, int mask) {
+    private static Result resolve(Wall wall, int mask, Set<Long> shells) {
         var world = wall.world;
         var plan = plan(world, wall.hubPos, wall.hub);
         var masks = new int[plan.steps.size()];
@@ -248,7 +258,9 @@ final class Routes {
             masks[i] = previous | wall.shut(store, step.side);
             if (store.node() == null) {
                 int first = stores.size();
-                missing += wall.append(stores, seen, p, store, step.side, previous);
+                int skipped = wall.append(stores, seen, p, store, step.side, previous);
+                missing += skipped;
+                if (shells != null && skipped == 0 && store.channel()) shells.add(p);
                 if (mask != 0) for (int m = first; m < stores.size(); m++) {
                     var member = stores.get(m);
                     if ((member.closed() & mask) == 0) return new Result(List.of(member),List.of(),0,plan.watch);
@@ -284,6 +296,34 @@ final class Routes {
         return new Wall.Route(List.copyOf(out), missing, wall.hub.revision(), wall.root.revision(), resolved.path);
     }
 
+    /** Even a retained handle to the most favoured armed tank must yield to ordinary
+     * capacity. Check the live route, including reopened valves and newly granted access. */
+    private static boolean exhausted(Wall wall, Watch path, int closed, Cistern.Body selected, String id) {
+        if (!current(wall, path) || wall.closed() != closed) return false;
+        for (var source : resolve(wall).tanks()) {
+            for (int i = 0; i < source.tank.spec().cells(); i++) {
+                var body = source.tank.body(i);
+                if (body == null || body == selected || body.amount() >= body.capacity()) continue;
+                var other = body.port(source.face, closed | source.closed, () -> true);
+                if (other != null && other.insert(id, 1, true) > 0) return false;
+            }
+        }
+        return current(wall, path) && wall.closed() == closed;
+    }
+
+    // Like drawers, tanks can only enter through a direct step. A retained handle
+    // can check that step without walking all the other tanks on every property read.
+    private static boolean present(Wall wall, Watch path, int closed, Reservoir source, Cistern.Body body) {
+        if (!current(wall, path) || wall.closed() != closed) return false;
+        var plan = plan(wall.world, wall.hubPos, wall.hub);
+        var index = plan.paths.get(source.pos);
+        if (index == null || plan.watch != path) return false;
+        var step = plan.steps.get(index);
+        return step.liquid && step.parent == -1 && step.side == source.face && permitted(wall, step)
+            && step.expected.equals(source.tank.identity()) && Cistern.at(wall.world, source.pos) == source.tank
+            && source.tank.body(body.index()) == body;
+    }
+
     static List<FluidPort> fluids(Wall wall) {
         int closed = wall.closed();
         if (closed == 3 || !wall.live()) return List.of();
@@ -295,9 +335,11 @@ final class Routes {
             for (int i = 0; i < source.tank.spec().cells(); i++) {
                 var body = source.tank.body(i);
                 if (body == null || seen.contains(body)) continue;
-                var port = body.port(source.face, closed | source.closed, () -> current(wall, path) && wall.closed() == closed
-                    && source.tank.body(body.index()) == body && resolve(wall).tanks.contains(source));
-                if (port != null) { seen.add(body); ports.add(port); }
+                var port = body.port(source.face, closed | source.closed, () -> present(wall, path, closed, source, body));
+                if (port != null) {
+                    seen.add(body);
+                    ports.add(FluidStore.limitedInput(port, id -> exhausted(wall, path, closed, body, id)));
+                }
             }
         }
         return List.copyOf(ports);

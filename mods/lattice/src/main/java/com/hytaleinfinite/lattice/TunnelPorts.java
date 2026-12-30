@@ -2,6 +2,7 @@ package com.hytaleinfinite.lattice;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -16,6 +17,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 import java.util.function.LongUnaryOperator;
 import java.util.function.Predicate;
 
@@ -206,6 +208,25 @@ final class TunnelPorts {
         });
     }
 
+    /** Tanks without reservations take the offer first. Return any refusal to
+     * the tank itself, since the outlet of a tunnel cannot accept it. A tank
+     * that cannot be refilled keeps the caller's ordinary fallback. */
+    static int deliver(FluidPort tank,String id,int max,IntUnaryOperator receive) {
+        int sent=tank.sendFluid(id,max,receive);
+        if (sent!=-1 || !tank.canInsert()) return sent;
+        int taken=tank.extract(id,max,false);
+        if (taken<=0) return 0;
+        int paid=0;
+        try { paid=Math.clamp(receive.applyAsInt(taken),0,taken); }
+        finally {
+            int rest=taken-paid;
+            int returned=rest>0 ? StockTransfer.preserve(()->tank.insert(id,rest,false)) : 0;
+            if (returned!=rest) System.getLogger(TunnelPorts.class.getName()).log(System.Logger.Level.ERROR,
+                "Unreturned tunnel delivery of "+(rest-returned)+" mB of "+id);
+        }
+        return paid;
+    }
+
     private record Liquids(Link link) implements FluidPort {
         @Override public boolean canInsert() { return link.input && link.live(); }
         @Override public boolean canExtract() { return !link.input && link.live(); }
@@ -249,6 +270,20 @@ final class TunnelPorts {
                 return (int)split(amount,preview,offers);
             });
         }
+        /** The outlet cannot accept a refund. Settle one physical tank per call
+         * through the original output face, then charge only the paid quantity. */
+        @Override public int sendFluid(String id,int max,IntUnaryOperator receive) {
+            if (link.input || max<=0 || id==null || id.isBlank()) return 0;
+            return link.moved(false,ends->{
+                for (var tank:ends.getFirst().tanks()) {
+                    if (!tank.canExtract()) continue;
+                    int offer=tank.extract(id,max,true);
+                    if (offer>0 && offer<=max) return deliver(tank,id,offer,receive);
+                }
+                return 0;
+            });
+        }
+
         @Override public int extract(String id,int amount,boolean preview) {
             if (link.input || amount<=0 || id==null || id.isBlank()) return 0;
             return link.moved(preview,ends->{

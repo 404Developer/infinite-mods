@@ -4,7 +4,13 @@ These controls are for the Hytale 0.8.3 development build. [The first trip](READ
 
 ## Wear and select a pack
 
-Equip a pack in the chest armour slot. A breastplate or a Circuitry Utility Pack uses that same slot. Move the existing item somewhere safe first. **I** opens the pack in your hand, then the one you wear, then the first pack in your hotbar or pockets. **Secondary** opens a held pack. **L** pauses or resumes the first fitting when it can safely change state. All three keyboard actions, including **Y** below, can be rebound.
+Equip a pack in the chest armour slot. A breastplate or a Circuitry Utility Pack uses that same slot. Move the existing item somewhere safe first. **I** opens the pack in your hand, then the one you wear, then the first pack in your hotbar or pockets. **Secondary** opens a held pack. **L** pauses or resumes the first fitting when it can safely change state. Rebind these keys and **Y** in Controls. **Toggle Fitting 2** through **Toggle Fitting 7** start unbound. Each affects only its own socket in the active pack.
+
+In a carried pack's Move view, right-click a pack in your belt or pockets to open it. To keep several bags in view, choose **All packs**.
+
+1. Click another pack or **Choose worn pack** to preview its cargo on the left. Use the page arrows to inspect later slots.
+2. Click a supply in your belt or pockets to select the stack, or right-click for one. Click the destination pack or choose **Stash in the pack on display**. Only the quantity that fits leaves your inventory. A changed supply cancels the transfer.
+3. Choose **Clear selection** to cancel or **Open displayed pack** to return to normal editing. Equipment, kits, fittings and sealed cargo cannot be quick-stashed. Use a linked pack in hand.
 
 | Tier | Cargo slots before fittings | Sockets |
 | --- | ---: | ---: |
@@ -15,9 +21,11 @@ Equip a pack in the chest armour slot. A breastplate or a Circuitry Utility Pack
 | Cobalt | 108 | 5 |
 | Adamantite | 120 | 7 |
 
-In **Move**, click a higher kit in your inventory to upgrade a loaded, worn pack. In **Fittings**, enter a name, save it and cycle **Canvas** to choose a colour. **Dye** spends one common flower for red, yellow or blue. Orange, green and violet each use the two corresponding primaries. **Wash** on Original costs one Fibre. Applying the current colour costs nothing. The name, preview, cargo and identity stay with the pack.
+In **Move**, click a higher kit in your inventory to upgrade a loaded, worn pack. In **Fittings**, enter a name and save it. Cycle **Body** and **Trim** independently. Check the cost before pressing **Apply**. Select Original for both to **Wash** the pack. The name, preview, cargo and identity stay with it.
 
-For example, `Stowage_Cobalt_Blue_Pack` uses the Cobalt model and blue texture. All tiers use `Stowage_<tier>_Pack` for natural canvas and `Stowage_<tier>_<colour>_Pack` for dyes. Colour changes do not grant space.
+Each changed surface costs one common flower for red, yellow or blue. Orange, green and violet each use the two corresponding primaries. Returning a surface to Original costs one Fibre. A blue body with red trim costs one blue and one red flower on a natural pack. Change only the trim to green and you pay one blue and one yellow flower. Matching colours cost nothing.
+
+For example, `Stowage_Cobalt_Blue_Pack` uses the Cobalt model and blue texture. All tiers use `Stowage_<tier>_Pack` for natural canvas and `Stowage_<tier>_<colour>_Pack` for dyes. A coloured trim uses a native state of this same item. Seven body colours and seven trim choices on six tiers give 294 appearances. Colour changes do not grant space.
 
 ## Choose tools and plan a return
 
@@ -36,13 +44,15 @@ An older packing list can show a fitting. Right-click it to remove the
 request without spending the fitting. An old disposal rule that names
 one of these fittings is disarmed when loaded.
 
-A carried **Pickup** acts after an ordinary storage addition while no custom page is open. It can take the new quantity from two consecutive additions to a stack without sweeping the amount already there. A moved or replaced source cancels pending work. Direct hotbar additions and equipment are excluded.
+A carried **Pickup** can take newly added supplies from ordinary storage when no custom page is open. A moved or replaced source cancels pending work. Direct hotbar additions and equipment are excluded. When there is no ordinary space for a matching drop, a pack can also collect it at contact range. Automatic collectors check the held pack, worn pack, remaining hotbar packs and pocket packs in that order. A pack opened for editing stays open after its own magnet collects a drop.
 
-Fit **Nesting** in the outer pack, insert the child with a deliberate click, then right-click its slot to edit it. **Outer pack** returns to the parent. Select Nesting in **Fittings** to give the child first choice. Each participating pack needs its own Pickup rule and obeys its filters. Protection on the child slot stops automatic access. Only one nested level is supported.
+Fit **Nesting** in the outer pack, insert the child with a deliberate click, then right-click its slot to edit it. **Outer pack** returns to the parent. Select **Child packs first** or **Parent pack first** in Nesting. Only one nested level is supported.
+
+Child fittings can collect, refill, select tools and continue authorised work orders. The parent can also put collected supplies in child cargo and draw from it for Refill. An installed child Pickup keeps its own rule. The outer input and output filters apply when supplies cross the boundary. Protect the slot holding a child to exclude the entire bag from automatic work. The [server settings](SERVER.md) let a host switch child fittings and cargo sharing off independently.
 
 A placed pack with Pickup can collect a matching drop at contact range, up to 1.25 blocks from its centre. A **Magnet** reaches four blocks and the advanced version eight. Magnets work while carried or placed. A fresh drop must finish its pickup delay. Access to the source and to a placed host is checked. Each collector tries one successful stack per ten-tick pulse.
 
-The four-pack limit counts the worn pack and the children of carried packs. Interactive pickup, walking over drops, lifting and operator recovery all check this limit. Two drops reaching the last free place together can occupy it only once. A deferred drop stays in the world with its own normal expiry rules. If a full player is standing next to you, ask them to move clear. The game can offer the same drop to several players and Stowage waits until all possible recipients have room. Other mods, commands or inventory transfers can still put you over the limit. Ground speed then follows the [load rules](WILDS.md).
+Carrying limits and movement penalties are off by default. Servers can [enable either setting](SERVER.md#carrying-packs). A reduced limit never evicts existing packs. Unaccepted drops stay in the world with their usual expiry rules.
 
 ## Charge a tool or move liquid
 
@@ -52,7 +62,19 @@ Fit a **Reservoir** or **Energy Cell**. Each takes the last nine cargo slots, so
 2. Right-click an unprotected cargo slot to choose it for automatic service. Toggle the service button to **Automatic**. The two units can have different slots. Each new installation starts on slot one in manual mode.
 3. For automatic bucket service, choose **Input** to empty a filled container into the reservoir or **Output** to fill it. Both and Off leave automatic container service idle. For a cell, Off suspends automatic charging. The item provider can accept less energy than the cell offers.
 4. Automatic service tries the fitted units in socket order, completing at most one operation per ten-tick pulse. A protected slot, a stacked item, a blocked output or an unacceptable replacement prevents that operation. Move a busy socket later to give another unit priority.
-5. To pump, place the pack, choose the reservoir face and flow, then open **Pump** and enable the adjacent face in its transfer settings. For a cistern above the pack, choose the top face and **Pull in**. The pump starts closed. A denied or disconnected neighbour supplies nothing. Lifting the pack invalidates its old world ports.
+5. To pump through a port, place the pack, choose the reservoir face and flow, then open **Pump** and enable the adjacent face in **Transfer settings**. For a cistern above the pack, choose the top face and **Pull in**. All neighbour faces start closed. A denied or disconnected neighbour supplies nothing. Lifting the pack invalidates its old world ports.
+
+### Pump a bucket or a source
+
+Fit a Reservoir and a Pump. Select the Pump in **Fittings**, then choose **Transfer settings → Hand and world**. The two switches are independent. The reservoir must allow the direction of flow and the common liquid filter still applies.
+
+- **Drain hand** empties a held container into the pack. **Fill hand** does the reverse. Carry the pack or crouch and aim at a placed pack from within three blocks. The pump checks every three ticks. Move a returned container out of your hand before offering it again.
+- A freshly fitted **Advanced Pump** starts on Drain hand. A basic Pump starts with hand transfers off. Older saves without these options start with both off. Removing and reinstalling a configured pump keeps the selected modes.
+- **Take sources** draws one complete 1,000 mB measure from a loaded source every twenty ticks. Choose a radius of one to four blocks. Finite sources disappear. Renewable water can supply repeated measures. Flowing liquid stays put.
+- **Pour nearby** spends 1,000 mB to make one source in an empty adjacent cell beside or below you or the placed pack. **World off** is the default. Check nearby builds and protection rules before enabling either world mode.
+- **Stop all pumping** switches off hand and world transfers and closes neighbour faces. Automatic reservoir service for an internal slot is a separate setting.
+
+In a strict 0.8.3 trial, a callback replaced the bucket before payment, leaving the replacement untouched. The same pack then drained and filled one bucket, respected denied source removal and placement, and drew the one permitted source back. The player kept a full bucket. After a restart the placed pack still held exactly 1,000 mB.
 
 | Fitting | Capacity | Limit |
 | --- | ---: | --- |

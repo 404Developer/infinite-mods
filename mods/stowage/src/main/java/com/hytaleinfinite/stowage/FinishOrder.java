@@ -27,7 +27,6 @@ final class FinishOrder {
                 store != null ? store.finish() : tank.finish());
         }
 
-        boolean barrel() { return store != null && store.spec().family() == StoreKind.Family.BARREL; }
         boolean samePlacement(World world) {
             return (store != null ? Cabinet.at(world, pos) == store && revision == store.revision()
                 : Cistern.at(world, pos) == tank && revision == tank.revision())
@@ -107,7 +106,7 @@ final class FinishOrder {
         else {
             for (var target : targets) {
                 String host = target.store == null ? target.tank.id() : target.store.spec().id();
-                if (design.regional() && !target.barrel() || preset != null && !preset.hosts().contains(host)) {
+                if (!design.accepts(host) || preset != null && !preset.hosts().contains(host)) {
                     excluded++;
                     continue;
                 }
@@ -116,13 +115,14 @@ final class FinishOrder {
                     error = "Store unavailable. Check access.";
                     continue;
                 }
-                int cost = preset == null ? design.cost(old, bill) : preset.charge(old, bill);
+                int cost = preset == null ? design.cost(old, bill, host) : preset.charge(old, bill, host);
                 if (cost == 0) continue;
                 changes.add(target);
                 n += cost;
                 if (!target.ready(world, design.code())) error = "Finish unavailable. Refresh the preview.";
             }
-            if (excluded == stores) error = preset == null ? "Seven-piece inlays need a tiered barrel." : "This preset cannot coat these blocks.";
+            if (excluded == stores) error = preset != null ? "This preset cannot coat these blocks."
+                : design.regional() ? "Seven-piece inlays need a tiered barrel." : "Three-piece frames need drawers or control blocks.";
         }
         skipped = excluded;
         surfaces = n;
@@ -136,7 +136,7 @@ final class FinishOrder {
         if (parent == null || wall.root.node() == null) return null;
         var hub = Wall.open(world, parent.pos(), null, actor);
         return hub != null && Routes.attached(hub.root, parent.pos(), anchor, wall.root.id(), wall.root.links())
-            && Routes.distance(parent.pos(), anchor) <= NetworkNode.ENVELOPE ? hub : null;
+            && Routes.distance(parent.pos(), anchor) <= NetworkNode.reach() ? hub : null;
     }
 
     private Wall.Route resolve() {

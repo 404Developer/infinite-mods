@@ -20,6 +20,8 @@ import java.util.Map;
 final class PackShortcutTests {
     private static final Map<InputKey, String> KEYS = Map.of(
         InputKey.I, "Open_Pack", InputKey.L, "Toggle_Fitting", InputKey.Y, "Select_Tool");
+    private static final java.util.List<String> EXTRA = java.util.stream.IntStream.rangeClosed(2,7)
+        .mapToObj(i -> "Toggle_Fitting_" + i).toList();
 
     static Map<InputKey, String> controls() {
         var assets = InputActionDefinition.getAssetMap();
@@ -30,6 +32,7 @@ final class PackShortcutTests {
         var bytes = MemorySegment.ofArray(new byte[packet.computeSize()]);
         packet.serialize(bytes, 0);
         var controls = new EnumMap<InputKey, String>(InputKey.class);
+        var optional = new java.util.HashSet<>(EXTRA);
         for (var action : UpdateInputActionConfigs.toObject(bytes).inputActions.values()) {
             if (action.id == null || !action.id.startsWith("Stowage_")) {
                 if (action.modifiers == 0 && (action.keycode != null && KEYS.containsKey(action.keycode)
@@ -38,17 +41,19 @@ final class PackShortcutTests {
                         + " / " + action.keycode + " / " + action.scancode);
                 continue;
             }
-            String name = action.keycode == null ? null : KEYS.get(action.keycode);
+            boolean unbound = action.keycode == null;
+            String name = unbound ? action.id.substring("Stowage_".length()) : KEYS.get(action.keycode);
             String loc = "server.stowagegear.shortcuts." + name;
             if (name == null || !action.id.equals("Stowage_" + name) || action.scancode != null
                     || action.modifiers != 0 || action.interactions != null && !action.interactions.isEmpty()
                     || !(loc + ".name").equals(action.settingNameLocKey)
                     || !(loc + ".help").equals(action.settingDescriptionLocKey)
-                    || controls.put(action.keycode, action.id) != null)
+                    || (unbound ? !optional.remove(name) : controls.put(action.keycode, action.id) != null))
                 throw new AssertionError("Incorrect pack binding " + action.id + " / " + action.packName + " / "
                     + action.keycode + " / " + action.scancode);
         }
         if (!controls.keySet().equals(KEYS.keySet())) throw new AssertionError("Missing pack controls " + controls);
+        if (!optional.isEmpty()) throw new AssertionError("Missing optional fitting controls " + optional);
         return controls;
     }
 
@@ -59,7 +64,9 @@ final class PackShortcutTests {
         Thread.currentThread().setUncaughtExceptionHandler((thread, cause) -> cause.printStackTrace(err));
         var folder = Path.of(args[0]).resolve("Server/InputActions");
         var definitions = new LinkedHashMap<Integer, InputActionConfig>();
-        for (var name : KEYS.values()) {
+        var names = new java.util.ArrayList<>(KEYS.values());
+        names.addAll(EXTRA);
+        for (var name : names) {
             String id = "Stowage_" + name;
             var path = folder.resolve(id + ".json");
             var data = new AssetExtraInfo.Data(InputActionDefinition.class, id, null);

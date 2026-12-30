@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.util.Config;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 public final class StowagePlugin extends JavaPlugin {
+    private final Config<StowageSettings> settings = withConfig("Stowage", StowageSettings.CODEC);
     private final Registrations registrations = new Registrations();
     private BlockTracker liquids;
     private Tracker tracker;
@@ -36,6 +38,9 @@ public final class StowagePlugin extends JavaPlugin {
     public StowagePlugin(JavaPluginInit init) { super(init); }
 
     @Override protected void setup() {
+        StowageSettings.use(settings.get());
+        settings.save().join();
+        RecoveryShell.directory(getDataDirectory().resolve("Recovery"));
         var registry = getChunkStoreRegistry();
         Cabinet.type = registry.registerComponent(Cabinet.class, "StowageCabinet", Cabinet.CODEC);
         registry.registerSystem(tracker = new Tracker());
@@ -46,12 +51,14 @@ public final class StowagePlugin extends JavaPlugin {
         ItemMetadataValidation.registerCodec(Pack.HOME);
         ItemMetadataValidation.registerCodec(FittingRule.DATA);
         ItemMetadataValidation.registerCodec(StorePreset.DATA);
+        ItemMetadataValidation.registerCodec(SlotCard.DATA);
         StorePreferences.type = getEntityStoreRegistry().registerComponent(StorePreferences.class,
             "StowagePreferences", StorePreferences.CODEC);
         PackShortcuts.register(this);
         getEntityStoreRegistry().registerSystem(unpack);
         getEntityStoreRegistry().registerSystem(new Pickup());
         getCodecRegistry(Interaction.CODEC).register("StowageOpenTrunk", OpenTrunk.class, OpenTrunk.CODEC);
+        getCodecRegistry(Interaction.CODEC).register("StowageOpenRefit", OpenRefit.class, OpenRefit.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageOpenPack", OpenPack.class, OpenPack.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseFitting", UseFitting.class, UseFitting.CODEC);
         getCodecRegistry(Interaction.CODEC).register("StowageUseTag", UseTag.class, UseTag.CODEC);
@@ -62,6 +69,7 @@ public final class StowagePlugin extends JavaPlugin {
             Finishing.register(this);
             liquids = Cisterns.register(this, unpack);
             FrontPanels.register(this);
+            getEntityStoreRegistry().registerSystem(new DrawerHands());
             PlacedPack.register(this, unpack);
             PackProtection.register(this);
             Collectors.register(this);
@@ -115,7 +123,7 @@ public final class StowagePlugin extends JavaPlugin {
                 }
                 if (!store.links().hidden(16) && (store.supportsGear() || store.spec().rack())) {
                     int fitted = store.supportsGear() ? com.hytaleinfinite.api.item.Containers.stacks(store.gear()).size()
-                        : store.fittings().count() + (store.fittings().tool() == null ? 0 : 1);
+                : store.fittings().count() + store.fittings().utilityCount();
                     if (fitted > 0) lines.add(fitted + " fittings");
                 }
                 var stock = Channels.stock(store);
@@ -191,8 +199,10 @@ public final class StowagePlugin extends JavaPlugin {
             }
             // Ignore a packed shell's old identity. Reloads keep the one assigned on placement.
             if (cabinet.id == null) {
-                if (reason == AddReason.SPAWN) unpack.restore(store.getExternalData().getWorld(),
-                    BlockEntities.position(ref, buffer), cabinet);
+                if (reason == AddReason.SPAWN) {
+                    if (cabinet.hub() && cabinet.links() == StoreLinks.EMPTY) cabinet.links(StoreLinks.freshController());
+                    unpack.restore(store.getExternalData().getWorld(), BlockEntities.position(ref, buffer), cabinet);
+                }
                 cabinet.id = UUID.randomUUID();
                 cabinet.forgetLink();
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
@@ -215,6 +225,7 @@ public final class StowagePlugin extends JavaPlugin {
                 long pos = pack(here.x, here.y, here.z);
                 Routes.changed(world, pos);
                 FrontPanels.removed(world, pos, chest);
+                if (reason == RemoveReason.REMOVE && chest != null) Linking.removed(world, pos, chest.id(), chest.links());
             }
             if (reason != RemoveReason.REMOVE || chest == null || chest.partner() == null || !chest.available()) return;
             var pos = BlockEntities.position(ref, buffer);
@@ -232,19 +243,22 @@ public final class StowagePlugin extends JavaPlugin {
     }
 
     private void showLabels(World world) {
-        if (world.getTick() % 10 != 0) {
+        boolean service = world.getTick() % 10 == 0;
+        if (!service && world.getTick() % 4 != 0) {
             if (FrontPanels.due(world)) FrontPanels.show(world, tracker.positions(world), liquids.positions(world));
             return;
         }
         long[] positions = tracker.positions(world);
         for (long pos : positions) {
             var drawer = Cabinet.at(world, pos);
-            if (drawer != null && drawer.available()) {
-                MachineFeed.run(world, pos, drawer);
-                Collectors.stationary(world, pos, drawer);
+            if (drawer != null && (service || drawer.fittings() != null && drawer.fittings().utilityCount() > 0) && drawer.available()) {
+                if (service) {
+                    MachineFeed.run(world, pos, drawer);
+                    Collectors.stationary(world, pos, drawer);
+                }
                 DrawerAutomation.tick(world, pos, drawer, null);
             }
         }
-        FrontPanels.show(world, positions, liquids.positions(world));
+        if (service || FrontPanels.due(world)) FrontPanels.show(world, positions, liquids.positions(world));
     }
 }

@@ -348,10 +348,11 @@ final class WildsTests {
                 for (short i = 0; i < 4; i++) bar.setItemStackForSlot(i,new ItemStack(Pack.FIELD),false);
             }
             case 247 -> {
-                test(speed > 0 && Math.abs(speed() - speed*.8f) < 1e-5, "Four packs slow movement once " + speed + "/" + speed());
+                float expected = speed * (TrailGear.SLOW ? .8f : 1f);
+                test(speed > 0 && Math.abs(speed() - expected) < 1e-5, "Four packs set expected speed " + expected + "/" + speed());
                 var event = new InteractivelyPickupItemEvent(new ItemStack(Pack.FIELD));
                 ref().getStore().invoke(ref(),event);
-                test(event.isCancelled(), "Reject a fifth pack");
+                test(event.isCancelled() == TrailGear.LIMIT, "Fifth pack follows the configured limit");
                 bar.clear();
             }
             case 262 -> {

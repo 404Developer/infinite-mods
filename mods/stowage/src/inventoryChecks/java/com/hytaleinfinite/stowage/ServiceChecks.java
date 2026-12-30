@@ -12,7 +12,52 @@ import static com.hytaleinfinite.stowage.ServiceMode.*;
 
 /** Real inventory codecs and trial settings. Live player effects are covered by ServiceTests. */
 final class ServiceChecks {
+    private static void conditions() {
+        var plan = new PotionPlan();
+        var potion = new ItemStack("Potion_Health_Lesser");
+        check(plan.label(potion).equals("Never") && !PotionPlan.valid(plan.save(),4),
+            "No permission on an empty list");
+        plan.cycle(new ItemStack("Plant_Crop_Mushroom_Glowing_Red"),4);
+        check(plan.save().length==0,"A harmful ration can never become an automatic potion");
+        for (var when : PotionPlan.When.values()) {
+            if (when==PotionPlan.When.NEVER) continue;
+            plan.cycle(potion,4);
+            var task = new ServiceState.Binding();
+            task.serial = UUID.randomUUID();
+            task.host = UUID.randomUUID();
+            task.mode = CONDITIONS.name();
+            task.potions = plan.save();
+            var saved = ServiceState.Binding.CODEC.decode(ServiceState.Binding.CODEC.encode(task));
+            check(PotionPlan.valid(saved.potions,4) && saved.setting(Fitting.CONSUMABLE)==CONDITIONS
+                && saved.serial.equals(task.serial) && saved.host.equals(task.host)
+                && saved.potions[0].trigger()==when && plan.always()==(when==PotionPlan.When.ALWAYS),
+                "Serialised personal condition "+when);
+            check(!PotionPlan.valid(new PotionPlan.Entry[]{saved.potions[0],saved.potions[0]},4),
+                "Conflicting potion authorisations stay inert");
+        }
+        plan.cycle(potion,4);
+        check(plan.save().length==0,"Never revokes the rule");
+        plan.cycle(potion,4);
+        for (int i=0; i<22; i++) plan.adjust(potion,5);
+        check(plan.label(potion).endsWith("100%"),"Health threshold ceiling");
+        for (int i=0; i<22; i++) plan.adjust(potion,-5);
+        check(plan.label(potion).equals("Health below 5%"),"Health threshold floor");
+        for (var id : List.of("Potion_Health","Potion_Health_Large","Potion_Antidote","Potion_Stamina"))
+            plan.cycle(new ItemStack(id),4);
+        check(plan.save().length==4 && PotionPlan.valid(plan.save(),4)
+            && PotionPlan.find(plan.save(),"Potion_Stamina")==null,"Basic consumes four explicit slots");
+        plan.cycle(new ItemStack("Potion_Stamina"),8);
+        check(!PotionPlan.valid(plan.save(),4) && PotionPlan.valid(plan.save(),8),"No implicit downgrade of consent");
+        for (int invalid : new int[]{-1,0,101,Integer.MAX_VALUE})
+            check(!PotionPlan.valid(new PotionPlan.Entry[]{new PotionPlan.Entry("Potion_Stamina",
+                PotionPlan.When.HURT,invalid)},4),"Out-of-range health percentage");
+        var legacy = ServiceState.Binding.CODEC.decode(new org.bson.BsonDocument("Mode",new org.bson.BsonString("HURT")));
+        check(legacy.potions==null && legacy.setting(Fitting.CONSUMABLE)==HURT,
+            "Existing single-condition permission keeps its scope");
+    }
+
     static void run(String ore) {
+        conditions();
         jsonInventory();
         providers();
         for (var kind : List.of(Fitting.FEEDING, Fitting.CONSUMABLE, Fitting.ANVIL, Fitting.SMITHY, Fitting.EXPERIENCE)) {

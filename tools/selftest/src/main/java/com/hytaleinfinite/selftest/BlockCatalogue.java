@@ -15,6 +15,7 @@ final class BlockCatalogue {
         var assets = BlockType.getAssetMap();
         long bytes = UpdateBlockTypes.VARIABLE_BLOCK_START;
         int count = 0, stores = 0, cables = 0;
+        var frames = new java.util.HashMap<String, java.util.Set<String>>();
         for (int i = 0; i < assets.getNextIndex(); i++) {
             var block = assets.getAsset(i);
             if (block == null) continue;
@@ -36,13 +37,24 @@ final class BlockCatalogue {
             if (Blocks.variant(block, sibling) != base.getBlockForState(sibling))
                 throw new AssertionError("Missing sibling " + sibling + " from " + id);
             if (cable) cables++;
-            else stores++;
+            else {
+                stores++;
+                if (current.startsWith("Default_Finish_Panels_")) {
+                    String code = current.substring("Default_Finish_".length());
+                    if (!code.matches("Panels_[LBR]{3}") || packet.modelTexture == null || packet.modelTexture.length != 1
+                            || !packet.modelTexture[0].texture.equals("Blocks/Infinite/Stowage/Finishes/" + code + ".png")
+                            || !frames.computeIfAbsent(base.getId(), k -> new java.util.HashSet<>()).add(code))
+                        throw new AssertionError("Invalid panel texture " + id);
+                }
+            }
         }
         bytes += VarInt.size(count);
         log.accept("Login block catalogue " + bytes + " of " + UpdateBlockTypes.MAX_SIZE + " bytes, "
             + count + " blocks, " + stores + " store appearances, " + cables + " cable appearances");
         check.accept(bytes <= UpdateBlockTypes.MAX_SIZE, "Client login fits the Hytale UpdateBlockTypes limit");
-        check.accept(stores == 11771, "Every store appearance resolves its siblings and original ID");
+        check.accept(frames.size() == 42 && frames.values().stream().allMatch(codes -> codes.size() == 27),
+            "Every drawer, controller and wall fitting resolves all three frame pieces");
+        check.accept(stores == 11771 + 42 * 27, "Every store appearance resolves its siblings and original ID");
         if (lattice) check.accept(cables == 5 * 3705, "Every cable appearance resolves its siblings and original ID");
     }
 }

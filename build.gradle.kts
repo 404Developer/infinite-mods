@@ -15,6 +15,7 @@ import java.nio.file.LinkOption
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.HexFormat
+import java.util.jar.JarFile
 import javax.imageio.ImageIO
 
 val appData: String = System.getenv("APPDATA") ?: ""
@@ -32,6 +33,45 @@ val modJars = provider {
     releaseProjects.map { it.tasks.named<Jar>("jar").get().archiveFile.get().asFile }
 }
 
+// Check packaged manifests and actual call sites, including lambdas. An older API
+// may have the same file name or version as a locally built development jar.
+val checkApiLinkage = tasks.register<JavaExec>("checkApiLinkage") {
+    group = "verification"
+    description = "Links each finished mod against its declared minimum Infinite API."
+    dependsOn(releaseProjects.map { "${it.path}:jar" })
+    val checker = file("tools/verify/CheckApiLinks.java")
+    val jars = files(modJars)
+    val candidate = providers.gradleProperty("verifyApiJar").map { file(it) }
+    inputs.files(jars, checker)
+    if (candidate.isPresent) inputs.file(candidate)
+    mainClass.set(checker.absolutePath)
+    classpath = files(provider { project(":api").configurations.getByName("compileClasspath") })
+    doFirst {
+        fun manifest(jar: File) = JarFile(jar).use { pack ->
+            pack.getInputStream(requireNotNull(pack.getJarEntry("manifest.json")) { "No manifest in $jar" }).use {
+                groovy.json.JsonSlurper().parse(it) as Map<*, *>
+            }
+        }
+        val bundled = jars.single { it.name.startsWith("Infinite-API-") }
+        val api = candidate.getOrElse(bundled)
+        val apiManifest = manifest(api)
+        require(apiManifest["Group"] == "Infinite" && apiManifest["Name"] == "API") { "Wrong API jar $api" }
+        val minimum = apiManifest["Version"]
+        require(minimum is String && minimum == manifest(bundled)["Version"]) {
+            "Cannot substitute Infinite API $minimum for ${bundled.name}"
+        }
+        val clients = jars.filter { it != bundled }.sortedBy { it.name }
+        for (mod in clients) {
+            val floor = (manifest(mod)["Dependencies"] as Map<*, *>)["Infinite:API"]
+            require(floor == ">=$minimum") { "${mod.name} declares Infinite:API $floor, expected >=$minimum" }
+        }
+        args(api.absolutePath)
+        args(clients.map { it.absolutePath })
+    }
+}
+
+tasks.register("check") { dependsOn(checkApiLinkage) }
+
 // Two stable preview identities let friends update either instance from a file without
 // attaching it to the published pack's update feed or overriding the other preview.
 val previewLattice = releaseProjects.any { it.name == "lattice" }
@@ -40,6 +80,7 @@ val previewFile = layout.buildDirectory.file("stowage-test/manifest/pack.json")
 val previewSums = layout.buildDirectory.file("stowage-test/checksums/SHA256SUMS.txt")
 
 val playtestChecksums = tasks.register("stowagePlaytestChecksums") {
+    dependsOn(checkApiLinkage)
     dependsOn(releaseProjects.map { "${it.path}:jar" })
     val jars = files(modJars)
     inputs.files(jars).withPathSensitivity(PathSensitivity.NAME_ONLY)
@@ -71,7 +112,7 @@ val playtestChecksums = tasks.register("stowagePlaytestChecksums") {
             "formatVersion" to 1,
             "id" to if (previewLattice) "hytale-infinite-stowage-lattice" else "hytale-infinite-stowage",
             "name" to if (previewLattice) "Hytale: Infinite - Stowage + Lattice" else "Hytale: Infinite - Stowage",
-            "version" to "0.0.10-stowage.4",
+            "version" to "0.0.10-stowage.5-dev",
             "summary" to "Unreleased workshop preview. Start a fresh world in this instance.",
             "authors" to listOf("Hytale: Infinite team"),
             "branding" to mapOf("icon" to "branding/icon.png", "accent" to "#36d6cb", "accentAlt" to "#f0bb5c"),
@@ -120,6 +161,7 @@ tasks.register<Zip>("stowagePlaytest") {
 }
 
 tasks.register("deploy") {
+    dependsOn(checkApiLinkage)
     group = "infinite"
     description = "Builds every mod and copies it into the Hytale: Infinite pack's instance, replacing older Infinite jars."
     dependsOn("checkItemVisuals", "checkUiTranslations", "checkUiAtlas")
@@ -370,6 +412,7 @@ tasks.register("checkParticles") {
 }
 
 tasks.register<Exec>("checkMods") {
+    dependsOn(checkApiLinkage)
     group = "infinite"
     description = "Loads every mod in the real Hytale server (bare, no world) and fails on any plugin or asset error."
     dependsOn(releaseProjects.map { "${it.path}:jar" })
@@ -618,6 +661,7 @@ fun exerciseStowageRecovery(seed: File, suite: String, run: (String, File) -> Un
 }
 
 tasks.register("selfTest") {
+    dependsOn(checkApiLinkage)
     group = "infinite"
     description = "Starts a headless Hytale server with a world, builds test machines with the self-test mod, and fails on any failed check."
     dependsOn(subprojects.map { "${it.path}:jar" })
@@ -673,6 +717,18 @@ tasks.register("selfTest") {
         """.trimIndent())
         val mods = work.resolve("mods")
         mods.mkdirs()
+        val carrying = providers.gradleProperty("stowageCarryRules").getOrElse("default")
+        require(carrying in setOf("default", "limit", "slow", "both")) { "Unknown carry policy $carrying" }
+        val capPacks = carrying == "limit" || carrying == "both"
+        val slowPacks = carrying == "slow" || carrying == "both"
+        if (carrying != "default") {
+            require(suite.startsWith("stowage") && suite != "stowageMigration")
+            val settings = mods.resolve("Infinite_Stowage/Stowage.json")
+            settings.parentFile.mkdirs()
+            settings.writeText(JsonOutput.toJson(mapOf(
+                "PackLimit" to if (capPacks) 4 else 0, "SlowPacks" to slowPacks, "FullSpeedPacks" to 2
+            )))
+        }
         if (suite.startsWith("gate") || suite == "stockWorld" || suite == "transmission" || suite == "automation" || suite == "glyph" || suite == "lattice") {
             config.copyTo(work.resolve("universe/worlds/farshore/config.json"))
         }
@@ -810,6 +866,8 @@ tasks.register("selfTest") {
             val process = ProcessBuilder(
                 File(System.getProperty("java.home"), "bin/java").path,
                 "-Dinfinite.test=$scenario",
+                "-Dinfinite.test.packLimit=$capPacks",
+                "-Dinfinite.test.slowPacks=$slowPacks",
                 "-Dinfinite.migration.lattice=${migration && project.findProject(":lattice") != null}",
                 *if (suite == "stowageGlyphRestricted") arrayOf("-Dinfinite.glyph.disabledGenericMethods=inventory#list") else emptyArray(),
                 // Compare every partial wiring solve with a complete one, unless the solving is being timed.

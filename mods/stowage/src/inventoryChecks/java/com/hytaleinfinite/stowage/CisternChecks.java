@@ -92,6 +92,7 @@ final class CisternChecks {
     }
 
     static void run() {
+        TankChecks.run();
         transfers();
         faces();
         var tank = new FluidStore(1000);

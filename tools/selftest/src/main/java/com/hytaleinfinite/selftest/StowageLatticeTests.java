@@ -713,6 +713,113 @@ public final class StowageLatticeTests extends JavaPlugin {
     private static final String GRANT = "stowage.supply.survival";
     private static final int[] PRIVATE = {14,18,22};
 
+    // Physical pipe overflow is armed on a real, locked fluid drawer.
+    // The storage bus and its previews may only accept physically stored mB.
+    private void paidLiquid(int step) {
+        final int x=25;
+        if (resume && step!=65) return;
+        if (!resume) switch (step) {
+            case 0 -> {
+                put(x,13,"Stowage_Fluid_Drawer");
+                put(x,14,"Lattice_Storage_Bus");
+                put(x,15,"Lattice_Creative_Energy_Cell");
+            }
+            case 14 -> node(x,14).configure(Direction.NORTH,null,0,0);
+            case 780 -> {
+                var face=FluidLookup.find(world,X+x,Y,Z+13,Direction.SOUTH);
+                check(face!=null && face.capacity()==32000 && face.insert("Water",31998,false)==31998,"A05 leave two mB free");
+                bar.clear();
+                bar.setItemStackForSlot((short)0,new ItemStack("Stowage_Drawer_Overflow"),false);
+                visitor.stand(X+x+.5,Y,Z+15.5);
+                var page=com.hytaleinfinite.stowage.CisternPage.open(visitor.ref(),BlockModule.getBlockEntity(world,X+x,Y,Z+13));
+                check(page!=null,"A05 reach liquid fitting");
+                visitor.open(page);
+            }
+            case 786 -> visitor.click("UtilityFit");
+            case 792 -> visitor.click("Lock");
+            case 798 -> visitor.click("UtilityRun");
+            case 804 -> {
+                check(visitor.text("Notice").contains("PERMANENT LOSS"),"A05 explicit liquid warning " + visitor.text("Notice"));
+                visitor.click("UtilityRun");
+            }
+            case 810 -> {
+                check(visitor.text("UtilityRunText").contains("Armed"),"A05 confirm liquid overflow " + visitor.text("Notice"));
+                visitor.dismiss();
+            }
+        }
+        if (!resume && step!=820) return;
+        var face=FluidLookup.find(world,X+x,Y,Z+13,Direction.SOUTH);
+        var bus=node(x,14);
+        var net=bus.network();
+        var offer=ResourceStack.fluid("Water",7);
+        check(bus.online() && face.insert("Water",7,true)==7,"A05 still armed for ordinary fluid pipes");
+        if (!resume) {
+            check(net.transfer(bus,offer,true,true)==2 && face.amount()==31998,"A05 quote two mB without changing the tank");
+            check(net.transfer(bus,offer,true,false)==2,"A05 debit only the two real mB");
+        }
+        check(net.transfer(bus,offer,true,true)==0 && net.transfer(bus,offer,true,false)==0
+            && face.amount()==32000 && net.volume("Water")==32000,"A05 full tank refused a bus delivery");
+        log("A05: 32000 mB paid, 7 mB rejected by storage bus with physical overflow still armed");
+    }
+
+    private void suppliedLiquid(int step) {
+        final int x=25, z=17;
+        if (resume && step!=66) return;
+        if (!resume) switch (step) {
+            case 0 -> {
+                put(x,z,"Stowage_Fluid_Drawer");
+                put(x,z+1,"Lattice_Storage_Bus");
+                put(x,z+2,"Lattice_Creative_Energy_Cell");
+            }
+            case 14 -> node(x,z+1).configure(Direction.NORTH,null,0,0);
+            case 830 -> {
+                var ref=visitor.ref().getReference();
+                var permissions=PermissionsModule.get();
+                check(new java.util.UUID(0,67).equals(visitor.ref().getUuid()) && !visitor.ref().hasPermission(PermissionsModule.ROOT,false),
+                    "Only the A05 simulated user may receive the temporary grant");
+                Player.setGameMode(ref,GameMode.Creative,ref.getStore());
+                permissions.addUserPermission(visitor.ref().getUuid(),java.util.Set.of(PermissionsModule.ROOT));
+                var face=FluidLookup.find(world,X+x,Y,Z+z,Direction.SOUTH);
+                check(face!=null && face.insert("Water",1234,false)==1234,"A05 water seed");
+                bar.clear();
+                bar.setItemStackForSlot((short)0,new ItemStack("Stowage_Drawer_Provider"),false);
+                visitor.stand(X+x+.5,Y,Z+z+2.5);
+                var page=com.hytaleinfinite.stowage.CisternPage.open(visitor.ref(),BlockModule.getBlockEntity(world,X+x,Y,Z+z));
+                check(page!=null,"A05 supply drawer");
+                visitor.open(page);
+            }
+            case 836 -> visitor.click("Lock");
+            case 842 -> visitor.click("UtilityFit");
+            case 848 -> visitor.click("UtilityRun");
+            case 854 -> {
+                check(visitor.text("UtilityRunText").contains("Allow"),"A05 grant warning");
+                visitor.click("UtilityRun");
+            }
+            case 860 -> {
+                check(visitor.text("UtilityRunText").contains("Stop"),"A05 explicit grant " + visitor.text("Notice"));
+                visitor.dismiss();
+            }
+        }
+        if (!resume && step!=870 && step!=878) return;
+        var face=FluidLookup.find(world,X+x,Y,Z+z,Direction.SOUTH);
+        var bus=node(x,z+1);
+        var net=bus.network();
+        var offer=ResourceStack.fluid("Water",7);
+        boolean active=!resume && step==870;
+        check(bus.online() && face.extract("Water",7,false)==(active?7:0) && face.amount()==1234,
+            "A05 only the live machine grant copies water");
+        check(net.volume("Water")==0 && net.transfer(bus,offer,false,true)==0 && net.transfer(bus,offer,false,false)==0
+            && net.transfer(bus,offer,true,true)==0 && net.transfer(bus,offer,true,false)==0 && face.amount()==1234,
+            "A05 private liquid sample cannot pay or accept a digital order");
+        log("A05 vending: 1234 mB left, bus reads zero, machine grant " + active);
+        if (active) {
+            PermissionsModule.get().removeUserPermission(visitor.ref().getUuid(),java.util.Set.of(PermissionsModule.ROOT));
+            var ref=visitor.ref().getReference();
+            Player.setGameMode(ref,GameMode.Adventure,ref.getStore());
+            check(!visitor.ref().hasPermission(PermissionsModule.ROOT,false),"A05 grant removed before logout");
+        }
+    }
+
     private void privateStock(int step) {
         if (step == 63 && resume) {
             for (int i = 0; i < PRIVATE.length; i++) verifyPrivate(i,true);
@@ -769,12 +876,17 @@ public final class StowageLatticeTests extends JavaPlugin {
             }
             case 37 -> { if (index==2) visitor.click("RigOption0"); }
             case 43 -> { if (index==2) visitor.click("RigOption1"); }
-            case 49 -> { if (index==2) visitor.click("RigOption2"); }
+            case 49 -> { if (index==2) visitor.click("RigOption3"); }
             case 55 -> { if (index==2) visitor.click("RigOption5"); }
-            case 61 -> { if (index==2) visitor.click("RigOption4"); }
+            case 61 -> {
+                if (index==2) {
+                    check(visitor.text("Notice").contains("PERMANENT LOSS"),"A05 review pipe overflow before arming it");
+                    visitor.click("RigOption4");
+                }
+            }
             case 67 -> {
                 if (index==2) {
-                    check(visitor.text("Modules").contains("Armed"),"Confirm manual and collector disposal " + visitor.text("Notice"));
+                    check(visitor.text("Modules").contains("Armed"),"Confirm manual, collector and port disposal " + visitor.text("Notice"));
                     visitor.dismiss();
                 }
             }
@@ -790,10 +902,11 @@ public final class StowageLatticeTests extends JavaPlugin {
         check(bus.online(),"A05 private stock bus is online");
         if (index==2) {
             if (!reboot) {
-                var full = ResourceStack.item(copper,675);
+                var full = ResourceStack.item(copper,682);
                 check(net.transfer(bus,full,true,true)==675 && net.stored(copper)==0,"Disposal grants no free void space");
                 check(net.transfer(bus,full,true,false)==675,"Only physical storage accepts this batch");
             }
+            check(port(x,13).insert(copper,true)==1,"A05 the physical overflow fitting really is armed");
             check(net.transfer(bus,one,true,true)==0 && net.transfer(bus,one,true,false)==0 && net.stored(copper)==675
                 && Cabinet.at(world,pack(X+x,Y,Z+13)).contents().stream().filter(copper::isStackableWith)
                     .mapToInt(ItemStack::getQuantity).sum()==675,"A05 reject overflow without voiding the stock");
@@ -808,6 +921,8 @@ public final class StowageLatticeTests extends JavaPlugin {
         }
         if (index==2) log("A05: private seeds invisible and disposal refused overflow above 675 after " + (reboot ? "restart" : "payment"));
     }
+
+    private StowageExchangeTests exchange;
 
     private void run(int step) {
         if (step == 0) farm = new StowageLatticeFarm(world,this::check);
@@ -899,10 +1014,15 @@ public final class StowageLatticeTests extends JavaPlugin {
         else if (step == 230) verifyCraft();
         knead(step);
         privateStock(step);
-        int trial = step - (resume ? 480 : 800);
+        paidLiquid(step);
+        suppliedLiquid(step);
+        int trial = step - (resume ? 480 : 900);
         if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log,clock);
         if (trial < 0) return;
-        if (trial == 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD)) {
+        int bridge = trial - 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD);
+        if (bridge >= 0) {
+            if (bridge == 0) exchange = new StowageExchangeTests(world,resume,this::check,this::log);
+            if (!exchange.tick(bridge)) return;
             check(boundary.done(),"Boundary trial completed");
             log("A07: " + (resume ? "old handle expired, no forced load, 19 units recovered once" : "19 units saved across a chunk seam"));
             finish(true);

@@ -178,6 +178,84 @@ final class StowageSettingsTests {
         }
     }
 
+    private static final long EXAMPLE = pack(2060,218,2066), COPY = pack(2062,218,2066);
+
+    void template(int step) {
+        switch (step) {
+            case 0 -> {
+                first=prepare(a);
+                for (long p : new long[]{EXAMPLE,COPY}) {
+                    check.accept(Blocks.place(world,x(p),y(p)-1,z(p),"Rock_Stone",Direction.UP)
+                        && Blocks.place(world,x(p),y(p),z(p),p==EXAMPLE ? "Stowage_Gold_Barrel" : Cabinet.CHEST,Direction.UP),
+                        "Place both slot transfer trays");
+                }
+                a.stand(x(EXAMPLE)+.5,y(EXAMPLE),z(EXAMPLE)+2.5);
+                first.setItemStackForSlot((short)0,new ItemStack("Ore_Copper",4),false);
+                open(a,EXAMPLE);
+            }
+            case 4 -> a.click("Controls");
+            case 8 -> a.click("Arrange");
+            case 12 -> a.click("Cargo",7,false);
+            case 16 -> a.click("Reserve");
+            case 20 -> a.click("Exclude");
+            case 24 -> a.click("Exhibit");
+            case 28 -> {
+                check.accept(Cabinet.at(world,EXAMPLE).reserved(7) && Cabinet.at(world,EXAMPLE).excluded(7)
+                    && first.getItemStack((short)0).getQuantity()==4, "Configure a filter without taking copper");
+                a.dismiss();
+                first.setItemStackForSlot((short)0,new ItemStack(CARD),false);
+            }
+            case 32 -> open(a,EXAMPLE);
+            case 36,64 -> a.click("Settings");
+            case 40 -> a.click("WriteCard");
+            case 44 -> {
+                written=first.getItemStack((short)0);
+                a.click("WriteSlots");
+            }
+            case 48 -> {
+                check.accept(written==first.getItemStack((short)0) && a.text("WriteSlotsText").contains("Confirm"),
+                    "Preview slot capture before replacing a card");
+                a.click("WriteSlots");
+            }
+            case 54 -> {
+                check.accept(written!=first.getItemStack((short)0) && a.text("CardInfo").contains("Slot layout"),
+                    "Named preferences and layout on the same card / " + a.text("Notice"));
+                a.dismiss();
+            }
+            case 60 -> open(a,COPY);
+            case 68,94,102 -> a.click("ReadSlots");
+            case 72 -> {
+                check.accept(a.text("ReadSlotsText").contains("Confirm") && !Cabinet.at(world,COPY).reserved(7),
+                    "Import preview has no side effects");
+                check.accept(port(COPY).insert(new ItemStack(TORCH,8),false)==8,"Concurrent delivery before confirmation");
+            }
+            case 78 -> a.click("ReadSlots");
+            case 82 -> {
+                check.accept(!Cabinet.at(world,COPY).reserved(7) && Cabinet.at(world,COPY).count(0)==8,
+                    "A stale confirmation cannot replace settings / " + a.text("ReadSlotsText") + " / " + a.text("Notice"));
+                a.dismiss();
+            }
+            case 86 -> open(a,COPY);
+            case 90 -> a.click("Settings");
+            case 98 -> check.accept(!Cabinet.at(world,COPY).reserved(7) && a.text("ReadSlotsText").contains("Confirm"),
+                "Fresh preview required after the tray changed");
+            case 107 -> {
+                verifyTemplate(8);
+                check.accept(port(COPY).insert(new ItemStack("Ore_Copper",2),false)==2,"Remembered sample accepts its own type");
+                a.dismiss();
+                first.clear();
+            }
+        }
+    }
+
+    void verifyTemplate(int expected) {
+        var copy=Cabinet.at(world,COPY);
+        check.accept(copy!=null && copy.reserved(7) && copy.excluded(7) && copy.displaySlot()==7
+            && copy.remembered(7)!=null && copy.remembered(7).getItemId().equals("Ore_Copper")
+            && copy.contents().contains(new ItemStack(TORCH,8)) && copy.count(0)==expected
+            && Cabinet.at(world,EXAMPLE).contents().isEmpty(), "Imported reservations, exclusions and samples preserve stock");
+    }
+
     void verify() {
         var saved = port(SAFE).extract(1, item -> CARD.equals(item.getItemId()), true);
         check.accept(saved != null && !new ItemStack(CARD).equals(saved) && Cabinet.at(world, A).count(0) == 3

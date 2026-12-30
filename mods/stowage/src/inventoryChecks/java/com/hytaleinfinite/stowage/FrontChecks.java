@@ -18,6 +18,13 @@ final class FrontChecks {
         return cabinet;
     }
 
+    private static boolean oriented(Fronts.Piece piece, Direction face, Direction up) {
+        var transform = new org.joml.Quaterniond().rotationYXZ(piece.yaw(), piece.pitch(), piece.roll());
+        return transform.transform(new org.joml.Vector3d(0, 0, piece.item() ? -1 : 1))
+                .distanceSquared(face.dx, face.dy, face.dz) < 1e-8
+            && transform.transform(new org.joml.Vector3d(0, 1, 0)).distanceSquared(up.dx, up.dy, up.dz) < 1e-8;
+    }
+
     static void run(String ore) {
         var unit = new ItemStack(ore);
         for (String id : StoreKind.blocks()) {
@@ -28,22 +35,24 @@ final class FrontChecks {
             for (int i = 0; i < n; i++) check(store.toggleLock(i, unit), id + " lock empty cell");
             long version = store.revision();
             for (var pose : RotationTuple.VALUES) {
-                if (Direction.UP.toWorld(pose) != Direction.UP) continue;
+                var up = Direction.UP.toWorld(pose);
                 var face = Direction.SOUTH.toWorld(pose);
-                var across = Direction.EAST.toWorld(pose);
                 var pieces = Fronts.draw(0, pose, store, store);
                 check(pieces.size() == n * 4 && store.revision() == version, id + " drawing is read only");
                 check(Fronts.target(new BlockHit(face, 0, 0, 0), pose, n) == null, id + " ignore a missed ray");
                 for (int i = 0; i < n; i++) {
                     var icon = pieces.get(i * 10);
                     var at = icon.at();
-                    var aim = new BlockHit(face, .5 * face.dx + (at.x - .5) * across.dx * across.dx, at.y - .5 + .0625,
-                        .5 * face.dz + (at.z - .5) * across.dz * across.dz);
+                    check(oriented(icon, face, up) && oriented(pieces.get(i * 10 + 1), face, up),
+                        id + " models follow " + pose);
+                    var aim = new BlockHit(face, at.x - .5 - face.dx * .05 + up.dx * .0625,
+                        at.y - .5 - face.dy * .05 + up.dy * .0625, at.z - .5 - face.dz * .05 + up.dz * .0625);
                     var hit = Fronts.target(aim, pose, n);
                     check(hit != null && hit.part() == i && !hit.pull() && icon.item() && ore.equals(icon.key())
                         && pieces.get(i * 10 + 1).key().equals("ReadLock") && pieces.get(i * 10 + 2).key().equals("ReadLevel0")
                         && pieces.get(i * 10 + 3).key().equals("ReadDigit0"), id + " zero lock targets icon " + i + " facing " + face);
-                    var low = new BlockHit(face, aim.x(), ((i < 2 && n > 2 ? 19 : 5) - 16) / 32d, aim.z());
+                    double shift = ((n <= 2 ? 6 : 2.5) + 2) / 32d;
+                    var low = new BlockHit(face, aim.x() - up.dx * shift, aim.y() - up.dy * shift, aim.z() - up.dz * shift);
                     check(Fronts.target(low, pose, n).equals(new Fronts.Target(i, true)), id + " pull " + i + " facing " + face);
                 }
             }

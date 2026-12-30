@@ -261,6 +261,15 @@ $C.@PageOverlay {
       Text: "Outer pack";
     }
     }
+    Button #BrowsePacks { Anchor: (Left: 326, Top: 267, Width: 128, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 128, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "All packs";
+    }
+    }
     Button #Settings { Anchor: (Left: 326, Top: 267, Width: 128, Height: 34);
       Visible: false;
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
@@ -351,6 +360,64 @@ $C.@PageOverlay {
       Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4);
     }
     }
+    Group #PackBrowser { LayoutMode: Full; Visible: false;
+    Label { Anchor: (Left: 493, Top: 153, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "Click a pack to preview its cargo.";
+    }
+    Label { Anchor: (Left: 493, Top: 179, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Right-click a pack to open it.";
+    }
+    Label { Anchor: (Left: 493, Top: 218, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "Pick supplies, then a pack or Travel Trunk.";
+    }
+    Label { Anchor: (Left: 493, Top: 244, Width: 370, Height: 25);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Click for a stack or right-click for one.";
+    }
+    Group { Anchor: (Left: 493, Top: 283, Width: 370, Height: 38); Background: #352f40; }
+    Label #BrowseSupply { Anchor: (Left: 502, Top: 286, Width: 352, Height: 30);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cd9d7, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #BrowseHere { Anchor: (Left: 493, Top: 334, Width: 370, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Stash in the pack on display";
+    }
+    }
+    Button #BrowseWorn { Anchor: (Left: 493, Top: 378, Width: 370, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Choose worn pack";
+    }
+    }
+    Button #BrowseCancel { Anchor: (Left: 493, Top: 422, Width: 370, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Clear selection";
+    }
+    }
+    Button #BrowseOpen { Anchor: (Left: 493, Top: 508, Width: 370, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Open displayed pack";
+    }
+    }
+    }
     Group #Preferences { LayoutMode: Full; Visible: false;
     TextField #PresetName { Anchor: (Left: 493, Top: 150, Width: 244, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;
       Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 24; }
@@ -362,7 +429,7 @@ $C.@PageOverlay {
       Text: "Back";
     }
     }
-    Button #SortChoice { Anchor: (Left: 493, Top: 195, Width: 370, Height: 34);
+    Button #SortChoice { Anchor: (Left: 493, Top: 191, Width: 370, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #SortChoiceText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
@@ -370,7 +437,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #Destination { Anchor: (Left: 493, Top: 238, Width: 370, Height: 34);
+    Button #Destination { Anchor: (Left: 493, Top: 230, Width: 370, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #DestinationText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
@@ -378,7 +445,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #KeepSearch { Anchor: (Left: 493, Top: 281, Width: 370, Height: 34);
+    Button #KeepSearch { Anchor: (Left: 493, Top: 269, Width: 370, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #KeepSearchText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
@@ -386,7 +453,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #KeepTab { Anchor: (Left: 493, Top: 324, Width: 370, Height: 34);
+    Button #KeepTab { Anchor: (Left: 493, Top: 308, Width: 370, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #KeepTabText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
@@ -394,7 +461,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #UseHere { Anchor: (Left: 493, Top: 370, Width: 181, Height: 34);
+    Button #UseHere { Anchor: (Left: 493, Top: 347, Width: 181, Height: 34);
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #UseHereText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
@@ -402,7 +469,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #UseDefaults { Anchor: (Left: 681, Top: 370, Width: 182, Height: 34);
+    Button #UseDefaults { Anchor: (Left: 681, Top: 347, Width: 182, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
@@ -410,7 +477,7 @@ $C.@PageOverlay {
       Text: "Use defaults";
     }
     }
-    Button #SetDefault { Anchor: (Left: 493, Top: 413, Width: 370, Height: 34);
+    Button #SetDefault { Anchor: (Left: 493, Top: 386, Width: 370, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
@@ -418,11 +485,11 @@ $C.@PageOverlay {
       Text: "Set my default";
     }
     }
-    Label #CardInfo { Anchor: (Left: 493, Top: 456, Width: 370, Height: 34);
+    Label #CardInfo { Anchor: (Left: 493, Top: 425, Width: 370, Height: 34);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";
     }
-    Button #WriteCard { Anchor: (Left: 493, Top: 500, Width: 181, Height: 34);
+    Button #WriteCard { Anchor: (Left: 493, Top: 464, Width: 181, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label #WriteCardText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
@@ -430,12 +497,28 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #ReadCard { Anchor: (Left: 681, Top: 500, Width: 182, Height: 34);
+    Button #ReadCard { Anchor: (Left: 681, Top: 464, Width: 182, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Read card";
+    }
+    }
+    Button #WriteSlots { Anchor: (Left: 493, Top: 503, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #WriteSlotsText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #ReadSlots { Anchor: (Left: 681, Top: 503, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #ReadSlotsText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
     }
     }
@@ -510,9 +593,17 @@ $C.@PageOverlay {
     }
     }
     }
-    Label { Anchor: (Left: 493, Top: 335, Width: 220, Height: 26);
+    Label { Anchor: (Left: 493, Top: 335, Width: 175, Height: 26);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "FITTINGS";
+    }
+    Button #Organise { Anchor: (Left: 681, Top: 326, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Sort and search";
+    }
     }
     @Well #SocketsWell0 { @X = 493; @Y = 367; @Side = 44; Visible: false; }
     @Well #SocketsWell1 { @X = 541; @Y = 367; @Side = 44; Visible: false; }
@@ -563,6 +654,98 @@ $C.@PageOverlay {
     Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Field kit";
+    }
+    }
+    }
+    Group #PackLayout { LayoutMode: Full; Visible: false;
+    TextField #LayoutFind { Anchor: (Left: 493, Top: 149, Width: 244, Height: 35); Padding: (Left: 8, Right: 8); Background: #352f40;
+      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 40; }
+    Button #LayoutClear { Anchor: (Left: 743, Top: 149, Width: 120, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Clear search";
+    }
+    }
+    Button #LayoutOrder { Anchor: (Left: 493, Top: 196, Width: 218, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #LayoutOrderText { Anchor: (Left: 0, Top: 0, Width: 218, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #LayoutSort { Anchor: (Left: 719, Top: 196, Width: 144, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 144, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Sort pack";
+    }
+    }
+    Label { Anchor: (Left: 493, Top: 238, Width: 370, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Sort covers the whole pack, across all pages.";
+    }
+    Label #LayoutSlot { Anchor: (Left: 493, Top: 274, Width: 370, Height: 32);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #LayoutTake { Anchor: (Left: 493, Top: 314, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Take stack";
+    }
+    }
+    Button #LayoutOne { Anchor: (Left: 681, Top: 314, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Take one";
+    }
+    }
+    Button #LayoutProtect { Anchor: (Left: 493, Top: 358, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #LayoutProtectText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #LayoutExclude { Anchor: (Left: 681, Top: 358, Width: 182, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #LayoutExcludeText { Anchor: (Left: 0, Top: 0, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #LayoutMemory { Anchor: (Left: 493, Top: 402, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #LayoutMemoryText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label { Anchor: (Left: 493, Top: 445, Width: 370, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Remembered items return here first.";
+    }
+    Label { Anchor: (Left: 493, Top: 470, Width: 370, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "A sample alone holds no stock.";
+    }
+    Button #LayoutBack { Anchor: (Left: 493, Top: 508, Width: 370, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Back to pack";
     }
     }
     }
@@ -779,6 +962,15 @@ $C.@PageOverlay {
       Text: "Return seed to cargo";
     }
     }
+    Button #SupplyVend { Anchor: (Left: 493, Top: 467, Width: 370, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #SupplyVendText { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
     }
     Group #RigDeck { LayoutMode: Full; Visible: false;
     @Well #ReelSlotsWell0 { @X = 493; @Y = 244; @Side = 34; Visible: false; }
@@ -916,23 +1108,30 @@ $C.@PageOverlay {
     }
     }
     Group #RigReview { LayoutMode: Full; Visible: false;
-    Label #RigReviewRule { Anchor: (Left: 493, Top: 246, Width: 370, Height: 32);
+    Label #RigReviewRule { Anchor: (Left: 493, Top: 245, Width: 370, Height: 21);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";
     }
-    @Well #RigReviewSamplesWell0 { @X = 493; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell1 { @X = 534; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell2 { @X = 575; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell3 { @X = 616; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell4 { @X = 657; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell5 { @X = 698; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell6 { @X = 739; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell7 { @X = 780; @Y = 288; @Side = 37; Visible: false; }
-    @Well #RigReviewSamplesWell8 { @X = 821; @Y = 288; @Side = 37; Visible: false; }
-    ItemGrid #RigReviewSamples { Anchor: (Left: 493, Top: 288, Width: 365, Height: 37);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
+    @Well #RigReviewSamplesWell0 { @X = 493; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell1 { @X = 526; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell2 { @X = 559; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell3 { @X = 592; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell4 { @X = 625; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell5 { @X = 658; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell6 { @X = 691; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell7 { @X = 724; @Y = 267; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell8 { @X = 493; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell9 { @X = 526; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell10 { @X = 559; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell11 { @X = 592; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell12 { @X = 625; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell13 { @X = 658; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell14 { @X = 691; @Y = 300; @Side = 29; Visible: false; }
+    @Well #RigReviewSamplesWell15 { @X = 724; @Y = 300; @Side = 29; Visible: false; }
+    ItemGrid #RigReviewSamples { Anchor: (Left: 493, Top: 267, Width: 260, Height: 62);
+      SlotsPerRow: 8; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4);
+      Style: (SlotSize: 29, SlotIconSize: 23, SlotSpacing: 4);
     }
     }
     Label #RigOptionHint { Anchor: (Left: 493, Top: 374, Width: 370, Height: 35);
@@ -1000,25 +1199,32 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    @Well #RigSamplesWell0 { @X = 493; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell1 { @X = 534; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell2 { @X = 575; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell3 { @X = 616; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell4 { @X = 657; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell5 { @X = 698; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell6 { @X = 739; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell7 { @X = 780; @Y = 292; @Side = 37; Visible: false; }
-    @Well #RigSamplesWell8 { @X = 821; @Y = 292; @Side = 37; Visible: false; }
-    ItemGrid #RigSamples { Anchor: (Left: 493, Top: 292, Width: 365, Height: 37);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
+    @Well #RigSamplesWell0 { @X = 493; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell1 { @X = 532; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell2 { @X = 571; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell3 { @X = 610; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell4 { @X = 649; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell5 { @X = 688; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell6 { @X = 727; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell7 { @X = 766; @Y = 288; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell8 { @X = 493; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell9 { @X = 532; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell10 { @X = 571; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell11 { @X = 610; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell12 { @X = 649; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell13 { @X = 688; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell14 { @X = 727; @Y = 327; @Side = 35; Visible: false; }
+    @Well #RigSamplesWell15 { @X = 766; @Y = 327; @Side = 35; Visible: false; }
+    ItemGrid #RigSamples { Anchor: (Left: 493, Top: 288, Width: 308, Height: 74);
+      SlotsPerRow: 8; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4);
+      Style: (SlotSize: 35, SlotIconSize: 29, SlotSpacing: 4);
     }
-    Label #RigHint { Anchor: (Left: 493, Top: 334, Width: 370, Height: 28);
+    Label #RigHint { Anchor: (Left: 493, Top: 363, Width: 370, Height: 22);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";
     }
-    Button #RigClear { Anchor: (Left: 493, Top: 371, Width: 370, Height: 34);
+    Button #RigClear { Anchor: (Left: 493, Top: 386, Width: 370, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
@@ -1038,20 +1244,31 @@ $C.@PageOverlay {
       Text: "Rename";
     }
     }
-    Button #RigDye { Anchor: (Left: 493, Top: 467, Width: 244, Height: 34);
+    Button #RigDye { Anchor: (Left: 493, Top: 467, Width: 135, Height: 34);
       Visible: false;
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label #RigDyeText { Anchor: (Left: 0, Top: 0, Width: 244, Height: 34);
+    Label #RigDyeText { Anchor: (Left: 0, Top: 0, Width: 135, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      Group #RigDyeInk { Anchor: (Left: 0, Top: 30, Width: 135, Height: 4); Background: #a35677; }
     }
-    Button #RigApply { Anchor: (Left: 743, Top: 467, Width: 120, Height: 34);
+    Button #RigTrim { Anchor: (Left: 634, Top: 467, Width: 135, Height: 34);
+      Visible: false;
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #RigTrimText { Anchor: (Left: 0, Top: 0, Width: 135, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Group #RigTrimInk { Anchor: (Left: 0, Top: 30, Width: 135, Height: 4); Background: #a35677; }
+    }
+    Button #RigApply { Anchor: (Left: 775, Top: 467, Width: 88, Height: 34);
       Visible: false;
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label #RigApplyText { Anchor: (Left: 0, Top: 0, Width: 120, Height: 34);
+    Label #RigApplyText { Anchor: (Left: 0, Top: 0, Width: 88, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -1501,12 +1718,20 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-    Button #FitCapacity { Anchor: (Left: 493, Top: 372, Width: 370, Height: 34);
+    Button #FitCapacity { Anchor: (Left: 493, Top: 372, Width: 181, Height: 34);
       Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
               Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
-    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+    Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Fit held capacity upgrade";
+      Text: "Fit capacity";
+    }
+    }
+    Button #UtilityNext { Anchor: (Left: 681, Top: 372, Width: 181, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label #UtilityNextText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
     }
     Button #UtilityFit { Anchor: (Left: 493, Top: 414, Width: 181, Height: 34);
@@ -1876,6 +2101,45 @@ $C.@PageOverlay {
     Group #Fill19 { Anchor: (Left: 835, Top: 532, Width: 16, Height: 7); Background: #493846; }
     }
     }
+    Group #RefitPanel { LayoutMode: Full; Visible: false;
+    Group { Anchor: (Left: 493, Top: 158, Width: 370, Height: 122); Background: #181921; }
+    Label { Anchor: (Left: 508, Top: 166, Width: 340, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "PAYMENT";
+    }
+    Label #RefitCost { Anchor: (Left: 508, Top: 195, Width: 340, Height: 36);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #RefitSize { Anchor: (Left: 508, Top: 233, Width: 340, Height: 31);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cd9d7, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #RefitHint { Anchor: (Left: 493, Top: 305, Width: 370, Height: 32);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #RefitKeep { Anchor: (Left: 493, Top: 339, Width: 370, Height: 32);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #RefitClear { Anchor: (Left: 493, Top: 430, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Clear selection";
+    }
+    }
+    Button #RefitApply { Anchor: (Left: 493, Top: 478, Width: 370, Height: 34);
+      Style: (Default: (Background: #236268), Hovered: (Background: #2b8187),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Confirm and pay";
+    }
+    }
+    }
     Group #Transit { LayoutMode: Full; Visible: false;
     Label { Anchor: (Left: 493, Top: 218, Width: 370, Height: 26);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
@@ -1887,11 +2151,23 @@ $C.@PageOverlay {
     }
     Label { Anchor: (Left: 493, Top: 290, Width: 370, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
-      Text: "Place this trunk to attach pipes or upgrade.";
+      Text: "Right-click another trunk to view it.";
     }
     Label { Anchor: (Left: 493, Top: 321, Width: 370, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
-      Text: "Breaking the trunk keeps your cargo inside.";
+      Text: "Use Primary with a higher kit or fitting.";
+    }
+    Label { Anchor: (Left: 493, Top: 352, Width: 370, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
+      Text: "Place to attach pipes. Break to carry it.";
+    }
+    Button #TrunkHome { Anchor: (Left: 493, Top: 430, Width: 370, Height: 34);
+      Style: (Default: (Background: #593858), Hovered: (Background: #835175),
+              Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Label { Anchor: (Left: 0, Top: 0, Width: 370, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Return to held trunk";
+    }
     }
     }
     Group #Single { LayoutMode: Full; Visible: false;

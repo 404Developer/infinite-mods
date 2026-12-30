@@ -4,9 +4,9 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
-import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.*;
 import com.hytaleinfinite.api.world.*;
 import java.util.*;
@@ -118,7 +118,7 @@ final class Inventory {
                 else n=dst.items().insert(taken,false);
                 if (n<taken.getQuantity()) {
                     int rest=taken.getQuantity()-n;
-                    rest-=src.items().insert(taken.withQuantity(rest),false);
+                    rest-=StockTransfer.insert(src.items(),taken.withQuantity(rest),false);
                     if (rest>0) DroppedItems.drop(w,x(src.pos())+.5,y(src.pos())+1,z(src.pos())+.5,taken.withQuantity(rest));
                 }
             }
@@ -218,7 +218,7 @@ final class Inventory {
             for (int pass=0;pass<2;pass++) for (var dst:to) {
                 boolean empty=dst.amount()==0;
                 if (pass==0?empty:!empty) continue;
-                int sent=moveLiquid(src,dst,id,limit-moved);
+                int sent=FluidLookup.move(src,dst,id,limit-moved);
                 if (sent<=0) continue;
                 chosen=id;
                 moved+=sent;
@@ -226,20 +226,5 @@ final class Inventory {
             }
         }
         return result(moved);
-    }
-
-    // A powered Interface can supply a named liquid other than its first output.
-    // Hold the same ID through every probe and transfer, even as the output changes.
-    private static int moveLiquid(FluidPort src,FluidPort dst,String id,int limit) {
-        if (!dst.canInsert() || FluidLookup.identity(src)==FluidLookup.identity(dst)) return 0;
-        int offered=src.extract(id,limit,true);
-        if (offered<=0) return 0;
-        int room=dst.insert(id,offered,true);
-        if (room<=0) return 0;
-        int taken=src.extract(id,room,false);
-        if (taken<=0) return 0;
-        int sent=dst.insert(id,taken,false);
-        if (sent<taken) src.insert(id,taken-sent,false);
-        return sent;
     }
 }

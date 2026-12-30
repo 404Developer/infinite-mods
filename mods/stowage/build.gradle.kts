@@ -11,7 +11,7 @@ infiniteMod {
     mainClass = "com.hytaleinfinite.stowage.StowagePlugin"
     optionalDependencies.put("Infinite:Glyph", "*")
     dependencies.putAll(mapOf(
-        "Infinite:API" to ">=0.9.0",
+        "Infinite:API" to ">=0.10.0",
         "Hytale:BlockModule" to "*",
         "Hytale:Crafting" to "*",
         "Hytale:InteractionModule" to "*",

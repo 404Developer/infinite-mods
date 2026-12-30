@@ -2,6 +2,7 @@ package com.hytaleinfinite.lattice;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -127,13 +128,7 @@ final class TransferBus {
             int offer=from.extract(id,volume(),true);
             if (offer<=0) return false;
             int room=Math.min(offer,to.insert(id,offer,true));
-            moved=power.move(room,true,n->{
-                int taken=from.extract(id,n,false);
-                if (taken<=0) return 0;
-                int accepted=to.insert(id,taken,false);
-                if (accepted<taken) from.insert(id,taken-accepted,false);
-                return accepted;
-            });
+            moved=power.move(room,true,n->id.equals(from.fluid()) ? FluidLookup.move(from,to,n,bus::online) : 0);
         }
         if (moved<=0) return false;
         if (budget!=null) {
@@ -303,7 +298,7 @@ final class TransferBus {
         if (!bus.online() || !bus.has("Crafting")) return false;
         if (!craftOnly(bus) && !ItemStack.isEmpty(bus.grid.storage.extract(1,match,true))) return false;
         int offer=budget!=null ? Math.min(budget.available(false),remaining) : 1;
-        return offer>0 && request(slot,match,Math.min(offer,items.insert(key.withQuantity(offer),true)));
+        return offer>0 && request(slot,match,Math.min(offer,StockTransfer.insert(items,key.withQuantity(offer),true)));
     }
 
     private boolean transfer(String id,int slot) {
@@ -313,7 +308,7 @@ final class TransferBus {
             if (!craftOnly(bus) && pour(source,port)) return true;
             if (slot>=0 && bus.online() && bus.has("Crafting") && (craftOnly(bus) || source.amount()==0)) {
                 int offer=bus.adaptive ? volume() : 1;
-                int space=Math.min(offer,port.insert(id,offer,true));
+                int space=Math.min(offer,StockTransfer.preserve(()->port.insert(id,offer,true)));
                 if (space>0) return request(slot,s->id.equals(FluidParcel.fluid(s)),space);
             }
         }
@@ -374,11 +369,12 @@ final class TransferBus {
         if (id==null && target.items!=null) {
             int max=Math.max(1,requested.getItem().getMaxStack());
             int offer=Math.min(target.remaining,Math.min(n,Math.min(max,target.limit)));
-            moved=target.items.insert(requested.withQuantity(offer),false);
+            moved=StockTransfer.insert(target.items,requested.withQuantity(offer),false);
         } else if (id!=null) {
             int amount=Math.min(n,target.amount);
             for (var port:target.tanks) {
-                if (port.canInsert()) moved+=port.insert(id,amount-moved,false);
+                int rest=amount-moved;
+                if (port.canInsert()) moved+=StockTransfer.preserve(()->port.insert(id,rest,false));
                 if (moved>=amount || !d.online()) break;
             }
         }

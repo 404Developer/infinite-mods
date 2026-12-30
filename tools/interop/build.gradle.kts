@@ -11,7 +11,7 @@ infiniteMod {
     displayName = "Interoperability fixture"
     description = "A separate inventory, energy and fluid provider for disposable test worlds."
     mainClass = "example.interop.Interop"
-    dependencies.put("Infinite:API", "*")
+    dependencies.put("Infinite:API", ">=0.10.0")
     dependencies.put("Hytale:BlockModule", "*")
 }
 

@@ -14,7 +14,7 @@ These unreleased fittings use the Workbench's Tinkering category. Install them f
 
 ## Using a service
 
-1. Choose **Fittings**, then select the installed socket. Feeding, Consumables and Experience accept the usual allow or deny filters. Click a sample in cargo, pockets or on the belt. A basic filter holds four samples and its advanced version holds nine.
+1. Choose **Fittings**, then select the installed socket. Feeding, Consumables and Experience accept the usual allow or deny filters. Click a sample in cargo, pockets or on the belt. Feeding and Experience use nine samples on a basic filter and sixteen on an advanced filter where available. Consumables use four and eight respectively. An older ninth sample can still be removed.
 2. Press the button named for the service beside **Back**. Use the top button to cycle conditions or operations. Select a cargo slot, or leave the first eligible slot selected for food, potions or experience.
 3. Choose **Preview**. The row shows the input, the result or returned container, then any costs. **Confirm** rebuilds the quote against live stock, effects, access and costs. A changed quote needs another confirmation. Closing a preview leaves all the items in place.
 
@@ -34,6 +34,18 @@ All fitted doses share a three-second delay per player. Health and stamina potio
 
 **Poison myself** on Advanced Feeding requires the explicit permission `stowage.services.harmful`, a clicked slot containing a glowing mushroom, a warning and a second deliberate click. It applies two seconds of poison to the user. It is never automatic. Decorative potions and unknown consumable scripts are unsupported.
 
+### Personal potion rules
+
+Select **Consumables** and cycle the top button to **Item conditions**. Start with matching, unprotected stock. Choose a potion in cargo, then cycle the condition on the left. The small bottle icons show the items on your list. Click an icon to check its rule. After stopping auto, choose **Never** or right-click the icon to remove it even after the last dose has gone.
+
+- **Health below** starts at 75%. Use **−** and **+** to change it in five-point steps between 5% and 100%. The condition uses a strict comparison.
+- Other triggers include sprinting, being under water, burning, falling far, mining and a negative effect. For an antidote with **Negative effect**, only a recognised poison qualifies.
+- **Always** can spend every matching dose, one per cooldown. Keep it off unless you want that behaviour.
+
+Choose **Preview** for a one-off dose. To save the list for automatic use, choose **Enable auto** and confirm. Rules apply to you and this fitting only. They never grant permission to another viewer. Stop automatic use before replacing a list. A separate common filter, a protected slot, a full inventory with no room for a bottle, or a revoked claim can still block a dose. The original single-condition choices remain available.
+
+Each rule names a plain restorative potion or antidote. Basic fittings accept four rules and advanced fittings eight. A rule can also name an add-on serving that meets the requirements below. Harmful food and arbitrary item scripts stay outside this list.
+
 ### Add-on servings
 
 A server add-on can register its own plain consumable through `com.hytaleinfinite.api.entity.ServiceDose`. It declares the item, one **FOOD**, **HEALTH** or **STAMINA** use, a named native restorative effect and optionally one empty container. The item must be consumable and unmodified. The effect must increase the relevant stat, last at most 0.2 seconds and have no damage calculator, debuff flag or separate stat modifiers. An ambiguous registration, missing effect, missing container or unrecognised script cannot authorise a dose. Unregister on shutdown with the returned callback.
@@ -42,9 +54,9 @@ For automatic use, put an add-on sample on the fitting's **Exact stack** or **It
 
 ## Filtered disposal · U04
 
-On a Disposal or Advanced Disposal fitting choose an allow list and the **Manual**, **Collector** or combined intake source. **Overflow only** keeps everything that can fit. **Discard all matches** can delete an entire matching delivery even in an empty host. Review the comparison, samples, source and scope, then use the separate **Confirm deletion** control. A second review click cancels. Changing settings or moving the fitting disarms it.
+On a Disposal or Advanced Disposal fitting choose an allow list and one or more intake sources. **Manual** covers hand deposits, **Collector** covers Pickup and Magnet, and **Ports** covers machines and controllers on stores or placed packs. **Overflow only** keeps everything that can fit. **Discard all matches** can delete an entire matching delivery even in an empty host. Selecting that mode switches **Ports** off. Enabling **Ports** switches back to overflow only. Review the comparison, samples, source and scope, then use the separate **Confirm deletion** control. A second review click cancels. Changing settings or moving the fitting disarms it.
 
-**Deletion is permanent.** A manual deposit reports how many units it discarded and stored. If there are two spaces in a stack and you offer seven matching items on overflow, five are destroyed. A custom stack needs an identical sample, even when using a broader comparison. Otherwise it goes through ordinary storage and any excess stays at the source. Durable gear, non-stackable items, recognised containers, filled measures and unresolved items are ineligible. The rule never authorises deletion on the Return Tag, ordinary automation ports or bulk routes.
+**Deletion is permanent.** A manual deposit reports how many units it discarded and stored. If there are two spaces in a stack and you offer seven matching items on overflow, five are destroyed. A custom stack needs an identical sample, even when using a broader comparison. Otherwise it goes through ordinary storage and any excess stays at the source. Durable gear, non-stackable items, recognised containers, filled measures and unresolved items are ineligible. The Return Tag and bulk menu commands do not use Stowage disposal. Existing hand and collector permissions never arm a port. Expect a permanent loss warning before confirming a new port rule.
 
 ## Portable trades · B07
 

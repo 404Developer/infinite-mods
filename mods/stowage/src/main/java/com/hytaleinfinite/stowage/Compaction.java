@@ -1,18 +1,28 @@
 package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-/** Explicit, lossless conversions only. A form can belong to just one chain. */
+/** Explicit partner recipes take precedence over unambiguous, reversible crafting chains. */
 public final class Compaction {
     private Compaction() {}
     public interface Registration extends AutoCloseable { @Override void close(); }
     private record Book(Map<String, Recipe> forms, long revision) {}
     private static volatile Book book = new Book(Map.of(), 0);
-    static long revision() { return book.revision; }
+    private record Derived(Book explicit, long assets, Map<String,Recipe> forms) {}
+    private static volatile Derived derived;
+    private static volatile boolean discover;
+
+    static synchronized void discovery(boolean enabled) {
+        discover = enabled;
+        derived = null;
+    }
+
+    static long revision() { return book.revision + (discover ? MachineRecipes.revision() : 0); }
 
     public record Recipe(String id, List<String> items, List<Integer> ratios) {
         public Recipe {
@@ -22,7 +32,7 @@ public final class Compaction {
                     || items.size() < 2 || items.size() > 3 || ratios.size() != items.size() - 1
                     || new HashSet<>(items).size() != items.size()
                     || items.stream().anyMatch(i -> !i.matches("[a-zA-Z0-9_.:-]{1,160}"))
-                    || ratios.stream().anyMatch(r -> r < 2 || r > 64)) {
+                    || ratios.stream().anyMatch(r -> r < 2 || r > 1000)) {
                 throw new IllegalArgumentException("Invalid or cyclic compaction chain");
             }
         }
@@ -63,7 +73,29 @@ public final class Compaction {
         };
     }
 
-    static Recipe lookup(String id) { return book.forms.get(id); }
+    static Recipe lookup(String id) {
+        var explicit = book;
+        var known = explicit.forms.get(id);
+        if (known != null || !discover) return known;
+        var current = derived;
+        if (current != null && current.explicit == explicit && current.assets == MachineRecipes.revision())
+            return current.forms.get(id);
+        return refresh(id);
+    }
+
+    private static synchronized Recipe refresh(String id) {
+        var explicit = book;
+        if (!discover || explicit.forms.containsKey(id)) return explicit.forms.get(id);
+        long assets = MachineRecipes.revision();
+        var current = derived;
+        if (current == null || explicit != current.explicit || assets != current.assets) {
+            var forms = ReversibleRecipes.read(explicit.forms);
+            // A reload during enumeration cannot authorise any transfer.
+            if (assets != MachineRecipes.revision() || explicit != book) return null;
+            derived = current = new Derived(explicit, assets, forms);
+        }
+        return current.forms.get(id);
+    }
 
     static Recipe eligible(ItemStack item, int width) {
         if (!Cargo.allowed(item)) return null;

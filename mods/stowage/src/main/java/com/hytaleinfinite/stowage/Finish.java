@@ -8,9 +8,41 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** A two-surface finish, a whole timber frame or a seven-piece barrel inlay. */
-public record Finish(Shade body, Shade trim, Timber frame, int inlay) {
+/** A two-surface finish, whole timber, three-piece frame or seven-piece barrel inlay. */
+public record Finish(Shade body, Shade trim, Timber frame, int inlay, Panels panels) {
+    public Finish(Shade body, Shade trim, Timber frame, int inlay) { this(body, trim, frame, inlay, null); }
     public Finish(Shade body, Shade trim) { this(body, trim, null, -1); }
+
+    static final List<Timber> PANEL_WOODS = List.of(Timber.Lightwood, Timber.Blackwood, Timber.Redwood);
+
+    public record Panels(Timber sides, Timber face, Timber divider) {
+        public Panels {
+            if (!PANEL_WOODS.contains(sides) || !PANEL_WOODS.contains(face) || !PANEL_WOODS.contains(divider))
+                throw new IllegalArgumentException("Unknown panel timber");
+        }
+        Timber at(int i) { return switch (i) { case 0 -> sides; case 1 -> face; case 2 -> divider;
+            default -> throw new IllegalArgumentException("Unknown frame piece"); }; }
+        Finish next(int i) {
+            var wood = PANEL_WOODS.get((PANEL_WOODS.indexOf(at(i)) + 1) % PANEL_WOODS.size());
+            return panels(i == 0 ? wood : sides, i == 1 ? wood : face, i == 2 ? wood : divider);
+        }
+    }
+
+    public static Finish panels(Timber sides, Timber face, Timber divider) {
+        return new Finish(Shade.Natural, Shade.Natural, null, -1, new Panels(sides, face, divider));
+    }
+
+    static boolean panelHost(StoreKind type) {
+        return type != null && (type.divided() || type.armoury() || type.family() == StoreKind.Family.CONTROLLER);
+    }
+
+    boolean accepts(String host) {
+        var kind = StoreKind.of(host);
+        if (regional()) return kind != null && kind.family() == StoreKind.Family.BARREL;
+        if (panels == null) return true;
+        var vessel = Cistern.TYPES.get(host);
+        return panelHost(kind) || vessel != null && vessel.drawer();
+    }
 
     public enum Timber {
         Lightwood("#e5bf88", "#fff2cf", "#976342"),
@@ -101,6 +133,10 @@ public record Finish(Shade body, Shade trim, Timber frame, int inlay) {
             var finish = frame(timber);
             KNOWN.put(finish.code(), finish);
         }
+        for (var side : PANEL_WOODS) for (var face : PANEL_WOODS) for (var rail : PANEL_WOODS) {
+            var finish = panels(side, face, rail);
+            KNOWN.put(finish.code(), finish);
+        }
         for (int i = 0; i < 128; i++) {
             var finish = barrel(i);
             KNOWN.put(finish.code(), finish);
@@ -112,6 +148,8 @@ public record Finish(Shade body, Shade trim, Timber frame, int inlay) {
     }
 
     public String code() {
+        if (panels != null) return "Panels_" + panels.sides.name().charAt(0)
+            + panels.face.name().charAt(0) + panels.divider.name().charAt(0);
         if (regional()) return "Inlay_" + inlay;
         if (frame != null) return "Frame_" + frame.name();
         return equals(NATURAL) ? "" : body.name() + "_" + trim.name();
@@ -123,13 +161,29 @@ public record Finish(Shade body, Shade trim, Timber frame, int inlay) {
         return (regions ? piece(piece) : piece == 0 ? body : trim).materials;
     }
 
+    // Compare the actual old material on a framed host. The glass stays clear on a liquid drawer.
+    private List<String> panelInput(int part, String host) {
+        if (panels != null) return List.of(panels.at(part).plank());
+        if (host != null && Cistern.TYPES.containsKey(host)) {
+            // Case, surround, seat. Ordinary finishes leave the seat alone.
+            return part == 2 ? Shade.Natural.materials : input(part, false);
+        }
+        // Echo faces and access panels were bare. Ordinary drawer fronts followed the case.
+        if (part == 1 && host != null && (StoreKind.ECHO.equals(host) || NetworkNode.of(host) != null))
+            return Shade.Natural.materials;
+        return input(part == 2 ? 1 : 0, false);
+    }
+
+    int cost(Finish old, Map<String, Integer> bill) { return cost(old, bill, null); }
+
     /** Expand the previous and next designs into the same physical regions before quoting. */
-    int cost(Finish old, Map<String, Integer> bill) {
+    int cost(Finish old, Map<String, Integer> bill, String host) {
         boolean regions = regional() || old.regional();
+        boolean parts = panels != null || old.panels != null;
         int changes = 0;
-        for (int i = 0; i < (regions ? 7 : 2); i++) {
-            var materials = input(i, regions);
-            if (materials.equals(old.input(i, regions))) continue;
+        for (int i = 0; i < (regions ? 7 : parts ? 3 : 2); i++) {
+            var materials = parts ? panelInput(i, host) : input(i, regions);
+            if (materials.equals(parts ? old.panelInput(i, host) : old.input(i, regions))) continue;
             for (var id : materials) bill.merge(id, 1, Integer::sum);
             changes++;
         }

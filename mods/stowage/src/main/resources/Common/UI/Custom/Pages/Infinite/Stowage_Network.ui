@@ -70,7 +70,7 @@ $C.@PageOverlay { LayoutMode: Middle;
   }
   Button #Lock { Anchor: (Left: 216, Top: 298, Width: 181, Height: 36); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
-  Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: "Toggle sample lock"; }
+  Label #LockText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
   }
   Button #ClearMark { Anchor: (Left: 405, Top: 208, Width: 181, Height: 36); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
     Visible: false;
@@ -108,7 +108,23 @@ $C.@PageOverlay { LayoutMode: Middle;
     Visible: false;
   Label #FillText { Anchor: (Left: 0, Top: 0, Width: 244, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
   }
-  Label { Anchor: (Left: 30, Top: 466, Width: 742, Height: 30); Style: (FontSize: 15, TextColor: #cdbca5, RenderBold: true,  VerticalAlignment: Center); Text: "Direct links stay with their placement. Use Inspect to highlight selected stores."; }
+  Label #Hint { Anchor: (Left: 30, Top: 466, Width: 742, Height: 30); Style: (FontSize: 15, TextColor: #cdbca5, RenderBold: true,  VerticalAlignment: Center); Text: "Direct links stay with their placement. Use Inspect to highlight selected stores."; }
+  Button #PriorityDown { Anchor: (Left: 27, Top: 462, Width: 181, Height: 36); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
+  Label #PriorityDownText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #PriorityStep { Anchor: (Left: 216, Top: 462, Width: 181, Height: 36); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
+  Label #PriorityStepText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #PriorityUp { Anchor: (Left: 405, Top: 462, Width: 181, Height: 36); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
+  Label #PriorityUpText { Anchor: (Left: 0, Top: 0, Width: 181, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #PriorityReset { Anchor: (Left: 594, Top: 462, Width: 181, Height: 36); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+    Visible: false;
+  Label { Anchor: (Left: 0, Top: 0, Width: 181, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: "Reset priority"; }
+  }
   Group { Anchor: (Left: 16, Top: 515, Width: 770, Height: 60); Background: #171a22; }
   Label #Notice { Anchor: (Left: 27, Top: 515, Width: 748, Height: 60); Style: (FontSize: 15, TextColor: #ffdc9f, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
  }

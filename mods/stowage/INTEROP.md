@@ -113,7 +113,7 @@ var finish = FinishPresets.register("Trial:Quayside", "Quayside",
   original provider to regain access. Avoid changing a live definition until
   the affected fittings have been removed in game.
 * **Compaction.** Register two or three distinct forms, smallest first, with
-  one whole-number ratio from 2 to 64 per step. Overlapping chains are refused.
+  one whole-number ratio from 2 to 1,000 per step. Overlapping registrations are refused.
   The test deposits three bundles of four and one loose pearl. Removing the
   recipe or registering a price of five leaves 13 base units accessible. After
   taking three loose pearls and restoring the original ratio, ten remain.
@@ -121,6 +121,14 @@ var finish = FinishPresets.register("Trial:Quayside", "Quayside",
   Closing a retired registration twice leaves any later replacement active.
   A change of recipe, portable inventory rule or fitting registration also
   expires earlier catalogue observations.
+  Stowage also recognises direct reversible recipes with exactly one plain input
+  and one plain output at a common crafting bench. Both directions must agree
+  on the price. The server checks the actual recipe outputs, including the
+  Farming Bench exchange of 100 Life Essence for one Concentrated Life Essence.
+  No extra cost, processing time, knowledge unlock, tier upgrade, chance roll
+  or by-product may be required. A fork, cycle or fourth form stops discovery.
+  Explicit registrations have priority. An incompatible replacement cannot
+  redeem an earlier drawer balance at a different price.
 * **Finishes.** Specify exact block IDs, a valid ingredient and a supported
   design. The offer is available while the ingredient and provider exist.
   A quote belongs to one registration. Review the cost again after a reload.

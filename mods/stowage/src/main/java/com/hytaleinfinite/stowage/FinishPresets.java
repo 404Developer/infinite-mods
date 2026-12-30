@@ -32,7 +32,7 @@ public final class FinishPresets {
         var options = StoreKind.registered();
         for (var host : hosts) {
             if (host == null || !options.contains(host) && !Cistern.TYPES.containsKey(host)
-                    || design.regional() && (!options.contains(host) || StoreKind.of(host).family() != StoreKind.Family.BARREL))
+                    || !design.accepts(host))
                 throw new IllegalArgumentException("Unsupported finish host " + host);
         }
         var preset = new Preset(id, label, design, ingredient, hosts.stream().sorted().toList());
@@ -48,8 +48,9 @@ public final class FinishPresets {
             var item = Item.getAssetMap().getAsset(ingredient);
             return item != null && ingredient.equals(item.getId()) && Cargo.automatic(new ItemStack(ingredient));
         }
-        int charge(Finish old, java.util.Map<String,Integer> bill) {
-            int count = design.cost(old, new java.util.HashMap<>());
+        int charge(Finish old, java.util.Map<String,Integer> bill) { return charge(old,bill,null); }
+        int charge(Finish old, java.util.Map<String,Integer> bill, String host) {
+            int count = design.cost(old, new java.util.HashMap<>(), host);
             if (count > 0) bill.merge(ingredient, count, Integer::sum);
             return count;
         }

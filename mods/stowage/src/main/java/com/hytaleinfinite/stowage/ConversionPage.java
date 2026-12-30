@@ -52,7 +52,7 @@ public final class ConversionPage extends BlockScreen {
     public static ConversionPage open(World world, PlayerRef player, Vector3i block) {
         var carry = Carry.of(world, player);
         if (carry == null || block == null || ItemStack.isEmpty(carry.hand().get())) return null;
-        int grade = StoreKind.grade(carry.hand().get().getItemId());
+        int grade = Refit.grade(carry.hand().get());
         if (grade < 0 || carry.at().distanceSquared(block.x + .5, block.y + .5, block.z + .5) > 36) return null;
         var watch = StorageTransfer.watch(world, pack(block.x, block.y, block.z));
         var source = watch == null ? null : watch.live();
@@ -88,7 +88,7 @@ public final class ConversionPage extends BlockScreen {
     @Override protected boolean isThere() {
         var carry = Carry.of(world, playerRef);
         return !spent && carry != null && carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
-            && hand.equals(carry.hand()) && hand.get() == kit && Cargo.allowed(kit) && eligible()
+            && hand.equals(carry.hand()) && hand.get() == kit && Refit.grade(kit) >= 0 && eligible()
             && policy == FittingProviders.revision();
     }
 
@@ -135,7 +135,8 @@ public final class ConversionPage extends BlockScreen {
         boolean committed = false;
         try {
             // A payment listener can change the source, open a window or move the chest.
-            if (eligible() && slots.equals(Cargo.grid(source, 0, source.getCapacity())) && policy == FittingProviders.revision()) {
+            if (Refit.near(carry,pos) && eligible() && slots.equals(Cargo.grid(source, 0, source.getCapacity()))
+                    && policy == FittingProviders.revision()) {
                 committed = replace(carry, target);
             }
         } finally {

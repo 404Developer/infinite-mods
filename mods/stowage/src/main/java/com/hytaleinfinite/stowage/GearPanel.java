@@ -9,19 +9,21 @@ import java.util.List;
 /** Only the draft and socket selection live on the page. Fitting settings travel on the item. */
 final class GearPanel {
     static final List<String> BUTTONS = List.of("Rig", "RigExit", "RigPause", "RigPrev", "RigNext", "RigMode",
-        "RigDeny", "RigClear", "RigSave", "RigOrder", "RigDye", "RigApply", "RigUnitFlow", "RigUnitSide", "RigUnitAuto", "ParentPack",
+        "RigDeny", "RigClear", "RigSave", "RigOrder", "RigDye", "RigTrim", "RigApply", "RigUnitFlow", "RigUnitSide", "RigUnitAuto", "ParentPack",
         "RigConfig", "RigOption0", "RigOption1", "RigOption2", "RigOption3", "RigOption4", "RigOption5",
-        "SupplyOne", "SupplyStack", "SupplyReturn",
+        "SupplyOne", "SupplyStack", "SupplyReturn", "SupplyVend",
         "ReelPlay", "ReelStop", "ReelReplay", "ReelShuffle", "ReelRepeat", "ReelNext");
     short selected;
-    Finish.Shade swatch = Finish.Shade.Natural;
+    Finish.Shade swatch = Finish.Shade.Natural, trim = Finish.Shade.Natural;
     String draft = "";
     boolean open, refresh;
     private boolean dirty, options;
+    private boolean pumpHost, pumpSources;
     private final Disposal.Review disposal = new Disposal.Review();
     private Direction face = Direction.UP;
 
     void enter(String label) {
+        pumpSources = false;
         selected = 0;
         options = false;
         disposal.clear();
@@ -51,6 +53,8 @@ final class GearPanel {
         view.visible("#RigPrev", rule != null && selected > 0);
         view.visible("#RigNext", rule != null && selected + 1 < tray.getCapacity());
         boolean settings = rule != null && (rule.pipe != null || rule.bin != null || rule.press != null);
+        pumpHost = pack && type == Fitting.PUMP;
+        if (!pumpHost || !options) pumpSources = false;
         view.visible("#RigReview", false);
         if (!options || rule == null || rule.bin == null) disposal.clear();
         if (!settings) options = false;
@@ -84,30 +88,51 @@ final class GearPanel {
         }
         if (rule == null) return;
         view.text("#RigPauseText", rule.paused ? "Enable" : "Pause");
-        if (type == Fitting.NEST) view.text("#RigOrderText", rule.childFirst ? "Pick up in child first" : "Pick up in parent first");
+        if (type == Fitting.NEST) view.text("#RigOrderText", rule.childFirst ? "Child packs first" : "Parent pack first");
         if (!filter || options) return;
         view.text("#RigModeText", "Match    /    " + rule.mode.title);
         view.text("#RigDenyText", rule.deny ? "Deny" : "Allow");
-        StorePage.row(view, "#RigSamples", 9, Cargo.grid(rule.samples, 0, FittingRule.limit(module)));
+        StorePage.row(view, "#RigSamples", FittingRule.MAX_SAMPLES, Cargo.grid(rule.samples, 0, rule.visibleSamples(module)));
         String effect;
         if (rule.mode == FittingRule.Mode.DEFAULT) effect = type == Fitting.PICKUP
             ? "Only matching stock or packing list." : "No extra filter.";
         else if (rule.mode == FittingRule.Mode.STOCK) effect = rule.deny ? "Exclude existing stock." : "Only existing stock.";
         else if (rule.samples.isEmpty()) effect = rule.deny ? "Empty deny list allows all." : "Empty allow list blocks all.";
         else effect = "Click a sample to clear it.";
-        view.text("#RigHint", type == Fitting.TOOL ? "Right-click cargo to swap tools." : effect);
+        view.text("#RigHint", rule.visibleSamples(module) > FittingRule.limit(module)
+            ? "Old ninth sample stays until cleared." : type == Fitting.TOOL ? "Right-click cargo to swap tools."
+            : type == Fitting.REFILL && type.advanced(module) ? Refill.hint(rule) : effect);
     }
 
     void canvas(BlockScreen.View view, boolean carried) {
         view.visible("#RigDye", carried);
+        view.visible("#RigTrim", carried);
         view.visible("#RigApply", carried);
         if (carried) {
-            view.text("#RigDyeText", "Canvas    /    " + swatch.label);
-            view.text("#RigApplyText", swatch == Finish.Shade.Natural ? "Wash" : "Dye");
+            view.text("#RigDyeText", "Body  " + swatch.label);
+            view.text("#RigTrimText", "Trim  " + trim.label);
+            view.background("#RigDyeInk", swatch == Finish.Shade.Natural ? "#a35677" : swatch.mid);
+            view.background("#RigTrimInk", trim == Finish.Shade.Natural ? "#df883f" : trim.mid);
+            view.text("#RigApplyText", swatch == Finish.Shade.Natural && trim == Finish.Shade.Natural ? "Wash" : "Apply");
         }
     }
 
     private void showPipeline(BlockScreen.View view, Pipeline pipe, Fitting kind, boolean advanced) {
+        if (pumpSources) {
+            for (int i=0; i<5; i++) view.visible("#RigOption"+i, i!=4);
+            view.text("#RigOption0Text", switch (pipe.hand) {
+                case 1 -> "Drain hand"; case 2 -> "Fill hand"; default -> "Hand off";
+            });
+            view.text("#RigOption1Text", switch (pipe.area) {
+                case 1 -> "Take sources"; case 2 -> "Pour nearby"; default -> "World off";
+            });
+            view.text("#RigOption2Text", "Radius   /   " + pipe.radius);
+            view.text("#RigOption3Text", "Stop all pumping");
+            view.text("#RigOption5Text", "Back to faces");
+            view.text("#RigOptionHint", pipe.area == 0 ? "Carried, or crouch and aim when placed."
+                : pipe.area == 1 ? "Removes nearby sources, 1,000 mB each." : "Places liquid beside you or the pack.");
+            return;
+        }
         boolean pump = kind == Fitting.PUMP;
         var gate = pipe.sample(face);
         for (int i = 0; i < 4; i++) view.visible("#RigOption" + i, true);
@@ -117,7 +142,7 @@ final class GearPanel {
         view.text("#RigOption3Text", pipe.limit(pump) + (pump ? " mB" : " items"));
         view.visible("#RigOption4", advanced);
         view.text("#RigOption4Text", "Clear face filter");
-        view.text("#RigOption5Text", "Close all sides");
+        view.text("#RigOption5Text", pumpHost ? "Hand and world" : "Close all sides");
         String hint = !advanced ? "Choose a face and direction."
             : ItemStack.isEmpty(gate) ? (pump ? "Click a filled container for this face." : "Click an item to limit this face.")
             : "Only " + gate.getItemId().replace('_',' ');
@@ -131,13 +156,18 @@ final class GearPanel {
 
     String operate(SimpleItemContainer tray, String button, SimpleItemContainer stock,
                    java.util.function.IntPredicate blocked, StackSpace space) {
+        return operate(tray, button, stock, blocked, space, null);
+    }
+
+    String operate(SimpleItemContainer tray, String button, SimpleItemContainer stock,
+                   java.util.function.IntPredicate blocked, StackSpace space, Cabinet limited) {
         dirty = false;
         if (!options || selected < 0 || selected >= tray.getCapacity()) return null;
         var module = tray.getItemStack(selected);
         if (Fitting.type(module) != Fitting.COMPACTOR
                 || !("RigOption2".equals(button) || "RigOption3".equals(button))) return null;
         boolean unpack = "RigOption3".equals(button);
-        int n = Compactor.operate(module, stock, blocked, unpack, space);
+        int n = Compactor.operate(module, stock, blocked, unpack, space, limited);
         dirty = n > 0;
         return dirty ? (unpack ? "Unpacked one form." : "Compacted " + n + " batches.")
             : "Nothing changed. Check the filter, fitting and free space.";
@@ -174,6 +204,7 @@ final class GearPanel {
             return "Socket order saved.";
         }
         if ((rule.pipe != null || rule.bin != null || rule.press != null) && "RigConfig".equals(button)) {
+            pumpSources = false;
             options = !options;
             if (rule.press != null) return options ? "Compact items on deposit or now." : "Filter the ingredients.";
             if (rule.bin != null) return options ? "Choose a source and review the deletion rule." : "Use an explicit allow list.";
@@ -187,7 +218,20 @@ final class GearPanel {
             if (note != null) return note;
         } else if (options && rule.pipe != null && (button.startsWith("RigOption") || "Sample".equals(button))) {
             boolean advanced = kind.advanced(module);
-            switch (button) {
+            if (pumpHost && kind == Fitting.PUMP && "RigOption5".equals(button)) {
+                pumpSources = !pumpSources;
+                return pumpSources ? "Hand and world transfers use your common liquid filter." : "Choose a face.";
+            }
+            if (pumpSources && kind == Fitting.PUMP) switch (button) {
+                case "RigOption0" -> rule.pipe.hand = (rule.pipe.hand+1)%3;
+                case "RigOption1" -> rule.pipe.area = (rule.pipe.area+1)%3;
+                case "RigOption2" -> rule.pipe.radius = rule.pipe.radius%4+1;
+                case "RigOption3" -> {
+                    rule.pipe.hand = rule.pipe.area = 0;
+                    rule.pipe.close();
+                }
+                default -> { return "Use Common filters to choose a liquid."; }
+            } else switch (button) {
                 case "RigOption0" -> {
                     int count = kind == Fitting.HOPPER && !advanced ? 2 : 6;
                     face = Direction.ALL[(face.ordinal() + 1) % count];
@@ -208,6 +252,7 @@ final class GearPanel {
             case "RigPause" -> {
                 if (!rule.paused && !removable) return "Empty the fitting before pausing it.";
                 rule.paused = !rule.paused;
+                rule.vending = null;
             }
             case "RigUnitFlow", "RigUnitSide", "RigUnitAuto" -> {
                 if (rule.unit == null) return "";
@@ -230,13 +275,18 @@ final class GearPanel {
                         rule.deny = !rule.deny;
                     }
                     case "RigClear" -> {
-                        rule.samples = new SimpleItemContainer((short) 9);
+                        rule.clearSamples();
                         rule.mode = FittingRule.Mode.DEFAULT;
                         rule.deny = false;
                     }
                     case "RigSamples" -> {
-                        if (index < 0 || index >= FittingRule.limit(module)) return "";
-                        rule.samples.setItemStackForSlot((short) index, ItemStack.EMPTY, false);
+                        if (index < 0 || index >= rule.visibleSamples(module)) return "";
+                        rule.clearSample(index);
+                    }
+                    case "RefillSlot" -> {
+                        if (kind != Fitting.REFILL || !kind.advanced(module) || index < 0 || index >= 12
+                            || !rule.aim(index, (rule.refillSlot(index) + 1) % (Refill.HAND + 1)))
+                            return "Choose a filled Advanced Refill sample.";
                     }
                     case "Sample" -> {
                         if (kind == Fitting.PUMP && com.hytaleinfinite.api.fluid.LiquidMeasure.drain(sample) == null) return "Choose a filled container.";
@@ -250,6 +300,13 @@ final class GearPanel {
         if (changed == null) return "Could not save this setting safely.";
         tray.setItemStackForSlot(selected, changed, false);
         dirty = true;
+        if (pumpSources && "RigOption1".equals(button))
+            return switch (rule.pipe.area) {
+                case 1 -> "Automatic collection removes liquid sources within the selected radius.";
+                case 2 -> "Automatic pouring places liquid beside the pack or its carrier.";
+                default -> "World pumping off.";
+            };
+        if ("RefillSlot".equals(button)) return "Refill sample " + (index + 1) + "    /    " + Refill.destination(rule.refillSlot(index));
         if (rule.bin != null) return rule.bin.armed() ? "Rule armed. Discarded items cannot be recovered." : "Disarmed. Review the rule to enable it.";
         return "Fitting saved.";
     }

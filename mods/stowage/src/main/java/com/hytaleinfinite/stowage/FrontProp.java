@@ -57,7 +57,7 @@ final class FrontProp {
                 return false;
             }
             if (ref != null && !piece.item() && next.at().equals(piece.at()) && next.scale() == piece.scale()
-                    && next.yaw() == piece.yaw()) {
+                    && next.yaw() == piece.yaw() && next.pitch() == piece.pitch() && next.roll() == piece.roll()) {
                 var glyph = store.getComponent(ref, BlockEntity.getComponentType());
                 if (glyph != null) {
                     glyph.setBlockTypeKey(state.getId(), ref, store);
@@ -69,13 +69,17 @@ final class FrontProp {
         remove(world);
         if (state == null) {
             // The API adds PreventPickup and PreventItemMerging and discards all metadata.
-            ref = ItemDisplays.spawn(store, new ItemDisplays.Shown(new ItemStack(next.key()), next.at(), next.yaw(), next.scale()));
+            ref = ItemDisplays.spawn(store, new ItemDisplays.Shown(new ItemStack(next.key()), next.at(),
+                next.yaw(), next.pitch(), next.scale()));
+            if (next.roll() != 0 && ref != null && ref.isValid())
+                store.getComponent(ref, TransformComponent.getComponentType())
+                    .setRotation(new Rotation3f(next.pitch(), next.yaw(), next.roll()));
         } else {
             var holder = EntityStore.REGISTRY.newHolder();
             holder.addComponent(UUIDComponent.getComponentType(), UUIDComponent.randomUUID());
             holder.addComponent(BlockEntity.getComponentType(), new BlockEntity(state.getId()));
             holder.addComponent(TransformComponent.getComponentType(),
-                new TransformComponent(next.at(), new Rotation3f(0, next.yaw(), 0)));
+                new TransformComponent(next.at(), new Rotation3f(next.pitch(), next.yaw(), next.roll())));
             holder.addComponent(PropComponent.getComponentType(), PropComponent.get());
             holder.addComponent(Intangible.getComponentType(), Intangible.INSTANCE);
             holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());

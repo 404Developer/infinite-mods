@@ -33,6 +33,9 @@ import static com.hytaleinfinite.selftest.TrailTests.*;
 
 /** A separate deck for native proximity pickup, equipped shortcuts and edited nested cargo. */
 final class TrailGear {
+    // Expectations are independent of the production config reader.
+    static final boolean LIMIT = Boolean.getBoolean("infinite.test.packLimit");
+    static final boolean SLOW = Boolean.getBoolean("infinite.test.slowPacks");
     private static final short BODY=(short)ItemArmorSlot.Chest.getValue();
     private static final Vector3i TRIAL=new Vector3i(X+6,Y,Z+11);
     private static boolean refuse;
@@ -103,7 +106,31 @@ final class TrailGear {
         t.open();
     }
 
-    private void aim() {
+    private void compareWeapons() {
+        var primary = worn();
+        var shell = new ItemStack(Pack.IRON);
+        var reserve = Pack.read(shell);
+        test(reserve.fit(new ItemStack("Stowage_Tool_Selector")), "Fit an unfiltered second selector");
+        var fresh = weapon.withDurability(35);
+        reserve.items().setItemStackForSlot((short)0,spare,false);
+        reserve.items().setItemStackForSlot((short)1,weapon,false);
+        reserve.items().setItemStackForSlot((short)2,fresh,false);
+        reserve.items().setItemStackForSlot((short)3,fresh,false);
+        t.pockets.setItemStackForSlot((short)0,reserve.write(shell),false);
+        t.put(6,spare);
+        aim(true);
+        var changed = t.pockets.getItemStack((short)0);
+        var stored = Pack.read(changed).items();
+        test(fresh.equals(t.get(6)) && primary.equals(worn()) && spare.equals(stored.getItemStack((short)0))
+            && weapon.equals(stored.getItemStack((short)1)) && spare.equals(stored.getItemStack((short)2))
+            && fresh.equals(stored.getItemStack((short)3)),
+            "Without samples, choose the stronger weapon, then condition and the earliest equal slot");
+        aim(true);
+        test(changed==t.pockets.getItemStack((short)0) && fresh.equals(t.get(6)) && primary.equals(worn()),
+            "Equal damage and condition keep the equipped sword without a rewrite");
+    }
+
+    private void aim(boolean automatic) {
         var actor=t.actor();
         var store=actor.getStore();
         var p=new Vector3d(X+4.5,Y+.05,Z+9.5);
@@ -111,6 +138,10 @@ final class TrailGear {
         var eye=BlockHit.eye(store,actor);
         store.getComponent(actor,HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(eye,new Vector3d(p).add(0,.32,0)));
         test(target.equals(TargetUtil.getTargetEntity(actor,6,store)),"Server ray hit creature");
+        if (automatic) {
+            StowageMouse.press(a,null,target,true);
+            return;
+        }
         a.input("Stowage_Select_Tool",InputActionTrigger.Started);
         a.input("Stowage_Select_Tool",InputActionTrigger.Completed);
     }
@@ -146,20 +177,27 @@ final class TrailGear {
                 two=drop(4,12,second);
             }
             case 22 -> {
-                speed(1);
-                test(one.isValid() && two.isValid() && first.equals(t.loose(one)) && second.equals(t.loose(two)),
-                    "Walking onto a fifth pack leaves both drops intact");
+                speed(!SLOW ? 1.25f : LIMIT ? 1f : .75f);
+                if (LIMIT) {
+                    test(one.isValid() && two.isValid() && first.equals(t.loose(one)) && second.equals(t.loose(two)),
+                        "Walking onto a fifth pack leaves both drops intact");
+                } else {
+                    test(!one.isValid() && !two.isValid() && carried(first)==1 && carried(second)==1,
+                        "No limit accepts a fifth and sixth pack exactly once");
+                }
                 movement().forwardRunSpeedMultiplier=normal*1.5f;
                 t.put(3,ItemStack.EMPTY);
             }
             case 45 -> {
-                speed(1.2f);
-                test(one.isValid()!=two.isValid() && carried(first)+carried(second)==1,"One space accepts exactly one arrival");
+                speed(!SLOW ? 1.5f : LIMIT ? 1.2f : 1.05f);
+                if (LIMIT) test(one.isValid()!=two.isValid() && carried(first)+carried(second)==1,
+                    "One space accepts exactly one arrival");
+                else test(carried(first)==1 && carried(second)==1,"Both arrivals remain paid");
                 t.put(0,ItemStack.EMPTY);
             }
             case 70 -> {
                 test(!one.isValid() && !two.isValid() && carried(first)==1 && carried(second)==1,"Both original packs collected once");
-                speed(1.2f);
+                speed(SLOW ? 1.2f : 1.5f);
                 t.clear();
             }
             case 85 -> {
@@ -178,17 +216,18 @@ final class TrailGear {
                 test(mob!=null,"Spawn passive aim target");
                 target=mob.first();
             }
-            case 106 -> aim();
+            case 106 -> aim(false);
             case 111 -> {
                 test(new ItemStack(COPPER,2).equals(t.get(6)),"Weapon shortcut refuses ordinary cargo in selected slot");
                 t.put(6,spare);
-                aim();
+                aim(true);
             }
             case 116 -> {
                 var cargo=Pack.read(worn()).items();
                 test(weapon.equals(t.get(6)) && weapon.equals(t.get(1)) && weapon.equals(cargo.getItemStack((short)1))
                     && spare.equals(cargo.getItemStack((short)2)) && spare.equals(cargo.getItemStack((short)0)),
                     "Swap the allowed sword into active slot seven with both durabilities and protection intact");
+                compareWeapons();
                 target.getStore().removeEntity(target,RemoveReason.REMOVE);
                 t.clear();
                 t.put(0,bag("Nesting",1));
@@ -253,15 +292,18 @@ final class TrailGear {
             case 226 -> {
                 claim.close();
                 test(loose.isValid() && Pack.read(worn()).total(new ItemStack(IRON))==0,"Worn magnet honours source claim");
+                t.open();
             }
             case 246 -> {
                 test(!loose.isValid() && Pack.read(worn()).total(new ItemStack(IRON))==4,"Worn advanced magnet reaches six blocks");
+                test(a.hasPage(),"A successful magnet edit keeps its own pack page open");
                 t.clear();
                 t.stand(13,11);
                 t.put(0,bag("Pickup",1));
                 t.place(16,11);
             }
             case 253 -> {
+                test(!a.hasPage(),"A replacement pack closes the old page");
                 t.stand(10,11);
                 loose=drop(17,11,new ItemStack(IRON,3));
             }
@@ -272,6 +314,28 @@ final class TrailGear {
             case 301 -> {
                 test(loose.isValid() && placedBars()==4,"Placed contact pickup refuses non-matching cargo");
                 loose.getStore().removeEntity(loose,RemoveReason.REMOVE);
+                t.clear();
+                t.put(0,bag(null,1));
+                t.put(1,bag("Pickup",2));
+                for (int i=2; i<t.bar.getCapacity(); i++) t.put(i,new ItemStack(COPPER,25));
+                for (short i=0; i<t.pockets.getCapacity(); i++)
+                    t.pockets.setItemStackForSlot(i,new ItemStack(COPPER,25),false);
+                loose=drop(10,11,new ItemStack(IRON,3));
+            }
+            case 326 -> {
+                test(!loose.isValid() && Pack.read(t.get(0)).total(new ItemStack(IRON))==1
+                    && Pack.read(t.get(1)).total(new ItemStack(IRON))==5,
+                    "A second pack collects matching items even when all ordinary slots are full");
+                t.clear();
+                t.put(0,bag(null,1));
+                t.put(1,bag("Advanced_Magnet",2));
+                t.stand(17,11);
+                loose=drop(11,11,new ItemStack(IRON,3));
+            }
+            case 349 -> {
+                test(!loose.isValid() && Pack.read(t.get(0)).total(new ItemStack(IRON))==1
+                    && Pack.read(t.get(1)).total(new ItemStack(IRON))==5 && placedBars()==4,
+                    "A second pack's magnet can take a drop beyond contact range exactly once");
                 t.clear();
             }
         }

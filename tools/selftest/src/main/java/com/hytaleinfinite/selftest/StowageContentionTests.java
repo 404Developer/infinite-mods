@@ -306,7 +306,8 @@ final class StowageContentionTests {
         if (!resume) switch (t) {
             case 8 -> link();
             case 14 -> user.click("Select");
-            case 20 -> user.click("Connected");
+            case 20 -> test(port(0,0).stockSources().size() == size,
+                "New controllers discover the entire connected wall before the first bus quote");
             case 27 -> user.dismiss();
             case 53 -> pattern();
         }

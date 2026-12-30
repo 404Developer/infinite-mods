@@ -13,6 +13,37 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 final class WildsChecks {
     private WildsChecks() {}
 
+    private static StowageSettings policy(String object) {
+        return StowageSettings.CODEC.decode(BsonDocument.parse(object), new ExtraInfo());
+    }
+
+    private static void carrying() {
+        var defaults = policy("{}");
+        check(defaults.itemBatch()==4 && defaults.liquidBatch()==500 && defaults.compacting(2)==4608
+            && defaults.compacting(3)==41472 && defaults.multiplier(3,false)==32 && defaults.multiplier(3,true)==16,
+            "Reference defaults for drawer operations");
+        var batches = policy("{DrawerFactors:[1,3,5,7],LiquidFactors:[-1,2,18,100],DrawerItemBatch:0,DrawerLiquidBatch:99999,CompactingMultiplier:1}");
+        var copy = StowageSettings.CODEC.decode(StowageSettings.CODEC.encode(batches, new ExtraInfo()), new ExtraInfo());
+        check(copy.itemBatch()==1 && copy.liquidBatch()==64000 && copy.compacting(2)==576
+            && copy.multiplier(3,false)==7 && copy.multiplier(0,true)==1 && copy.multiplier(3,true)==32
+            && policy("{LiquidFactors:[4,6]}").multiplier(3,true)==16, "Validate and retain the drawer configuration");
+        check(defaults.limit() == 0 && defaults.allows(4, 1) && defaults.allows(99, 7)
+            && defaults.speed(5) == 100 && defaults.speed(100) == 100, "Carrying is unrestricted by default");
+        var cap = policy("{PackLimit:4}");
+        check(cap.speed(9) == 100 && cap.allows(3, 1) && !cap.allows(4, 1) && !cap.allows(3, 2)
+            && !cap.allows(Integer.MAX_VALUE, 1), "Admission counts a nested pack or pending arrival");
+        var slow = policy("{SlowPacks:true}");
+        check(slow.allows(8, 1) && slow.speed(3) == 100 && slow.speed(4) == 90
+            && slow.speed(Integer.MAX_VALUE) == 50, "Slowdown alone does not limit incoming packs");
+        var both = policy("{PackLimit:4,SlowPacks:true,FullSpeedPacks:2,PackPenaltyPercent:10}");
+        var saved = StowageSettings.CODEC.encode(both, new ExtraInfo());
+        var restored = StowageSettings.CODEC.decode(saved, new ExtraInfo());
+        check(restored.speed(1) == 100 && restored.speed(2) == 100 && restored.speed(4) == 80
+            && restored.speed(100) == 50 && !restored.allows(4, 1), "Previous four-pack policy survives restart");
+        var clamped = policy("{PackLimit:-4,SlowPacks:true,FullSpeedPacks:0,PackPenaltyPercent:500}");
+        check(clamped.allows(4, 1) && clamped.speed(1) == 100 && clamped.speed(2) == 50, "Bounds on carrying settings");
+    }
+
     static void run(String ore) {
         var rock = new ItemStack(ore,8);
         for (var id : List.of(Fitting.CARRIER.id, Fitting.CARRIER.upgrade)) {
@@ -62,8 +93,7 @@ final class WildsChecks {
         check(WildsCarrier.supported("Chicken",false) && !WildsCarrier.supported("Spider",false)
             && WildsCarrier.supported("Spider",true) && !WildsCarrier.supported("Boss",true)
             && !WildsCarrier.supported("Player",true) && !WildsCarrier.supported("Tamed_Wolf",true), "Closed capture policy");
-        check(WildsLoad.speed(1) == 100 && WildsLoad.speed(2) == 100 && WildsLoad.speed(4) == 80
-            && WildsLoad.speed(100) == 50, "Bound the walking penalty");
+        carrying();
         check(child.manual(Pack.read(shell).write(shell)) == 1 && WildsLoad.weight(child.write(new ItemStack(Pack.FIELD))) == 2,
             "Nested weight");
         var plans = new WildsPlans();

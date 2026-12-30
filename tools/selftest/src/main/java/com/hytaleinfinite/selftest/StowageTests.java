@@ -169,6 +169,18 @@ public final class StowageTests extends JavaPlugin {
 
     private void schedule() {
         // Trials run in registration order with an interval for both clients to dismiss their pages.
+        var pumps = new StowagePumpTests(world, a, this::check);
+        extra.add(new Stage("Carried buckets and protected source blocks", 219, pumps::play, pumps::verify));
+        var potions=new StowagePotionTests(world,this::check);
+        extra.add(new Stage("Personal potion conditions",529,potions::play,() -> {}));
+        var inventory = new StowageBrowseTests(world, a, this::check);
+        extra.add(new Stage("Carried pack inventory and quick stashing", 73, inventory::play, () -> {}));
+        var nativePair = new StowageRecipeChainTests(world, a, this::check);
+        extra.add(new Stage("Reciprocal Farmingbench prices", 28, nativePair::play, nativePair::verify));
+        var tanks = new StowageTankTests(world, a, this::check);
+        extra.add(new Stage("Paid tank tiers, shared fittings and overflow", 216, tanks::play, tanks::verify));
+        var templates = new StowageSettingsTests(world, a, b, this::check);
+        extra.add(new Stage("Store Card slot templates", 109, templates::template, () -> templates.verifyTemplate(10)));
         var range = new NetworkRangeTests(world,a,b,this::check);
         extra.add(new Stage("Maximum drawer radius and link limits", 285, range::play, range::verify));
         var bench = new StowageWorkbenchTests(world,a,this::check);
@@ -192,11 +204,15 @@ public final class StowageTests extends JavaPlugin {
             extra.add(new Stage("Glyph catalogue and stock alarm", 359, glyph::play, () -> {}));
         }
         var bulk = new BulkTests(world, a, b, family, this::check);
-        extra.add(new Stage("Bulk workshop", 399, bulk::play, bulk::verify));
+        extra.add(new Stage("Bulk workshop", 488, bulk::play, bulk::verify));
         var gear = new GearTests(world, a, this::check);
-        extra.add(new Stage("Portable and store fittings", 225, gear::play, gear::verify));
+        extra.add(new Stage("Portable and store fittings", 253, gear::play, gear::verify));
+        var appearance = new AppearanceTests(world, this::check);
+        extra.add(new Stage("Pack trim and timber regions", 259, appearance::play, appearance::verify));
+        var portable = new PortableStoreTests(world, this::check);
+        extra.add(new Stage("Portable kit and Travel Trunk transfers", 419, portable::play, portable::verify));
         trail = new TrailTests(world, a, partner("Circuitry"), this::check);
-        extra.add(new Stage("Trail gear and fresh worlds", 1015, trail::play, () -> {}));
+        extra.add(new Stage("Trail gear and fresh worlds", 1065, trail::play, () -> {}));
         trials = new ServiceTrials(world, partner("Rootstock"), this::check);
         extra.add(new Stage("Service permissions, tanks and third-party recipes", 955, trials::play, trials::verify));
         var fronts = new FrontTests(world, a, b, this::check);
@@ -210,13 +226,17 @@ public final class StowageTests extends JavaPlugin {
         var feed = new MachineFeedTests(world, a, this::check);
         extra.add(new Stage("Gravity feed and pumps", 224, feed::play, feed::verify));
         var intake = new StowageIntakeTests(world, a, this::check);
-        extra.add(new Stage("Reviewed intake and compaction", 140, intake::play, intake::verify));
+        extra.add(new Stage("Reviewed intake and compaction", 180, intake::play, intake::verify));
+        var refill = new StowageRefillTests(world, a, this::check);
+        extra.add(new Stage("Automatic Refill and hotbar destinations", 127, refill::play, () -> {}));
+        var layout = new StowageLayoutTests(world, a, this::check);
+        extra.add(new Stage("Search, sort and restore a pack", 132, layout::play, layout::verify));
         var network = new NetworkTests(world, a, b, family, this::check);
         extra.add(new Stage("Controller networks", 799, network::play, network::verify));
         var scales = new StowageScaleTests(world, a, this::check);
         extra.add(new Stage("Stack fittings and counted stock", 86, scales::play, scales::verify));
         var linked = new StowageCompressionTests(world, a, this::check);
-        extra.add(new Stage("Consecutive compression slots", 60, linked::play, linked::verify));
+        extra.add(new Stage("Consecutive compression slots and fronts", 114, linked::play, linked::verify));
         var wilds = new WildsTests(world, a, b, family, this::check);
         extra.add(new Stage("Bedroll and creature carrier", 799, wilds::play, wilds::verify));
         var reels = new StowageReelTests(world, a, b, this::check);
@@ -657,7 +677,19 @@ public final class StowageTests extends JavaPlugin {
 
     /** Exercise actual partner items through public ports without adding plugin dependencies. */
     private void checkFamilyItems() {
-        if (partner("Circuitry")) check(!new CarryCase().takes(bag.get()), "Carry Case refuses a loaded pack");
+        if (partner("Circuitry")) {
+            var portable = new CarryCase();
+            check(!portable.takes(bag.get()), "Carry Case refuses a loaded pack");
+            var shades = List.of("", "Red", "Yellow", "Blue", "Orange", "Green", "Violet");
+            for (var metal : List.of("Field","Copper","Iron","Gold","Cobalt","Adamantite")) {
+                for (var cloth : shades) for (var trim : shades) {
+                    var base = "Stowage_"+metal+(cloth.isEmpty() ? "" : "_"+cloth)+"_Pack";
+                    var raw = new ItemStack(trim.isEmpty() ? base : "*"+base+"_State_Trim"+trim);
+                    check(raw.isValid() && Containers.holdsItems(raw) && !portable.takes(raw),
+                        "Unfilled pack stays outside a Carry Case / "+raw.getItemId());
+                }
+            }
+        }
         var controller = port(HOME);
         var chest = port(CHEST);
         for (var id : List.of("Kinetic_Cogwheel", "Circuitry_Core_Silicon", "Signals_Lever",

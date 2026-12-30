@@ -77,6 +77,43 @@ final class FinishChecks {
             saved.finish(Finish.barrel(3));
             check(!saved.intact(), "Reject barrel parts on tank");
         }
+        var panels = new HashSet<String>();
+        for (var side : Finish.PANEL_WOODS) for (var face : Finish.PANEL_WOODS) for (var frame : Finish.PANEL_WOODS) {
+            var design = Finish.panels(side, face, frame);
+            bill.clear();
+            check(panels.add(design.code()) && design.equals(Finish.read(design.write(blank)))
+                && design.cost(Finish.NATURAL, bill) == 3 && design.cost(design, bill) == 0
+                && bill.values().stream().mapToInt(Integer::intValue).sum() == 3, "Three-piece brush " + design.code());
+            for (int part = 0; part < 3; part++) {
+                bill.clear();
+                var changed = design.panels().next(part);
+                check(changed.cost(design, bill) == 1 && bill.equals(Map.of(changed.panels().at(part).plank(), 1)),
+                    "Pay once for panel " + part);
+            }
+            var tank = Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_Fluid_Drawer_2")));
+            tank.body(1).insert("Water", 2345, false);
+            tank.toggle(1);
+            tank.finish(design);
+            var saved = Cistern.read(tank.drops().getFirst());
+            check(saved != null && saved.finish().equals(design.code()) && saved.locked(1) && saved.body(1).amount() == 2345,
+                "Three-piece liquid drawer " + design.code());
+            var tray = NetworkChecks.create(Cabinet.DRAWER);
+            tray.finish(design);
+            var taped = Packed.read(Packed.write(tray, new ItemStack(Cabinet.DRAWER)));
+            check(taped != null && taped.finish().equals(design.code()), "Three-piece tape " + design.code());
+        }
+        check(panels.size() == 27, "Only the three supported woods for each panel");
+        var pale = Finish.panels(Finish.Timber.Lightwood, Finish.Timber.Lightwood, Finish.Timber.Lightwood);
+        var wood = Finish.frame(Finish.Timber.Lightwood);
+        bill.clear();
+        check(pale.cost(wood, bill, Cabinet.DRAWER) == 0 && pale.cost(wood, bill, "Stowage_Fluid_Drawer") == 1
+            && pale.cost(wood, bill, StoreKind.ECHO) == 1 && bill.equals(Map.of(Finish.LIGHT, 2)), "Compare actual old faces");
+        var chest = NetworkChecks.create(Cabinet.CHEST);
+        chest.finish(pale);
+        var cistern = Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_Field_Cistern")));
+        cistern.finish(pale);
+        check(!chest.available() && !cistern.intact() && rejects("Example:Frame", Finish.LIGHT, pale, Cabinet.CHEST),
+            "Frame pieces only on compatible stores");
         for (int bits = 0; bits < 128; bits++) {
             var design = Finish.barrel(bits);
             bill.clear();
@@ -123,7 +160,7 @@ final class FinishChecks {
         check(codes.size() == 81 && codes.contains(""), "All body and trim combinations including original");
         timber(blank);
         for (String data : new String[]{"2/Green_Red", "1/Green_Future", "1/Natural_Natural",
-                "1/Inlay_-1", "1/Inlay_128", "1/Frame_Missing", ""}) {
+                "1/Panels_", "1/Panels_LLRR", "1/Panels_RXB", "1/Inlay_-1", "1/Inlay_128", "1/Frame_Missing", ""}) {
             var shell = blank.withMetadata(Finish.DATA, data);
             check(Finish.read(shell) == null && !Finish.blank(shell) && Finish.NATURAL.write(shell) == null,
                 "Refuse to overwrite unrecognised data " + data);

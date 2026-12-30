@@ -14,6 +14,7 @@ final class RackMatrixChecks {
     private static final List<String> GRADES = List.of("8","16","24","32","Single","Max");
 
     static void run(String ore) {
+        oldLimits();
         check(GRADES.size() == DrawerFittings.SIZES.size() && GRADES.containsAll(DrawerFittings.SIZES),
             "Supported capacity fittings");
         check(exercise(ore,DrawerFittings.empty(),1,4)==343, "All four-socket layouts");
@@ -24,6 +25,47 @@ final class RackMatrixChecks {
                 && !draw(Cabinet.CHEST).fit(rack) && !tank("Stowage_Field_Cistern").fit(rack),
                 "Other store families refuse " + grade);
         }
+    }
+
+    private static void oldLimits() {
+        for (int cells : new int[]{1,2,4}) for (String grade : List.of("8","16","24","32")) {
+            var tank = tank("Stowage_Fluid_Drawer" + (cells == 1 ? "" : "_" + cells));
+            var rack = DrawerFittings.empty().install(DrawerFittings.PREFIX + grade, 4);
+            check(tank.fit(rack), "Prepare the old " + grade + " drawer");
+            int old = 32_000 / cells * Integer.parseInt(grade), limit = old / 2;
+            var raw = Cistern.CODEC.encode(tank).asDocument();
+            for (var value : raw.getArray("Cells")) {
+                var cell = value.asDocument();
+                cell.put("Liquid", new BsonString("Water"));
+                cell.put("Volume", new org.bson.BsonInt32(old));
+                cell.put("Locked", org.bson.BsonBoolean.TRUE);
+            }
+            var loaded = Cistern.CODEC.decode(raw);
+            check(loaded.intact() && loaded.volume()==(long)old*cells && !loaded.fit(DrawerFittings.empty()),
+                "Old maximum survives the new fluid allowance");
+            for (int i = 0; i < cells; i++) {
+                var body = loaded.body(i);
+                check(body.capacity()==limit && body.amount()==old && body.insert("Water", 1, true)==0
+                    && body.insert("Water", 1, false)==0 && body.extract("Water", old - limit, true)==old - limit
+                    && body.amount()==old && body.extract("Water", 1, false)==1, "Only withdrawal above the new limit");
+                loaded = Cistern.read(loaded.drops().getFirst());
+                body = loaded.body(i);
+                check(loaded.locked(i) && body.amount()==old-1 && body.extract("Water", old - limit, false)==old - limit
+                    && body.insert("Water", 500, false)==1 && body.amount()==limit
+                    && body.extract("Water", MAX, false)==limit, "Restore and drain paid volume exactly once");
+            }
+        }
+        var original = StowageSettings.current();
+        var drawer = draw(StoreKind.COMPACT + 2);
+        var base = new ItemStack("Ingredient_Bar_Copper");
+        check(drawer.acceptAmount(base, MAX, false)==4608, "Seed the reference compacting limit");
+        try {
+            StowageSettings.use(StowageSettings.CODEC.decode(BsonDocument.parse("{CompactingMultiplier:1}")));
+            var old = Packed.read(Packed.write(drawer, new ItemStack(drawer.spec().id())));
+            check(old != null && old.quantity(base)==4608 && old.capacity(0)==576 && old.acceptAmount(base, 1, false)==0
+                && old.withdrawAmount(base, 4033, false)==4033 && old.acceptAmount(base, 3, false)==1
+                && old.quantity(base)==576, "Lower configured limits preserve the paid press balance");
+        } finally { StowageSettings.use(original); }
     }
 
     private static int exercise(String ore, DrawerFittings rack, int multiplier, int slots) {
@@ -117,7 +159,8 @@ final class RackMatrixChecks {
     private static void fluids(DrawerFittings rack, int multiplier, int cells) {
         var tank = tank("Stowage_Fluid_Drawer" + (cells==1 ? "" : "_" + cells));
         int base = 32000/cells;
-        int count = limit(base,1000,multiplier);
+        int fluidFactor = multiplier <= 0 ? multiplier : multiplier >> rack.count();
+        int count = limit(base,1000,fluidFactor);
         expect(tank.fit(rack),"Fit " + cells + " reservoirs");
         for (int i=0; i<cells; i++) {
             var bank = tank.body(i);
@@ -130,7 +173,7 @@ final class RackMatrixChecks {
         expect(loaded!=null && same(loaded.fittings(),rack),"Liquid fittings after reload");
         for (int i=0; i<rack.count(); i++) {
             int scale = multiplier<=0 ? 1 : multiplier/Integer.parseInt(rack.id(i).substring(DrawerFittings.PREFIX.length()));
-            boolean fits = count<=limit(base,1000,scale);
+            boolean fits = count<=limit(base,1000,scale >> (rack.count()-1));
             var trial = loaded.clone();
             expect(trial.fit(rack.remove(i))==fits && trial.body(cells-1).amount()==count,"Fluid reduction " + i);
         }
@@ -147,7 +190,8 @@ final class RackMatrixChecks {
 
     private static void compact(DrawerFittings rack, int multiplier, int forms) {
         var shelf = draw(StoreKind.COMPACT+forms);
-        int count = limit(32*64,64,multiplier);
+        int capacity = forms == 3 ? 41472 : 4608;
+        int count = limit(capacity,64,multiplier);
         var base = new ItemStack("Ingredient_Bar_Copper");
         var top = new ItemStack(forms==3 ? "Stowage_Copper_Crate" : "Stowage_Copper_Bundle");
         int ratio = forms==3 ? 81 : 9;
@@ -158,7 +202,7 @@ final class RackMatrixChecks {
         expect(loaded!=null && same(loaded.fittings(),rack) && loaded.count(forms-1)==count/ratio
             && loaded.count(0)==count && StockView.snapshot(loaded).stock().equals(List.of(new StockView.Balance(base,count))),
             "Canonical compacted base units after packing");
-        reductions(loaded,rack,multiplier,count,32*64);
+        reductions(loaded,rack,multiplier,count,capacity);
         expect(loaded.withdrawAmount(base,MAX,false)==count && loaded.count(forms-1)==0
             && loaded.fit(DrawerFittings.empty()), "Full compacted withdrawal");
     }

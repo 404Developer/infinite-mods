@@ -29,7 +29,7 @@ final class SlotPlan {
         var copy = new SlotPlan(size);
         copy.display = display;
         copy.turn = turn;
-        for (int i = 0; i < flags.length; i++) {
+        for (int i = 0; i < Math.min(size, flags.length); i++) {
             copy.flags[i] = flags[i];
             if (sample(i) != null) copy.samples.setItemStackForSlot((short) i, sample(i), false);
         }
@@ -37,13 +37,44 @@ final class SlotPlan {
     }
 
     boolean valid(Cabinet tray, boolean recovering) {
-        if (!tray.plannable() || samples == null || samples.getCapacity() != tray.slots()
-                || flags == null || flags.length != tray.slots() || display < -1 || display >= flags.length
+        return tray.plannable() && valid(tray.items(), recovering, false);
+    }
+
+    boolean validPack(SimpleItemContainer items) {
+        return display == -1 && turn == 0 && valid(items, false, true);
+    }
+
+    int size() { return flags == null ? 0 : flags.length; }
+
+    boolean portable() {
+        if (size() < 1 || size() > 132 || !valid(new SimpleItemContainer((short)size()), false, false)) return false;
+        for (int i = 0; i < size(); i++) {
+            var s = sample(i);
+            if (s != null && (StorePreset.CARD.equals(s.getItemId()) || !Cargo.allowed(s))) return false;
+        }
+        return true;
+    }
+
+    /** Refuse to truncate any setting on transfer to a smaller destination. */
+    SlotPlan fit(Cabinet target) {
+        if (!target.available() || !target.plannable() || !portable() || display >= target.slots()) return null;
+        for (int i = 0; i < size(); i++) {
+            if (flags[i] == 0 && sample(i) == null && i != display) continue;
+            if (i >= target.slots() || target.linked(i) != null) return null;
+        }
+        var result = copy(target.slots());
+        return result.valid(target,false) ? result : null;
+    }
+
+    private boolean valid(SimpleItemContainer items, boolean recovering, boolean pack) {
+        if (samples == null || samples.getCapacity() != items.getCapacity()
+                || flags == null || flags.length != items.getCapacity() || display < -1 || display >= flags.length
                 || turn < 0 || turn > 3) return false;
         for (int i = 0; i < flags.length; i++) {
             var sample = sample(i);
             if ((flags[i] & ~3) != 0 || sample != null && (!Cargo.retained(sample, recovering) || sample.getQuantity() != 1)) return false;
-            var stack = tray.items().getItemStack((short) i);
+            if (pack && reserved(i)) return false;
+            var stack = items.getItemStack((short) i);
             if (reserved(i) && !ItemStack.isEmpty(stack) && !Cargo.same(stack, sample)) return false;
         }
         return true;

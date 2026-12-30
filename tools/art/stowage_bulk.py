@@ -9,7 +9,7 @@ TOOLS = {
     "Puller": ("00100 00100 10101 01110 00100", "Pull from the selected side into one front."),
     "Signal": ("00001 00001 00101 00101 10101", "Send the fill level of one front to signal readers."),
     "Overflow": ("01110 10001 01010 00100 00100", "Confirm disposal of held surplus at a full locked item front."),
-    "Provider": ("00100 00100 11111 00100 00100", "Creative only. Request a copy of a plain locked sample."),
+    "Provider": ("00100 00100 11111 00100 00100", "Creative operators can supply a stack or authorise machine copies of a locked item or liquid."),
     "Spring": ("00100 01110 11111 10111 01110", "Grow water in a liquid drawer beside a water source."),
     "Drip": ("00100 00100 00000 00100 01110", "Drip lava into a liquid drawer beside a lava source."),
     "Obsidian": ("00010 01110 11011 10011 01110", "Grow volcanic glass between water and lava sources."),

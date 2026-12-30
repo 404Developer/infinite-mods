@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** Exercise real socket edits, a nested editor, placed and carried collectors, and a protected drop. */
@@ -171,7 +172,37 @@ final class GearTests {
         user.input(bindings.get(key), InputActionTrigger.Completed);
     }
 
+    private static final String[] SOCKETS = {"Tool_Selector","Input_Filter","Output_Filter","Deposit","Restock","Refill","Pickup"};
+
+    private void numbered(int tick) {
+        if (tick == 0) {
+            var shell = new ItemStack("Stowage_Adamantite_Pack");
+            var bag = Pack.read(shell);
+            for (String name : SOCKETS) require(bag.fit(new ItemStack("Stowage_" + name)), "Pay for " + name);
+            set(0, bag.write(shell));
+        }
+        int index = tick/4;
+        var name = "Stowage_Toggle_Fitting_" + (index+2);
+        if (tick%4 == 0 || tick%4 == 2) {
+            user.input(name,InputActionTrigger.Started);
+            user.input(name,InputActionTrigger.Completed);
+            return;
+        }
+        var bag = Pack.read(slot(0));
+        for (int i=0; i<SOCKETS.length; i++) {
+            boolean enabled = tick%4 == 3 || i!=index+1;
+            require(bag.fitted("Stowage_" + SOCKETS[i])==enabled,
+                name + " changes only its own fitting on Started (" + SOCKETS[i] + ")");
+        }
+        require(Pack.read(slot(1)).fitted("Stowage_Tool_Selector"), "A numbered key leaves the other pack alone");
+        if (tick == 23) set(0,axe);
+    }
+
     void play(int step) {
+        if (step >= 229 && step < 253) {
+            numbered(step - 229);
+            return;
+        }
         switch (step) {
             case 0 -> prepare();
             case 4 -> user.click("Belt",1,false);
@@ -274,6 +305,21 @@ final class GearTests {
             }
             case 219 -> {
                 var actor = user.ref().getReference();
+                var target = new Vector3i(x(SHELF)+4, y(SHELF)+1, z(SHELF));
+                StowageMouse.press(user,target,null,false);
+                StowageMouse.press(user,new Vector3i(target).add(1,0,0),null,true);
+                require(axe.equals(slot(0)), "Release and off-ray press leave the axe alone");
+                try (var veto = MachinePermissions.register(c -> c.kind()==MachinePermissions.Kind.BREAK
+                        && c.world()==world ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS)) {
+                    StowageMouse.press(user,target,null,true);
+                    require(axe.equals(slot(0)), "Vetoed block press leaves the axe alone");
+                }
+                StowageMouse.press(user,target,null,true);
+                require(pick.equals(slot(0)) && axe.equals(Pack.read(slot(1)).items().getItemStack((short)0)),
+                    "The first native primary press equips the pickaxe before the strike");
+                var paid = slot(1);
+                StowageMouse.press(user,target,null,true);
+                require(paid==slot(1), "Repeating a press does not rewrite the selected pack");
                 Player.setGameMode(actor, GameMode.Creative, actor.getStore());
                 set(0, new ItemStack(Pack.FIELD));
             }

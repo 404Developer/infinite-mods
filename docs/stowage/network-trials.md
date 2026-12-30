@@ -5,6 +5,43 @@ a crafting processor and a live Stowage wall in a disposable Hytale 0.8.3
 world. These automated checks use the integrated build and scripted players.
 For a multiplayer check, see [Two players and the last copper bar](#two-players-and-the-last-copper-bar).
 
+## Development builds with API 0.10.0
+
+**A05 · paid storage.** An operator can allow a fitting to destroy physical
+overflow. A Storage Bus still owes every unit it accepts. The bus uses
+`StockTransfer` when it checks space and when it moves stock. A Creative
+machine grant cannot make a sample available to the network.
+
+Run `./gradlew selfTest -PkineticTest=stowageLattice` against matching 0.8.3
+assets. `StowageLatticeTests` installs the fittings through the workshop menu,
+reads the warning and confirms it. The trial exercises these cases with an
+online bus and checks the same balances again after restart.
+
+| Test | Result |
+| --- | --- |
+| `privateStock` | A full barrel held 675 copper. Its physical face offered to take another. The bus refused both the quote and the payment for item 676. |
+| `paidLiquid` | A drawer held 31,998 of 32,000 mB. Previewing seven left it untouched. Paying deposited two. A second offer returned zero while the ordinary pipe still quoted seven. |
+| `suppliedLiquid` | A permitted machine drew seven from a 1,234 mB sample without depleting it. The bus saw zero and refused payment. Revoking the grant stopped machine output. The original sample survived restart. |
+
+These checks are separate from a Lattice Void Card. They also leave ordinary,
+explicitly armed pipe disposal available outside paid transfers.
+
+**A06 · tunnels and Quantum Links.** A tunnel outlet cannot take liquid back.
+The source tank now holds the offer until the receiver answers, then pays only
+what arrived. Tanks without that reservation, including Kinetic tanks, get any
+refusal back on their own face. An older tank that can only be drained still
+uses the ordinary fallback and logs any loss. A request sent to another world
+keeps the paid-stock rule, so a Creative sample stays out of the counts there.
+
+`StowageExchangeTests` runs at the end of `stowageLattice`, on two world threads
+and again after restart.
+
+| Source | Offer refused | Two of seven accepted | After restart |
+| --- | --- | --- | --- |
+| Cistern through a Quantum Link | 41 mB kept | 39 mB left | 37 mB left |
+| Kinetic tank through a local tunnel | 41 mB kept | 39 mB left | 35 mB left |
+| Kinetic tank through a Quantum Link | 39 mB kept | 37 mB left | 33 mB left |
+
 ## Preview .4
 
 The [216-item workshop](https://github.com/404Developer/infinite-mods/tree/21d9f249ce38e3784c78fa2941dbb3278e2e3122)

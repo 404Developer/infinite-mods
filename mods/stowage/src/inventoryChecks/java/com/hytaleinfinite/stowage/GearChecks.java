@@ -15,6 +15,23 @@ final class GearChecks {
         var ore = new ItemStack(metal, 4);
         var tagged = new ItemStack(metal, 2, new BsonDocument("Origin", new BsonString("Foothills")));
         var torch = new ItemStack(light, 11);
+        NestedChecks.run(torch);
+        var divided = Cabinet.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_Field_Limited_Barrel_3")));
+        divided.id = java.util.UUID.randomUUID();
+        check(divided.put(0, ore, false) == 4 && divided.put(2, torch, false) == 11,
+            "Seed a limited barrel with an empty middle compartment");
+        check(Collectors.intake(divided, torch) == 11 && divided.count(2) == 22 && divided.count(1) == 0,
+            "Collectors prioritise a matching third front");
+        check(Collectors.intake(divided, tagged) == 2 && divided.count(1) == 2 && divided.count(0) == 4,
+            "Collectors can use an empty middle front for a different variant");
+        for (int size : new int[] {0, 1, 23, 24, 25, 47, 48, 49, 192, 2051}) {
+            var seen = new java.util.BitSet();
+            for (int pulse = 0; pulse * 24 < size; pulse++) {
+                int first = Collectors.firstCandidate(10L * (pulse + 17), size);
+                for (int i = 0; i < Math.min(size, 24); i++) seen.set((first + i) % size);
+            }
+            check(seen.cardinality() == size, "Rejected drops cannot permanently starve the tail of a pile of " + size);
+        }
         var shell = new ItemStack("Stowage_Adamantite_Pack");
         var childShell = new ItemStack(Pack.IRON);
         var bag = Pack.read(shell);
@@ -67,6 +84,46 @@ final class GearChecks {
                     check(limits.sample(new ItemStack(metal, 1, new BsonDocument("Lot", new BsonInt32(i))), n), "Sample slot " + i);
                 }
                 check(!limits.sample(torch, n) && limits.write(module) != null, "Bounded sample count " + id);
+                var active = new SimpleItemContainer((short) 1);
+                active.setItemStackForSlot((short) 0, limits.write(module), false);
+                var editor = new GearPanel();
+                editor.enter("");
+                for (int i = n - 1; i >= 0; i--) {
+                    editor.edit(active, "RigSamples", null, i, true);
+                    var saved = FittingRule.read(active.getItemStack((short) 0));
+                    check(editor.changed() && saved != null && ItemStack.isEmpty(saved.samples.getItemStack((short) i)),
+                        "Remove sample " + i + " from " + id);
+                }
+            }
+        }
+        for (var role : new Fitting[]{Fitting.INPUT, Fitting.REFILL, Fitting.CONSUMABLE, Fitting.TOOL}) {
+            for (var id : new String[]{role.id, role.upgrade}) {
+                var module = new ItemStack(id);
+                var old = FittingRule.read(module);
+                old.samples = new SimpleItemContainer((short) 9);
+                int last = role.advanced(module) ? 8 : 3;
+                old.mode = FittingRule.Mode.EXACT;
+                old.samples.setItemStackForSlot((short) last, ore.withQuantity(1), false);
+                var migrated = FittingRule.read(module.withMetadata(FittingRule.DATA, old));
+                int advertised = switch (role) {
+                    case INPUT -> last == 8 ? 16 : 9;
+                    case REFILL -> last == 8 ? 12 : 6;
+                    case CONSUMABLE -> last == 8 ? 8 : 4;
+                    default -> 8;
+                };
+                check(FittingRule.limit(module) == advertised && migrated != null && migrated.matches(ore, null)
+                    && !migrated.matches(tagged, null) && migrated.visibleSamples(module) == Math.max(last + 1, advertised)
+                    && migrated.write(module) != null, "Preserve old sample at " + last + " for " + id);
+                if (last == 8 && advertised == 8) {
+                    var oldTray = new SimpleItemContainer((short) 1);
+                    oldTray.setItemStackForSlot((short) 0, migrated.write(module), false);
+                    var editor = new GearPanel();
+                    editor.enter("");
+                    editor.edit(oldTray, "RigSamples", null, 8, true);
+                    var cleared = FittingRule.read(oldTray.getItemStack((short) 0));
+                    check(editor.changed() && cleared != null && cleared.visibleSamples(module) == 8 && cleared.samples.isEmpty(),
+                        "Ninth legacy sample is removable but cannot be refilled");
+                }
             }
         }
 

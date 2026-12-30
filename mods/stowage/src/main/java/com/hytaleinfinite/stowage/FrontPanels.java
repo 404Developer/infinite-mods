@@ -205,9 +205,9 @@ final class FrontPanels {
                 }
                 pose = Blocks.rotation(world, x, y, z);
                 face = Direction.SOUTH.toWorld(pose);
-                if (face.dy != 0 || !Blocks.isClear(Blocks.type(world, x + face.dx, y, z + face.dz))) return;
+                if (!Blocks.isClear(Blocks.type(world, x + face.dx, y + face.dy, z + face.dz))) return;
             }
-            if (dx * face.dx + dz * face.dz >= -.5) continue;
+            if (dx * face.dx + dy * face.dy + dz * face.dz >= -.5) continue;
             // A crosshair on a far corner of a dense wall takes priority over nearer rows.
             double depth = viewer.gaze.dot(dx, dy, dz);
             double weight = depth > 0 && distance - depth * depth < .76 ? distance - RANGE * RANGE : distance;

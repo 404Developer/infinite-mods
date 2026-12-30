@@ -27,7 +27,8 @@ infiniteMod {
         stowage -> "com.hytaleinfinite.selftest.StowageTests"
         else -> "com.hytaleinfinite.selftest.SelfTestPlugin"
     }
-    dependencies.put("Infinite:API", "*")
+    // One migration probe also runs against the original pack before upgrade and after rollback.
+    dependencies.put("Infinite:API", if (migration) ">=0.9.0" else ">=0.10.0")
     if (migration) {
         optionalDependencies.put("Infinite:Stowage", "*")
         optionalDependencies.put("Infinite:Rootstock", "*")

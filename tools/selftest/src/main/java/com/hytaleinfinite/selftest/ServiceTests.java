@@ -352,7 +352,9 @@ final class ServiceTests {
             }
             case 384 -> b.click("Rig");
             case 388, 436 -> b.click("ServiceOpen");
-            case 392, 396, 400, 440, 444, 610, 614 -> b.click("ServiceMode");
+            case 392, 396, 400, 440, 444, 610, 614, 618 -> b.click("ServiceMode");
+            case 622 -> test(b.text("ServiceModeText").contains("Stamina below 40%"),
+                "Cycle from Antidote through Item conditions to the stamina threshold");
             case 404 -> b.click("Cargo",0,false);
             case 408, 416, 448, 678, 682 -> b.click("ServiceUse");
             case 412 -> test(b.text("Notice").contains("Warning") && count(other,POISON) == 2, "Explicit harmful preview");

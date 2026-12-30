@@ -32,6 +32,12 @@ final class StowageIntakeTests {
         require(Blocks.place(world, X+x,Y+y,Z+z,id,Direction.UP), "Place " + id);
     }
     private ItemPort tray(int level) { return ItemLookup.find(world,X,Y+level,Z,Direction.EAST); }
+    private ItemPort controller() { return ItemLookup.find(world,X+1,Y,Z,Direction.EAST); }
+    private long total(String id) {
+        long[] result = {0};
+        tray(0).visitStock((s,n) -> { if (id.equals(s.getItemId())) result[0]+=n; });
+        return result[0];
+    }
     private int count(int level,String key) {
         var sample = tray(level).extract(64,i -> key.equals(i.getItemId()),true);
         return ItemStack.isEmpty(sample) ? 0 : sample.getQuantity();
@@ -135,6 +141,43 @@ final class StowageIntakeTests {
             }
             case 136 -> require(press().insert(new ItemStack(BAR,19),false)==19 && stock(BAR)==1
                 && stock(BUNDLE)==2, "Two real nine-price batches, one left");
+            case 140 -> {
+                player.stand(X+.5,Y,Z+2.5);
+                put(1,-1,0,"Rock_Stone");
+                put(1,0,0,"Stowage_Store_Controller");
+                var metal = new ItemStack(METAL);
+                int max = metal.getItem().getMaxStack();
+                for (int i=0; i<25; i++) require(tray(0).insert(metal.withQuantity(max),false)==max, "Fill paid barrel");
+                require(tray(0).insert(metal.withQuantity(max-8),false)==max-8 && total(METAL)==26L*max-2
+                    && controller().insert(metal.withQuantity(7),true)==2, "Existing manual consent excludes automation");
+                player.open(StorePage.open(player.ref(),BlockModule.getBlockEntity(world,X,Y,Z)));
+            }
+            case 144 -> player.click("Rig");
+            case 148 -> player.click("RigConfig");
+            case 152 -> player.click("RigOption3");
+            case 156 -> player.click("RigOption5");
+            case 160 -> {
+                require(player.text("Notice").contains("PERMANENT LOSS") && player.text("RigReviewRule").contains("ports")
+                    && controller().insert(new ItemStack(METAL,7),true)==2, "Fresh warning does not authorise loss");
+                player.click("RigOption4");
+            }
+            case 164 -> {
+                require(player.text("RigOptionHint").contains("Armed"), "Port overflow armed");
+                player.dismiss();
+            }
+            case 170 -> {
+                var stack = new ItemStack(METAL,7);
+                long capacity = 26L*stack.getItem().getMaxStack();
+                bar.setItemStackForSlot((short)4,stack,false);
+                require(controller().canInsertAll(java.util.List.of(stack)) && controller().insert(stack,true)==7
+                    && total(METAL)==capacity-2, "Exact controller simulation leaves two spaces");
+                require(com.hytaleinfinite.api.item.Containers.move(bar,(short)4,controller(),7)==7
+                    && ItemStack.isEmpty(bar.getItemStack((short)4)) && total(METAL)==capacity,
+                    "Controller stores two, then discards five with consent");
+                var inputs=controller().stockInputs(stack);
+                require(inputs.size()==1 && inputs.getFirst().insertStock(stack,17,true)==17
+                    && total(METAL)==capacity, "One overflow outlet visible to a bulk stock route");
+            }
             case 68 -> {
                 var item = bar.getItemStack((short)2);
                 require(tray(0).insert(item,true)==6 && count(0,METAL)==0
@@ -148,6 +191,7 @@ final class StowageIntakeTests {
     void verify() {
         check.accept(stock(FIBRE)==1 && stock(BALE)==0 && stock(FELT)==1 && stock(BAR)==1 && stock(BUNDLE)==2,
             "Reload preserves compacted stock and unprocessed remainders");
-        check.accept(count(0,METAL)==6 && count(0,OTHER)==3, "Reload keeps paid stock without reviving the discarded piece");
+        check.accept(total(METAL)==26L*new ItemStack(METAL).getItem().getMaxStack() && count(0,OTHER)==3
+            && controller().insert(new ItemStack(METAL,7),true)==7, "Reload keeps real stock and the reviewed overflow rule");
     }
 }

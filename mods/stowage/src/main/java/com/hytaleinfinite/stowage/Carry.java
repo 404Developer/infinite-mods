@@ -1,6 +1,7 @@
 package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.protocol.ItemArmorSlot;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -10,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
+import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3d;
 
@@ -50,10 +52,67 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         return null;
     }
 
+    /** Automatic work visits every physical pack once, in the same order as manual selection. */
+    List<Slot> packs() {
+        var found = new ArrayList<Slot>();
+        var hand = hand();
+        if (Pack.isPack(hand.get())) found.add(hand);
+        var chest = worn();
+        if (chest != null) found.add(chest);
+        for (var bag : List.of(bar, pockets)) {
+            for (short i = 0; i < bag.getCapacity(); i++) {
+                if (bag == bar && i == active) continue;
+                if (Pack.isPack(bag.getItemStack(i))) found.add(new Slot(bag, i));
+            }
+        }
+        return found;
+    }
+
+    boolean owns(Slot slot) {
+        if (slot == null || !slot.operational() || !Pack.isPack(slot.get())) return false;
+        var root = slot.root();
+        return root.container() == bar || root.container() == pockets || root.equals(worn());
+    }
+
+    /** Only a successful server edit may advance the shell an open menu is following. */
+    void changed(Slot slot, ItemStack before, ItemStack after) {
+        if (after == null || slot.get() != after || player == null) return;
+        var ref = player.getReference();
+        if (ref == null || !ref.isValid()) return;
+        var body = ref.getStore().getComponent(ref, Player.getComponentType());
+        if (body != null && body.getPageManager().getCustomPage() instanceof StorePage page) {
+            if (slot.parent() == null) page.cargoChanged(slot, before, after);
+            else if (before != after && slot.outerBefore() != null)
+                page.cargoChanged(slot.root(), slot.outerBefore(), slot.root().get());
+        }
+    }
+
     ContainerPort receiver() { return receiver(false); }
 
     ContainerPort receiver(boolean hotbarFirst) {
         return new ContainerPort(hotbarFirst ? List.of(bar, pockets) : List.of(pockets, bar), List.of());
+    }
+
+    /** Inventory stashing moves ordinary supplies only. Never install, upgrade, link or discard by accident. */
+    int stash(Slot source, ItemStack shown, Slot target, ItemStack shell, int amount) {
+        if (TrunkStash.trunk(shell)) return TrunkStash.insert(this,source,shown,target,shell,amount,null,() -> true);
+        if (amount <= 0 || source == null || source.parent() != null || source.container() != bar && source.container() != pockets
+                || source.get() != shown || !Cargo.automatic(shown) || target == null || target.parent() != null
+                || source.equals(target) || target.get() != shell || !owns(target)) return 0;
+        long policy = FittingProviders.revision();
+        var bag = Pack.read(shell);
+        if (bag == null) return 0;
+        int moved = bag.insert(shown.withQuantity(Math.min(amount,shown.getQuantity())));
+        if (moved == 0) return 0;
+        var written = bag.write(shell);
+        if (written == null || policy != FittingProviders.revision() || source.get() != shown || target.get() != shell
+                || !source.container().removeItemStackFromSlot(source.index(),shown,moved,true,true).succeeded()) return 0;
+        if (policy == FittingProviders.revision() && target.replace(shell,written)) {
+            changed(target,shell,written);
+            return moved;
+        }
+        recover(shown.withQuantity(moved));
+        return 0;
     }
 
     /** Payment follows successful encoding. A listener moving the pack cancels the edit. */
@@ -62,6 +121,11 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
     }
 
     int load(Slot slot, Slot source, int limit, boolean pickup, Disposal.Receipt receipt) {
+        return load(slot,source,limit,pickup,receipt,() -> true);
+    }
+
+    int load(Slot slot, Slot source, int limit, boolean pickup, Disposal.Receipt receipt,
+             java.util.function.BooleanSupplier accessible) {
         long policy = FittingProviders.revision();
         var original = slot.get();
         var bag = Pack.read(original);
@@ -72,8 +136,9 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         ItemStack replaced = null;
         int n;
         if (pickup) n = bag.pickup(offer);
-        else if (Pack.isKit(stack.getItemId())) n = bag.upgrade(stack.getItemId()) ? 1 : 0;
-        else if (Fitting.type(stack) == Fitting.STACK && Fitting.STACK.index(bag.sockets()) >= 0) {
+        else if (Pack.isKit(stack.getItemId())) n = Refit.kit(stack) && bag.upgrade(stack.getItemId()) ? 1 : 0;
+        else if (Fitting.type(stack) == Fitting.STACK && Fitting.STACK.index(bag.sockets()) >= 0
+                && !StackScale.room(bag.sockets(), 3)) {
             replaced = bag.replaceScale(stack);
             n = replaced == null ? 0 : 1;
         }
@@ -86,12 +151,16 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         var written = bag.write(original);
         if (written == null || source.get() != stack || slot.get() != original
                 || !source.container().removeItemStackFromSlot(source.index(), stack, n, true, true).succeeded()) return 0;
-        if (Supply.permitted(stack,player) && policy == FittingProviders.revision() && slot.replace(original, written)) {
+        boolean committed = false;
+        try {
+            if (!accessible.getAsBoolean() || !Supply.permitted(stack,player) || policy != FittingProviders.revision()
+                    || !slot.replace(original,written)) return 0;
+            committed = true;
             if (replaced != null) recover(replaced);
             return n;
+        } finally {
+            if (!committed) recover(stack.withQuantity(n));
         }
-        recover(stack.withQuantity(n));
-        return 0;
     }
 
     int unload(Slot slot, boolean fitting, short index, int limit) {

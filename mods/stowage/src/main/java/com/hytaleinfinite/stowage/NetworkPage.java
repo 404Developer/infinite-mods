@@ -6,7 +6,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
-import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import org.joml.Vector3i;
@@ -17,7 +16,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 public final class NetworkPage extends BlockScreen {
     static final List<String> ACTIONS = List.of("Select", "Inspect", "Connected", "RangeUp", "RangeDown", "Add",
         "Remove", "ClearMark", "Face", "Flow", "First", "AddBox", "RemoveBox", "Auto", "NextCell", "Lock", "Recover", "Prune",
-        "Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill");
+        "Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill",
+        "PriorityDown", "PriorityUp", "PriorityStep", "PriorityReset");
     private static final List<String> LABELS = List.of("Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill");
     private final long pos;
     private final ReturnTrip.Slot hand;
@@ -25,6 +25,8 @@ public final class NetworkPage extends BlockScreen {
     private ItemStack held;
     private Linking.Target target;
     private Linking.Order order;
+    private NetworkGroup review;
+    private int step = 1;
     private String pending = "", notice = "";
     private int cell;
     private Direction face = Direction.NORTH;
@@ -63,17 +65,18 @@ public final class NetworkPage extends BlockScreen {
     private boolean visible(String action) {
         return switch (action) {
             case "Select", "Connected", "RangeUp", "RangeDown" -> target.hub();
-            case "Prune" -> target.hub() && operator();
+            case "Prune" -> target.hub();
             case "ClearMark" -> target.hub() && NetworkTool.read(held) != null;
             case "Face", "Flow" -> target.store() == null || target.store().node() == null || target.store().node().entrance();
-            case "Recover" -> target.links().parent() != null && operator();
+            case "Recover" -> target.links().parent() != null;
             case "Add", "Remove" -> target.eligible();
             case "Auto" -> target.eligible() && target.links().parent() == null;
             case "First", "AddBox", "RemoveBox" -> target.drawer();
-            case "Lock" -> target.drawer() && (target.store() == null || !target.store().channel());
+            case "Lock" -> target.hub() || target.drawer() && (target.store() == null || !target.store().channel());
+            case "PriorityDown", "PriorityUp", "PriorityStep", "PriorityReset" -> target.drawer();
             case "NextCell" -> target.drawer() && cells() > 1;
             case "Inspect" -> true;
-            default -> !target.hub() && (target.store() == null || !target.store().controller());
+            default -> target.hub() || target.store() == null || !target.store().controller();
         };
     }
 
@@ -89,7 +92,7 @@ public final class NetworkPage extends BlockScreen {
             if (wall == null) return "No controller access.";
             var route = Routes.resolve(wall);
             return route.items().size() + " trays   /   " + route.tanks().size() + " tanks   /   "
-                + route.missing() + " unavailable   /   radius " + target.links().radius();
+                + route.missing() + " unavailable   /   wall " + NetworkNode.reach() + "   /   drawers " + target.links().radius();
         }
         if (tray.controller()) return tray.node() == NetworkNode.CONNECTOR ? "Bridges a one-block gap" :
             "Endpoint   /   " + (Routes.head(world, pos, tray) != null ? "Online" : "Check binding or group");
@@ -118,11 +121,18 @@ public final class NetworkPage extends BlockScreen {
         String fitting = "";
         if (target.tank() != null || target.store().spec().rack()) {
             var rack = target.tank() != null ? target.tank().fittings() : target.store().fittings();
-            fitting = rack.count() + " capacity fittings    /    " + (rack.tool() == null ? "No utility" : rack.tool().type());
+            fitting = rack.count() + " capacity fittings    /    " + rack.description();
         } else if (!target.store().controller() && target.store().supportsGear()) {
             fitting = com.hytaleinfinite.api.item.Containers.stacks(target.store().gear()).size() + " store fittings";
         }
+        if (target.hub()) fitting = "Group controls affect loaded stores. Review the number, then press again.";
+        if (target.drawer()) fitting = "Priority " + links.priority() + (fitting.isEmpty() ? "" : "    /    " + fitting);
         view.text("#Fittings", fitting);
+        view.visible("#Hint", !target.drawer());
+        view.text("#PriorityStepText", "Step   " + step);
+        view.text("#PriorityDownText", "Priority   - " + step);
+        view.text("#PriorityUpText", "Priority   + " + step);
+        view.text("#LockText", target.hub() ? "Group sample locks" : "Toggle sample lock");
         for (String action : ACTIONS) view.visible("#" + action, visible(action));
         view.text("#FaceText", face.name());
         int closed = target.store() == null ? target.tank().closed(face) : target.store().closed(face);
@@ -137,7 +147,8 @@ public final class NetworkPage extends BlockScreen {
         view.text("#NextCellText", "Front " + (cell + 1) + " / next");
         for (int i = 0; i < LABELS.size(); i++) {
             String title = LABELS.get(i);
-            view.text("#" + title + "Text", (links.hidden(1 << i) ? "Show " : "Hide ") + title.toLowerCase(java.util.Locale.ROOT));
+            String verb = target.hub() ? "Group   /   " : links.hidden(1 << i) ? "Show " : "Hide ";
+            view.text("#" + title + "Text", verb + title.toLowerCase(java.util.Locale.ROOT));
         }
         view.text("#Notice", notice.isEmpty() ? "Inspect highlights loaded links. The tool reveals hidden labels." : notice);
     }
@@ -163,30 +174,14 @@ public final class NetworkPage extends BlockScreen {
     }
 
     private String recover(Carry carry, boolean prune) {
-        if (!operator() || !Linking.allowed(carry, pos) || !target.current(world)) return "Recovery denied.";
+        if (!isThere() || !Linking.allowed(carry, pos) || !target.current(world)) return "Recovery denied.";
         var links = target.links();
         if (prune) {
-            var next = links;
-            for (int i = 0; i < links.size(); i++) {
-                var p = links.get(i);
-                if (Blocks.sectionRef(world, x(p.pos()), y(p.pos()), z(p.pos())) == null) continue;
-                var store = Cabinet.at(world, p.pos());
-                var tank = Cistern.at(world, p.pos());
-                if ((store == null || !p.id().equals(store.id())) && (tank == null || !p.id().equals(tank.identity()))
-                        && Wall.permitted(world, p.pos(), null, playerRef.getUuid())) {
-                    next = next.edit(p.pos(), null);
-                }
-            }
-            if (!operator() || !isThere() || !target.current(world)) return "Recovery denied.";
-            target.apply(world, next);
+            var next = Linking.prune(world, target);
+            if (next != links) target.apply(world, next);
             return "Retired " + (links.size() - next.size()) + " missing placements.";
         }
-        var old = links.parent();
-        if (old == null || Blocks.sectionRef(world, x(old.pos()), y(old.pos()), z(old.pos())) == null
-                || !Wall.permitted(world, old.pos(), null, playerRef.getUuid())) return "Load the old controller position first.";
-        var hub = Cabinet.at(world, old.pos());
-        if (hub != null && old.id().equals(hub.id()) && hub.links().contains(pos, id)) return "This link is live. Unlink normally.";
-        if (!operator() || !isThere() || !target.current(world)) return "Recovery denied.";
+        if (!Linking.orphan(world, target)) return "Controller live or unloaded. Load it and unlink normally.";
         target.apply(world, links.bind(null));
         return "Orphaned link cleared. Discovery stays off.";
     }
@@ -196,6 +191,17 @@ public final class NetworkPage extends BlockScreen {
         var mark = NetworkTool.read(held);
         switch (button) {
             case "Inspect" -> { return inspect(); }
+            case "PriorityStep" -> {
+                step = step == 1_000_000 ? 1 : step * 10;
+                return "Higher priority goes first within a routing rank. Ties keep their order.";
+            }
+            case "PriorityUp", "PriorityDown", "PriorityReset" -> {
+                if (!Linking.allowed(carry, pos) || !isThere() || !target.current(world)) return "Cannot edit priority.";
+                int next = button.equals("PriorityReset") ? 0 : Math.clamp(
+                    (long) links.priority() + (button.equals("PriorityUp") ? step : -step), 0, Integer.MAX_VALUE);
+                if (next != links.priority()) target.apply(world, links.priority(next));
+                return "Drawer priority " + next + ". Locked and matching stock still precede free space.";
+            }
             case "Select" -> { return save(new NetworkTool.Selection(world.getWorldConfig().getUuid(), pos, id, null)); }
             case "Face" -> {
                 face = Direction.ALL[(face.ordinal() + 1) % Direction.ALL.length];
@@ -255,8 +261,25 @@ public final class NetworkPage extends BlockScreen {
     @Override protected void click(String button) {
         if (!stillViewing() || !ACTIONS.contains(button) || !visible(button)) return;
         var old = button.equals(pending) ? order : null;
+        var group = button.equals(pending) ? review : null;
         order = null;
+        review = null;
         pending = "";
-        notice = target.current(world) ? act(Carry.of(world, playerRef), button, old) : "Contents changed. Check the updated tray.";
+        var carry = Carry.of(world, playerRef);
+        if (carry == null || !target.current(world)) {
+            notice = "Contents changed. Check the updated tray.";
+        } else if (target.hub() && (button.equals("Lock") || LABELS.contains(button))) {
+            if (group != null) {
+                notice = group.commit(carry, held);
+                return;
+            }
+            var next = NetworkGroup.review(carry, target, button.equals("Lock") ? 0 : 1 << LABELS.indexOf(button));
+            if (next == null) {
+                notice = "Check editing rights and loaded stores. Nothing changed.";
+                return;
+            }
+            if (next.edits() > 0) { review = next; pending = button; }
+            notice = next.preview(button.toLowerCase(java.util.Locale.ROOT));
+        } else notice = act(carry, button, old);
     }
 }

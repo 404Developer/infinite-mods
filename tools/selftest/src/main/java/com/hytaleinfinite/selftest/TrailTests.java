@@ -174,8 +174,8 @@ final class TrailTests {
         service.play(tick-70);
         gear.play(tick-400);
         journey.play(tick-400);
-        trip.play(tick-710);
-        canvas.play(tick-830);
+        trip.play(tick-760);
+        canvas.play(tick-880);
         switch (step) {
             case 0 -> {
                 for (var survey:surveys) survey.start();

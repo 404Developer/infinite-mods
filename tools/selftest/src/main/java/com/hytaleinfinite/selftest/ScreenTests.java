@@ -349,7 +349,9 @@ final class ScreenTests {
 
         Set<String> pictures = all(PICTURE, layout);
         missing.clear();
-        pictures.stream().map(p -> LAYOUTS + (folder + "/" + p).replace('\\', '/') + "@2x.png").filter(p -> read(screen, p) == null).forEach(missing::add);
+        // The build ships pixel-doubled panels at their logical size, without the @2x suffix.
+        pictures.stream().map(p -> LAYOUTS + (folder + "/" + p).replace('\\', '/'))
+            .filter(p -> read(screen, p + "@2x.png") == null && read(screen, p + ".png") == null).forEach(missing::add);
         test.expect(!pictures.isEmpty() && missing.isEmpty(), "and all the pictures in that are there (" + pictures.size() + ") " + missing);
 
         Set<String> words = all(WORDS, layout);

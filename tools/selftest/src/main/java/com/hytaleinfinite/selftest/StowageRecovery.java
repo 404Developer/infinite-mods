@@ -2,6 +2,9 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.event.EventPriority;
 import com.hypixel.hytale.server.core.HytaleServer;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.command.system.CommandManager;
+import com.hypixel.hytale.server.core.command.system.CommandSender;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
@@ -17,6 +20,8 @@ import com.hytaleinfinite.stowage.StockView;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -139,13 +144,47 @@ public final class StowageRecovery extends JavaPlugin {
                 && access.stockSources().isEmpty() && access.stockInputs(COPPER).isEmpty());
     }
 
+    private static final class Audit implements CommandSender {
+        private final UUID id = UUID.randomUUID();
+        private final boolean allowed;
+        private final StringBuffer reply = new StringBuffer();
+        Audit(boolean allowed) { this.allowed = allowed; }
+        @Override public UUID getUuid() { return id; }
+        @Override public String getUsername() { return "Archivist"; }
+        @Override public boolean hasPermission(String key) { return allowed && key.equals("stowage.channel.recover"); }
+        @Override public boolean hasPermission(String key, boolean fallback) { return hasPermission(key); }
+        @Override public void sendMessage(Message message) { reply.append(message.getRawText()).append('\n'); }
+        CompletableFuture<Void> run(String suffix) {
+            return CommandManager.get().handleCommand(this, "stowagerecovery" + suffix);
+        }
+    }
+
+    private CompletableFuture<Boolean> receipts() {
+        var operator = new Audit(true);
+        var guest = new Audit(false);
+        var command = CommandManager.get().getCommandRegistration().get("stowagerecovery");
+        require(command != null && command.hasPermission(operator) && !command.hasPermission(guest),
+            "Receipt diagnostics require the explicit permission");
+        return operator.run("").thenCompose(done -> {
+            String listing = operator.reply.toString();
+            var line = listing.lines().filter(row -> row.contains(" held / ")).findFirst().orElseThrow();
+            String id = UUID.fromString(line.substring(line.indexOf(" held / ") - 36, line.indexOf(" held / "))).toString();
+            operator.reply.setLength(0);
+            return operator.run(" " + id).thenCompose(ignored -> guest.run(" " + id).handle((result, denial) ->
+                listing.contains("1 payment holds") && listing.contains("matching stopped snapshot")
+                && (phase != Phase.Quarantine || listing.contains(" / port / revision "))
+                && operator.reply.toString().contains(id + " held / ") && !guest.reply.toString().contains(id)));
+        });
+    }
+
     private void unavailable() {
         int chest = phase == Phase.Quarantine ? 12 : 11;
         if (round++ == 0) {
             require(closed(home,ONE),"The interrupted channel refuses reads and writes");
             require(has(home,BAG,12) && has(home,ALSO,12),"An unrelated shared pack remains usable");
             require(has(home,RIGHT,chest) && has(home,HUB,chest),"Another shared chest is still usable via its controller");
-            peer = CompletableFuture.supplyAsync(() -> closed(other,TWO),other);
+            peer = receipts().thenCombine(CompletableFuture.supplyAsync(() -> closed(other,TWO),other),
+                (receipt, remote) -> receipt && remote);
             return;
         }
         require(closed(home,ONE),"The remote seat did not unlock the affected channel");
@@ -222,10 +261,38 @@ public final class StowageRecovery extends JavaPlugin {
         stop(true);
     }
 
+    private boolean fullTest;
+
+    private static boolean echo(World world, long pos, int expected) {
+        var view = StockView.read(world, pos, Direction.UP, null);
+        if (view == null || view.members().size() != 1) return false;
+        var member = view.members().getFirst();
+        return member.slots() == 128 && member.stock().size() == 1 && member.stock().getFirst().quantity() == expected
+            && COPPER.isStackableWith(member.stock().getFirst().example());
+    }
+
     private void restore() {
         int expected = phase == Phase.Restore ? 10 : 9;
+        if (phase == Phase.Restore && !fullTest) {
+            fullTest = true;
+            int max = 128 * COPPER.getItem().getMaxStack();
+            int space = max - expected;
+            var entry = port(home, ONE).stockInputs(COPPER).getFirst();
+            require(echo(home, ONE, expected) && entry.insertStock(COPPER, space + 1, true) == space
+                && has(home, ONE, expected), "Preview the full 128-stack channel without charging");
+            require(entry.insertStock(COPPER, space + 1, false) == space && echo(home, ONE, max)
+                && port(home, ONE).insert(COPPER, false) == 0, "The 128th stack fits and the next unit does not");
+            peer = CompletableFuture.supplyAsync(() -> {
+                if (!echo(other, TWO, max)) return false;
+                var source = port(other, TWO).stockSources().getFirst();
+                return source.extractStock(COPPER, max + 1, true) == max
+                    && source.extractStock(COPPER, space, false) == space && echo(other, TWO, expected);
+            }, other);
+            return;
+        }
         if (round++ == 0) {
             require(has(home,ONE,expected) && has(home,HUB,12) && has(home,BAG,12),"Original stopped-world quantities");
+            require(echo(home, ONE, expected), "A single 128-stack account remains after remote redemption and reboot");
             peer = CompletableFuture.supplyAsync(() -> has(other,TWO,expected) && (phase == Phase.Resume
                 || COPPER.equals(port(other,TWO).extract(1,COPPER::isStackableWith,false))),other);
             return;
@@ -240,24 +307,42 @@ public final class StowageRecovery extends JavaPlugin {
             : COPPER.equals(access.extract(1,COPPER::isStackableWith,false));
     }
 
+    private final long[] durations = new long[2 * ROUNDS];
+    private final int[] attempts = new int[2 * ROUNDS];
+
+    private boolean measured(World w, long pos, boolean giving, int slot) {
+        long start = System.nanoTime();
+        for (int i = 1; i <= 3; i++) {
+            if (!move(w, pos, giving)) continue;
+            durations[slot] = System.nanoTime() - start;
+            attempts[slot] = i;
+            return true;
+        }
+        return false;
+    }
+
     private void compete() throws IOException {
         // One world sends and the other takes, swapping sides every round.
         // Two writes can legitimately race. Retry only the side which made no change.
         if (round < ROUNDS) {
             require(has(home,ONE,10),"Conserved across both clocks at round " + round);
             boolean deposit = (round & 1) == 0;
-            peer = CompletableFuture.supplyAsync(() -> {
-                for (int i=0; i<3; i++) if (move(other,TWO,!deposit)) return true;
-                return false;
-            },other);
-            int tries = 0;
-            while (tries < 3 && !move(home,ONE,deposit)) tries++;
-            require(tries < 3,"Local change accepted");
+            int slot = round * 2;
+            peer = CompletableFuture.supplyAsync(() -> measured(other,TWO,!deposit,slot + 1),other);
+            require(measured(home,ONE,deposit,slot),"Local change accepted");
             round++;
             return;
         }
         if (round++ == ROUNDS) {
             require(has(home,ONE,10),"All paired transfers settled");
+            var ordered = durations.clone();
+            Arrays.sort(ordered);
+            int n = ordered.length;
+            require(ordered[0] > 0 && Arrays.stream(attempts).min().orElse(0) > 0, "Count accepted transfers only");
+            getLogger().atInfo().log("[SelfTest] %d durable transfers in %d attempts including both worlds and retries, "
+                + "total %d us, mean %d us, p50 %d us, p95 %d us, max %d us", n, Arrays.stream(attempts).sum(),
+                Arrays.stream(ordered).sum()/1000, Arrays.stream(ordered).sum()/n/1000,
+                ordered[n/2]/1000, ordered[n*95/100]/1000, ordered[n-1]/1000);
             peer = CompletableFuture.supplyAsync(() -> COPPER.withQuantity(3)
                 .equals(port(other,TWO).extract(3,COPPER::isStackableWith,false)),other);
             return;

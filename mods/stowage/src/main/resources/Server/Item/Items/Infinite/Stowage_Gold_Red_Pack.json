@@ -104,6 +104,345 @@
           }
         ]
       }
+    },
+    "Group": "StowagePack"
+  },
+  "State": {
+    "TrimRed": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimRed.png",
+      "Icon": "Icons/ItemsGenerated/Canvas/Stowage_Gold_Red_Pack_TrimRed.png",
+      "TranslationProperties": {
+        "Name": "stowagecanvas.items.Stowage_Gold_Red_Pack_TrimRed.name"
+      },
+      "BlockType": {
+        "Material": "Solid",
+        "DrawType": "Model",
+        "Opacity": "Transparent",
+        "CustomModel": "Blocks/Infinite/Stowage/Gold_Pack_Folded.blockymodel",
+        "CustomModelTexture": [
+          {
+            "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimRed.png",
+            "Weight": 1
+          }
+        ],
+        "VariantRotation": "NESW",
+        "BlockSoundSetId": "Wood",
+        "BlockParticleSetId": "Wood",
+        "ParticleColor": "#bc4042",
+        "Gathering": {
+          "Breaking": {
+            "GatherType": "Benches",
+            "DropList": "Empty"
+          }
+        },
+        "HitboxType": "Stowage_Gold_Pack",
+        "InteractionHitboxType": "Stowage_Gold_Pack",
+        "BlockEntity": {
+          "Components": {
+            "StowagePlacedPack": {
+              "Kind": "*Stowage_Gold_Red_Pack_State_TrimRed"
+            }
+          }
+        },
+        "InteractionHint": "stowage.interactionHints.open",
+        "Interactions": {
+          "Use": {
+            "RequireNewClick": true,
+            "Interactions": [
+              {
+                "Type": "OpenCustomUI",
+                "Page": {
+                  "Id": "StowageStore"
+                }
+              }
+            ]
+          }
+        },
+        "Group": "StowagePack",
+        "Parent": "Empty"
+      }
+    },
+    "TrimYellow": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimYellow.png",
+      "Icon": "Icons/ItemsGenerated/Canvas/Stowage_Gold_Red_Pack_TrimYellow.png",
+      "TranslationProperties": {
+        "Name": "stowagecanvas.items.Stowage_Gold_Red_Pack_TrimYellow.name"
+      },
+      "BlockType": {
+        "Material": "Solid",
+        "DrawType": "Model",
+        "Opacity": "Transparent",
+        "CustomModel": "Blocks/Infinite/Stowage/Gold_Pack_Folded.blockymodel",
+        "CustomModelTexture": [
+          {
+            "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimYellow.png",
+            "Weight": 1
+          }
+        ],
+        "VariantRotation": "NESW",
+        "BlockSoundSetId": "Wood",
+        "BlockParticleSetId": "Wood",
+        "ParticleColor": "#bc4042",
+        "Gathering": {
+          "Breaking": {
+            "GatherType": "Benches",
+            "DropList": "Empty"
+          }
+        },
+        "HitboxType": "Stowage_Gold_Pack",
+        "InteractionHitboxType": "Stowage_Gold_Pack",
+        "BlockEntity": {
+          "Components": {
+            "StowagePlacedPack": {
+              "Kind": "*Stowage_Gold_Red_Pack_State_TrimYellow"
+            }
+          }
+        },
+        "InteractionHint": "stowage.interactionHints.open",
+        "Interactions": {
+          "Use": {
+            "RequireNewClick": true,
+            "Interactions": [
+              {
+                "Type": "OpenCustomUI",
+                "Page": {
+                  "Id": "StowageStore"
+                }
+              }
+            ]
+          }
+        },
+        "Group": "StowagePack",
+        "Parent": "Empty"
+      }
+    },
+    "TrimBlue": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimBlue.png",
+      "Icon": "Icons/ItemsGenerated/Canvas/Stowage_Gold_Red_Pack_TrimBlue.png",
+      "TranslationProperties": {
+        "Name": "stowagecanvas.items.Stowage_Gold_Red_Pack_TrimBlue.name"
+      },
+      "BlockType": {
+        "Material": "Solid",
+        "DrawType": "Model",
+        "Opacity": "Transparent",
+        "CustomModel": "Blocks/Infinite/Stowage/Gold_Pack_Folded.blockymodel",
+        "CustomModelTexture": [
+          {
+            "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimBlue.png",
+            "Weight": 1
+          }
+        ],
+        "VariantRotation": "NESW",
+        "BlockSoundSetId": "Wood",
+        "BlockParticleSetId": "Wood",
+        "ParticleColor": "#bc4042",
+        "Gathering": {
+          "Breaking": {
+            "GatherType": "Benches",
+            "DropList": "Empty"
+          }
+        },
+        "HitboxType": "Stowage_Gold_Pack",
+        "InteractionHitboxType": "Stowage_Gold_Pack",
+        "BlockEntity": {
+          "Components": {
+            "StowagePlacedPack": {
+              "Kind": "*Stowage_Gold_Red_Pack_State_TrimBlue"
+            }
+          }
+        },
+        "InteractionHint": "stowage.interactionHints.open",
+        "Interactions": {
+          "Use": {
+            "RequireNewClick": true,
+            "Interactions": [
+              {
+                "Type": "OpenCustomUI",
+                "Page": {
+                  "Id": "StowageStore"
+                }
+              }
+            ]
+          }
+        },
+        "Group": "StowagePack",
+        "Parent": "Empty"
+      }
+    },
+    "TrimOrange": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimOrange.png",
+      "Icon": "Icons/ItemsGenerated/Canvas/Stowage_Gold_Red_Pack_TrimOrange.png",
+      "TranslationProperties": {
+        "Name": "stowagecanvas.items.Stowage_Gold_Red_Pack_TrimOrange.name"
+      },
+      "BlockType": {
+        "Material": "Solid",
+        "DrawType": "Model",
+        "Opacity": "Transparent",
+        "CustomModel": "Blocks/Infinite/Stowage/Gold_Pack_Folded.blockymodel",
+        "CustomModelTexture": [
+          {
+            "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimOrange.png",
+            "Weight": 1
+          }
+        ],
+        "VariantRotation": "NESW",
+        "BlockSoundSetId": "Wood",
+        "BlockParticleSetId": "Wood",
+        "ParticleColor": "#bc4042",
+        "Gathering": {
+          "Breaking": {
+            "GatherType": "Benches",
+            "DropList": "Empty"
+          }
+        },
+        "HitboxType": "Stowage_Gold_Pack",
+        "InteractionHitboxType": "Stowage_Gold_Pack",
+        "BlockEntity": {
+          "Components": {
+            "StowagePlacedPack": {
+              "Kind": "*Stowage_Gold_Red_Pack_State_TrimOrange"
+            }
+          }
+        },
+        "InteractionHint": "stowage.interactionHints.open",
+        "Interactions": {
+          "Use": {
+            "RequireNewClick": true,
+            "Interactions": [
+              {
+                "Type": "OpenCustomUI",
+                "Page": {
+                  "Id": "StowageStore"
+                }
+              }
+            ]
+          }
+        },
+        "Group": "StowagePack",
+        "Parent": "Empty"
+      }
+    },
+    "TrimGreen": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimGreen.png",
+      "Icon": "Icons/ItemsGenerated/Canvas/Stowage_Gold_Red_Pack_TrimGreen.png",
+      "TranslationProperties": {
+        "Name": "stowagecanvas.items.Stowage_Gold_Red_Pack_TrimGreen.name"
+      },
+      "BlockType": {
+        "Material": "Solid",
+        "DrawType": "Model",
+        "Opacity": "Transparent",
+        "CustomModel": "Blocks/Infinite/Stowage/Gold_Pack_Folded.blockymodel",
+        "CustomModelTexture": [
+          {
+            "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimGreen.png",
+            "Weight": 1
+          }
+        ],
+        "VariantRotation": "NESW",
+        "BlockSoundSetId": "Wood",
+        "BlockParticleSetId": "Wood",
+        "ParticleColor": "#bc4042",
+        "Gathering": {
+          "Breaking": {
+            "GatherType": "Benches",
+            "DropList": "Empty"
+          }
+        },
+        "HitboxType": "Stowage_Gold_Pack",
+        "InteractionHitboxType": "Stowage_Gold_Pack",
+        "BlockEntity": {
+          "Components": {
+            "StowagePlacedPack": {
+              "Kind": "*Stowage_Gold_Red_Pack_State_TrimGreen"
+            }
+          }
+        },
+        "InteractionHint": "stowage.interactionHints.open",
+        "Interactions": {
+          "Use": {
+            "RequireNewClick": true,
+            "Interactions": [
+              {
+                "Type": "OpenCustomUI",
+                "Page": {
+                  "Id": "StowageStore"
+                }
+              }
+            ]
+          }
+        },
+        "Group": "StowagePack",
+        "Parent": "Empty"
+      }
+    },
+    "TrimViolet": {
+      "Variant": true,
+      "Recipe": null,
+      "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimViolet.png",
+      "Icon": "Icons/ItemsGenerated/Canvas/Stowage_Gold_Red_Pack_TrimViolet.png",
+      "TranslationProperties": {
+        "Name": "stowagecanvas.items.Stowage_Gold_Red_Pack_TrimViolet.name"
+      },
+      "BlockType": {
+        "Material": "Solid",
+        "DrawType": "Model",
+        "Opacity": "Transparent",
+        "CustomModel": "Blocks/Infinite/Stowage/Gold_Pack_Folded.blockymodel",
+        "CustomModelTexture": [
+          {
+            "Texture": "Items/Infinite/Stowage/Canvas/Stowage_Gold_Red_Pack_TrimViolet.png",
+            "Weight": 1
+          }
+        ],
+        "VariantRotation": "NESW",
+        "BlockSoundSetId": "Wood",
+        "BlockParticleSetId": "Wood",
+        "ParticleColor": "#bc4042",
+        "Gathering": {
+          "Breaking": {
+            "GatherType": "Benches",
+            "DropList": "Empty"
+          }
+        },
+        "HitboxType": "Stowage_Gold_Pack",
+        "InteractionHitboxType": "Stowage_Gold_Pack",
+        "BlockEntity": {
+          "Components": {
+            "StowagePlacedPack": {
+              "Kind": "*Stowage_Gold_Red_Pack_State_TrimViolet"
+            }
+          }
+        },
+        "InteractionHint": "stowage.interactionHints.open",
+        "Interactions": {
+          "Use": {
+            "RequireNewClick": true,
+            "Interactions": [
+              {
+                "Type": "OpenCustomUI",
+                "Page": {
+                  "Id": "StowageStore"
+                }
+              }
+            ]
+          }
+        },
+        "Group": "StowagePack",
+        "Parent": "Empty"
+      }
     }
   }
 }

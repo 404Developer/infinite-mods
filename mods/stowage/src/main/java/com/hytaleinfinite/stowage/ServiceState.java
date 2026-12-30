@@ -4,15 +4,19 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.*;
+import com.hypixel.hytale.component.dependency.Dependency;
+import com.hypixel.hytale.component.dependency.RootDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.interaction.event.InteractionChainStartEvent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.entity.ExperienceProvider;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -39,11 +43,13 @@ final class ServiceState implements Component<EntityStore> {
             .append(new KeyedCodec<>("Fluid", Codec.STRING), (b,v) -> b.fluid = v, b -> b.fluid).add()
             .append(new KeyedCodec<>("Tank", Codec.STRING), (b,v) -> b.tank = v, b -> b.tank).add()
             .append(new KeyedCodec<>("Provider", Codec.STRING), (b,v) -> b.provider = v, b -> b.provider).add()
+            .append(PotionPlan.KEY, (b,v) -> b.potions = v, b -> b.potions).add()
             .build();
         UUID host, serial, world;
         long pos;
         int level;
         String mode, provider, fluid, tank;
+        PotionPlan.Entry[] potions;
 
         ServiceMode setting(Fitting role) {
             for (var option : ServiceMode.choices(role, true))
@@ -69,13 +75,28 @@ final class ServiceState implements Component<EntityStore> {
         }
 
         ServiceHost locate(Carry carry) {
-            if (world == null) return ServiceHost.open(carry, null, null, 0, carry.pack());
+            if (world == null) {
+                var active = new java.util.ArrayList<ReturnTrip.Slot>();
+                for (var outer : carry.packs()) outer.visit(active::add);
+                for (var slot : active) {
+                    var current = ServiceHost.open(carry, null, null, 0, slot);
+                    if (current != null && current.id.equals(host)) return current;
+                }
+                return null;
+            }
             if (!world.equals(carry.world().getWorldConfig().getUuid())
                     || carry.at().distanceSquared(x(pos) + .5, y(pos) + .5, z(pos) + .5) > 9) return null;
             var placed = BlockEntities.get(PlacedPack.type, carry.world(), x(pos), y(pos), z(pos));
             var wall = placed == null ? Wall.open(carry.world(), pos, null, carry.player().getUuid(), true) : null;
             if (placed == null && (wall == null || wall.closed() != 0)) return null;
-            return ServiceHost.open(carry, wall, placed, pos, placed == null ? null : placed.slot());
+            if (placed == null) return ServiceHost.open(carry, wall, null, pos, null);
+            var candidates = new java.util.ArrayList<ReturnTrip.Slot>();
+            placed.slot().visit(candidates::add);
+            for (var slot : candidates) {
+                var current = ServiceHost.open(carry, null, placed, pos, slot);
+                if (current != null && current.id.equals(host)) return current;
+            }
+            return null;
         }
     }
 
@@ -92,6 +113,8 @@ final class ServiceState implements Component<EntityStore> {
 
     private final Binding[] bindings = new Binding[3];
     private long ready, health, stamina, nativeHealth, nativeStamina;
+    private transient UUID miningWorld;
+    private transient long lastHit;
 
     @Override public ServiceState clone() {
         var copy = new ServiceState();
@@ -115,7 +138,7 @@ final class ServiceState implements Component<EntityStore> {
     }
 
     String toggle(ServiceHost current, Fitting role, ServiceMode mode, int level,
-                  ExperienceProvider offered, ExperienceTank.Target target) {
+                  ExperienceProvider offered, ExperienceTank.Target target, PotionPlan.Entry[] potions) {
         int index = AUTOMATIC.indexOf(role);
         if (index < 0) return "Manual only.";
         if (bindings[index] != null) {
@@ -127,6 +150,12 @@ final class ServiceState implements Component<EntityStore> {
                 || role == Fitting.EXPERIENCE && (provider == null || provider != offered || provider.threshold(level) < 0))
             return "Automatic use unavailable.";
         var task = new Binding();
+        if (mode == ServiceMode.CONDITIONS) {
+            if (role!=Fitting.CONSUMABLE || !PotionPlan.valid(potions,
+                    FittingRule.limit(current.tray.getItemStack(role.index(current.tray)))))
+                return "Choose at least one condition first.";
+            task.potions = potions.clone();
+        }
         if (role == Fitting.EXPERIENCE) task.provider = provider.name();
         if (mode.liquid()) {
             if (target == null || !target.equals(ExperienceTank.target(current))
@@ -169,7 +198,28 @@ final class ServiceState implements Component<EntityStore> {
             && ref.getStore().getComponent(ref, DeathComponent.getComponentType()) == null;
     }
 
-    private void run(Carry carry) {
+    boolean mining(World world) {
+        return miningWorld != null && miningWorld.equals(world.getWorldConfig().getUuid())
+            && lastHit <= world.getTick() && world.getTick()-lastHit < 6;
+    }
+
+    /** Capture successful block damage only. This observation is local to a running world. */
+    private static final class Mining extends EntityEventSystem<EntityStore, DamageBlockEvent> {
+        Mining() { super(DamageBlockEvent.class); }
+        @Override public Query<EntityStore> getQuery() { return type; }
+        @Override public java.util.Set<Dependency<EntityStore>> getDependencies() { return RootDependency.lastSet(); }
+        @Override public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> db,
+                                     CommandBuffer<EntityStore> buffer, DamageBlockEvent event) {
+            if (event.isCancelled() || !(event.getDamage()>0) || !event.getChunkGrid().isMainChunkGrid()) return;
+            var state=chunk.getComponent(index,type);
+            if (state==null || state.binding(Fitting.CONSUMABLE)==null) return;
+            var world=db.getExternalData().getWorld();
+            state.lastHit=world.getTick();
+            state.miningWorld=world.getWorldConfig().getUuid();
+        }
+    }
+
+    private void run(Carry carry,boolean regular) {
         if (bindings[0] == null && bindings[1] == null && bindings[2] == null || !adventure(carry)) return;
         var ref = carry.player().getReference();
         if (ref.getStore().getComponent(ref, Player.getComponentType()).getPageManager().getCustomPage() != null) return;
@@ -177,7 +227,7 @@ final class ServiceState implements Component<EntityStore> {
             var task = binding(role);
             if (task == null || role != Fitting.EXPERIENCE && remaining(3) > 0) continue;
             var mode = task.setting(role);
-            if (mode == null) continue;
+            if (mode == null || (mode==ServiceMode.CONDITIONS ? carry.world().getTick()%5!=0 : !regular)) continue;
             var host = task.locate(carry);
             if (task.matches(host, role)) {
                 host.requireConsent(() -> {
@@ -187,7 +237,7 @@ final class ServiceState implements Component<EntityStore> {
                         && (task.world == null || here.at().distanceSquared(x(task.pos)+.5, y(task.pos)+.5, z(task.pos)+.5) <= 9
                             && host.permitsRepeat());
                 });
-                var job = mode.plan(host, role, (short) -1, task.level, "", true, (short) -1);
+                var job = mode.plan(host, role, (short) -1, task.level, "", true, (short) -1,task.potions);
                 if (job.commit() != null && job.commit().getAsBoolean()) return;
             }
         }
@@ -220,15 +270,17 @@ final class ServiceState implements Component<EntityStore> {
         ItemMetadataValidation.registerCodec(SERIAL);
         type = plugin.getEntityStoreRegistry().registerComponent(ServiceState.class, "StowageServices", CODEC);
         plugin.getEntityStoreRegistry().registerSystem(new Potions());
+        plugin.getEntityStoreRegistry().registerSystem(new Mining());
         WorldTicks.register(world -> {
-            if (WorldTicks.steps(world.getTick(), world.getTps(), 1) == 0) return;
+            boolean regular=WorldTicks.steps(world.getTick(), world.getTps(), 1)>0;
+            if (!regular && world.getTick()%5!=0) return;
             for (var player : world.getPlayerRefs()) {
                 var ref = player.getReference();
                 if (ref == null || !ref.isValid() || ref.getStore().getExternalData().getWorld() != world) continue;
                 var state = ref.getStore().getComponent(ref, type);
                 if (state == null) continue;
                 var carry = Carry.of(world, player);
-                if (carry != null) state.run(carry);
+                if (carry != null) state.run(carry,regular);
             }
         });
     }

@@ -9,9 +9,62 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 final class StackChecks {
     private StackChecks() {}
 
+    private static void products(ItemStack sample, ItemStack tool) {
+        for (var a : StackScale.values()) for (var b : StackScale.values()) for (var c : StackScale.values()) {
+            var factors = java.util.List.of(a,b,c);
+            var n = java.math.BigInteger.valueOf(25);
+            var d = java.math.BigInteger.ONE;
+            for (var part : factors) {
+                n = n.multiply(java.math.BigInteger.valueOf(part.numerator));
+                d = d.multiply(java.math.BigInteger.valueOf(part.denominator));
+            }
+            int expected = n.divide(d).max(java.math.BigInteger.ONE)
+                .min(java.math.BigInteger.valueOf(Integer.MAX_VALUE)).intValueExact();
+            var limit = StackLimit.product(factors);
+            check(limit.limit(sample) == expected && limit.limit(tool) == 1
+                && limit.equals(StackLimit.product(java.util.List.of(c,a,b)))
+                && limit.equals(StackLimit.decode(limit.name())), "Exact, order-independent fitting product " + factors);
+        }
+        for (var family : new String[]{"Chest", "Barrel", "Travel_Trunk", "Limited_Barrel_2"}) {
+            var tray = NetworkChecks.create("Stowage_Adamantite_" + family);
+            int count = family.startsWith("Limited") ? 5 : 2;
+            var gear = tray.gear();
+            for (int i = 0; i < count; i++) check(StoreGear.install(gear, new ItemStack(StackScale.DOUBLE.id))
+                && tray.gear(gear), "Each paid stack fitting occupies one " + family + " socket");
+            if (count == 2) {
+                var extra = tray.gear();
+                check(StoreGear.install(extra, new ItemStack(StackScale.DOUBLE.id)) && !tray.gear(extra),
+                    "Refuse a third fitting on " + family);
+            }
+            int max = 25 << count;
+            check(tray.acceptAmount(sample, max, false)==max && tray.units(0)==max,
+                "Multiply all " + family + " sockets");
+            var reopened = Packed.read(Packed.write(tray, new ItemStack(tray.spec().id())));
+            check(reopened != null && reopened.units(0)==max, "Restore all scales from a sealed " + family);
+            gear.setItemStackForSlot((short)0, ItemStack.EMPTY, false);
+            check(!reopened.gear(gear) && reopened.quantity(sample)==max, "Loaded socket reduction is atomic on " + family);
+        }
+        var shell = new ItemStack("Stowage_Adamantite_Pack");
+        var bag = Pack.read(shell);
+        check(bag.fit(new ItemStack(StackScale.HALF_MORE.id)) && bag.fit(new ItemStack(StackScale.HALF_MORE.id))
+            && bag.fit(new ItemStack(StackScale.DOUBLE.id)) && !bag.fit(new ItemStack(StackScale.FOUR.id))
+            && bag.fitted(StackScale.DOUBLE.id), "At most three physical scale sockets per pack");
+        check(bag.insertAmount(sample, 113)==113 && bag.units(0)==112 && bag.units(1)==1, "Round once at 25 x 1.5 x 1.5 x 2");
+        bag = Pack.read(bag.write(shell));
+        check(bag != null && bag.total(sample)==113 && !bag.unfit((short)2) && !bag.unfit((short)0),
+            "Three paid scales survive reload and cannot strand stock");
+        check(bag.extractAmount(sample, 65)==65 && bag.unfit((short)2) && bag.total(sample)==48
+            && Pack.read(bag.write(shell)).total(sample)==48, "Remove one scale with remaining multipliers intact");
+        var factors = java.util.Collections.nCopies(5,StackScale.EXTREME);
+        check(StackLimit.product(factors).limit(sample)==Integer.MAX_VALUE
+            && StackLimit.product(java.util.Collections.nCopies(5,StackScale.THIRTY_SECOND)).limit(sample)==1,
+            "Largest and smallest possible limited barrel products have finite bounds");
+    }
+
     static void run(String ore, String copper) {
         var sample = new ItemStack(copper);
         var tool = new ItemStack("Fixture_Saw");
+        products(sample, tool);
         int[] limits = {37,50,75,100,200,400,800,Integer.MAX_VALUE,3,1,1};
         for (var scale : StackScale.values()) {
             int max = limits[scale.ordinal()];

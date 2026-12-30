@@ -422,8 +422,8 @@ final class ColumnTests {
                 tank(a,RACK,Y);
             }
             case 224 -> {
-                test(a.text("Rack0Text").equals("x8") && a.text("UtilityFitText").contains("Pusher")
-                    && a.text("UtilityRateText").contains("100") && a.text("Cell2Text").contains("Locked"),
+                test(a.text("Rack0Text").equals("x4") && a.text("UtilityFitText").contains("Pusher")
+                    && a.text("UtilityRateText").equals("Every 10 ticks") && a.text("Cell2Text").contains("Locked"),
                     "Retain socket, utility settings and lock");
                 a.dismiss();
             }
@@ -436,7 +436,7 @@ final class ColumnTests {
             && views.get(1).insert("Lava",1,true) == 1, "Retain empty type");
         for (int i = 0; i < 4; i++) {
             var view = views.get(i);
-            test(view.amount() == (i == 1 ? 0 : 17000+i) && view.capacity() == 64000, "Reservoir " + i);
+                    test(view.amount() == (i == 1 ? 0 : 17000+i) && view.capacity() == 32000, "Reservoir " + i);
         }
     }
 
@@ -736,12 +736,11 @@ final class ColumnTests {
             case 604 -> a.click("Add");
             case 608 -> {
                 test(a.text("Binding").contains("Linked"), "Tank marked");
-                put(ORIGIN,Y,"air");
                 a.click("Recover");
             }
             case 612 -> {
-                test(!a.ref().hasPermission(RECOVER,false) && a.text("Binding").contains("Linked"),
-                    "Forged operator button ignored");
+                test(!a.ref().hasPermission(RECOVER,false) && a.text("Binding").contains("Linked")
+                    && a.text("Notice").contains("live"), "An editor cannot detach a live tank as an orphan");
                 PermissionsModule.get().addUserPermission(a.ref().getUuid(), java.util.Set.of(RECOVER));
                 deny(EXTRA,Y,MachinePermissions.Kind.BREAK,false);
                 a.click("Recover");
@@ -749,10 +748,14 @@ final class ColumnTests {
             case 616 -> {
                 test(a.text("Binding").contains("Linked") && a.text("Notice").contains("denied"), "Recovery respects claims");
                 clear();
-                a.click("Recover");
+                put(ORIGIN,Y,"air");
             }
+            // The tool normally refreshes once a second. Ask for the current
+            // view after the block removal has finished, without detaching it.
+            case 618 -> a.click("Inspect");
             case 620 -> {
-                test(a.text("Binding").contains("Isolated") && port(EXTRA,Y).amount() == 315, "Recover orphan without auto-link");
+                test(a.text("Binding").contains("Isolated"), "Automatic unlink on controller removal, got " + a.text("Binding"));
+                test(port(EXTRA,Y).amount() == 315, "Released tank keeps its contents");
                 PermissionsModule.get().removeUserPermission(a.ref().getUuid(), java.util.Set.of(RECOVER));
                 a.dismiss();
                 put(ICON,Y,Cabinet.DRAWER + "_2");

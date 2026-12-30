@@ -1,6 +1,7 @@
 package com.hytaleinfinite.lattice;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -19,6 +20,11 @@ final class PortReservations {
     }
 
     int accept(ExternalStorage view,ItemStack item,String fluid,int amount,HashSet<Object> seen) {
+        int moved=StockTransfer.preserve(()->reserve(view,item,fluid,amount,seen));
+        return view.accepted(amount,moved);
+    }
+
+    private int reserve(ExternalStorage view,ItemStack item,String fluid,int amount,HashSet<Object> seen) {
         int moved=0;
         if (view.sender()!=null) {
             var destinations=new HashSet<Object>();
@@ -51,7 +57,7 @@ final class PortReservations {
                 if (moved==amount) break;
             }
         }
-        return view.accepted(amount,moved);
+        return moved;
     }
 
     private TunnelPorts.Offer liquid(FluidPort tank,String fluid,int amount) {

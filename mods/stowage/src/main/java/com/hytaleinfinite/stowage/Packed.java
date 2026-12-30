@@ -1,7 +1,7 @@
 package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.codec.KeyedCodec;
-import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.item.Containers;
 import java.util.ArrayList;
@@ -13,7 +13,7 @@ import org.bson.BsonString;
 /** Only the physical shell holds the inventory in transit. No link into the old wall survives. */
 public final class Packed {
     public static final String TAPE = "Stowage_Packing_Tape", STRONG = "Stowage_Reinforced_Tape";
-    private static final String KEY = "StowageStore";
+    static final String KEY = "StowageStore";
     static final KeyedCodec<Cabinet> DATA = new KeyedCodec<>(KEY, Cabinet.CODEC);
     private Packed() {}
 
@@ -39,15 +39,25 @@ public final class Packed {
             return plain;
         }
         try {
-            var data = SaveNumbers.widen(shell.getMetadata().getDocument(KEY), "Revision");
+            var raw = RecoveryShell.read(shell, KEY);
+            if (raw == null) return null;
+            var data = SaveNumbers.widen(raw, "Revision");
             if (!data.isInt32("Version") || !data.isString("Id") || !data.isDocument("Items")
                     || !data.getDocument("Items").isDocument("Items")) return null;
-            var saved = shell.getFromMetadataOrNull(DATA);
-            if (saved == null || saved.spec() != type || saved.partner() != null || !saved.readableCargo()) return null;
+            var saved = Cabinet.CODEC.decode(data, new ExtraInfo());
+            boolean recovered = shell.getMetadata().getDocument(KEY).containsKey(RecoveryShell.RECOVERY);
+            if (saved == null || saved.spec() != type || !recovered && saved.partner() != null) return null;
             // Reject any lossy decode, including an out-of-bounds or unrecognised slot.
             var encoded = Cabinet.CODEC.encode(saved).asDocument();
             for (var field : data.entrySet()) {
                 if (!field.getValue().equals(encoded.get(field.getKey()))) return null;
+            }
+            if (!saved.readableCargo()) return null;
+            // An opaque receipt holds the exact, unmodified old component.
+            // Detach links only after its entire contents can be understood.
+            if (recovered) {
+                saved.forgetLink();
+                if (saved.partner() != null) saved.pair(null, null);
             }
             return saved;
         } catch (RuntimeException invalid) {
@@ -56,7 +66,7 @@ public final class Packed {
     }
 
     static ItemStack write(Cabinet source, ItemStack shell) {
-        if (!source.intact() && !sameTrunk(source, shell)) return null;
+        if (RecoveryShell.external(shell) || !source.intact() && !sameTrunk(source, shell)) return null;
         return encode(source, shell);
     }
 
@@ -81,7 +91,7 @@ public final class Packed {
         if (saved.partner() != null) saved.pair(null, null);
         try {
             var item = shell.withMetadata(DATA, saved);
-            ItemMetadataValidation.requireValid(item.getMetadata());
+            if (!RecoveryShell.fits(item)) return null;
             var decoded = read(item);
             if (decoded == null || !saved.id().equals(decoded.id())
                     || !Cargo.grid(saved.items(), 0, saved.slots()).equals(Cargo.grid(decoded.items(), 0, decoded.slots()))) return null;
@@ -92,22 +102,32 @@ public final class Packed {
     }
 
     static List<ItemStack> drops(Cabinet store) {
+        if (store.moving()) return List.of();
+        var type = store.spec();
+        if (store.frozen() || type == null) return recovery(store);
+        if (store.controller() && !store.available()) return recovery(store);
         if (store.hub() && store.links().range() > 0) return List.of(new ItemStack(NetworkNode.RANGE, store.links().range()));
-        if (store.controller() || store.spec() == null) return store.contents();
-        var shell = new ItemStack(store.spec().id(), 1);
-        var contents = store.contents();
-        if (store.ticket() != null || store.spec().family() == StoreKind.Family.TRUNK || store.bulk() || store.fitted() || contents.size() > 27) {
-            // Breaking an existing counted store must preserve its full balance. A single
-            // visible stack can represent millions of units, including a retired variant.
-            var item = store.readableCargo() ? encode(store, shell) : null;
-            if (item != null) return List.of(item);
+        if (store.controller()) return List.of();
+        // An incomplete tray may be just the visible fraction of the payment.
+        // Never ask it to enumerate its contents, even as a last resort.
+        if (!store.readableCargo()) return recovery(store);
+        var shell = new ItemStack(type.id(), 1);
+        if (!store.keepsSettings() && type.family() != StoreKind.Family.TRUNK) {
+            var contents = store.contents();
+            if (contents.size() <= 27 && contents.stream().allMatch(RecoveryShell::fits)) {
+                var loose = new ArrayList<ItemStack>(contents.size() + 1);
+                loose.add(shell);
+                loose.addAll(contents);
+                return loose;
+            }
         }
-        var loose = new ArrayList<ItemStack>(contents.size() + 1);
-        loose.add(shell);
-        for (int i = 0; i < store.fittings().count(); i++) loose.add(new ItemStack(store.fittings().id(i)));
-        if (store.fittings().tool() != null) loose.add(new ItemStack(store.fittings().tool().type().id()));
-        if (store.fitted()) loose.addAll(com.hytaleinfinite.api.item.Containers.stacks(store.gear()));
-        loose.addAll(contents);
-        return loose;
+        var packed = encode(store, shell);
+        return packed == null ? recovery(store) : List.of(packed);
+    }
+
+    private static List<ItemStack> recovery(Cabinet store) {
+        var raw = Cabinet.CODEC.encode(store, new ExtraInfo());
+        String kind = store.spec() == null ? Cabinet.CHEST : store.spec().id();
+        return List.of(RecoveryShell.keep(KEY, kind, raw));
     }
 }

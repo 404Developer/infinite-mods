@@ -4,7 +4,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 
 /** Quantities are always whole items. Single tools and other unique items never stack. */
-enum StackScale {
+enum StackScale implements StackLimit {
     HALF_MORE("1_5",3,2,false,true),
     DOUBLE("2",2,1,true,true),
     TRIPLE("3",3,1,true,false),
@@ -34,16 +34,34 @@ enum StackScale {
         return null;
     }
 
-    static StackScale equipped(SimpleItemContainer tray) {
+    static StackLimit equipped(SimpleItemContainer tray) { return equipped(tray, -1); }
+
+    static StackLimit equipped(SimpleItemContainer tray, int skip) {
         if (tray == null || tray.isEmpty()) return null;
-        short i = Fitting.STACK.index(tray);
-        if (i < 0) return null;
-        var module = tray.getItemStack(i);
-        var rule = FittingRule.read(module);
-        return rule == null || rule.paused ? null : type(module);
+        var parts = new java.util.ArrayList<StackScale>();
+        for (short i = 0; i < tray.getCapacity(); i++) {
+            if (i == skip) continue;
+            var module = tray.getItemStack(i);
+            var part = type(module);
+            if (part == null) continue;
+            var rule = FittingRule.read(module);
+            if (rule != null && !rule.paused) parts.add(part);
+        }
+        return StackLimit.product(parts);
     }
 
-    int limit(ItemStack item) {
+    static boolean room(SimpleItemContainer tray, int max) {
+        boolean empty = false;
+        int used = 0;
+        for (short i = 0; i < tray.getCapacity(); i++) {
+            var item = tray.getItemStack(i);
+            if (ItemStack.isEmpty(item)) empty = true;
+            else if (type(item) != null) used++;
+        }
+        return empty && used < max;
+    }
+
+    @Override public int limit(ItemStack item) {
         int normal = item.getItem().getMaxStack();
         if (normal <= 1 || !Cargo.stackCandidate(item.withQuantity(1))) return normal;
         return (int)Math.clamp((long)normal * numerator / denominator, 1L, (long)Integer.MAX_VALUE);

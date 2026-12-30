@@ -2,7 +2,9 @@ package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.item.ItemPort;
 import java.util.List;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
@@ -71,6 +73,16 @@ final class DisposalChecks {
                 && Cargo.count(bag.items(),ore)==ore.getItem().getMaxStack(), "Only four excess units discarded");
             check(bag.manual(changed)==0 && bag.insert(ore)==0 && bag.collect(ore)==6,
                 "No variant, ordinary port or matching return fallback");
+            check(bag.fromPort(ore,6)==0, "An existing manual or collector consent does not authorise pipes");
+            edit(page,tray,"RigOption3",null);
+            check(!armed(tray) && edit(page,tray,"RigOption5",null).contains("PERMANENT LOSS") && bag.fromPort(ore,6)==0,
+                "New pipe scope needs its own review");
+            edit(page,tray,"RigOption4",null);
+            var placed = Pack.read(bag.write(shell));
+            check(placed != null && placed.fromPort(ore,6)==6 && placed.fromPort(changed,3)==0
+                && placed.insertAmount(ore,6)==0 && Disposal.preserve(() -> placed.fromPort(ore,6))==0
+                && Cargo.count(placed.items(),ore)==ore.getItem().getMaxStack(),
+                "Only paid, matching automatic overflow may be discarded in a placed pack");
             edit(page,tray,"RigOption2",null);
             check(!armed(tray), "More destructive scope disarms first");
             review(page,tray);
@@ -104,6 +116,34 @@ final class DisposalChecks {
             check(store.put(ore,false)==6 && Wall.distribute(List.of(store),ore,true,false)==6
                 && store.acceptAmount(ore,6,false)==6 && Cargo.count(store.items(),ore)==18,
                 "Public, matching-only, stock and bulk routes always store");
+            edit(ctrl,gear,"RigOption3",null);
+            check(!armed(gear) && edit(ctrl,gear,"RigOption5",null).contains("controllers"), "Controller warning");
+            edit(ctrl,gear,"RigOption4",null);
+            check(store.gear(gear) && store.portOverflow(ore) && !store.portOverflow(changed), "Confirmed ordinary overflow only");
+            for (short i=0; i<store.slots(); i++) store.items().setItemStackForSlot(i,torch,false);
+            store.items().setItemStackForSlot((short)0,ore.withQuantity(ore.getItem().getMaxStack()-2),false);
+            var relay = new ItemPort() {
+                @Override public int insert(ItemStack stack, boolean simulate) {
+                    return Wall.portInsert(List.of(store),stack,simulate);
+                }
+                @Override public ItemStack extract(int max, java.util.function.Predicate<ItemStack> test, boolean simulate) {
+                    throw new UnsupportedOperationException();
+                }
+            };
+            check(StockTransfer.insert(relay,ore,true)==2 && relay.insert(ore,true)==6
+                && StockTransfer.preserve(() -> StockTransfer.insert(relay,ore,true))==2,
+                "Counted stock sees two real spaces through a relay, ordinary pipes can dispose");
+            try {
+                StockTransfer.extract(relay,1,item -> true,true);
+                throw new AssertionError("Missing relay exception");
+            } catch (UnsupportedOperationException expected) {
+                check(!StockTransfer.preserving() && relay.insert(ore,true)==6,"An exception releases the receipt scope");
+            }
+            check(StockTransfer.insert(relay,ore,false)==2 && StockTransfer.insert(relay,ore,false)==0
+                && Cargo.count(store.items(),ore)==ore.getItem().getMaxStack(), "A refund retains the four rejected items");
+            store.items().setItemStackForSlot((short)0,ore.withQuantity(ore.getItem().getMaxStack()-2),false);
+            check(Wall.portInsert(List.of(store),ore,false)==6 && Cargo.count(store.items(),ore)==ore.getItem().getMaxStack()
+                && Wall.distribute(List.of(store),ore,false,false)==0, "Controller stores two first and only discards the surplus four");
             edit(ctrl,gear,"RigConfig",null);
             edit(ctrl,gear,"RigDeny",null);
             check(!armed(gear), "Editing the filter disables destruction");

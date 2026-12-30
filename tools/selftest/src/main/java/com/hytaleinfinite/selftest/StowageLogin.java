@@ -23,6 +23,7 @@ public final class StowageLogin extends JavaPlugin {
     private boolean started;
     private volatile int simulationSteps;
     private final Set<String> items = new HashSet<>();
+    private final AppearanceAssets colours = new AppearanceAssets();
     private int checks, packets, blocks, recipes;
     private long bytes;
 
@@ -52,6 +53,7 @@ public final class StowageLogin extends JavaPlugin {
             check(blocks == assets.getAssetMap().size(), "Block catalogue incomplete");
             check(items.size() == 216, "Missing Stowage items, got " + items.size());
             check(recipes > 0, "Missing recipes");
+            colours.verify(this::check);
             log("Asset round trip: " + packets + " packets, " + bytes + " bytes, " + blocks
                 + " blocks, " + items.size() + " Stowage items and " + recipes + " recipes in the full catalogue");
             new HubMenuTests(world, this::check).verify();
@@ -86,6 +88,7 @@ public final class StowageLogin extends JavaPlugin {
                     for (var entry : decoded.blockTypes.entrySet()) {
                         var original = source.get(entry.getKey());
                         var block = entry.getValue();
+                        colours.block(entry.getKey(), block);
                         if (!Objects.equals(original.name, block.name) || !Objects.equals(original.item, block.item)
                                 || !Objects.equals(original.states, block.states))
                             throw new AssertionError("Invalid block appearance " + original.name);
@@ -94,10 +97,12 @@ public final class StowageLogin extends JavaPlugin {
                 }
                 case UpdateItems decoded -> {
                     check(((UpdateItems) packet).items.keySet().equals(decoded.items.keySet()), "Item IDs changed");
+                    decoded.items.forEach(colours::item);
                     for (var id : decoded.items.keySet()) if (id.startsWith("Stowage_")) items.add(id);
                 }
                 case UpdateRecipes decoded -> {
                     check(((UpdateRecipes) packet).recipes.keySet().equals(decoded.recipes.keySet()), "Recipe IDs changed");
+                    decoded.recipes.values().forEach(colours::recipe);
                     recipes += decoded.recipes.size();
                 }
                 default -> { }

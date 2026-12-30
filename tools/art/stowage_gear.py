@@ -35,7 +35,7 @@ RECIPES = {
                  [(BLANK, 1), (art.STEEL, 3), (art.COPPER, 2)]),
     "Hopper": ("Pull from above and push below a store. Set the rate and batch in Transfer settings.",
                [(BLANK, 1), (art.STEEL, 4), (art.COPPER, 1)]),
-    "Pump": ("Connect a placed reservoir or link two tanks through a store. Set the faces in Transfer settings.",
+    "Pump": ("Connect tanks, or fit a pack reservoir. Choose faces, held buckets or sources in Transfer settings.",
              [(BLANK, 1), (art.COPPER, 4), (art.STEEL, 2)]),
     "Reservoir": ("Trade nine pack slots for 8,000 mB. Select in Fittings, then click a container in cargo or inventory.",
                   [(BLANK, 1), (art.COPPER, 4), (GLASS, 2)]),
@@ -54,18 +54,22 @@ RECIPES = {
 }
 FILTERS = ("Pickup", "Deposit", "Restock", "Refill", "Input_Filter", "Output_Filter", "Magnet", "Tool_Selector", "Hopper", "Pump", "Disposal", "Compactor")
 for role in FILTERS:
+    samples = {"Refill": "Twelve", "Tool_Selector": "Eight"}.get(role, "Sixteen")
     RECIPES["Advanced_" + role] = (
-        "Nine samples and category, source, data, durability and tag matching. Configure in Fittings.",
+        f"{samples} samples and category, source, data, durability and tag matching. Configure in Fittings.",
         [("Stowage_" + role, 1), (GOLD, 1), (GLASS, 1)])
 
-RECIPES["Advanced_Compactor"] = ("Press fours or nines. Select the irreversible felt recipe separately.",
+RECIPES["Advanced_Compactor"] = ("Press reversible batches, including registered recipes. Enable irreversible felt separately.",
                                  RECIPES["Advanced_Compactor"][1])
 RECIPES["Advanced_Disposal"] = ("Review a nine-sample filter before enabling deletion. Disabled on installation.",
                                 RECIPES["Advanced_Disposal"][1])
 
-for name in ("Pump", "Hopper"):
-    key = "Advanced_" + name
-    RECIPES[key] = ("Control all six faces with separate filters and larger, faster batches.", RECIPES[key][1])
+RECIPES["Advanced_Hopper"] = ("Control all six faces with separate filters and larger, faster batches.",
+                              RECIPES["Advanced_Hopper"][1])
+RECIPES["Advanced_Pump"] = ("Filter each face. New pack installations drain held containers. Set Hand and world to change this.",
+                            RECIPES["Advanced_Pump"][1])
+RECIPES["Advanced_Refill"] = ("Set twelve samples. Right-click a sample to choose its destination, including an empty hotbar slot.",
+                              RECIPES["Advanced_Refill"][1])
 
 
 # Number of brass leaves, enamel and material distinguish the stack fittings at icon size.
@@ -252,15 +256,21 @@ def generate(res, renders):
     common = res / "Common"
     renders.mkdir(parents=True, exist_ok=True)
     lang = ["# Infinite Stowage fittings"]
-    for key, code, title, help_text in (
+    shortcuts = [
             ("Open_Pack", "I", "Open Pack", "Open the held, worn or first carried Stowage pack."),
             ("Select_Tool", "Y", "Select Tool", "Use a fitted pack to select a tool or weapon for the target."),
-            ("Toggle_Fitting", "L", "Toggle Fitting", "Pause or enable the first fitting of your active pack.")):
+            ("Toggle_Fitting", "L", "Toggle Fitting 1", "Pause or enable the first fitting of your active pack.")]
+    for slot in range(2, 8):
+        shortcuts.append((f"Toggle_Fitting_{slot}", None, f"Toggle Fitting {slot}",
+                          f"Pause or enable the fitting in socket {slot} of your active pack."))
+    for key, code, title, help_text in shortcuts:
         entry = "shortcuts." + key
         lang.extend([f"{entry}.name = {title}", f"{entry}.help = {help_text}"])
-        # Keep the advertised letters on different layouts. Hytale accepts just one binding kind.
-        write_json(res / f"Server/InputActions/Stowage_{key}.json",
-                   dict(Name=f"server.stowagegear.{entry}.name", Description=f"server.stowagegear.{entry}.help", Keycode=code))
+        # Keep the original letters and leave the extra controls free for players to bind.
+        action = dict(Name=f"server.stowagegear.{entry}.name", Description=f"server.stowagegear.{entry}.help")
+        if code:
+            action["Keycode"] = code
+        write_json(res / f"Server/InputActions/Stowage_{key}.json", action)
     for name, (description, bill) in RECIPES.items():
         key = "Stowage_" + name
         stem = "Items/Infinite/Stowage/" + name

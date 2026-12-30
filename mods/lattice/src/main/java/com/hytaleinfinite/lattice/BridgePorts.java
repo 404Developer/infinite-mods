@@ -2,6 +2,7 @@ package com.hytaleinfinite.lattice;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -22,6 +23,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.IntUnaryOperator;
+import java.util.function.Supplier;
 
 /** Publish read-only port descriptions. Only the world owning a physical
  * endpoint may resolve it, validate its policy or mutate its inventory.
@@ -183,8 +186,8 @@ record BridgePorts(List<Socket> ports) {
         private final Device policy;
         private final Key key;
         private final boolean hasItems,hasPower;
-        private volatile List<ItemStack> stock=List.of();
-        private volatile List<Level> levels=List.of();
+        private volatile Snapshot<ItemStack> stock=new Snapshot<>(List.of(),List.of());
+        private volatile Snapshot<Level> levels=new Snapshot<>(List.of(),List.of());
         final long order;
         private final long revision;
 
@@ -215,7 +218,7 @@ record BridgePorts(List<Socket> ports) {
             var port=items(d);
             hasItems=port!=null;
             if (hasItems) sample(port);
-            if (policy!=null || medium.equals("Fluid_Tunnel")) levels=fluids(d).stream().map(Level::of).toList();
+            if (policy!=null || medium.equals("Fluid_Tunnel")) sampleLevels(fluids(d));
             hasPower=medium.equals("Power_Tunnel") && power(d)!=null;
         }
 
@@ -248,10 +251,26 @@ record BridgePorts(List<Socket> ports) {
             return EnergyLookup.find(world,BlockPos.x(p),BlockPos.y(p),BlockPos.z(p),face.opposite());
         }
 
+        // A physical tunnel can serve a Creative machine grant and a storage bus.
+        // A counted request must never see the machine's synthetic output.
+        private record Snapshot<T>(List<T> ordinary,List<T> counted) {
+            List<T> read() { return StockTransfer.preserving()?counted:ordinary; }
+        }
+        private <T> Snapshot<T> snapshot(Supplier<List<T>> read) {
+            var paid=StockTransfer.preserveResult(read);
+            if (policy!=null || StockTransfer.preserving()) return new Snapshot<>(paid,paid);
+            var ordinary=read.get();
+            return new Snapshot<>(ordinary.equals(paid)?paid:ordinary,paid);
+        }
         private void sample(ItemPort port) {
-            var result=new ArrayList<ItemStack>();
-            if (port.canExtract()) port.outputsOnly().extract(Integer.MAX_VALUE,s->{ result.add(s); return false; },true);
-            stock=List.copyOf(result);
+            stock=snapshot(()->{
+                var result=new ArrayList<ItemStack>();
+                if (port.canExtract()) port.outputsOnly().extract(Integer.MAX_VALUE,s->{ result.add(s); return false; },true);
+                return List.copyOf(result);
+            });
+        }
+        private void sampleLevels(List<FluidPort> ports) {
+            levels=snapshot(()->ports.stream().map(Level::of).toList());
         }
 
         private Device resolve() {
@@ -270,10 +289,31 @@ record BridgePorts(List<Socket> ports) {
         // timeout revokes an unstarted delivery. Once admitted, the exact
         // result must be returned, even if the caller is interrupted.
         private <T> T call(World caller,T no,Function<Device,T> action) {
+            return call(caller,no,action,null);
+        }
+
+        /** Keep the reserved debit on the source world. Only the waiting
+         * receiver thread is allowed to execute its inventory callback. */
+        private static final class Receipt {
+            private final IntUnaryOperator receive;
+            private final CompletableFuture<Integer> offer=new CompletableFuture<>();
+            private final CompletableFuture<Integer> paid=new CompletableFuture<>();
+            Receipt(IntUnaryOperator receive) { this.receive=receive; }
+            int send(int n) { return offer.complete(n)?paid.join():0; }
+            void answer() {
+                try { paid.complete(receive.applyAsInt(offer.join())); }
+                catch (Throwable failure) { paid.completeExceptionally(failure); }
+            }
+        }
+
+        private <T> T call(World caller,T no,Function<Device,T> action,Receipt receipt) {
             if (SERVICING.get()!=null || Thread.holdsLock(Interworld.class) || !world.isAlive()) return no;
+            // World queues do not inherit a request's scoped stock policy.
+            boolean counted=policy!=null || StockTransfer.preserving();
+            Function<Device,T> invoke=counted ? d->StockTransfer.preserveResult(()->action.apply(d)) : action;
             if (world==caller) {
                 var d=resolve();
-                return d==null ? no : action.apply(d);
+                return d==null ? no : invoke.apply(d);
             }
             if (!BUSY.add(caller)) return no;
             try {
@@ -290,23 +330,28 @@ record BridgePorts(List<Socket> ports) {
                         SERVICING.set(true);
                         try {
                             var d=resolve();
-                            reply.complete(d==null ? no : action.apply(d));
+                            reply.complete(d==null ? no : invoke.apply(d));
                         } catch (Throwable ex) { reply.completeExceptionally(ex); }
                         finally { SERVICING.remove(); }
                     });
-                    try { return reply.get(80,TimeUnit.MILLISECONDS); }
+                    CompletableFuture<?> next=receipt==null?reply:CompletableFuture.anyOf(reply,receipt.offer);
+                    try { next.get(80,TimeUnit.MILLISECONDS); }
                     catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
                     catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException ex) {
                         // The atomic hand-off below decides who owns the request.
                     }
                     if (pending.compareAndSet(true,false)) return no;
+                    if (receipt!=null) {
+                        next.join();
+                        if (receipt.offer.isDone()) receipt.answer();
+                    }
                     return reply.join();
                 } finally { BUSY.remove(world); }
             } finally { BUSY.remove(caller); }
         }
 
         ExternalStorage storage(World caller,boolean liquid) {
-            if (policy==null || (liquid ? levels.isEmpty() : !hasItems)) return null;
+            if (policy==null || (liquid ? levels.read().isEmpty() : !hasItems)) return null;
             return new ExternalStorage(policy,base,new Goods(caller),liquid ? tanks(caller) : List.of(),null,null,null);
         }
 
@@ -319,7 +364,7 @@ record BridgePorts(List<Socket> ports) {
         ItemPort item(World caller) { return hasItems ? new Goods(caller) : null; }
         List<FluidPort> tanks(World caller) {
             var result=new ArrayList<FluidPort>();
-            for (int i=0;i<levels.size();i++) result.add(new Tank(caller,i));
+            for (int i=0;i<levels.read().size();i++) result.add(new Tank(caller,i));
             return result;
         }
         EnergyStorage energy(World caller) { return hasPower ? new Supply(caller) : null; }
@@ -349,7 +394,7 @@ record BridgePorts(List<Socket> ports) {
             }
             @Override public ItemStack extract(int max,Predicate<ItemStack> filter,boolean preview) {
                 if (max<=0) return null;
-                for (var sample:stock) {
+                for (var sample:stock.read()) {
                     if (!filter.test(sample)) continue;
                     int n=Math.min(max,sample.getQuantity());
                     if (preview) return sample.withQuantity(n);
@@ -374,7 +419,7 @@ record BridgePorts(List<Socket> ports) {
             final World caller;
             final int index;
             Tank(World caller,int index) { this.caller=caller; this.index=index; }
-            private Level level() { return levels.get(index); }
+            private Level level() { return levels.read().get(index); }
             @Override public boolean canInsert() { return level().input(); }
             @Override public boolean canExtract() { return level().output(); }
             @Override public String fluid() { return level().id(); }
@@ -382,16 +427,29 @@ record BridgePorts(List<Socket> ports) {
             @Override public int capacity() { return level().capacity(); }
             @Override public int insert(String id,int n,boolean preview) { return move(id,n,true,preview); }
             @Override public int extract(String id,int n,boolean preview) { return move(id,n,false,preview); }
+            @Override public int sendFluid(String id,int n,IntUnaryOperator receive) {
+                if (id==null || id.isBlank() || n<=0 || !canExtract()) return 0;
+                var receipt=caller==world?null:new Receipt(receive);
+                return call(caller,0,d->{
+                    var ports=fluids(d);
+                    if (ports.size()!=levels.read().size() || !allows(d,null,id,false)) return 0;
+                    var tank=ports.get(index);
+                    if (!tank.canExtract()) return 0;
+                    int moved=TunnelPorts.deliver(tank,id,n,receipt==null?receive:receipt::send);
+                    if (moved>0) sampleLevels(ports);
+                    return moved;
+                },receipt);
+            }
             private int move(String id,int n,boolean add,boolean preview) {
                 if (id==null || id.isBlank() || n<=0) return 0;
                 if (!add && preview) return canExtract() && fluid().equals(id) ? Math.min(amount(),n) : 0;
                 return call(caller,0,d->{
                     var ports=fluids(d);
-                    if (ports.size()!=levels.size() || !allows(d,null,id,add)) return 0;
+                    if (ports.size()!=levels.read().size() || !allows(d,null,id,add)) return 0;
                     var tank=ports.get(index);
                     if (add ? !tank.canInsert() : !tank.canExtract()) return 0;
                     int moved=add ? tank.insert(id,n,preview) : tank.extract(id,n,preview);
-                    if (!preview) levels=ports.stream().map(Level::of).toList();
+                    if (!preview) sampleLevels(ports);
                     return moved;
                 });
             }

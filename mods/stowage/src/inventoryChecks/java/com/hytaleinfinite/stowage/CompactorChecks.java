@@ -10,6 +10,7 @@ final class CompactorChecks {
     private CompactorChecks() {}
 
     static void run(String ore) {
+        ReversibleChecks.run();
         var fibre = new ItemStack(Compactor.FIBRE);
         var bale = new ItemStack(Compactor.BALE);
         var felt = new ItemStack(Compactor.FELT);
@@ -71,6 +72,32 @@ final class CompactorChecks {
         var allow = FittingRule.read(advanced);
         check(allow.sample(bar,9) && Compactor.operate(allow.write(advanced),full,i -> false,false)==0
             && Cargo.count(full,fibre)==5, "Compaction filters by ingredient");
+        for (boolean counted : new boolean[]{false, true}) {
+            var divided = NetworkChecks.create("Stowage_Iron_Limited_Barrel_2");
+            var fittings = divided.gear();
+            check(StoreGear.install(fittings, basic)
+                && (!counted || StoreGear.install(fittings, new ItemStack(StackScale.FOUR.id)))
+                && divided.gear(fittings), "Limited press with appropriate fittings");
+            check(divided.put(0, fibre.withQuantity(5), true)==5 && divided.items().isEmpty(),
+                "Preview cannot convert a limited barrel");
+            check(divided.toggleLock(1, new ItemStack(ore))
+                && divided.put(0, fibre.withQuantity(5), false)==5 && divided.quantity(fibre)==5
+                && divided.quantity(bale)==0 && divided.intact(), "No output front keeps the whole payment");
+            check(divided.toggleLock(1, null) && divided.put(0, fibre.withQuantity(4), false)==4
+                && divided.quantity(fibre)==1 && divided.quantity(bale)==2 && divided.intact(),
+                "Press separates two front variants and preserves the remainder");
+            check(Compactor.operate(basic, divided.items(), divided::preserveSlot, true, divided.space(), divided)==1
+                && divided.quantity(fibre)==5 && divided.quantity(bale)==1 && divided.intact(),
+                "Manual unpack pays one bale into the matching front");
+            check(Compactor.operate(basic, divided.items(), divided::preserveSlot, false, divided.space(), divided)==1
+                && divided.quantity(fibre)==1 && divided.quantity(bale)==2 && divided.intact(),
+                "Manual press consumes the quoted inputs only");
+        }
+        var single = NetworkChecks.create("Stowage_Iron_Limited_Barrel_1");
+        var sockets = single.gear();
+        check(StoreGear.install(sockets, basic) && single.gear(sockets)
+            && single.put(0, fibre.withQuantity(4), false)==4 && single.quantity(bale)==1 && single.intact(),
+            "Exact batch frees its only output front");
         for (int n=1;n<=128;n++) {
             var offered = Pack.read(shell);
             check(offered.fit(advanced), "Fit for conservation");

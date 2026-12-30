@@ -31,9 +31,63 @@ Open any section and choose **Pause ports**. This stops machine transfers throug
 
 A packing offer expires on a changed balance. If the volume is moving, pause, review the new total and start the packing offer again. This leaves any liquid upstream in its own source. A machine that already had a port must find a fresh one after a pause, valve change, cell change or fitting edit.
 
+## Upgrade a working cistern
+
+Hold one higher-tier kit for each section. Choose **Upgrade bank**, check the
+material and count, then confirm. A two-section Field bank takes two Gold
+Kits to go straight to Gold. It keeps its liquid and the fittings it already
+owns. Check permissions at the top and bottom before making the change.
+
+When a higher tier matches a neighbour above or below, the preview shows
+how many neighbouring sections would regroup. Each bank holds up to five
+sections. If the sixth section would split away, its owner must also allow
+the edit. A change to a neighbour or its permissions invalidates the quote.
+Review again before paying. Only the sections receiving a new tier cost kits.
+
+The server trial upgrades one Field section below five Gold sections. With
+the top section protected the preview refuses the upgrade. After a pipe
+takes 1 mB, an older quote spends nothing. A new quote uses one Gold Kit.
+The new five-section bank and the separate top tank retain 130,499 mB in total.
+
+| Tier | Buckets per section | Fitting slots per bank |
+| --- | ---: | ---: |
+| Field | 8 | 1 |
+| Copper | 12 | 1 |
+| Iron | 16 | 2 |
+| Gold | 32 | 3 |
+| Cobalt | 64 | 4 |
+| Adamantite | 128 | 5 |
+
+Up to five matching sections share one rack. A different liquid, a second
+equipped section or the integer volume ceiling starts a separate bank.
+The first fitting lives in the lowest section of an empty rack. Its position
+stays fixed if more sections join. The pump panel names that section.
+
+Cycle **Socket**, hold a fitting and choose **Fit held upgrade**. Select
+**Pause fitting**, **Resume fitting** or **Remove fitting** for that socket.
+
+- Two compatible Stack fittings multiply. Drain first if removing or pausing
+  one would exceed capacity. A detached section without its rack keeps every
+  millibucket. Withdraw excess or restore capacity before refilling it.
+- A Pump works on the section with the fittings. Choose a world side, pull or
+  push, batch and interval. **Filter by hand** remembers a filled measure.
+  Pause ports to stop the pump while editing.
+- An Experience Pump offers Store, Draw and Balance. Select a level, preview
+  the exact point and liquid amounts and confirm in Adventure mode. The
+  installed XP provider supplies the conversion rate. Transfers require whole
+  points and a matching liquid.
+- **Disposal destroys liquid.** Fill the bank, choose **Arm overflow** and
+  review the named liquid before **Confirm loss**. Only that liquid's surplus
+  can be destroyed. The controller checks for real space first. Pause, remove
+  or disarm the fitting to clear consent. A new fitting always starts safe.
+
 ## Exchange a container
 
-Select the cell and hold the container when opening the store. **Pour into tank** takes from your hand and **Fill held container** takes from the store. A water tankard moves 250 mB. A wooden bucket or Infinite canister moves 1,000 mB. Fixed measures need room for the whole quantity and return the other container. Use a plain vessel. A personalised fixed measure stays in your hand unchanged.
+In Adventure mode, **Use** a cistern while holding a filled measure to pour,
+or an empty one to collect. **Crouch + Use** opens the menu for a specific
+direction. Fluid Drawers keep the cell selector.
+
+Hold the container when opening the store and select the cell. **Pour into tank** takes from your hand and **Fill held container** takes from the store. A water tankard moves 250 mB. A wooden bucket or Infinite canister moves 1,000 mB. Fixed measures need room for the whole quantity and return the other container. Use a plain vessel. A personalised fixed measure stays in your hand unchanged.
 
 A compatible carried reservoir can move a partial quantity if its valve allows the direction. For example, pour a Circuitry Fluid Tank containing 1,547 mB into a Field Cistern containing 7,731 mB of the same liquid. The tank keeps 1,278 mB and the cistern takes 269 mB. A locked empty cell still requires its saved type.
 

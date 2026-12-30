@@ -19,7 +19,7 @@ import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.UP;
 
-/** Two editors and a paid, explicitly marked 16 by 16 drawer plane at maximum range. */
+/** Two editors and a paid, explicitly marked 16 by 16 drawer plane at the old maximum range. */
 final class NetworkRangeTests {
     private static final int X = 2050, Z = 2050, Y = 187;
     private static final Vector3i HUB = new Vector3i(X+8,Y,Z+8);
@@ -100,16 +100,17 @@ final class NetworkRangeTests {
             }
             case 40 -> { open(a,HUB); open(b,HUB); }
             case 45 -> { a.click("Select"); b.click("Select"); }
-            case 50 -> { a.click("RangeUp"); b.dismiss(); }
-            case 55,60,65,240,245,250 -> a.click("RangeUp");
-            case 70 -> {
+            case 50 -> { a.dismiss(); b.dismiss(); }
+            case 55 -> open(a,FAR);
+            case 60,165 -> a.click("Add");
+            case 65 -> { notice("Outside the 8"); a.dismiss(); }
+            case 68 -> open(a,HUB);
+            case 70,75,80,240,245,250 -> a.click("RangeUp");
+            case 85 -> {
                 notice("limit");
-                test(fittings()==1,"Only three range fittings spent");
+                test(fittings()==3,"Only one range fitting spent");
                 a.dismiss();
             }
-            case 75 -> open(a,FAR);
-            case 80,165 -> a.click("Add");
-            case 85 -> { notice("Outside the 32"); a.dismiss(); }
             case 90 -> { open(a,FIRST); open(b,FIRST); }
             case 95 -> a.click("First");
             case 100,195,255,275 -> a.dismiss();
@@ -129,7 +130,7 @@ final class NetworkRangeTests {
             case 150,225,230,235 -> a.click("RangeDown");
             case 155 -> {
                 notice("distant");
-                test(fittings()==1,"Cannot refund an active range fitting");
+                test(fittings()==3,"Cannot refund an active range fitting");
                 a.dismiss();
             }
             case 160 -> open(a,FULL);
@@ -148,9 +149,9 @@ final class NetworkRangeTests {
                     "All marked routes closed with no stale debit");
                 a.dismiss();
             }
-            case 239 -> test(fittings()==4,"All three fittings refunded exactly once");
+            case 239 -> test(fittings()==4,"Fitting refunded exactly once");
             case 280 -> {
-                test(fittings()==1,"Resizing repaid exactly three fittings");
+                test(fittings()==3,"Resizing repaid exactly one fitting");
                 audit();
                 inventory.clear();
             }

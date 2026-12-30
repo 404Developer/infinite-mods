@@ -10,6 +10,8 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.stowage.StorePage;
+import com.hytaleinfinite.stowage.Cabinet;
+import com.hytaleinfinite.api.world.BlockPos;
 import java.util.function.BiConsumer;
 
 /** Three clickable views for one price chain. Keep the automation side canonical. */
@@ -29,6 +31,8 @@ final class StowageCompressionTests {
 
     private void test(boolean ok, String title) { check.accept(ok, title + " / " + user.text("Notice")); }
     private ItemPort port() { return ItemLookup.find(world,X,Y,Z,Direction.EAST); }
+    private ItemPort divided() { return ItemLookup.find(world,X-2,Y,Z,Direction.EAST); }
+    private Cabinet barrel() { return Cabinet.at(world,BlockPos.pack(X-2,Y,Z)); }
     private boolean only(long expected) {
         long[] stock = {0,0};
         for (var source : port().stockSources()) source.visitStock((s,n) -> stock[BAR.equals(s.getItemId())?0:1] += n);
@@ -103,10 +107,54 @@ final class StowageCompressionTests {
                 test(port().extract(1,s -> CRATE.equals(s.getItemId()),true)==null,
                     "An ordinary host cannot see a second crate balance");
             }
+            case 60 -> {
+                belt.clear();
+                pockets.clear();
+                belt.setItemStackForSlot((short)0,new ItemStack("Stowage_Gold_Kit"),false);
+                belt.setItemStackForSlot((short)1,new ItemStack("Stowage_Compression"),false);
+                test(Blocks.place(world,X-2,Y-1,Z,"Rock_Stone",Direction.UP)
+                    && Blocks.place(world,X-2,Y,Z,"Stowage_Iron_Limited_Barrel_3",Direction.UP),"Three independent fronts");
+                user.stand(X-1.5,Y,Z+2.5);
+            }
+            case 65 -> {
+                test(divided().insert(new ItemStack(BAR,19),false)==19 && divided().insert(new ItemStack(BUNDLE,9),false)==9,
+                    "Two forms before linking fronts");
+                user.open(StorePage.open(user.ref(), BlockModule.getBlockEntity(world,X-2,Y,Z)));
+            }
+            case 70 -> user.click("Front0");
+            case 74 -> user.click("Rig");
+            case 78 -> user.click("Belt",1,false);
+            case 82 -> user.click("Cargo",0,false);
+            case 86 -> {
+                test(barrel().count(0)==100 && barrel().count(1)==11 && barrel().count(2)==1,
+                    "The barrel quotes three prices for 100 base units");
+                user.click("RigExit");
+            }
+            case 90 -> user.click("Front2");
+            case 94 -> user.click("Cargo",0,false);
+            case 98 -> {
+                test(barrel().count(0)==19 && pocket(CRATE)==1,"Third front paid exactly 81");
+                user.click("Upgrade");
+            }
+            case 103 -> {
+                test(barrel().spec().tier().equals("Gold") && barrel().count(1)==2,"Resize the linked fronts after paying a kit");
+                user.click("Front1");
+            }
+            case 107 -> user.click("Cargo",0,true);
+            case 111 -> {
+                test(barrel().count(0)==10 && pocket(BUNDLE)==1 && pocket(CRATE)==1,"Second front debits one bundle once");
+                user.dismiss();
+                belt.clear();
+                pockets.clear();
+            }
         }
     }
 
     void verify() {
+        long[] totals={0,0};
+        for (var source : divided().stockSources()) source.visitStock((s,n) -> totals[BAR.equals(s.getItemId()) ? 0 : 1]+=n);
+        check.accept(totals[0]==10 && totals[1]==0 && barrel().count(1)==1 && barrel().count(2)==0,
+            "Upgraded barrel reload exposes exactly ten base units");
         check.accept(only(81), "Reload keeps a single 81-bar group");
         var source = port().stockSources().getFirst();
         var bar = new ItemStack(BAR);

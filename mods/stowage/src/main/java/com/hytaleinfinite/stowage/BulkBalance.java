@@ -62,8 +62,9 @@ final class BulkBalance {
 
     private static int capacity(Cabinet tray, ItemStack base, DrawerFittings fittings) {
         int size = base.getItem().getMaxStack();
-        int stacks = tray.spec().compact() ? 32 : tray.spec().stacks();
-        return fittings.capacity((int) Math.min(Integer.MAX_VALUE, (long) size * stacks), size);
+        int baseLimit = tray.spec().compact() ? StowageSettings.current().compacting(tray.spec().compartments())
+            : (int) Math.min(Integer.MAX_VALUE, (long) size * tray.spec().stacks());
+        return fittings.capacity(baseLimit, size);
     }
     int capacity(Cabinet tray, int part) {
         int ratio = factor(tray, part);
@@ -71,13 +72,10 @@ final class BulkBalance {
         return low == null || ratio == 0 ? 0 : capacity(tray, low, tray.fittings()) / ratio;
     }
     boolean fits(Cabinet tray, DrawerFittings next) {
-        return fits(tray, next, false);
-    }
-
-    private boolean fits(Cabinet tray, DrawerFittings next, boolean recovering) {
+        // An intentional hardware change must still fit every item.
         for (int i = 0; i < bins(tray); i++) {
             var sample = base(tray, i);
-            if (units[i] > 0 && (sample == null || !Cargo.retained(sample, recovering) || units[i] > capacity(tray, sample, next))) return false;
+            if (units[i] > 0 && (sample == null || !Cargo.retained(sample) || units[i] > capacity(tray, sample, next))) return false;
         }
         return true;
     }
@@ -93,10 +91,21 @@ final class BulkBalance {
             var real = tray.items().getItemStack(s);
             if (p >= bins(tray) || units[p] == 0 || s != tray.start(p)) {
                 if (!ItemStack.isEmpty(real)) return false;
-            } else if (!Cargo.retained(real, recovering) || real.getQuantity() != Math.min(units[p], real.getItem().getMaxStack())
+            } else if (ItemStack.isEmpty(real) || real.getQuantity() > units[p]
+                    || !Cargo.retained(real.withQuantity(1), recovering)
                     || tray.lock(p) != null && !Cargo.same(tray.lock(p), real)) return false;
         }
-        return fits(tray, tray.fittings(), recovering);
+        return true;
+    }
+
+    /** Units includes the visible stack. Resize just the display, never the balance. */
+    void restore(Cabinet tray) {
+        for (int i = 0; i < bins(tray); i++) {
+            if (units[i] == 0) continue;
+            var stack = tray.items().getItemStack((short) tray.start(i));
+            if (stack.getQuantity() != Math.min(units[i], stack.getItem().getMaxStack()))
+                set(tray, i, stack, units[i]);
+        }
     }
 
     int rank(Cabinet tray, int part, ItemStack item) {
@@ -129,7 +138,7 @@ final class BulkBalance {
         int ratio = chain == null ? 1 : chain.weight(part);
         var low = chain == null ? item : new ItemStack(chain.items().getFirst());
         int i = bin(tray, part);
-        int n = Math.min(amount, (capacity(tray, low, tray.fittings()) - units[i]) / ratio);
+        int n = Math.min(amount, Math.max(0, capacity(tray, low, tray.fittings()) - units[i]) / ratio);
         if (!simulate && n > 0) {
             if (chain != null) bind(chain);
             set(tray, i, low, units[i] + n * ratio);

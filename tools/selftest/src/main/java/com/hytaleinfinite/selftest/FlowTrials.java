@@ -402,13 +402,13 @@ final class FlowTrials {
         switch(t) {
             case 0 -> {
                 place(offset(BUFFER,UP),FIELD);
-                test(tank(offset(BUFFER,UP)).insert(LAVA,3301,false)==3301 && tank(BUFFER).insert(LAVA,6899,false)==6899,"Fixed utility supply");
+                test(tank(offset(BUFFER,UP)).insert(LAVA,4301,false)==4301 && tank(BUFFER).insert(LAVA,5899,false)==5899,"Fixed utility supply");
                 hold(new ItemStack(BOOST));
                 open(BUFFER);
             }
             case 4 -> a.click("FitCapacity");
             case 8 -> {
-                test(ItemStack.isEmpty(hand()) && tank(BUFFER).capacity()==64_000,"Paid expanded rack");
+                test(ItemStack.isEmpty(hand()) && tank(BUFFER).capacity()==32_000,"Paid expanded rack");
                 hold(new ItemStack("Stowage_Drawer_Puller"));
                 open(BUFFER);
             }
@@ -416,15 +416,18 @@ final class FlowTrials {
             case 16 -> {
                 test(ItemStack.isEmpty(hand()),"Puller paid");
                 deny(offset(BUFFER,UP),false);
-                a.click("UtilityRun");
+                a.click("UtilityRate");
             }
+            // 500 mB at 30 ticks gives one or two pulses before the live reduction.
+            case 20 -> a.click("UtilityRate");
+            case 24 -> a.click("UtilityRun");
             case 55 -> {
                 claim.close();
-                test(tank(BUFFER).amount()==6899 && tank(offset(BUFFER,UP)).amount()==3301,"Claim denies scheduled inlet");
+                test(tank(BUFFER).amount()==5899 && tank(offset(BUFFER,UP)).amount()==4301,"Claim denies scheduled inlet");
             }
             case 93 -> {
                 stale=tank(BUFFER);
-                test(stale.amount()>6899 && stale.amount()<8000,"Live inlet before returning the capacity fitting");
+                test(stale.amount()>5899 && stale.amount()<8000,"Live inlet before returning the capacity fitting");
                 open(BUFFER);
             }
             case 96 -> a.click("Rack0");
@@ -440,7 +443,7 @@ final class FlowTrials {
     }
     private void full() {
         test(tank(BUFFER).amount()==8000 && tank(offset(BUFFER,UP)).amount()==2200 && LAVA.equals(tank(BUFFER).fluid()),
-            "Puller accepts only 1101 mB of 3301, leaving the exact excess");
+            "Puller accepts only 2101 mB of 4301, leaving the exact excess");
     }
 
     private void liquidSignal(int step) {

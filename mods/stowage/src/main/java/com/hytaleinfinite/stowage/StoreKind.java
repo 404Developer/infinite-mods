@@ -8,6 +8,7 @@ import java.util.Map;
 public record StoreKind(String id, String tier, Family family, int compartments, int stacks, int sockets) {
     public static final String ECHO = "Stowage_Echo_Drawer";
     private static final StoreKind ECHO_KIND = new StoreKind(ECHO, "Field", Family.DRAWER, 1, 32, 0);
+    static final StoreKind ECHO_BALANCE = new StoreKind("Stowage_SharedEcho128", "Field", Family.DRAWER, 1, 128, 0);
     // A private inventory schema. The highest pack tier is smaller than a chest of that tier.
     static final StoreKind PACK_120 = new StoreKind("Stowage_SharedPack120", "Adamantite", Family.CHEST, 1, 120, 0);
     public enum Family { CHEST, BARREL, TRUNK, LIMITED, DRAWER, CONTROLLER, COMPACT, ARMOURY }
@@ -40,6 +41,7 @@ public record StoreKind(String id, String tier, Family family, int compartments,
     private static void add(StoreKind kind) { ALL.put(kind.id, kind); }
     public static StoreKind of(String id) {
         if (ECHO.equals(id)) return ECHO_KIND;
+        if (ECHO_BALANCE.id.equals(id)) return ECHO_BALANCE;
         if (PACK_120.id.equals(id)) return PACK_120;
         var store = ALL.get(id);
         return store == null ? NetworkNode.kind(id) : store;

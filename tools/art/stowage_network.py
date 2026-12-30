@@ -72,7 +72,7 @@ def register(items, blocks, p, oak, plum, iron, brass, dark, teal):
     blocks["Echo_Drawer"] = partial(echo, p, oak, plum, iron, brass, dark, teal)
     items["Linking_Tool"] = ("Secondary on a controller to select it, then on a target to link or inspect.",
                              [(wood, 2), (cu, 2), (fe, 1)])
-    items["Range_Fitting"] = ("Add eight blocks to marked drawer range. Fit on a controller with the Linking Tool.",
+    items["Range_Fitting"] = ("Extend marked drawer range to 64 blocks by default. Fit once with the Linking Tool.",
                               [(cu, 4), (fe, 2), ("Ingredient_Bar_Gold", 1)])
     for i, (key, (tip, _)) in enumerate(NODES.items()):
         items[key] = (tip, [(wood, 3+i), (cu, 2+i%3), (fe, 1+i//2)])
@@ -134,12 +134,14 @@ def layout(folder):
              ("Prune", "Prune missing links", 2, 1), ("Add", "Link", 0, 0), ("Remove", "Unlink", 1, 0),
              ("Auto", "", 2, 0), ("Recover", "Clear orphan", 2, 0), ("First", "First corner", 0, 1),
              ("AddBox", "Link region", 1, 1), ("RemoveBox", "Unlink region", 2, 1), ("NextCell", "", 0, 2),
-             ("Lock", "Toggle sample lock", 1, 2), ("ClearMark", "Clear selection", 2, 0),
+             ("Lock", "", 1, 2), ("ClearMark", "Clear selection", 2, 0),
              ("Face", "", 2, 2), ("Flow", "", 3, 2)):
         button(key, 27+col*189, 208+row*45, 181, title, row == 0)
     for i, key in enumerate(("Counts", "Samples", "Locks", "Tiers", "Upgrades", "Fill")):
         button(key, 27+i%3*252, 365+i//3*45, 244)
-    label("", 30, 466, 742, caption="Direct links stay with their placement. Use Inspect to highlight selected stores.", tint="cdbca5")
+    label("Hint", 30, 466, 742, caption="Direct links stay with their placement. Use Inspect to highlight selected stores.", tint="cdbca5")
+    for i, key in enumerate(("PriorityDown", "PriorityStep", "PriorityUp", "PriorityReset")):
+        button(key, 27+i*189, 462, 181, "Reset priority" if i == 3 else "")
     lines.append('  Group { Anchor: (Left: 16, Top: 515, Width: 770, Height: 60); Background: #171a22; }')
     label("Notice", 27, 515, 748, 60, tint="ffdc9f", centre=True)
     lines += [" }", "}"]

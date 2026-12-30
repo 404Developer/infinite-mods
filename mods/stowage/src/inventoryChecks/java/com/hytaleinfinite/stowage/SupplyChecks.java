@@ -29,6 +29,19 @@ final class SupplyChecks {
             check(loaded!=null && Supply.occupied(loaded) && FittingRule.read(loaded).seed.equals(sample),
                 "One real paid seed survives serialisation");
             check(rule.write(new ItemStack(Fitting.INPUT.id))==null, "Filter cannot conceal a paid seed");
+            rule.vending = java.util.UUID.randomUUID();
+            var reserved = rule.write(fitting);
+            if (id.equals(Supply.CREATIVE)) {
+                check(reserved != null && rule.vending.equals(FittingRule.read(reserved).vending),
+                    "Only the token, never a live grant, is serialised");
+                rule.paused = true;
+                check(rule.write(fitting) == null, "A paused vending fixture is invalid");
+                rule.paused = false;
+                rule.seed = null;
+                check(rule.write(fitting) == null, "No machine without its paid seed");
+                rule.seed = sample;
+            } else check(reserved == null, "A survival seed cannot carry machine authority");
+            rule.vending = null;
             var tray = store.gear();
             tray.setItemStackForSlot((short)0,loaded,false);
             check(store.gear(tray) && store.contents().isEmpty() && store.quantity(sample)==0,

@@ -12,7 +12,7 @@ infiniteMod {
     optionalDependencies.put("Infinite:Circuitry", "*")
     dependencies.putAll(
         mapOf(
-            "Infinite:API" to ">=0.6.0",
+            "Infinite:API" to ">=0.10.0",
             "Hytale:BlockModule" to "*",
             "Hytale:Crafting" to "*",
             "Hytale:InteractionModule" to "*",

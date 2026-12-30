@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.Rechargeable;
@@ -8,6 +9,7 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.equipment.Equipment;
 import com.hytaleinfinite.stowage.Pack;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -83,10 +85,32 @@ final class TrailService {
                 a.click("RigConfig");
             }
             case 36 -> a.click("RigSockets",1,false);
-            case 40 -> { if (t.family) a.click("Belt",2,false); }
+            case 38 -> {
+                if (!t.family) return;
+                // The first charge display can arrive after the socket was selected.
+                // Mark the drill too, so the stale click is tested even if a natural pulse ran first.
+                t.put(2,t.get(2).withMetadata("TrailSerial",Codec.STRING,"Service"));
+                Equipment.updateMeters(t.bar);
+                a.click("Belt",2,false);
+            }
+            case 40 -> {
+                if (!t.family) return;
+                var current=t.get(2);
+                test(a.text("Notice").contains("inventory changed") && Rechargeable.find(current).stored()==0
+                    && Rechargeable.find(t.get(0)).stored()==2048,"Stale drill selection spends no energy");
+                Equipment.updateMeters(t.bar);
+                test(t.get(2)==current,"Repeated charge readout leaves the selection intact");
+                a.click("Belt",2,false);
+            }
             case 44 -> {
-                test(!t.family || Rechargeable.find(t.get(2)).stored()==512 && Rechargeable.find(t.get(0)).stored()==1536,
-                    "Service a real drill directly at its intake rate");
+                if (t.family) {
+                    var drill=Rechargeable.find(t.get(2));
+                    var pack=Rechargeable.find(t.get(0));
+                    test(drill!=null && pack!=null && drill.stored()==512 && pack.stored()==1536
+                            && "Service".equals(t.get(2).getFromMetadataOrNull("TrailSerial",Codec.STRING)),
+                        "Service a real drill directly at its intake rate / drill " + (drill==null ? "missing" : drill.stored())
+                            + " / pack " + (pack==null ? "missing" : pack.stored()) + " / " + a.text("Notice"));
+                } else test(Rechargeable.find(t.get(0)).stored()==2048,"Idle cell holds its full charge");
                 a.click("Cargo",4,true);
             }
             case 48 -> {

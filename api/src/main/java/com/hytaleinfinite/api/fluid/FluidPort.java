@@ -1,6 +1,7 @@
 package com.hytaleinfinite.api.fluid;
 
 import java.util.UUID;
+import java.util.function.IntUnaryOperator;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -20,6 +21,22 @@ public interface FluidPort {
 
     int insert(@Nonnull String fluid, int amount, boolean simulate);
     int extract(@Nonnull String fluid, int amount, boolean simulate);
+
+    /**
+     * Optional source reservation for {@link FluidLookup#move}. Recheck the output face
+     * and reserve at most {@code max} mB of this exact liquid. While reserved, call
+     * {@code receive} synchronously at most once with the available volume and debit
+     * only the returned receipt. A refusal leaves the stock unchanged. Release the
+     * reservation in a finally block, even when the receiver throws.
+     *
+     * Return the delivered volume, zero if refused, or -1 only when this operation is
+     * unsupported and neither the receiver nor the source has been touched. Older ports
+     * continue to use extraction and an ordinary refund. In particular, output-only
+     * providers should implement this hook as they cannot accept an ordinary refund.
+     */
+    default int sendFluid(@Nonnull String fluid, int max, @Nonnull IntUnaryOperator receive) {
+        return -1;
+    }
 
     /**
      * Optional exact transfers for a caller paying from another resource. The identity belongs to

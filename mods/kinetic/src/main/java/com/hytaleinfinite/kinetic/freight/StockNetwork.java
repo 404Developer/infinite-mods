@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.freight;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ParcelHandlers;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -137,7 +138,7 @@ final class StockNetwork {
             // single view, then take the union of views of each physical inventory.
             var visible = new HashMap<ItemStack, Integer>();
             // Reject every stack to walk the extractable slots, including metadata variants.
-            store.stock.extract(1, stack -> {
+            StockTransfer.extract(store.stock, 1, stack -> {
                 if (Parcel.packable(stack)) {
                     visible.merge(stack.withQuantity(1), store.endless ? Integer.MAX_VALUE : stack.getQuantity(), StockNetwork::sum);
                 }
@@ -177,7 +178,7 @@ final class StockNetwork {
 
     static int count(ItemPort stock, ItemStack example) {
         int[] count = {0};
-        stock.extract(1, held -> {
+        StockTransfer.extract(stock, 1, held -> {
             if (matches(example, held)) count[0] = sum(count[0], held.getQuantity());
             return false;
         }, true);
@@ -296,7 +297,7 @@ final class StockNetwork {
                 var group = groups.computeIfAbsent(pick.group, ignored -> new ArrayList<>());
                 int left = pick.amount;
                 while (left > 0) {
-                    var withdrawn = pick.source.extract(left, stack -> matches(pick.example, stack), false);
+                    var withdrawn = StockTransfer.extract(pick.source, left, stack -> matches(pick.example, stack), false);
                     if (ItemStack.isEmpty(withdrawn)) return false;
                     Parcel.combine(store.packager.cargo, withdrawn);
                     FreightSystem.changed(world, store.machine);

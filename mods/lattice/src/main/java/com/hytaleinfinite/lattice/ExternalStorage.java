@@ -3,6 +3,7 @@ package com.hytaleinfinite.lattice;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.StockTransfer;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -120,9 +121,9 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
         if (!ItemStack.isEmpty(bus.filter) && !bus.has("Inverter")) return true;
         if (bus.formation()) return false;
         if (fluid==null) return items.designated(sample)
-            || !ItemStack.isEmpty(items.outputsOnly().extract(1,sample::isStackableWith,true));
+            || !ItemStack.isEmpty(StockTransfer.extract(items.outputsOnly(),1,sample::isStackableWith,true));
         if (remote!=null) return remote.volume(fluid)>0;
-        for (var tank:tanks) if (fluid.equals(tank.fluid()) && tank.amount()>0) return true;
+        for (var tank:tanks) if (fluid.equals(tank.fluid()) && StockTransfer.preserve(tank::amount)>0) return true;
         return false;
     }
 
@@ -133,7 +134,7 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
             for (var tank:tanks) {
                 var id=tank.fluid();
                 if (id.isEmpty() || !all && (!tank.canExtract() || filtered && !allows(null,id,false))) continue;
-                int amount=tank.amount();
+                int amount=StockTransfer.preserve(tank::amount);
                 if (amount>0) stock.addFluid(id,amount);
             }
         } else if (all && machine!=null && !machine.provider()) {
@@ -157,8 +158,13 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
             // Targeted ports may also expose ingredients on a simulated
             // scan. Actual withdrawals always use the products-only port.
             var port=all ? items : items.outputsOnly();
-            port.visitStock((s,n)->{
-                if (all || !filtered || allows(s,null,false)) stock.add(s,n);
+            // Machine outlets can offer a Creative sample. A tunnel does not
+            // change the storage bus into a machine.
+            StockTransfer.preserve(()->{
+                port.visitStock((s,n)->{
+                    if (all || !filtered || allows(s,null,false)) stock.add(s,n);
+                });
+                return 0;
             });
         }
     }
@@ -180,20 +186,27 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
 
     ItemStack extract(int max,Predicate<ItemStack> filter,boolean simulate) {
         if (bus.access==1 || !items.canExtract()) return null;
-        return items.outputsOnly().extract(max,s->IndexEntry.known(s) && allows(s,null,false) && filter.test(s),simulate);
+        return StockTransfer.extract(items.outputsOnly(),max,s->IndexEntry.known(s) && allows(s,null,false) && filter.test(s),simulate);
     }
 
     int extractStock(ItemStack sample,int amount,boolean simulate) {
         if (bus.access==1 || !items.canExtract() || !IndexEntry.known(sample) || !allows(sample,null,false)) return 0;
-        return items.outputsOnly().extractStock(sample,amount,simulate);
+        return StockTransfer.preserve(()->items.outputsOnly().extractStock(sample,amount,simulate));
     }
 
     int accepted(int amount,int moved) {
-        return bus.voiding() ? amount : moved;
+        return bus.voiding() && !StockTransfer.preserving() ? amount : moved;
     }
 
     int change(ItemStack sample,String id,int n,boolean fill,boolean simulate) {
         if (bus.formation()) return fill ? Planes.offer(bus,sample,id,n,simulate) : 0;
+        // A mounted bank contributes real space. Its pipe-overflow setting
+        // is independent of an explicitly enabled Void Card on this bus.
+        int moved=StockTransfer.preserve(()->changePort(sample,id,n,fill,simulate));
+        return fill ? accepted(n,moved) : moved;
+    }
+
+    private int changePort(ItemStack sample,String id,int n,boolean fill,boolean simulate) {
         int left=n;
         if (id==null) {
             if (!items.canInsert()) return 0;
@@ -205,6 +218,6 @@ record ExternalStorage(Device bus,long base,ItemPort items,List<FluidPort> tanks
                 if (left==0) break;
             }
         }
-        return fill ? accepted(n,n-left) : n-left;
+        return n-left;
     }
 }

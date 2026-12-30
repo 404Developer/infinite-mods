@@ -3,10 +3,11 @@
 This page explains how to make a mod's blocks work with the Infinite mods and with each other's:
 rotation, energy, items, machines' recipes, screens, machines that players build from parts, and
 the tools they use to inspect them.
-Everything here comes from `Infinite:API`. Depend on it in your manifest:
+This development branch uses `Infinite:API` 0.10.0. Include the following dependency
+when compiling against its interfaces. The published pack 0.0.10 still uses 0.9.0.
 
 ```json
-"Dependencies": { "Infinite:API": ">=0.7.0" }
+"Dependencies": { "Infinite:API": ">=0.10.0" }
 ```
 
 To use the Java parts, compile against the API jar (`compileOnly`) and don't bundle it. The

@@ -46,19 +46,19 @@ final class PackPorts {
     }
 
     /** One operation per pulse in socket order. A completed container never immediately reverses. */
-    static void service(Slot slot, java.util.function.BooleanSupplier live) {
+    static ItemStack service(Slot slot, java.util.function.BooleanSupplier live) {
         var original = slot.get();
         var bag = Pack.read(original);
-        if (bag == null) return;
+        if (bag == null) return null;
         for (short i=0; i<bag.sockets().getCapacity(); i++) {
             var type = Fitting.type(bag.sockets().getItemStack(i));
             var unit = PackUnit.of(bag, type);
             if (unit != null && unit.automatic && unit.service(bag, (short) unit.slot, true)) {
                 var next = bag.write(original);
-                if (next != null && live.getAsBoolean()) slot.replace(original, next);
-                return;
+                return next != null && live.getAsBoolean() && slot.replace(original, next) ? next : null;
             }
         }
+        return null;
     }
 
     private record Power(PlacedPack owner, World world, long pos, Direction face, UUID token) implements EnergyStorage {
@@ -94,6 +94,9 @@ final class PackPorts {
         private final PlacedPack owner;
         private final World world;
         private final long pos;
+        private boolean sending;
+
+        boolean sending() { return sending; }
 
         Tank(PlacedPack owner, World world, long pos) {
             this.owner = owner;
@@ -122,6 +125,36 @@ final class PackPorts {
         @Override public int insert(String liquid, int n, boolean simulate) { return transfer(liquid, n, true, simulate); }
         @Override public int extract(String liquid, int n, boolean simulate) { return transfer(liquid, n, false, simulate); }
 
+        /** Reserve the shell during settlement. Its output face may be unable to take a refund. */
+        @Override public int sendFluid(String liquid, int max, java.util.function.IntUnaryOperator receive) {
+            if (sending || max <= 0 || !owner.live(world, pos, null, null)) return 0;
+            var shell = owner.slot().get();
+            var bag = Pack.read(shell);
+            var unit = PackUnit.of(bag, Fitting.TANK);
+            if (unit == null || !unit.output() || unit.stored <= 0 || !unit.liquid.equals(liquid)) return 0;
+            long before = unit.stored;
+            int offered = (int) Math.min(before, max);
+            var full = level(shell, bag, unit, liquid, before - offered);
+            if (full == null || !owner.live(world, pos, null, null) || owner.slot().get() != shell) return 0;
+            sending = true;
+            try {
+                int paid = receive.applyAsInt(offered);
+                if (paid <= 0 || paid > offered) return 0;
+                var after = paid == offered ? full : level(shell, bag, unit, liquid, before - paid);
+                if (after == null || !owner.updateLevels(shell, after))
+                    throw new IllegalStateException("Reserved Stowage pack changed while settling a fluid delivery");
+                return paid;
+            } finally {
+                sending = false;
+            }
+        }
+
+        private static ItemStack level(ItemStack shell, Pack bag, PackUnit unit, String liquid, long amount) {
+            unit.stored = amount;
+            unit.liquid = amount == 0 ? "" : liquid;
+            return unit.save(bag) ? bag.write(shell) : null;
+        }
+
         private int transfer(String liquid, int n, boolean into, boolean simulate) {
             if (!owner.live(world, pos, null, null) || n <= 0 || !PackUnit.fluid(liquid)) return 0;
             var shell = owner.slot().get();
@@ -130,10 +163,7 @@ final class PackPorts {
             if (u == null || !(into ? u.input() : u.output()) || u.stored > 0 && !u.liquid.equals(liquid)) return 0;
             int moved = (int) Math.min(n, into ? u.capacity() - u.stored : u.stored);
             if (moved <= 0) return 0;
-            u.stored += into ? moved : -moved;
-            u.liquid = u.stored == 0 ? "" : liquid;
-            if (!u.save(bag)) return 0;
-            var result = bag.write(shell);
+            var result = level(shell, bag, u, liquid, u.stored + (into ? moved : -moved));
             return result != null && owner.live(world, pos, null, null) && owner.slot().get() == shell
                 && (simulate || owner.updateLevels(shell, result)) ? moved : 0;
         }
