@@ -108,8 +108,11 @@ Try the workshop
     and Push out at the second. Leave just 250 mB of room in the second tank.
     Move 250 mB from a 1,000 mB source and check that 750 mB remains.
 18. Use a Link Key with compatible empty stores. Add stock through one view,
-    remove it through the other and restart. Keep Channels.bson with the world
-    and player backups. Try two Echo Drawers on the same frequency as well.
+    remove it through the other and restart. Try two Echo Drawers on the
+    same frequency as well. Stop the test server and back up all worlds,
+    players and plugin directories together. Keep Channels.bson, its
+    .receipt and any .session file together. Never remove the receipt
+    or session marker to reopen stock.
 
 19. In a fresh barrel fit Disposal, sample copper and enable Manual. Try
     Review rule twice to cancel. Review again and confirm deletion using

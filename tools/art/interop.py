@@ -36,6 +36,10 @@ def generate():
         "Pearl": pearl(0, 16),
         "Bundle": [piece for x in (-6, 6) for y in (10, 22) for piece in pearl(x, y)]
                   + [p("Strap", 0, 16, 0, 2, 26, 14, BRASS)],
+        "Casket": [p("Case", 0, 16, 0, 28, 16, 20, DARK), p("Lid", 0, 25, 0, 28, 4, 20, PLUM),
+                   p("Rim", 0, 23, 0, 30, 2, 22, BRASS), p("Foot", 0, 8, 0, 28, 2, 20, BRASS)]
+                  + [p("Band", x, 17, 0, 2, 22, 22, TEAL) for x in (-10, 10)]
+                  + [p("Lock", 0, 18, 11, 8, 8, 2, BRASS), p("Pearl", 0, 18, 13, 4, 4, 2, LINEN)],
         "Harness": [p("Yoke", 0, 23, 0, 18, 4, 8, DARK), p("Keel", 0, 14, 0, 6, 14, 8, TEAL),
                     p("Plate", 0, 14, 0, 14, 6, 10, BRASS), p("Inlay", 0, 14, 0, 8, 2, 12, PLUM)],
         "Satchel": [p("Body", 0, 13, 0, 18, 14, 8, DARK), p("Flap", 0, 17, 3, 20, 8, 6, TEAL),
@@ -86,7 +90,9 @@ def generate():
             item["Tags"] = dict(Type=["Armor"])
             item["MaxDurability"] = 120
             item["Armor"] = dict(ArmorSlot="Chest", BaseDamageResistance=0)
-        if name in ("Pearl", "Bundle"):
+        if name == "Casket":
+            item["MaxStack"] = 7
+        if name in ("Pearl", "Bundle", "Casket"):
             item["Tags"] = dict(Trial=["Pearlescent"])
         write_json(ROOT / f"Server/Item/Items/Trial/{key}.json", item)
     lang = ROOT / "Server/Languages/en-US/trial.lang"

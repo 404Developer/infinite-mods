@@ -12,6 +12,7 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 final class ChannelChecks {
     static void run(String ore) {
         ChannelRecoveryChecks.run(ore);
+        ChannelFaultChecks.run(ore);
         try {
             var dir = Files.createTempDirectory("stowage-channels");
             var file = dir.resolve("Channels.bson");
@@ -82,6 +83,7 @@ final class ChannelChecks {
                 }
             } finally {
                 Channels.close();
+                Files.deleteIfExists(file.resolveSibling("Channels.bson.receipt"));
                 Files.deleteIfExists(file);
                 Files.deleteIfExists(dir);
             }

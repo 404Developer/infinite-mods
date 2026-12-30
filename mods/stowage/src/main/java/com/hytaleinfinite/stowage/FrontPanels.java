@@ -194,6 +194,15 @@ final class FrontPanels {
             double distance = dx * dx + dy * dy + dz * dz;
             if (distance > RANGE * RANGE) continue;
             if (pose == null) {
+                // An ordinary tray without a display has no public props. Skip it before
+                // rotation, scene budgeting and the per-viewer, six-face claim checks.
+                if (liquid) {
+                    var tank = Cistern.at(world, pos);
+                    if (tank == null || tank.spec() == null || !tank.spec().drawer()) return;
+                } else {
+                    var shell = Cabinet.at(world, pos);
+                    if (shell == null || !shell.drawer() && shell.displaySlot() < 0) return;
+                }
                 pose = Blocks.rotation(world, x, y, z);
                 face = Direction.SOUTH.toWorld(pose);
                 if (face.dy != 0 || !Blocks.isClear(Blocks.type(world, x + face.dx, y, z + face.dz))) return;

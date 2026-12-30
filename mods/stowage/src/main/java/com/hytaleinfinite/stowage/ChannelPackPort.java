@@ -37,12 +37,17 @@ final class ChannelPackPort implements ItemPort {
     private Cabinet view() {
         if (!pack.live(world, pos, face, null) || shell != pack.slot().get()) return null;
         var current = Channels.resolve(shell.getItemId(), Channels.token(shell));
-        return current == null ? null : current.tray();
+        // The live bank preserves its key object through edits. A reopened bank expires this handle.
+        return current == null || current.id() != id ? null : current.tray();
     }
     @Override public Object storageKey(long adjacent) { return new Wall.Group(Set.of(id)); }
     @Override public long storageBase(long adjacent) { return pos; }
     @Override public boolean canInsert() { return view() != null; }
     @Override public boolean canExtract() { return view() != null; }
+    @Override public List<ItemPort> stockSources() { return canExtract() ? List.of(this) : List.of(); }
+    @Override public List<ItemPort> stockInputs(ItemStack sample) {
+        return canInsert() && Cargo.automatic(sample) ? List.of(this) : List.of();
+    }
     @Override public boolean designated(ItemStack sample) {
         var current = view();
         return current != null && Cargo.automatic(sample) && current.quantity(sample) > 0;
@@ -60,7 +65,7 @@ final class ChannelPackPort implements ItemPort {
         if (current == null || offers.isEmpty()) return false;
         var copy = current.clone();
         for (var stack : offers) if (!Cargo.automatic(stack) || copy.put(stack, false) != stack.getQuantity()) return false;
-        return true;
+        return view() == current;
     }
     @Override public int insert(ItemStack offer, boolean simulate) {
         return !Cargo.automatic(offer) ? 0 : insertStock(offer.withQuantity(1), offer.getQuantity(), simulate);

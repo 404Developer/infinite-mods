@@ -48,21 +48,31 @@ Open a linked store normally to see the shared inventory. Click a stack to trans
 
 A shared transfer synchronously rewrites the channel ledger. Keep this cost in mind on very large networks. Ordinary unshared inventory transfers stay in the local world.
 
-The server keeps authoritative trays in `Channels.bson` in the Stowage plugin data folder. Back it up with all worlds, player data and plugin data while the server is stopped. Shared transactions replace the ledger atomically and can roll back a rejected inventory payment. An edit preview belongs to one ledger revision. Adding or removing a view invalidates older previews even if the quantity stayed the same.
+The server keeps the shared inventories in the Stowage plugin data folder. **Stop the server and back up that entire folder, all worlds, all player data and all other plugin data together.** Keep a clean copy before upgrading or testing recovery. Use one server process per save, on a filesystem that supports atomic file replacement in the same directory.
+
+| File | What to expect |
+| --- | --- |
+| `Channels.bson` | The shared inventories and their views. A version 1 bank upgrades to version 2 on its first successful change. Opening a menu does not migrate it. |
+| `Channels.bson.receipt` | A version 2 bank requires this file even after a clean stop. It records checksums of the ledger and its session state. It contains no items and cannot rebuild the ledger. |
+| `Channels.bson.session` | IDs of channels modified since startup or still awaiting recovery. This file can be absent after a clean shutdown. |
+
+A preview belongs to one ledger revision. Adding or removing a view invalidates older previews even if quantities stay the same. Each shared checkout verifies the saved bytes and prepares the files before requesting payment. A rejected inventory payment rolls back the edit. An uncertain outcome suspends transfers for recovery. Never use a file synchroniser or another server to edit a live bank. A checksum cannot detect the replacement of the entire save with a consistent older copy.
 
 ### Interrupted shared saves
 
 The server saves inventories and the channel ledger separately. Before writing to a channel for the first time in a session, Stowage records its ID in `Channels.bson.session`. This small file holds identifiers only. It is normal to see it while playing. A clean shutdown clears the IDs written by that session. A transfer that cannot save its ledger does not request payment.
 
-If a server stops abruptly, the next start keeps the listed channels closed. **Needs backup recovery** identifies an affected endpoint. Other channels can keep working. A later clean shutdown preserves the earlier warning. A damaged marker or unreadable ledger closes the bank. An unavailable view cannot be reset or forgotten as a retired link.
+If a server stops abruptly, the next start keeps the listed channels closed. **Needs backup recovery** identifies an affected endpoint. Other channels can keep working. A later clean shutdown preserves the earlier warning. A damaged marker, unreadable ledger or missing or mismatched version 2 receipt closes the bank. If a running server loses a file or detects an external change, even previously connected ports stop trading. An unavailable view cannot be reset or forgotten as a retired link.
 
-1. Stop the server and preserve the whole interrupted save, including both files.
+1. Stop the server and preserve the whole interrupted save, including the entire plugin folder and any temporary files.
 2. In a separate instance restore the complete backup from a clean shutdown. Use the same mod versions, world and player saves and plugin directories. Restore whole directories so the interrupted session marker cannot be left over in the restored copy.
 3. Check the primary view and a second endpoint. Compare counts and player inventories with the backup before reopening the world to players.
 
-Do not delete the marker to reopen stock. It cannot tell you whether the other end of a transfer was saved. Restoring the ledger alone could duplicate a paid item or lose it. A backup restores the state at its timestamp, including inventories and any world changes.
+Do not delete or edit the marker or receipt to reopen stock. Neither file can tell you whether the other end of a transfer was saved. Restoring the ledger alone could duplicate a paid item or lose it. A backup restores the state at its timestamp, including inventories and any world changes.
 
 [Recovery checks](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelRecoveryChecks.java) exercise 64 views, competing withdrawals, a retired view, rejected payments, a failed disk write, an interrupted checkout, a damaged marker and restoration. The interruption test reopens a ledger without its shutdown callback. It does not simulate an operating system or hardware failure.
+
+[File fault tests](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelFaultChecks.java) cover short writes, failed replacements, interrupted rollback, duplicate marker IDs, file loss and size limits. Stowage checks existing files and proposed writes. The ledger limit is one sixteenth of the JVM maximum heap, capped at 2,147,483,639 bytes. The marker limit is one 128th of the heap, capped at 64 MiB. A file above the limit is refused. Check the heap before moving a large save to a smaller server. Never truncate a save to fit.
 
 ### Reproduce an interrupted save
 
@@ -86,8 +96,13 @@ test separate from any live instance.
    Withdrawing one from the remote Echo leaves nine on both sides through
    another restart. No manual edits to the ledger or marker are involved.
 
-The test models a process interruption. It does not simulate failed disks
-or establish that a partial backup can recover stock.
+This six-boot test covers a process interruption. A separate disposable trial
+removed a live marker, replaced the ledger with an earlier version of equal
+length and truncated a receipt. Cached and new ports in both worlds refused
+transfers in each case. A cold start without the receipt also kept the bank
+closed. Restoring the matching files recovered nine bars in the Echo, eleven
+in the chest and ten in the pack. Those are results for the second trial.
+Neither trial establishes recovery from a partial backup or failed hardware.
 
 ## Inspect and recover
 
