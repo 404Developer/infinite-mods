@@ -13,6 +13,7 @@ import stowage_packs as packs
 import stowage_fluids as fluids
 import stowage_finish as lacquer
 import stowage_bulk as bulk
+import stowage_fronts as fronts
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "mods/stowage/src/main/resources"
@@ -334,12 +335,12 @@ for i, tier in enumerate(TIERS):
     for n, limits in enumerate(LIMITS, 1):
         key = f"{tier}_Limited_Barrel_{n}"
         BLOCKS[key] = partial(drawer, n, tier)
-        ITEMS[key] = (f"{limits[i]} stacks per compartment. Aim at a front or select one in Controls.",
+        ITEMS[key] = (f"{limits[i]} stacks per compartment. Aim at a front or select one in Controls. Crouch + Use to store a stack, empty hand to take. Aim at the pull for one.",
                       [(WOOD, 7), (COPPER, n), (FIBRE, 2)] + cost)
         if not i:
             key = "Drawer" if n == 1 else f"Drawer_{n}"
             BLOCKS[key] = partial(drawer, n)
-            ITEMS[key] = (f"{limits[i]} stacks per front. Lock a sample to remember it when empty.",
+            ITEMS[key] = (f"{limits[i]} stacks per front. Lock a sample to remember it when empty. Crouch + Use to store a stack, empty hand to take. Aim at the pull for one.",
                           [(WOOD, 6), (COPPER, n)])
 
 
@@ -362,6 +363,8 @@ def finishes(name, base, model, atlas):
         variants = {}
     definitions = {}
     atlas.add(definitions, name, "Default", model)
+    if name == "Drawer":
+        fronts.install(definitions, COMMON)
     for state, parts in variants.items():
         path = base + "_" + state
         model = Model(parts)

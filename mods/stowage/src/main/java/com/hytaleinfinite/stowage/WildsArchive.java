@@ -14,7 +14,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.HashMap;
 import java.util.UUID;
+import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
 import org.bson.BsonString;
@@ -49,7 +51,7 @@ final class WildsArchive {
         var id = holder.getComponent(UUIDComponent.getComponentType());
         if (id == null || npc == null || !mark.serial().equals(id.getUuid())
                 || !mark.occupant().equals(npc.getRoleName()) || holder.getComponent(TransformComponent.getComponentType()) == null
-                || !data.equals(codec.encode(holder, new ExtraInfo()))) return null;
+                || !sameEntity(data, codec.encode(holder, new ExtraInfo()).asDocument())) return null;
         // Keepers belong to another authority, including Circuitry companions. Never dissolve their bond.
         var components = data.getDocument("Components", data);
         for (var key : components.keySet()) {
@@ -57,6 +59,34 @@ final class WildsArchive {
                     || key.contains("Keeper") || key.contains("Companion") || key.contains("Chest")) return null;
         }
         return holder;
+    }
+
+    /** The server indexes active effects by asset number and serialises the map's values.
+     * A different registry order can reverse two immunities on the same animal. */
+    static boolean sameEntity(BsonDocument saved, BsonDocument encoded) {
+        if (saved.equals(encoded)) return true;
+        var left = effects(saved);
+        var right = effects(encoded);
+        if (left==null || right==null || left.size()!=right.size()) return false;
+        var byId = new HashMap<String,BsonDocument>();
+        for (var entry : left) {
+            if (!(entry instanceof BsonDocument effect) || !(effect.get("EntityEffectId") instanceof BsonString id)
+                    || id.getValue().isBlank() || byId.putIfAbsent(id.getValue(),effect)!=null) return false;
+        }
+        for (var entry : right) {
+            if (!(entry instanceof BsonDocument effect) || !(effect.get("EntityEffectId") instanceof BsonString id)
+                    || !effect.equals(byId.remove(id.getValue()))) return false;
+        }
+        // Compare the whole holder again with just that list in the saved order.
+        var copy = encoded.clone();
+        copy.getDocument("Components").getDocument("EffectController").put("ActiveEntityEffects",left);
+        return saved.equals(copy);
+    }
+
+    private static BsonArray effects(BsonDocument entity) {
+        return entity.get("Components") instanceof BsonDocument components
+            && components.get("EffectController") instanceof BsonDocument controller
+            && controller.get("ActiveEntityEffects") instanceof BsonArray effects ? effects : null;
     }
 
     static void write(UUID id, BsonDocument data) throws IOException {

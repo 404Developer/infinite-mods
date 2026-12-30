@@ -177,6 +177,20 @@ Try the workshop
     to the same drawer must not move stock back through the controller.
     Try revoking access while the programme is running.
 
+Check the physical displays in Adventure mode
+
+* Put seven copper in the top left front of a four-part Drawer. Crouch and
+  Use its pull with an empty hand. Expect one copper in your inventory and
+  six on the front. Aim at the wood with the copper selected and repeat to
+  put it back. Check the other three fronts stayed unchanged.
+* Lock that sample, take all seven, then check the empty label, count and
+  fill options. Try a limited barrel and a Fluid Drawer facing other ways.
+  Ordinary Use should select the part you aimed at. Cover the front, step
+  away and return. Check for stuck labels, overlap or loose drops.
+* Catch an eligible wild animal. Place the occupied pack, save, then lift
+  it after restarting and release on an empty three-by-three patch. Check
+  the original animal returns once and the pack remains usable.
+
 Record the test ZIP name, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 

@@ -474,7 +474,7 @@ tasks.register("selfTest") {
         val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
             .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "lattice", "latticeSurvival", "latticeScale", "stowage", "stowageFamily", "stowageLattice")
-        require(suite in suites || suite in partners || suite == "stowageLatticeInterop" || suite == "stowageRoutes" || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
+        require(suite in suites || suite in partners || suite == "stowageLatticeInterop" || suite == "stowageCarriers" || suite == "stowageSurvey" || suite == "stowageRoutes" || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
             ?: when {
@@ -491,6 +491,8 @@ tasks.register("selfTest") {
             "stowageRecovery" -> 55422
             "stowageRoutes" -> 55423
             "stowageLatticeInterop" -> 55424
+            "stowageSurvey" -> 55425
+            "stowageCarriers" -> 55426
             else -> 55299 + suites.indexOf(suite)
         }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
@@ -498,13 +500,18 @@ tasks.register("selfTest") {
         val config = work.resolve("universe/worlds/default/config.json")
         config.parentFile.mkdirs()
         // Exercise a flooded Thermal exit with dry land two chunks east on the two-boot run.
-        val seed = if (suite == "acceleratorRestart") 202612211430L else 1796794473443L
-        val worldGen = if (suite.startsWith("stowage")) """{"Type": "Void"}""" else """{"Type": "HytaleAssets", "Config": "Default"}"""
+        val survey = suite == "stowageSurvey"
+        val seed = when {
+            survey -> providers.gradleProperty("stowageSeed").orNull?.toLong() ?: System.currentTimeMillis()
+            suite == "acceleratorRestart" -> 202612211430L
+            else -> 1796794473443L
+        }
+        val worldGen = if (!survey && suite.startsWith("stowage")) """{"Type": "Void"}""" else """{"Type": "HytaleAssets", "Config": "Default"}"""
         config.writeText("""
             {
               "Version": 5, "Seed": $seed,
               "WorldGen": $worldGen, "WorldMap": {"Type": "WorldGen"},
-              "IsSpawningNPC": false, "IsBlockSpawnersEnabled": false, "IsSpawnMarkersEnabled": false,
+              "IsSpawningNPC": false, "IsBlockSpawnersEnabled": $survey, "IsSpawnMarkersEnabled": false,
               "Plugin": {"WorldEvents": {"EnableWorldEvents": false}}
             }
         """.trimIndent())
@@ -620,8 +627,8 @@ tasks.register("selfTest") {
         }
         val subset = when (suite) {
             "direct" -> listOf(":api", ":kinetic")
-            "stowage", "stowageRecovery", "stowageRoutes" -> listOf(":api", ":stowage")
-            "stowageInterop" -> listOf(":api", ":stowage", ":interop")
+            "stowage", "stowageRecovery", "stowageRoutes", "stowageSurvey" -> listOf(":api", ":stowage")
+            "stowageInterop", "stowageCarriers" -> listOf(":api", ":stowage", ":interop")
             "stowageLatticeInterop" -> listOf(":api", ":stowage", ":kinetic", ":glyph", ":rootstock", ":circuitry", ":signals", ":lattice", ":interop")
             "stowageMigration" -> emptyList()
             in partners -> listOf(":api", ":stowage", ":" + suite.removePrefix("stowage").removeSuffix("Restricted").lowercase())

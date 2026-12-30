@@ -77,6 +77,7 @@ final class WildsChecks {
         var another = Pack.read(shell);
         check(restored.apply(0,another) && another.protectedSlot(30) && another.targets().getItemStack((short)0).equals(rock)
             && another.sockets().isEmpty() && another.items().isEmpty(), "Only copy targets and guards");
+        effects();
         archive(mark);
         discovery();
     }
@@ -99,6 +100,35 @@ final class WildsChecks {
                 throw new AssertionError("Stash selected an unlisted table");
         }
         check(stashes > 3700 && stashes < 4500, "One in 32 stash distribution / " + stashes);
+    }
+
+    private static void effects() {
+        // Each effect is keyed by its own asset ID. Other arrays still carry order.
+        String webs = "{EntityEffectId:'Immunity_Webs',RemainingDuration:1.0,Infinite:true}";
+        String poison = "{EntityEffectId:'Immunity_Poison',RemainingDuration:1.0,Infinite:true}";
+        var before = entity(webs,poison);
+        var reversed = entity(poison,webs);
+        var first = before.clone();
+        var second = reversed.clone();
+        check(WildsArchive.sameEntity(before,reversed), "Allow reordering two native cave spider immunities");
+        check(before.equals(first) && reversed.equals(second), "Neither archive nor codec input was changed");
+        check(!WildsArchive.sameEntity(before,entity(poison,webs.replace("1.0","0.5"))),"An effect value changed");
+        check(!WildsArchive.sameEntity(before,entity(poison,poison)),"A second copy cannot replace an effect");
+        check(!WildsArchive.sameEntity(entity(webs,webs),reversed),"Reject repeated identifiers in the source");
+        check(!WildsArchive.sameEntity(before,entity(webs)),"Reject a missing immunity");
+        check(!WildsArchive.sameEntity(before,entity(poison,webs,"{EntityEffectId:'new'}")),"Reject an extra effect");
+        check(!WildsArchive.sameEntity(before,entity(poison,"{Unknown:'Immunity_Webs'}")),"Every effect needs an identity");
+        check(!WildsArchive.sameEntity(before,entity(poison,webs.replace("Webs","Ice"))),"Reject an unknown replacement");
+        reversed.getDocument("Components").getDocument("EffectController").put("Active",new org.bson.BsonInt32(2));
+        check(!WildsArchive.sameEntity(before,reversed),"Keep all controller fields");
+        var other = second.clone();
+        java.util.Collections.reverse(other.getDocument("Components").getArray("Inventory"));
+        check(!WildsArchive.sameEntity(before,other),"Order in unrelated arrays is significant");
+    }
+
+    private static BsonDocument entity(String... effects) {
+        return BsonDocument.parse("{Components:{Inventory:[1,2],EffectController:{ActiveEntityEffects:["
+            + String.join(",",effects) + "]}}}");
     }
 
     private static void archive(WildsMark mark) {

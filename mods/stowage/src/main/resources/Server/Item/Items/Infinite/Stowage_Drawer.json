@@ -894,6 +894,1131 @@
               "Weight": 1
             }
           ]
+        },
+        "ReadDigit0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadDigit9": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Digit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Digit9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair9": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair10": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair11": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair12": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair13": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair14": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair15": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair16": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair17": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair18": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair19": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair20": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair21": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair22": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair23": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair24": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair25": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair26": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair27": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair28": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair29": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair30": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair31": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair32": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair33": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair34": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair35": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair36": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair37": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair38": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair39": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair40": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair41": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair42": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair43": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair44": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair45": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair46": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair47": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair48": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair49": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair50": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair51": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair52": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair53": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair54": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair55": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair56": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair57": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair58": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair59": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair60": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair61": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair62": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair63": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair64": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair65": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair66": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair67": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair68": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair69": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair70": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair71": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair72": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair73": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair74": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair75": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair76": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair77": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair78": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair79": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair80": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair81": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair82": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair83": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair84": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair85": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair86": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair87": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair88": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair89": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair90": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair91": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair92": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair93": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair94": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair95": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair96": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair97": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair98": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadPair99": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Pair.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Pair99.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel0": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel6": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel7": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLevel8": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Level.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Level8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadLock": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Lock.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Lock.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadFitted1": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Fitted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Fitted1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadFitted2": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Fitted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Fitted2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadFitted3": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Fitted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Fitted3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadFitted4": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Fitted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Fitted4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadFitted5": {
+          "CustomModel": "Blocks/Infinite/Stowage/Readout/Fitted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Stowage/Readout/Fitted5.png",
+              "Weight": 1
+            }
+          ]
         }
       }
     }

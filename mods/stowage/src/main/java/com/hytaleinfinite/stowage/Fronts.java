@@ -1,75 +1,156 @@
 package com.hytaleinfinite.stowage;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.interaction.BlockHit;
-import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** Physical positions, hit selection and the on-screen front numbers use the same model-space order. */
+/** Measurements in 32nds of a block. The menu, quick transfers and physical labels share this layout. */
 final class Fronts {
-    private Fronts() {}
+    record Target(int part, boolean pull) {}
+    record Piece(String key, boolean item, Vector3d at, float yaw, float scale) {}
+    private final Map<Integer, Piece> pieces = new HashMap<>();
+    private final long pos;
+    private final Direction front, across;
+    private final float yaw;
 
-    static int aimed(PlayerRef player, Vector3i pos, Wall wall) {
-        int n = wall.root.spec().compartments();
-        var ref = player.getReference();
-        if (n < 2 || ref == null || !ref.isValid()) return 0;
-        var hit = BlockHit.of(wall.world, ref.getStore(), ref, pos);
-        var rotation = Blocks.rotation(wall.world, pos.x, pos.y, pos.z);
-        if (hit == null || hit.face() != Direction.SOUTH.toWorld(rotation)) return 0;
-        var left = Direction.EAST.toWorld(rotation);
-        int column = hit.x() * left.dx + hit.z() * left.dz < 0 ? 1 : 0;
-        return hit.y() < 0 && n >= 3 ? Math.min(n - 1, column + 2) : column;
+    private Fronts(long pos, RotationTuple pose) {
+        this.pos = pos;
+        front = Direction.SOUTH.toWorld(pose);
+        across = Direction.EAST.toWorld(pose);
+        yaw = (float) pose.yaw().getRadians();
     }
 
-    static void show(ItemDisplays labels, World world, long pos, Cabinet drawer) {
-        var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
-        var front = Direction.SOUTH.toWorld(rotation);
-        var stock = Channels.stock(drawer);
-        long stamp = 31 * drawer.revision() + (stock == null ? -1 : stock.revision());
-        if (drawer.labelRevision == stamp && drawer.labelFace == front) return;
-        drawer.labelRevision = stamp;
-        if (stock == null) {
-            labels.show(world, pos);
-            return;
-        }
-        drawer.labelFace = front;
-        if (!drawer.drawer()) {
-            var plan = drawer.plan();
-            if (!drawer.links().hidden(2) && plan != null && plan.display >= 0) {
-                var item = drawer.items().getItemStack((short) plan.display);
-                if (com.hypixel.hytale.server.core.inventory.ItemStack.isEmpty(item)) item = plan.sample(plan.display);
-                if (Cargo.resolved(item)) {
-                    var at = new Vector3d(x(pos) + .5 + front.dx * .55, y(pos) + .41 + front.dy * .55,
-                        z(pos) + .5 + front.dz * .55);
-                    float yaw = (float) (Math.atan2(-front.dx, -front.dz) + plan.turn * Math.PI * .5);
-                    labels.show(world, pos, new ItemDisplays.Shown(item.withQuantity(1), at, yaw, .53f));
-                    return;
-                }
+    static int aimed(PlayerRef player, Vector3i pos, Wall wall) {
+        return aimed(player, pos, wall.world, wall.root.spec().compartments());
+    }
+
+    static int aimed(PlayerRef player, Vector3i pos, World world, int cells) {
+        var target = cells < 2 ? null : hit(player, pos, world, cells);
+        return target == null ? 0 : target.part;
+    }
+
+    static Target hit(PlayerRef player, Vector3i pos, World world, int cells) {
+        var ref = player.getReference();
+        if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) return null;
+        return target(BlockHit.of(world, ref.getStore(), ref, pos), Blocks.rotation(world, pos.x, pos.y, pos.z), cells);
+    }
+
+    private static boolean wide(int n, int i) { return n == 1 || n == 3 && i == 2; }
+    private static int centre(int n, int i) { return wide(n, i) ? 0 : i % 2 == 0 ? 7 : -7; }
+    private static int pull(int n, int i) { return n < 3 || i >= 2 ? 5 : 19; }
+
+    static Target target(BlockHit hit, RotationTuple pose, int n) {
+        if (hit == null || n < 1 || n > 4) return null;
+        var face = Direction.SOUTH.toWorld(pose);
+        var side = Direction.EAST.toWorld(pose);
+        // BlockHit falls back to the centre on a miss. A fallback must never transfer an item.
+        if (hit.face() != face || hit.x() * face.dx + hit.z() * face.dz < .49) return null;
+        double along = 32 * (hit.x() * side.dx + hit.z() * side.dz);
+        double up = 16 + 32 * hit.y();
+        int col = n > 1 && along < 0 ? 1 : 0;
+        int i = n >= 3 && up < 16 ? Math.min(n - 1, 2 + col) : col;
+        return new Target(i, Math.abs(up - pull(n, i)) <= 2 && Math.abs(along - centre(n, i)) <= (wide(n, i) ? 6 : 4));
+    }
+
+    static Map<Integer, Piece> draw(long pos, RotationTuple pose, Cabinet shell, Cabinet stock) {
+        var panel = new Fronts(pos, pose);
+        if (!shell.drawer()) {
+            var plan = shell.plan();
+            if (!shell.links().hidden(2) && plan != null && plan.display >= 0) {
+                var item = shell.items().getItemStack((short) plan.display);
+                if (ItemStack.isEmpty(item)) item = plan.sample(plan.display);
+                panel.icon(0, item, 0, 13, .53f, plan.turn);
             }
-            labels.show(world, pos);
-            return;
+            return panel.pieces;
         }
-        var left = Direction.EAST.toWorld(rotation);
-        int n = drawer.spec().compartments();
-        var shown = new ArrayList<ItemDisplays.Shown>(n);
+        int n = shell.spec().compartments();
         for (int i = 0; i < n; i++) {
             var sample = stock.sample(i);
-            if (drawer.hidden(i) || !Cargo.resolved(sample)) continue;
-            double across = n == 1 || n == 3 && i == 2 ? 0 : (i % 2 == 0 ? 7 : -7) / 32d;
-            double up = n < 3 ? .41 : (i < 2 ? 22 : 8) / 32d;
-            var at = new Vector3d(x(pos) + .5 + front.dx * .54 + left.dx * across, y(pos) + up,
-                z(pos) + .5 + front.dz * .54 + left.dz * across);
-            float yaw = (float) Math.atan2(-front.dx, -front.dz);
-            float scale = (n == 1 ? .68f : .32f) * (stock.count(i) == 0 ? .65f : 1f);
-            shown.add(new ItemDisplays.Shown(sample, at, yaw, scale));
+            if (ItemStack.isEmpty(sample) && !stock.locked(i)) continue;
+            panel.cell(n, i, shell.hidden(i) ? null : sample, stock.count(i), stock.capacity(i),
+                shell.showAmount(i), shell.showFill(i), stock.locked(i) && !shell.links().hidden(4));
         }
-        labels.show(world, pos, shown.toArray(ItemDisplays.Shown[]::new));
+        if (!shell.links().hidden(16)) panel.fittings(shell.supportsGear()
+            ? Containers.stacks(shell.gear()).size() : fitted(shell.fittings()));
+        return panel.pieces;
+    }
+
+    static Map<Integer, Piece> draw(long pos, RotationTuple pose, Cistern tank) {
+        var panel = new Fronts(pos, pose);
+        var mask = tank.links();
+        int n = tank.spec().cells();
+        for (int i = 0; i < n; i++) {
+            String id = tank.sample(i);
+            if (id.isEmpty()) continue;
+            var body = tank.body(i);
+            if (body == null) continue;
+            var item = mask.hidden(2) ? null : FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), id);
+            panel.cell(n, i, item, body.amount(), body.capacity(), !mask.hidden(1), !mask.hidden(32),
+                tank.locked(i) && !mask.hidden(4));
+        }
+        if (!mask.hidden(16)) panel.fittings(fitted(tank.fittings()));
+        return panel.pieces;
+    }
+
+    private static int fitted(DrawerFittings rack) {
+        return rack.count() + (rack.tool() == null ? 0 : 1);
+    }
+
+    private void fittings(int count) {
+        if (count > 0) mark(40, "Fitted" + count, 0, 30.45, .57f);
+    }
+
+    // Reserve the last step for a genuinely full store, and keep any non-zero trace visible.
+    static int level(int amount, int capacity) {
+        if (amount <= 0 || capacity <= 0) return 0;
+        return amount >= capacity ? 8 : 1 + (int) (7L * amount / capacity);
+    }
+
+    private void cell(int n, int i, ItemStack sample, int amount, int capacity, boolean count, boolean fill, boolean lock) {
+        double x = centre(n, i), y = pull(n, i);
+        int base = i * 10;
+        boolean wide = wide(n, i);
+        boolean tall = n <= 2;
+        float scale = n == 1 ? .64f : tall ? .45f : .31f;
+        icon(base, sample, x, y + (tall ? 6 : 2.5), scale, 0);
+        if (lock) mark(base + 1, "Lock", x + (wide ? 10 : 4), y + (tall ? 20 : 8), tall ? .64f : .4f);
+        if (fill) mark(base + 2, "Level" + level(amount, capacity), x, y - (tall ? 2.8 : 1.8), tall && wide ? .72f : .37f);
+        if (count) {
+            String digits = Integer.toString(amount);
+            float size = Math.min(n == 1 ? .95f : tall ? .72f : .43f, (wide ? 24 : 11) / (5f * digits.length()));
+            for (int from = 0; from < digits.length(); from += 2) {
+                int end = Math.min(digits.length(), from + 2);
+                String glyph = (end - from == 1 ? "Digit" : "Pair") + Integer.parseInt(digits, from, end, 10);
+                double offset = (from + end - digits.length()) * 2.5 * size;
+                mark(base + 3 + from / 2, glyph, x + offset, y + (tall ? 2 : .65), size);
+            }
+        }
+    }
+
+    private Vector3d point(double x, double y, double depth) {
+        return new Vector3d(x(pos) + .5 + front.dx * depth + across.dx * x / 32,
+            y(pos) + y / 32, z(pos) + .5 + front.dz * depth + across.dz * x / 32);
+    }
+
+    private void mark(int index, String key, double x, double y, float scale) {
+        pieces.put(index, new Piece("Read" + key, false, point(x, y, .513), yaw, scale));
+    }
+
+    private void icon(int index, ItemStack item, double x, double y, float scale, int turns) {
+        if (!Cargo.resolved(item)) return;
+        float turn = (float) (Math.atan2(-front.dx, -front.dz) + turns * Math.PI * .5);
+        pieces.put(index, new Piece(item.getItemId(), true, point(x, y, .55), turn, scale));
     }
 }

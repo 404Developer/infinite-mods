@@ -76,8 +76,11 @@ final class WildsCarrier {
         }
         var stats = store.getComponent(target, EntityStatMap.getComponentType());
         var hp = stats == null ? null : stats.get(DefaultEntityStatTypes.getHealth());
-        var bounds = store.getComponent(target, BoundingBox.getComponentType());
-        if (hp == null || !(hp.get() > 0) || bounds == null) return false;
+        return hp != null && hp.get() > 0 && fits(store.getComponent(target, BoundingBox.getComponentType()));
+    }
+
+    private static boolean fits(BoundingBox bounds) {
+        if (bounds == null) return false;
         var box = bounds.getBoundingBox();
         return box.min.x > -1.45 && box.max.x < 1.45 && box.min.z > -1.45 && box.max.z < 1.45
             && box.min.y >= -.05 && box.max.y < 2.9;
@@ -108,7 +111,15 @@ final class WildsCarrier {
         var player = carry.player();
         var w = carry.world();
         var target = aim(player);
-        if (!allowed(target, advanced)) return "Aim at an eligible wild animal within five blocks. Check the carrier grade.";
+        if (!allowed(target, advanced)) {
+            if (target != null && target.isValid()) {
+                var npc = target.getStore().getComponent(target, NPCComponent.getComponentType());
+                var bounds = target.getStore().getComponent(target, BoundingBox.getComponentType());
+                if (npc != null && supported(npc.getRoleName(), advanced) && bounds != null && !fits(bounds))
+                    return "This animal is too large for the carrier's 3 by 3 release area.";
+            }
+            return "Aim at an eligible wild animal within five blocks. Check the carrier grade.";
+        }
         var store = target.getStore();
         var npc = store.getComponent(target, NPCComponent.getComponentType());
         var id = store.getComponent(target, UUIDComponent.getComponentType());

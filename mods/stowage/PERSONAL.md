@@ -98,4 +98,31 @@ The dedicated server trials use simulated input packets, live equipment, native 
 | 20261230 | 2 | 5 | 5 |
 | 20261231 | 2 | 4 | 4 |
 
-These are repeatable sample results. Eligible loot rolls have a one-in-32 chance and eligible scouts occupy one of 128 low UUID hash values. The inventory checks also exercise 131,072 seeded loot decisions and all 128 hash values. Ordinary terrain generation, the frequency of eligible locations in a biome and unrelated creatures are outside this survey.
+These are repeatable sample results. Eligible loot rolls have a one-in-32 chance and eligible scouts occupy one of 128 low UUID hash values. The inventory checks also exercise 131,072 seeded loot decisions and all 128 hash values. These fixtures do not measure natural terrain or creature populations.
+
+### Natural terrain
+
+The [terrain survey](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageSurvey.java)
+uses Hytale's Default generator with native block spawners. Each run starts with a
+fresh seed and selects the same size square around the server's spawn point
+before observing any loot. It visits 32 × 32 chunk columns from y=0 to 319.
+It never places containers or adds items.
+
+| Hytale 0.8.3 seed | Native containers | Eligible stashes with room | Field Packs | Checks before and after restart |
+| --- | ---: | ---: | ---: | ---: |
+| 1798597021323 | 360 | 328 | 10 | 1,768 and 1,297 |
+| 1798597129259 | 349 | 295 | 12 | 1,750 and 1,258 |
+
+Each find held three Fibre. The survey reopened the same positions after
+restart and compared slot numbers, item types, quantities and pack UUIDs.
+The observed counts are samples. A one-in-32 roll applies to eligible
+locations, so the number of packs per biome or play session will vary.
+Automatic NPC spawning was off in these runs.
+
+Run this from the repository root with a matching Hytale installation.
+Omit the final option for a fresh seed. The server chooses a spawn point
+for a test player, so use the logged column coordinates when comparing runs.
+
+```powershell
+.\gradlew.bat selfTest -PkineticTest=stowageSurvey -PstowageSeed=1798597021323
+```
