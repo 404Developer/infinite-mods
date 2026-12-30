@@ -474,7 +474,7 @@ tasks.register("selfTest") {
         val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
             .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "lattice", "latticeSurvival", "latticeScale", "stowage", "stowageFamily", "stowageLattice")
-        require(suite in suites || suite in partners || suite == "stowageLatticeInterop" || suite == "stowageCarriers" || suite == "stowageSurvey" || suite == "stowageRoutes" || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
+        require(suite in suites || suite in partners || suite == "stowageLatticeInterop" || suite == "stowageLogin" || suite == "stowageCarriers" || suite == "stowageSurvey" || suite == "stowageRoutes" || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
             ?: when {
@@ -493,6 +493,7 @@ tasks.register("selfTest") {
             "stowageLatticeInterop" -> 55424
             "stowageSurvey" -> 55425
             "stowageCarriers" -> 55426
+            "stowageLogin" -> 55427
             else -> 55299 + suites.indexOf(suite)
         }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
@@ -705,6 +706,8 @@ tasks.register("selfTest") {
             exerciseStowageMigration(work, source, file("tools/selftest/pack-0.0.10.sha256"), modJars.get() + trial, ::runServer)
         } else if (suite == "stowageRecovery") {
             exerciseStowageRecovery(work, ::runServer)
+        } else if (suite == "stowageLogin") {
+            runServer(suite)
         } else if (suite.startsWith("stowage")) {
             runServer(suite + "Freeze")
             runServer(suite + "Resume")

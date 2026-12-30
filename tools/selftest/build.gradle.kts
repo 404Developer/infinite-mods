@@ -19,6 +19,7 @@ infiniteMod {
         external -> "com.hytaleinfinite.selftest.LatticePartnerTests"
         dual -> "com.hytaleinfinite.selftest.StowageLatticeTests"
         migration -> "com.hytaleinfinite.selftest.StowageMigration"
+        providers.gradleProperty("kineticTest").orNull == "stowageLogin" -> "com.hytaleinfinite.selftest.StowageLogin"
         providers.gradleProperty("kineticTest").orNull == "stowageRecovery" -> "com.hytaleinfinite.selftest.StowageRecovery"
         providers.gradleProperty("kineticTest").orNull == "stowageRoutes" -> "com.hytaleinfinite.selftest.StowageRoutes"
         providers.gradleProperty("kineticTest").orNull == "stowageSurvey" -> "com.hytaleinfinite.selftest.StowageSurvey"
@@ -32,8 +33,8 @@ infiniteMod {
         optionalDependencies.put("Infinite:Rootstock", "*")
     } else if (stowage) dependencies.put("Infinite:Stowage", "*")
     else dependencies.put("Infinite:Kinetic", "*")
-    if (dual) dependencies.put("Infinite:Lattice", "*")
-    if (dual || providers.gradleProperty("kineticTest").orNull == "stowageFamily") {
+    if (dual || providers.gradleProperty("kineticTest").orNull == "stowageLogin") dependencies.put("Infinite:Lattice", "*")
+    if (dual || providers.gradleProperty("kineticTest").orNull in setOf("stowageFamily", "stowageLogin")) {
         dependencies.put("Infinite:Kinetic", "*")
         dependencies.put("Infinite:Glyph", "*")
         dependencies.put("Infinite:Circuitry", "*")
