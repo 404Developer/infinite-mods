@@ -191,6 +191,7 @@ record LatticeBucketTests(SelfTest test,World world,int x,int y,int z) {
         program.pass(world,start,EAST,6,slots);
         if (!check(EMPTY.equals(slots.getItemStack((short)6)) && wet() && ItemStack.isEmpty(slots.getItemStack(ZERO)),
             "pour exactly one source and return the bucket")) return;
+        check(Fluids.level(world,x+1,y,z)==Fluids.fluid(world,x+1,y,z).getMaxFluidLevel(),"pour at the level of a natural source");
         slots.clear();
         slots.setItemStackForSlot(ZERO,new ItemStack(LiquidMeasure.TANKARD),false);
         program.pass(world,start,EAST,6,slots);
@@ -200,6 +201,17 @@ record LatticeBucketTests(SelfTest test,World world,int x,int y,int z) {
         program.pass(world,start,EAST,6,slots);
         check(!wet() && WATER.equals(slots.getItemStack((short)6)) && ItemStack.isEmpty(slots.getItemStack(ZERO)),
             "recover the intact bucket at the outlet");
+        // With nothing to collect below, one bucket pours and scoops in turn.
+        at(0,-1,0).access(1,false);
+        slots.clear();
+        slots.setItemStackForSlot(ZERO,WATER,false);
+        program.pass(world,start,EAST,6,slots);
+        check(wet() && EMPTY.equals(slots.getItemStack(ZERO)) && ItemStack.isEmpty(slots.getItemStack((short)6)),
+            "a bus that only stores leaves the empty bucket among the supplies");
+        program.pass(world,start,EAST,6,slots);
+        check(!wet() && WATER.equals(slots.getItemStack(ZERO)) && ItemStack.isEmpty(slots.getItemStack((short)6)),
+            "the same bucket takes its water back");
+        at(0,-1,0).access(2,false);
         slots.clear();
         slots.setItemStackForSlot(ZERO,WATER,false);
         long tap=BlockPos.pack(x,y,z+3);

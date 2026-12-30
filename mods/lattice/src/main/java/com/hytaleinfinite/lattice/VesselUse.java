@@ -1,6 +1,7 @@
 package com.hytaleinfinite.lattice;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -24,7 +25,9 @@ import org.joml.Vector3i;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** A single explicit Use pulse. The item at the bottom of a dispenser is
- * always the result. A source block is indivisible, a tank is measured in mB. */
+ * always the result. A source block is indivisible, a tank is measured in mB.
+ * In open space the dispenser pours and scoops by itself and keeps the bucket
+ * among its supplies, unless a bus collects results from below. */
 final class VesselUse {
     private VesselUse() {}
 
@@ -43,6 +46,7 @@ final class VesselUse {
         var tanks=FluidLookup.findAll(world,x,y,z,front.opposite());
         // Keep the dispenser's own canister program for existing machines.
         if (canister && !tanks.isEmpty()) return Result.PASS;
+        if (tanks.isEmpty() && !collected(world,pos,front)) return Result.PASS;
         var plain=canister && !fill ? FluidContainers.fill(contents.result(),contents.liquid()) : new ItemStack(held.getItemId());
         if (!held.withQuantity(1).equals(plain)) return Result.BLOCKED;
         var tray=ContainerPort.of(output);
@@ -80,8 +84,7 @@ final class VesselUse {
                     || tray.insert(transfer.result(),true)!=1) return Result.BLOCKED;
             String id=fill ? null : WorldLiquids.sourceId(transfer.liquid());
             if (!Fluids.writeReady(world,x,y,z,id)) return Result.BLOCKED;
-            commit=()->Fluids.fluid(world,x,y,z)==source && Fluids.set(world,x,y,z,id,fill ? 0 : 9)
-                ? FluidContainers.VOLUME : 0;
+            commit=()->Fluids.fluid(world,x,y,z)==source && flood(world,x,y,z,id) ? FluidContainers.VOLUME : 0;
         }
         if (transfer==null || commit==null) return Result.BLOCKED;
         var contact=new MachinePermissions.Contact(world,null,x,y,z,front,kind,"Lattice_Dispenser",block,
@@ -106,5 +109,29 @@ final class VesselUse {
         if (tray.insert(transfer.result(),false)!=1)
             DroppedItems.scatter(world,x-front.dx,y-front.dy,z-front.dz,List.of(transfer.result()));
         return Result.USED;
+    }
+
+    /** Only the return tray can be emptied from below. The setting of the bus
+     * decides, so a power cut does not change where the next bucket goes. */
+    private static boolean collected(World world,long pos,Direction front) {
+        if (front==Direction.DOWN) return false;
+        var bus=Device.facing(world,x(pos)-front.dx,y(pos)-front.dy-1,z(pos)-front.dz,Direction.UP);
+        if (bus==null || bus.host==null && bus.face!=Direction.UP) return false;
+        return bus.storageBus() ? bus.access!=1 : bus.kind.equals("Import_Bus") && bus.access!=2;
+    }
+
+    /** A null liquid empties the block. The liquid around it has to notice,
+     * or it would neither flow out nor dry up. */
+    private static boolean flood(World world,int x,int y,int z,String id) {
+        var liquid=id==null ? null : Fluid.getAssetMap().getAsset(id);
+        if (id!=null && liquid==null || !Fluids.set(world,x,y,z,id,liquid==null ? 0 : liquid.getMaxFluidLevel())) return false;
+        wake(world,x,y,z);
+        for (var side:Direction.ALL) wake(world,x+side.dx,y+side.dy,z+side.dz);
+        return true;
+    }
+
+    private static void wake(World world,int x,int y,int z) {
+        var section=Blocks.section(world,x,y,z);
+        if (section!=null) section.setTicking(x,y,z,true);
     }
 }
