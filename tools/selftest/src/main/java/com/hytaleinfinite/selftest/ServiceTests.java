@@ -149,7 +149,8 @@ final class ServiceTests {
         var sword = new ItemStack(SWORD);
         fixed = Math.floor(sword.getMaxDurability() - .1 * (sword.getMaxDurability() - 5));
         set(bag.items(), 0, sword.withDurability(sword.getMaxDurability() * .5));
-        set(bag.items(), 1, new ItemStack("Tool_Repair_Kit_Iron"));
+        set(bag.items(), 1, new ItemStack(SWORD).withDurability(7));
+        set(bag.items(), 8, new ItemStack("Tool_Repair_Kit_Iron"));
         set(bag.items(), 2, new ItemStack("Ingredient_Fibre", 3));
         set(bag.items(), 3, new ItemStack(SWORD).withDurability(1));
         set(bag.items(), 4, new ItemStack(SWORD).withDurability(5));
@@ -236,7 +237,7 @@ final class ServiceTests {
             }
             case 56 -> {
                 notice("Applied");
-                test(item(4).getDurability() == fixed && item(4).getMaxDurability() == fixed && ItemStack.isEmpty(item(1)), "Exact kit penalty");
+                test(item(4).getDurability() == fixed && item(4).getMaxDurability() == fixed && ItemStack.isEmpty(item(8)), "Exact kit penalty");
                 a.click("ServiceMode");
             }
             case 58 -> a.click("Cargo",0,false);
@@ -246,7 +247,7 @@ final class ServiceTests {
             case 70 -> a.click("Cargo",3,true);
             case 80 -> {
                 notice("Applied");
-                test(ItemStack.isEmpty(item(3)) && item(4).getDurability() == fixed && item(0).getDurability() == new ItemStack(SWORD).getMaxDurability()*.5 + 1, "Combine spends only its matching donor");
+                test(item(1).getDurability() == 7 && ItemStack.isEmpty(item(3)) && item(4).getDurability() == fixed && item(0).getDurability() == new ItemStack(SWORD).getMaxDurability()*.5 + 1, "Combine spends the chosen donor and preserves an earlier match");
                 a.click("ServiceMode");
             }
             case 84, 88, 92 -> a.click("ServiceMode");

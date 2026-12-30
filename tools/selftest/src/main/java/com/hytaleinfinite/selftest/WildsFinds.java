@@ -32,7 +32,7 @@ import org.joml.Vector3i;
 
 /** Pick winning positions and UUIDs, leaving production odds and the server's own loot system unchanged. */
 final class WildsFinds {
-    private static final String TABLE = "Zone1_Goblin_Tier3", ROLE = "Trork_Unarmed";
+    static final String TABLE = "Zone1_Goblin_Tier3", ROLE = "Trork_Unarmed";
     private final World world;
     private final BiConsumer<Boolean,String> check;
     private Ref<EntityStore> scout;
@@ -51,7 +51,10 @@ final class WildsFinds {
     }
 
     void generate(boolean winning) {
-        var p = spot(winning);
+        generate(world,spot(winning));
+    }
+
+    static void generate(World world, Vector3i p) {
         Blocks.place(world,p.x,p.y-1,p.z,"Rock_Stone",Direction.UP);
         var entry = BlockSpawnerTable.getAssetMap().getAsset(TABLE).getEntries().get(.5);
         var section = Blocks.sectionRef(world,p.x,p.y,p.z);
@@ -82,15 +85,17 @@ final class WildsFinds {
     }
 
     void spawn() {
-        var npc = NPCPlugin.get();
         UUID candidate;
         do { candidate = UUID.randomUUID(); } while (!WildsLoot.scout(candidate, ROLE));
-        var id = candidate;
-        var mob = npc.spawnEntity(world.getEntityStore().getStore(),npc.getIndex(ROLE),
-            new Vector3d(2059.5,221.05,2057.5),new Rotation3f(),null,
+        scout = spawn(world,candidate,new Vector3d(2059.5,221.05,2057.5));
+        check.accept(scout != null && scout.isValid(), "Wilderness / Spawn rare scout");
+    }
+
+    static Ref<EntityStore> spawn(World world, UUID id, Vector3d point) {
+        var npc = NPCPlugin.get();
+        var mob = npc.spawnEntity(world.getEntityStore().getStore(),npc.getIndex(ROLE),point,new Rotation3f(),null,
             (body, holder, store) -> holder.putComponent(UUIDComponent.getComponentType(),new UUIDComponent(id)),null);
-        check.accept(mob != null && mob.first().isValid(), "Wilderness / Spawn rare scout");
-        scout = mob.first();
+        return mob == null ? null : mob.first();
     }
 
     void kill() {

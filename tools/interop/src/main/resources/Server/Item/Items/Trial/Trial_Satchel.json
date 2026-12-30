@@ -1,0 +1,10 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Satchel.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Satchel.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Satchel.blockymodel",
+  "Texture": "Items/Trial/Satchel.png"
+}

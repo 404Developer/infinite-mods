@@ -12,6 +12,7 @@ The [catalogue](variants.md) lists the current definitions and acquisition paths
 
 - **Store families** include six grades each of chest, barrel and Travel Trunk, 24 divided barrels, four drawer layouts, two compacting drawers, the Armoury and the Store Controller.
 - **Nine liquid blocks** include six cisterns and three Fluid Drawers. Each drawer has a total of 32,000 mB, divided equally across its cells.
+- [**Pack controls and protection**](../../mods/stowage/PERSONAL.md) cover selecting a tool against a live target, personal filters, energy and liquid exchange, and the four-pack limit. Slot protection, the physical Protection fitting and death rules are separate. A pack on the ground may have to wait for a nearby player at the limit to move clear.
 - **Six wearable pack tiers** have 27 to 120 slots and seven canvas choices. Each mounted Reservoir or Energy Cell trades nine slots for a separately metered resource. Only placed packs expose network ports. Lift the pack before upgrading.
 - **The Finishing Bench** saves designs to a brush. Choose timber or colour and preview the cost of changing each surface. See [finishing and material options](../../mods/stowage/WORKSHOP.md).
 - **Echo Drawers and Link Keys** connect multiple views to one saved tray. See [shared storage](../../mods/stowage/NETWORKS.md) for permissions, access points, linking, recovery and backups.
@@ -84,7 +85,7 @@ The [Lattice branch](https://github.com/404Developer/infinite-mods/commit/4b724e
 
 ## Verification and handover
 
-From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task assembles a separate ZIP in `build/stowage-test` with [installation instructions](../../mods/stowage/PLAYTEST.txt), licences and checksums for the player jars. Use a matching 0.8.x server and game assets for the last three.
+From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task assembles a separate ZIP in `build/stowage-test` with [installation instructions](../../mods/stowage/PLAYTEST.txt), licences and checksums for the player jars. Use a matching 0.8.x server and game assets for the last four.
 
 ```powershell
 .\gradlew.bat build
@@ -93,10 +94,14 @@ From the repository root with JDK 25, run the following checks. The first three 
 .\gradlew.bat checkMods
 .\gradlew.bat selfTest -PkineticTest=stowage
 .\gradlew.bat selfTest -PkineticTest=stowageFamily
+.\gradlew.bat selfTest -PkineticTest=stowageInterop
 ```
 
 | Check | Evidence and remaining work |
 | --- | --- |
+| Trail equipment | [The pack trials](../../mods/stowage/PERSONAL.md#what-the-server-checks) check all 42 tier and canvas combinations, native damage, timed expiry, access while worn, reconnects and a contested creature release. In two seeded worlds, four of 256 eligible chests held packs. Nine of 512 scouts wore one, with nine original drops accounted for. These are fixture results. Actual terrain and creature populations will vary. |
+| Workbench payments | [Craft every registered recipe](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageWorkbenchTests.java) on a native Workbench in Adventure mode. Check the registry against the generated list, withhold one unit of the last ingredient, then pay the full bill. All 172 bills returned their expected products. A taped Drawer with seven copper could not be spent on an Echo Drawer. |
+| Companion mods and upgrades | [The test plugin](../../mods/stowage/INTEROP.md#reproduce-the-tests) exercises sealed ports, interrupted registrations, all 2,575 drawer capacity arrangements and automated transfers across a restart. [The family trial](../../mods/stowage/PARTNERS.md) covers real machines, equipment, pipes and permissions. For a save upgrade start with copies of the exact 0.0.10 jars. |
 | Compilation and inventory | The repository targets Hytale 0.8.3. The manifest range remains `^0.8.0`. The [isolated suite](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/InventoryChecks.java) passed 6,691 checks on the 216-item column build. |
 | Glyph and Stowage | At [04b238a72](https://github.com/404Developer/infinite-mods/commit/04b238a72ffaa7b2fa18634b6eccc1b5f643f621), the seven-mod workshop passed 1,975 checks and 297 on restart. A Terminal paged the visible stock and a Display showed LOW 9. The Rover remained powered holding one copper at shutdown, delivered it once on restart and left all eleven bars accounted for. With the API and Stowage alone, 1,835 and 265 passed. [Reproduce the trials](compatibility.md). |
 | Column Cases | [Column tests](../../mods/stowage/COLUMNS.md) exercised physical moves, interrupted payments, two independent viewers, recovery, per-face limits, paid finishes and a four-cell case containing 8,589,934,588 mB. Before integration with the Glyph catalogue, the standalone workshop passed 2,017 and 281 on restart. The seven-mod workshop passed 2,116 and 310. Both used matching 0.8.3 files. |

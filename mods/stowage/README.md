@@ -34,10 +34,11 @@ right-click a tool in cargo. Protected slots, broken items and filters are respe
 | Energy Cell | 100,000 E, up to 1,024 E per transfer | 500,000 E, up to 4,096 E per transfer | Last nine slots |
 
 Clear and unprotect the last row before installing each unit. Select it under **Fittings**, then click a single
-compatible bucket, canister or rechargeable tool in cargo. The item changes in that slot. Automatic service uses
-the first unprotected slot only if it is slot one. For containers choose **Input** to empty them into the tank
-or **Output** to fill them. Pick a world face for pipes or cables. Only a placed pack exposes those connections.
-A supported charging station can also charge the pack as an item. Empty the fitting before pausing or removing it.
+compatible bucket, canister or rechargeable tool in cargo, your hotbar or your pockets. The result returns to the same slot.
+Right-click an unprotected cargo slot to choose it for **Automatic** service. Each fitting starts on slot one.
+For containers choose **Input** to empty them into the tank or **Output** to fill them. Pick a world face for pipes
+or cables. Only a placed pack exposes those connections. A supported charging station can also charge the pack as an item.
+Empty the fitting before pausing or removing it. See [personal packs](PERSONAL.md) for the service order and transfer limits.
 
 ## Link a storage wall
 

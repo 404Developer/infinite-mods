@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.MachinePermissions;
@@ -24,6 +25,8 @@ public final class Interop extends JavaPlugin {
     @Override protected void setup() {
         var bench = getChunkStoreRegistry().registerComponent(Bench.class,"TrialBench",Bench.CODEC);
         registrations.record(() -> {
+            Containers.registerPortable("Trial_Satchel");
+            Containers.registerPortable("Trial_Harness","TrialPocket");
             // A sealed device claims only its four horizontal neighbours. The policy also
             // applies to handles obtained before the stopper was fitted.
             var claim = MachinePermissions.register(contact -> {

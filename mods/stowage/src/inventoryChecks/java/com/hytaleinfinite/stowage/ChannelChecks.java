@@ -11,6 +11,7 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 
 final class ChannelChecks {
     static void run(String ore) {
+        ChannelRecoveryChecks.run(ore);
         try {
             var dir = Files.createTempDirectory("stowage-channels");
             var file = dir.resolve("Channels.bson");
@@ -30,10 +31,15 @@ final class ChannelChecks {
                     && Channels.join(a, Cabinet.CHEST, two, id, s -> true).contains("same model")
                     && Channels.join(a, echo, two, id, s -> false).startsWith("Could not")
                     && Channels.get(id).seats().equals(List.of(one)), "Owner, type and failed write guards");
+                Channels.close();
                 Channels.open(file);
                 check(Channels.get(id).seats().equals(List.of(one)), "Failed assignment rolled back on disk");
+                var former = Channels.get(id).tray();
+                var pending = former.clone();
+                check(pending.put(new ItemStack(ore), false) == 1, "Prepare a channel edit before membership changes");
                 check(Channels.join(a, echo, two, id, s -> { other.set(s); return true; }).startsWith("Joined"),
                     "Create second view");
+                check(!Channels.replace(former, pending), "A membership change expires all previous transactions");
                 var tray = Channels.resolve(echo, first.get()).tray();
                 var stock = tray.clone();
                 check(stock.put(new ItemStack(ore, 7), false) == 7 && Channels.replace(tray, stock)
@@ -44,6 +50,7 @@ final class ChannelChecks {
                 check(!Channels.commit(List.of(current), List.of(copy), () -> false)
                     && Channels.get(id).tray().count(0) == 7, "A failed inventory payment cannot debit a channel");
                 check(Channels.leave(a, echo, first.get(), true, s -> true).contains("Empty"), "Protect a loaded balance");
+                Channels.close();
                 Channels.open(file);
                 var after = Channels.resolve(echo, other.get()).tray();
                 check(after.id().equals(id) && after.count(0) == 7 && !Channels.replace(current, copy),
@@ -74,7 +81,7 @@ final class ChannelChecks {
                         "Capacity for shared " + tier + " pack");
                 }
             } finally {
-                Channels.open(null);
+                Channels.close();
                 Files.deleteIfExists(file);
                 Files.deleteIfExists(dir);
             }

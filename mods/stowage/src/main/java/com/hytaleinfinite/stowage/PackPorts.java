@@ -45,15 +45,17 @@ final class PackPorts {
         });
     }
 
-    /** Slot one is the only automatic service slot. A completed container never immediately reverses. */
-    static void service(Slot slot) {
+    /** One operation per pulse in socket order. A completed container never immediately reverses. */
+    static void service(Slot slot, java.util.function.BooleanSupplier live) {
         var original = slot.get();
         var bag = Pack.read(original);
         if (bag == null) return;
-        for (var type : new Fitting[]{Fitting.TANK, Fitting.CELL}) {
+        for (short i=0; i<bag.sockets().getCapacity(); i++) {
+            var type = Fitting.type(bag.sockets().getItemStack(i));
             var unit = PackUnit.of(bag, type);
-            if (unit != null && unit.automatic && unit.service(bag, (short) 0, true)) {
-                slot.replace(original, bag.write(original));
+            if (unit != null && unit.automatic && unit.service(bag, (short) unit.slot, true)) {
+                var next = bag.write(original);
+                if (next != null && live.getAsBoolean()) slot.replace(original, next);
                 return;
             }
         }

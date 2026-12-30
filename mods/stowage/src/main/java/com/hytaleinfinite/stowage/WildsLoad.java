@@ -57,6 +57,7 @@ final class WildsLoad extends RefSystem<EntityStore> {
         var load = new WildsLoad();
         plugin.getEntityStoreRegistry().registerSystem(load);
         plugin.getEntityStoreRegistry().registerSystem(new Limit());
+        plugin.getEntityStoreRegistry().registerSystem(new PackPickupLimit());
         WorldTicks.register(world -> {
             if (world.getTick() % 10 != 0) return;
             for (var player : world.getPlayerRefs()) {

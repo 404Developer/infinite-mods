@@ -79,6 +79,8 @@ The `stowageGlyphRestricted` suite disables generic listing for both boots.
 
 ## Digital storage trials
 
+**30 December 2026 · 216-item workshop.** The [optional Lattice branch](https://github.com/404Developer/infinite-mods/tree/f2c1db4e4af63fe4e9bcb2c696bdf329cb131fa9) combines Stowage `957039c62` with Lattice `4b724e0d8` and the integration changes. On matching 0.8.3 files the extended server run passed 1,772 checks and 859 on restart. The [trial report](https://github.com/404Developer/infinite-mods/blob/f2c1db4e4af63fe4e9bcb2c696bdf329cb131fa9/docs/stowage/network-trials.md) covers saved recipes, overlapping storage buses, shared liquid faces, channel permissions and competing requests. Unlinking one marked Drawer blocked both directions of a quoted transfer. Relinking and withdrawing three of seven copper left four locally and in the catalogue after restart. In the 18-boot migration, removal and restoration of Lattice used their own copy of the upgraded save.
+
 **29 December 2026 · combined branch tests.** The [extended trial](https://github.com/404Developer/infinite-mods/blob/66cc2799195fd451a42b45df352bf7e9aeed01ef/tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java) at `66cc27991` passed 296 checks and 40 after restart on Hytale 0.8.3. It uses real powered Lattice networks with Stowage `28aecb123`. The separate `feature/stowage-lattice` branch contains changes to how Lattice reads and withdraws stock. The results apply to that combination.
 
 | Trial | Partial evidence |

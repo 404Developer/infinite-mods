@@ -30,6 +30,24 @@ stores items, liquid and energy even with Stowage absent.
   container also needs its own nesting guard. An arbitrary private inventory
   hidden in another mod's data has no universal detection mechanism.
 
+When another mod owns the item and a tag is unavailable, a bridge can use the
+following declarations in its existing registration scope.
+
+```java
+registrations.record(() -> {
+    Containers.registerPortable("Trial_Satchel");
+    Containers.registerPortable("Trial_Harness", "TrialPocket");
+});
+```
+
+The Satchel is always portable. A Harness becomes portable only when the
+`TrialPocket` field is present at the top of its metadata. The API does not
+decode the value. An empty pocket still counts. A bare Harness is equipment.
+Keep the bridge installed while these items are in use. Call
+`registrations.close()` during shutdown. Declarations from other bridges or an
+asset tag still apply. This interface only identifies portable storage.
+It gives no permission to open, mount or modify the item.
+
 ## Offer a fitting, a conversion or a finish
 
 Compile this part against Stowage. Use your own namespace and supply the item
@@ -69,6 +87,17 @@ var finish = FinishPresets.register("Trial:Quayside", "Quayside",
   A quote belongs to one registration. Review the cost again after a reload.
   A finished block keeps its built-in visual state if the offer is removed.
 
+## Test a full Armoury
+
+The [Armoury trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ArmouryPartnerTests.java)
+fills 4,096 slots through alternating local and controller ports. Each Harness
+has a different serial and name, plus wear, a maker and a nested plate with
+its own charge. The cabinet rejects a 4,097th piece. Two ports can preview the
+same serial. Only the first withdrawal can take it. The test returns the exact
+piece, reopens the world, compares all 4,096 items and repeats the withdrawals.
+A tagged Bag, a registered Satchel and a Harness with an active pocket all stay
+outside. Use the test plugin only in a disposable world.
+
 ## Reproduce the tests
 
 Use JDK 25 and matching Hytale 0.8.3 server files and assets. On Windows use
@@ -87,6 +116,22 @@ item, 725 mB of a named liquid, an equipment item, claims, a recipe reader and
 the registrations above. It changes a sealed bench while earlier handles
 still exist. It also changes a provider's definition while a filter is fitted.
 The fixture is only for tests. Its assets and driver stay out of the playtest ZIP.
+
+[Six timed drawer trials](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/DrawerPartnerTests.java)
+use independent item and liquid ports. A sealed bench stops the pusher.
+A second drawer accepts five pearls into 539 of 544 available spaces. Both
+drivers stop when full. After a restart the tests make room for five and four
+pearls and 203 and 220 mB of brine. Each destination receives exactly its
+available space. Spring and Drip refill to 32,000 mB and leave both catalysts
+at 1,000 mB. These checks exercise actual server ticks and a test provider.
+Try the third-party machine and its permissions in your own test world too.
+
+[Capacity checks](src/inventoryChecks/java/com/hytaleinfinite/stowage/RackMatrixChecks.java)
+cover the empty rack and every legal ordered arrangement of the six grades.
+There are 343 arrangements across four item and three liquid layouts, plus 87
+across two compacting layouts. That makes 2,575 combinations. The checks fill
+the compartments, save and reload them, withdraw stock and reject reductions
+which would lose contents.
 
 The second suite needs the six original Infinite 0.9.0 jars from **pack 0.0.10**.
 It checks their [SHA-256 digests](../../tools/selftest/pack-0.0.10.sha256)

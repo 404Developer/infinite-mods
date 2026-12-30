@@ -48,7 +48,21 @@ Open a linked store normally to see the shared inventory. Click a stack to trans
 
 A shared transfer synchronously rewrites the channel ledger. Keep this cost in mind on very large networks. Ordinary unshared inventory transfers stay in the local world.
 
-The server keeps authoritative trays in the Stowage plugin data folder's `Channels.bson`. Back it up with all worlds and player data while the server is stopped. A disconnect or channel read failure leaves inaccessible stock untouched. Retired or unreadable references cannot create replacement stock. Shared transactions replace the ledger atomically and can roll back a rejected inventory payment. A file replacement and a world save are separate durability boundaries. Admins should restore a consistent backup after a failed save.
+The server keeps authoritative trays in `Channels.bson` in the Stowage plugin data folder. Back it up with all worlds, player data and plugin data while the server is stopped. Shared transactions replace the ledger atomically and can roll back a rejected inventory payment. An edit preview belongs to one ledger revision. Adding or removing a view invalidates older previews even if the quantity stayed the same.
+
+### Interrupted shared saves
+
+The server saves inventories and the channel ledger separately. Before writing to a channel for the first time in a session, Stowage records its ID in `Channels.bson.session`. This small file holds identifiers only. It is normal to see it while playing. A clean shutdown clears the IDs written by that session. A transfer that cannot save its ledger does not request payment.
+
+If a server stops abruptly, the next start keeps the listed channels closed. **Needs backup recovery** identifies an affected endpoint. Other channels can keep working. A later clean shutdown preserves the earlier warning. A damaged marker or unreadable ledger closes the bank. An unavailable view cannot be reset or forgotten as a retired link.
+
+1. Stop the server and preserve the whole interrupted save, including both files.
+2. In a separate instance restore the complete backup from a clean shutdown. Use the same mod versions, world and player saves and plugin directories. Restore whole directories so the interrupted session marker cannot be left over in the restored copy.
+3. Check the primary view and a second endpoint. Compare counts and player inventories with the backup before reopening the world to players.
+
+Do not delete the marker to reopen stock. It cannot tell you whether the other end of a transfer was saved. Restoring the ledger alone could duplicate a paid item or lose it. A backup restores the state at its timestamp, including inventories and any world changes.
+
+[Recovery checks](../../mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelRecoveryChecks.java) exercise 64 views, competing withdrawals, a retired view, rejected payments, a failed disk write, an interrupted checkout, a damaged marker and restoration. The interruption test reopens a ledger without its shutdown callback. It does not simulate an operating system or hardware failure.
 
 ## Inspect and recover
 
@@ -65,6 +79,8 @@ The permission `stowage.network.recover` enables **Prune missing links** at a co
 The strict standalone workshop on the installed Hytale 0.8.3 server and assets passed 1,455 checks before shutdown and 239 after restart. The full family pass ran 1,534 and 265. The isolated network fixture also passed in both configurations. These are development results from successive builds.
 
 - [NetworkTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkTests.java) covers the tool, connected and marked walls, blocked gaps, disconnected controllers, paid range, sided item and fluid access, two access points, hidden samples, protected edits, reserved stock, reach and reset.
+- [NetworkRangeTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkRangeTests.java) uses two Adventure player sessions. A 16 by 16 wall at radius 32 fits exactly. A drawer at 33, a fourth Range Fitting and a 257th link are refused. When the second player links one drawer during a region preview, the older preview cannot spend the other 255. Removing the links allows all three fittings to be returned. Relinking spends them again and retains 256 distinct sources through restart.
+- [ChannelRecoveryChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelRecoveryChecks.java) opens the same Echo inventory through 64 endpoints. Eight competing edits to the same seven paid items settle once. The checks include a blocked disk write, an interrupted session, a damaged marker and restoration of the matching backup.
 - [ChannelTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ChannelTests.java) moves a loaded Echo shell between two live worlds, rejects another player's copied frequency, removes a primary chest, carries and replaces a linked pack and reopens the saved balances.
 - [NetworkFamilyTests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkFamilyTests.java) uses a Signals hopper, a filtered Circuitry pipe, a Glyph Link Port and terminal, and a Rover taking stock during an open Restock preview.
 - [ChannelChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/ChannelChecks.java) exercises failed payment rollback, reload, stale snapshots, owner checks, reset and pack capacities. [NetworkChecks](src/inventoryChecks/java/com/hytaleinfinite/stowage/NetworkChecks.java) checks link codecs and deterministic routing. The 4,330-check offline suite, carried visual checks, translations, particles and menu atlas passed together.

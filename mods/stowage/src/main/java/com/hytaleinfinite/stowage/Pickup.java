@@ -14,11 +14,19 @@ import com.hypixel.hytale.server.core.inventory.transaction.ItemStackTransaction
 import com.hypixel.hytale.server.core.inventory.transaction.SlotTransaction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hytaleinfinite.api.world.WorldCache;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
+import java.util.HashMap;
+import java.util.UUID;
 
 /** Route the new portion of ordinary storage adds after the game's pickup transaction completes.
  * Never intercept a drop, cancel another mod's pickup check, or sweep existing inventory. */
 final class Pickup extends EntityEventSystem<EntityStore, InventoryChangeEvent> {
+    private record Key(UUID player, short slot) {}
+    private record Pending(Slot source, ItemStack after, int added) {}
+    private final WorldCache<HashMap<Key,Pending>> queues = new WorldCache<>();
+
     Pickup() { super(InventoryChangeEvent.class); }
     @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
 
@@ -33,7 +41,7 @@ final class Pickup extends EntityEventSystem<EntityStore, InventoryChangeEvent> 
         } else if (event.getTransaction() instanceof SlotTransaction add) schedule(ref, store, event, add);
     }
 
-    private static void schedule(PlayerRef player, Store<EntityStore> store, InventoryChangeEvent event, SlotTransaction add) {
+    private void schedule(PlayerRef player, Store<EntityStore> store, InventoryChangeEvent event, SlotTransaction add) {
         if (!add.succeeded() || add.getAction() != ActionType.ADD) return;
         var after = add.getSlotAfter();
         var before = add.getSlotBefore();
@@ -42,11 +50,27 @@ final class Pickup extends EntityEventSystem<EntityStore, InventoryChangeEvent> 
         if (added <= 0) return;
         var source = new Slot(event.getItemContainer(), add.getSlot());
         var world = store.getExternalData().getWorld();
+        // Consecutive native adds may share the same destination before the first callback.
+        // Combine only a continuous chain of exact stack references, never a replaced stack.
+        var key = new Key(player.getUuid(), add.getSlot());
+        var queue = queues.computeIfAbsent(world, w -> new HashMap<>());
+        var prior = queue.get(key);
+        if (prior != null && prior.source().container() == source.container() && prior.after() == before) {
+            added += prior.added();
+        }
+        var pending = new Pending(source, after, added);
+        queue.put(key, pending);
         world.execute(() -> {
+            if (queue.get(key) != pending) return;
+            queue.remove(key);
             var carry = Carry.of(world, player);
             if (carry == null || carry.pockets() != source.container() || source.get() != after) return;
+            var actor = player.getReference();
+            var owner = store.getComponent(actor, Player.getComponentType());
+            if (owner == null || owner.getPageManager().getCustomPage() != null
+                    || store.getComponent(actor, DeathComponent.getComponentType()) != null) return;
             var pack = carry.pack();
-            if (pack != null) carry.load(pack, source, added, true);
+            if (pack != null) carry.load(pack, source, pending.added(), true);
         });
     }
 }

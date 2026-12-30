@@ -6,8 +6,10 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.transaction.ItemStackSlotTransaction;
+import com.hytaleinfinite.api.Registrations;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -17,6 +19,22 @@ import javax.annotation.Nullable;
  */
 public final class Containers {
     private Containers() {}
+
+    private record Portable(String item, String key) {}
+    private static final List<Portable> PORTABLE = new CopyOnWriteArrayList<>();
+
+    /** Declare an existing portable item that cannot carry the Infinite:PortableStorage asset tag.
+     * Register inside Registrations.record() so unloading the bridge removes its own declaration. */
+    public static void registerPortable(@Nonnull String item) {
+        registerPortable(item, null);
+    }
+
+    /** For dual-purpose items, require the named top-level metadata field on the stack.
+     * The API checks for presence alone. It never opens the partner's container or reads its contents. */
+    public static void registerPortable(@Nonnull String item, @Nullable String key) {
+        if (item.isBlank() || key != null && key.isBlank()) throw new IllegalArgumentException("Empty portable storage ID or field");
+        Registrations.add(PORTABLE, new Portable(item, key));
+    }
 
     /** Native bags and portable inventories whose contents use a mod's own codec. */
     @SuppressWarnings("deprecation")
@@ -30,6 +48,11 @@ public final class Containers {
                 || metadata.containsKey("CircuitryStorage") || metadata.containsKey("KineticPackedToolbox")
                 || metadata.containsKey("KineticFreightItems"))) return true;
         String id = stack.getItemId();
+        if (!PORTABLE.isEmpty()) {
+            for (var rule : PORTABLE) {
+                if (rule.item.equals(id) && (rule.key == null || metadata != null && metadata.containsKey(rule.key))) return true;
+            }
+        }
         // A Rover can carry a mounted Field Case on either side.
         if (id.equals("Stowage_Column_Case") || id.equals("Circuitry_Carry_Case")
                 || id.startsWith("Glyph_") && id.endsWith("Rover")

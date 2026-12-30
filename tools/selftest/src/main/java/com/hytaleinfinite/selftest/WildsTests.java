@@ -469,10 +469,16 @@ final class WildsTests {
                 test(sentry, "Traveller joined");
                 travellerBar = prepare(traveller);
                 traveller.stand(2068.5,Y,Z+.5);
-                var shell = new ItemStack(Pack.FIELD);
+                var shell = new ItemStack(Pack.IRON);
                 var bag = Pack.read(shell);
-                bag.items().setItemStackForSlot((short)0,new ItemStack(ROCK,7),false);
+                var child = new ItemStack(Pack.FIELD);
+                var inner = Pack.read(child);
+                inner.items().setItemStackForSlot((short)0,new ItemStack(ROCK,7),false);
+                test(bag.fit(new ItemStack("Stowage_Nesting")), "Fit nesting before death");
+                bag.items().setItemStackForSlot((short)0,inner.write(child),false);
                 deathBag = bag.write(shell);
+                test(Pack.read(Pack.read(deathBag).items().getItemStack((short)0)).total(new ItemStack(ROCK)) == 7,
+                    "Loaded child, valid before death");
                 travellerBar.setItemStackForSlot((short)0,deathBag,false);
             }
             case 639 -> {
@@ -482,7 +488,13 @@ final class WildsTests {
             case 678 -> {
                 var ref = traveller.ref().getReference();
                 test(ref.getStore().getComponent(ref,DeathComponent.getComponentType()) != null, "Traveller death recorded");
-                int holdings = Containers.stacks(travellerBar).contains(deathBag) ? 1 : 0;
+                int holdings = 0;
+                for (var type : InventoryComponent.EVERYTHING) {
+                    var section = ref.getStore().getComponent(ref,type);
+                    if (section != null) for (var stack : Containers.stacks(section.getInventory())) {
+                        if (deathBag.equals(stack)) holdings++;
+                    }
+                }
                 for (var entity : DroppedItems.within(world,new Vector3d(2063,218,Z-5),new Vector3d(2074,226,Z+5))) {
                     var item = entity.getStore().getComponent(entity,ItemComponent.getComponentType());
                     if (item != null && deathBag.equals(item.getItemStack())) holdings++;

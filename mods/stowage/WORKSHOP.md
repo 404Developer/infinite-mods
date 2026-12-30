@@ -81,6 +81,11 @@ In addition to the standard `Furniture_*_Chest_Small` types, the 0.8.3 trial cov
 
 ## Verification and limits
 
+The [current checks](INTEROP.md#reproduce-the-tests) exercise 2,575 capacity
+combinations. [An add-on Armoury](INTEROP.md#test-a-full-armoury) uses distinct
+serials and attachments in all 4,096 slots. A separate trial covers item and
+liquid automation, a sealed destination and timer recovery after restart.
+
 The Stowage inventory checks exercise custom recipes and their removal during withdrawal, exact item data, 4,096 individual tools, all seven inlay switches across 128 patterns, oversized metadata and four full Max fronts. Those fronts preserve 8,589,934,588 units across a sealed round trip.
 
 The two-player server trials exercise paid installation, rejected claims, stale previews, partial and full destinations, manual disposal and Creative supply, distinct fluid views, reorientation, breaking and replacing loaded stores, stale ports and restart. The offline suite passed 3,385 checks.

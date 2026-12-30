@@ -46,6 +46,8 @@ final class StowageInteropTests {
     private FittingProviders.Registration provider;
     private Compaction.Registration recipe;
     private ItemContainer hot;
+    private final DrawerPartnerTests machines;
+    private final ArmouryPartnerTests armoury;
     private final World world;
     private final PretendPlayer user;
     private final BiConsumer<Boolean,String> check;
@@ -53,6 +55,8 @@ final class StowageInteropTests {
     StowageInteropTests(World world, PretendPlayer user, BiConsumer<Boolean,String> check) {
         this.world = world;
         this.user = user;
+        armoury = new ArmouryPartnerTests(world,check);
+        machines = new DrawerPartnerTests(world,user,check);
         this.check = check;
         provider = FittingProviders.register(FILTER_RULE);
         recipe = Compaction.register(PRESS);
@@ -66,6 +70,8 @@ final class StowageInteropTests {
     }
 
     void play(int step) {
+        armoury.play(step);
+        if (step>=100) machines.play(step-100,hot);
         switch (step) {
             case 0 -> {
                 place(X,Z,"Trial_Bench");
@@ -398,7 +404,11 @@ final class StowageInteropTests {
             "All services retained at " + face);
     }
 
+    void resumed() { machines.resumed(); }
+
     void verify() {
+        machines.verify();
+        armoury.verify();
         readBench(EAST,830,1000);
         var bar = new ItemStack("Ingredient_Bar_Copper");
         var chest = ItemLookup.find(world,X-4,Y,Z,NORTH);
