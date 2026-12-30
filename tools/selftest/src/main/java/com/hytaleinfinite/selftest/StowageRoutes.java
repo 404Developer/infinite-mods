@@ -46,6 +46,7 @@ public final class StowageRoutes extends JavaPlugin {
     private volatile World world;
     private StowageSessions sessions;
     private StowageMeters meters;
+    private RouteBoundaries boundaries;
     private CompletableFuture<Boolean> near;
     private CompletableFuture<Ref<ChunkStore>> far;
     private MachinePermissions.Registration claim;
@@ -71,6 +72,7 @@ public final class StowageRoutes extends JavaPlugin {
     private void finish(boolean passed) {
         done = true;
         if (claim != null) claim.close();
+        if (boundaries != null) boundaries.close();
         log(passed ? "DONE: all " + checks + " checks passed" : "DONE: checks failed after " + checks);
         HytaleServer.get().shutdownServer();
     }
@@ -106,14 +108,16 @@ public final class StowageRoutes extends JavaPlugin {
                 if (store.getComponent(ref,dormant)!=null) store.tryRemoveComponent(ref,dormant);
             }
             if (n < 0) return;
-            if (n >= 180) {
+            if (boundaries != null) {
+                if (boundaries.tick()) finish(true);
+            } else if (n >= 180) {
                 if (sessions==null) sessions = new StowageSessions(w,resume,X+10,Y,Z-20,this::test);
                 if (meters==null && sessions.tick()) {
                     log("C01/C02: separate viewers, filtered clicks, acknowledgement delay, reconnect and saved settings");
                     meters = new StowageMeters(w,resume,X+6,Y,Z-20,this::test);
                 } else if (meters!=null && meters.tick()) {
                     log("B06: fitted pack levels, live transfers, stale taps and cargo");
-                    finish(true);
+                    boundaries = new RouteBoundaries(w,resume,this::test,this::log);
                 }
             } else if (resume) reopen(n); else build(n);
         } catch (Throwable failure) {

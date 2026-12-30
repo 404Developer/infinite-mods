@@ -1,5 +1,6 @@
 package com.hytaleinfinite.stowage;
 
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ItemPort.StockStamp;
@@ -23,9 +24,9 @@ final class Routes {
     private static final WorldCache<HashMap<Long, Plan>> PLANS = new WorldCache<>();
     private record Step(long pos, int parent, Direction side, UUID expected, boolean liquid, boolean through, Long gap) {}
     private record Plan(UUID controller, StoreLinks settings, List<Step> steps, Set<Long> watched,
-                        Map<Long, Integer> paths, int missing, Watch watch) {}
+                        Map<Long, Integer> paths, Set<Long> boundaries, int missing, Watch watch) {}
     record Reservoir(long pos, Cistern tank, Direction face, int closed) {}
-    record Result(List<Wall.Member> items, List<Reservoir> tanks, int missing) {}
+    record Result(List<Wall.Member> items, List<Reservoir> tanks, int missing, Watch path) {}
 
     static int distance(long a, long b) {
         return Math.max(Math.abs(x(a) - x(b)), Math.max(Math.abs(y(a) - y(b)), Math.abs(z(a) - z(b))));
@@ -51,7 +52,7 @@ final class Routes {
         final long origin;
         final Cabinet hub;
         final ArrayList<Step> steps = new ArrayList<>();
-        final Set<Long> seen = new HashSet<>(), watched = new HashSet<>();
+        final Set<Long> seen = new HashSet<>(), watched = new HashSet<>(), boundaries = new HashSet<>();
         int missing;
 
         Discovery(World world, long origin, Cabinet hub) {
@@ -77,7 +78,8 @@ final class Routes {
             }
             var paths = new HashMap<Long, Integer>();
             for (int i = 0; i < steps.size(); i++) paths.put(steps.get(i).pos, i);
-            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), Map.copyOf(paths), missing, new Watch());
+            return new Plan(hub.id(), links, List.copyOf(steps), Set.copyOf(watched), Map.copyOf(paths),
+                Set.copyOf(boundaries), missing, new Watch());
         }
 
         void neighbours(long pos, int from, boolean bridge) {
@@ -90,6 +92,11 @@ final class Routes {
                 if (distance(origin, beyond) <= NetworkNode.ENVELOPE) visit(beyond, from, side.opposite(), null, next);
             }
         }
+        private static long section(long p) {
+            int mask = ChunkUtil.NON_CHUNK_MASK;
+            return pack(x(p) & mask, y(p) & mask, z(p) & mask);
+        }
+
         void visit(long p, int from, Direction side, UUID expected, Long gap) {
             if (seen.contains(p)) return;
             watched.add(p);
@@ -98,6 +105,7 @@ final class Routes {
             boolean direct = expected != null;
             if (store == null && (tank == null || tank.spec() == null)) {
                 if (direct) missing++;
+                else if (section(p) != section(from < 0 ? origin : steps.get(from).pos)) boundaries.add(section(p));
                 return;
             }
             boolean marked = tank != null ? tank.spec().drawer() : store.drawer();
@@ -168,9 +176,19 @@ final class Routes {
             && Wall.permitted(wall.world, gap, step.side, wall.actor);
     }
 
+    // A previously issued source cannot acquire a different path to the same endpoint.
+    // Ordinary stock edits invalidate the hint inside the watch, not the path itself.
+    static boolean current(Wall wall, Watch path) {
+        if (!wall.live()) return false;
+        if (!wall.root.controller()) return path == null;
+        var cache = PLANS.get(wall.world);
+        var plan = cache == null ? null : cache.get(wall.hubPos);
+        return plan != null && plan.watch == path && plan.settings == wall.hub.links();
+    }
+
     /** A stock bus checks one member at a time. Walk only its cached path, still checking every claim. */
-    static boolean present(Wall wall, Wall.Member member) {
-        if (!wall.live() || member.store().channel()) return false;
+    static boolean present(Wall wall, Wall.Member member, Watch path) {
+        if (!current(wall, path) || member.store().channel()) return false;
         if (!wall.root.controller() || member.store().partner() != null) return wall.route().members().contains(member);
         var plan = plan(wall.world, wall.hubPos, wall.hub);
         int i = plan.paths.getOrDefault(member.pos(), -1);
@@ -201,9 +219,10 @@ final class Routes {
         var tanks = new ArrayList<Reservoir>();
         var seen = new HashSet<UUID>();
         int missing = plan.missing;
-        for (var side : Direction.ALL) {
-            long contact = offset(wall.hubPos, side);
-            if (Blocks.sectionRef(world, x(contact), y(contact), z(contact)) == null) missing++;
+        // A connected branch can stop in another section several stores beyond the hub.
+        // Report unknown edges once per section without requesting it or polling every cell.
+        if (mask == 0) for (long edge : plan.boundaries) {
+            if (Blocks.sectionRef(world, x(edge), y(edge), z(edge)) == null) missing++;
         }
         for (int i = 0; i < masks.length; i++) {
             var step = plan.steps.get(i);
@@ -232,12 +251,12 @@ final class Routes {
                 missing += wall.append(stores, seen, p, store, step.side, previous);
                 if (mask != 0) for (int m = first; m < stores.size(); m++) {
                     var member = stores.get(m);
-                    if ((member.closed() & mask) == 0) return new Result(List.of(member),List.of(),0);
+                    if ((member.closed() & mask) == 0) return new Result(List.of(member),List.of(),0,plan.watch);
                 }
             }
         }
-        if (mask != 0) return new Result(List.of(),List.of(),missing);
-        return new Result(List.copyOf(stores), List.copyOf(tanks), missing);
+        if (mask != 0) return new Result(List.of(),List.of(),missing,plan.watch);
+        return new Result(List.copyOf(stores), List.copyOf(tanks), missing, plan.watch);
     }
 
     /** The decorative shells on a resolved route include connectors and explicitly bound entrances.
@@ -262,7 +281,7 @@ final class Routes {
                     || !Wall.permitted(wall.world, point.pos(), null, wall.actor)) missing++;
             else out.add(new Wall.Member(point.pos(), node, 0));
         }
-        return new Wall.Route(List.copyOf(out), missing, wall.hub.revision(), wall.root.revision());
+        return new Wall.Route(List.copyOf(out), missing, wall.hub.revision(), wall.root.revision(), resolved.path);
     }
 
     static List<FluidPort> fluids(Wall wall) {
@@ -270,11 +289,13 @@ final class Routes {
         if (closed == 3 || !wall.live()) return List.of();
         var ports = new ArrayList<FluidPort>();
         var seen = new LinkedHashSet<Cistern.Body>();
-        for (var source : resolve(wall).tanks()) {
+        var route = resolve(wall);
+        var path = route.path();
+        for (var source : route.tanks()) {
             for (int i = 0; i < source.tank.spec().cells(); i++) {
                 var body = source.tank.body(i);
                 if (body == null || seen.contains(body)) continue;
-                var port = body.port(source.face, closed | source.closed, () -> wall.live() && wall.closed() == closed
+                var port = body.port(source.face, closed | source.closed, () -> current(wall, path) && wall.closed() == closed
                     && source.tank.body(body.index()) == body && resolve(wall).tanks.contains(source));
                 if (port != null) { seen.add(body); ports.add(port); }
             }
