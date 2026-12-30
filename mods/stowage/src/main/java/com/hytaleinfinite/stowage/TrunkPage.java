@@ -44,6 +44,7 @@ public final class TrunkPage extends BlockScreen {
         var store = Packed.read(shell);
         if (carry == null || store == null) return;
         pages = Math.ceilDiv(store.slots(), 27);
+        StorePage.navigation(view, page, pages);
         view.text("#Title", store.spec().title());
         view.text("#Summary", store.contents().size() + " / " + store.slots() + " slots used");
         view.text("#Shelf", "Trunk   /   " + (page + 1) + " of " + pages);

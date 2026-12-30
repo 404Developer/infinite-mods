@@ -7,14 +7,30 @@ Install through Hytale: Infinite
    From a .infpack file…
    Use Infinite-Stowage-playtest.infpack for the seven-mod workshop or
    Infinite-Stowage-Lattice-playtest.infpack for all eight mods.
-2. Select the new Stowage or Stowage + Lattice instance. Check its Mods list,
-   press Play and start a fresh disposable world. Use Hytale 0.8.3. Let
-   Infinite handle any official Hytale sign-in or game update it requests.
+2. Selecting the file installs the preview. Choose Go play. Check 7/7 mods
+   for Stowage or 8/8 for Stowage + Lattice. Press Play and start a fresh
+   disposable world on Hytale 0.8.3. Let Infinite handle any official
+   Hytale sign-in or game update it requests.
    The launcher sets up the instance's enabled mods for new worlds.
 3. Keep each preview separate. For a later build of the same preview, back
-   up the test world, then use Update from file… in its instance settings.
+   up the test world, then use Instance → Update from file… in Infinite.
    Return to your regular instance to play the published pack. Do not
    extract the .infpack or copy jars into the regular game's Mods folder.
+
+Creative hub | quick check
+
+In Crossroads, put a Field Pack in the first hotbar slot and a stack of
+eight empty Field Chests in the second. Open the pack with Secondary.
+Look for 27 cargo slots, nine list slots and one fitting socket. Right-click
+the chests once. One should move into the pack and seven should remain.
+Open Fittings. The empty socket should explain how to install a fitting.
+There should be no empty buttons or paging arrows. Choose Back and Close.
+Press I to reopen the pack. The split should still be one and seven.
+Close the pack. L should ask you to install a fitting and Y should ask
+for a Tool Selector. Check your saved bindings in Controls if needed.
+
+Leave simulation off in Crossroads. This hub does not save players.
+Use a separate workshop world that saves players for restart tests.
 
 Dedicated test server only
 
@@ -93,11 +109,11 @@ Try the workshop
     Check that 82 bars, nine bundles and one crate share a single balance.
     Withdrawing the crate should leave one bar.
 
-12. Press P to inspect the active pack. In Fittings, preview a colour, pay
+12. Press I to inspect the active pack. In Fittings, preview a colour, pay
     with common flowers and repeat the action. Check the name and dye
     while worn, placed and lifted. Wash with one Fibre to restore plum.
 13. Fit a Tool Selector, aim at stone with an empty hand and press Y. Check
-    the tool and durability. Press O to toggle the first socket.
+    the tool and durability. Press L to toggle the first socket.
 14. Fit a Reservoir and an Energy Cell in a Gold Pack. Each takes nine empty
     slots. In Fittings, click a water bucket in cargo. Connect a cable to
     the placed pack. Leave its menu open during a pipe and cable transfer.

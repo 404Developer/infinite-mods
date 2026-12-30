@@ -19,7 +19,7 @@ import java.util.Map;
 /** Check the controls sent to the client before synthesising any key presses. */
 final class PackShortcutTests {
     private static final Map<InputKey, String> KEYS = Map.of(
-        InputKey.P, "Open_Pack", InputKey.O, "Toggle_Fitting", InputKey.Y, "Select_Tool");
+        InputKey.I, "Open_Pack", InputKey.L, "Toggle_Fitting", InputKey.Y, "Select_Tool");
 
     static Map<InputKey, String> controls() {
         var assets = InputActionDefinition.getAssetMap();
@@ -31,7 +31,13 @@ final class PackShortcutTests {
         packet.serialize(bytes, 0);
         var controls = new EnumMap<InputKey, String>(InputKey.class);
         for (var action : UpdateInputActionConfigs.toObject(bytes).inputActions.values()) {
-            if (action.id == null || !action.id.startsWith("Stowage_")) continue;
+            if (action.id == null || !action.id.startsWith("Stowage_")) {
+                if (action.modifiers == 0 && (action.keycode != null && KEYS.containsKey(action.keycode)
+                        || action.scancode != null && KEYS.containsKey(action.scancode)))
+                    throw new AssertionError("Conflicting pack shortcut " + action.id + " / " + action.packName
+                        + " / " + action.keycode + " / " + action.scancode);
+                continue;
+            }
             String name = action.keycode == null ? null : KEYS.get(action.keycode);
             String loc = "server.stowagegear.shortcuts." + name;
             if (name == null || !action.id.equals("Stowage_" + name) || action.scancode != null

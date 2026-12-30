@@ -47,7 +47,7 @@ def layout(folder):
         label = f" #{name}" if name else ""
         align = "HorizontalAlignment: Center, " if centre else ""
         write(f'    Label{label} {{ {rect(x,y,w,h)}')
-        if name in {"KitHint", "WorkSearch"}:
+        if name in {"KitHint", "WorkSearch", "ServiceHelp", "ServicePrompt"}:
             write('      Visible: false;')
         write(f'      Style: (FontSize: {size}, RenderBold: true, TextColor: #{colour}, {align}VerticalAlignment: Center);')
         write(f'      Text: "{value}";')
@@ -55,8 +55,18 @@ def layout(folder):
 
     def button(name, x, y, w, title="", accent=False):
         normal, hover = ("236268", "2b8187") if accent else ("593858", "835175")
-        optional = (name.startswith("Work") and name not in {"WorkExit", "WorkReset"}) or name in {"ServiceOpen", "Rig", "ParentPack", "StowHand", "StowPockets", "Pair", "Half", "Rotate", "Timber", "Profile", "Lock", "Display", "Readout",
-                            "Upgrade", "PackStore", "Sort", "Matches", "Order", "Lift", "Settings", "Arrange"} or name.startswith(("Front", "Rack"))
+        # BlockScreen sends a visibility change for optional controls first when
+        # they become visible. Their initial state must match the first draw.
+        optional = (name.startswith("Work") and name not in {"WorkExit", "WorkReset"}
+                    or name.startswith(("Front", "Rack"))
+                    or name in {"Back", "Next", "Earlier", "Later", "Confirm", "Send", "Rig", "ParentPack", "Wilds",
+                                "WildRecover", "WildRetire", "RigPrev", "RigNext", "RigPause", "RigOrder",
+                                "RigOption0", "RigOption1", "RigOption2", "RigOption3", "RigOption4",
+                                "RigConfig", "RigSave", "RigDye", "RigApply", "SupplyOne", "SupplyStack",
+                                "SupplyReturn", "ReelNext", "ReelShuffle", "ServiceOpen", "ServiceMinus",
+                                "ServicePlus", "ServiceAuto", "StowHand", "StowPockets", "Pair", "Half",
+                                "Rotate", "Timber", "Profile", "Lock", "Display", "Readout", "Upgrade",
+                                "PackStore", "Sort", "Matches", "Order", "Lift", "Settings", "Arrange"})
         write(f'    Button #{name} {{ {rect(x,y,w,34)}')
         if optional:
             write('      Visible: false;')
@@ -130,8 +140,10 @@ def layout(folder):
     button("ListMode", 615, 204, 122, "Set list", True)
     button("Guard", 745, 204, 118, "Protect")
     text("Selection", 493, 246, 370, 31, 15)
+    write('    Group #Amounts { LayoutMode: Full; Visible: false;')
     for i, (name, caption) in enumerate([("Less", "-1"), ("More", "+1"), ("Sixteen", "16"), ("Max", "Max"), ("Clear", "Clear")]):
         button(name, 493+i*75, 283, 69, caption)
+    write('    }')
     text("", 493, 335, 220, 26, 15, "FITTINGS", "ffdb89")
     grid("Sockets", 493, 367, 7, 1)
     text("", 493, 418, 371, 25, 14, "Click a fitting to install or remove.")
@@ -161,6 +173,13 @@ def layout(folder):
     write('    }')
     write('    Group #RigPanel { LayoutMode: Full; Visible: false;')
     grid("RigSockets", 493, 149, 7, 1)
+    write('    Group #RigEmpty { LayoutMode: Full; Visible: false;')
+    panel(493, 215, 370, 103, "2d2933")
+    panel(493, 215, 4, 103, "e4ae52")
+    text("", 511, 224, 337, 26, 15, "INSTALL A FITTING", "ffdb89")
+    text("", 511, 251, 337, 26, 14, "Click a fitting in your inventory or hotbar.")
+    text("", 511, 277, 337, 26, 14, "Select it above to adjust its settings.")
+    write('    }')
     button("RigPrev", 493, 202, 88, "<")
     button("RigPause", 587, 202, 182, accent=True)
     button("RigNext", 775, 202, 88, ">")
@@ -206,7 +225,7 @@ def layout(folder):
     text("RigHint", 493, 334, 370, 28, 14, colour="ffdb89")
     button("RigClear", 493, 371, 370, "Restore default filter")
     write('    }')
-    write(f'    TextField #RigName {{ {rect(493,427,244,34)} Padding: (Left: 8, Right: 8); Background: #352f40;')
+    write(f'    TextField #RigName {{ {rect(493,427,244,34)} Visible: false; Padding: (Left: 8, Right: 8); Background: #352f40;')
     write('      Style: (FontSize: 15, TextColor: #ffefca); MaxLength: 32; }')
     button("RigSave", 743, 427, 120, "Rename")
     button("RigDye", 493, 467, 244)
@@ -240,7 +259,7 @@ def layout(folder):
     button("ServiceMode", 493, 149, 370, accent=True)
     text("ServiceHelp", 493, 193, 370, 34, 14)
     text("ServicePrompt", 493, 193, 67, 34, 15)
-    write(f'    TextField #ServiceField {{ {rect(560,193,198,34)} Padding: (Left: 8, Right: 8); Background: #352f40;')
+    write(f'    TextField #ServiceField {{ {rect(560,193,198,34)} Visible: false; Padding: (Left: 8, Right: 8); Background: #352f40;')
     write('      MaxLength: 28; Style: (FontSize: 16, TextColor: #f2e9d6); }')
     button("ServiceMinus", 764, 193, 46, "-")
     button("ServicePlus", 817, 193, 46, "+")

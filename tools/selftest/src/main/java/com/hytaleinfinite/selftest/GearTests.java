@@ -237,7 +237,7 @@ final class GearTests {
                 bindings = PackShortcutTests.controls();
                 toolbelt();
             }
-            case 188 -> shortcut(InputKey.O);
+            case 188 -> shortcut(InputKey.L);
             case 192 -> {
                 require(!Pack.read(slot(1)).fitted("Stowage_Tool_Selector"), "Pause with quick key");
                 shortcut(InputKey.Y);
@@ -245,7 +245,7 @@ final class GearTests {
             case 196 -> {
                 require(axe.equals(slot(0)) && user.messages().stream().anyMatch(m -> m.contains("enable a Tool Selector")),
                     "Y reports a paused selector and leaves the hand alone");
-                shortcut(InputKey.O);
+                shortcut(InputKey.L);
             }
             case 200 -> {
                 var actor = user.ref().getReference();
@@ -257,11 +257,11 @@ final class GearTests {
             case 204 -> {
                 require(pick.equals(slot(0)) && axe.equals(Pack.read(slot(1)).items().getItemStack((short)0))
                     && new ItemStack(LIGHT,8).equals(slot(2)), "Server aim selects best valid tool and preserves actual durability " + user.messages() + slot(0));
-                shortcut(InputKey.P);
+                shortcut(InputKey.I);
             }
             case 208 -> {
-                require(user.hasPage(), "P opened the carried pack from a tool slot");
-                shortcut(InputKey.O);
+                require(user.hasPage(), "I opened the carried pack from a tool slot");
+                shortcut(InputKey.L);
                 user.click("Rig");
             }
             case 212 -> user.click("Cargo", 0, true);
@@ -278,14 +278,14 @@ final class GearTests {
                 set(0, new ItemStack(Pack.FIELD));
             }
             case 221 -> {
-                require(!user.hasPage(), "Previous pack dismissed before pressing P in Creative");
-                shortcut(InputKey.P);
+                require(!user.hasPage(), "Previous pack dismissed before pressing I in Creative");
+                shortcut(InputKey.I);
             }
             case 225 -> {
                 var actor = user.ref().getReference();
                 require(user.hasPage() && "Field Pack".equals(user.text("Title"))
                     && new ItemStack(Pack.FIELD).equals(slot(0)) && Pack.read(slot(1)).fitted("Stowage_Tool_Selector"),
-                    "P in Creative opens the held Field Pack first and O inside a page leaves fittings alone");
+                    "I in Creative opens the held Field Pack first and L inside a page leaves fittings alone");
                 user.dismiss();
                 set(0, axe);
                 Player.setGameMode(actor, GameMode.Adventure, actor.getStore());

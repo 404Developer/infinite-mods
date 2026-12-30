@@ -86,6 +86,7 @@ public final class PortPage extends BlockScreen {
         var carry = Carry.of(world, playerRef);
         var bag = Pack.read(shell);
         if (carry == null || bag == null) return;
+        StorePage.navigation(view, page, bag.pages());
         view.text("#Title", "Return Tag");
         view.text("#Summary", type.getId() + "   /   " + face);
         view.text("#Shelf", bag.name() + (bag.pages() == 1 ? "" : "    /    " + (page + 1) + " of " + bag.pages()));
@@ -98,6 +99,7 @@ public final class PortPage extends BlockScreen {
         view.visible("#ListRow", true);
         StorePage.row(view, "#List", 9, Cargo.grid(bag.targets(), 0, 9));
         view.visible("#Single", true);
+        view.visible("#Send", quote != null);
         view.text("#Offer", quote == null ? "Choose a stack to preview" : (quote.deposit ? "Stow " : "Restock ")
             + quote.stack.getQuantity() + "    " + Format.name(quote.stack.getItem(), playerRef.getLanguage()));
         view.text("#Notice", notice);

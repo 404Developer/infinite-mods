@@ -24,8 +24,8 @@ for checksums, co-op steps and recovery.
 
 ## Open and equip a pack
 
-**P** opens the held pack, then the worn pack, then the first pack in the hotbar or pockets.
-**O** pauses or enables the first socket. Rebind these actions in the game's controls.
+**I** opens the held pack, then the worn pack, then the first pack in the hotbar or pockets.
+**L** pauses or enables the first socket. Rebind these actions in the game's controls if you have saved bindings from an earlier preview.
 Hold a pack and press Secondary to open it without a shortcut. A Return Tag still opens the worn pack with Primary.
 The tooltip shows its name, slot use, fittings, gauges and the first three stacks. A third-party display override takes precedence.
 
@@ -35,7 +35,7 @@ Fern takes blue and yellow, and Heather takes red and blue. Select Original and 
 Carry or wear the pack to edit its canvas. Its hardware, identity, contents and settings survive. A second press on the same colour is free.
 
 A **Tool Selector** uses **Y** to find the strongest available gathering tool for the targeted block or a weapon for a creature.
-Hold a tool or select an empty hotbar slot. To choose manually, press **P**, choose the selector in **Fittings** and
+Hold a tool or select an empty hotbar slot. To choose manually, press **I**, choose the selector in **Fittings** and
 right-click a tool in cargo. Protected slots, broken items and filters are respected. The advanced version adds the wider filter set.
 
 | Fitting | Standard | Advanced | Cost to the grid |

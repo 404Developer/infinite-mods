@@ -37,7 +37,7 @@ final class GearPanel {
         var rule = FittingRule.read(module);
         boolean filter = rule != null && type.filter;
         view.text("#SideTitle", "Fittings    /    " + (selected + 1) + " of " + tray.getCapacity());
-        view.text("#Modules", rule == null ? "Choose a fitted socket" : Fitting.label(module, language)
+        view.text("#Modules", rule == null ? "Empty socket" : Fitting.label(module, language)
             + (rule.paused ? "    /    Paused" : rule.bin == null ? "    /    On"
                 : rule.bin.armed() ? "    /    Armed" : "    /    Disarmed"));
         if (rule != null && type == Fitting.PLAYER && !rule.paused)
@@ -46,6 +46,7 @@ final class GearPanel {
             view.text("#Modules", "Click cargo to link forms or release an empty group.");
         if (rule != null && type == Fitting.STACK) view.text("#Modules", StackScale.type(module).label() + (rule.paused ? "   /   Paused" : ""));
         StorePage.row(view, "#RigSockets", 7, Cargo.grid(tray, 0, tray.getCapacity()));
+        view.visible("#RigEmpty", rule == null);
         view.visible("#RigPause", rule != null);
         view.visible("#RigPrev", rule != null && selected > 0);
         view.visible("#RigNext", rule != null && selected + 1 < tray.getCapacity());

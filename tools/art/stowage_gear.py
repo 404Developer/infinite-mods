@@ -253,9 +253,9 @@ def generate(res, renders):
     renders.mkdir(parents=True, exist_ok=True)
     lang = ["# Infinite Stowage fittings"]
     for key, code, title, help_text in (
-            ("Open_Pack", "P", "Open Pack", "Open the held, worn or first carried Stowage pack."),
+            ("Open_Pack", "I", "Open Pack", "Open the held, worn or first carried Stowage pack."),
             ("Select_Tool", "Y", "Select Tool", "Use a fitted pack to select a tool or weapon for the target."),
-            ("Toggle_Fitting", "O", "Toggle Fitting", "Pause or enable the first fitting of your active pack.")):
+            ("Toggle_Fitting", "L", "Toggle Fitting", "Pause or enable the first fitting of your active pack.")):
         entry = "shortcuts." + key
         lang.extend([f"{entry}.name = {title}", f"{entry}.help = {help_text}"])
         # Keep the advertised letters on different layouts. Hytale accepts just one binding kind.
