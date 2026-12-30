@@ -72,6 +72,7 @@ public final class ReturnTrip {
     private String problem = "";
 
     public static boolean bind(World world, long pos, UUID actor, Slot tag) {
+        if (actor == null || tag == null || !world.isInThread()) return false;
         var wall = Wall.open(world, pos, null, actor);
         var held = tag.get();
         return wall != null && wall.root.controller() && isTag(held)
@@ -83,6 +84,8 @@ public final class ReturnTrip {
     }
 
     public static ReturnTrip preview(World world, long pos, UUID actor, Slot pack, Slot tag, Mode mode) {
+        // Return Tags are actor operations. A null actor would open the sided machine path instead.
+        if (actor == null || mode == null) return null;
         var wall = Wall.open(world, pos, null, actor);
         return wall == null ? null : new ReturnTrip(wall, pack, tag, mode);
     }
@@ -206,14 +209,17 @@ public final class ReturnTrip {
     public int unavailable() { return route.unavailable(); }
     public String problem() { return problem; }
 
-    public boolean current() {
+    public boolean current() { return !used && stillCurrent(); }
+
+    private boolean stillCurrent() {
+        if (!wall.world.isInThread()) return false;
         if (viewer != null) {
             var here = Carry.of(wall.world, viewer);
             long p = wall.pos;
             if (here == null || here.at().distanceSquared(BlockPos.x(p)+.5, BlockPos.y(p)+.5, BlockPos.z(p)+.5) > 36
                     || !Objects.equals(pack, here.pack()) || tag != null && !tag.equals(here.hand())) return false;
         }
-        if (used || !wall.live() || pack == null || pack.get() != original || tag != null && tag.get() != ticket
+        if (!wall.live() || pack == null || pack.get() != original || tag != null && tag.get() != ticket
                 || !route.equals(wall.route())) return false;
         for (int i = 0; i < revisions.length; i++) {
             if (route.members().get(i).store().revision() != revisions[i]) return false;
@@ -223,9 +229,10 @@ public final class ReturnTrip {
 
     /** Detached API inventories rely on their caller for ownership. The player page uses local(). */
     public boolean confirm() {
-        boolean ready = result != null && current();
+        if (used || !wall.world.isInThread()) return false;
+        // Consume the request before consulting policies or inventories that can call back into it.
         used = true;
-        if (!ready) return false;
+        if (result == null || !stillCurrent()) return false;
         return wall.apply(route.members(), trial, () -> pack.replace(original, result));
     }
 }

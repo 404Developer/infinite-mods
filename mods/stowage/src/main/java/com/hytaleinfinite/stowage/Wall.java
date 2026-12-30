@@ -25,8 +25,8 @@ final class Wall implements ItemPort {
         boolean outlet() { return (closed & 2) == 0; }
         void changed(World world) { BlockEntities.markChanged(world, x(pos), y(pos), z(pos)); }
     }
-    record Route(List<Member> members, int unavailable, long epoch, long entry) {
-        Route(List<Member> members, int unavailable) { this(members, unavailable, 0, 0); }
+    record Route(List<Member> members, int unavailable, long epoch, long entry, Routes.Watch path) {
+        Route(List<Member> members, int unavailable) { this(members, unavailable, 0, 0, null); }
         List<Cabinet> copies() { return members.stream().map(m -> m.store.clone()).toList(); }
     }
     record Group(Set<UUID> ids) {}
@@ -35,6 +35,7 @@ final class Wall implements ItemPort {
     final long pos;
     final Cabinet root, hub;
     final long hubPos;
+    private final StoreLinks.Point binding;
     private final Direction face;
     final UUID actor;
     private final boolean automation, surfaceOnly;
@@ -44,7 +45,8 @@ final class Wall implements ItemPort {
         this.pos = pos;
         this.root = root;
         hub = root.node() == null ? root : Routes.head(world, pos, root);
-        hubPos = root.links().parent() != null && root.node() != null ? root.links().parent().pos() : pos;
+        binding = root.node() == null ? null : root.links().parent();
+        hubPos = binding != null ? binding.pos() : pos;
         this.face = face;
         this.actor = actor;
         this.automation = automation;
@@ -75,7 +77,8 @@ final class Wall implements ItemPort {
     boolean live() {
         return world.isInThread() && root.available() && Cabinet.at(world, pos) == root
             && permitted(world, pos, face, actor)
-            && (surfaceOnly || root.node() == null || hub != null && Routes.head(world, pos, root) == hub
+            && (surfaceOnly || root.node() == null || hub != null && binding == root.links().parent()
+                && Routes.head(world, pos, root) == hub
                 && permitted(world, hubPos, null, actor));
     }
 
@@ -109,7 +112,7 @@ final class Wall implements ItemPort {
             return new Route(List.copyOf(stores), unavailable);
         }
         var result = Routes.resolve(this);
-        return new Route(result.items(), result.missing(), hub.revision(), root.revision());
+        return new Route(result.items(), result.missing(), hub.revision(), root.revision(), result.path());
     }
 
     int shut(Cabinet store, Direction approach) {
@@ -172,20 +175,30 @@ final class Wall implements ItemPort {
     }
 
     @Override public List<ItemPort> stockSources() {
-        return route().members.stream().filter(Member::outlet).<ItemPort>map(member -> new Source(this, member, false)).toList();
+        var route = route();
+        return route.members.stream().filter(Member::outlet)
+            .<ItemPort>map(member -> new Source(this, member, route, null, -1)).toList();
+    }
+
+    @Override public void visitStock(java.util.function.BiConsumer<ItemStack, Long> sink) {
+        for (var source : stockSources()) source.visitStock(sink);
     }
 
     @Override public List<ItemPort> stockInputs(ItemStack sample) {
-        if (ItemStack.isEmpty(sample)) return List.of();
+        if (!Cargo.allowed(sample)) return List.of();
+        var route = route();
         var locked = new ArrayList<ItemPort>();
         var matching = new ArrayList<ItemPort>();
         var free = new ArrayList<ItemPort>();
-        for (var member : route().members) {
+        for (var member : route.members) {
             if (!member.inlet()) continue;
-            switch (member.store.routePriority(sample)) {
-                case 0 -> locked.add(new Source(this, member, true));
-                case 1 -> matching.add(new Source(this, member, true));
-                case 2 -> free.add(new Source(this, member, true));
+            int rank = inputRank(member.store, sample);
+            if (rank < 0) continue;
+            var input = new Source(this, member, route, sample, rank);
+            switch (rank) {
+                case 0 -> locked.add(input);
+                case 1 -> matching.add(input);
+                case 2 -> free.add(input);
             }
         }
         locked.addAll(matching);
@@ -193,23 +206,55 @@ final class Wall implements ItemPort {
         return List.copyOf(locked);
     }
 
+    // One key per physical tray. A full locked front must not put the free fronts of a
+    // divided drawer ahead of another drawer's lock. A new query can offer the next rank.
+    private static boolean divided(Cabinet store) {
+        return store.drawer() && store.spec().compartments() > 1 && !store.spec().compact();
+    }
+
+    static int inputRank(Cabinet store, ItemStack sample) {
+        if (!divided(store)) return store.routePriority(sample);
+        int best = 3;
+        for (int i=0; i<store.spec().compartments(); i++) {
+            int rank = store.routePriority(i,sample);
+            if (rank >= 0 && rank < best && (rank == 2 || store.count(i) < store.capacity(i))) best = rank;
+        }
+        return best == 3 ? -1 : best;
+    }
+
+    static int inputLimit(Cabinet store, ItemStack sample, int rank, int amount) {
+        if (!divided(store) || rank == 2) return amount;
+        long space = 0;
+        for (int i=0; i<store.spec().compartments(); i++) {
+            int current = store.routePriority(i,sample);
+            if (current >= 0 && current <= rank) space += Math.max(0, store.capacity(i) - store.count(i));
+        }
+        return (int)Math.min(space, amount);
+    }
+
     /** Keep the controller in the access path, even when a ledger selects just one drawer. */
     private static final class Source implements ItemPort {
         private final Wall wall;
         private Member member;
-        private final boolean writing;
+        private final Routes.Watch path;
+        private final ItemStack key;
+        private final int rank, limit;
         private final Cabinet endpoint;
-        Source(Wall wall, Member member, boolean writing) {
+        Source(Wall wall, Member member, Route route, ItemStack key, int rank) {
             this.wall = wall;
             this.member = member;
-            this.writing = writing;
+            this.path = route.path;
+            this.key = key;
+            this.rank = rank;
+            // A lone tray has no other priority to pre-empt.
+            this.limit = route.members.size() == 1 ? 2 : rank;
             this.endpoint = member.store.shared ? Cabinet.at(wall.world, member.pos) : member.store;
         }
         @Override public long storageBase(long adjacent) { return member.pos; }
         @Override public Object storageKey(long adjacent) { return new Group(Set.of(member.store.id())); }
         private boolean present() {
-            if (!member.store.shared) return Routes.present(wall, member);
-            if (!wall.world.isInThread() || Cabinet.at(wall.world, member.pos) != endpoint) return false;
+            if (!member.store.shared) return Routes.present(wall, member, path);
+            if (!Routes.current(wall,path) || Cabinet.at(wall.world, member.pos) != endpoint) return false;
             for (var next : wall.route().members) {
                 if (next.pos == member.pos && next.closed == member.closed && next.store.shared
                         && next.store.id().equals(member.store.id())) {
@@ -219,27 +264,51 @@ final class Wall implements ItemPort {
             }
             return false;
         }
-        @Override public boolean canInsert() { return writing && member.inlet() && present(); }
-        @Override public boolean canExtract() { return !writing && member.outlet() && present(); }
-        @Override public boolean designated(ItemStack sample) { return canInsert() && member.store.priority(sample) >= 0 && member.store.priority(sample) < 2; }
+        @Override public boolean canInsert() {
+            if (key == null || !member.inlet() || !present()) return false;
+            int now = inputRank(member.store, key);
+            return now >= 0 && now <= rank;
+        }
+        @Override public boolean canExtract() { return key == null && member.outlet() && present(); }
+        @Override public List<ItemPort> stockSources() { return canExtract() ? List.of(this) : List.of(); }
+        @Override public List<ItemPort> stockInputs(ItemStack sample) {
+            return Cargo.same(key,sample) && canInsert() ? List.of(this) : List.of();
+        }
+        @Override public boolean designated(ItemStack sample) {
+            return Cargo.same(key,sample) && canInsert() && inputRank(member.store, key) < 2;
+        }
+        @Override public int previewInsertFrom(ItemPort source, ItemStack offer) {
+            if (source.storageKey(Long.MIN_VALUE) instanceof Group g && (!source.canExtract() || g.ids.contains(member.store.id()))) return 0;
+            return insert(offer,true);
+        }
         @Override public void visitStock(java.util.function.BiConsumer<ItemStack, Long> sink) {
-            if (canExtract()) member.store.report(sink);
+            if (!canExtract()) return;
+            var store = member.store;
+            long revision = store.revision();
+            store.report((sample,n) -> {
+                // A sink can withdraw through another entrance or revoke the claim.
+                if (canExtract() && member.store == store && store.revision() == revision) sink.accept(sample,n);
+            });
         }
         @Override public int insert(ItemStack stack, boolean simulate) {
             return ItemStack.isEmpty(stack) ? 0 : insertStock(stack.withQuantity(1), stack.getQuantity(), simulate);
         }
         @Override public boolean canInsertAll(List<ItemStack> stacks) {
-            if (!canInsert()) return false;
-            var copy = member.store.clone();
+            if (!canInsert() || stacks.isEmpty()) return false;
+            var original = member.store;
+            long revision = original.revision();
+            var copy = original.clone();
             for (var item : stacks) {
-                if (ItemStack.isEmpty(item) || copy.acceptAmount(item.withQuantity(1), item.getQuantity(), false) != item.getQuantity()) return false;
+                if (!Cargo.same(key,item) || !Cargo.allowed(item)
+                        || inputLimit(copy,key,limit,item.getQuantity()) < item.getQuantity()
+                        || copy.acceptAmount(key,item.getQuantity(),false) != item.getQuantity()) return false;
             }
-            return true;
+            return canInsert() && original == member.store && original.revision() == revision;
         }
         @Override public boolean bulkStock() { return true; }
         @Override public int insertStock(ItemStack sample, int amount, boolean simulate) {
-            if (!canInsert()) return 0;
-            return bulk(sample, amount, simulate, true);
+            if (amount <= 0 || !Cargo.same(key,sample) || !canInsert()) return 0;
+            return bulk(sample,inputLimit(member.store,sample,limit,amount),simulate,true);
         }
         @Override public int extractStock(ItemStack sample, int amount, boolean simulate) {
             if (!canExtract()) return 0;
@@ -256,13 +325,14 @@ final class Wall implements ItemPort {
             return n;
         }
         @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
-            return canExtract() ? wall.take(member, max, filter, simulate) : null;
+            return canExtract() ? wall.take(member, path, max, filter, simulate) : null;
         }
     }
 
     @Override public int previewInsertFrom(ItemPort source, ItemStack offer) {
         var key = source.storageKey(Long.MIN_VALUE);
         if (key instanceof Group other) {
+            if (!source.canExtract()) return 0;
             for (var m : route().members) if (other.ids.contains(m.store.id())) return 0;
         }
         return insert(offer, true);
@@ -280,10 +350,19 @@ final class Wall implements ItemPort {
     }
 
     @Override public boolean canInsertAll(List<ItemStack> batch) {
-        var trial = route().members.stream().filter(Member::inlet).map(m -> m.store.clone()).toList();
+        var before = route();
+        if (before.members.isEmpty() || batch.isEmpty()) return false;
+        var inputs = before.members.stream().filter(Member::inlet).toList();
+        if (inputs.isEmpty()) return false;
+        var revisions = inputs.stream().mapToLong(m -> m.store.revision()).toArray();
+        var trial = inputs.stream().map(m -> m.store.clone()).toList();
         for (var stack : batch) {
             if (!Cargo.allowed(stack) || distribute(trial, stack, false, false) != stack.getQuantity()) return false;
         }
+        // A provider can supply a live list backed by another port. Never advertise a fit
+        // based on trays that changed while the caller was enumerating its offers.
+        if (!before.equals(route())) return false;
+        for (int i=0; i<inputs.size(); i++) if (inputs.get(i).store.revision()!=revisions[i]) return false;
         return true;
     }
 
@@ -349,18 +428,23 @@ final class Wall implements ItemPort {
     }
 
     @Override public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) {
-        for (var m : route().members) {
+        var route = route();
+        for (var m : route.members) {
             if (!m.outlet()) continue;
-            var got = take(m, max, filter, simulate);
+            var got = take(m, route.path, max, filter, simulate);
             if (got != null) return got;
         }
         return null;
     }
 
-    private ItemStack take(Member m, int max, Predicate<ItemStack> filter, boolean simulate) {
+    private boolean readable(Member m, Routes.Watch path) {
+        return m.store.shared ? Routes.current(this,path) && route().members.contains(m) : Routes.present(this,m,path);
+    }
+
+    private ItemStack take(Member m, Routes.Watch path, int max, Predicate<ItemStack> filter, boolean simulate) {
         // A consumer's predicate can re-enter, replace a block or revoke a claim.
         var target = m.store.shared && !simulate ? m.store.clone() : m.store;
-        var got = target.take(max, held -> filter.test(held) && route().members.contains(m), simulate);
+        var got = target.take(max, held -> readable(m,path) && filter.test(held) && readable(m,path), simulate);
         if (!simulate && got != null) {
             if (m.store.shared) return Channels.replace(m.store, target) ? got : null;
             m.changed(world);

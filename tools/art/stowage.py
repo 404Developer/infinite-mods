@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from build import write_report
 from infinite_art import pixel as px
+from infinite_art.states import visual_states
 from infinite_art.model import Box, Model, hitbox_json, save_png, write_json
 from infinite_art.render import render_icon, render_preview
 from stowage_ui import layout
@@ -375,7 +376,7 @@ def finishes(name, base, model, atlas):
         definitions[state] = dict(CustomModel=path + ".blockymodel",
                                   CustomModelTexture=[dict(Texture=path + ".png", Weight=1)])
         atlas.add(definitions, name, state, model)
-    return dict(Definitions=definitions)
+    return visual_states("Stowage_" + name, definitions)
 
 
 def generate():

@@ -55,5 +55,22 @@ final class NetworkChecks {
         check(Wall.distribute(List.of(spare, chest), sample, true, false) == 10 && chest.items().getItemStack((short) 15) != null
             && Wall.distribute(stores, new ItemStack(torch), false, false) == 1 && spare.contents().size() == 1,
             "Remembered sample and stable first free member");
+        for (var type : List.of(Cabinet.DRAWER + "_2", "Stowage_Field_Limited_Barrel_4")) {
+            var divided = create(type);
+            var other = create(Cabinet.DRAWER);
+            var unit = sample.withQuantity(1);
+            check(divided.toggleLock(0,unit) && other.toggleLock(0,unit), "Two dedicated destinations " + type);
+            int n = divided.capacity(0);
+            check(divided.receive(0, unit, n-1) == n-1 && Wall.inputRank(divided,unit)==0
+                && Wall.inputLimit(divided,unit,0,10)==1 && Wall.inputLimit(divided,unit,0,Integer.MAX_VALUE)==1,
+                "A scoped input cannot spill to its free front ahead of another lock " + type);
+            check(Wall.distribute(List.of(divided,other),sample,false,true)==10 && divided.count(0)==n-1
+                && Wall.distribute(List.of(divided,other),sample,false,false)==10 && divided.count(0)==n
+                && divided.count(1)==0 && other.count(0)==9 && Wall.inputRank(divided,unit)==2
+                && Wall.inputLimit(divided,unit,0,10)==0, "Rank changes after the final available place " + type);
+            var variant = new ItemStack(ore,1,new BsonDocument("Origin",new BsonString("Highland")));
+            check(Wall.inputRank(divided,variant)==2 && Wall.distribute(List.of(divided,other),variant,true,false)==0
+                && divided.count(1)==0, "Match-only respects the precise item metadata " + type);
+        }
     }
 }

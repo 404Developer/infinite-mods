@@ -415,6 +415,13 @@ networks.stopPlaying(x, y, z);                    // shows it as its network tur
 
 Carrying or putting the block down stops what it plays, too.
 
+For large sets of server-selected appearances, `infinite_art.states.visual_states` keeps the
+full selection on the base block. Each generated state names itself and points back to the
+base. This keeps the client catalogue from repeating every option for every appearance.
+Use `Blocks.variant(type, state)` to check a target, then `Blocks.setState` or
+`Blocks.setFinish` to change the block. Keep the full local table when the client or a
+native interaction must select a sibling directly.
+
 ### Sounds
 
 A block with a `Sound` plays it over and over while it turns, a new one every `SoundEvery`
