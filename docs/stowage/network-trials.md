@@ -10,6 +10,24 @@ Run the two boots in this checkout with JDK 25 and matching game assets.
 
 The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build/selftest-server` contain the results. Compare the jar list in `stowageLattice.jars.sha256` before comparing results across installations.
 
+## Contention at three wall sizes
+
+The [contested transfer trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageContentionTests.java)
+on the same player jars as the live link trial below passed as part of
+3,029 checks and 1,939 on restart. At each of 1, 64 and 256 physical stores,
+six rounds put the last bar within reach of a Return Tag, a pipe, a Rover and
+a Lattice crafting CPU. Each had a turn to win. A claim change during a
+pending transfer denied access at the far end of the route. Every round
+checked the remaining physical items and the recipients.
+
+Each size also had 300 quiet frames and 300 alternating edits on both boots.
+All 1,800 edits reached the catalogue. At 256 stores the busy frame time at
+the 95th percentile was 33.71 ms on the first boot and 34.69 ms on reload.
+Mean world-thread CPU time rose from 3.49 to 5.05 ms and from 0.63 to
+1.93 ms respectively. These are local observations on a headless server.
+They are useful for comparing changes on the same machine and do not
+measure a player's frame rate.
+
 ## Removing a live link and recovering a save
 
 [The eight-mod playtest](https://github.com/404Developer/infinite-mods/commit/918c8b774b2dc56605b8c7cf4f5e88d435578a0b)

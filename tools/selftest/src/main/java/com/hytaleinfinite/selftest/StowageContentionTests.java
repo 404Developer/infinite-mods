@@ -38,8 +38,11 @@ import static com.hytaleinfinite.api.world.BlockPos.pack;
 
 /** Exercise live controllers, buses and competing users at three sizes. All work stays in the test section. */
 final class StowageContentionTests {
-    private static final int X = 2060, Z = 2060, SAMPLES = 120;
-    static final int PERIOD = 322 + 2*SAMPLES, RELOAD = 52 + 2*SAMPLES;
+    private enum Lead { COMPETE, ROVER, TAG, CPU, CLAIM, PIPE }
+    private static final Lead[] ORDER = Lead.values();
+    private static final int X = 2060, Z = 2060, SAMPLES = 300;
+    private static final int FIRST_RACE = 69 + 2*SAMPLES, ROUND = 144;
+    static final int PERIOD = FIRST_RACE + ROUND*ORDER.length, RELOAD = 52 + 2*SAMPLES;
     private static final int[] SIZES = {1,64,256};
     private final BiConsumer<Boolean,String> check;
     private final Consumer<String> report;
@@ -146,6 +149,11 @@ final class StowageContentionTests {
         return bytes;
     }
 
+    private ItemPort lastMember() {
+        int i = size-1;
+        return ItemLookup.find(world,X+dx(i),y+dy(i),Z+dz(i),Direction.NORTH);
+    }
+
     private void measure(int step,boolean resume) {
         if (step==0) {
             var mounted = port(0,0).stockSources().size();
@@ -189,7 +197,7 @@ final class StowageContentionTests {
         // Include every edit, even the final one, in its corresponding busy interval.
         if (step<2*SAMPLES) {
             int index = step-SAMPLES;
-            var source = port(1,0);
+            var source = (index&2)==0 ? port(1,0) : lastMember();
             boolean add = (index&1)==0;
             if (add) test(source.insert(probe,false)==1,"One measurement insert");
             else test(probe.equals(source.extract(1,probe::isStackableWith,false)),"One measurement withdrawal");
@@ -217,7 +225,7 @@ final class StowageContentionTests {
     }
 
     private void preview() {
-        test(port(1,0).insert(bar,false)==1 && node(7).network().stored(bar)==1, "Make exactly one copper bar available");
+        test(lastMember().insert(bar,false)==1 && node(7).network().stored(bar)==1, "Make one bar available at the far end");
         var shell = new ItemStack(Pack.IRON);
         var bag = Pack.read(shell);
         test(bag.fit(new ItemStack(Pack.RESTOCK)) && bag.target(bar,1), "Set the contested bar as the target");
@@ -246,7 +254,7 @@ final class StowageContentionTests {
 
     private void startMachines() { startRover(); startPipe(); }
 
-    private void settle(boolean pipeFirst) {
+    private void settle(Lead lead) {
         var rover = rover();
         var screen = rover.screen();
         test(screen.contains("took one") || screen.contains("none left"), "Lua must execute a real pull " + screen);
@@ -256,7 +264,7 @@ final class StowageContentionTests {
             .mapToInt(ItemStack::getQuantity).sum();
         var cpu = node(6);
         long fromCpu = cpu.reserved(bar);
-        String result = "A08 x" + size + (pipeFirst ? " pipe first" : " competition") + " tag=" + fromTag + " pipe=" + fromPipe + " rover=" + fromRover + " cpu=" + fromCpu;
+        String result = "A08 x" + size + " " + lead + " tag=" + fromTag + " pipe=" + fromPipe + " rover=" + fromRover + " cpu=" + fromCpu;
         report.accept(result);
         test(fromTag+fromPipe+fromRover+fromCpu==1 && node(7).network().stored(bar)==0
             && port(0,0).extract(1,bar::isStackableWith,true)==null, "Exactly one winner " + result);
@@ -267,7 +275,10 @@ final class StowageContentionTests {
         user.dismiss();
         rover.powerOff(world);
         place(0,0,1,"air");
-        if (pipeFirst) {
+        if (lead==Lead.ROVER) test(fromRover==1,"The earlier Rover kept the bar");
+        if (lead==Lead.TAG) test(fromTag==1,"The earlier tag kept the bar");
+        if (lead==Lead.CPU) test(fromCpu==1,"The earlier CPU kept the bar");
+        if (lead==Lead.PIPE) {
             test(fromPipe==1, "Only the earlier pipe may receive this bar");
             return;
         }
@@ -302,43 +313,74 @@ final class StowageContentionTests {
         int measure = t-(resume ? 40 : 61);
         if (measure>=0 && measure<=2*SAMPLES) measure(measure,resume);
         if (resume) return;
-        // Offset the scripted competition from the end of the observations.
-        switch (t - 2*SAMPLES + 80) {
-            case 149 -> preview();
-            case 155 -> user.click("Bind");
-            case 161 -> user.click("Restock");
-            case 167 -> test(user.text("Preview").contains("1 out"),"Last bar in the preview " + user.text("Notice"));
-            case 169 -> {
-                if (index==0) order();
-                if (index==1) user.click("Confirm");
-                if (index==2) startMachines();
+        int race = t - FIRST_RACE;
+        if (race<0 || race>=ROUND*ORDER.length) return;
+        var lead = ORDER[race/ROUND];
+        switch (race%ROUND) {
+            case 0 -> {
+                if (race!=0) place(0,0,1,"Circuitry_Item_Pipe");
+                preview();
             }
-            case 170 -> {
-                if (index!=2) startMachines();
-                if (index==0) user.click("Confirm");
+            case 6 -> user.click("Bind");
+            case 12 -> user.click("Restock");
+            case 18 -> test(user.text("Preview").contains("1 out"),"Last bar in the preview " + user.text("Notice"));
+            case 20 -> {
+                switch (lead) {
+                    case COMPETE -> {
+                        if (index==0) order();
+                        if (index==1) user.click("Confirm");
+                        if (index==2) startMachines();
+                    }
+                    case ROVER -> startRover();
+                    case TAG -> user.click("Confirm");
+                    case CPU -> order();
+                    case PIPE -> startPipe();
+                    case CLAIM -> {
+                        int last = size-1;
+                        policy = MachinePermissions.register(contact -> contact.world()==world && contact.x()==X+dx(last)
+                            && contact.y()==y+dy(last) && contact.z()==Z+dz(last) ? MachinePermissions.Decision.DENY
+                            : MachinePermissions.Decision.PASS);
+                        test(node(7).network().stored(bar)==0,"Member disappears under a new claim");
+                        user.click("Confirm");
+                    }
+                }
             }
-            case 174 -> {
-                if (index==2) user.click("Confirm");
-                if (index!=0) order();
+            case 21 -> {
+                if (lead==Lead.COMPETE) {
+                    if (index!=2) startMachines();
+                    if (index==0) user.click("Confirm");
+                }
             }
-            case 182,197 -> user.click("Confirm");
-            case 248 -> settle(false);
-            case 258 -> preview();
-            case 264 -> user.click("Bind");
-            case 270 -> user.click("Restock");
-            case 276 -> {
-                test(user.text("Preview").contains("1 out"),"Second preview before the pipe");
-                place(0,0,1,"Circuitry_Item_Pipe");
+            case 25 -> {
+                if (lead==Lead.COMPETE) {
+                    if (index==2) user.click("Confirm");
+                    if (index!=0) order();
+                }
             }
-            case 280 -> startPipe();
-            case 316 -> {
-                test(bar.equals(port(0,2).extract(1,bar::isStackableWith,true)), "The pipe delivers before the rivals act");
-                startRover();
-                order();
+            case 42 -> {
+                if (lead==Lead.CLAIM) {
+                    try {
+                        test(Pack.read(belt.getItemStack((short)1)).total(bar)==0 && node(7).network().stored(bar)==0,
+                            "Revocation after preview denied the tag and the storage bus");
+                    } finally { policy.close(); }
+                    test(node(7).network().stored(bar)==1,"The unpaid bar becomes visible again");
+                }
+            }
+            case 62 -> {
+                if (lead==Lead.COMPETE) break;
+                if (lead==Lead.PIPE) test(bar.equals(port(0,2).extract(1,bar::isStackableWith,true)),
+                    "The pipe delivers before the rivals act");
+                if (lead==Lead.ROVER) test(rover().screen().contains("took one"),"Rover can reach the last drawer");
+                if (lead==Lead.TAG) test(Pack.read(belt.getItemStack((short)1)).total(bar)==1,
+                    "Paid restock before other requests");
+                if (lead==Lead.CPU) test(node(6).reserved(bar)==1,"CPU debit before other requests");
+                if (lead!=Lead.PIPE) startPipe();
+                if (lead!=Lead.ROVER) startRover();
+                if (lead!=Lead.CPU) order();
                 user.click("Confirm");
             }
-            case 328 -> user.click("Confirm");
-            case 386 -> settle(true);
+            case 76,91 -> user.click("Confirm");
+            case 131 -> settle(lead);
         }
     }
 }

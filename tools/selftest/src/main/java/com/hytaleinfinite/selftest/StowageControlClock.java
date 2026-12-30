@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 final class StowageControlClock {
     private static final String NAME = "Stowage_Control";
     private final java.lang.management.ThreadMXBean timer = ManagementFactory.getThreadMXBean();
-    private final long[] end = new long[512], cpu = new long[end.length];
+    private final long[] end = new long[1024], cpu = new long[end.length];
     private CompletableFuture<Boolean> setup;
     private int next;
 

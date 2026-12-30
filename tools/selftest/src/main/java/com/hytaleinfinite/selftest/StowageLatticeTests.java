@@ -78,7 +78,7 @@ public final class StowageLatticeTests extends JavaPlugin {
                     pick = new ItemStack("Tool_Pickaxe_Iron").withDurability(23);
                 }
                 boundary.tick();
-                if (tick > 4000) throw new AssertionError("Network fixture timed out");
+                if (tick > 1600 + 3*StowageContentionTests.PERIOD) throw new AssertionError("Network fixture timed out");
                 var ref = Blocks.sectionRef(w, X, Y, Z);
                 if (ref == null) return;
                 var section = ref.getStore().getComponent(ref, ChunkSection.getComponentType());
