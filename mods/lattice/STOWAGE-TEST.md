@@ -1,9 +1,13 @@
 # Stowage and Lattice compatibility playtest
 
-In Hytale: Infinite, open **Modpacks** and choose **From a .infpack file…**.
-Install `Infinite-Stowage-Lattice-playtest.infpack`, select **Stowage + Lattice**,
-check all eight mods and press **Play**. Use a fresh test world on Hytale 0.8.3. The
-combined build includes Lattice 0.1.0 from `feature/lattice` at `4b724e0d8` and
+In Hytale: Infinite, open **Library → Browse modpacks**. Under **Install from elsewhere**,
+choose **From a .infpack file…**. Selecting `Infinite-Stowage-Lattice-playtest.infpack`
+installs it immediately. Choose **Go play**, check **Stowage + Lattice** shows **8/8 mods**
+and press **Play**. Use a fresh test world on Hytale 0.8.3. To update an existing
+preview, close the game, back up its test world and choose **Instance → Update from file…**
+with the new combined archive.
+
+The combined build includes Lattice 0.1.0 from `feature/lattice` at `4b724e0d8` and
 Stowage from `feature/stowage`, with compatibility changes in
 [feature/stowage-lattice](https://github.com/404Developer/infinite-mods/tree/feature/stowage-lattice).
 Keep the combined and standalone test installations separate. The official
