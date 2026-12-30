@@ -100,6 +100,16 @@ Build each variant in its own checkout with JDK 25 and `./gradlew stowagePlaytes
 
 Both builds passed strict asset validation on Hytale 0.8.3. The seven-mod login and Creative hub suite passed 239 checks. The eight-mod suite passed 240. Both encoded and decoded 52 packets. Every packaged jar matched its login run and its dedicated server archive by SHA-256.
 
+The following server trials reopened the same disposable save on the second boot. For each run, all player jars matched the corresponding `.4` launcher and dedicated server archives. The test driver and the independent provider stay out of both packages.
+
+| Workshop | Gradle command | First boot | After restart |
+| --- | --- | ---: | ---: |
+| [Seven mods](https://github.com/404Developer/infinite-mods/tree/c26d0a8174c815e40e033f5ba469da4e2ebc12d6) | `./gradlew selfTest -PkineticTest=stowageFamily` | 13,187 | 617 |
+| [Eight mods with Lattice](https://github.com/404Developer/infinite-mods/tree/21d9f249ce38e3784c78fa2941dbb3278e2e3122) | `./gradlew selfTest -PkineticTest=stowageLattice` | 3,032 | 1,939 |
+| [Eight mods with an independent provider](https://github.com/404Developer/infinite-mods/blob/4a8183b325e4c7fae1d145c76096d71c43dd4b5d/docs/stowage/network-trials.md#preview-4) | `./gradlew selfTest -PkineticTest=stowageLatticeInterop` | 2,627 | 2,413 |
+
+For a multiplayer workshop, try [two players and the last copper bar](https://github.com/404Developer/infinite-mods/blob/4a8183b325e4c7fae1d145c76096d71c43dd4b5d/docs/stowage/network-trials.md#two-players-and-the-last-copper-bar). When the Lattice processor has paid for a Blank Fitting, the other player's Restock confirmation should refresh from **1 out** to **0 out**. The scripted trial accounted for the last bar in all 18 races at 1, 64 and 256 stores. A real two-player session remains open.
+
 In two disposable launcher instances, a fresh installation of the previous preview followed by an update to `.4` replaced six jars in each variant. Rootstock was unchanged in both variants and Lattice was unchanged in the combined build. Both updates kept the saved game and custom configuration. The launcher restored the original folders, rejected a different pack ID and made no further changes on reapplying the correct archive.
 
 The combined branch adds four checks for [mixed inventory slots](https://github.com/404Developer/infinite-mods/blob/a6238bbee928defee080c474f0e5f7653cc2d73a/mods/stowage/src/inventoryChecks/java/com/hytaleinfinite/stowage/PortableChecks.java). A one-item machine socket accepts one unit in a preview and the same one on payment. A neighbouring item pocket cannot accept another bag.
