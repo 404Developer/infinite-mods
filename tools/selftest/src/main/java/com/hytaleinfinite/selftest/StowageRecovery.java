@@ -22,12 +22,12 @@ import java.util.concurrent.CompletableFuture;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.selftest.ChannelTests.*;
 
-/** Six disposable boots. The Gradle parent owns the interruption and both stopped-world copies. */
+/** The Gradle parent owns the disposable copies, process interruption and file fault tests. */
 public final class StowageRecovery extends JavaPlugin {
     private static final ItemStack COPPER = new ItemStack("Ingredient_Bar_Copper");
     private static final int ROUNDS = 256;
     private enum Phase { Seed, Interrupt, Quarantine, Recheck, Restore, Resume, Probe, Blocked, Settled }
-    private final Phase phase = Phase.valueOf(System.getProperty("infinite.test","").replaceFirst("^stowageRecovery",""));
+    private final Phase phase = Phase.valueOf(System.getProperty("infinite.test","").replaceFirst("^stowage(Recovery|FileFaults)",""));
     private final PretendPlayer first = new PretendPlayer(911), second = new PretendPlayer(912);
     private volatile World home;
     private World other;

@@ -142,6 +142,7 @@ Run `python -m unittest test_menu_textures test_glyph_screens.RoverTest.test_pac
 
 From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task writes an importable `.infpack` in `build/stowage-test` and a matching dedicated server ZIP. Follow the [installation instructions](../../mods/stowage/PLAYTEST.txt) to create a separate instance in Hytale: Infinite. Use matching 0.8.3 server and game assets for the remaining commands. The
 [recovery test](../../mods/stowage/NETWORKS.md#reproduce-an-interrupted-save) deliberately interrupts its own disposable server.
+The [file fault test](../../mods/stowage/NETWORKS.md#test-a-damaged-shared-save) uses a separate disposable copy. It checks that a missing marker, a substituted ledger and a truncated or missing receipt prevent transfers.
 Individual Stowage boots have a 20-minute timeout. Use `-PselfTestTimeoutMinutes` to change it.
 
 ```powershell
@@ -154,6 +155,7 @@ Individual Stowage boots have a 20-minute timeout. Use `-PselfTestTimeoutMinutes
 .\gradlew.bat selfTest -PkineticTest=stowageFamily
 .\gradlew.bat selfTest -PkineticTest=stowageInterop
 .\gradlew.bat selfTest -PkineticTest=stowageRecovery
+.\gradlew.bat selfTest -PkineticTest=stowageFileFaults
 .\gradlew.bat selfTest -PkineticTest=stowageRoutes
 .\gradlew.bat selfTest -PkineticTest=stowageSurvey
 .\gradlew.bat selfTest -PkineticTest=stowageCarriers

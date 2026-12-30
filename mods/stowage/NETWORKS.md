@@ -96,13 +96,30 @@ test separate from any live instance.
    Withdrawing one from the remote Echo leaves nine on both sides through
    another restart. No manual edits to the ledger or marker are involved.
 
-This six-boot test covers a process interruption. A separate disposable trial
-removed a live marker, replaced the ledger with an earlier version of equal
-length and truncated a receipt. Cached and new ports in both worlds refused
-transfers in each case. A cold start without the receipt also kept the bank
-closed. Restoring the matching files recovered nine bars in the Echo, eleven
-in the chest and ten in the pack. Those are results for the second trial.
-Neither trial establishes recovery from a partial backup or failed hardware.
+### Test a damaged shared save
+
+Run `gradlew.bat selfTest -PkineticTest=stowageFileFaults` with the same setup.
+This separate four-boot test creates its own stopped backup and a disposable
+copy. It accepts no path to a player save. The test driver briefly removes
+the session marker, substitutes an older ledger of exactly the same size,
+then truncates the receipt. It restores the original file between faults.
+
+1. **Seed** saves ten Copper Bars in the Echo, twelve in the chest and twelve
+   in the pack. **Probe** spends one from the pack before the first fault.
+2. During each fault, existing ports and fresh lookups refuse transfers.
+   Expect three suspension messages in `stowageFileFaultsProbe.log`. The
+   driver checks the affected file was left untouched before restoring it.
+3. After repair, one more withdrawal from each group leaves nine, eleven and
+   ten bars. **Blocked** starts without the receipt. Expect one load error
+   in `stowageFileFaultsBlocked.log`. The paid ledger must remain unchanged.
+4. **Settled** reopens the matching files and checks all three balances
+   again. Look for the phase logs and `stowageFileFaults.worlds.txt` under
+   `build/selftest-server`.
+
+Both tests independently compare the receipt with the ledger and session
+after each boot where a receipt is present. Neither test establishes recovery
+from a partial backup or failed hardware. For a real incident, follow
+[interrupted shared saves](#interrupted-shared-saves).
 
 ## Inspect and recover
 
