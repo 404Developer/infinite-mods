@@ -31,6 +31,10 @@ public final class SignalSettings {
         "instances edit", "instances migrate", "lang", "npc descriptors", "prefab delete", "prefab save", "validatecpb", "worldpath save",
         // The file rules of Glyph computers and server-side activity measurements.
         "glyph protect", "glyph unprotect", "glyph track",
+        // Lattice shares two rights across server settings, file access, monitoring and administration.
+        "lattice channelmode default", "lattice channelmode x2", "lattice channelmode x3", "lattice channelmode x4",
+        "lattice channelmode infinite", "lattice grids", "lattice spatial", "lattice compass", "lattice testmeteorites",
+        "lattice workarea", "lattice setuptestworld", "lattice tickmonitoring", "lattice chunklogger", "lattice logging",
         // Whole worlds.
         "instances spawn", "world add", "world load", "world pause", "world perf", "world prune", "world remove", "world rocksdb", "world save",
         "world setdefault", "world tps", "world settings blockticking", "world settings chunksaving", "world settings chunkstoragetype",

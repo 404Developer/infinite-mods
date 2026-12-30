@@ -74,6 +74,7 @@ kinetic: captions, goals, network, overlay, overlay color, overlay move, overlay
 kineticscore: add, remove, set
 kit: abilities, adamantite, debug, iron, iron weapons, pedit, workbench1, workbench2, workbench3
 knockback: apply, apply aimed, apply self, presets
+lattice: channelmode, open, open wireless, open crafting, open items, open fluids, palette, theme, theme dark, theme light
 layer
 lighting: get, info
 locate: biome, prefab, region, zone
