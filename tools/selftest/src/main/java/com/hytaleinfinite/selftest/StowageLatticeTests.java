@@ -70,6 +70,7 @@ public final class StowageLatticeTests extends JavaPlugin {
                 if (!HytaleServer.get().isBooted()) return;
                 if (++tick == 1) {
                     log(resume ? "Reopening Stowage and Lattice" : "Mounting Stowage on Lattice");
+                    if (!resume) BlockCatalogue.verify(true, this::check, this::log);
                     w.getChunkStore().getChunkSectionReferenceAtBlockAsync(X, Y, Z);
                     clock.start(X, Y, Z);
                     copper = new ItemStack("Ore_Copper");

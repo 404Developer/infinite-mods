@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 
 from infinite_art import anim, pixel as px
+from infinite_art.states import visual_states
 from infinite_art.model import Model, Node, quat, qmul, hitbox_json, save_png, write_json
 from infinite_art.render import render_icon, render_preview
 from lattice_catalog import CAPACITY, DEVICES, MATERIALS, PROCESSES, inputs, item, reachable
@@ -1083,7 +1084,7 @@ def connected(name, block):
                     state["CustomModelTexture"]=colours[i]
                 states[label]=state
                 states[label+"Rung"]=dict(state,MovementSettings={"IsClimbable":True})
-    block["State"] = {"Definitions":states}
+    block["State"] = visual_states(item(name), states) if colours else {"Definitions":states}
     held = Model(cable(name, (1<<5 | 1<<2) if name.startswith("Glass") else 48)[0])
     held.pack()
     return held
