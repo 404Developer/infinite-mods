@@ -10,6 +10,38 @@ Run the two boots in this checkout with JDK 25 and matching game assets.
 
 The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build/selftest-server` contain the results. Compare the jar list in `stowageLattice.jars.sha256` before comparing results across installations.
 
+## An independent item and fluid provider
+
+At [804b7f212](https://github.com/404Developer/infinite-mods/commit/804b7f212b832ccae10c93d66fc6d282d43c30e6)
+the combined 216-item build passed 3,029 checks and 1,939 after restart.
+The following [additional test](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/LatticePartnerTests.java)
+used the same eight player jars, verified by SHA-256, together with the
+test driver and [Trial:Interop](../../tools/interop/src/main/java/example/interop/Interop.java).
+Neither test jar belongs in a playtest installation.
+
+```
+./gradlew selfTest -PkineticTest=stowageLatticeInterop
+```
+
+The two boots passed 225 and 73 checks. Look in `build/selftest-server`
+for `stowageLatticeInteropFreeze.log`, `stowageLatticeInteropResume.log`
+and `stowageLatticeInterop.jars.sha256`.
+
+| Trial | Result |
+| --- | --- |
+| A01 · Armoury | Two Interfaces, a controller and a direct bus exposed 32 harnesses with individual serial numbers. Two routes could quote one harness. Only one withdrawal succeeded. A new portable-storage declaration stopped a pending insertion. |
+| A02 · Equal priority | Two drawers each gained 17 matching pearls before the barrel received the final 11. Each drawer held 544 after restart. Neither accepted the other maker's pearls. |
+| A03 · Import and export | A placed pack kept 13 South pearls. A stopped bench left 17 North pearls in the cell. Opening the bench with the wrong filter still held the delivery. Restoring the North filter after restart delivered all 17 once. |
+| A05 · Recipe change | Sixteen bundles plus three loose pearls bought 67 base units. Removing the provider and registering a five-for-one replacement did not reprice the stock. Three left in base form. The original four-for-one recipe recovered 16 bundles. Two quotes after restart yielded one payment of 64 pearls. |
+| A06 · Add-on liquid | The drawer accepted 350 mB of brine from a 1,250 mB bench. A withdrawal made room for 725 mB. A live claim paused the refill. After the claim lifted and the server restarted, 8,000 mB remained in the drawer and 175 mB at the bench. The other three cells kept their water and lava. |
+
+**For add-on authors.** An opaque fluid ID can be held in a tank without
+being a valid Lattice resource. Register a stable key during setup with
+`FluidContainers.register("Trial:Brine", "Brine")`. Without registration
+or a supported game asset the test bus left the 1,250 mB at its source.
+These results cover the test provider and the combined branch. A separate
+content pack still needs its own compatibility test.
+
 ## Contention at three wall sizes
 
 The [contested transfer trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageContentionTests.java)

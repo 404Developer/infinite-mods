@@ -6,7 +6,8 @@ plugins {
 
 version = "0.9.0"
 
-val dual = providers.gradleProperty("kineticTest").orNull == "stowageLattice"
+val external = providers.gradleProperty("kineticTest").orNull == "stowageLatticeInterop"
+val dual = external || providers.gradleProperty("kineticTest").orNull == "stowageLattice"
 val migration = providers.gradleProperty("kineticTest").orNull == "stowageMigration"
 val stowage = providers.gradleProperty("kineticTest").orNull?.startsWith("stowage") == true
 
@@ -15,6 +16,7 @@ infiniteMod {
     displayName = "Infinite Self-Test"
     description = "Automated in-world tests for the Infinite mods. Not for play: it builds in the world and stops the server."
     mainClass = when {
+        external -> "com.hytaleinfinite.selftest.LatticePartnerTests"
         dual -> "com.hytaleinfinite.selftest.StowageLatticeTests"
         migration -> "com.hytaleinfinite.selftest.StowageMigration"
         providers.gradleProperty("kineticTest").orNull == "stowageRecovery" -> "com.hytaleinfinite.selftest.StowageRecovery"
@@ -35,7 +37,7 @@ infiniteMod {
         dependencies.put("Infinite:Signals", "*")
         dependencies.put("Infinite:Rootstock", "*")
     }
-    if (providers.gradleProperty("kineticTest").orNull == "stowageInterop") dependencies.put("Trial:Interop", "*")
+    if (external || providers.gradleProperty("kineticTest").orNull == "stowageInterop") dependencies.put("Trial:Interop", "*")
     for (partner in listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals")) {
         if (providers.gradleProperty("kineticTest").orNull?.removeSuffix("Restricted") == "stowage$partner") dependencies.put("Infinite:$partner", "*")
     }

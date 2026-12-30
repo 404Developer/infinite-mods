@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.entity.ExperienceProvider;
 import com.hytaleinfinite.api.entity.ServiceDose;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -25,6 +26,7 @@ public final class Interop extends JavaPlugin {
     public Interop(JavaPluginInit init) { super(init); }
 
     @Override protected void setup() {
+        FluidContainers.register("Trial:Brine","Brine");
         var bench = getChunkStoreRegistry().registerComponent(Bench.class,"TrialBench",Bench.CODEC);
         getChunkStoreRegistry().registerSystem(new Bench.Identity(bench));
         var lessons = new Lessons(getEntityStoreRegistry().registerComponent(Lessons.Account.class,"TrialLessons",Lessons.Account.CODEC));
