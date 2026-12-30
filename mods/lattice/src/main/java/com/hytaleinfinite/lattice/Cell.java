@@ -148,6 +148,12 @@ final class Cell {
     static boolean creative(ItemStack stack) { return !ItemStack.isEmpty(stack) && stack.getItemId().equals("Lattice_Creative_Cell"); }
 
     private static boolean safeBag(ItemStack bag,boolean nesting) {
+        // An absent native inventory says nothing about a mod's private storage codec.
+        // Check new deposits only. Earlier cartridges must still let their owner take the bag out.
+        if (nesting) {
+            var config=bag.getItem().getItemStackContainerConfig();
+            if (config==null || config.getCapacity()<=0) return false;
+        }
         try {
             var saved=bag.getFromMetadataOrNull(ItemStackItemContainer.CONTAINER_CODEC);
             if (saved==null) return true;

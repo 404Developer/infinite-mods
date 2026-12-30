@@ -18,6 +18,8 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.lattice.Device;
+import com.hytaleinfinite.lattice.CellContents;
+import com.hytaleinfinite.stowage.Pack;
 import com.hytaleinfinite.lattice.ResourceStack;
 import com.hytaleinfinite.stowage.Cabinet;
 import com.hytaleinfinite.stowage.Compaction;
@@ -277,6 +279,47 @@ public final class LatticePartnerTests extends JavaPlugin {
         log("A05 add-on: removed and replaced 4:1 recipe with 5:1, 67 paid, 3 recovered, 64 retained");
     }
 
+    private void portableBoundary() {
+        var endpoint = node(1,8);
+        var cartridge = endpoint.bays().getItemStack((short)0);
+        var contents = CellContents.read(cartridge);
+        check(contents != null && contents.count(pearl("North")) == 17, "Start with a paid cartridge");
+        var shell = new ItemStack(Pack.FIELD);
+        var pack = Pack.read(shell);
+        pack.items().setItemStackForSlot((short)0, pearl("South").withQuantity(7), false);
+        var filled = pack.write(shell);
+        check(filled != null && Containers.holdsItems(filled), "Recognise a loaded Field Pack");
+        try (var transaction = endpoint.beginCellTransaction()) {
+            for (var blocked : List.of(filled, shell, new ItemStack("Stowage_Field_Travel_Trunk"),
+                    new ItemStack("Stowage_Column_Case"), new ItemStack("Trial_Satchel"),
+                    gear(22).withMetadata("TrialPocket",Codec.INTEGER,1))) {
+                check(Containers.holdsItems(blocked) && transaction.insert(blocked,1)==0
+                    && transaction.insert(endpoint,0,blocked,1)==0 && transaction.count(blocked)==0,
+                    "Refuse opaque storage in a cell: " + blocked.getItemId());
+            }
+            check(transaction.insert(gear(22),1)==1 && transaction.extract(gear(22),1)==1,
+                "Ordinary gear still travels through the same cell");
+        }
+        check(items(0,7).insert(cartridge,true)==0 && items(0,7).insert(cartridge,false)==0,
+            "Do not route a loaded cartridge into a placed pack");
+        pack.items().setItemStackForSlot((short)1, cartridge, false);
+        check(pack.write(shell)==null, "A carried pack cannot hide the cell");
+        check(cartridge.equals(endpoint.bays().getItemStack((short)0)) && Pack.read(filled).total(pearl("South"))==7,
+            "Both paid originals are intact");
+        log("I09: refused private inventory in either direction, 17 North in cell and 7 South in pack");
+    }
+
+    private void emptyCartridge() {
+        var empty = node(1,8).bays().getItemStack((short)0);
+        var shell = new ItemStack(Pack.FIELD);
+        var pack = Pack.read(shell);
+        pack.items().setItemStackForSlot((short)0, empty, false);
+        var saved = pack.write(shell);
+        check(CellContents.read(empty).types()==0 && items(0,7).insert(empty,true)==1 && saved!=null
+            && empty.equals(Pack.read(saved).items().getItemStack((short)0)),
+            "A discharged item balance keeps its original cartridge and optional settings");
+    }
+
     private void variants(int stored,int delivered,boolean sealed) {
         var north = pearl("North");
         var south = pearl("South");
@@ -333,6 +376,7 @@ public final class LatticePartnerTests extends JavaPlugin {
             if (resume) {
                 tank(8000,175,false);
                 variants(17,0,false);
+                portableBoundary();
                 node(2,8).configure(DOWN,pearl("North"),0,0);
             } else {
                 tank(8000,900,false);
@@ -356,10 +400,12 @@ public final class LatticePartnerTests extends JavaPlugin {
             tank(8000,175,false);
             if (resume) {
                 variants(0,17,false);
+                emptyCartridge();
                 check(pearl("North").withQuantity(17).equals(delivery().extract(17,s->true,false))
                     && ItemStack.isEmpty(delivery().extract(17,s->true,false)),"Recover a single full foreign stack");
             } else {
                 variants(17,0,true);
+                portableBoundary();
                 node(2,8).configure(DOWN,pearl("South"),0,0);
                 seal(2,-1,8,false);
             }
