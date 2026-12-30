@@ -80,6 +80,16 @@ enum Fitting {
 
     static boolean known(String id) { return ITEMS.containsKey(id) || FittingProviders.definition(id)!=null; }
 
+    // Partner IDs have no fixed prefix or minimum length. Prefer the name shown in the reader's inventory.
+    static String label(ItemStack module, String language) {
+        String id = module.getItemId();
+        if (Cargo.resolved(module)) {
+            String name = TraySearch.name(module, language);
+            if (!name.equals(id)) return name;
+        }
+        return (id.startsWith("Stowage_") ? id.substring("Stowage_".length()) : id).replace('_', ' ');
+    }
+
     static Fitting type(ItemStack item) {
         return ItemStack.isEmpty(item) || item.getQuantity() != 1 ? null : lookup(item.getItemId());
     }

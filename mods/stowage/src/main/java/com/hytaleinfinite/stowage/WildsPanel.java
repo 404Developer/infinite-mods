@@ -46,7 +46,7 @@ final class WildsPanel {
         view.visible("#WildRetire", Wilds.operator(player) && mark != null && !placed);
     }
 
-    String toggle(Slot slot, ItemStack shell, Pack bag, int i) {
+    String toggle(Slot slot, ItemStack shell, Pack bag, int i, String language) {
         confirm = "";
         if (i < 0 || i >= bag.sockets().getCapacity()) return "Select an installed fitting.";
         var module = bag.sockets().getItemStack((short)i);
@@ -54,7 +54,7 @@ final class WildsPanel {
         if (rule == null) return "Empty socket.";
         rule.paused = !rule.paused;
         if (!bag.configure((short)i, rule) || !slot.replace(shell, bag.write(shell))) return "That fitting needs to stay active.";
-        return module.getItemId().substring(8).replace('_',' ') + (rule.paused ? " paused." : " enabled.");
+        return Fitting.label(module, language) + (rule.paused ? " paused." : " enabled.");
     }
 
     String click(Carry carry, PlacedPack placed, long host, Slot slot, ItemStack shell, String button) {

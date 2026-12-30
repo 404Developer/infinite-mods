@@ -52,8 +52,44 @@ final class PackChecks {
                     "Contents, fittings, marks and list " + path);
             }
         }
+        legacyCartridges(ore);
         migrate(variant);
         refill(light);
+    }
+
+    // Metadata alone must be sufficient when the network provider isn't present on this server.
+    @SuppressWarnings("deprecation")
+    private static void legacyCartridges(String ore) {
+        var shell = new ItemStack(Pack.FIELD);
+        var empty = new ItemStack(ore, 1, BsonDocument.parse(
+            "{LatticeCell:{Items:[],Fluids:[],Counts:[],Name:'Keep the label',Charge:50}}"));
+        check(Cargo.allowed(empty) && Cargo.allowed(new ItemStack(ore, 1,
+            BsonDocument.parse("{LatticeTray:{Items:{}}}"))), "An empty cartridge or tray can travel");
+        for (var record : List.of(
+                "{LatticeCell:{Items:[{Id:'Pear'}],Counts:[5],Fluids:[]}}",
+                "{LatticeCell:{Items:[],Counts:[50],Fluids:['Water']}}",
+                "{LatticeCell:{Items:[],Counts:[2],Fluids:[]}}",
+                "{LatticeCell:{Items:[{Id:'Pear'}],Counts:[],Fluids:[]}}",
+                "{LatticeCell:{Items:[],Counts:[],Fluids:['Water']}}",
+                "{LatticeTray:{Items:{'3':{Id:'Pear'}}}}",
+                "{LatticePocket:{}}", "{LatticeSpace:{}}",
+                "{LatticeCell:{}}", "{LatticeCell:'unknown'}", "{LatticeTray:[]}", "{LatticeTray:{Items:1}}")) {
+            var paid = new ItemStack(ore, 1, BsonDocument.parse(record));
+            var bag = Pack.read(shell);
+            check(!Cargo.allowed(paid) && !Cargo.automatic(paid) && bag.manual(paid) == 0,
+                "Never admit a paid or malformed network payload " + record);
+            bag.items().setItemStackForSlot((short) 0, paid, false);
+            check(bag.write(shell) == null, "A slot edit cannot introduce a cartridge");
+            var old = shell.withMetadata(Pack.DATA, bag);
+            var recovered = Pack.read(old);
+            check(recovered != null && recovered.manual(paid) == 0 && recovered.write(old) != null
+                    && paid.equals(Pack.read(recovered.write(old)).items().getItemStack((short) 0)),
+                "Preserve previously saved cargo byte for byte");
+            recovered.items().setItemStackForSlot((short) 1, paid, false);
+            check(recovered.write(old) == null, "A retained cartridge may not multiply");
+            recovered.items().clear();
+            check(Pack.read(recovered.write(old)).items().isEmpty(), "Finish withdrawing an old cartridge");
+        }
     }
 
     @SuppressWarnings("deprecation")

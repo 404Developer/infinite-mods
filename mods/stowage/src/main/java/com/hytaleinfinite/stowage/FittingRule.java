@@ -141,7 +141,7 @@ final class FittingRule {
             for (short i = 0; i < 9; i++) {
                 var sample = rule.samples.getItemStack(i);
                 if (ItemStack.isEmpty(sample)) continue;
-                if (i >= limit(module) || !sampleAllowed(sample) && !Cargo.legacyLiquid(sample) || sample.getQuantity() != 1) return null;
+                if (i >= limit(module) || !sampleAllowed(sample) && !Cargo.withdrawalOnly(sample) || sample.getQuantity() != 1) return null;
             }
             // Verify the encoded record before normalising an older armed filter.
             if (rule.bin != null && !rule.bin.restore(rule)) return null;

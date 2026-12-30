@@ -156,16 +156,16 @@ public final class Pack {
             }
             var listed = new HashSet<ItemStack>();
             for (var target : Containers.stacks(pack.targets)) {
-                if (!Cargo.stackCandidate(target) && !Cargo.legacyLiquid(target) || !listed.add(target.withQuantity(1))) return null;
+                if (!Cargo.stackCandidate(target) && !Cargo.withdrawalOnly(target) || !listed.add(target.withQuantity(1))) return null;
             }
             if (nested && installed.contains(Fitting.NEST) || !StackSpace.valid(pack.space, pack.items, pack.sockets)) return null;
             var children = new HashSet<UUID>();
             children.add(pack.id);
             for (var stack : Containers.stacks(pack.items)) {
                 if (Cargo.allowed(stack)) continue;
-                if (Cargo.legacyLiquid(stack)) {
-                    if (pack.legacyLiquids == null) pack.legacyLiquids = new java.util.ArrayList<>();
-                    pack.legacyLiquids.add(stack);
+                if (Cargo.withdrawalOnly(stack)) {
+                    if (pack.withdrawals == null) pack.withdrawals = new java.util.ArrayList<>();
+                    pack.withdrawals.add(stack);
                     continue;
                 }
                 if (nested || !isPack(stack) || !pack.fitted(Fitting.NEST.id) || stack.getMetadata() == null
@@ -180,13 +180,13 @@ public final class Pack {
     }
 
     // Withdrawal-only migration for older packs. The codec never serialises this derived list.
-    private java.util.List<ItemStack> legacyLiquids;
+    private java.util.List<ItemStack> withdrawals;
 
     private boolean retainsOnly(Pack next) {
-        if (next.legacyLiquids == null) return true;
-        if (legacyLiquids == null) return false;
-        var left = new java.util.ArrayList<>(legacyLiquids);
-        return next.legacyLiquids.stream().allMatch(left::remove);
+        if (next.withdrawals == null) return true;
+        if (withdrawals == null) return false;
+        var left = new java.util.ArrayList<>(withdrawals);
+        return next.withdrawals.stream().allMatch(left::remove);
     }
 
     @SuppressWarnings("deprecation")
@@ -268,9 +268,11 @@ public final class Pack {
         return true;
     }
     int pages() { return Math.ceilDiv(items.getCapacity(), 27); }
-    String modules() {
+    String modules() { return modules("en-US"); }
+
+    String modules(String language) {
         if (sockets.isEmpty()) return "No fittings installed";
-        return Containers.stacks(sockets).stream().map(s -> s.getItemId().substring("Stowage_".length()).replace('_', ' '))
+        return Containers.stacks(sockets).stream().map(s -> Fitting.label(s, language))
             .collect(Collectors.joining("   "));
     }
     public UUID id() { return id; }

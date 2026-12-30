@@ -11,6 +11,12 @@ import static com.hytaleinfinite.stowage.InventoryChecks.check;
 final class PreferenceChecks {
     @SuppressWarnings("deprecation")
     static void run(String ore) {
+        for (int limit : new int[]{28, 40}) {
+            var prefix = "x".repeat(limit - 1);
+            check(StoreControls.bounded(prefix + "📦", limit).equals(prefix)
+                && StoreControls.bounded("📦" + prefix, limit).equals("📦" + prefix.substring(1)),
+                "Leave a complete character at a name or search boundary");
+        }
         var blank = new ItemStack(StorePreset.CARD);
         check(StorePreset.blank(blank) && StorePreset.read(blank) == null && !Cargo.automatic(blank),
             "A card stays out of automatic cargo");

@@ -26,8 +26,12 @@ final class Cargo {
         return item != null && item != Item.UNKNOWN && stack.getItemId().equals(item.getId());
     }
 
-    @SuppressWarnings("deprecation")
     static boolean allowed(ItemStack item) {
+        return ordinary(item) && !carriesStock(item);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean ordinary(ItemStack item) {
         if (!resolved(item)
                 || item.getQuantity() > item.getItem().getMaxStack() || Containers.holdsItems(item)) return false;
         String id = item.getItemId();
@@ -40,14 +44,40 @@ final class Cargo {
             || data.containsKey("StowageStore") || data.containsKey("StowageLiquid") || data.containsKey("StowageColumn"));
     }
 
-    // Earlier saves could contain a sealed cistern. Keep that balance recoverable
-    // without making it eligible for new deposits or decoding arbitrary nested cargo.
+    // A Lattice cartridge can retain its label, partition and charge when empty. Check the
+    // envelope only, without opening nested stacks or linking to the optional provider.
+    @SuppressWarnings("deprecation")
+    private static boolean carriesStock(ItemStack item) {
+        var data = item.getMetadata();
+        if (data == null) return false;
+        if (data.containsKey("LatticeSpace") || data.containsKey("LatticePocket")) return true;
+        if (data.containsKey("LatticeTray")) {
+            if (!data.isDocument("LatticeTray")) return true;
+            var tray = data.getDocument("LatticeTray");
+            if (!tray.isDocument("Items") || !tray.getDocument("Items").isEmpty()) return true;
+        }
+        if (!data.containsKey("LatticeCell")) return false;
+        if (!data.isDocument("LatticeCell")) return true;
+        var cell = data.getDocument("LatticeCell");
+        return !emptyArray(cell, "Counts") || !emptyArray(cell, "Items") || !emptyArray(cell, "Fluids");
+    }
+
+    private static boolean emptyArray(org.bson.BsonDocument data, String key) {
+        return data.isArray(key) && data.getArray(key).isEmpty();
+    }
+
+    // Older saves may already contain a paid cartridge or a sealed cistern. Keep the original
+    // payload removable. Pack.write compares each retained item to the saved copy.
     static boolean retained(ItemStack item) {
-        return allowed(item) || legacyLiquid(item);
+        return ordinary(item) || legacyLiquid(item);
+    }
+
+    static boolean withdrawalOnly(ItemStack item) {
+        return legacyLiquid(item) || ordinary(item) && carriesStock(item);
     }
 
     @SuppressWarnings("deprecation")
-    static boolean legacyLiquid(ItemStack item) {
+    private static boolean legacyLiquid(ItemStack item) {
         return Cistern.sealed(item) && item.getMetadata().size() == 1 && Cistern.read(item) != null;
     }
 

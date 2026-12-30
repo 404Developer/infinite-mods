@@ -3,6 +3,7 @@ package com.hytaleinfinite.stowage;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.Format;
+import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.Locale;
 
@@ -11,11 +12,22 @@ final class TraySearch {
     private final String[] terms;
 
     TraySearch(String query) {
-        terms = query.strip().toLowerCase(Locale.ROOT).split("\\s+");
+        terms = fold(query.strip()).split("\\s+");
+    }
+
+    private static String fold(String text) {
+        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFC);
     }
 
     private static boolean contains(String text, String term) {
-        return text != null && text.toLowerCase(Locale.ROOT).contains(term);
+        return text != null && fold(text).contains(term);
+    }
+
+    static String name(ItemStack stack, String language) {
+        String label = Format.name(stack.getItem(), language);
+        if (label.equals(stack.getItemId()) && !"en-US".equals(language))
+            label = Format.name(stack.getItem(), "en-US");
+        return label;
     }
 
     private static String source(ItemStack stack) {
@@ -45,15 +57,15 @@ final class TraySearch {
 
     boolean matches(ItemStack stack, String language) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
-        String name = null;
+        String label = null;
         for (String term : terms) {
             if (term.startsWith("@")) {
                 if (!from(stack, term.substring(1))) return false;
             } else if (term.startsWith("#")) {
                 if (!tagged(stack.getItem(), term.substring(1))) return false;
             } else if (!contains(stack.getItemId(), term)) {
-                if (name == null) name = Format.name(stack.getItem(), language).replace(' ', '_');
-                if (!contains(name, term)) return false;
+                if (label == null) label = name(stack, language).replace(' ', '_');
+                if (!contains(label, term)) return false;
             }
         }
         return true;
@@ -78,7 +90,7 @@ final class TraySearch {
     }
 
     static Comparator<ItemStack> order(int choice, String language) {
-        Comparator<ItemStack> name = Comparator.comparing(s -> Format.name(s.getItem(), language),
+        Comparator<ItemStack> name = Comparator.comparing(s -> name(s, language),
             String.CASE_INSENSITIVE_ORDER);
         return switch (choice) {
             case 1 -> Comparator.comparing(TraySearch::source, String.CASE_INSENSITIVE_ORDER).thenComparing(ItemStack::getItemId);

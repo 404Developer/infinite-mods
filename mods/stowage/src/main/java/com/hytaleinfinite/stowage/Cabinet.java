@@ -367,7 +367,10 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     }
 
     private boolean accepts(ItemStack item) {
-        if (!Cargo.allowed(item)) return false;
+        return Cargo.allowed(item) && suitable(item);
+    }
+
+    private boolean suitable(ItemStack item) {
         if (!spec().armoury()) return true;
         var type = item.getItem();
         return type.getMaxStack() == 1 && (type.getArmor() != null || type.getTool() != null || type.getWeapon() != null);
@@ -440,7 +443,7 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
             var sample = sample(part);
             for (short i = (short) start(part); i < end(part); i++) {
                 var item = items.getItemStack(i);
-                if (!ItemStack.isEmpty(item) && ((!accepts(item) && (spec().armoury() || !Cargo.legacyLiquid(item)))
+                if (!ItemStack.isEmpty(item) && (!Cargo.retained(item) || !suitable(item)
                         || drawer() && !Cargo.same(item, sample))) return false;
             }
         }
