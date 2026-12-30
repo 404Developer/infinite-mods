@@ -522,12 +522,17 @@ final class PretendPlayer {
         PacketAdapters.__handleInbound(ref().getPacketHandler(),event);
     }
 
+    // Standalone workshops use this player without the Lattice jar. Both pages are final,
+    // so checking their names preserves the exact match without loading an optional class.
+    private static final Set<String> LATTICE_DRAG_PAGES = Set.of(
+        "com.hytaleinfinite.lattice.Console", "com.hytaleinfinite.lattice.NetworkTool");
+
     /** The direct action on a slot. Lattice drag sources use Ctrl for a direct left click. */
     void click(String grid, int slot, boolean right) {
         var actor=ref().getReference();
         var page=actor.getStore().getComponent(actor,com.hypixel.hytale.server.core.entity.entities.Player.getComponentType()).getPageManager().getCustomPage();
-        boolean ctrl=!right && (page instanceof com.hytaleinfinite.lattice.Console
-                || page instanceof com.hytaleinfinite.lattice.NetworkTool) && text(grid+".AreItemsDraggable").equals("true");
+        boolean ctrl=!right && page!=null && LATTICE_DRAG_PAGES.contains(page.getClass().getName())
+                && "true".equals(text(grid+".AreItemsDraggable"));
         if (ctrl) control(false,com.hypixel.hytale.protocol.InputActionTrigger.Started);
         try { plainClick(grid,slot,right); }
         finally { if (ctrl) control(false,com.hypixel.hytale.protocol.InputActionTrigger.Completed); }
