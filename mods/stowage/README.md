@@ -8,9 +8,19 @@ See the [family workshop](PARTNERS.md) for Kinetic, Circuitry, Signals, Rootstoc
 The [add-on guide](INTEROP.md) covers independent providers, optional fittings, recipes and save recovery.
 
 For a separate test instance, run `./gradlew stowagePlaytest` from the repository root with JDK 25.
-It checks the assets and inventories and writes `build/stowage-test/Infinite-Stowage-playtest.zip`.
-The ZIP includes the matching Infinite jars, checksums, licences and [test instructions](PLAYTEST.txt).
-This task leaves installed mods and saves alone. Strict server validation needs matching game assets.
+Open **Hytale: Infinite → Modpacks → From a .infpack file…** and choose the preview from
+`build/stowage-test`. Select its new instance, press **Play** and start a fresh world on Hytale 0.8.3.
+Let Infinite handle the official sign-in window if it appears.
+
+| Branch | File to import | Included |
+| --- | --- | --- |
+| `feature/stowage` | `Infinite-Stowage-playtest.infpack` | Six family mods and Stowage |
+| `feature/stowage-lattice` | `Infinite-Stowage-Lattice-playtest.infpack` | All seven plus Lattice |
+
+Each preview has its own pack ID. To update the same preview, back up its test world and choose
+**Update from file…** in its instance settings. The task leaves installed mods and saves alone.
+The companion ZIP is for a dedicated test server. See the [playtest instructions](PLAYTEST.txt)
+for checksums, co-op steps and recovery.
 
 ## Open and equip a pack
 
@@ -101,7 +111,7 @@ the drawer and split the carried 48 across legal stacks.
 
 ## Expand the workshop
 
-The [item catalogue](../../docs/stowage/variants.md) lists all 78 IDs, inventory icons and recipes.
+The [item catalogue](../../docs/stowage/variants.md) lists all 216 IDs, inventory icons and recipes.
 Higher packs need a kit. Chests, barrels, divided barrels and Travel Trunks also have direct recipes.
 Use a kit of any higher tier to skip grades. A paired chest costs one kit per half.
 

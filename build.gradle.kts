@@ -3,12 +3,13 @@
 //   gradlew checkMods   load every mod in the real Hytale server (no world) and fail on any error;
 //                       first, check item visuals, particles and UI translations
 //   gradlew selfTest    build test machines in a headless world and check them
-//   gradlew stowagePlaytest   assemble a test ZIP without changing a game installation
+//   gradlew stowagePlaytest   build a Hytale: Infinite .infpack and server ZIP
 //   gradlew deploy      copy every mod into the Hytale: Infinite pack's instance to play-test it
 //
 // They find Hytale and the launcher's data in their default places; pass -Phytale.home=... or
 // -Pinfinite.deployDir=... to change that.
 
+import groovy.json.JsonOutput
 import java.security.MessageDigest
 import java.util.HexFormat
 import javax.imageio.ImageIO
@@ -28,34 +29,91 @@ val modJars = provider {
     releaseProjects.map { it.tasks.named<Jar>("jar").get().archiveFile.get().asFile }
 }
 
+// Two stable preview identities let friends update either instance from a file without
+// attaching it to the published pack's update feed or overriding the other preview.
+val previewLattice = releaseProjects.any { it.name == "lattice" }
+val previewBase = if (previewLattice) "Infinite-Stowage-Lattice-playtest" else "Infinite-Stowage-playtest"
+val previewFile = layout.buildDirectory.file("stowage-test/manifest/pack.json")
+val previewSums = layout.buildDirectory.file("stowage-test/checksums/SHA256SUMS.txt")
+
 val playtestChecksums = tasks.register("stowagePlaytestChecksums") {
     dependsOn(releaseProjects.map { "${it.path}:jar" })
     val jars = files(modJars)
     inputs.files(jars).withPathSensitivity(PathSensitivity.NAME_ONLY)
-    val sums = layout.buildDirectory.file("stowage-test/checksums/SHA256SUMS.txt")
-    outputs.file(sums)
+    inputs.property("withLattice", previewLattice)
+    outputs.files(previewSums, previewFile)
     doLast {
         val digest = MessageDigest.getInstance("SHA-256")
-        val lines = jars.sortedBy { it.name }.map { jar ->
-            val hash = HexFormat.of().formatHex(digest.digest(jar.readBytes()))
-            "$hash  Mods/${jar.name}"
+        val hashes = jars.sortedBy { it.name }.associateWith {
+            HexFormat.of().formatHex(digest.digest(it.readBytes()))
         }
-        sums.get().asFile.writeText(lines.joinToString("\n", postfix = "\n"))
+        val expected = setOf("API", "Circuitry", "Glyph", "Kinetic", "Rootstock", "Signals", "Stowage") +
+            if (previewLattice) setOf("Lattice") else emptySet()
+        val mods = hashes.map { (jar, hash) ->
+            val name = jar.name.removePrefix("Infinite-").substringBefore('-')
+            check(name in expected && jar.name.startsWith("Infinite-$name-")) { "Unexpected playtest jar: $jar" }
+            mapOf(
+                "id" to if (name == "API") "infinite-api" else name.lowercase(),
+                "name" to if (name == "API") "Infinite API" else name,
+                "category" to "Infinite",
+                "source" to mapOf("type" to "file", "path" to "mods/${jar.name}"),
+                "hashes" to mapOf("sha256" to hash),
+                "size" to jar.length()
+            )
+        }
+        check(mods.map { it["id"] }.toSet().size == expected.size && mods.size == expected.size) {
+            "A playtest requires one jar for each of $expected"
+        }
+        val manifest = mapOf(
+            "formatVersion" to 1,
+            "id" to if (previewLattice) "hytale-infinite-stowage-lattice" else "hytale-infinite-stowage",
+            "name" to if (previewLattice) "Hytale: Infinite - Stowage + Lattice" else "Hytale: Infinite - Stowage",
+            "version" to "0.0.10-stowage.1",
+            "summary" to "Unreleased workshop preview. Start a fresh world in this instance.",
+            "authors" to listOf("Hytale: Infinite team"),
+            "branding" to mapOf("icon" to "branding/icon.png", "accent" to "#36d6cb", "accentAlt" to "#f0bb5c"),
+            "game" to mapOf("patchline" to "release", "minVersion" to "0.8.3"),
+            "mods" to mods
+        )
+        previewFile.get().asFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + "\n")
+        val lines = hashes.map { (jar, hash) -> "$hash  Mods/${jar.name}" }
+        previewSums.get().asFile.writeText(lines.joinToString("\n", postfix = "\n"))
     }
+}
+
+fun Zip.playtestFiles() {
+    dependsOn(playtestChecksums, ":stowage:checkInventory", "checkItemVisuals", "checkUiTranslations",
+        "checkUiAtlas", "checkParticles")
+    destinationDirectory.set(rootProject.layout.buildDirectory.dir("stowage-test"))
+    entryCompression = ZipEntryCompression.STORED
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    isReproducibleFileOrder = true
+    isPreserveFileTimestamps = false
+    from("LICENSE", "LICENSE-ASSETS.md")
+    from("mods/stowage/PLAYTEST.txt") { rename { "README.txt" } }
+    if (previewLattice) from("mods/lattice/STOWAGE-TEST.md")
+}
+
+val playtestServer = tasks.register<Zip>("stowageServerZip") {
+    playtestFiles()
+    archiveFileName.set("Infinite-Stowage-playtest.zip")
+    from(previewSums)
+    from(modJars) { into("Mods") }
 }
 
 tasks.register<Zip>("stowagePlaytest") {
     group = "infinite"
-    description = "Checks and bundles the Stowage development jars for a separate test instance."
-    dependsOn(":stowage:checkInventory", "checkItemVisuals", "checkUiTranslations", "checkUiAtlas", "checkParticles")
-    archiveFileName.set("Infinite-Stowage-playtest.zip")
-    destinationDirectory.set(layout.buildDirectory.dir("stowage-test"))
-    entryCompression = ZipEntryCompression.STORED
-    duplicatesStrategy = DuplicatesStrategy.FAIL
-    from(playtestChecksums)
-    from("LICENSE", "LICENSE-ASSETS.md")
-    from("mods/stowage/PLAYTEST.txt") { rename { "README.txt" } }
-    from(modJars) { into("Mods") }
+    description = "Builds a Hytale: Infinite .infpack for an isolated workshop and the matching server ZIP."
+    playtestFiles()
+    dependsOn(playtestServer)
+    archiveFileName.set("$previewBase.infpack")
+    entryCompression = ZipEntryCompression.DEFLATED
+    val icon = if (previewLattice) "lattice/src/main/resources/Common/Icons/ItemsGenerated/Lattice_Crafting_Terminal.png"
+        else "stowage/src/main/resources/Common/Icons/ItemsGenerated/Stowage_Field_Pack.png"
+    from("mods/$icon") { into("branding"); rename { "icon.png" } }
+    from(previewFile)
+    from(modJars) { into("mods") }
+    doLast { logger.lifecycle("Install in Hytale: Infinite with From a .infpack file…  ${archiveFile.get().asFile}") }
 }
 
 tasks.register("deploy") {
