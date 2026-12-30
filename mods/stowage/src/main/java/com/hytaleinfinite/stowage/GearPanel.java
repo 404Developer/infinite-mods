@@ -30,14 +30,14 @@ final class GearPanel {
         open = refresh = true;
     }
 
-    void show(BlockScreen.View view, SimpleItemContainer tray, boolean pack) {
+    void show(BlockScreen.View view, SimpleItemContainer tray, boolean pack, String language) {
         if (selected >= tray.getCapacity()) selected = 0;
         var module = tray.getItemStack(selected);
         var type = Fitting.type(module);
         var rule = FittingRule.read(module);
         boolean filter = rule != null && type.filter;
         view.text("#SideTitle", "Fittings    /    " + (selected + 1) + " of " + tray.getCapacity());
-        view.text("#Modules", rule == null ? "Choose a fitted socket" : module.getItemId().substring(8).replace('_', ' ')
+        view.text("#Modules", rule == null ? "Choose a fitted socket" : Fitting.label(module, language)
             + (rule.paused ? "    /    Paused" : rule.bin == null ? "    /    On"
                 : rule.bin.armed() ? "    /    Armed" : "    /    Disarmed"));
         if (rule != null && type == Fitting.PLAYER && !rule.paused)

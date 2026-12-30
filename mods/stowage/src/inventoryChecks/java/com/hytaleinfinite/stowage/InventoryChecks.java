@@ -55,6 +55,7 @@ public final class InventoryChecks {
         }
         items.put(ORE, new Sample(ORE, 64));
         items.put("Fixture_Filter",new Sample("Fixture_Filter",1));
+        items.put("Q", new Sample("Q", 1));
         items.put("Fixture_Other",new Sample("Fixture_Other",1));
         for (var key : List.of(Compactor.FIBRE,Compactor.BALE,Compactor.FELT)) items.put(key, new Sample(key,64));
         items.put(Finish.BRUSH, new Sample(Finish.BRUSH, 1));

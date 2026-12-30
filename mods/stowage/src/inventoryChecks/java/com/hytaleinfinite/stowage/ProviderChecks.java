@@ -34,6 +34,12 @@ final class ProviderChecks {
         var barrel = NetworkChecks.create("Stowage_Iron_Barrel");
         var chest = NetworkChecks.create("Stowage_Iron_Chest");
         var shell = new ItemStack(Pack.IRON);
+        var shortName = FittingProviders.register(new Definition("partner:small", "Q", Role.OUTPUT, false, Set.of(Host.PACK)));
+        try {
+            var tiny = Pack.read(shell);
+            check(tiny.fit(new ItemStack("Q")) && "Q".equals(Pack.read(tiny.write(shell)).modules("fr-FR")),
+                "A one-character provider ID survives the fitting summary");
+        } finally { shortName.close(); }
         var pack = Pack.read(shell);
         check(!pack.fit(module) && !StoreGear.install(barrel.gear(),module),"Foreign items require registration");
         reject(() -> new Definition("noNamespace",ITEM,Role.INPUT,true,Set.of(Host.PACK)));
@@ -57,6 +63,7 @@ final class ProviderChecks {
                     && !pack.fit(new ItemStack(Fitting.INPUT.id)),"Registered and built-in modules occupy the same role");
             saved = pack.write(shell);
             check(saved!=null && Pack.read(saved).fitted(ITEM),"Pack round trip");
+            check(pack.modules().equals("Fixture Filter"), "Retain the provider's full item label");
             var normal = FittingProviders.observe(stamp);
             check(barrel.available() && !normal.equals(stamp),"Registration invalidates route observations");
             var bridge = new Registrations();

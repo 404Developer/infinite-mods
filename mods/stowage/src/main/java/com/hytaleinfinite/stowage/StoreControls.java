@@ -251,11 +251,17 @@ final class StoreControls {
         refreshQuery = true;
     }
 
+    // The save format bounds UTF-16 units, so never keep half of the character at the boundary.
+    static String bounded(String value, int limit) {
+        var clean = value.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Cs}]", "").strip();
+        if (clean.length() <= limit) return clean;
+        return clean.substring(0, Character.isHighSurrogate(clean.charAt(limit - 1)) ? limit - 1 : limit);
+    }
+
     void input(String field, String value) {
-        if (!open) return;
-        var clean = value.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
-        if (field.equals("Find")) query = clean.substring(0, Math.min(40, clean.length()));
-        else draft = clean.substring(0, Math.min(28, clean.length()));
+        if (!open || arranging) return;
+        if (field.equals("Find") && general(focus.root)) query = bounded(value, 40);
+        else if (field.equals("Draft")) draft = bounded(value, 28);
     }
 
     /** Only a deliberate crouching Use of the wood face can bypass the ordinary menu.

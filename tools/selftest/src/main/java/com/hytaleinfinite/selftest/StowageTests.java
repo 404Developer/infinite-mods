@@ -173,6 +173,10 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Maximum drawer radius and link limits", 285, range::play, range::verify));
         var bench = new StowageWorkbenchTests(world,a,this::check);
         extra.add(new Stage(bench.title(),bench.end(),bench::play,() -> {}));
+        if (partner("Kinetic")) {
+            var recipes = new StowageRecipeTests(world, a, b, this::check, this::log);
+            extra.add(new Stage("Kinetic Workbench, guide and competing orders", recipes.end(), recipes::play, recipes::verify));
+        }
         if (System.getProperty("infinite.test","").startsWith("stowageInterop")) {
             var media = new ReelPartnerTests(world,a,b,this::check);
             extra.add(new Stage("Add-on reel and provider withdrawal", 125, media::play, media::verify));

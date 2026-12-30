@@ -43,7 +43,7 @@ final class PackShortcuts {
                 var expected = slot.get();
                 var bag = Pack.read(expected);
                 if (bag == null) return;
-                String message = SWITCH.equals(key) ? toggle(slot, expected, bag) : aim(carry, slot, expected, bag);
+                String message = SWITCH.equals(key) ? toggle(slot, expected, bag, player.getLanguage()) : aim(carry, slot, expected, bag);
                 if (!message.isBlank()) player.sendMessage(Message.raw(message));
             };
             if (world.isInThread()) action.run();
@@ -51,14 +51,14 @@ final class PackShortcuts {
         });
     }
 
-    static String toggle(Slot slot, ItemStack expected, Pack bag) {
+    static String toggle(Slot slot, ItemStack expected, Pack bag, String language) {
         short first = 0;
         var module = bag.sockets().getItemStack(first);
         var rule = FittingRule.read(module);
         if (rule == null) return "Move a fitting to the first socket to toggle it.";
         rule.paused = !rule.paused;
         if (!bag.configure(first, rule) || !slot.replace(expected, bag.write(expected))) return "That fitting needs to stay active.";
-        return module.getItemId().substring("Stowage_".length()).replace('_', ' ') + (rule.paused ? " paused." : " enabled.");
+        return Fitting.label(module, language) + (rule.paused ? " paused." : " enabled.");
     }
 
     private static String aim(Carry carry, Slot slot, ItemStack expected, Pack bag) {

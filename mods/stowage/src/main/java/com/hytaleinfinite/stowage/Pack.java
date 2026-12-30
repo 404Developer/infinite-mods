@@ -268,9 +268,11 @@ public final class Pack {
         return true;
     }
     int pages() { return Math.ceilDiv(items.getCapacity(), 27); }
-    String modules() {
+    String modules() { return modules("en-US"); }
+
+    String modules(String language) {
         if (sockets.isEmpty()) return "No fittings installed";
-        return Containers.stacks(sockets).stream().map(s -> s.getItemId().substring("Stowage_".length()).replace('_', ' '))
+        return Containers.stacks(sockets).stream().map(s -> Fitting.label(s, language))
             .collect(Collectors.joining("   "));
     }
     public UUID id() { return id; }

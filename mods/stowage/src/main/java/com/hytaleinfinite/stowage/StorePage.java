@@ -5,7 +5,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -132,7 +131,7 @@ public final class StorePage extends BlockScreen {
         }
         if (controls == null || gear.open) return;
         if ("PresetName".equals(field)) { settings.name(value); return; }
-        if (settings.visible) return;
+        if (settings.visible || controls.arranging) return;
         controls.input(field, value);
         if ("Find".equals(field)) {
             page = 0;
@@ -141,9 +140,13 @@ public final class StorePage extends BlockScreen {
     }
     @Override protected List<String> previewGrids() { return GRIDS; }
 
+    private static String fit(String label, int limit) {
+        return label.codePointCount(0, label.length()) > limit
+            ? label.substring(0, label.offsetByCodePoints(0, limit - 1)) + "…" : label;
+    }
+
     private String name(ItemStack stack) {
-        String label = Format.name(stack.getItem(), playerRef.getLanguage());
-        return label.length() > 21 ? label.substring(0, 20) + "…" : label;
+        return fit(TraySearch.name(stack, playerRef.getLanguage()), 21);
     }
 
     private String instruction() {
@@ -196,7 +199,7 @@ public final class StorePage extends BlockScreen {
         boolean reveal = NetworkTool.reveals(carry.hand().get());
         String title = store == null ? packName : store.name().isBlank()
             ? (reveal ? store.spec().title() : store.displayTitle()) : store.name();
-        view.text("#Title", title.length() > 23 ? title.substring(0, 22) + "…" : title);
+        view.text("#Title", fit(title, 23));
         view.text("#Summary", held != null ? Containers.stacks(bag.items()).size() + " / " + bag.items().getCapacity()
             + " slots used" : StowagePlugin.describe(wall, reveal));
         int size = packView ? bag == null ? 0 : bag.items().getCapacity() : controls.size(playerRef.getLanguage());
@@ -242,7 +245,7 @@ public final class StorePage extends BlockScreen {
         }
         if (gear.open) {
             var sockets = held == null ? store.gear() : bag.sockets();
-            gear.show(view, sockets, held != null);
+            gear.show(view, sockets, held != null, playerRef.getLanguage());
             supply.show(view, held == root && Fitting.type(sockets.getItemStack(gear.selected)) == Fitting.SUPPLY
                 ? serviceHost() : null, gear.selected);
             ReelPanel.show(view,playerRef,held == null ? store.id() : bag.id(),sockets.getItemStack(gear.selected),held == root);
@@ -272,7 +275,7 @@ public final class StorePage extends BlockScreen {
             case PROTECT -> "Protect";
         });
         view.text("#Modules", manage ? store.drawer() ? "Front samples   /   click an icon to select" : store.controller() ? "Automation ports on this controller" : "Search by name, source or item ID"
-            : bag == null ? "Carry a pack to use a fitting" : bag.modules());
+            : bag == null ? "Carry a pack to use a fitting" : bag.modules(playerRef.getLanguage()));
         if (manage) {
             var samples = new java.util.ArrayList<ItemStack>();
             if (store.drawer()) {
@@ -327,6 +330,17 @@ public final class StorePage extends BlockScreen {
         int limit = right ? 1 : Integer.MAX_VALUE;
         notice = "";
         if (index < 0) return;
+        // A recipe, another page or a pickup can replace a sample between the last redraw and this click.
+        if ("Belt".equals(grid) || "Pockets".equals(grid)) {
+            boolean hot = "Belt".equals(grid);
+            var shown = hot ? belt : pockets;
+            var source = hot ? carry.bar() : carry.pockets();
+            if (index >= shown.size() || index >= source.getCapacity() || ItemStack.isEmpty(shown.get(index))) return;
+            if (source.getItemStack((short) index) != shown.get(index)) {
+                notice = "Your inventory changed. Select the item again.";
+                return;
+            }
+        }
         if (work.open) {
             var host = serviceHost();
             if (grid.equals("WorkGrid")) notice = work.cell(host, index, right);
@@ -347,7 +361,7 @@ public final class StorePage extends BlockScreen {
         }
         if (wilds.open) {
             if (grid.equals("WildSockets")) {
-                notice = wilds.toggle(held, shell, Pack.read(shell), index);
+                notice = wilds.toggle(held, shell, Pack.read(shell), index, playerRef.getLanguage());
                 shell = held.get();
             }
             return;
@@ -449,8 +463,6 @@ public final class StorePage extends BlockScreen {
         if ("Pockets".equals(grid) || "Belt".equals(grid)) {
             boolean hot = "Belt".equals(grid);
             var source = new ReturnTrip.Slot(hot ? carry.bar() : carry.pockets(), (short) index);
-            var shown = hot ? belt : pockets;
-            if (index >= shown.size() || ItemStack.isEmpty(source.get()) || source.get() != shown.get(index)) return;
             if (held == null) {
                 var receipt = new Disposal.Receipt();
                 int n = controls.deposit(source, limit, receipt);
@@ -501,6 +513,7 @@ public final class StorePage extends BlockScreen {
         var focus = controls.focus;
         if (!focus.root.supportsGear()) return;
         if (grid.equals("RigSockets")) {
+            if (index >= focus.root.spec().sockets()) return;
             if (right) notice = StoreGear.remove(focus, carry, (short) index)
                 ? "Fitting returned." : "Check inventory space and the fitting contents.";
             else notice = gear.select(focus.root.gear(), index);
