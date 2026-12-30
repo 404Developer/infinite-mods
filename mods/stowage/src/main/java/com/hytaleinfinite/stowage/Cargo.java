@@ -1,5 +1,6 @@
 package com.hytaleinfinite.stowage;
 
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -17,9 +18,17 @@ final class Cargo {
             && a.getItemId().equals(b.getItemId()) && a.equals(b.withQuantity(a.getQuantity()));
     }
 
+    // ItemStack.isValid() also accepts the native Item.UNKNOWN fallback. Never use its
+    // stack size, tags or recipes to rewrite data belonging to an absent provider.
+    static boolean resolved(ItemStack stack) {
+        if (ItemStack.isEmpty(stack)) return false;
+        var item = stack.getItem();
+        return item != null && item != Item.UNKNOWN && stack.getItemId().equals(item.getId());
+    }
+
     @SuppressWarnings("deprecation")
     static boolean allowed(ItemStack item) {
-        if (ItemStack.isEmpty(item) || !item.isValid() || item.getItem() == null
+        if (!resolved(item)
                 || item.getQuantity() > item.getItem().getMaxStack() || Containers.holdsItems(item)) return false;
         String id = item.getItemId();
         if (ColumnCase.ID.equals(id) || id.startsWith("Stowage_") && id.endsWith("_Travel_Trunk") || Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
@@ -28,7 +37,18 @@ final class Cargo {
         var data = item.getMetadata();
         return data == null || !(data.containsKey("CircuitryStorage") || data.containsKey("KineticFreightItems")
             || data.containsKey("KineticPackedToolbox") || data.containsKey("StowagePack")
-            || data.containsKey("StowageStore"));
+            || data.containsKey("StowageStore") || data.containsKey("StowageLiquid") || data.containsKey("StowageColumn"));
+    }
+
+    // Earlier saves could contain a sealed cistern. Keep that balance recoverable
+    // without making it eligible for new deposits or decoding arbitrary nested cargo.
+    static boolean retained(ItemStack item) {
+        return allowed(item) || legacyLiquid(item);
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean legacyLiquid(ItemStack item) {
+        return Cistern.sealed(item) && item.getMetadata().size() == 1 && Cistern.read(item) != null;
     }
 
     static boolean automatic(ItemStack item) {
@@ -36,7 +56,7 @@ final class Cargo {
             && item.getItem().getWeapon() == null && item.getItem().getTool() == null
             && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId())
             && !StorePreset.CARD.equals(item.getItemId()) && !Finish.BRUSH.equals(item.getItemId())
-            && !NetworkTool.isTool(item.getItemId()) && !Fitting.ITEMS.containsKey(item.getItemId());
+            && !NetworkTool.isTool(item.getItemId()) && !Fitting.known(item.getItemId());
     }
 
     static List<ItemStack> grid(ItemContainer items, int start, int length) {

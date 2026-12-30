@@ -107,6 +107,12 @@ public final class StowagePlugin extends JavaPlugin {
                 if (port == null) return;
                 var store = port.root;
                 lines.add((store.name().isBlank() ? store.displayTitle() : store.name()) + "   /   " + describe(port));
+                if (!store.controller() && !store.channel()) {
+                    String move = store.spec().family() == StoreKind.Family.TRUNK ? "Pack the trunk"
+                        : store.partner() != null ? "Split the pair and use Packing Tape"
+                        : store.links().parent() != null ? "Unlink and use Packing Tape" : "Use Packing Tape";
+                    lines.add("Stock is tied to this position. " + move + " before moving.");
+                }
                 if (!store.links().hidden(16) && (store.supportsGear() || store.spec().rack())) {
                     int fitted = store.supportsGear() ? com.hytaleinfinite.api.item.Containers.stacks(store.gear()).size()
                         : store.fittings().count() + (store.fittings().tool() == null ? 0 : 1);

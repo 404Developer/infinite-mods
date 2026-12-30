@@ -71,7 +71,7 @@ final class BulkBalance {
     boolean fits(Cabinet tray, DrawerFittings next) {
         for (int i = 0; i < bins(tray); i++) {
             var sample = base(tray, i);
-            if (units[i] > 0 && (sample == null || !Cargo.allowed(sample) || units[i] > capacity(tray, sample, next))) return false;
+            if (units[i] > 0 && (sample == null || !Cargo.retained(sample) || units[i] > capacity(tray, sample, next))) return false;
         }
         return true;
     }
@@ -87,7 +87,7 @@ final class BulkBalance {
             var real = tray.items().getItemStack(s);
             if (p >= bins(tray) || units[p] == 0 || s != tray.start(p)) {
                 if (!ItemStack.isEmpty(real)) return false;
-            } else if (!Cargo.allowed(real) || real.getQuantity() != Math.min(units[p], real.getItem().getMaxStack())
+            } else if (!Cargo.retained(real) || real.getQuantity() != Math.min(units[p], real.getItem().getMaxStack())
                     || tray.lock(p) != null && !Cargo.same(tray.lock(p), real)) return false;
         }
         return fits(tray, tray.fittings());

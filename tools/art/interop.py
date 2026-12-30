@@ -1,0 +1,72 @@
+"""Build small, original test-only assets for Trial:Interop. Nothing is added to the modpack."""
+from pathlib import Path
+
+import numpy as np
+from infinite_art.model import Model, Node, quat, save_png, write_json
+from stowage_packs import encode
+from infinite_art.render import render_icon
+from stowage import BRASS, DARK, IRON, LINEN, PLUM, TEAL, part as p
+
+ROOT = Path(__file__).resolve().parents[2] / "tools/interop/src/main/resources"
+COMMON = ROOT / "Common"
+
+
+def pearl(x, y):
+    return [p("Seed", x, y, 0, 10, 10, 8, TEAL), p("Face", x, y, 0, 6, 6, 10, LINEN),
+            p("Glint", x-2, y+2, 6, 2, 2, 2, IRON)]
+
+
+def generate():
+    objects = {
+        "Bench": [p("Body", 0, 16, 0, 30, 24, 30, DARK),
+                  p("Frame", 0, 27, 0, 32, 2, 32, BRASS), p("Rim", 0, 5, 0, 32, 2, 32, BRASS),
+                  p("Socket", 0, 30, 0, 18, 4, 18, TEAL), p("Latch", 0, 2, 0, 12, 4, 12, PLUM)],
+        "Filter": [p("Ring", 0, 16, 0, 20, 20, 4, BRASS), p("Mesh", 0, 16, 0, 16, 16, 6, DARK)]
+                  + [p("Slot", x, 16, 4, 2, 12, 2, IRON) for x in (-4, 0, 4)],
+        "Stopper": [p("Handle", 0, 19, 0, 18, 6, 18, PLUM), p("Seal", 0, 14, 0, 14, 4, 14, BRASS),
+                    p("Plug", 0, 9, 0, 10, 6, 10, DARK)],
+        "Pearl": pearl(0, 16),
+        "Bundle": [piece for x in (-6, 6) for y in (10, 22) for piece in pearl(x, y)]
+                  + [p("Strap", 0, 16, 0, 2, 26, 14, BRASS)],
+        "Bag": [p("Pouch", 0, 14, 0, 16, 16, 14, PLUM), p("Collar", 0, 22, 0, 12, 2, 12, BRASS),
+                p("Neck", 0, 25, 0, 10, 4, 10, TEAL)],
+    }
+    names = []
+    for name, geometry in objects.items():
+        key = f"Trial_{name}"
+        path = f"Items/Trial/{name}"
+        icon = f"Icons/ItemsGenerated/{key}.png"
+        if name == "Bag":
+            pouch = Node("PouchMount", (0, -16, -17), rot=quat("y", 180), children=geometry)
+            model = Model([Node("Chest", (0, 16, 6), children=[pouch])], fmt="character")
+        else:
+            model = Model(geometry)
+        model.pack()
+        write_json(COMMON / (path + ".blockymodel"), encode(model) if name == "Bag" else model.to_json())
+        h, w = model.texture.shape[:2]
+        save_png(np.pad(model.texture, ((0, -h % 32), (0, -w % 32), (0, 0))), COMMON / (path + ".png"))
+        save_png(render_icon(model, yaw=-27, pitch=21), COMMON / icon)
+        names.append(f"items.{key}.name = Trial {name}")
+        item = dict(TranslationProperties=dict(Name=f"trial.items.{key}.name"), Icon=icon,
+                    MaxStack=17 if name in ("Pearl", "Bundle") else 1,
+                    PlayerAnimationsId="Block" if name == "Bench" else "Item")
+        if name == "Bench":
+            item["BlockType"] = dict(Material="Solid", DrawType="Model", Opacity="Transparent",
+                                     CustomModel=path+".blockymodel", VariantRotation="All",
+                                     CustomModelTexture=[dict(Texture=path+".png", Weight=1)],
+                                     BlockEntity=dict(Components=dict(TrialBench={})))
+        else:
+            item.update(Model=path+".blockymodel", Texture=path+".png")
+        if name == "Bag":
+            item["Tags"] = dict(Infinite=["PortableStorage"], Type=["Armor"])
+            item["Armor"] = dict(ArmorSlot="Chest", BaseDamageResistance=0)
+        if name in ("Pearl", "Bundle"):
+            item["Tags"] = dict(Trial=["Pearlescent"])
+        write_json(ROOT / f"Server/Item/Items/Trial/{key}.json", item)
+    lang = ROOT / "Server/Languages/en-US/trial.lang"
+    lang.parent.mkdir(parents=True, exist_ok=True)
+    lang.write_text("\n".join(names) + "\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    generate()

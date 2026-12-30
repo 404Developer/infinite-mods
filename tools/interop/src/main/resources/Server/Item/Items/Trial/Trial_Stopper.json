@@ -1,0 +1,10 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Stopper.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Stopper.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Stopper.blockymodel",
+  "Texture": "Items/Trial/Stopper.png"
+}

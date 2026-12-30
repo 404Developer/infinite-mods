@@ -42,7 +42,7 @@ final class SlotPlan {
                 || turn < 0 || turn > 3) return false;
         for (int i = 0; i < flags.length; i++) {
             var sample = sample(i);
-            if ((flags[i] & ~3) != 0 || sample != null && (!Cargo.allowed(sample) || sample.getQuantity() != 1)) return false;
+            if ((flags[i] & ~3) != 0 || sample != null && (!Cargo.retained(sample) || sample.getQuantity() != 1)) return false;
             var stack = tray.items().getItemStack((short) i);
             if (reserved(i) && !ItemStack.isEmpty(stack) && !Cargo.same(stack, sample)) return false;
         }

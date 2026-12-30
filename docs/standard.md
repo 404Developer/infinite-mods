@@ -1194,6 +1194,11 @@ and the final change has a null `current()`. Reconnect to a replacement station.
   the bag is empty. It grants no access to the contents. A sealed Stowage store uses the
   same ID as an ordinary block. The helper also recognises its `StowageStore` metadata.
   Check the actual stack before accepting it into another portable store.
+  Check the reverse path too. Check a mounted item and a picked-up machine before
+  it becomes part of a carried inventory. Keep unknown item metadata intact if
+  a provider disappears. The native unknown-item fallback can pass `isValid()`.
+  A missing definition grants no authority to reinterpret its count or attachments.
+  See [provider examples and migration trials](../mods/stowage/INTEROP.md).
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
   component: `new ScatterOnBreak<>(type, MyMachine::contents) {}`.
 

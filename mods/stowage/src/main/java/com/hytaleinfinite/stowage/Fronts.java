@@ -45,7 +45,7 @@ final class Fronts {
             if (!drawer.links().hidden(2) && plan != null && plan.display >= 0) {
                 var item = drawer.items().getItemStack((short) plan.display);
                 if (com.hypixel.hytale.server.core.inventory.ItemStack.isEmpty(item)) item = plan.sample(plan.display);
-                if (item != null && item.isValid()) {
+                if (Cargo.resolved(item)) {
                     var at = new Vector3d(x(pos) + .5 + front.dx * .55, y(pos) + .41 + front.dy * .55,
                         z(pos) + .5 + front.dz * .55);
                     float yaw = (float) (Math.atan2(-front.dx, -front.dz) + plan.turn * Math.PI * .5);
@@ -61,7 +61,7 @@ final class Fronts {
         var shown = new ArrayList<ItemDisplays.Shown>(n);
         for (int i = 0; i < n; i++) {
             var sample = stock.sample(i);
-            if (drawer.hidden(i) || sample == null || !sample.isValid()) continue;
+            if (drawer.hidden(i) || !Cargo.resolved(sample)) continue;
             double across = n == 1 || n == 3 && i == 2 ? 0 : (i % 2 == 0 ? 7 : -7) / 32d;
             double up = n < 3 ? .41 : (i < 2 ? 22 : 8) / 32d;
             var at = new Vector3d(x(pos) + .5 + front.dx * .54 + left.dx * across, y(pos) + up,

@@ -45,13 +45,28 @@ final class CisternChecks {
             supply.set("Example_Liquid", 1_000);
             check(FluidLookup.move(supply, port, 1_000) == 250 && supply.amount() == 750, "Only the last 250 mB fit");
             var drop = section.drops().getFirst();
+            var shell = new ItemStack(Pack.IRON);
+            var bag = Pack.read(shell);
+            check(!Cargo.allowed(drop) && !Cargo.automatic(drop) && bag.manual(drop) == 0
+                && Cargo.allowed(new ItemStack(section.id())), "Only a plain liquid shell can enter cargo");
+            bag.items().setItemStackForSlot((short) 0, drop, false);
+            check(bag.write(shell) == null, "Raw edits cannot introduce a filled cistern");
+            var legacy = shell.withMetadata(Pack.DATA, bag);
+            var previous = Pack.read(legacy);
+            check(previous != null && previous.write(legacy) != null && previous.manual(drop) == 0,
+                "Keep a previously saved vessel accessible for withdrawal");
+            previous.items().setItemStackForSlot((short) 1, drop, false);
+            check(previous.write(legacy) == null, "A single legacy exception cannot admit a second vessel");
+            previous.items().clear();
+            check(Pack.read(previous.write(legacy)).items().isEmpty(), "Recover the pre-existing vessel");
             var opened = Cistern.read(drop);
             check(opened != null && opened.sample(0).equals("Example_Liquid")
                 && opened.fluidPort(null).amount() == volumes[i], "Lift and reopen a full section");
             var forged = drop.getMetadata().clone();
             forged.getDocument("StowageLiquid").getArray("Cells").get(0).asDocument()
                 .put("Volume", new BsonInt32(volumes[i] + 1));
-            check(Cistern.read(new ItemStack(section.id(), 1, forged)) == null, "Reject an overfilled shell");
+            var broken = new ItemStack(section.id(), 1, forged);
+            check(Cistern.read(broken) == null && !Cargo.retained(broken), "Reject an overfilled shell");
             check(port.extract("Example_Liquid", Integer.MAX_VALUE, false) == volumes[i] && port.fluid().isEmpty()
                 && port.insert("Lava", 1, false) == 1, "Drain and reuse for another liquid");
         }

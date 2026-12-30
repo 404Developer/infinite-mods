@@ -155,7 +155,7 @@ final class Wall implements ItemPort {
         if (!root.controller() || surfaceOnly || !live()) return null;
         // A policy may change without changing a block. Do not expose private edit timing.
         if (root != hub || MachinePermissions.registered()) return Routes.DYNAMIC;
-        return Routes.stamp(this);
+        return FittingProviders.observe(Routes.stamp(this));
     }
 
     @Override public long storageBase(long adjacent) {

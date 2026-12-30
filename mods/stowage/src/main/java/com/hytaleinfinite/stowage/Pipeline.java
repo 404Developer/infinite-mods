@@ -64,7 +64,7 @@ final class Pipeline {
     void clear(Direction face) { gates.setItemStackForSlot((short) face.ordinal(), ItemStack.EMPTY, false); }
 
     private static boolean allowed(Fitting kind, ItemStack item) {
-        return Cargo.allowed(item) && !Fitting.ITEMS.containsKey(item.getItemId())
+        return Cargo.allowed(item) && !Fitting.known(item.getItemId())
             && (kind == Fitting.HOPPER || LiquidMeasure.drain(item) != null);
     }
 

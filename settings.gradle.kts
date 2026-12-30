@@ -25,6 +25,8 @@ include(":api")
 // In-world tests, run by `gradlew selfTest`; never released.
 include(":selftest")
 project(":selftest").projectDir = rootDir.resolve("tools/selftest")
+include(":interop")
+project(":interop").projectDir = rootDir.resolve("tools/interop")
 
 // Every folder in mods/ with a build file is a mod: adding one needs no change here.
 rootDir.resolve("mods").listFiles()

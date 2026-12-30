@@ -476,7 +476,10 @@ public final class Transport {
             }
             boolean moved = false;
             if (pipe.pending != null) {
-                boolean delivered = deliver(world, targets, pipe, null);
+                // A saved remainder has no live inlet. Resolve the origin again for identity only.
+                var origin = ItemLookup.find(world, x(pipe.origin), y(pipe.origin), z(pipe.origin), null);
+                var source = origin == null ? null : new ItemFilter.End(pipe.origin, null, origin);
+                boolean delivered = deliver(world, targets, pipe, null, source);
                 pipe.attempted(step, fast, delivered);
                 return;
             }
@@ -510,12 +513,12 @@ public final class Transport {
                 // Offer at most the remaining pull budget. Exact-batch ports can reject a short
                 // first stack even when a later stack of the same item would fit.
                 int budget = remaining;
-                ItemStack offer = products.extract(budget, item -> room(targets, source,
+                ItemStack offer = products.extract(budget, item -> room(targets, from,
                     item.withQuantity(Math.min(budget, item.getQuantity()))) > 0, true);
                 if (ItemStack.isEmpty(offer)) {
                     break;
                 }
-                int count = room(targets, source, offer);
+                int count = room(targets, from, offer);
                 if (count <= 0) {
                     break;
                 }
@@ -530,7 +533,7 @@ public final class Transport {
                 pipe.origin = source;
                 pipe.pending = taken;
                 BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
-                deliver(world, targets, pipe, inlet);
+                deliver(world, targets, pipe, inlet, from);
                 if (pipe.pending != null || ItemSplitter.at(world, x(from.base()), y(from.base()), z(from.base())) != null) {
                     break;
                 }
@@ -542,12 +545,17 @@ public final class Transport {
             return sent >= stack.getQuantity() ? null : stack.withQuantity(stack.getQuantity() - sent);
         }
 
+        private static boolean same(ItemFilter.End from, ItemFilter.End to) {
+            return from.storage() == to.storage()
+                || from.port().storageKey(from.base()).equals(to.port().storageKey(to.base()));
+        }
+
         /** Probe just one destination at a time. Two filters may expose the same free slot. */
-        private static int room(List<Target> targets, long source, ItemStack stack) {
+        private static int room(List<Target> targets, ItemFilter.End from, ItemStack stack) {
             for (var target : targets) {
                 var end = target.resolved;
-                if (end.storage() != source && stack.getQuantity() >= end.port().minimumInsert()) {
-                    int n = end.port().insert(stack, true);
+                if (!same(from, end) && stack.getQuantity() >= end.port().minimumInsert()) {
+                    int n = end.port().previewInsertFrom(from.port(), stack);
                     if (n > 0) {
                         return Math.min(n, stack.getQuantity());
                     }
@@ -556,11 +564,13 @@ public final class Transport {
             return 0;
         }
 
-        private boolean deliver(World world, List<Target> targets, ItemPipe pipe, @Nullable Direction inlet) {
+        private boolean deliver(World world, List<Target> targets, ItemPipe pipe, @Nullable Direction inlet,
+                                @Nullable ItemFilter.End from) {
             boolean moved = false;
             for (var target : targets) {
                 var end = target.resolved;
-                if (end.base() == pipe.origin || end.storage() == pipe.origin) {
+                if (end.base() == pipe.origin || end.storage() == pipe.origin
+                        || from != null && (same(from, end) || end.port().previewInsertFrom(from.port(), pipe.pending) <= 0)) {
                     continue;
                 }
                 ItemStack stack = pipe.pending;

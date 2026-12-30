@@ -637,7 +637,9 @@ final class ColumnTests {
     }
 
     private static final int EXTRA = X + 1, ORIGIN = X + 2, ICON = X + 12;
-    private static final String COST = "Ingredient_Stick", RECOVER = "stowage.network.recover";
+    private static final String COST = System.getProperty("infinite.test","").startsWith("stowageInterop")
+        ? "Trial_Pearl" : "Ingredient_Stick";
+    private static final String RECOVER = "stowage.network.recover";
     private static final Finish OFFER = new Finish(Finish.Shade.Red, Finish.Shade.Blue);
     private FinishPresets.Registration provider;
 

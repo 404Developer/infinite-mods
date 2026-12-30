@@ -6,21 +6,32 @@ plugins {
 
 version = "0.9.0"
 
+val migration = providers.gradleProperty("kineticTest").orNull == "stowageMigration"
 val stowage = providers.gradleProperty("kineticTest").orNull?.startsWith("stowage") == true
 
 infiniteMod {
     name = "SelfTest"
     displayName = "Infinite Self-Test"
     description = "Automated in-world tests for the Infinite mods. Not for play: it builds in the world and stops the server."
-    mainClass = if (stowage) "com.hytaleinfinite.selftest.StowageTests" else "com.hytaleinfinite.selftest.SelfTestPlugin"
+    mainClass = when {
+        migration -> "com.hytaleinfinite.selftest.StowageMigration"
+        stowage -> "com.hytaleinfinite.selftest.StowageTests"
+        else -> "com.hytaleinfinite.selftest.SelfTestPlugin"
+    }
     dependencies.put("Infinite:API", "*")
-    if (stowage) dependencies.put("Infinite:Stowage", "*")
+    if (migration) {
+        optionalDependencies.put("Infinite:Stowage", "*")
+        optionalDependencies.put("Infinite:Rootstock", "*")
+    } else if (stowage) dependencies.put("Infinite:Stowage", "*")
     else dependencies.put("Infinite:Kinetic", "*")
     if (providers.gradleProperty("kineticTest").orNull == "stowageFamily") {
         dependencies.put("Infinite:Kinetic", "*")
         dependencies.put("Infinite:Glyph", "*")
         dependencies.put("Infinite:Circuitry", "*")
+        dependencies.put("Infinite:Signals", "*")
+        dependencies.put("Infinite:Rootstock", "*")
     }
+    if (providers.gradleProperty("kineticTest").orNull == "stowageInterop") dependencies.put("Trial:Interop", "*")
     for (partner in listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals")) {
         if (providers.gradleProperty("kineticTest").orNull?.removeSuffix("Restricted") == "stowage$partner") dependencies.put("Infinite:$partner", "*")
     }

@@ -22,8 +22,18 @@ public final class Containers {
     @SuppressWarnings("deprecation")
     public static boolean holdsItems(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
-        // A taped store uses the same block ID as its empty, non-portable shell.
-        if (stack.getMetadata() != null && stack.getMetadata().containsKey("StowageStore")) return true;
+        // Several filled blocks share an ID with an ordinary, empty building block.
+        // Inspect envelope keys only. Never recursively decode an untrusted payload.
+        var metadata = stack.getMetadata();
+        if (metadata != null && (metadata.containsKey("StowageStore") || metadata.containsKey("StowagePack")
+                || metadata.containsKey("StowageLiquid") || metadata.containsKey("StowageColumn")
+                || metadata.containsKey("CircuitryStorage") || metadata.containsKey("KineticPackedToolbox")
+                || metadata.containsKey("KineticFreightItems"))) return true;
+        String id = stack.getItemId();
+        // A Rover can carry a mounted Field Case on either side.
+        if (id.equals("Stowage_Column_Case") || id.equals("Circuitry_Carry_Case")
+                || id.startsWith("Glyph_") && id.endsWith("Rover")
+                || id.startsWith("Kinetic_Toolbox_") || id.startsWith("Kinetic_") && id.endsWith("_Package")) return true;
         var config = stack.getItem().getItemStackContainerConfig();
         if (config != null && config.getCapacity() > 0) return true;
         var data = stack.getItem().getData();

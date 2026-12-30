@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
@@ -127,7 +128,7 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     public boolean toggleLock(@Nullable ItemStack template) {
         if (!available()) return false;
         if (sample == null) {
-            if (!packable(template)) return false;
+            if (!packable(template) || Containers.holdsItems(template)) return false;
             sample = template.withQuantity(1);
         }
         locked = !locked;
@@ -171,7 +172,7 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     }
 
     private int deposit(ItemStack stack, boolean simulate) {
-        if (!available() || !packable(stack) || !matches(stack)) return 0;
+        if (!available() || !packable(stack) || Containers.holdsItems(stack) || !matches(stack)) return 0;
         int extra = overflow ? stack.getItem().getMaxStack() : 0;
         int accepted = Math.clamp(Math.min(Integer.MAX_VALUE, (long) capacity + extra) - count, 0, stack.getQuantity());
         if (accepted > 0 && !simulate) {

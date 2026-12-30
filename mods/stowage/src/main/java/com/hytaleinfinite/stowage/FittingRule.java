@@ -78,6 +78,7 @@ final class FittingRule {
     private static final BuilderCodec<FittingRule> CODEC = BuilderCodec.builder(FittingRule.class, FittingRule::new)
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (p, v) -> p.version = v, p -> p.version).add()
         .append(new KeyedCodec<>("Mode", Codec.STRING), (p, v) -> p.mode = Mode.valueOf(v), p -> p.mode.name()).add()
+        .append(new KeyedCodec<>("Provider", Codec.STRING), (p, v) -> p.provider = v, p -> p.provider).add()
         .append(new KeyedCodec<>("Paused", Codec.BOOLEAN), (p, v) -> p.paused = v, p -> p.paused).add()
         .append(new KeyedCodec<>("Deny", Codec.BOOLEAN), (p, v) -> p.deny = v, p -> p.deny).add()
         .append(new KeyedCodec<>("ChildFirst", Codec.BOOLEAN), (p, v) -> p.childFirst = v, p -> p.childFirst).add()
@@ -93,6 +94,7 @@ final class FittingRule {
     static final KeyedCodec<FittingRule> DATA = new KeyedCodec<>(KEY, CODEC);
 
     private int version = 1;
+    String provider;
     boolean paused, deny, childFirst;
     PackUnit unit;
     Pipeline pipe;
@@ -110,11 +112,12 @@ final class FittingRule {
     @SuppressWarnings("deprecation")
     static FittingRule read(ItemStack module) {
         var kind = Fitting.type(module);
-        if (kind == null || !module.isValid()) return null;
+        if (kind == null || !Cargo.resolved(module)) return null;
         try {
             var meta = module.getMetadata();
             if (meta == null || !meta.containsKey(KEY)) {
                 var rule = new FittingRule();
+                rule.provider = FittingProviders.signature(module);
                 if (kind == Fitting.PLAYER) rule.deck = new ReelDeck(module);
                 if (WorkOrder.role(kind)) rule.work = new WorkOrder();
                 if (kind == Fitting.COMPACTOR) rule.press = new Compactor();
@@ -125,6 +128,7 @@ final class FittingRule {
             if (!meta.isDocument(KEY)) return null;
             var rule = module.getFromMetadataOrNull(DATA);
             if (rule == null || rule.version != 1 || rule.samples.getCapacity() != 9 || rule.mode.ordinal() >= modes(module)
+                    || !java.util.Objects.equals(rule.provider,FittingProviders.signature(module))
                     || rule.seed != null && !Supply.accepts(module,rule.seed)
                     || (kind == Fitting.PLAYER) != (rule.deck != null) || rule.deck != null && !rule.deck.valid(module)
                     || WorkOrder.role(kind) != (rule.work != null) || rule.work != null && !rule.work.valid(module)
@@ -137,7 +141,7 @@ final class FittingRule {
             for (short i = 0; i < 9; i++) {
                 var sample = rule.samples.getItemStack(i);
                 if (ItemStack.isEmpty(sample)) continue;
-                if (i >= limit(module) || !sampleAllowed(sample) || sample.getQuantity() != 1) return null;
+                if (i >= limit(module) || !sampleAllowed(sample) && !Cargo.legacyLiquid(sample) || sample.getQuantity() != 1) return null;
             }
             return rule;
         } catch (RuntimeException bad) {
@@ -164,7 +168,7 @@ final class FittingRule {
     }
 
     private static boolean sampleAllowed(ItemStack stack) {
-        return Cargo.allowed(stack) && !Fitting.ITEMS.containsKey(stack.getItemId());
+        return Cargo.allowed(stack) && !Fitting.known(stack.getItemId());
     }
 
     boolean sample(ItemStack item, int limit) {

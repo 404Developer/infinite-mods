@@ -52,7 +52,8 @@ public final class Pack {
 
     static boolean fitting(ItemStack item) {
         var kind = Fitting.type(item);
-        return kind != null && kind.portable && (kind != Fitting.STACK || StackScale.type(item).pack) && FittingRule.read(item) != null;
+        return kind != null && kind.portable && FittingProviders.permits(item,FittingProviders.Host.PACK)
+            && (kind != Fitting.STACK || StackScale.type(item).pack) && FittingRule.read(item) != null;
     }
 
     static boolean isPack(ItemStack item) {
@@ -71,7 +72,7 @@ public final class Pack {
         if (!tray.isDocument("Items")) return false;
         for (var entry : tray.getDocument("Items").values()) {
             if (!entry.isDocument() || !entry.asDocument().isString("Id")) return true;
-            var kind = Fitting.ITEMS.get(entry.asDocument().getString("Id").getValue());
+            var kind = Fitting.lookup(entry.asDocument().getString("Id").getValue());
             if (kind == Fitting.MAGNET || placed && (kind == Fitting.PICKUP || kind == Fitting.NEST)) return true;
         }
         return false;
@@ -91,7 +92,7 @@ public final class Pack {
         for (var value : pack.getDocument("Sockets").getDocument("Items").values()) {
             if (!value.isDocument() || !value.asDocument().isString("Id")) continue;
             var module = value.asDocument();
-            var kind = Fitting.ITEMS.get(module.getString("Id").getValue());
+            var kind = Fitting.lookup(module.getString("Id").getValue());
             if (pumpOnly && kind == Fitting.PUMP) return true;
             if (pumpOnly || !PackUnit.role(kind)) continue;
             if (!module.isDocument("Metadata")) continue;
@@ -149,18 +150,24 @@ public final class Pack {
             if (pack.label != null && (!validLabel(pack.label) || pack.label.isBlank())) return null;
             var installed = new HashSet<Fitting>();
             for (var module : Containers.stacks(pack.sockets)) {
-                if (!fitting(module) || !installed.add(Fitting.type(module)) || !WildsMark.valid(module, pack.id, nested)
+                if (!fitting(module) || !FittingProviders.current(module,FittingProviders.Host.PACK)
+                        || !installed.add(Fitting.type(module)) || !WildsMark.valid(module, pack.id, nested)
                         || PackUnit.role(Fitting.type(module)) && FittingRule.read(module).unit == null) return null;
             }
             var listed = new HashSet<ItemStack>();
             for (var target : Containers.stacks(pack.targets)) {
-                if (!Cargo.automatic(target) || !listed.add(target.withQuantity(1))) return null;
+                if (!Cargo.automatic(target) && !Cargo.legacyLiquid(target) || !listed.add(target.withQuantity(1))) return null;
             }
             if (nested && installed.contains(Fitting.NEST) || !StackSpace.valid(pack.space, pack.items, pack.sockets)) return null;
             var children = new HashSet<UUID>();
             children.add(pack.id);
             for (var stack : Containers.stacks(pack.items)) {
                 if (Cargo.allowed(stack)) continue;
+                if (Cargo.legacyLiquid(stack)) {
+                    if (pack.legacyLiquids == null) pack.legacyLiquids = new java.util.ArrayList<>();
+                    pack.legacyLiquids.add(stack);
+                    continue;
+                }
                 if (nested || !isPack(stack) || !pack.fitted(Fitting.NEST.id) || stack.getMetadata() == null
                         || !stack.getMetadata().containsKey(KEY)) return null;
                 var child = read(stack, true);
@@ -170,6 +177,16 @@ public final class Pack {
         } catch (RuntimeException invalid) {
             return null;
         }
+    }
+
+    // Withdrawal-only migration for older packs. The codec never serialises this derived list.
+    private java.util.List<ItemStack> legacyLiquids;
+
+    private boolean retainsOnly(Pack next) {
+        if (next.legacyLiquids == null) return true;
+        if (legacyLiquids == null) return false;
+        var left = new java.util.ArrayList<>(legacyLiquids);
+        return next.legacyLiquids.stream().allMatch(left::remove);
     }
 
     @SuppressWarnings("deprecation")
@@ -183,7 +200,8 @@ public final class Pack {
             ItemMetadataValidation.requireValid(result.getMetadata());
             var check = read(result);
             if (check == null || check.shade != shade || check.grade != grade || !id.equals(check.id) || protectedSlots != check.protectedSlots || protectedHigh != check.protectedHigh
-                    || !equal(items, check.items) || !equal(sockets, check.sockets) || !equal(targets, check.targets)) return null;
+                    || !equal(items, check.items) || !equal(sockets, check.sockets) || !equal(targets, check.targets)
+                    || !retainsOnly(check)) return null;
             return result;
         } catch (RuntimeException invalid) {
             return null;
@@ -305,9 +323,9 @@ public final class Pack {
     }
 
     public boolean fitted(String name) {
-        var kind = Fitting.ITEMS.get(name);
+        var kind = Fitting.lookup(name);
         if (kind == null || kind.active(sockets) == null) return false;
-        if (kind == Fitting.STACK || kind == Fitting.SUPPLY) return name.equals(sockets.getItemStack(kind.index(sockets)).getItemId());
+        if (kind == Fitting.STACK || kind == Fitting.SUPPLY || !Fitting.ITEMS.containsKey(name)) return name.equals(sockets.getItemStack(kind.index(sockets)).getItemId());
         return kind.id.equals(name) || kind.advanced(sockets.getItemStack(kind.index(sockets)));
     }
 

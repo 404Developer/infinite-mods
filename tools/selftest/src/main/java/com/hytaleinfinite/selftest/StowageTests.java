@@ -156,6 +156,10 @@ public final class StowageTests extends JavaPlugin {
 
     private void schedule() {
         // Trials run in registration order with an interval for both clients to dismiss their pages.
+        if (System.getProperty("infinite.test","").startsWith("stowageInterop")) {
+            var interop = new StowageInteropTests(world,a,this::check);
+            extra.add(new Stage("Independent item, fluid and energy provider", 479, interop::play, interop::verify));
+        }
         if (partner("Glyph")) {
             glyph = new StowageGlyphTests(world, this::check);
             extra.add(new Stage("Glyph catalogue and stock alarm", 359, glyph::play, () -> {}));
@@ -182,6 +186,10 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Field reel playback", 220, reels::play, reels::verify));
         var supply = new StowageSupplyTests(world, a, b, this::check);
         extra.add(new Stage("Authorised supply", 180, supply::play, supply::verify));
+        if (family) {
+            var partners = new PartnerTests(world, a, this::check);
+            extra.add(new Stage("Partner machines, crops and cases", 799, partners::play, partners::verify));
+        }
         var columns = new ColumnTests(world, a, b, family, this::check);
         extra.add(new Stage("Column Cases and surfaces", 699, columns::play, columns::verify));
         processing = new ProcessingTests(world, a, b, this::check);

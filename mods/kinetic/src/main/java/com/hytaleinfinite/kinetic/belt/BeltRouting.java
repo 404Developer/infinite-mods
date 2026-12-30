@@ -197,6 +197,21 @@ public final class BeltRouting {
             finally { gate.transferring = false; }
         }
 
+        @Override public Object storageKey(long adjacentBase) {
+            long base = Blocks.base(world, x + target.dx, y + target.dy, z + target.dz);
+            var receiver = backing();
+            if (receiver == null) return base;
+            gate.transferring = true;
+            try { return receiver.storageKey(base); }
+            finally { gate.transferring = false; }
+        }
+
+        @Override public int previewInsertFrom(@Nonnull ItemPort source, @Nonnull ItemStack stack) {
+            var receiver = backing();
+            if (receiver == null || !receiver.canInsert()) return 0;
+            return receive(world, gate, receiver, stack, true, source);
+        }
+
         @Override public boolean canInsert() {
             var receiver = backing();
             if (receiver == null) return false;
@@ -219,12 +234,17 @@ public final class BeltRouting {
 
     /** Passive delivery never spends an extraction cycle. A plain lip accepts the entire offer. */
     static int receive(World world, BeltGate gate, ItemPort receiver, ItemStack stack, boolean simulate) {
+        return receive(world, gate, receiver, stack, simulate, null);
+    }
+
+    private static int receive(World world, BeltGate gate, ItemPort receiver, ItemStack stack, boolean simulate, ItemPort source) {
         if (gate.transferring || ItemStack.isEmpty(stack) || !gate.accepts(null, stack)) return 0;
         int size = gate.kind() == BeltGate.Kind.FUNNEL ? stack.getQuantity() : Math.min(gate.amount(), stack.getQuantity());
         if (gate.exact() && size < gate.amount()) return 0;
         gate.transferring = true;
         try {
-            int space = Math.min(size, receiver.insert(stack.withQuantity(size), true));
+            var offer = stack.withQuantity(size);
+            int space = Math.min(size, source == null ? receiver.insert(offer, true) : receiver.previewInsertFrom(source, offer));
             if (space <= 0 || gate.exact() && space < size) return 0;
             if (simulate) return space;
             int moved = receiver.insert(stack.withQuantity(space), false);

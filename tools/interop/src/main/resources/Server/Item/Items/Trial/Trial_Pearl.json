@@ -1,0 +1,15 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Pearl.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Pearl.png",
+  "MaxStack": 17,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Pearl.blockymodel",
+  "Texture": "Items/Trial/Pearl.png",
+  "Tags": {
+    "Trial": [
+      "Pearlescent"
+    ]
+  }
+}

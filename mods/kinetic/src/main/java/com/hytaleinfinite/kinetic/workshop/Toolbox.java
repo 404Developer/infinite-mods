@@ -106,7 +106,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         }
         for (short i = 0; i < slots.getCapacity(); i++) {
             slots.setSlotFilter(FilterActionType.ADD, i,
-                (action, inventory, slot, stack) -> accepts(inventory, slot, stack));
+                (action, inventory, slot, stack) -> !Containers.holdsItems(stack) && accepts(inventory, slot, stack));
         }
         return true;
     }
@@ -306,7 +306,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
 
     /** Match metadata as well as the item ID. Never take a second drawer for an overflowing kind. */
     int find(ItemStack stack, boolean allocate) {
-        if (ItemStack.isEmpty(stack) || stack.getItemId().startsWith(PREFIX)) {
+        if (ItemStack.isEmpty(stack) || stack.getItemId().startsWith(PREFIX) || allocate && Containers.holdsItems(stack)) {
             return -1;
         }
         int free = -1;

@@ -190,7 +190,7 @@ public final class CisternPage extends BlockScreen {
             }
         }
         if (measure == null || measure.amount() <= 0 || ItemStack.isEmpty(measure.result())
-                || !measure.result().isValid() || measure.result().getQuantity() != 1) return null;
+                || !Cargo.resolved(measure.result()) || measure.result().getQuantity() != 1) return null;
         int fit = pour ? body.insert(measure.liquid(), measure.amount(), true)
             : body.extract(measure.liquid(), measure.amount(), true);
         return fit == measure.amount() ? measure : null;

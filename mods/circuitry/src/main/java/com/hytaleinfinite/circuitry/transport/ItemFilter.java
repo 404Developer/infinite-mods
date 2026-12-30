@@ -240,6 +240,11 @@ public final class ItemFilter implements Component<ChunkStore> {
 
         @Override public Object storageKey(long adjacentBase) { return backing.storageKey(base); }
 
+        @Override public int previewInsertFrom(@Nonnull ItemPort origin, @Nonnull ItemStack offer) {
+            return !ItemStack.isEmpty(offer) && live() && accepts(offer, false)
+                ? source().previewInsertFrom(origin, offer) : 0;
+        }
+
         @Override public List<ItemPort> stockInputs(ItemStack sample) {
             if (!live() || !accepts(sample, false)) return List.of();
             var inputs = backing.stockInputs(sample);

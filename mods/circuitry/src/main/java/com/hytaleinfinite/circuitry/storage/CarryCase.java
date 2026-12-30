@@ -67,7 +67,9 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
     }
 
     public SimpleItemContainer items() { return items; }
-    public boolean takes(@Nullable ItemStack stack) { return !detached && packable(stack); }
+    public boolean takes(@Nullable ItemStack stack) {
+        return !detached && packable(stack) && !Containers.holdsItems(stack);
+    }
     public SideMode automation() { return mode; }
     @Override boolean needsTick() { return dirty || opening || clock < finish || !viewers.isEmpty(); }
 
@@ -88,7 +90,8 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
         if (!validTray) return false;
         for (short slot = 0; slot < SLOTS; slot++) {
             var stack = items.getItemStack(slot);
-            if (!ItemStack.isEmpty(stack) && !takes(stack)) return false;
+            // Retain previously accepted cargo for withdrawal, even if new deposits are forbidden.
+            if (!ItemStack.isEmpty(stack) && !packable(stack)) return false;
         }
         return true;
     }

@@ -27,7 +27,7 @@ public final class Packed {
 
     @SuppressWarnings("deprecation")
     public static Cabinet read(ItemStack shell) {
-        if (ItemStack.isEmpty(shell) || shell.getQuantity() != 1 || !shell.isValid()) return null;
+        if (ItemStack.isEmpty(shell) || shell.getQuantity() != 1 || !Cargo.resolved(shell)) return null;
         var type = StoreKind.of(shell.getItemId());
         if (type == null || type.family() == StoreKind.Family.CONTROLLER) return null;
         if (!sealed(shell)) {
