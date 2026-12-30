@@ -10,6 +10,9 @@
 // -Pinfinite.deployDir=... to change that.
 
 import groovy.json.JsonOutput
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.HexFormat
 import javax.imageio.ImageIO
@@ -492,14 +495,79 @@ fun exerciseStowageMigration(seed: File, release: File, checksums: File, files: 
     check(backup == hashes(seed) && reference == hashes(upgraded)) { "The original worlds changed" }
 }
 
+// Compare the independently saved files after each boot, including the interrupted one.
+fun checkChannelReceipt(world: File) {
+    val folder = world.resolve("mods/Infinite_Stowage")
+    fun hash(file: File) = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readBytes()))
+    val ledger = hash(folder.resolve("Channels.bson"))
+    val marker = folder.resolve("Channels.bson.session").takeIf { it.exists() }?.let(::hash) ?: "-"
+    check(folder.resolve("Channels.bson.receipt").readText() == "Stowage receipt 1\n$ledger\n$marker\n") {
+        "Receipt does not match the shared ledger and session in $world"
+    }
+}
+
+// The test driver, never the plugin, owns the file faults. Move the original out of the way
+// and only restore it if the server has left the missing or substituted file untouched.
+fun withChannelFault(world: File, name: String, substitute: ByteArray?, run: () -> Unit) {
+    val root = world.toPath().toRealPath()
+    val folder = root.resolve("mods/Infinite_Stowage")
+    val target = folder.resolve(name)
+    require(root.fileName.toString().startsWith("recovery-") && folder.toRealPath() == folder)
+    require(world.resolve("disposable-recovery-world").readText() == "Probe")
+    require(Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
+    val saved = Files.move(target, root.resolve("original-$name"))
+    if (substitute != null) Files.write(target, substitute, StandardOpenOption.CREATE_NEW)
+    try {
+        run()
+    } finally {
+        if (substitute != null) {
+            check(Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) &&
+                Files.readAllBytes(target).contentEquals(substitute)) { "Unexpected write to $target" }
+            Files.delete(target)
+        }
+        check(Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) { "Unexpected replacement of $target" }
+        Files.move(saved, target)
+    }
+}
+
+fun exerciseLiveChannelFaults(seed: File, world: File, server: Process, timeoutMinutes: Long) {
+    val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(timeoutMinutes)
+    fun await(name: String) {
+        while (!world.resolve(name).isFile) {
+            check(System.nanoTime() < deadline && !server.waitFor(25, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                "Did not reach $name in $world"
+            }
+        }
+    }
+    val ledger = "mods/Infinite_Stowage/Channels.bson"
+    val previous = seed.resolve(ledger).readBytes()
+    val faults = listOf("Channels.bson.session" to null, "Channels.bson" to previous,
+        "Channels.bson.receipt" to "truncated".toByteArray())
+    for ((index, fault) in faults.withIndex()) {
+        val gate = index + 1
+        await("probe-ready-$gate")
+        checkChannelReceipt(world)
+        val paid = world.resolve(ledger).readBytes()
+        check(paid.size == previous.size && !paid.contentEquals(previous)) { "Expected a different same-size ledger" }
+        withChannelFault(world, fault.first, fault.second) {
+            Files.createFile(world.resolve("probe-obstructed-$gate").toPath())
+            await("probe-refused-$gate")
+        }
+        checkChannelReceipt(world)
+        check(paid.contentEquals(world.resolve(ledger).readBytes())) { "Paid ledger changed at gate $gate" }
+        Files.createFile(world.resolve("probe-restored-$gate").toPath())
+    }
+}
+
 // Only new, private fixtures beneath build/selftest-server are eligible for a recovery trial.
-fun exerciseStowageRecovery(seed: File, run: (String, File) -> Unit) {
-    val report = seed.parentFile.resolve("stowageRecovery.worlds.txt")
+fun exerciseStowageRecovery(seed: File, suite: String, run: (String, File) -> Unit) {
+    val report = seed.parentFile.resolve("$suite.worlds.txt")
     report.writeText("")
     fun record(phase: String, world: File) {
         report.appendText("$phase  ${world.name}\n")
         world.resolve("disposable-recovery-world").writeText(phase)
-        run("stowageRecovery$phase", world)
+        run("$suite$phase", world)
+        if (phase != "Blocked") checkChannelReceipt(world)
     }
 
     record("Seed", seed)
@@ -518,6 +586,20 @@ fun exerciseStowageRecovery(seed: File, run: (String, File) -> Unit) {
         val work = java.nio.file.Files.createTempDirectory(seed.parentFile.toPath(), "recovery-").toFile()
         for (source in backup) source.copyTo(work.resolve(source.relativeTo(seed)))
         return work
+    }
+    if (suite == "stowageFileFaults") {
+        val probe = copy()
+        record("Probe", probe)
+        val ledger = probe.resolve("mods/Infinite_Stowage/Channels.bson")
+        val paid = ledger.readBytes()
+        withChannelFault(probe, "Channels.bson.receipt", null) {
+            record("Blocked", probe)
+            check(paid.contentEquals(ledger.readBytes())) { "Missing receipt caused a ledger rewrite" }
+        }
+        checkChannelReceipt(probe)
+        record("Settled", probe)
+        check(paid.contentEquals(ledger.readBytes()) && hashes() == clean) { "Paid ledger or baseline changed" }
+        return
     }
     val interrupted = copy()
     record("Interrupt", interrupted)
@@ -545,7 +627,8 @@ tasks.register("selfTest") {
         val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
             .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "lattice", "latticeSurvival", "latticeScale", "stowage", "stowageFamily", "stowageLattice")
-        require(suite in suites || suite in partners || suite == "stowageLatticeInterop" || suite == "stowageLogin" || suite == "stowageCarriers" || suite == "stowageSurvey" || suite == "stowageRoutes" || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
+        val recovery = suite == "stowageRecovery" || suite == "stowageFileFaults"
+        require(suite in suites || suite in partners || suite == "stowageLatticeInterop" || suite == "stowageLogin" || suite == "stowageCarriers" || suite == "stowageSurvey" || suite == "stowageRoutes" || recovery || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
             ?: when {
@@ -565,6 +648,7 @@ tasks.register("selfTest") {
             "stowageSurvey" -> 55425
             "stowageCarriers" -> 55426
             "stowageLogin" -> 55427
+            "stowageFileFaults" -> 55428
             else -> 55299 + suites.indexOf(suite)
         }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
@@ -699,7 +783,7 @@ tasks.register("selfTest") {
         }
         val subset = when (suite) {
             "direct" -> listOf(":api", ":kinetic")
-            "stowage", "stowageRecovery", "stowageRoutes", "stowageSurvey" -> listOf(":api", ":stowage")
+            "stowage", "stowageRecovery", "stowageFileFaults", "stowageRoutes", "stowageSurvey" -> listOf(":api", ":stowage")
             "stowageInterop", "stowageCarriers" -> listOf(":api", ":stowage", ":interop")
             "stowageLatticeInterop" -> listOf(":api", ":stowage", ":kinetic", ":glyph", ":rootstock", ":circuitry", ":signals", ":lattice", ":interop")
             "stowageMigration" -> emptyList()
@@ -737,6 +821,15 @@ tasks.register("selfTest") {
                 "--bind", "127.0.0.1:$testPort",
             ).directory(directory).redirectErrorStream(true).redirectOutput(log).start()
             process.outputStream.close()
+            if (scenario == "stowageFileFaultsProbe") {
+                try {
+                    exerciseLiveChannelFaults(work, directory, process, timeoutMinutes)
+                } catch (failure: Throwable) {
+                    if (process.isAlive) process.destroyForcibly()
+                    process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)
+                    throw GradleException("File fault trial failed. See $log", failure)
+                }
+            }
             if (suite == "stowageRecovery" && scenario == "stowageRecoveryInterrupt") {
                 // Stop only the disposable child created above. No PID lookup, external world or game client.
                 val ready = directory.resolve("recovery-stop-ready")
@@ -775,8 +868,8 @@ tasks.register("selfTest") {
                 ?: layout.buildDirectory.dir("stowage-runtime/pack-0.0.10").get().asFile
             val trial = project(":interop").tasks.named<Jar>("jar").get().archiveFile.get().asFile
             exerciseStowageMigration(work, source, file("tools/selftest/pack-0.0.10.sha256"), modJars.get() + trial, ::runServer)
-        } else if (suite == "stowageRecovery") {
-            exerciseStowageRecovery(work, ::runServer)
+        } else if (recovery) {
+            exerciseStowageRecovery(work, suite, ::runServer)
         } else if (suite == "stowageLogin") {
             runServer(suite)
         } else if (suite.startsWith("stowage")) {
