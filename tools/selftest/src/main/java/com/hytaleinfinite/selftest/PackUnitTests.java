@@ -122,7 +122,10 @@ final class PackUnitTests {
                 user.click("RigUnitFlow");
             }
             case 54 -> {
-                require(!energy.canExtract() && energy.canInsert() && energy.getAmount() == (family ? 988 : 1500),
+                require(!energy.canInsert() && !energy.canExtract() && energy.getCapacity() == 0
+                    && energy.insert(1, false) == 0 && energy.extract(1, false) == 0, "Old cable expires on a flow change");
+                energy = energy(Direction.SOUTH);
+                require(energy != null && !energy.canExtract() && energy.canInsert() && energy.getAmount() == (family ? 988 : 1500),
                     "Input only, charge drill at partner rate");
                 user.click("RigExit");
             }

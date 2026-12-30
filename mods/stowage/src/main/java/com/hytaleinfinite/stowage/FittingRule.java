@@ -161,6 +161,14 @@ final class FittingRule {
             if (press == null && kind == Fitting.COMPACTOR) press = new Compactor();
             if (bin == null && kind == Fitting.DISPOSAL) bin = new Disposal();
             if (pipe == null && Pipeline.role(kind)) pipe = Pipeline.create(kind);
+            if (unit != null) {
+                var previous = read(module);
+                if (previous != null && previous.unit != null && (paused != previous.paused
+                        || unit.side != previous.unit.side || unit.flow != previous.unit.flow)) {
+                    // Reopening the same face later must not revive a previously detached cable or pipe.
+                    unit.id = java.util.UUID.randomUUID();
+                }
+            }
             var changed = module.withMetadata(DATA, this);
             ItemMetadataValidation.requireValid(changed.getMetadata());
             return read(changed) == null ? null : changed;

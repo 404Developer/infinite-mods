@@ -35,7 +35,10 @@ public final class Pumps {
         CarriedComponent.register(PUMP, FluidPump.type);
         EnergyLookup.registerComponent(FluidPump.type);
         FluidLookup.registerComponent(FluidPump.type);
-        SignalInputs.register(PUMP);
+        SignalInputs.register(PUMP, (world, x, y, z, before, after) -> {
+            var pump = FluidPump.at(world, x, y, z);
+            if (pump != null) pump.signalReady = true;
+        });
         Inspector.register(Pumps::inspect);
     }
 
@@ -100,7 +103,10 @@ public final class Pumps {
             if (pump == null) {
                 continue;
             }
-            boolean powered = SignalInputs.level(world, x, y, z) == 0 && pump.getAmount() >= FluidPump.COST;
+            // Signal ticks and motor strokes have independent clocks. Zero before the first
+            // publication is unknown, so it must never authorise an irreversible first stroke.
+            boolean powered = (pump.signalReady || !SignalInputs.hasDriver())
+                && SignalInputs.level(world, x, y, z) == 0 && pump.getAmount() >= FluidPump.COST;
             int reach = pump.extension + (powered && pump.hasRoom() ? advance : 0);
             PumpIntake tip = PumpIntake.trace(world, x, y, z, reach);
             pump.extension = tip.length();

@@ -1,8 +1,10 @@
 package com.hytaleinfinite.circuitry.fluid;
 
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.interaction.MachinePermissions;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -24,9 +26,23 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 
 /** One extracting pipe and the outlets it shares with the rest of its network. Never cache live ports. */
 record FluidRoute(long pos, int pull, List<Outlet> outlets) {
+    /** Recheck both contacts on each stroke. The pipe and gravity feed have no builder. */
+    static boolean allowed(World world, int x, int y, int z, Direction towards) {
+        if (!MachinePermissions.registered()) return true;
+        return contact(world, x, y, z, towards.opposite())
+            && contact(world, x + towards.dx, y + towards.dy, z + towards.dz, towards);
+    }
+
+    private static boolean contact(World world, int x, int y, int z, Direction travel) {
+        var block = Blocks.type(world, x, y, z);
+        return block != null && MachinePermissions.check(new MachinePermissions.Contact(world, null, x, y, z, travel,
+            MachinePermissions.Kind.USE, block.getId(), block, ItemStack.EMPTY, "")) != MachinePermissions.Decision.DENY;
+    }
+
     private record Outlet(long pos, Direction side) {
         List<FluidPort> resolve(World world) {
-            return FluidLookup.findAll(world, x(pos), y(pos), z(pos), side);
+            return allowed(world, x(pos), y(pos), z(pos), side)
+                ? FluidLookup.findAll(world, x(pos), y(pos), z(pos), side) : List.of();
         }
     }
 
@@ -153,7 +169,7 @@ record FluidRoute(long pos, int pull, List<Outlet> outlets) {
         boolean moved = false;
         if (count > 0) {
             for (Direction d : Direction.ALL) {
-                if ((pull & FluidPipe.bit(d)) == 0) {
+                if ((pull & FluidPipe.bit(d)) == 0 || !pipe.pulls(d) || !allowed(world, x(pos), y(pos), z(pos), d)) {
                     continue;
                 }
                 var sources = FluidLookup.findAll(world, x(pos) + d.dx, y(pos) + d.dy, z(pos) + d.dz, d.opposite());
@@ -161,14 +177,26 @@ record FluidRoute(long pos, int pull, List<Outlet> outlets) {
                 int limit = boost ? FluidPipe.LIMIT * 100 : FluidPipe.LIMIT;
                 int left = limit;
                 // One face shares its whole pull budget even when it exposes multiple tanks.
-                for (var from : sources) {
-                    if (left == 0) break;
+                int start = pipe.firstSource(d, sources.size());
+                for (int n = 0; n < sources.size() && left > 0; n++) {
+                    int index = (start + n) % sources.size();
+                    var from = sources.get(index);
+                    int previous = left;
                     if (!from.canExtract() || from.amount() == 0) continue;
                     for (int i = 0; i < count && left > 0 && from.amount() > 0; i++) {
-                        for (var to : outlets.get((first + i) % count).resolve(world)) {
-                            left -= FluidLookup.move(from, to, left);
-                            if (left == 0 || from.amount() == 0) break;
+                        var targets = outlets.get((first + i) % count).resolve(world);
+                        // Top up the matching liquid before spending a free cell in the same device.
+                        for (int pass = 0; pass < 2 && left > 0 && from.amount() > 0; pass++) {
+                            for (var to : targets) {
+                                if ((to.amount() == 0) != (pass == 1)) continue;
+                                left -= FluidLookup.move(from, to, left);
+                                if (left == 0 || from.amount() == 0) break;
+                            }
                         }
+                    }
+                    if (previous > left && sources.size() > 1) {
+                        pipe.pulled(d, index, sources.size());
+                        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
                     }
                 }
                 if (left < limit) {

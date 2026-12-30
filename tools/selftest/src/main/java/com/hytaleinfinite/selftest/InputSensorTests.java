@@ -208,8 +208,11 @@ final class InputSensorTests {
         var sensor = SignalLogic.at(world, cx, y, cz);
         int power = signals.strength(cx, y, cz);
         String picture = inverted ? "Inverted" + power : power == 0 ? Blocks.DEFAULT_STATE : "Level" + power;
+        // This fixture runs in a generated world. An uncovered sensor can still be in rain or a storm.
+        var sky = DaylightParityTests.skyAt(world,cx,y,cz);
+        String weather = switch (sky) { case CLEAR -> ""; case RAIN -> ", rain"; case STORM -> ", storm"; };
         // A single block overhead leaves the light from all around it.
-        String mode = (inverted ? "Inverted" : "Daylight") + (covered ? " · shaded, light 14 / 15" : " · open sky");
+        String mode = (inverted ? "Inverted" : "Daylight") + (covered ? " · shaded, light 14 / 15" : " · open sky") + weather;
         test.expect(sensor.inverted() == inverted && sensor.output() == power && Inspector.inspect(world, cx, y, cz).contains(mode)
             && picture.equals(Blocks.state(world, cx, y, cz))
             && signals.strength(cx + 1, y, cz) == power && signals.strength(cx, y - 2, cz) == 0,
@@ -217,8 +220,8 @@ final class InputSensorTests {
         var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType());
         int now = time.getGameDateTime().toLocalTime().toSecondOfDay();
         // The one-second sample can be just across a level boundary.
-        test.expect(Math.abs(power - DaylightSensor.strength(now, covered ? 14 : 15, Sky.CLEAR, inverted)) <= 1,
-            "the sensor follows the game clock");
+        test.expect(Math.abs(power - DaylightSensor.strength(now, covered ? 14 : 15, sky, inverted)) <= 1,
+            "the sensor follows the game clock and local weather " + sky + " at " + now + " / " + power);
         saved(sensor, 10, power, 0);
     }
 

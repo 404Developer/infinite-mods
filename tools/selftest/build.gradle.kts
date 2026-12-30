@@ -16,6 +16,7 @@ infiniteMod {
     mainClass = when {
         migration -> "com.hytaleinfinite.selftest.StowageMigration"
         providers.gradleProperty("kineticTest").orNull == "stowageRecovery" -> "com.hytaleinfinite.selftest.StowageRecovery"
+        providers.gradleProperty("kineticTest").orNull == "stowageRoutes" -> "com.hytaleinfinite.selftest.StowageRoutes"
         stowage -> "com.hytaleinfinite.selftest.StowageTests"
         else -> "com.hytaleinfinite.selftest.SelfTestPlugin"
     }

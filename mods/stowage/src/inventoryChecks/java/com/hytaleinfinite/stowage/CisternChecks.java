@@ -58,8 +58,42 @@ final class CisternChecks {
             "Respect the empty liquid lock and distinguish two cells of one drawer");
     }
 
+    private static void faces() {
+        var drawer = create("Fluid_Drawer_4");
+        var west = Direction.WEST;
+        var stale = drawer.fluidPort(west);
+        var east = drawer.fluidPort(Direction.EAST);
+        var general = drawer.fluidPort(null);
+        check(drawer.select(west,3) && stale.capacity()==0
+            && drawer.fluidPorts(west).size()==1 && drawer.fluidPorts(Direction.EAST).size()==4
+            && FluidLookup.identity(drawer.fluidPort(west))==drawer.body(2), "A selected face addresses only its chosen reservoir");
+        var shell = drawer.drops().getFirst();
+        var saved = Cistern.read(shell);
+        check(saved!=null && saved.selector(west)==3 && saved.fluidPort(west).insert("Sap",123,false)==123
+            && saved.body(2).amount()==123 && saved.body(3).amount()==0, "An empty drawer still saves its intake");
+        check(saved.fluidPorts(null).size()==1 && saved.fluidPort(null).amount()==123
+            && saved.select(Direction.UP,2) && saved.fluidPorts(null).isEmpty() && saved.fluidPort(null)==null
+            && saved.fluidPort(west).amount()==123 && saved.fluidPort(Direction.UP).amount()==0,
+            "Unsided contacts cannot bypass conflicting per-face filters");
+        var bad = shell.getMetadata().clone();
+        bad.getDocument("StowageLiquid").put("FaceCells",new BsonInt32(5));
+        check(Cistern.read(new ItemStack(drawer.id(),1,bad))==null && !drawer.select(west,-1)
+            && !drawer.select(west,5) && !drawer.select(null,1) && !create("Field_Cistern").select(west,1),
+            "Drop invalid selectors at the save and control boundaries");
+        var other = drawer.fluidPort(west);
+        check(drawer.select(west,0) && other.capacity()==0 && stale.capacity()==0 && drawer.fluidPorts(west).size()==4,
+            "Reopening never revives old connections");
+        check(east.capacity()==8_000 && general.capacity()==0,"Changing the west intake retires unsided views but keeps the east port");
+        var fresh = drawer.fluidPort(west);
+        for(int i=0;i<4;i++) drawer.cycle(west);
+        check(east.insert("Lava",47,false)==47 && drawer.body(1).amount()==47, "A valve change preserves unrelated live connections");
+        check(fresh.insert("Water",1,false)==0 && drawer.fluidPort(west).insert("Water",1,false)==1,
+            "Valve round trip also requires a new port");
+    }
+
     static void run() {
         transfers();
+        faces();
         var tank = new FluidStore(1000);
         var live = new java.util.concurrent.atomic.AtomicBoolean(true);
         var inlet = FluidStore.gated(tank, live::get, true, false);
@@ -129,6 +163,11 @@ final class CisternChecks {
         check(CisternPage.quote(bottom.body(0), bucket.result(), true) == null
             && CisternPage.quote(top.body(0), bucket.result(), true).result().getItemId().equals(LiquidMeasure.BUCKET),
             "Return an empty bucket only if the whole liquid fits");
+        check(CisternPage.quote(top.body(0),new ItemStack(LiquidMeasure.BUCKET)
+                .withMetadata("Customer",com.hypixel.hytale.codec.Codec.STRING,"Rose"),false)==null
+            && CisternPage.quote(top.body(0),bucket.result()
+                .withMetadata("Customer",com.hypixel.hytale.codec.Codec.STRING,"Rose"),true)==null
+            && top.body(0).amount()==1_000,"Fixed containers with custom data cannot be silently replaced");
         for (int n : new int[]{1, 2, 4}) {
             var drawer = create("Fluid_Drawer" + (n == 1 ? "" : "_" + n));
             var ports = drawer.fluidPorts(null);

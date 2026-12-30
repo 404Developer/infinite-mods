@@ -16,6 +16,37 @@ Installation
 4. Enable the mods in the new world's settings. If startup fails, keep the log
    and note your Hytale version. Revert by restoring the previous mods and save.
 
+Two players | quick check before the longer workshop
+
+Use a test server with saving enabled. Both players should have empty
+inventories in Adventure mode. Start with a fresh Field Chest holding three
+Copper Ore in slot one and six Crude Torches in slot two. Supply five extra
+torches to player B. Keep hoppers, collectors and other storage away.
+
+1. Both open the same chest. Player A chooses Settings, Sort by Source,
+   Take into Hotbar first, Remember search On, Remember open tab On and
+   Use here. Return to Controls and search for Crude Torch. Player B
+   should still see both slots with the original settings.
+2. B takes the six torches. A should see zero results. B puts five back
+   and waits for the new result to appear for A. A takes the stack. Check
+   that A has five in the hotbar, B has six and the chest holds three ore.
+3. A reconnects while B stays in the world. Reopen the same chest. A's
+   saved search should still give zero results. B should see the ore.
+   Close the pages. Restart the server normally and repeat the count.
+4. B puts four torches back. Once A sees the result, A right-clicks for
+   one while B clicks for a stack. Either action can win. Count both
+   inventories and the chest together. Expect 11 torches and three ore.
+5. On a separate wall, equip a dyed Iron Pack. Look at it from the other
+   player's camera. Try opening it with a Return Tag while worn. Put it
+   down, lift it and count one pack. Try each front of a divided barrel
+   before and after rotating it. Check the item and lock you actually hit.
+
+For a useful report, record both players' Hytale builds, the ZIP name and
+whether it includes Lattice. For each step include the action, expected
+and actual counts, and what changed after rejoining. For display issues
+include the resolution, interface scale and a cropped screenshot. Remove
+account identifiers, server addresses and sign-in details from shared logs.
+
 Try the workshop
 
 1. Make a Field Pack at Workbench > Tinkering. Hold it and press Secondary.
@@ -62,7 +93,10 @@ Try the workshop
     the tool and durability. Press O to toggle the first socket.
 14. Fit a Reservoir and an Energy Cell in a Gold Pack. Each takes nine empty
     slots. In Fittings, click a water bucket in cargo. Connect a cable to
-    the placed pack, charge a drill, then lift and replace the pack.
+    the placed pack. Leave its menu open during a pipe and cable transfer.
+    Check that the exact cyan mB and amber E readings change and the menu
+    stays open. Charge a drill. Inspect both pockets from each side, lift the
+    pack and check both badges vanish. Replace it and check the balances.
 15. Use a Linking Tool on a controller and select Discover connected. Check
     the wall through Store Input and Store Output. Unlink the ports and
     confirm that the original drawer still holds the expected quantity.

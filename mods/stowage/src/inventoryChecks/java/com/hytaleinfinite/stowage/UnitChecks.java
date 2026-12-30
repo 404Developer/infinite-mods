@@ -12,6 +12,11 @@ final class UnitChecks {
     private UnitChecks() {}
 
     static void run(String metal) {
+        for (int max : new int[]{8000,32000,100000,500000}) {
+            check(PackGauges.notches(0,max)==0 && PackGauges.notches(1,max)==1, "Display the smallest paid amount");
+            check(PackGauges.notches(max/2,max)==5 && PackGauges.notches(max-1,max)==9
+                && PackGauges.notches(max,max)==10, "Only a full unit lights the last notch");
+        }
         var sample = new ItemStack(metal);
         for (var tier : StoreKind.TIERS) {
             for (var role : List.of(Fitting.TANK, Fitting.CELL)) {
@@ -84,6 +89,7 @@ final class UnitChecks {
         check(target != null && target.capacity() == 100_000 && target.accepts(Long.MAX_VALUE) == 1024, "Shared charger respects intake rate");
         var charged = target.add(900);
         interrupted(charged, sample);
+        failedCharger(charged, sample);
         var working = Pack.read(charged);
         var cell = PackUnit.of(working, Fitting.CELL);
         check(cell.stored == 900 && PackUnit.of(working, Fitting.TANK).stored == 1000, "Charge retains liquid");
@@ -105,6 +111,33 @@ final class UnitChecks {
         var full = PackUnit.of(working, Fitting.TANK);
         check(full.service(working, (short)0, false) && full.stored == 0 && full.liquid.isEmpty()
             && LiquidMeasure.WATER.equals(working.items().getItemStack((short)0).getItemId()), "Return exactly one water bucket");
+    }
+
+    /** A failing partner must not interrupt service for every pack in the world. */
+    private static void failedCharger(ItemStack charged, ItemStack tool) {
+        for (int fault=0; fault<7; fault++) {
+            int mode = fault;
+            var pack = Pack.read(charged);
+            var cell = PackUnit.of(pack, Fitting.CELL);
+            pack.items().setItemStackForSlot((short)1, tool, false);
+            var unregister = Rechargeable.register(item -> {
+                if (!tool.getItemId().equals(item.getItemId())) return null;
+                Long credit = item.getFromMetadataOrNull("Trial", com.hypixel.hytale.codec.Codec.LONG);
+                if (mode==0 || mode==1 && credit!=null) throw new IllegalArgumentException("Unsupported charge band");
+                return new Rechargeable(credit==null ? 0 : credit, mode==2 && credit!=null ? 750 : 600, 400, true,
+                    value -> switch (mode) {
+                        case 3 -> throw new IllegalStateException("Charger removed");
+                        case 4 -> null;
+                        case 5 -> item.withQuantity(2);
+                        default -> item.withMetadata("Trial", com.hypixel.hytale.codec.Codec.LONG, value - (mode==6 ? 1 : 0));
+                    });
+            });
+            try {
+                check(!cell.service(pack, (short)1, true) && cell.stored==900
+                    && tool.equals(pack.items().getItemStack((short)1))
+                    && PackUnit.of(pack,Fitting.CELL).stored==900, "No debit for a refused provider response " + mode);
+            } finally { unregister.run(); }
+        }
     }
 
     private static void interrupted(ItemStack charged, ItemStack replacement) {

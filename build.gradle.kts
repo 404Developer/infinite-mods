@@ -473,7 +473,7 @@ tasks.register("selfTest") {
         val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
             .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "stowage", "stowageFamily")
-        require(suite in suites || suite in partners || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
+        require(suite in suites || suite in partners || suite == "stowageRoutes" || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
             ?: when {
@@ -488,6 +488,7 @@ tasks.register("selfTest") {
             "stowageInterop" -> 55420
             "stowageMigration" -> 55421
             "stowageRecovery" -> 55422
+            "stowageRoutes" -> 55423
             else -> 55299 + suites.indexOf(suite)
         }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
@@ -563,7 +564,7 @@ tasks.register("selfTest") {
         }
         val subset = when (suite) {
             "direct" -> listOf(":api", ":kinetic")
-            "stowage", "stowageRecovery" -> listOf(":api", ":stowage")
+            "stowage", "stowageRecovery", "stowageRoutes" -> listOf(":api", ":stowage")
             "stowageInterop" -> listOf(":api", ":stowage", ":interop")
             "stowageMigration" -> emptyList()
             in partners -> listOf(":api", ":stowage", ":" + suite.removePrefix("stowage").removeSuffix("Restricted").lowercase())

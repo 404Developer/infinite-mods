@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -21,6 +22,7 @@ final class Collectors {
 
     static void register(StowagePlugin plugin) {
         var tracker = new BlockTracker(PlacedPack.type) {};
+        var badges = new ItemDisplays();
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         WorldTicks.register(world -> {
             if (world.getTick() % 10 != 0) return;
@@ -30,9 +32,12 @@ final class Collectors {
                 var slot = carry.pack();
                 if (slot != null) portable(world, slot, carry.at(), player.getUuid(), null, 0);
             }
-            for (long pos : tracker.positions(world)) {
+            var placements = tracker.positions(world);
+            badges.keep(world,placements);
+            for (long pos : placements) {
                 var placed = BlockEntities.get(PlacedPack.type, world, x(pos), y(pos), z(pos));
                 if (placed == null) continue;
+                placed.badges.update(badges,world,pos,placed);
                 if (Pack.hasService(placed.slot().get(), true)) MachineFeed.run(world, pos, placed);
                 portable(world, placed.slot(), centre(pos), null, placed, pos);
             }

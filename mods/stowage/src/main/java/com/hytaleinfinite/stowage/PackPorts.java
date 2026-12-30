@@ -85,7 +85,7 @@ final class PackPorts {
             if (!c.save(bag)) return 0;
             var result = bag.write(shell);
             return result != null && cell(Pack.read(shell)) != null && owner.slot().get() == shell
-                && (simulate || owner.slot().replace(shell, result)) ? moved : 0;
+                && (simulate || owner.updateLevels(shell, result)) ? moved : 0;
         }
     }
 
@@ -135,7 +135,7 @@ final class PackPorts {
             if (!u.save(bag)) return 0;
             var result = bag.write(shell);
             return result != null && owner.live(world, pos, null, null) && owner.slot().get() == shell
-                && (simulate || owner.slot().replace(shell, result)) ? moved : 0;
+                && (simulate || owner.updateLevels(shell, result)) ? moved : 0;
         }
     }
 }

@@ -52,6 +52,46 @@ $C.@PageOverlay {
       RenderItemQualityBackground: false; ShowScrollbar: false;
       Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
     }
+    Group #PackLiquidGauge { LayoutMode: Full; Visible: false;
+    Group { Anchor: (Left: 497, Top: 24, Width: 142, Height: 26); Background: #271d2c; }
+    Group { Anchor: (Left: 497, Top: 24, Width: 3, Height: 26); Background: #68e2e1; }
+    Label #PackLiquid { Anchor: (Left: 504, Top: 24, Width: 131, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #68e2e1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Group { Anchor: (Left: 18, Top: 118, Width: 7, Height: 140); Background: #816343; }
+    Group { Anchor: (Left: 18, Top: 121, Width: 7, Height: 134); Background: #130f1b; }
+      Group #PackLiquid0 { Anchor: (Left: 19, Top: 241, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid1 { Anchor: (Left: 19, Top: 228, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid2 { Anchor: (Left: 19, Top: 215, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid3 { Anchor: (Left: 19, Top: 202, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid4 { Anchor: (Left: 19, Top: 189, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid5 { Anchor: (Left: 19, Top: 176, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid6 { Anchor: (Left: 19, Top: 163, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid7 { Anchor: (Left: 19, Top: 150, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid8 { Anchor: (Left: 19, Top: 137, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+      Group #PackLiquid9 { Anchor: (Left: 19, Top: 124, Width: 5, Height: 11); Background: #68e2e1; Visible: false; }
+    }
+    Group #PackPowerGauge { LayoutMode: Full; Visible: false;
+    Group { Anchor: (Left: 644, Top: 24, Width: 142, Height: 26); Background: #271d2c; }
+    Group { Anchor: (Left: 644, Top: 24, Width: 3, Height: 26); Background: #ffd266; }
+    Label #PackPower { Anchor: (Left: 651, Top: 24, Width: 131, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffd266, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Group { Anchor: (Left: 459, Top: 118, Width: 7, Height: 140); Background: #816343; }
+    Group { Anchor: (Left: 459, Top: 121, Width: 7, Height: 134); Background: #130f1b; }
+      Group #PackPower0 { Anchor: (Left: 460, Top: 241, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower1 { Anchor: (Left: 460, Top: 228, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower2 { Anchor: (Left: 460, Top: 215, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower3 { Anchor: (Left: 460, Top: 202, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower4 { Anchor: (Left: 460, Top: 189, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower5 { Anchor: (Left: 460, Top: 176, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower6 { Anchor: (Left: 460, Top: 163, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower7 { Anchor: (Left: 460, Top: 150, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower8 { Anchor: (Left: 460, Top: 137, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+      Group #PackPower9 { Anchor: (Left: 460, Top: 124, Width: 5, Height: 11); Background: #ffd266; Visible: false; }
+    }
     Group #Guard0 { Anchor: (Left: 31, Top: 118, Width: 38, Height: 3); Background: #ffb02e; Visible: false; }
     Group #Pinned0 { Anchor: (Left: 31, Top: 159, Width: 38, Height: 3); Background: #ff8566; Visible: false; }
     Group #Memo0 { Anchor: (Left: 29, Top: 122, Width: 3, Height: 36); Background: #67e0ce; Visible: false; }

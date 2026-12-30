@@ -25,9 +25,23 @@ A column shares one compatible liquid across its loaded sections. Filling works 
 
 The player must stay within six blocks of the selected section or support. The whole source and both adjoining ends must be loaded to pack a column. All destination cells must be loaded and vacant, with no liquid, obstruction or occupant. The move respects world rules, live permissions and native break or placement vetoes. It rechecks the quote after payment. A rejected placement returns the case. A rejected lift restores removed sections and refunds the tape. If another system occupies a removed section during rollback, its sealed shell is returned separately. Stock changes invalidate a quote even if a pipe immediately restores the original quantity. A case exceeding the server metadata limit is refused before payment. Split a very tall column first.
 
+## Pause a live installation
+
+Open any section and choose **Pause ports**. This stops machine transfers through every member of the current column, including its controller connections. On a fluid drawer the same button covers all cells and its liquid utility. You can still move liquid by hand, manage fittings or pack the store. You need edit access to the whole bank. **Resume ports** restores the previous valves and cell choices. A paused column stays paused through packing and deployment. Check the new location before resuming, especially when a neighbouring tank feeds downwards.
+
+A packing offer expires on a changed balance. If the volume is moving, pause, review the new total and start the packing offer again. This leaves any liquid upstream in its own source. A machine that already had a port must find a fresh one after a pause, valve change, cell change or fitting edit.
+
+## Exchange a container
+
+Select the cell and hold the container when opening the store. **Pour into tank** takes from your hand and **Fill held container** takes from the store. A water tankard moves 250 mB. A wooden bucket or Infinite canister moves 1,000 mB. Fixed measures need room for the whole quantity and return the other container. Use a plain vessel. A personalised fixed measure stays in your hand unchanged.
+
+A compatible carried reservoir can move a partial quantity if its valve allows the direction. For example, pour a Circuitry Fluid Tank containing 1,547 mB into a Field Cistern containing 7,731 mB of the same liquid. The tank keeps 1,278 mB and the cistern takes 269 mB. A locked empty cell still requires its saved type.
+
 ## Faces, labels and inspection
 
 Use **Secondary** with a Linking Tool (`Stowage_Linking_Tool`). Choose the world face and cycle **Port** through both directions, output, input and closed. Each physical section remembers its own restrictions. A column combines them on that face. An unsided caller receives the intersection of the six faces. Controller routes and drawer pushers or pullers also respect these settings. A cached view checks the live placements and permissions on every use.
+
+On a two-way or four-way drawer, press **Side** to choose the world face, initially West. Cycle **All cells** through **Only cell 1**, **Only cell 2** and any remaining cells. Continue to return to **All cells**. The setting takes effect immediately and survives a move. The large cell buttons above it select your hand transfer independently. A pipe using the chosen side can reach only the allowed cells. A machine that gives no side must match every side, so selecting different cells on opposite sides blocks unsided transfer. A controller touching the drawer uses the actual contact face.
 
 **Counts**, **Samples**, **Locks**, **Tiers**, **Upgrades** and **Fill** change public readouts. A hidden fill level also hides the bar. Open a store with a Linking Tool or Link Key in hand to read hidden details. These switches do not grant ownership or change what an authorised inventory or stock interface can access. The [network guide](NETWORKS.md) explains inspection, operator permissions and orphan recovery.
 
@@ -69,7 +83,13 @@ The maximum-size test fills all four cells of a Max drawer to 2,147,483,647 mB e
 
 A clean generator run reproduced all 1,430 generated resource files byte for byte in the tested jar. Each cistern tier references 89 finish states in addition to its natural shape. The case uses a carried item icon. Finish textures use block assets, keeping the UI atlas at 66,700,776 of 67,108,864 pixels. The headless trials cover server interactions, UI data, permission changes and clean saves. They do not establish client rendering, mouse targeting or recovery from a process crash during a world edit.
 
-### Recorded results
+### Active transfer checks
+
+The [family trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/FlowTrials.java) starts a side inlet on the middle of three Field Cisterns after the first packing preview. It checks that the changed offer leaves all three tape rolls intact, denies the top section, pauses the column and packs it with three tape. The original supply and deployed column still contain **48,432 mB** in total after restart. The old connection cannot follow the moved section.
+
+[FlowBoundary](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/FlowBoundary.java) separately saves and unloads the upper half of a working two-section Cobalt bank together with its pipe and receiver. The lower 64,000 mB stays accessible. Reopening the upper half resumes the pull with **94,133 mB** across the source and receiver, and the old split and joined handles remain invalid. The [partner guide](PARTNERS.md) records the coordinated trials.
+
+### Earlier recorded results
 
 The isolated 0.8.3 trials used the installed server and matching assets, normal validation and an unchanged set of mod jars across each restart. Each boot exited successfully.
 

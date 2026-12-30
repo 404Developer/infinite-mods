@@ -54,7 +54,7 @@ public final class FluidTank implements TankExchange.Host {
 
     void step(World world, int x, int y, int z) {
         if (trays.step(store)) BlockEntities.markChanged(world, x, y, z);
-        if (store.amount() == 0) {
+        if (store.amount() == 0 || !FluidRoute.allowed(world, x, y, z, Direction.DOWN)) {
             return;
         }
         for (var below : FluidLookup.findAll(world, x, y - 1, z, Direction.UP)) {

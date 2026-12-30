@@ -5,7 +5,7 @@ Development build for Hytale 0.8.3. All the items below are Workbench recipes in
 ## Connect a workshop
 
 1. Place a `Store_Controller`. It can already reach its six immediate neighbours. Hold a `Linking_Tool` and use Secondary on the controller. Choose **Select controller**. The mark travels with this tool.
-2. Use Secondary on another store and choose **Link**. The tool shows the placement coordinates and current binding. For a drawer wall, set **First corner** at one drawer and **Link region** at the opposite drawer. Press again after checking the number. The inclusive box can contain up to 4,096 blocks. A protected or out-of-range drawer cancels the whole edit.
+2. Use Secondary on another store and choose **Link**. The tool shows the placement coordinates and current binding. For a drawer wall, set **First corner** at one drawer and **Link region** at the opposite drawer. Press again after checking the number. The inclusive box can contain up to 4,096 blocks. A protected or out-of-range drawer cancels the whole edit. Confirmation scans the area again. If a drawer was added, removed or changed, review the new selection before confirming.
 3. Use **Unlink** or **Unlink region** before assigning the drawer to another controller. Unlinked stores stay isolated until you choose **Allow discovery** or link them again. Unlinking a region skips unmarked drawers.
 4. Use **Inspect** to highlight accessible stores for eight seconds. **Clear selection** on a controller removes the marker and first corner from the tool. These marks and the selected controller identify places. They confer no permissions.
 
@@ -100,6 +100,47 @@ Use **Port** on a fluid drawer or cistern to configure world-face access. Each s
 The permission `stowage.network.recover` enables **Prune missing links** at a controller and **Clear orphan** at a store whose old controller is gone. Load the relevant locations first. Recovery checks existing permissions and identities and keeps a detached placement isolated. A live link must be removed normally.
 
 ## Verification
+
+### Test a route across a chunk boundary
+
+Run `gradlew.bat selfTest -PkineticTest=stowageRoutes` on a matching 0.8.3
+installation. This [two-boot trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageRoutes.java)
+needs only the API and Stowage gameplay jars. It uses an automated player
+for the Linking Tool and detached inventory slots for Return Tags.
+
+* One neighbour is visible at first. Connected discovery reaches the first
+  fifteen barrels, leaving the sixteenth private.
+* Placing a third drawer after reviewing two cancels the edit. Denying
+  the middle drawer on the next attempt changes no links. Reviewing all
+  three with permission links the group.
+* With one free space in the first locked drawer, two existing Copper Bars
+  in the middle drawer and an empty lock at the far end, inserting 25 bars
+  pays one at the first lock and 24 at the last. The middle two stay put.
+  An input, output and access point keep their own directions.
+* On reload, denying an intermediate barrel blocks the later members.
+  Unloading the far section leaves just two drawers visible. Querying the
+  controller repeatedly leaves that section unloaded. Old views cannot
+  write after it returns. The catalogue changes its revision on both
+  transitions.
+* All 64 pending Restock previews see 15 Copper Ore. Only the first
+  confirmation transfers stock. Retrying each request delivers nothing.
+  The one ore beyond the 15-block boundary stays where it was.
+
+### Reconnect two viewers
+
+The same command runs [two headless player sessions](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageSessions.java).
+One viewer searches for torches while the other empties the result and
+puts new stock in the same slot. With screen updates still unacknowledged,
+the old click leaves all five replacements in place. After acknowledgement
+the five reach the first player's hotbar. The second player has six.
+
+The search, selected tab, sort order and inventories survive a reconnection
+and a server restart. Two players then request one torch and a stack from
+the same four torches. The test checks every item. Placing a new
+chest at the same coordinates leaves the private override on the old chest.
+Use the [two-player check](PLAYTEST.txt) to repeat with real clients.
+
+### Earlier workshop trials
 
 The strict standalone workshop on the installed Hytale 0.8.3 server and assets passed 1,455 checks before shutdown and 239 after restart. The full family pass ran 1,534 and 265. The isolated network fixture also passed in both configurations. These are development results from successive builds.
 
