@@ -30,11 +30,13 @@ import static com.hytaleinfinite.api.world.Direction.*;
 public final class LatticePartnerTests extends JavaPlugin {
     private static final int X = 2053, Y = 198, Z = 2053;
     private static final String PEARL = "Trial_Pearl", BUNDLE = "Trial_Bundle", BRINE = "Trial:Brine";
-    private static final Compaction.Recipe RECIPE = new Compaction.Recipe("Trial:Bundle",List.of(PEARL,BUNDLE),List.of(4));
+    private static final Compaction.Recipe RECIPE = new Compaction.Recipe("Trial:Bundle",
+        List.of(PEARL,BUNDLE,"Trial_Casket"),List.of(4,3));
     private final boolean resume = System.getProperty("infinite.test","").endsWith("Resume");
     private volatile World world;
     private CompletableFuture<Boolean> warm;
     private Compaction.Registration recipe;
+    private PartnerPearls workshop;
     private int ticks, start, checks;
     private boolean done;
 
@@ -51,13 +53,15 @@ public final class LatticePartnerTests extends JavaPlugin {
         WorldTicks.register(w -> {
             if (w != world || done || !HytaleServer.get().isBooted()) return;
             try {
-                if (++ticks > 900) throw new AssertionError("Partner grid timed out");
+                if (++ticks > 3600) throw new AssertionError("Partner grid timed out");
                 if (warm == null) warm = PeerWorld.prepare(w,X,Y,Z,() -> true);
                 if (!warm.isDone()) return;
                 if (start == 0) {
                     check(warm.join(),"Pin the partner workshop");
+                    workshop = new PartnerPearls(world,resume,this::check,this::log);
                     start = ticks + 8;
                 }
+                if (ticks == start+26 && !workshop.ready()) { start++; return; }
                 if (ticks >= start) drive(ticks - start);
             } catch (Throwable failure) {
                 getLogger().atSevere().withCause(failure).log("[SelfTest] Partner grid failed at %d",ticks-start);
@@ -260,7 +264,7 @@ public final class LatticePartnerTests extends JavaPlugin {
         var expired = recipe;
         expired.close();
         check(block.count(1)==0 && grid.stored(pearl)==67 && grid.stored(bundle)==0,"Provider left, base units remain");
-        try (var replacement = Compaction.register(new Compaction.Recipe("Trial:Bundle",List.of(PEARL,BUNDLE),List.of(5)))) {
+        try (var replacement = Compaction.register(new Compaction.Recipe(RECIPE.id(),RECIPE.items(),List.of(5,3)))) {
             check(block.count(1)==0 && grid.stored(pearl)==67 && grid.stored(bundle)==0
                 && grid.transfer(bus,ResourceStack.item(bundle,1),true,false)==0,"Do not reinterpret paid stock under a new ratio");
             var three = ResourceStack.item(pearl,3);
@@ -306,7 +310,20 @@ public final class LatticePartnerTests extends JavaPlugin {
             "Brine expected " + stock + " mB, got " + grid.volume(BRINE) + " mB, water and lava isolated");
     }
 
+    @SuppressWarnings("try")
+    private void changeLastRatio() {
+        recipe.close();
+        workshop.reprice(false);
+        try (var replacement = Compaction.register(new Compaction.Recipe(RECIPE.id(),RECIPE.items(),List.of(4,4)))) {
+            workshop.reprice(false);
+        }
+        recipe = Compaction.register(RECIPE);
+        workshop.reprice(true);
+    }
+
     private void drive(int step) {
+        workshop.step(step);
+        if (step==141) changeLastRatio();
         if (step==0 && !resume) build();
         if (step==12 && !resume) stock();
         if (step==70) {
@@ -352,7 +369,7 @@ public final class LatticePartnerTests extends JavaPlugin {
             tank(8000,175,false);
             log("A03 add-on: 13 South in pack, 17 North " + (resume ? "delivered once" : "held in cell"));
             log("A06 add-on: 8,000 mB at drawer, 175 mB at bench, 725 mB recovered");
-            finish(true);
         }
+        if (workshop.complete(step)) finish(true);
     }
 }
