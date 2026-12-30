@@ -1,6 +1,38 @@
 # Stowage and Lattice network trials
 
-The combined `feature/stowage-lattice` branch exercises the real Storage Bus, a CPU and a live Stowage wall in a disposable 0.8.3 world. The 205-item workshop, based on [Stowage 87aece2](https://github.com/404Developer/infinite-mods/commit/87aece213f744cce49777eda8327226d2c6cdc38) and [Lattice 4b724e0](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7), passed 1,500 checks on the first boot and 797 on the second. The separate Lattice workshop also passed 4,214 and 3,237 checks before the merge of the 205-item Stowage build. These are automated server observations for the combined development code. They do not certify an unmodified Lattice build or a graphical client.
+The combined `feature/stowage-lattice` branch exercises the real Storage Bus,
+a crafting processor and a live Stowage wall in a disposable Hytale 0.8.3
+world. These automated checks use the integrated build and scripted players.
+For a multiplayer check, see [Two players and the last copper bar](#two-players-and-the-last-copper-bar).
+
+## Preview .4
+
+The [216-item workshop](https://github.com/404Developer/infinite-mods/tree/21d9f249ce38e3784c78fa2941dbb3278e2e3122)
+passed **3,032 checks** on the first boot and **1,939 after restart**.
+The SHA-256 digest of each of the eight player jars matched both the
+Hytale: Infinite client archive and the dedicated server ZIP for
+`0.0.10-stowage.4`. The test driver stays out of both packages.
+
+The [crafting trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java)
+reserved the drawer's last copper bar and two Fibre from the cell. A player's
+open Restock preview changed from **1 out** to **0 out** on confirmation.
+Confirming again left the pack empty. The suspended job survived a server
+restart and produced one Blank Fitting on resumption.
+
+In all 18 rounds of the [four-way trial](#contention-at-three-wall-sizes),
+exactly one of the Return Tag, Circuitry pipe, Glyph Rover and Lattice
+processor received or reserved the last bar. Each consumer won when given
+the first turn. A permission change after preview blocked both the tag
+and the bus until access returned. The catalogue reflected all 300 edits
+on each wall of 1, 64 and 256 stores on both boots, 1,800 edits in total.
+
+The [independent provider trial](#an-independent-item-and-fluid-provider)
+used the same eight jars with the test driver and Trial:Interop. It passed
+**2,627 checks** and **2,413 after restart**. A private inventory could
+not enter another portable store in either direction. Separately, the
+filter kept 13 South pearls in a pack and held 17 North pearls in a cell
+until the receiving bench reopened. The 17 arrived once. The hopper
+finished 2,048 deliveries with none waiting.
 
 Run the two boots in this checkout with JDK 25 and matching game assets.
 
@@ -9,6 +41,45 @@ Run the two boots in this checkout with JDK 25 and matching game assets.
 ```
 
 The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build/selftest-server` contain the results. Compare the jar list in `stowageLattice.jars.sha256` before comparing results across installations.
+
+## Two players and the last copper bar
+
+This is a manual check for the [eight-mod workshop](../../mods/lattice/STOWAGE-TEST.md).
+Use Hytale: Infinite on both PCs and the matching server ZIP in a disposable
+world with saving and simulation enabled. Start with empty inventories on
+the network. Disconnect other machines that could move the ingredients.
+
+1. Connect one empty Drawer to a Store Controller. Put a two-way
+   Storage Bus on the controller. On the powered Lattice network, use a
+   Pattern Terminal to encode one Blank Fitting. Load the pattern into the
+   Pattern Provider beside the Assembler. Include a Crafting Terminal, a
+   1K crafting processor and a drive with an item cell.
+2. Player one fits Restock into an Iron Pack and uses **Set list** to request
+   one copper bar. Move the sample bar into the drawer and lock the drawer
+   to copper. Leave the pack empty. Put exactly two Fibre in the cell.
+   Check the terminal sees one bar and two Fibre in total.
+3. Player one holds the Return Tag, uses the controller and chooses
+   **Bind held Return Tag here** and **Restock**. Leave the preview open
+   at **1 out**. Player two orders one Blank Fitting. Wait until the
+   processor has taken the ingredients or the fitting has arrived.
+4. Player one selects **Confirm transfer**. Expect **Things changed** and
+   **0 out**. Trying again must leave the pack empty. Let the order finish.
+   Check for one Blank Fitting, no copper and no Fibre after a restart.
+5. Reset the ingredients and remove the previous output. Reverse the order
+   by confirming Restock before placing the craft request. The bar should
+   be in the pack. The cell should retain both Fibre. Cancel any waiting
+   order and check that no fitting or extra bar appears.
+
+With a compatible claims provider, try a third round. Return the bar from
+the pack to the drawer. Open the **1 out** preview again. Before confirming,
+deny player one and the machines access to the drawer. Leave the controller
+accessible. The pack should stay empty and the terminal should lose sight
+of the bar.
+Restore access and check that the original bar is still in the drawer.
+Record the provider, the order of actions, the preview message and the
+balances at each destination. A scripted denial in the
+[server trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageContentionTests.java)
+does not verify a particular claims mod.
 
 ## An independent item and fluid provider
 
@@ -131,6 +202,8 @@ The [215-item workshop](https://github.com/404Developer/infinite-mods/commit/340
 An earlier wrench click hit the end beside the receiving barrel. That test could show the Rover collecting a bar, but could not demonstrate four-way competition. The corrected test points towards the controller and checks the flow at both ends of the pipe.
 
 ## Cost of observing a wall in the 205-item build
+
+The 205-item workshop, based on [Stowage 87aece2](https://github.com/404Developer/infinite-mods/commit/87aece213f744cce49777eda8327226d2c6cdc38) and [Lattice 4b724e0](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7), passed 1,500 checks on the first boot and 797 on the second. The separate Lattice workshop also passed 4,214 and 3,237 checks before the merge of the 205-item Stowage build.
 
 Each wall ran for 120 idle tick intervals and 120 edits, repeated after restart. Every busy interval includes inserting or withdrawing one iron bar and asking the bus for a fresh count. The server saw all 720 changes. The [control world](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageControlClock.java) kept an empty Void section active in the same server process. Only complete intervals within the measured window count towards the control.
 
