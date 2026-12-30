@@ -10,6 +10,25 @@ Run the two boots in this checkout with JDK 25 and matching game assets.
 
 The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build/selftest-server` contain the results. Compare the jar list in `stowageLattice.jars.sha256` before comparing results across installations.
 
+## Removing a live link and recovering a save
+
+[The eight-mod playtest](https://github.com/404Developer/infinite-mods/commit/918c8b774b2dc56605b8c7cf4f5e88d435578a0b)
+passed the 18-boot migration with the six published 0.0.10 jars as a baseline.
+The upgraded world was copied separately for each provider removal. After
+removing Lattice and restoring it on the same copy, a stamped Basic Card
+kept its identity. The final boot used a copy of the original world with the
+original mods. See [recovery](../../mods/stowage/INTEROP.md#recovery).
+
+The [live link trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeRoutes.java)
+on those player jars passed as part of 1,772 checks followed by 859 on restart.
+A Linking Tool added a Drawer with seven copper to a powered storage bus via
+a controller. Both withdrawal and insertion were previewed. Unlinking through
+the tool closed the earlier source and destination handles. Neither the cached
+handles nor the grid could move the seven, which remained available locally.
+Linking again restored the offer. Denying the controller after preview blocked
+the next payment. Permitting it let one withdrawal take three. Both the
+restarted grid and the local Drawer showed four.
+
 ## Repeated routes in the 216-item workshop
 
 The [216-item build](https://github.com/404Developer/infinite-mods/commit/9f5583bbad1a5da0b02df43bed88ef39a5b640aa) combines

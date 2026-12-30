@@ -14,7 +14,10 @@ import com.hytaleinfinite.lattice.Device;
 import com.hytaleinfinite.lattice.NetworkView;
 import com.hytaleinfinite.lattice.ResourceStack;
 import com.hytaleinfinite.stowage.Cabinet;
+import com.hytaleinfinite.stowage.NetworkPage;
+import com.hytaleinfinite.stowage.NetworkTool;
 import com.hytaleinfinite.stowage.StorePage;
+import org.joml.Vector3i;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -32,6 +35,7 @@ final class StowageLatticeRoutes {
     private final ItemStack copper = new ItemStack("Ore_Copper");
     private Device oldBus;
     private NetworkView oldGrid;
+    private ItemPort source, input;
 
     StowageLatticeRoutes(World world,BiConsumer<Boolean,String> check,Consumer<String> log) {
         this.world = world;
@@ -69,12 +73,17 @@ final class StowageLatticeRoutes {
         }
         put(15,2,"Lattice_Drive");
         put(16,2,"Lattice_Creative_Energy_Cell");
+        put(22,0,Cabinet.CONTROLLER);
+        put(22,1,"Lattice_Storage_Bus");
+        put(22,2,"Lattice_Creative_Energy_Cell");
+        put(25,0,Cabinet.DRAWER);
     }
 
     private void prime() {
-        for (int x : new int[]{0,1,8,15,16}) node(x,1).configure(NORTH,null,0,0);
+        for (int x : new int[]{0,1,8,15,16,22}) node(x,1).configure(NORTH,null,0,0);
         for (int x : new int[]{-1,2}) node(x,1).configure(SOUTH,null,0,0);
         node(9,0).configure(WEST,null,0,0);
+        test(port(25).insert(copper.withQuantity(7),false)==7,"A07 seed detached drawer");
         var rack = node(15,2);
         rack.bays().setItemStackForSlot((short)0,new ItemStack("Lattice_Item_Cell_1K"),false);
         rack.changed();
@@ -160,6 +169,65 @@ final class StowageLatticeRoutes {
         log.accept("A02: empty remembered tray preferred over a plain chest and drive");
     }
 
+    private void openTool(PretendPlayer user, int dx) {
+        user.stand(X+dx+.5,Y,Z+2.5);
+        var page = NetworkPage.open(world,user.ref(),new Vector3i(X+dx,Y,Z));
+        test(page!=null,"A07 Linking Tool page");
+        user.open(page);
+    }
+
+    @SuppressWarnings("try")
+    private void unlink(PretendPlayer user, ItemContainer belt, int t, boolean resume) {
+        if (t<0 || t>85) return;
+        var bus = node(22,1);
+        var grid = bus.network();
+        var order = ResourceStack.item(copper,7);
+        if (resume) {
+            if (t==0) test(bus.online() && grid.stored(copper)==4 && grid.transfer(bus,order,false,true)==4
+                && copper.withQuantity(4).equals(port(25).extract(7,i->true,true)),"A07 relinked member after restart");
+            return;
+        }
+        switch (t) {
+            case 0 -> {
+                test(bus.online() && grid.stored(copper)==0,"A07 unlinked drawer starts private");
+                belt.clear();
+                belt.setItemStackForSlot((short)0,new ItemStack(NetworkTool.LINK),false);
+                openTool(user,22);
+            }
+            case 5 -> user.click("Select");
+            case 10,25,52,80 -> user.dismiss();
+            case 15,30,60 -> openTool(user,25);
+            case 20,65 -> user.click("Add");
+            case 35 -> {
+                var wall = port(22);
+                test(grid.stored(copper)==7 && grid.transfer(bus,order,false,true)==7
+                    && grid.transfer(bus,order,true,true)==7,"A07 link and bidirectional preview");
+                source = wall.stockSources().getFirst();
+                input = wall.stockInputs(copper).getFirst();
+                test(source.canExtract() && input.canInsert(),"A07 preview live member handles");
+            }
+            case 40 -> user.click("Remove");
+            case 45 -> {
+                test(!source.canExtract() && !input.canInsert() && source.extract(7,i->true,false)==null
+                    && input.insert(copper,false)==0,"A07 both member handles closed on unlink");
+                test(grid.stored(copper)==0 && grid.transfer(bus,order,false,false)==0
+                    && grid.transfer(bus,order,true,false)==0 && copper.withQuantity(7).equals(port(25).extract(25,i->true,true)),
+                    "A07 settlement cannot spend or credit a detached member");
+            }
+            case 70 -> {
+                test(grid.transfer(bus,order,false,true)==7,"A07 fresh preview after linking again");
+                try (var deny = MachinePermissions.register(c -> c.world()==world && c.x()==X+22 && c.y()==Y && c.z()==Z
+                        ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS)) {
+                    test(grid.stored(copper)==0 && grid.transfer(bus,order,false,false)==0
+                        && grid.transfer(bus,order,true,false)==0,"A07 revoke access at the controller");
+                }
+                test(grid.transfer(bus,ResourceStack.item(copper,3),false,false)==3 && grid.stored(copper)==4
+                    && copper.withQuantity(4).equals(port(25).extract(25,i->true,true)),"A07 fresh settlement takes three once");
+                log.accept("A07: detached drawer vetoed both settlements, relinked and debited 3 of 7");
+            }
+        }
+    }
+
     void play(int step,boolean resume,PretendPlayer user,ItemContainer belt) {
         if (!resume && step==0) layout();
         if (!resume && step==14) prime();
@@ -190,5 +258,6 @@ final class StowageLatticeRoutes {
             log.accept("A01 A03 A06 A07: two Interfaces, Armoury aliases, claim changes and restored tank faces");
         }
         remembered(user,belt,step-(resume ? 260 : 650),resume);
+        unlink(user,belt,step-(resume ? 145 : 690),resume);
     }
 }

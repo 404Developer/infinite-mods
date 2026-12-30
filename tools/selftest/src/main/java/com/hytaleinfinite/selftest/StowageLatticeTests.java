@@ -898,7 +898,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         else if (step == 230) verifyCraft();
         knead(step);
         privateStock(step);
-        int trial = step - (resume ? 480 : 720);
+        int trial = step - (resume ? 480 : 800);
         if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log,clock);
         if (trial < 0) return;
         if (trial == 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD)) {
