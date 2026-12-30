@@ -1,20 +1,26 @@
 Infinite Stowage | Unreleased workshop playtest
 
-Use a separate Hytale 0.8.x test instance and a fresh world. The jars were built
-against 0.8.3. Use a matching server and game assets. Keep validation enabled.
-The 0.8.3 server tests passed with matching game assets. This is an unreleased
-build. Keep the trial separate from your normal pack and saved worlds.
+Install through Hytale: Infinite
 
-Installation
+1. Close any running game. Open the Hytale: Infinite launcher and select
+   Modpacks, then From a .infpack file… under Install from elsewhere.
+   Use Infinite-Stowage-playtest.infpack for the seven-mod workshop or
+   Infinite-Stowage-Lattice-playtest.infpack for all eight mods.
+2. Select the new Stowage or Stowage + Lattice instance. Check its Mods list,
+   press Play and start a fresh disposable world. Use Hytale 0.8.3. Let
+   Infinite handle any official Hytale sign-in or game update it requests.
+   The launcher sets up the instance's enabled mods for new worlds.
+3. Keep each preview separate. For a later build of the same preview, back
+   up the test world, then use Update from file… in its instance settings.
+   Return to your regular instance to play the published pack. Do not
+   extract the .infpack or copy jars into the regular game's Mods folder.
 
-1. Close the game or stop the test server. Back up saves and existing mods.
-2. Extract this ZIP outside the game folder. Move older Infinite jars out of
-   the test instance first. These jars share version numbers with the release.
-3. Copy the contents of Mods into the test instance's Mods folder. For plain
-   Hytale on Windows the usual folder is %APPDATA%\Hytale\UserData\Mods.
-   For a dedicated server use its mods folder. Keep the supplied jars together.
-4. Enable the mods in the new world's settings. If startup fails, keep the log
-   and note your Hytale version. Revert by restoring the previous mods and save.
+Dedicated test server only
+
+Use the companion ZIP from the same build in a new server directory. Check
+SHA256SUMS.txt against the extracted Mods folder and copy that complete set
+into the stopped server's mods folder. Use matching 0.8.3 server and assets.
+Keep validation enabled and never use an existing world for the trial.
 
 Two players | quick check before the longer workshop
 
@@ -41,7 +47,7 @@ torches to player B. Keep hoppers, collectors and other storage away.
    down, lift it and count one pack. Try each front of a divided barrel
    before and after rotating it. Check the item and lock you actually hit.
 
-For a useful report, record both players' Hytale builds, the ZIP name and
+For a useful report, record both players' Hytale builds, the pack filename and
 whether it includes Lattice. For each step include the action, expected
 and actual counts, and what changed after rejoining. For display issues
 include the resolution, interface scale and a cropped screenshot. Remove
@@ -194,7 +200,7 @@ Check the physical displays in Adventure mode
   it after restarting and release on an empty three-by-three patch. Check
   the original animal returns once and the pack remains usable.
 
-Record the test ZIP name, active mods, actions and counts before and after any
+Record the .infpack filename, active mods, actions and counts before and after any
 problem. Include the server log and a screenshot of the screen if possible.
 
 Guide https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md

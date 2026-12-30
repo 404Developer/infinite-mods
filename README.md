@@ -41,6 +41,10 @@ The [Linking Tool](mods/stowage/NETWORKS.md) can mark up to 256 drawers.
 If your server stops mid-transfer, follow the [shared storage recovery steps](mods/stowage/NETWORKS.md#interrupted-shared-saves).
 See the [development build and trials](docs/stowage/development.md) for controls and limits.
 Stowage is unreleased and the published pack still contains the six jars above.
+For the [Stowage playtest](mods/stowage/README.md), run `./gradlew stowagePlaytest`.
+In **Hytale: Infinite**, open **Modpacks → From a .infpack file…** and choose the file under
+`build/stowage-test`. Play the new instance in a fresh Hytale 0.8.3 world.
+The combined `feature/stowage-lattice` preview installs as a separate instance.
 Try the [family workshop](mods/stowage/PARTNERS.md) or the [independent provider and migration trials](mods/stowage/INTEROP.md).
 
 ## Program a Glyph Terminal
@@ -888,7 +892,8 @@ compiling needs no game install; the tasks that run the mods need Hytale install
 ./gradlew selfTest   # starts a headless server with a world, builds test machines, checks them
 ./gradlew selfTest -PkineticTest=glyph  # checks the Glyph workshop and restarts the server
 ./gradlew :stowage:checkInventory       # tests pack saves, stores, fluid handling and routing without a game install
-./gradlew stowagePlaytest               # writes build/stowage-test/Infinite-Stowage-playtest.zip without deploying
+./gradlew stowagePlaytest               # builds the launcher .infpack and companion server ZIP without deploying
+./gradlew selfTest -PkineticTest=stowageLogin   # round-trips all 52 Hytale asset packets used during login
 ./gradlew selfTest -PkineticTest=stowage        # tests API and Stowage across a server restart
 ./gradlew selfTest -PkineticTest=stowageFamily  # real partner machines, crops, cases, Rover and pipes
 ./gradlew selfTest -PkineticTest=stowageInterop # independent provider, native furnace and chest

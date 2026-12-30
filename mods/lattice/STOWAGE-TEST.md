@@ -1,7 +1,8 @@
 # Stowage and Lattice compatibility playtest
 
-Use a fresh test world and a matching Hytale 0.8.3 installation. Follow the
-installation steps in README.txt with **all eight jars in this ZIP**. The
+In Hytale: Infinite, open **Modpacks** and choose **From a .infpack file…**.
+Install `Infinite-Stowage-Lattice-playtest.infpack`, select **Stowage + Lattice**,
+check all eight mods and press **Play**. Use a fresh test world on Hytale 0.8.3. The
 combined build includes Lattice 0.1.0 from `feature/lattice` at `4b724e0d8` and
 Stowage from `feature/stowage`, with compatibility changes in
 [feature/stowage-lattice](https://github.com/404Developer/infinite-mods/tree/feature/stowage-lattice).
@@ -44,7 +45,7 @@ pack has not changed.
    9,001 and up to 25 copper per native withdrawal. After restart, check that
    withdrawing the full amount once exhausts the same balance.
 
-Record the ZIP name, active filters, power, before and after quantities and
+Record the .infpack filename, active filters, power, before and after quantities and
 any errors. Real client rendering, multiplayer races and large networks need
 separate checks. Back up the test save before changing builds.
 
@@ -52,6 +53,6 @@ separate checks. Back up the test save before changing builds.
 
 Run `./gradlew checkMods selfTest -PkineticTest=stowageLattice` with a JDK 25
 installation and the matching server and assets. The test-only plugin runs in
-a disposable world and reopens it. It is excluded from the ZIP. For details see
+a disposable world and reopens it. It is excluded from both player and server archives. For details see
 [the test source](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java)
 and [the compatibility table](../../docs/stowage/compatibility.md).

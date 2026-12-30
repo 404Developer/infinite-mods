@@ -85,7 +85,7 @@ The [Lattice branch](https://github.com/404Developer/infinite-mods/commit/4b724e
 
 ## Verification and handover
 
-From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task assembles a separate ZIP in `build/stowage-test` with [installation instructions](../../mods/stowage/PLAYTEST.txt), licences and checksums for the player jars. Use a matching 0.8.3 server and game assets for the last six. The
+From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task writes an importable `.infpack` in `build/stowage-test` and a matching dedicated server ZIP. Follow the [installation instructions](../../mods/stowage/PLAYTEST.txt) to create a separate instance in Hytale: Infinite. Use matching 0.8.3 server and game assets for the remaining commands. The
 [recovery test](../../mods/stowage/NETWORKS.md#reproduce-an-interrupted-save) deliberately interrupts its own disposable server.
 Individual Stowage boots have a 20-minute timeout. Use `-PselfTestTimeoutMinutes` to change it.
 
@@ -94,6 +94,7 @@ Individual Stowage boots have a 20-minute timeout. Use `-PselfTestTimeoutMinutes
 .\gradlew.bat checkItemVisuals checkUiTranslations checkUiAtlas checkParticles
 .\gradlew.bat stowagePlaytest
 .\gradlew.bat checkMods
+.\gradlew.bat selfTest -PkineticTest=stowageLogin
 .\gradlew.bat selfTest -PkineticTest=stowage
 .\gradlew.bat selfTest -PkineticTest=stowageFamily
 .\gradlew.bat selfTest -PkineticTest=stowageInterop
@@ -131,7 +132,8 @@ The [Field Guide](https://github.com/404Developer/infinite-docs/tree/cfcf9ad0add
 | Seven-mod strict workshop | All seven jars in checkpoint `9b45ce5aa` passed 1,387 checks and 258 after restart. The [pack utility trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/PackUnitTests.java) charged a Circuitry drill by 512 E, retained 988 E, moved the drill to its low-charge model and kept 1,750 mB of water. Lifting the pack invalidated open ports. Both resources and the face settings survived replacement and restart. |
 | Independent Lattice provider | The [combined test branch](https://github.com/404Developer/infinite-mods/blob/b61ab14de79bde1c2ec74e7fade1faec1c3ebfe1/docs/stowage/network-trials.md#an-independent-item-and-fluid-provider) checked 32 harnesses with distinct serial numbers, a changing recipe, exact item filtering, 17-item stack sizes and a registered fluid. The test add-on stays outside the playtest archive. |
 | Integrated Lattice branch | At `66cc27991` with 192 Stowage items, 296 checks passed on first boot and 40 on reload. They include routing ties, an export to a full barrel, 9,001 copper in a placed pack, a suspended job and a stale Return Tag preview. See the [specific trial conditions](compatibility.md#digital-storage-trials). |
-| Playtest ZIP | Generate the seven-mod archive with `stowagePlaytest` in the Stowage checkout. Use a separate archive built from the combined branch for Lattice. Always retain the checksum file and test only one set of jars at a time. |
+| Launcher installation | Import `Infinite-Stowage-playtest.infpack` from this branch or `Infinite-Stowage-Lattice-playtest.infpack` from the combined checkout. The [Infinite installer](https://github.com/404Developer/hytale-infinite/tree/46f3360b18a03665658cec9bad68e4cdad76d44d) accepted both offline with no warnings. Its world rules enabled seven and eight mods respectively. Isolated folder handover restored the original test files, preserved a save through an update and refused a switch between pack IDs. The published pack remains separate. |
+| Client login data | The earlier eight-mod build exceeded Hytale’s 1,677,721,600-byte block packet limit. The visual states now refer back to their family without repeating every sibling. Hytale 0.8.3 encoded and decoded 52 asset packets on each branch. The seven-mod block packet measured 435,743,205 bytes and the eight-mod one 452,655,838 bytes. This checks the protocol. A graphical client must still render the blocks and open the screens. |
 | Server validation | Matching Hytale 0.8.3 server and assets passed strict validation with seven mods and separately with Lattice. The [controller workshop](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/NetworkTests.java) with API and Stowage passed 1,309 checks and 229 after restart. This run preceded the dedicated pack utility tests. |
 | Stack and field kit workshop | All seven jars at [28aecb123](https://github.com/404Developer/infinite-mods/commit/28aecb123445689a09ac5f673324dc0d3ee73475) passed 1,676 checks and 277 after restart. The [stack trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageScaleTests.java) retained 2,147,483,718 copper and a placed pack's 20 units across reboot. A list for nine bars kept nine bars with an Advanced Compactor active. |
 | Infinite supply | The [supply trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageSupplyTests.java) checked an Adventure grant, Creative operator status, privilege removal with the screen open, a second user, a denied claim, protected slots and extraction through the controller. The 207-item workshop passed 1,743 checks alone and 260 after restart. With companions it passed 1,842 and 289. |
