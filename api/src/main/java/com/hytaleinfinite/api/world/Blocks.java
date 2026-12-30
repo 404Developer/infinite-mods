@@ -455,7 +455,7 @@ public final class Blocks {
         var ref = sectionRef(world, x, y, z);
         var section = section(world, x, y, z);
         var type = type(world, x, y, z);
-        var next = type == null ? null : type.getBlockForState(state);
+        var next = variant(type, state);
         if (ref == null || section == null || next == null) return false;
         long pos = BlockPos.pack(x, y, z);
         int id = BlockType.getAssetMap().getIndex(next.getId());
@@ -474,10 +474,33 @@ public final class Blocks {
         return true;
     }
 
+    /** Looks up an appearance without changing the world. Returns null for an undeclared state. */
+    @Nullable
+    public static BlockType variant(@Nullable BlockType type, @Nonnull String state) {
+        BlockType owner = stateOwner(type, state);
+        return owner == null ? null : owner.getBlockForState(state);
+    }
+
+    // Server-selected visual variants only repeat their own name in the client catalogue.
+    // Never borrow transitions from an unrelated block or override explicit local transitions.
+    @Nullable
+    private static BlockType stateOwner(@Nullable BlockType type, String state) {
+        if (type == null) return null;
+        if (type.getBlockForState(state) != null) return type;
+        if (!type.isState() || type.getState() == null) return null;
+        String current = type.getCurrentInteractionState();
+        var names = type.getState().getStateNames();
+        if (current == null || names == null || !names.contains(current)
+                || names.size() != (names.contains(DEFAULT_STATE) ? 2 : 1) || type.getBlockForState(current) != type) return null;
+        BlockType base = withoutState(type);
+        return base != type && base.getBlockForState(current) == type && base.getBlockForState(state) != null
+            ? base : null;
+    }
+
     private static boolean changeState(World world, int x, int y, int z, String state) {
         Ref<ChunkStore> ref = sectionRef(world, x, y, z);
-        BlockType type = type(world, x, y, z);
-        if (ref == null || type == null || type.getBlockForState(state) == null) {
+        BlockType type = stateOwner(type(world, x, y, z), state);
+        if (ref == null || type == null) {
             return false;
         }
         BlockOperations.setBlockInteractionState(world.getChunkStore(), ref, x, y, z, type, state, true);

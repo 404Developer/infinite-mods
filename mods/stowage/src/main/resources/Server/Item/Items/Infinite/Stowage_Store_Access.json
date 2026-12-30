@@ -105,7 +105,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Lightwood"
+            }
+          }
         },
         "Default_Finish_Natural_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -114,7 +119,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Blackwood"
+            }
+          }
         },
         "Default_Finish_Natural_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -123,7 +133,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Red"
+            }
+          }
         },
         "Default_Finish_Natural_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -132,7 +147,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Yellow"
+            }
+          }
         },
         "Default_Finish_Natural_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -141,7 +161,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Blue"
+            }
+          }
         },
         "Default_Finish_Natural_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -150,7 +175,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Orange"
+            }
+          }
         },
         "Default_Finish_Natural_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -159,7 +189,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Green"
+            }
+          }
         },
         "Default_Finish_Natural_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -168,7 +203,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Natural_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Natural_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Natural_Violet"
+            }
+          }
         },
         "Default_Finish_Lightwood_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -177,7 +217,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Natural"
+            }
+          }
         },
         "Default_Finish_Lightwood_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -186,7 +231,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Lightwood"
+            }
+          }
         },
         "Default_Finish_Lightwood_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -195,7 +245,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Blackwood"
+            }
+          }
         },
         "Default_Finish_Lightwood_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -204,7 +259,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Red"
+            }
+          }
         },
         "Default_Finish_Lightwood_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -213,7 +273,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Yellow"
+            }
+          }
         },
         "Default_Finish_Lightwood_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -222,7 +287,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Blue"
+            }
+          }
         },
         "Default_Finish_Lightwood_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -231,7 +301,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Orange"
+            }
+          }
         },
         "Default_Finish_Lightwood_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -240,7 +315,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Green"
+            }
+          }
         },
         "Default_Finish_Lightwood_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -249,7 +329,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Lightwood_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Lightwood_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Lightwood_Violet"
+            }
+          }
         },
         "Default_Finish_Blackwood_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -258,7 +343,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Natural"
+            }
+          }
         },
         "Default_Finish_Blackwood_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -267,7 +357,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Lightwood"
+            }
+          }
         },
         "Default_Finish_Blackwood_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -276,7 +371,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Blackwood"
+            }
+          }
         },
         "Default_Finish_Blackwood_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -285,7 +385,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Red"
+            }
+          }
         },
         "Default_Finish_Blackwood_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -294,7 +399,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Yellow"
+            }
+          }
         },
         "Default_Finish_Blackwood_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -303,7 +413,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Blue"
+            }
+          }
         },
         "Default_Finish_Blackwood_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -312,7 +427,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Orange"
+            }
+          }
         },
         "Default_Finish_Blackwood_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -321,7 +441,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Green"
+            }
+          }
         },
         "Default_Finish_Blackwood_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -330,7 +455,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blackwood_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blackwood_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blackwood_Violet"
+            }
+          }
         },
         "Default_Finish_Red_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -339,7 +469,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Natural"
+            }
+          }
         },
         "Default_Finish_Red_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -348,7 +483,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Lightwood"
+            }
+          }
         },
         "Default_Finish_Red_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -357,7 +497,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Blackwood"
+            }
+          }
         },
         "Default_Finish_Red_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -366,7 +511,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Red"
+            }
+          }
         },
         "Default_Finish_Red_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -375,7 +525,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Yellow"
+            }
+          }
         },
         "Default_Finish_Red_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -384,7 +539,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Blue"
+            }
+          }
         },
         "Default_Finish_Red_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -393,7 +553,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Orange"
+            }
+          }
         },
         "Default_Finish_Red_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -402,7 +567,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Green"
+            }
+          }
         },
         "Default_Finish_Red_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -411,7 +581,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Red_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Red_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Red_Violet"
+            }
+          }
         },
         "Default_Finish_Yellow_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -420,7 +595,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Natural"
+            }
+          }
         },
         "Default_Finish_Yellow_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -429,7 +609,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Lightwood"
+            }
+          }
         },
         "Default_Finish_Yellow_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -438,7 +623,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Blackwood"
+            }
+          }
         },
         "Default_Finish_Yellow_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -447,7 +637,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Red"
+            }
+          }
         },
         "Default_Finish_Yellow_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -456,7 +651,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Yellow"
+            }
+          }
         },
         "Default_Finish_Yellow_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -465,7 +665,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Blue"
+            }
+          }
         },
         "Default_Finish_Yellow_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -474,7 +679,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Orange"
+            }
+          }
         },
         "Default_Finish_Yellow_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -483,7 +693,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Green"
+            }
+          }
         },
         "Default_Finish_Yellow_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -492,7 +707,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Yellow_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Yellow_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Yellow_Violet"
+            }
+          }
         },
         "Default_Finish_Blue_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -501,7 +721,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Natural"
+            }
+          }
         },
         "Default_Finish_Blue_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -510,7 +735,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Lightwood"
+            }
+          }
         },
         "Default_Finish_Blue_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -519,7 +749,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Blackwood"
+            }
+          }
         },
         "Default_Finish_Blue_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -528,7 +763,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Red"
+            }
+          }
         },
         "Default_Finish_Blue_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -537,7 +777,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Yellow"
+            }
+          }
         },
         "Default_Finish_Blue_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -546,7 +791,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Blue"
+            }
+          }
         },
         "Default_Finish_Blue_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -555,7 +805,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Orange"
+            }
+          }
         },
         "Default_Finish_Blue_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -564,7 +819,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Green"
+            }
+          }
         },
         "Default_Finish_Blue_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -573,7 +833,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Blue_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Blue_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Blue_Violet"
+            }
+          }
         },
         "Default_Finish_Orange_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -582,7 +847,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Natural"
+            }
+          }
         },
         "Default_Finish_Orange_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -591,7 +861,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Lightwood"
+            }
+          }
         },
         "Default_Finish_Orange_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -600,7 +875,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Blackwood"
+            }
+          }
         },
         "Default_Finish_Orange_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -609,7 +889,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Red"
+            }
+          }
         },
         "Default_Finish_Orange_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -618,7 +903,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Yellow"
+            }
+          }
         },
         "Default_Finish_Orange_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -627,7 +917,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Blue"
+            }
+          }
         },
         "Default_Finish_Orange_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -636,7 +931,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Orange"
+            }
+          }
         },
         "Default_Finish_Orange_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -645,7 +945,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Green"
+            }
+          }
         },
         "Default_Finish_Orange_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -654,7 +959,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Orange_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Orange_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Orange_Violet"
+            }
+          }
         },
         "Default_Finish_Green_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -663,7 +973,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Natural"
+            }
+          }
         },
         "Default_Finish_Green_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -672,7 +987,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Lightwood"
+            }
+          }
         },
         "Default_Finish_Green_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -681,7 +1001,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Blackwood"
+            }
+          }
         },
         "Default_Finish_Green_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -690,7 +1015,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Red"
+            }
+          }
         },
         "Default_Finish_Green_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -699,7 +1029,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Yellow"
+            }
+          }
         },
         "Default_Finish_Green_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -708,7 +1043,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Blue"
+            }
+          }
         },
         "Default_Finish_Green_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -717,7 +1057,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Orange"
+            }
+          }
         },
         "Default_Finish_Green_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -726,7 +1071,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Green"
+            }
+          }
         },
         "Default_Finish_Green_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -735,7 +1085,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Green_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Green_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Green_Violet"
+            }
+          }
         },
         "Default_Finish_Violet_Natural": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -744,7 +1099,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Natural.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Natural": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Natural"
+            }
+          }
         },
         "Default_Finish_Violet_Lightwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -753,7 +1113,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Lightwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Lightwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Lightwood"
+            }
+          }
         },
         "Default_Finish_Violet_Blackwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -762,7 +1127,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blackwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Blackwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Blackwood"
+            }
+          }
         },
         "Default_Finish_Violet_Red": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -771,7 +1141,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Red.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Red": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Red"
+            }
+          }
         },
         "Default_Finish_Violet_Yellow": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -780,7 +1155,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Yellow.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Yellow": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Yellow"
+            }
+          }
         },
         "Default_Finish_Violet_Blue": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -789,7 +1169,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Blue.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Blue": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Blue"
+            }
+          }
         },
         "Default_Finish_Violet_Orange": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -798,7 +1183,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Orange.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Orange": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Orange"
+            }
+          }
         },
         "Default_Finish_Violet_Green": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -807,7 +1197,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Green.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Green": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Green"
+            }
+          }
         },
         "Default_Finish_Violet_Violet": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -816,7 +1211,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Violet_Violet.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Violet_Violet": "*Stowage_Store_Access_State_Definitions_Default_Finish_Violet_Violet"
+            }
+          }
         },
         "Default_Finish_Frame_Darkwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -825,7 +1225,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Darkwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Darkwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Darkwood"
+            }
+          }
         },
         "Default_Finish_Frame_Deadwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -834,7 +1239,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Deadwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Deadwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Deadwood"
+            }
+          }
         },
         "Default_Finish_Frame_Drywood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -843,7 +1253,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Drywood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Drywood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Drywood"
+            }
+          }
         },
         "Default_Finish_Frame_Goldenwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -852,7 +1267,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Goldenwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Goldenwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Goldenwood"
+            }
+          }
         },
         "Default_Finish_Frame_Greenwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -861,7 +1281,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Greenwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Greenwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Greenwood"
+            }
+          }
         },
         "Default_Finish_Frame_Hardwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -870,7 +1295,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Hardwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Hardwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Hardwood"
+            }
+          }
         },
         "Default_Finish_Frame_Redwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -879,7 +1309,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Redwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Redwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Redwood"
+            }
+          }
         },
         "Default_Finish_Frame_Softwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -888,7 +1323,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Softwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Softwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Softwood"
+            }
+          }
         },
         "Default_Finish_Frame_Tropicalwood": {
           "CustomModel": "Blocks/Infinite/Stowage/Finishes/Store_Access_Default.blockymodel",
@@ -897,7 +1337,12 @@
               "Texture": "Blocks/Infinite/Stowage/Finishes/Frame_Tropicalwood.png",
               "Weight": 1
             }
-          ]
+          ],
+          "State": {
+            "Definitions": {
+              "Default_Finish_Frame_Tropicalwood": "*Stowage_Store_Access_State_Definitions_Default_Finish_Frame_Tropicalwood"
+            }
+          }
         }
       }
     }

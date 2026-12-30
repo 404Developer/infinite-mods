@@ -38,7 +38,7 @@ final class FinishOrder {
             return samePlacement(world) && (store != null ? store.available() : tank.intact() && !tank.busy)
                 && block != null && block == Blocks.type(world, x(pos), y(pos), z(pos))
                 && before.equals(Blocks.finish(world, x(pos), y(pos), z(pos)))
-                && block.getBlockForState(Blocks.finished(Blocks.state(world, x(pos), y(pos), z(pos)), finish)) != null;
+                && Blocks.variant(block, Blocks.finished(Blocks.state(world, x(pos), y(pos), z(pos)), finish)) != null;
         }
 
         boolean set(World world, String code) {

@@ -116,6 +116,7 @@ public final class StowageTests extends JavaPlugin {
                 if (!HytaleServer.get().isBooted()) return;
                 if (++tick == 1) {
                     log(resume ? "Reopening the workshop" : "Building the Stowage workshop");
+                    if (!resume) BlockCatalogue.verify(false, this::check, this::log);
                     w.getChunkStore().getChunkSectionReferenceAtBlockAsync(x(HOME), y(HOME), z(HOME));
                 }
                 if (tick > 1800 && tick > 1800 + extra.stream().mapToInt(s -> s.end + 12).sum())
