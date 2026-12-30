@@ -3,7 +3,7 @@ $C.@PageOverlay { LayoutMode: Middle;
  Group { Anchor: (Width: 674, Height: 683); Background: #b77d3f;
   Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }
   Group { Anchor: (Left: 12, Top: 12, Width: 650, Height: 50); Background: #43283e; }
-  Label #Title { Anchor: (Left: 29, Top: 12, Width: 500, Height: 50); Style: (FontSize: 21, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #Title { Anchor: (Left: 29, Top: 12, Width: 510, Height: 28); Style: (FontSize: 19, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: ""; }
   Button #Close { Anchor: (Left: 563, Top: 20, Width: 89, Height: 34); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label { Anchor: (Left: 14, Top: 0, Width: 65, Height: 34); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Close"; }
   }
@@ -66,7 +66,20 @@ $C.@PageOverlay { LayoutMode: Middle;
   Label #Tip0 { Visible: false; Anchor: (Left: 40, Top: 145, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Each section keeps its own liquid when lifted."; }
   Label #Tip1 { Visible: false; Anchor: (Left: 40, Top: 181, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Matching cisterns form a column of one liquid."; }
   Label #Tip2 { Visible: false; Anchor: (Left: 40, Top: 217, Width: 585, Height: 34); Style: (FontSize: 16, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Hold one tape per section to pack a whole column."; }
-  Label #Hand { Anchor: (Left: 28, Top: 313, Width: 620, Height: 30); Style: (FontSize: 16, TextColor: #ffdb89, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #Hand { Anchor: (Left: 29, Top: 39, Width: 510, Height: 21); Style: (FontSize: 14, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  Label #PortHint { Anchor: (Left: 36, Top: 308, Width: 408, Height: 40); Style: (FontSize: 15, TextColor: #cfbca5, RenderBold: true, VerticalAlignment: Center); Text: "Pause transfers before moving a live tank."; }
+  Button #PortFace { Anchor: (Left: 24, Top: 310, Width: 201, Height: 38); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #PortFaceText { Anchor: (Left: 14, Top: 0, Width: 177, Height: 38); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #PortCell { Anchor: (Left: 234, Top: 310, Width: 212, Height: 38); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label #PortCellText { Anchor: (Left: 14, Top: 0, Width: 188, Height: 38); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: ""; }
+  }
+  Button #PausePorts { Anchor: (Left: 455, Top: 310, Width: 195, Height: 38); Style: (Default: (Background: #593858), Hovered: (Background: #835175), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label { Anchor: (Left: 14, Top: 0, Width: 171, Height: 38); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Pause ports"; }
+  }
+  Button #ResumePorts { Anchor: (Left: 455, Top: 310, Width: 195, Height: 38); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
+  Label { Anchor: (Left: 14, Top: 0, Width: 171, Height: 38); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Resume ports"; }
+  }
   Button #Pour { Anchor: (Left: 24, Top: 355, Width: 201, Height: 42); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);
   Label { Anchor: (Left: 14, Top: 0, Width: 177, Height: 42); Style: (FontSize: 16, TextColor: #f2e9d6, RenderBold: true, VerticalAlignment: Center); Text: "Pour into tank"; }
   }

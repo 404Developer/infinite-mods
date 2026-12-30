@@ -35,7 +35,8 @@ public final class StorePage extends BlockScreen {
     private final WildsPanel wilds = new WildsPanel();
     private final ProcessingPanel work = new ProcessingPanel();
     private final ServicePanel services = new ServicePanel();
-    private ItemStack shell;
+    private ItemStack shell, levelsShown;
+    private long cargoRevision;
     private ReturnTrip.Slot selectedPack;
     private ReturnTrip.Slot selectedTag;
     private final StoreControls controls;
@@ -56,6 +57,7 @@ public final class StorePage extends BlockScreen {
         settings = wall == null ? null : new SettingsPanel(wall, carry.player(), controls);
         root = held = placed != null ? placed.slot() : wall == null ? carry.pack() : null;
         if (held != null) shell = held.get();
+        if (placed != null) cargoRevision = placed.cargoRevision();
     }
 
     public static StorePage open(PlayerRef player, Ref<ChunkStore> ref) {
@@ -83,8 +85,16 @@ public final class StorePage extends BlockScreen {
     @Override protected boolean isThere() {
         var carry = Carry.of(world, playerRef);
         if (carry == null) return false;
-        if (placed != null) return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
-            && placed.live(world, pack(x, y, z), null, playerRef.getUuid()) && held.get() == shell;
+        if (placed != null) {
+            if (carry.at().distanceSquared(x + .5, y + .5, z + .5) > 36
+                    || !placed.live(world, pack(x, y, z), null, playerRef.getUuid())) return false;
+            if (held.get() != shell) {
+                if (held != root || placed.cargoRevision() != cargoRevision) return false;
+                shell = held.get();
+            }
+            cargoRevision = placed.cargoRevision();
+            return shell != null;
+        }
         if (held != null) return root.equals(carry.pack()) && held.get() == shell && shell != null;
         return carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36 && wall.live() && !wall.root.channel() && wall.clearLid();
     }
@@ -152,6 +162,21 @@ public final class StorePage extends BlockScreen {
             : "Click to move a stack or right-click for one. Choose a pack action to preview.";
     }
 
+    @Override protected void showLive(View view) {
+        if (placed == null || held != root || levelsShown == shell || world.getTick() % 6 != 0) return;
+        var bag = Pack.read(shell);
+        if (bag == null) return;
+        PackGauges.draw(view, bag);
+        levelsShown = shell;
+        if (gear.open && gear.selected >= 0 && gear.selected < bag.sockets().getCapacity()) {
+            var module = bag.sockets().getItemStack(gear.selected);
+            if (PackUnit.role(Fitting.type(module))) {
+                var rule = FittingRule.read(module);
+                if (rule != null && rule.unit != null) view.text("#RigGauge", rule.unit.amount());
+            }
+        }
+    }
+
     @Override protected void show(View view) {
         var carry = Carry.of(world, playerRef);
         if (carry == null) return;
@@ -159,6 +184,10 @@ public final class StorePage extends BlockScreen {
         shell = currentPack == null ? null : currentPack.get();
         var bag = Pack.read(shell);
         boolean packView = held != null || wall.root.controller();
+        if (held != null) {
+            PackGauges.draw(view, bag);
+            levelsShown = shell;
+        }
         if (controls != null) controls.refresh();
         var store = controls == null ? null : controls.focus.root;
         boolean preferences = settings != null && settings.visible;

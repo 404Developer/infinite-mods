@@ -84,6 +84,7 @@ public final class StowagePlugin extends JavaPlugin {
             }
             for (String block : StoreKind.registered()) {
                 SignalReadings.register(block, (world, x, y, z, kind) -> {
+                    if (kind == SignalReadings.Kind.FLUID) return Cisterns.reading(world, x, y, z);
                     if (kind != SignalReadings.Kind.ITEMS) return null;
                     var port = Wall.open(world, pack(x, y, z), null, null);
                     return port == null ? null : port.reading();

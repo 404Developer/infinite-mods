@@ -23,6 +23,9 @@ public final class FluidPipe implements Component<ChunkStore> {
         .documentation("Faces that draw fluid.").add()
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (p, n) -> p.closed = n & 63, p -> p.closed)
         .documentation("Faces disconnected with a wrench.").add()
+        .append(new KeyedCodec<>("Inlets", Codec.INT_ARRAY), (p, n) -> {
+            if (n.length == Direction.ALL.length) p.inlets = n.clone();
+        }, p -> p.inlets).documentation("Next source reservoir on each pull face.").add()
         .append(new KeyedCodec<>("Next", Codec.INTEGER), (p, n) -> p.next = Math.max(-1, n), p -> p.next)
         .documentation("First outlet to try next time.").add().build();
 
@@ -35,6 +38,7 @@ public final class FluidPipe implements Component<ChunkStore> {
     private int exporting;
     private int fixed;
     private int next = -1;
+    private int[] inlets = new int[Direction.ALL.length];
     private long due;
     private long idleSince = -1;
     private int interval;
@@ -49,6 +53,8 @@ public final class FluidPipe implements Component<ChunkStore> {
     }
 
     void turn(java.util.function.UnaryOperator<Direction> turn) {
+        var previous = inlets.clone();
+        for (var face : Direction.ALL) inlets[turn.apply(face).ordinal()] = previous[face.ordinal()];
         pull = Direction.turnMask(pull, turn);
         closed = Direction.turnMask(closed, turn);
         controlled = Direction.turnMask(controlled, turn);
@@ -131,7 +137,17 @@ public final class FluidPipe implements Component<ChunkStore> {
         return first;
     }
 
+    /** Advance only after a paid pull. A full first cell cannot starve the rest of a shared face. */
+    int firstSource(Direction side, int count) {
+        return count < 2 ? 0 : Math.floorMod(inlets[side.ordinal()], count);
+    }
+
+    void pulled(Direction side, int index, int count) {
+        inlets[side.ordinal()] = (index + 1) % count;
+    }
+
     void restore(FluidPipe previous) {
+        inlets = previous.inlets.clone();
         pull = previous.pull;
         closed = previous.closed;
         controlled = previous.controlled;

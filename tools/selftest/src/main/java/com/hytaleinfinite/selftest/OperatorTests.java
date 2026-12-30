@@ -59,7 +59,8 @@ final class OperatorTests {
     private static final List<String> SERVER_RIGHTS = List.of("setgroup", "world", "world list", "world save", "world tps",
         "world tps reset", "world config", "world config seed", "world settings", "world settings ticking", "world settings ticking set",
         "world settings gamemode", "world settings gamemode set", "world settings keeploaded", "world settings keeploaded set",
-        "setticking", "time", "time dilation", "chunk", "chunk savequeue", "voice", "voice status", "instances", "instances spawn");
+        "setticking", "time", "time dilation", "chunk", "chunk savequeue", "voice", "voice status", "instances", "instances spawn",
+        "glyph protect", "glyph unprotect", "glyph track");
 
     private final SelfTest test;
     private final World world;
@@ -480,6 +481,7 @@ final class OperatorTests {
             new Case("STOP", false, 0, "stopping the server"),
             Case.never("setgroup nobody Default"), Case.never("world save"), Case.never("World TPS 30"), Case.never("worlds tps reset"),
             Case.never("setticking true"), Case.never("world settings ticking set true"), Case.never("time dilation 1"),
+            Case.never("glyph protect #17 program"), Case.never("glyph unprotect #17 program"), Case.never("glyph track start"),
             Case.never("chunk savequeue"), Case.never("voice status"), Case.never("instances spawn Nowhere"),
             new Case("world settings gamemode set Creative", true, 0, "setting the default game mode"),
             new Case("world settings keeploaded", true, 0, "reading which area stays loaded"),

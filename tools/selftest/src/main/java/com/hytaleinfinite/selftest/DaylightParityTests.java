@@ -140,7 +140,7 @@ final class DaylightParityTests {
     private void expect(Roof roof, Rig rig, int light) {
         String shown = light == 15 ? "open sky" : light == 0 ? "covered" : "shaded, light " + light + " / 15";
         var lines = Inspector.inspect(world, rig.x(0, 0), y, rig.z(0, 0));
-        int level = rig.level(0, 0, 0), wanted = DaylightSensor.strength(now(), light, here(rig.x(0, 0), rig.z(0, 0)), false);
+        int level = rig.level(0, 0, 0), wanted = DaylightSensor.strength(now(), light, skyAt(world, rig.x(0, 0), y, rig.z(0, 0)), false);
         // The one-second sample can be just across a level boundary.
         test.expect(lines.stream().anyMatch(line -> line.contains(shown)) && Math.abs(level - wanted) <= 1,
             "a sensor in the " + roof + " rig gets light " + light + " and gives " + wanted + ", gave " + level + " · " + lines
@@ -152,8 +152,10 @@ final class DaylightParityTests {
             .toLocalTime().toSecondOfDay();
     }
 
-    private Sky here(int x, int z) {
-        int weather = skies().getEffectiveWeatherIndex(zones(x, z).get(x & 31, y & 31, z & 31));
+    static Sky skyAt(World world, int x, int y, int z) {
+        var skies = world.getEntityStore().getStore().getResource(WeatherResource.getResourceType());
+        var area = world.getChunkStore().getStore().getComponent(Blocks.sectionRef(world, x, y, z), EnvironmentSection.getComponentType());
+        int weather = skies.getEffectiveWeatherIndex(area.get(x & 31, y & 31, z & 31));
         return Sky.of(Weather.getAssetMap().getAsset(weather));
     }
 

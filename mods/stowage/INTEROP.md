@@ -11,6 +11,14 @@ Register the provider during setup and undo the registration at shutdown. The
 has a compile-time dependency on the API alone. Its [rotating bench](../../tools/interop/src/main/java/example/interop/Bench.java)
 stores items, liquid and energy even with Stowage absent.
 
+The test provider registers brine in setup with
+`FluidContainers.register("Trial:Brine","Brine")`. A tank can keep an opaque
+liquid ID. For a digital catalogue or a sample canister, register a stable
+key and display name or use a supported game fluid. The [combined Lattice
+trial](https://github.com/404Developer/infinite-mods/blob/b61ab14de79bde1c2ec74e7fade1faec1c3ebfe1/docs/stowage/network-trials.md#an-independent-item-and-fluid-provider)
+left an unregistered liquid at its source. Once registered, brine reached
+the matching tank and resumed moving when the owner lifted a claim.
+
 * Resolve the **world face** touching the pipe. A closed face can return no
   port. Use the lookup on the world thread and recheck before a transfer. A
   component that rotates in place can keep its data while changing its sockets.
@@ -122,6 +130,31 @@ press Play again to hear the replacement. A second player nearby receives
 no playback packets. Closing the registration leaves both the original
 item and its spare recoverable. This checks the server events. Listen to
 timing, volume and transitions on a client before signing off the sound.
+
+## Charge an item from another mod
+
+Use `Rechargeable.register` during setup and undo the registration at shutdown.
+Return null for a stack you do not own. Report the charge, capacity and maximum
+intake per step. The writer receives the **new total**. Return a single updated
+stack with the same capacity, correct total and all unrelated data preserved.
+Only update the copy. A preview, filter or permission check can still refuse it.
+
+The [test add-on](../../tools/interop/src/main/java/example/interop/Interop.java)
+recognises a metered lens and ignores a plain one with the same item ID.
+[The live trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/PartnerChargeTests.java)
+puts that lens and a brine canister in one Gold Pack. The first automatic
+service pulse handles only the canister. A claim blocks both fittings and
+all four existing machine connections, including halfway through charging.
+
+| Balance | Start | Received in 100 rounds | Supplied in 100 rounds | Paid to the lens | Left in the pack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Brine | 1,000 mB | 7,300 mB | 4,200 mB | 0 mB | 4,100 mB |
+| Cell | 512 E | 27,100 E | 8,900 E | 12,037 E | 6,675 E |
+
+The lens accepts at most 137 E per pulse and keeps its serial number.
+[Seven refused responses](src/inventoryChecks/java/com/hytaleinfinite/stowage/UnitChecks.java)
+cover failures in the two lookups and writer, a missing item, an extra item,
+a changed capacity and a short credit.
 
 ## Test a full Armoury
 

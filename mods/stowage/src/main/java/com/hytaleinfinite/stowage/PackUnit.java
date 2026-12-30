@@ -98,10 +98,10 @@ final class PackUnit {
     String face() { return side == -1 ? "All faces" : Direction.ALL[side].name(); }
     String mode() { return switch (flow) { case 1 -> "Input"; case 2 -> "Output"; case 3 -> "Off"; default -> "Both"; }; }
 
-    /** The container and its contents change in the same detached pack edit. */
-    ItemStack service(ItemStack item, boolean auto) {
-        if (!Cargo.allowed(item) || item.getQuantity() != 1) return null;
-        if (!tank()) {
+    /** Either lookup and the writer can call another mod. A rejected charge must
+     * leave this slot alone and let the remaining packs continue their pulse. */
+    private ItemStack charge(ItemStack item) {
+        try {
             var target = Rechargeable.find(item);
             if (target == null) return null;
             long supplied = target.accepts(Math.min(rate(), stored));
@@ -113,7 +113,15 @@ final class PackUnit {
             if (credited == null || credited.capacity() != target.capacity() || credited.stored() != target.stored() + supplied) return null;
             stored -= supplied;
             return next;
+        } catch (RuntimeException unavailable) {
+            return null;
         }
+    }
+
+    /** The container and its contents change in the same detached pack edit. */
+    ItemStack service(ItemStack item, boolean auto) {
+        if (!Cargo.allowed(item) || item.getQuantity() != 1) return null;
+        if (!tank()) return charge(item);
         var from = LiquidMeasure.drain(item);
         if (from != null && (!auto || flow == 1)) {
             if (!fluid(from.liquid()) || !liquid.isEmpty() && !liquid.equals(from.liquid())

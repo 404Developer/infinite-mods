@@ -49,6 +49,7 @@ fluid: get, set, setradius
 gameflags: get, list, remove, set
 gamemode
 give: armor
+glyph: dump, queue, recipes, refit, shutdown, tp, turn-on, view
 gmask: clear, load, save
 goblins: debug, labresources, reset
 heal

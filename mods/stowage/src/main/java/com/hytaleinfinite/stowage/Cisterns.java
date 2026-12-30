@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
@@ -53,25 +54,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
         for (var id : Cistern.TYPES.keySet()) {
             SignalReadings.register(id, (world, x, y, z, kind) -> {
                 if (kind != SignalReadings.Kind.FLUID) return null;
-                var ports = FluidLookup.findAll(world, x, y, z, null);
-                if (ports.isEmpty()) return null;
-                long amount = 0, capacity = 0;
-                for (var port : ports) {
-                    amount += port.amount();
-                    capacity += port.capacity();
-                }
-                int signal = -1;
-                var tank = Cistern.at(world, BlockPos.pack(x, y, z));
-                if (tank != null && tank.intact()) {
-                    var tool = tank.fittings().tool();
-                    if (tool != null && tool.signal()) {
-                        var cell = tank.body(tool.cell());
-                        if (cell != null && cell.permitted(null, null)) {
-                            signal = new SignalReadings.Reading(kind, cell.amount(), cell.capacity()).level();
-                        }
-                    }
-                }
-                return new SignalReadings.Reading(kind, amount, capacity, signal);
+                return reading(world, x, y, z);
             }, SignalReadings.Kind.FLUID);
         }
         Inspector.register((world, x, y, z, lines) -> {
@@ -80,6 +63,11 @@ final class Cisterns extends RefSystem<ChunkStore> {
             var first = tank.body(0);
             if (first == null || !first.permitted(null, null)) return;
             if (!tank.name().isEmpty()) lines.add(tank.name());
+            if (first.paused()) lines.add("Ports paused");
+            if (!tank.links().hidden(16)) for (var side : com.hytaleinfinite.api.world.Direction.ALL) {
+                int cell = tank.selector(side);
+                if (cell > 0) lines.add(side + "   /   Cell " + cell);
+            }
             if (!tank.links().hidden(8)) lines.add(tank.id().substring(8).replace('_', ' '));
             if (!tank.links().hidden(16) && !tank.fittings().vacant()) {
                 var tool = tank.fittings().tool();
@@ -90,6 +78,25 @@ final class Cisterns extends RefSystem<ChunkStore> {
                 if (port != null && port.permitted(null, null)) lines.add(summary(tank, i, port));
             }
         });
+    }
+
+    /** Direct drawers can override signal strength. A controller reports all accessible physical cells once. */
+    static SignalReadings.Reading reading(World world, int x, int y, int z) {
+        var ports = FluidLookup.findAll(world, x, y, z, null);
+        if (ports.isEmpty()) return null;
+        var tank = Cistern.at(world, BlockPos.pack(x, y, z));
+        var tool = tank != null && tank.intact() ? tank.fittings().tool() : null;
+        var chosen = tool != null && tool.signal() ? tank.body(tool.cell()) : null;
+        long amount = 0, capacity = 0;
+        int signal = -1;
+        for (var port : ports) {
+            amount += port.amount();
+            capacity += port.capacity();
+            if (chosen != null && FluidLookup.identity(port) == chosen) {
+                signal = new SignalReadings.Reading(SignalReadings.Kind.FLUID, port.amount(), port.capacity()).level();
+            }
+        }
+        return new SignalReadings.Reading(SignalReadings.Kind.FLUID, amount, capacity, signal);
     }
 
     static String summary(Cistern tank, int index, FluidPort port) {

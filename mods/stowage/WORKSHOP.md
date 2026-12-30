@@ -71,6 +71,12 @@ Each item, compacting or fluid drawer has one utility socket alongside capacity 
 * `Stowage_Drawer_Obsidian` grows one `Stowage_Obsidian` per operation in an ordinary item drawer. Place water on the selected side and lava opposite. This glass also has a Workbench recipe and is used for the Max fitting.
 * `Stowage_Drawer_Overflow` requires a full locked front, matching plain supplies in hand and explicit confirmation within 150 ticks. Only the held stack is discarded. `Stowage_Drawer_Provider` requires Creative mode for installation and use. Request up to one stack of a locked plain sample. Both are manual only. Neither changes the behaviour of external ports.
 
+On a fluid drawer, **Front** chooses which reservoir the fitting works on. **Side** in the fitting row chooses its neighbour. The **Side** and **Only cell** buttons above the transfer row limit access from machines, including a running liquid fitting. For a puller, the chosen front must be available on its intake side. **Pause ports** suspends liquid transfers without removing the fitting or changing its interval.
+
+You can return a capacity fitting during a transfer if the contents still fit. If the level has changed, review the new amount and retry. A full smaller cell leaves the excess in the source. Pause ports first on a fast line. The [liquid guide](COLUMNS.md) covers existing pipe connections and moving the entire bank.
+
+In the [family transfer trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/FlowTrials.java), a four-way Fluid Drawer starts with 6,899 mB of lava and an ×8 fitting. Its puller faces 3,301 mB above. An access denial stops intake. After permission returns the player recovers one fitting while the puller is running. The cell stops at 8,000 mB and 2,200 mB remains above. A different drawer with more than its base limit refuses removal and keeps its Max fitting.
+
 ## Frames and seven-piece barrels
 
 Open the **Finishing Bench** with a **Finishing Brush**. **Timber frames** offers the eleven plank families available in the local game assets. A single choice coordinates the body and trim. On an untreated frame, this costs two matching planks. The original independent body and trim palette still includes Lightwood and Blackwood, the six flower colours, dye mixing and washing.

@@ -45,6 +45,23 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
         .build();
 
     private PackPorts.Tank tank;
+    final PackGauges.Badges badges = new PackGauges.Badges();
+    // A meter payment changes the encoded shell, but not the cargo or its controls.
+    // All other replacements, including a different item from a listener, retire open views.
+    private long cargoRevision;
+    private ItemStack levelPayment;
+
+    long cargoRevision() { return cargoRevision; }
+
+    boolean updateLevels(ItemStack before, ItemStack next) {
+        if (levelPayment != null) return false;
+        levelPayment = next;
+        try {
+            return slot.replace(before, next);
+        } finally {
+            levelPayment = null;
+        }
+    }
     @Override public FluidPort fluidPort(Direction face) { return tank == null ? null : tank.view(face); }
 
     private String kind;
@@ -234,7 +251,10 @@ public final class PlacedPack implements Component<ChunkStore>, ItemPorts, Fluid
                 buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
             }
             placed.tank = new PackPorts.Tank(placed, world, pack(at.x, at.y, at.z));
-            placed.slot.container().registerChangeEvent(event -> BlockEntities.markChanged(world, at.x, at.y, at.z));
+            placed.slot.container().registerChangeEvent(event -> {
+                if (placed.levelPayment == null || placed.slot.get() != placed.levelPayment) placed.cargoRevision++;
+                BlockEntities.markChanged(world, at.x, at.y, at.z);
+            });
         }
 
         @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,

@@ -14,7 +14,8 @@ Checked items are implemented. Playtesting helps decide what comes next.
   share personal settings on a Store Card and finish a store, pair or controller group.
   Finishing includes dye mixing, washing, framing and seven barrel regions.
 - [x] **Fluid storage** with six sizes of stackable cistern and one, two or four independent
-  fluid drawers. Use the liquid ports or exchange one held container at a time.
+  fluid drawers. Select cells per side, pause live ports or exchange a held container.
+  [Active lines](../mods/stowage/COLUMNS.md#active-transfer-checks) cover mixed liquids, unloading and restart.
 - [x] **Local inventory access** through Infinite item ports, with one-stack previews for
   compatible external inventories and a read-only view of the physical stores.
 - [x] **Kinetic Stock Links** count each drawer once when the network sees it directly
@@ -33,6 +34,7 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] Run the workshop and restart trials with matching Hytale 0.8.3 server and assets.
 - [x] Check every native Workbench bill in Adventure, including short payment and a loaded input.
 - [x] Load a 256-drawer wall at the maximum paid range, reject a competing edit and reopen it.
+- [x] Review a changed [drawer region](../mods/stowage/NETWORKS.md#test-a-route-across-a-chunk-boundary) again before linking. Keep unloaded sections asleep and settle 64 pending requests once.
 - [x] Guard interrupted [shared inventory saves](../mods/stowage/NETWORKS.md#interrupted-shared-saves)
   and test the same balance through 64 handles with eight concurrent writers.
 - [x] Exercise all 2,575 drawer capacity layouts and full partner destinations across reload.

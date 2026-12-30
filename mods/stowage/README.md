@@ -38,7 +38,9 @@ compatible bucket, canister or rechargeable tool in cargo, your hotbar or your p
 Right-click an unprotected cargo slot to choose it for **Automatic** service. Each fitting starts on slot one.
 For containers choose **Input** to empty them into the tank or **Output** to fill them. Pick a world face for pipes
 or cables. Only a placed pack exposes those connections. A supported charging station can also charge the pack as an item.
-Empty the fitting before pausing or removing it. See [personal packs](PERSONAL.md) for the service order and transfer limits.
+Read the cyan Reservoir gauge on the left of the grid and the amber Energy Cell gauge on the right. Both
+show exact amounts and update during live pipe and cable transfers. A placed pack displays the fitted units
+on its pockets. Empty the fitting before pausing or removing it. See [personal packs](PERSONAL.md) for the service order and transfer limits.
 
 ## Link a storage wall
 

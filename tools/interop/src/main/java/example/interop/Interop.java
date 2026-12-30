@@ -1,10 +1,12 @@
 package example.interop;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.Rechargeable;
 import com.hytaleinfinite.api.entity.ExperienceProvider;
 import com.hytaleinfinite.api.entity.ServiceDose;
 import com.hytaleinfinite.api.fluid.FluidContainers;
@@ -33,6 +35,15 @@ public final class Interop extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new Lessons.Veto());
         getEntityStoreRegistry().registerSystem(lessons.new Award());
         registrations.record(() -> {
+            // Only the metered version of the crafted lens takes power. Its serial and
+            // all unrelated metadata belong to this add-on throughout a charge.
+            Registrations.undo(Rechargeable.register(stack -> {
+                if (!"Trial_Lens".equals(stack.getItemId())) return null;
+                Long stored = stack.getFromMetadataOrNull("TrialCharge", Codec.LONG);
+                return stored == null || stored < 0 || stored > 12_037 ? null
+                    : new Rechargeable(stored, 12_037, 137, true,
+                        credit -> stack.withMetadata("TrialCharge", Codec.LONG, credit));
+            }));
             Registrations.undo(ExperienceProvider.register(lessons));
             Registrations.undo(ServiceDose.register(new ServiceDose("Trial_Tonic",ServiceDose.Kind.HEALTH,
                 "Trial_Restore","Trial_Cup")));

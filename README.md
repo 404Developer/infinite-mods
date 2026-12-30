@@ -851,6 +851,7 @@ Each name in this table covers all the parts of that command:
 
 | A relay can't | Commands it refuses |
 | --- | --- |
+| Change Glyph file protection or start server measurements | `glyph protect`, `glyph unprotect` and `glyph track` |
 | Decide who may join, speak or do what | `auth`, `ban`, `bindings`, `discovery`, `kick`, `landiscovery`, `maxplayers`, `op`, `perm`, `play`, `refer`, `setgroup`, `sudo`, `unban`, `voice` and `whitelist` |
 | Run the server, or change or measure its speed | `desyncdamage`, `entity lod`, `entity snapshot`, `interaction snapshotsource`, `lighting calculation`, `lighting invalidate`, `log`, `maxviewradius`, `npc benchmark`, `packs`, `pidcheck`, `plugin`, `server`, `setticking`, `settoolhistorysize`, `sleep`, `stop`, `time dilation`, `triggervolume benchmark`, `update`, `workpool`, `worldgen` and `worldgen2` |
 | Change what goes over the network | `chunk maxsendrate`, `lighting send`, `network` and `networkchunksending` |

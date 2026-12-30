@@ -39,6 +39,8 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
     private final FluidStore tank = new FluidStore(16 * BUCKET);
     private long energy;
     @Nullable UUID builder;
+    // Per placement only. A loaded pump must wait for its actual input, even if the first sample is zero.
+    boolean signalReady;
     boolean pumping;
     boolean denied;
     /** The hose is a projection through air. It has no blocks or persistent state. */

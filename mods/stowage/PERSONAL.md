@@ -61,7 +61,9 @@ Fit a **Reservoir** or **Energy Cell**. Each takes the last nine cargo slots, so
 | `Stowage_Energy_Cell` | 100,000 E | 1,024 E per transfer |
 | `Stowage_Advanced_Energy_Cell` | 500,000 E | 4,096 E per transfer |
 
-The gauges and item preview report the saved balance. The pack does not change its external mesh with the fill level. Empty a unit before pausing or removing it. The server verifies a provider's replacement item and credited energy before spending charge.
+Read the active Reservoir in cyan on the left and the active Energy Cell in amber on the right of the cargo grid. Each gauge gives an exact amount. The first of ten marks lights even for a trace. The last lights only when full. On a placed pack the readings update while a pipe or cable transfers liquid or energy. An automated cargo change still closes the page to prevent an old click moving a different stack.
+
+A placed pack displays a small model of each installed unit on its pockets. These badges cannot be collected and show the type of fitting. Check the gauges or the item preview for balances. Changing the face or flow retires the previous connection, even if you later return to the same settings. A machine must look up the port again. Empty a unit before pausing or removing it. The server verifies a provider's replacement item and credited energy before spending charge. If an add-on refuses the item, throws during service or reports the wrong amount, the cell and tool stay unchanged. Other packs can still charge. See the [independent equipment trial](INTEROP.md#charge-an-item-from-another-mod).
 
 ## Protection and interruptions
 

@@ -219,10 +219,16 @@ public final class NetworkPage extends BlockScreen {
             case "RangeUp", "RangeDown" -> { return Linking.range(carry, target, button.equals("RangeUp")); }
             case "Prune", "Recover" -> { return recover(carry, button.equals("Prune")); }
             case "Add", "Remove", "AddBox", "RemoveBox" -> {
-                if (previous != null) return previous.commit(carry, held);
                 boolean region = button.endsWith("Box");
                 var edit = Linking.prepare(carry, mark, target, region, button.startsWith("Add"));
                 if (!edit.error().isEmpty()) return edit.error();
+                if (previous != null) {
+                    // A placement in a previously empty cell has no old target to invalidate.
+                    // Re-scan the bounded selection and require the very same ordered membership.
+                    if (!previous.controller().equals(edit.controller()) || !previous.targets().equals(edit.targets()))
+                        return "Selection or stock changed. Review the area again.";
+                    return edit.commit(carry, held);
+                }
                 if (!region) return edit.commit(carry, held);
                 order = edit;
                 pending = button;

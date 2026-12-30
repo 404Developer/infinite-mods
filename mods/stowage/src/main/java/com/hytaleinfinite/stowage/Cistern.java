@@ -67,6 +67,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         .append(new KeyedCodec<>("Version", Codec.INTEGER), (c, v) -> c.version = v, c -> c.version).add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (c,v) -> c.name = v, c -> c.name.isEmpty() ? null : c.name).add()
         .append(new KeyedCodec<>("Sides", Codec.INTEGER), (c,v) -> c.shut = v, c -> c.shut == 0 ? null : c.shut).add()
+        .append(new KeyedCodec<>("PausedPorts", Codec.BOOLEAN), (c,v) -> c.paused = v, c -> c.paused ? true : null).add()
+        .append(new KeyedCodec<>("FaceCells", Codec.INTEGER), (c,v) -> c.faceCells = v, c -> c.faceCells == 0 ? null : c.faceCells).add()
         .append(new KeyedCodec<>("Finish", Codec.STRING), (c, v) -> c.finish = v,
             c -> c.finish.isEmpty() ? null : c.finish).add()
         .append(new KeyedCodec<>("Rack", DrawerFittings.CODEC), (c, v) -> c.rack = v,
@@ -93,6 +95,10 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     private Cell[] cells;
     private String name = "";
     private int shut;
+    private boolean paused;
+    private int faceCells;
+    private long portVersion;
+    private final long[] faceVersions = new long[Direction.ALL.length];
     private String finish = "";
     private long revision;
     boolean busy;
@@ -120,7 +126,31 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         for (var side : Direction.ALL) result |= closed(side);
         return result;
     }
+    /** Three bits per world face. Zero leaves all cells available in the usual face order. */
+    int selector(Direction side) {
+        if (side != null) return faceCells >>> (3 * side.ordinal()) & 7;
+        // Unsided contacts only see cells admitted on every face. Conflicting choices close the port.
+        int shared = 0;
+        if (faceCells != 0) for (var face : Direction.ALL) {
+            int selected = selector(face);
+            if (selected == 0) continue;
+            if (shared != 0 && selected != shared) return -1;
+            shared = selected;
+        }
+        return shared;
+    }
+
+    boolean select(Direction side, int cell) {
+        if (!live() || !spec().drawer() || side == null || cell < 0 || cell > cells.length) return false;
+        int shift = 3 * side.ordinal();
+        faceCells = (faceCells & ~(7 << shift)) | cell << shift;
+        faceVersions[side.ordinal()]++;
+        changed();
+        return true;
+    }
+
     void cycle(Direction side) {
+        faceVersions[side.ordinal()]++;
         int shift = side.ordinal() * 2;
         shut ^= (closed(side) ^ ((closed(side) + 1) & 3)) << shift;
         changed();
@@ -149,6 +179,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         copy.finish = finish;
         copy.name = name;
         copy.shut = shut;
+        copy.paused = paused;
+        copy.faceCells = faceCells;
         copy.revision = revision;
         if (cells != null) copy.cells = Arrays.stream(cells).map(c -> c == null ? null : c.copy()).toArray(Cell[]::new);
         return copy;
@@ -166,6 +198,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     boolean fit(DrawerFittings next) {
         if (!canFit(next)) return false;
         rack = next;
+        portVersion++;
         changed();
         return true;
     }
@@ -180,6 +213,8 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
                 || links == null || !links.valid(false)
                 || !validName(name) || (shut & ~4095) != 0 || Finish.parse(finish) == null || Finish.parse(finish).regional()
                 || !rack.valid(size.drawer ? 4 : 0) || !rack.supports(cells.length, true, false)) return false;
+        if ((faceCells >>> 18) != 0 || faceCells != 0 && !size.drawer) return false;
+        for (var side : Direction.ALL) if (selector(side) > cells.length) return false;
         for (var cell : cells) {
             if (cell == null || cell.amount < 0 || cell.amount > capacity() || cell.id == null
                     || cell.locked && !size.drawer || (cell.amount > 0 || cell.locked ? !valid(cell.id) : !cell.id.isEmpty())) return false;
@@ -256,11 +291,13 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
 
     /** Use findAll for named liquid routing. A single-port pipe can select a drawer by side. */
     @Override public FluidPort fluidPort(Direction side) {
-        if (!live()) return null;
+        if (!live() || selector(side) < 0) return null;
         return port(first(side), side);
     }
 
     private int first(Direction side) {
+        int selected = selector(side);
+        if (selected != 0) return selected - 1;
         return (side == null ? 0 : switch (side) {
             case EAST -> 1;
             case NORTH -> 2;
@@ -276,6 +313,10 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
 
     @Override public List<FluidPort> fluidPorts(Direction side) {
         if (!live()) return List.of();
+        if (selector(side) != 0) {
+            var selected = fluidPort(side);
+            return selected == null ? List.of() : List.of(selected);
+        }
         var ports = new ArrayList<FluidPort>();
         for (int n = 0; n < cells.length; n++) {
             var port = port((first(side) + n) % cells.length, side);
@@ -287,17 +328,51 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     record Body(List<Cistern> members, int index) implements FluidPort {
         @Override public Object storageKey(long adjacentBase) { return members; }
 
+        boolean paused() {
+            for (var c : members) if (c.paused) return true;
+            return false;
+        }
+
+        /** The whole bank stops together, without erasing a valve, lock or timed fitting. */
+        boolean pause(Carry carry, boolean pause) {
+            if (paused() == pause || !endsLoaded()) return false;
+            for (var c : members) if (!Linking.allowed(carry, c.pos)) return false;
+            if (!permitted(carry.player().getUuid(), null) || !endsLoaded() || paused() == pause) return false;
+            for (var c : members) {
+                c.paused = pause;
+                c.portVersion++;
+                c.changed();
+            }
+            return true;
+        }
+
+        // Side edits retire only that face. An unsided view depends on every face.
+        private long version(Direction side) {
+            long generation = 0;
+            for (var c : members) {
+                generation += c.portVersion;
+                if (side != null) generation += c.faceVersions[side.ordinal()];
+                else for (long v : c.faceVersions) generation += v;
+            }
+            return generation;
+        }
+
         private int closed(Direction face) {
             int mask = 0;
-            for (var c : members) mask |= c.closed(face);
+            for (var c : members) {
+                int selected = c.selector(face);
+                if (c.paused || selected != 0 && selected != index + 1) return 3;
+                mask |= c.closed(face);
+            }
             return mask;
         }
 
         FluidPort port(Direction face, int inherited, java.util.function.BooleanSupplier route) {
             int mask = inherited | closed(face);
             if (mask == 3 || !permitted(null, face)) return null;
+            long version = version(face);
             return FluidStore.gated(this, () -> route.getAsBoolean() && (inherited | closed(face)) == mask
-                && permitted(null, face), (mask & 1) == 0, (mask & 2) == 0);
+                && permitted(null, face) && version == version(face), (mask & 1) == 0, (mask & 2) == 0);
         }
         boolean endsLoaded() {
             var first = members.getFirst();
@@ -400,6 +475,9 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
         finish = saved.finish;
         name = saved.name;
         shut = saved.shut;
+        paused = saved.paused;
+        faceCells = saved.faceCells;
+        portVersion++;
         links = saved.links.parent() == null ? saved.links : saved.links.bind(null);
         Arrays.fill(cache, null);
         revision++;
@@ -409,7 +487,7 @@ public final class Cistern implements Component<ChunkStore>, FluidPorts {
     List<ItemStack> drops() {
         if (!intact()) return List.of();
         var shell = new ItemStack(kind);
-        if (rack.vacant() && finish.isEmpty() && name.isEmpty() && shut == 0 && links == StoreLinks.EMPTY && Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
+        if (rack.vacant() && finish.isEmpty() && name.isEmpty() && shut == 0 && !paused && faceCells == 0 && links == StoreLinks.EMPTY && Arrays.stream(cells).allMatch(c -> c.id.isEmpty())) return List.of(shell);
         var result = shell.withMetadata(DATA, this);
         ItemMetadataValidation.requireValid(result.getMetadata());
         return List.of(result);

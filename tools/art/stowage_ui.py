@@ -63,6 +63,18 @@ def layout(folder):
     button("Back", 344, 77, 52, "<")
     button("Next", 402, 77, 52, ">")
     grid("Cargo", 28, 118, 9, 3)
+    # Slim gauges either side of the tray. Fitted packs leave the last two thirds
+    # of the top line free for amounts. Other inventories keep the full summary.
+    for key, left, start, ink in [("Liquid", 18, 497, "68e2e1"), ("Power", 459, 644, "ffd266")]:
+        write(f'    Group #Pack{key}Gauge {{ LayoutMode: Full; Visible: false;')
+        panel(start, 24, 142, 26, "271d2c")
+        panel(start, 24, 3, 26, ink)
+        text("Pack"+key, start+7, 24, 131, 26, 15, colour=ink, centre=True)
+        panel(left, 118, 7, 140, "816343")
+        panel(left, 121, 7, 134, "130f1b")
+        for unit in range(10):
+            write(f'      Group #Pack{key}{unit} {{ {rect(left+1,241-13*unit,5,11)} Background: #{ink}; Visible: false; }}')
+        write('    }')
     for i in range(27):
         x, y = 31 + i%9*48, 118 + i//9*48
         write(f'    Group #Guard{i} {{ {rect(x,y,38,3)} Background: #ffb02e; Visible: false; }}')

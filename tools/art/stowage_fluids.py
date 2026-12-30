@@ -104,7 +104,7 @@ def layout(folder):
                            'Background: #7cd9d7; Visible: false; }')
         out.append('  }')
 
-    label("Title", 29, 12, 500, 50, 21, "ffdb89")
+    label("Title", 29, 12, 510, 28, 19, "ffdb89")
     button("Close", 563, 20, 89, 34, "Close")
     for i in range(4):
         button("Cell"+str(i+1), 24, 76+i*59, 626, 51)
@@ -112,7 +112,12 @@ def layout(folder):
                               "Matching cisterns form a column of one liquid.",
                               "Hold one tape per section to pack a whole column."]):
         label("Tip"+str(i), 40, 145+36*i, 585, 34, 16, "cfbca5", line)
-    label("Hand", 28, 313, 620, 30, 16, "ffdb89")
+    label("Hand", 29, 39, 510, 21, 14, "cfbca5")
+    label("PortHint", 36, 308, 408, 40, 15, "cfbca5", "Pause transfers before moving a live tank.")
+    button("PortFace", 24, 310, 201, 38)
+    button("PortCell", 234, 310, 212, 38)
+    button("PausePorts", 455, 310, 195, 38, "Pause ports")
+    button("ResumePorts", 455, 310, 195, 38, "Resume ports", True)
     button("Pour", 24, 355, 201, 42, "Pour into tank", True)
     button("Fill", 234, 355, 212, 42, "Fill held container", True)
     button("Lock", 455, 355, 195, 42)
