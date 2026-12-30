@@ -79,6 +79,23 @@ One confirmation or automatic pulse moves at most 1,000 mB, rounded down to whol
 
 **Enable auto** asks for confirmation and remembers the specific account provider, rate, tank identity, host, fitting and target. It stops transferring on lost access or replacement of a tank or column member. Use **Stop other host** to clear an old binding before connecting a replacement. Preview again after a change to the volume, target or host. Moving liquid through ordinary pipes never awards personal points by itself.
 
+### Check a Rootstock transfer after restart
+
+Use the seven-mod preview in Hytale: Infinite and an Adventure test world with saving and simulation enabled. Start with zero personal XP and one **Full Experience Capsule** in an Iron Pack. Fit an Experience Pump and an empty Reservoir in the pack. Fit a second Experience Pump in an Iron Barrel directly above an empty Field Cistern. Leave the pumps on their default filters and keep other machines disconnected.
+
+Choose **Fittings**, select the pump and open **Experience**. Enter a level as the target. For each manual transfer, select **Preview**, check the amounts and select **Confirm** once. The table shows the expected balances after each step.
+
+| Action | Personal XP | Cistern | Reservoir |
+| --- | ---: | ---: | ---: |
+| In the pack, select the capsule and **Draw XP to target** at level 10. | 160 | 0 mB | 0 mB |
+| At the barrel, **Store XP in tank** at level 0. | 60 | 1,000 mB | 0 mB |
+| Repeat the same deposit with a fresh preview. | 0 | 1,600 mB | 0 mB |
+| At the barrel, **Draw XP from tank** at level 10 just once. | 100 | 600 mB | 0 mB |
+| Select **Balance XP with tank** at level 5. Choose **Enable auto**, then **Confirm auto**. Close the screen and stay within three blocks until the balance settles. | 55 | 1,050 mB | 0 mB |
+| Choose **Stop auto** at the barrel. In the pack, **Store XP in tank** at level 3. | 27 | 1,050 mB | 280 mB |
+
+Place the pack, restart the test server normally and recheck the last row. The capsule should still hold 1,040 XP. At 10 mB per point the cistern holds 105 XP and the pack holds 28 XP in liquid. Together with your 27 personal XP, that accounts for all 1,200 points. If the totals differ, record all four balances before trying another transfer.
+
 ### Provider integration
 
 Implement `com.hytaleinfinite.api.entity.ExperienceProvider` in the progression mod. Register the instance on start and run the returned removal callback on shutdown. Use a stable, unique provider name. A saved automatic transfer only runs for its original provider. Implement the personal point lookup and level thresholds, exact vessel inspection and replacement, and a non-mutating repair preview. Return no offer for unsupported items. All operations run on the player's world thread.
@@ -112,7 +129,9 @@ The local inventory suite passed 8,093 checks, including registration lifetimes,
 
 ### Full server results
 
-All three isolated 0.8.3 installations used the same Stowage jar for this service pass. The counts include the wider Stowage suite. Each second boot reopened the first boot's world and player data with the same set of jars. Each process exited successfully with strict asset and plugin validation.
+See the [preview .4 results and commands](../../docs/stowage/development.md#preview-4) for the packaged builds. With API and Stowage alone the pump refused payment and the tank stayed empty. With Rootstock or the independent provider the [service tests](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/ServiceTrials.java) checked the saved account and both tanks again after restart.
+
+The table below records the earlier tests before [integration of the service changes](https://github.com/404Developer/infinite-mods/commit/ac85405ecda1ab5c5d0ed5a41baae3c708bddd39). All three isolated 0.8.3 installations used the same Stowage jar for that pass. The counts include the wider Stowage suite. Each second boot reopened the first boot's world and player data with the same set of jars. Each process exited successfully with strict asset and plugin validation.
 
 | Installation | First boot | Restart |
 | --- | ---: | ---: |
