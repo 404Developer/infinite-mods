@@ -1,6 +1,6 @@
 # Stowage field kit
 
-These are development features for the Hytale 0.8.3 server. They use the same six pack tiers, sockets and stock as the workshop. Open your held, worn or first carried pack with **P**, or use an already placed pack. Choose **Field kit** at the bottom right of the outer pack.
+These are development features for the Hytale 0.8.3 server. They use the same six pack tiers, sockets and stock as the workshop. Open your held, worn or first carried pack with **I**, or use an already placed pack. Choose **Field kit** at the bottom right of the outer pack.
 
 ## Craft and equip
 
@@ -24,7 +24,7 @@ Deploying uses the actual Bedroll block, paired with the pack by a fresh serial.
 
 ## Carry a creature
 
-Aim at a wild creature within five blocks, open the active carried pack with **P** and choose **Field kit → Catch creature**. Aim at dry, solid ground in the same world and choose **Release**. Keep the destination clear over a 3 × 3 area with three blocks of clearance. Stand outside this space. Carry only one creature per pack.
+Aim at a wild creature within five blocks, open the active carried pack with **I** and choose **Field kit → Catch creature**. Aim at dry, solid ground in the same world and choose **Release**. Keep the destination clear over a 3 × 3 area with three blocks of clearance. Stand outside this space. Carry only one creature per pack.
 
 | Grade | Eligible server roles |
 | --- | --- |
@@ -44,7 +44,7 @@ An occupied carrier cannot be removed, paused, nested inside another pack or bou
 
 ## Lists, load and recovery
 
-- Click a socket in **Field kit** to pause or enable that fitting. **O** still toggles the first socket. Active bedrolls and occupied carriers stay enabled.
+- Click a socket in **Field kit** to pause or enable that fitting. **L** still toggles the first socket. Active bedrolls and occupied carriers stay enabled.
 - Select one of four personal templates with the arrows. Enter a name of up to 20 characters, then **Save list + guards**. Confirm to overwrite. **Apply template** takes a second click before replacing the packing list and protected slots. Oversized guards refuse the whole operation. Templates store no spendable items, identities, fittings or creatures.
 - The field panel gives the pack UUID, carried count, movement percentage and the creature's role and keeper prefix. Item descriptions and the placed pack inspector also show the current roll and carrier status.
 - Carry up to two packs at full speed. Three reduce walking, running, crouching and sprint multipliers to 90%, four to 80%. Stowage refuses lifts, operator recovery, interactive pickup and automatic walk-over pickup above four. When players overlap a drop, step away if one of you is full. The server waits until the drop can safely go to any possible recipient. One level of nested packs counts too. Other inventory systems may still insert more. There is no automatic eviction. Each additional pack reduces ground speed by another ten percentage points, down to 50%. Returning below the threshold restores the latest base multipliers, including changes made while carrying the load.

@@ -4,7 +4,7 @@ These controls are for the Hytale 0.8.3 development build. [The first trip](READ
 
 ## Wear and select a pack
 
-Equip a pack in the chest armour slot. A breastplate or a Circuitry Utility Pack uses that same slot. Move the existing item somewhere safe first. **P** opens the pack in your hand, then the one you wear, then the first pack in your hotbar or pockets. **Secondary** opens a held pack. **O** pauses or resumes the first fitting when it can safely change state. All three keyboard actions, including **Y** below, can be rebound.
+Equip a pack in the chest armour slot. A breastplate or a Circuitry Utility Pack uses that same slot. Move the existing item somewhere safe first. **I** opens the pack in your hand, then the one you wear, then the first pack in your hotbar or pockets. **Secondary** opens a held pack. **L** pauses or resumes the first fitting when it can safely change state. All three keyboard actions, including **Y** below, can be rebound.
 
 | Tier | Cargo slots before fittings | Sockets |
 | --- | ---: | ---: |

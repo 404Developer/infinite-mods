@@ -18,6 +18,11 @@ import static com.hytaleinfinite.api.world.BlockPos.pack;
 
 /** A page owns no stock. Clicks refer to the last acknowledged server grids. */
 public final class StorePage extends BlockScreen {
+    static void navigation(View view, int page, int pages) {
+        view.visible("#Back", page > 0);
+        view.visible("#Next", page + 1 < pages);
+    }
+
     /** Show a well only for a slot supplied by this pack, drawer or fitting. */
     static void row(View view, String grid, int maximum, List<ItemStack> stacks) {
         view.slots(grid, stacks);
@@ -211,6 +216,7 @@ public final class StorePage extends BlockScreen {
         int size = packView ? bag == null ? 0 : bag.items().getCapacity() : controls.size(playerRef.getLanguage());
         pages = Math.max(1, Math.ceilDiv(size, 27));
         page = Math.clamp(page, 0, pages - 1);
+        navigation(view, page, pages);
         String shelf = packView ? packName : controls.shelf(reveal);
         view.text("#Shelf", shelf + (pages > 1 ? "    /    " + (page + 1) + " of " + pages : ""));
         view.slots("#Cargo", size == 0 ? Collections.nCopies(27, ItemStack.EMPTY)
@@ -259,7 +265,9 @@ public final class StorePage extends BlockScreen {
             view.visible("#WorkOpen", held == root && WorkOrder.role(Fitting.type(sockets.getItemStack(gear.selected))));
             gear.canvas(view, held != null && placed == null);
             String help = held == null ? "Click a fitting in your inventory to install. Right-click a socket to remove."
-                : "Choose a socket, then click an item to copy a filter sample.";
+                : ItemStack.isEmpty(sockets.getItemStack(gear.selected))
+                    ? "Click a fitting to install it. To remove one, choose Back and click its socket."
+                    : "Choose a socket, then click an item to copy a filter sample.";
             view.text("#Notice", notice.isBlank() ? help : notice);
             return;
         }
@@ -297,7 +305,8 @@ public final class StorePage extends BlockScreen {
             row(view, "#Sockets", 7, Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
             view.visible("#Lift", placed != null && held == root);
             view.visible("#KitHint", placed == null || held != root);
-            view.text("#Selection", selected == null ? "Select a supply to set its target"
+            view.visible("#Amounts", selected != null);
+            view.text("#Selection", selected == null ? "Choose Set list, then click a supply"
                 : name(selected) + "   /   " + Cargo.count(bag.targets(), selected) + " wanted");
         } else if (!manage) {
             view.text("#BindText", wall.root.controller() ? "Bind held Return Tag here" : wall.root.drawer()
@@ -312,6 +321,9 @@ public final class StorePage extends BlockScreen {
         lines = Math.clamp(lines, 0, Math.max(0, (rows.size() - 1) / 5));
         String title = trip == null ? "Choose an action to preview" : mode + "   /   " + trip.stowed()
             + " in   /   " + trip.supplied() + " out" + (rows.size() > 5 ? "    " + (lines+1) + "/" + Math.ceilDiv(rows.size(), 5) : "");
+        view.visible("#Earlier", lines > 0);
+        view.visible("#Later", (lines + 1) * 5 < rows.size());
+        view.visible("#Confirm", trip != null && trip.problem().isEmpty() && (trip.stowed() > 0 || trip.supplied() > 0));
         view.text("#Preview", title);
         for (int i = 0; i < 5; i++) {
             int index = lines * 5 + i;
