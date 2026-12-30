@@ -121,7 +121,8 @@ final class Workshop {
     }
 
     private static boolean pay(ReturnTrip.Slot hand, ItemStack shown, int count) {
-        return hand.get() == shown && hand.container().removeItemStackFromSlot(hand.index(), shown, count, true, true).succeeded();
+        return hand.get() == shown && Cargo.allowed(shown)
+            && hand.container().removeItemStackFromSlot(hand.index(), shown, count, true, true).succeeded();
     }
 
     static String upgrade(Wall wall, Carry carry) {
@@ -133,6 +134,7 @@ final class Workshop {
         var target = ItemStack.isEmpty(kit) ? null : wall.root.spec().upgrade(kit.getItemId());
         if (target == null || kit.getQuantity() < count) return count == 2
             ? "Hold two kits of the same higher tier." : "Hold a kit of a higher tier.";
+        long policy = FittingProviders.revision();
         var plans = new ArrayList<Cabinet>(count);
         for (var member : route.members()) {
             if (!editable(carry, member.pos())) return "Cannot edit this block.";
@@ -146,7 +148,7 @@ final class Workshop {
         boolean success = false;
         int changed = 0;
         try {
-            if (!route.equals(wall.route())) return "Store changed. Kits returned.";
+            if (!route.equals(wall.route()) || policy != FittingProviders.revision()) return "Store changed. Kits returned.";
             for (int i = 0; i < count; i++) {
                 if (route.members().get(i).store().revision() + 1 != plans.get(i).revision()) return "Stock changed. Kits returned.";
             }
@@ -221,13 +223,14 @@ final class Workshop {
         if (!free && !Packed.tape(tape)) return "Hold packing tape first.";
         var before = store.revision();
         if (!editable(carry, wall.pos) || !wall.live() || before != store.revision()) return "Cannot remove this block.";
+        long policy = FittingProviders.revision();
         var packed = Packed.write(store, new ItemStack(store.spec().id(), 1));
         if (packed == null) return "Cannot safely encode this store. Take some items out.";
         if (!free && !pay(hand, tape, 1)) return "Tape moved. No change.";
         boolean removed = false;
         try {
             long p = wall.pos;
-            if (wall.live() && before == store.revision()) {
+            if (wall.live() && before == store.revision() && policy == FittingProviders.revision()) {
                 store.busy = true;
                 removed = StorageTransfer.during(wall.world, q -> q == p, () ->
                     Blocks.place(wall.world, x(p), y(p), z(p), "air", Direction.UP));

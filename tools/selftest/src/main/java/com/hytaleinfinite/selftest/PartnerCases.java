@@ -118,10 +118,10 @@ final class PartnerCases {
         inner.items().setItemStackForSlot((short)0,cargo(6),false);
         var saved=inner.write(bag);
         var sealed=List.of(box,trunk,column,liquid,carrier,saved,parent.getItemStack((short)0),new ItemStack(TOOLS),
-            new ItemStack("Glyph_Rover"));
+            new ItemStack("Glyph_Rover"),new ItemStack("Kinetic_Packed_Cart"));
         for (var item:sealed) {
             String id=item.getItemId();
-            test(Containers.holdsItems(item),"Portable marker / "+id);
+            test(item.getItem()!=null && id.equals(item.getItem().getId()) && Containers.holdsItems(item),"Portable marker / "+id);
             test(!field.canAddItemStackToSlot((short)1,item,false,true),"Native Field Case denies "+id);
             for (long p:List.of(CHEST,TOTE,TOOLBOX,WEAR)) {
                 var end=t.port(p);

@@ -75,6 +75,8 @@ public final class Bench implements Component<ChunkStore>, ItemPorts, FluidPorts
     @Override public ItemPort port(Direction face) { return null; }
     @Override public ItemPort port(World w, int x, int y, int z, Direction face) {
         Direction side = local(w,x,y,z,face);
+        if (side == Direction.NORTH && open())
+            return PocketDock.mounted(cargo, () -> open() && local(w,x,y,z,face) == side);
         if (side!=Direction.DOWN && (side!=Direction.UP || !open())) return null;
         boolean control = side==Direction.DOWN;
         var target = ContainerPort.of(control ? stopper : cargo);

@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.fluid.TankExchange;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -200,15 +201,16 @@ public final class CisternPage extends BlockScreen {
             message = "Check the container in your hand.";
             return;
         }
+        long policy = Containers.portableRevision();
         var move = quote(shown, held, pour);
         if (move == null) {
             message = "Check the liquid, available space and container type.";
             return;
         }
-        if (!current() || hand.get() != held
+        if (!current() || hand.get() != held || policy != Containers.portableRevision()
                 || !hand.container().removeItemStackFromSlot(hand.index(), held, 1, true, true).succeeded()) return;
         // A listener may remove a section when the held item is debited. Recheck before committing.
-        if (!current() || !commit(shown, move, pour)) {
+        if (!current() || policy != Containers.portableRevision() || !commit(shown, move, pour)) {
             carry.recover(held.withQuantity(1));
             return;
         }
@@ -219,9 +221,13 @@ public final class CisternPage extends BlockScreen {
     }
 
     static LiquidMeasure quote(FluidPort body, ItemStack stack, boolean pour) {
-        if (!Cargo.resolved(stack) || stack.getQuantity() > stack.getItem().getMaxStack()) return null;
+        long policy = Containers.portableRevision();
+        if (!Cargo.resolved(stack) || stack.getQuantity() > stack.getItem().getMaxStack()
+                || Containers.hasAttachedInventory(stack)) return null;
         try {
-            return measured(body,stack,pour);
+            var move = measured(body,stack,pour);
+            return move != null && !Containers.hasAttachedInventory(move.result())
+                && policy == Containers.portableRevision() ? move : null;
         } catch (RuntimeException malformed) {
             return null;
         }

@@ -34,7 +34,9 @@ final class BulkBalance {
     private Compaction.Recipe chain(Cabinet tray) {
         var low = base(tray, 0);
         if (low == null || !tray.spec().compact()) return null;
-        var result = Compaction.lookup(low.getItemId());
+        // A bridge may have claimed one form since the first deposit. Do not convert
+        // that balance into another item while it is portable.
+        var result = Compaction.eligible(low, tray.spec().compartments());
         // A removed or changed recipe can always be emptied in the original base units.
         return result != null && result.signature().equals(recipe) ? result : null;
     }
@@ -69,14 +71,18 @@ final class BulkBalance {
         return low == null || ratio == 0 ? 0 : capacity(tray, low, tray.fittings()) / ratio;
     }
     boolean fits(Cabinet tray, DrawerFittings next) {
+        return fits(tray, next, false);
+    }
+
+    private boolean fits(Cabinet tray, DrawerFittings next, boolean recovering) {
         for (int i = 0; i < bins(tray); i++) {
             var sample = base(tray, i);
-            if (units[i] > 0 && (sample == null || !Cargo.retained(sample) || units[i] > capacity(tray, sample, next))) return false;
+            if (units[i] > 0 && (sample == null || !Cargo.retained(sample, recovering) || units[i] > capacity(tray, sample, next))) return false;
         }
         return true;
     }
 
-    boolean valid(Cabinet tray) {
+    boolean valid(Cabinet tray, boolean recovering) {
         if (units == null || units.length != 4 || recipe == null || recipe.length() > 768 || !tray.spec().rack()) return false;
         if (tray.spec().compact() ? recipe.isEmpty() != (base(tray, 0) == null) : !recipe.isEmpty()) return false;
         for (int p = 0; p < units.length; p++) {
@@ -87,10 +93,10 @@ final class BulkBalance {
             var real = tray.items().getItemStack(s);
             if (p >= bins(tray) || units[p] == 0 || s != tray.start(p)) {
                 if (!ItemStack.isEmpty(real)) return false;
-            } else if (!Cargo.retained(real) || real.getQuantity() != Math.min(units[p], real.getItem().getMaxStack())
+            } else if (!Cargo.retained(real, recovering) || real.getQuantity() != Math.min(units[p], real.getItem().getMaxStack())
                     || tray.lock(p) != null && !Cargo.same(tray.lock(p), real)) return false;
         }
-        return fits(tray, tray.fittings());
+        return fits(tray, tray.fittings(), recovering);
     }
 
     int rank(Cabinet tray, int part, ItemStack item) {

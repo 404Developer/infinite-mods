@@ -117,6 +117,7 @@ public final class InventoryChecks {
             ServiceChecks.run(ORE);
             ProcessingChecks.run(ORE);
             ProviderChecks.run(ORE,TORCH);
+            PortableChecks.run(ORE, items);
             checkDrawer();
             checkRouting();
             checkCatalogue();

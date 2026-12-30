@@ -30,10 +30,13 @@ final class Cargo {
         return ordinary(item) && !carriesStock(item);
     }
 
-    @SuppressWarnings("deprecation")
     private static boolean ordinary(ItemStack item) {
-        if (!resolved(item)
-                || item.getQuantity() > item.getItem().getMaxStack() || Containers.holdsItems(item)) return false;
+        return basic(item) && !Containers.holdsItems(item);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean basic(ItemStack item) {
+        if (!resolved(item) || item.getQuantity() > item.getItem().getMaxStack()) return false;
         String id = item.getItemId();
         if (ColumnCase.ID.equals(id) || id.startsWith("Stowage_") && id.endsWith("_Travel_Trunk") || Pack.isPack(item) || id.equals("Circuitry_Carry_Case") || id.startsWith("Kinetic_Toolbox_")
                 || id.startsWith("Glyph_") && id.endsWith("Rover")
@@ -72,8 +75,19 @@ final class Cargo {
         return ordinary(item) || legacyLiquid(item);
     }
 
+    static boolean retained(ItemStack item, boolean recovering) {
+        return retained(item) || recovering && recoverable(item);
+    }
+
     static boolean withdrawalOnly(ItemStack item) {
         return legacyLiquid(item) || ordinary(item) && carriesStock(item);
+    }
+
+    // A late bridge, a native inventory attached after creation or an older packed cart
+    // can turn ordinary paid cargo into storage. Only its owner can remove the whole
+    // original stack. It is never a valid template, fitting, machine input or new offer.
+    static boolean recoverable(ItemStack item) {
+        return basic(item) && (Containers.hasAttachedInventory(item) || "Kinetic_Packed_Cart".equals(item.getItemId()));
     }
 
     @SuppressWarnings("deprecation")

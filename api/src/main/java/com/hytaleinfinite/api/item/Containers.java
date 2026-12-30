@@ -3,7 +3,9 @@ package com.hytaleinfinite.api.item;
 import com.hypixel.hytale.assetstore.AssetExtraInfo;
 import com.hypixel.hytale.assetstore.AssetRegistry;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.ItemStackItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.transaction.ItemStackSlotTransaction;
 import com.hytaleinfinite.api.Registrations;
@@ -53,32 +55,67 @@ public final class Containers {
         Registrations.undo(() -> portableRule(item,rule,false));
     }
 
+    /** A native stack inventory or a bridge declaration, independently of a host's own
+     * portable tag. A host can use this to decline a second inventory on its own shell. */
+    @SuppressWarnings("deprecation")
+    public static boolean hasAttachedInventory(@Nullable ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && attached(stack, stack.getMetadata());
+    }
+
+    private static boolean attached(ItemStack stack, @Nullable org.bson.BsonDocument metadata) {
+        // ItemStackItemContainer.makeContainerWithCapacity also works on an untagged
+        // item without a configured capacity. Inspect the native envelope, never its slots.
+        if (metadata != null && metadata.isDocument("Container")) {
+            var container = metadata.getDocument("Container");
+            if (container.containsKey("Capacity") || container.isArray("Items")) return true;
+        }
+        var rules = portable.byItem.get(stack.getItemId());
+        if (rules != null) for (var rule : rules) {
+            if (rule.key == null || metadata != null && metadata.containsKey(rule.key)) return true;
+        }
+        var config = stack.getItem() == null ? null : stack.getItem().getItemStackContainerConfig();
+        return config != null && config.getCapacity() > 0;
+    }
+
     /** Native bags and portable inventories whose contents use a mod's own codec. */
     @SuppressWarnings("deprecation")
     public static boolean holdsItems(@Nullable ItemStack stack) {
-        if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
+        if (ItemStack.isEmpty(stack)) return false;
         // Several filled blocks share an ID with an ordinary, empty building block.
         // Inspect envelope keys only. Never recursively decode an untrusted payload.
         var metadata = stack.getMetadata();
         if (metadata != null && (metadata.containsKey("StowageStore") || metadata.containsKey("StowagePack")
                 || metadata.containsKey("StowageLiquid") || metadata.containsKey("StowageColumn")
                 || metadata.containsKey("CircuitryStorage") || metadata.containsKey("KineticPackedToolbox")
-                || metadata.containsKey("KineticFreightItems"))) return true;
+                || metadata.containsKey("KineticFreightItems") || metadata.containsKey("KineticCartV1"))) return true;
+        if (attached(stack, metadata)) return true;
         String id = stack.getItemId();
-        var rules = portable.byItem.get(id);
-        if (rules != null) for (var rule : rules) {
-            if (rule.key == null || metadata != null && metadata.containsKey(rule.key)) return true;
-        }
         // A Rover can carry a mounted Field Case on either side.
-        if (id.equals("Stowage_Column_Case") || id.equals("Circuitry_Carry_Case")
+        if (id.equals("Stowage_Column_Case") || id.equals("Circuitry_Carry_Case") || id.equals("Kinetic_Packed_Cart")
                 || id.startsWith("Glyph_") && id.endsWith("Rover")
                 || id.startsWith("Kinetic_Toolbox_") || id.startsWith("Kinetic_") && id.endsWith("_Package")) return true;
-        var config = stack.getItem().getItemStackContainerConfig();
-        if (config != null && config.getCapacity() > 0) return true;
+        if (stack.getItem() == null) return false;
         var data = stack.getItem().getData();
         if (data == null || data.getExpandedTagIndexes() == null) return false;
         int tag = AssetRegistry.getTagIndex("Infinite" + AssetExtraInfo.Data.TAG_VALUE_SEPARATOR + "PortableStorage");
         return tag != AssetRegistry.TAG_NOT_FOUND && data.getExpandedTagIndexes().contains(tag);
+    }
+
+    /** True for a slot in an item, including a bag joined to an ordinary player inventory. */
+    public static boolean isPortableSlot(@Nullable ItemContainer container, short slot) {
+        if (container == null || slot < 0 || slot >= container.getCapacity()) return false;
+        if (container instanceof CombinedItemContainer group) {
+            for (int i = 0; i < group.getContainersSize(); i++) {
+                var part = group.getContainer(i);
+                if (slot < part.getCapacity()) return isPortableSlot(part, slot);
+                slot -= part.getCapacity();
+            }
+        }
+        return container instanceof ItemStackItemContainer;
+    }
+
+    private static boolean nests(ItemContainer container, short slot, ItemStack item) {
+        return isPortableSlot(container, slot) && holdsItems(item);
     }
 
     /** The stacks in a container, in order, without its empty slots. */
@@ -134,7 +171,8 @@ public final class Containers {
         ItemStack there = to.getItemStack(toSlot);
         int room = stack.getItem().getMaxStack() - (ItemStack.isEmpty(there) ? 0 : there.getQuantity());
         int moving = Math.min(Math.min(most, stack.getQuantity()), room);
-        if (moving <= 0 || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
+        if (moving <= 0 || nests(to, toSlot, stack) || !stack.equals(from.getItemStack(fromSlot))
+                || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
             return 0;
         }
         ItemStackSlotTransaction added = to.addItemStackToSlot(toSlot, stack.withQuantity(moving), false, true);
@@ -151,8 +189,11 @@ public final class Containers {
         if (ItemStack.isEmpty(stack) || most <= 0) {
             return 0;
         }
-        int moving = to.insert(stack.withQuantity(Math.min(most, stack.getQuantity())), true);
-        if (moving <= 0 || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
+        int offered = Math.min(most, stack.getQuantity());
+        int moving = to.insert(stack.withQuantity(offered), true);
+        // The receiver owns the quote callback. It can change equipment in the source slot.
+        if (moving <= 0 || moving > offered || !stack.equals(from.getItemStack(fromSlot))
+                || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
             return 0;
         }
         int moved = to.insert(stack.withQuantity(moving), false);
@@ -174,10 +215,11 @@ public final class Containers {
     public static boolean swap(@Nonnull ItemContainer a, short slotA, @Nonnull ItemContainer b, short slotB) {
         ItemStack inA = a.getItemStack(slotA);
         ItemStack inB = b.getItemStack(slotB);
-        if (ItemStack.isEmpty(inA) || ItemStack.isEmpty(inB) || !a.removeItemStackFromSlot(slotA).succeeded()) {
+        if (ItemStack.isEmpty(inA) || ItemStack.isEmpty(inB) || nests(a, slotA, inB) || nests(b, slotB, inA)
+                || !a.removeItemStackFromSlot(slotA).succeeded()) {
             return false;
         }
-        boolean swapped = b.removeItemStackFromSlot(slotB).succeeded();
+        boolean swapped = inB.equals(b.getItemStack(slotB)) && b.removeItemStackFromSlot(slotB).succeeded();
         a.setItemStackForSlot(slotA, swapped ? inB : inA, false);
         if (swapped) {
             b.setItemStackForSlot(slotB, inA, false);

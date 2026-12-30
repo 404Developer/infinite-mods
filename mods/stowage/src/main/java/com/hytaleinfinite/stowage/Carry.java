@@ -62,10 +62,12 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
     }
 
     int load(Slot slot, Slot source, int limit, boolean pickup, Disposal.Receipt receipt) {
+        long policy = FittingProviders.revision();
         var original = slot.get();
         var bag = Pack.read(original);
         var stack = source.get();
-        if (bag == null || limit <= 0 || ItemStack.isEmpty(stack) || source.equals(slot)) return 0;
+        if (bag == null || limit <= 0 || ItemStack.isEmpty(stack) || source.equals(slot)
+                || !Pack.isPack(stack) && !Cargo.allowed(stack)) return 0;
         var offer = stack.withQuantity(Math.min(stack.getQuantity(), limit));
         ItemStack replaced = null;
         int n;
@@ -84,7 +86,7 @@ record Carry(World world, PlayerRef player, ItemContainer bar, ItemContainer poc
         var written = bag.write(original);
         if (written == null || source.get() != stack || slot.get() != original
                 || !source.container().removeItemStackFromSlot(source.index(), stack, n, true, true).succeeded()) return 0;
-        if (Supply.permitted(stack,player) && slot.replace(original, written)) {
+        if (Supply.permitted(stack,player) && policy == FittingProviders.revision() && slot.replace(original, written)) {
             if (replaced != null) recover(replaced);
             return n;
         }

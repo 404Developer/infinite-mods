@@ -112,7 +112,7 @@ final class FittingRule {
     @SuppressWarnings("deprecation")
     static FittingRule read(ItemStack module) {
         var kind = Fitting.type(module);
-        if (kind == null || !Cargo.resolved(module)) return null;
+        if (kind == null || !Cargo.allowed(module)) return null;
         try {
             var meta = module.getMetadata();
             if (meta == null || !meta.containsKey(KEY)) {

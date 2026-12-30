@@ -1,7 +1,9 @@
 package com.hytaleinfinite.api.item;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.ItemStackItemContainer;
 import com.hypixel.hytale.server.core.inventory.transaction.ItemStackTransaction;
 import java.util.List;
 import java.util.function.Predicate;
@@ -23,6 +25,8 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
     @Override
     public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
         if (stacks.size() <= 1) return ItemPort.super.canInsertAll(stacks);
+        // A native item inventory cannot be cloned. Never simulate a batch on its live owner.
+        if (into.stream().anyMatch(ContainerPort::hasPocket)) return false;
         var copies = new java.util.IdentityHashMap<ItemContainer, ItemContainer>();
         var trial = new ContainerPort(into.stream().map(c -> copies.computeIfAbsent(c, ItemContainer::clone)).toList(),
             List.of());
@@ -41,12 +45,34 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
         int done = 0;
         for (ItemContainer container : into) {
             ItemStack rest = done == 0 ? stack : stack.withQuantity(wanted - done);
-            done += simulate ? room(container, rest) : add(container, rest);
+            done += insert(container, rest, simulate);
             if (done >= wanted) {
                 break;
             }
         }
         return done;
+    }
+
+    private static boolean hasPocket(ItemContainer container) {
+        if (container instanceof CombinedItemContainer group) {
+            for (int i = 0; i < group.getContainersSize(); i++) {
+                if (hasPocket(group.getContainer(i))) return true;
+            }
+        }
+        return container instanceof ItemStackItemContainer;
+    }
+
+    private static int insert(ItemContainer container, ItemStack stack, boolean simulate) {
+        if (hasPocket(container) && Containers.holdsItems(stack)) {
+            // Keep the ordinary slots of a mixed inventory usable for whole carriers.
+            if (!(container instanceof CombinedItemContainer group)) return 0;
+            int done = 0;
+            for (int i = 0; i < group.getContainersSize() && done < stack.getQuantity(); i++) {
+                done += insert(group.getContainer(i), stack.withQuantity(stack.getQuantity() - done), simulate);
+            }
+            return done;
+        }
+        return simulate ? room(container, stack) : add(container, stack);
     }
 
     @Override

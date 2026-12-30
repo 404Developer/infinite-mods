@@ -19,6 +19,7 @@ public final class ReturnTrip {
     /** A child is only a detached editing view. Every change must replace the original outer stack first. */
     private static final class Parent {
         final Slot owner;
+        final long policy = FittingProviders.revision();
         ItemStack expected;
         final Pack bag;
         Parent(Slot owner, ItemStack expected, Pack bag) {
@@ -40,7 +41,7 @@ public final class ReturnTrip {
         }
 
         public ItemStack get() {
-            if (parent != null && parent.owner.get() != parent.expected) return null;
+            if (parent != null && (parent.owner.get() != parent.expected || parent.policy != FittingProviders.revision())) return null;
             return container != null && index >= 0 && index < container.getCapacity() ? container.getItemStack(index) : null;
         }
 
@@ -64,6 +65,7 @@ public final class ReturnTrip {
     private final List<Cabinet> trial;
     private final long[] revisions;
     private final Slot pack, tag;
+    private final long policy = FittingProviders.revision();
     private final ItemStack original, ticket;
     private final List<Line> lines = new ArrayList<>();
     private ItemStack result;
@@ -72,7 +74,7 @@ public final class ReturnTrip {
     private String problem = "";
 
     public static boolean bind(World world, long pos, UUID actor, Slot tag) {
-        if (actor == null || tag == null || !world.isInThread()) return false;
+        if (actor == null || tag == null || insideBag(tag) || !world.isInThread()) return false;
         var wall = Wall.open(world, pos, null, actor);
         var held = tag.get();
         return wall != null && wall.root.controller() && isTag(held)
@@ -80,12 +82,17 @@ public final class ReturnTrip {
     }
 
     static boolean isTag(ItemStack item) {
-        return !ItemStack.isEmpty(item) && Pack.TAG.equals(item.getItemId()) && item.getQuantity() == 1;
+        return !ItemStack.isEmpty(item) && Pack.TAG.equals(item.getItemId()) && item.getQuantity() == 1
+            && !Containers.holdsItems(item);
+    }
+
+    private static boolean insideBag(Slot slot) {
+        return slot != null && (slot.parent != null || Containers.isPortableSlot(slot.container, slot.index));
     }
 
     public static ReturnTrip preview(World world, long pos, UUID actor, Slot pack, Slot tag, Mode mode) {
         // Return Tags are actor operations. A null actor would open the sided machine path instead.
-        if (actor == null || mode == null) return null;
+        if (actor == null || mode == null || insideBag(pack) || insideBag(tag)) return null;
         var wall = Wall.open(world, pos, null, actor);
         return wall == null ? null : new ReturnTrip(wall, pack, tag, mode);
     }
@@ -212,7 +219,7 @@ public final class ReturnTrip {
     public boolean current() { return !used && stillCurrent(); }
 
     private boolean stillCurrent() {
-        if (!wall.world.isInThread()) return false;
+        if (!wall.world.isInThread() || policy != FittingProviders.revision()) return false;
         if (viewer != null) {
             var here = Carry.of(wall.world, viewer);
             long p = wall.pos;
@@ -224,7 +231,7 @@ public final class ReturnTrip {
         for (int i = 0; i < revisions.length; i++) {
             if (route.members().get(i).store().revision() != revisions[i]) return false;
         }
-        return true;
+        return policy == FittingProviders.revision();
     }
 
     /** Detached API inventories rely on their caller for ownership. The player page uses local(). */
@@ -233,6 +240,6 @@ public final class ReturnTrip {
         // Consume the request before consulting policies or inventories that can call back into it.
         used = true;
         if (result == null || !stillCurrent()) return false;
-        return wall.apply(route.members(), trial, () -> pack.replace(original, result));
+        return wall.apply(route.members(), trial, () -> policy == FittingProviders.revision() && pack.replace(original, result));
     }
 }

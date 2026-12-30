@@ -350,6 +350,7 @@ final class Wall implements ItemPort {
     }
 
     @Override public boolean canInsertAll(List<ItemStack> batch) {
+        long policy = FittingProviders.revision();
         var before = route();
         if (before.members.isEmpty() || batch.isEmpty()) return false;
         var inputs = before.members.stream().filter(Member::inlet).toList();
@@ -361,7 +362,7 @@ final class Wall implements ItemPort {
         }
         // A provider can supply a live list backed by another port. Never advertise a fit
         // based on trays that changed while the caller was enumerating its offers.
-        if (!before.equals(route())) return false;
+        if (!before.equals(route()) || policy != FittingProviders.revision()) return false;
         for (int i=0; i<inputs.size(); i++) if (inputs.get(i).store.revision()!=revisions[i]) return false;
         return true;
     }

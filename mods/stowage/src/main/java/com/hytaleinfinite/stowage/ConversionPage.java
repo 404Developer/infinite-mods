@@ -30,6 +30,7 @@ public final class ConversionPage extends BlockScreen {
     private final RotationTuple rotation;
     private final ReturnTrip.Slot hand;
     private final ItemStack kit;
+    private final long policy = FittingProviders.revision();
     private final String tier;
     private final List<ItemStack> slots;
     private boolean barrel, spent;
@@ -87,7 +88,8 @@ public final class ConversionPage extends BlockScreen {
     @Override protected boolean isThere() {
         var carry = Carry.of(world, playerRef);
         return !spent && carry != null && carry.at().distanceSquared(x + .5, y + .5, z + .5) <= 36
-            && hand.equals(carry.hand()) && hand.get() == kit && eligible();
+            && hand.equals(carry.hand()) && hand.get() == kit && Cargo.allowed(kit) && eligible()
+            && policy == FittingProviders.revision();
     }
 
     @Override protected boolean permitInput() { return isThere(); }
@@ -133,7 +135,7 @@ public final class ConversionPage extends BlockScreen {
         boolean committed = false;
         try {
             // A payment listener can change the source, open a window or move the chest.
-            if (eligible() && slots.equals(Cargo.grid(source, 0, source.getCapacity()))) {
+            if (eligible() && slots.equals(Cargo.grid(source, 0, source.getCapacity())) && policy == FittingProviders.revision()) {
                 committed = replace(carry, target);
             }
         } finally {
