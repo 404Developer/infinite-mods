@@ -17,7 +17,10 @@ infiniteMod {
     dependencies.put("Infinite:API", "*")
     if (stowage) dependencies.put("Infinite:Stowage", "*")
     else dependencies.put("Infinite:Kinetic", "*")
-    if (dual) dependencies.put("Infinite:Lattice", "*")
+    if (dual) {
+        dependencies.put("Infinite:Lattice", "*")
+        dependencies.put("Infinite:Rootstock", "*")
+    }
     if (dual || providers.gradleProperty("kineticTest").orNull == "stowageFamily") {
         dependencies.put("Infinite:Kinetic", "*")
         dependencies.put("Infinite:Glyph", "*")

@@ -51,6 +51,8 @@ public final class StowageLatticeTests extends JavaPlugin {
     private final StowageControlClock clock = new StowageControlClock();
     private StowageContentionTests contention;
     private StowageBoundaryTests boundary;
+    private StowageLatticeFarm farm;
+    private StowageLatticeRoutes routes;
 
     public StowageLatticeTests(JavaPluginInit init) { super(init); }
 
@@ -318,6 +320,28 @@ public final class StowageLatticeTests extends JavaPlugin {
         if (step==365) {
             check(cell(node(1,8))==0 && localCopper(2)==5, "A03 pending three exported once on reopening the barrel");
             log("A03: full receiver held 675 and three waited, then two plus three after the drain");
+        }
+    }
+
+    private void interruptedExport(int step) {
+        if (!resume && step==440) {
+            var drive = node(1,8);
+            var barrel = port(2,7).stockInputs(copper).getFirst();
+            check(barrel.insertStock(copper,670,false)==670 && localCopper(2)==675,"Fill receiver again before restart");
+            check(drive.network().transfer(drive,ResourceStack.item(copper,3),true,false)==3,
+                "Queue three paid copper for a blocked export across a real shutdown");
+        }
+        if (!resume && step==600 || resume && step==85) {
+            var drive = node(1,8);
+            check(node(2,8).online() && cell(drive)==3 && localCopper(2)==675 && count(0,7,iron)==3,
+                "A03 pending export on " + (resume ? "restored" : "original") + " drive");
+            if (resume) check(port(2,7).stockSources().getFirst().extractStock(copper,673,false)==673,
+                "Open space only after reload");
+        }
+        if (resume && step==200) {
+            delivery();
+            check(localCopper(2)==5 && cell(node(1,8))==0, "A03 one payment across a blocked restart");
+            log("A03: three paid copper waited on the drive across restart and exported once");
         }
     }
 
@@ -785,6 +809,11 @@ public final class StowageLatticeTests extends JavaPlugin {
     }
 
     private void run(int step) {
+        if (step == 0) farm = new StowageLatticeFarm(world,this::check);
+        if (step == 0) routes = new StowageLatticeRoutes(world,this::check,this::log);
+        routes.play(step,resume,visitor,bar);
+        farm.play(step,resume);
+        if (step == 82) log("I07: seven live Lattice crops, locked samples and exact three-seed packs");
         if (step == 0 && !resume) {
             buildBuses();
             buildCraft();
@@ -857,9 +886,10 @@ public final class StowageLatticeTests extends JavaPlugin {
             compact();
             fluids();
             mounted();
-            if (resume) { delivery(); counted(true); verifyAliases(false); consecutive(true); resumeCraft(); }
+            if (resume) { counted(true); verifyAliases(false); consecutive(true); resumeCraft(); }
             else reserveCraft();
         }
+        interruptedExport(step);
         if (!resume) {
             outages(step);
             saturation(step);
@@ -868,7 +898,7 @@ public final class StowageLatticeTests extends JavaPlugin {
         else if (step == 230) verifyCraft();
         knead(step);
         privateStock(step);
-        int trial = step - (resume ? 480 : 650);
+        int trial = step - (resume ? 480 : 720);
         if (trial == 0) contention = new StowageContentionTests(world,visitor,this::check,this::log,clock);
         if (trial < 0) return;
         if (trial == 3*(resume ? StowageContentionTests.RELOAD : StowageContentionTests.PERIOD)) {

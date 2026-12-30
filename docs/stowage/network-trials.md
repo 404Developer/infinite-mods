@@ -10,6 +10,42 @@ Run the two boots in this checkout with JDK 25 and matching game assets.
 
 The `stowageLatticeFreeze.log` and `stowageLatticeResume.log` files under `build/selftest-server` contain the results. Compare the jar list in `stowageLattice.jars.sha256` before comparing results across installations.
 
+## Repeated routes in the 216-item workshop
+
+The [216-item build](https://github.com/404Developer/infinite-mods/commit/9f5583bbad1a5da0b02df43bed88ef39a5b640aa) combines
+[Stowage](https://github.com/404Developer/infinite-mods/commit/396889fd1109287175b06228110e5995065ee5f7) and
+[Lattice](https://github.com/404Developer/infinite-mods/commit/4b724e0d8744f428bef2fb580218601b732157e7).
+The expanded trial on that code passed 1,755 checks before shutdown and 858
+after restart on matching 0.8.3 files. The [second workshop](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeRoutes.java)
+is in the same save. Each row uses a separate powered grid.
+
+* **Armoury and Interfaces.** One direct bus, one controller path and two
+  Interfaces on the same grid report both tools once. Each iron pick keeps its
+  maker, attachment and durability. A claim introduced between preview and
+  withdrawal hides both variants. Removing the direct bus leaves the other
+  path usable and the old connection cannot withdraw anything.
+* **Equal priority.** In a pair of independent chests, reserving the eighth
+  slot of the second chest draws three copper there before the empty chest
+  or item cell. Removing all three keeps the reservation and shows zero
+  stock. The second boot repeats the deposit and withdrawal.
+* **Blocked export.** The barrel has 675 copper at shutdown and the drive
+  holds another three. After restart a withdrawal of 673 leaves room for
+  the three. The barrel ends with five and the drive is empty. The three
+  iron in the source pack stay put throughout.
+* **Four reservoirs.** Two buses on adjacent faces report 2,640 mB of
+  water and 1,960 mB of lava. Taking 1,250 mB of water through one side
+  and returning it through the other restores the original amounts. A
+  claim can veto the operation after preview. An unpowered bus cannot
+  withdraw liquid. Both balances survive reconnection and restart.
+* **Optional crops.** The [Rootstock trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeFarm.java)
+  grows the seven additional Lattice crops separately from the 117 base
+  harvests. Locked drawers receive the correct essence. Each returning
+  pack holds three seeds. A controller and direct bus count each harvest
+  once on both boots.
+
+These observations cover scripted server actions. A populated multiplayer
+server and graphical clients still need separate checks.
+
 ## Processing and private fittings
 
 The [215-item workshop](https://github.com/404Developer/infinite-mods/commit/340a7821cb1903d2705d527186ecb24c53f26089) also passed the [combined trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageLatticeTests.java). It completed 1,535 checks on the first boot and 811 on the second with all eight jars and strict 0.8.3 validation. Lattice's separate scale suite passed 287 checks.
