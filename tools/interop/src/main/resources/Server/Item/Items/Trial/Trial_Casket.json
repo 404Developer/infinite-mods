@@ -1,0 +1,15 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Casket.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Casket.png",
+  "MaxStack": 7,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Casket.blockymodel",
+  "Texture": "Items/Trial/Casket.png",
+  "Tags": {
+    "Trial": [
+      "Pearlescent"
+    ]
+  }
+}

@@ -65,6 +65,8 @@ final class ChannelRecoveryChecks {
     private static void ledger(Path dir, String ore, Channels.Reporter report) throws Exception {
         Path file = dir.resolve("Channels.bson");
         Path saved = dir.resolve("clean-copy");
+        Path receipt = dir.resolve("Channels.bson.receipt");
+        Path sealed = dir.resolve("clean-receipt");
         Path session = dir.resolve("Channels.bson.session");
         UUID owner = UUID.randomUUID();
         Channels.open(file, report);
@@ -103,6 +105,7 @@ final class ChannelRecoveryChecks {
         check(Channels.commit(originals,trials,() -> true),"Publish both trays together");
         Channels.close();
         Files.copy(file,saved);
+        Files.copy(receipt,sealed);
         Channels.open(file, report);
         first = Channels.get(id).tray();
         check(first.count(0)==3 && Channels.get(next.id()).tray().count(0)==4,"Atomic pair survives reload");
@@ -128,6 +131,7 @@ final class ChannelRecoveryChecks {
 
         // Restore the complete stopped-server fixture, including the absence of a session file.
         Files.copy(saved,file,StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(sealed,receipt,StandardCopyOption.REPLACE_EXISTING);
         Files.delete(session);
         Channels.open(file, report);
         var recovered = Channels.resolve(ECHO,primary).tray();
@@ -141,13 +145,14 @@ final class ChannelRecoveryChecks {
         Files.createFile(file.resolve("obstruction"));
         try {
             check(!Channels.commit(List.of(recovered),List.of(offer),() -> charge.incrementAndGet()==1)
-                && charge.get()==0 && Channels.get(id).tray()==recovered,"Disk failure before payment");
+                && charge.get()==0 && Channels.get(id)==null && !Channels.retired(primary),"Disk failure suspends access before payment");
         } finally {
             Files.delete(file.resolve("obstruction"));
             Files.delete(file);
             Files.move(dir.resolve("previous"),file);
         }
-        check(Files.mismatch(file,saved)==-1 && Channels.replace(recovered,offer),"Retry from the unchanged balance");
+        check(Files.mismatch(file,saved)==-1 && Files.mismatch(receipt,sealed)==-1 && Channels.get(id).tray()==recovered
+            && Channels.replace(recovered,offer),"Retry from the unchanged balance");
         Channels.close();
         Channels.open(file, report);
         check(Channels.get(id).tray().count(0)==4 && Channels.get(next.id()).tray().count(0)==4,
@@ -170,6 +175,8 @@ final class ChannelRecoveryChecks {
         check(Files.readString(session).endsWith("broken"),"Leave damaged evidence intact");
         Files.delete(session);
         Files.delete(saved);
+        Files.delete(sealed);
+        Files.delete(receipt);
         Files.delete(file);
     }
 
@@ -182,8 +189,9 @@ final class ChannelRecoveryChecks {
                 warnings.incrementAndGet();
             } else if (level==System.Logger.Level.ERROR &&
                     (text.startsWith("Cannot load Stowage channels.") && cause instanceof IOException
-                    || text.equals("Stowage channel transaction failed.") && (cause instanceof IOException
-                        || cause instanceof IllegalStateException ex && "Interrupted external checkout".equals(ex.getMessage())))) {
+                    || text.startsWith("Stowage channel files unavailable") && cause instanceof IOException
+                    || text.startsWith("Stowage channel settlement uncertain") && cause instanceof IllegalStateException ex
+                        && "Interrupted external checkout".equals(ex.getMessage()))) {
                 failures.incrementAndGet();
             } else throw new AssertionError(text, cause);
         };

@@ -26,7 +26,7 @@ import static com.hytaleinfinite.selftest.ChannelTests.*;
 public final class StowageRecovery extends JavaPlugin {
     private static final ItemStack COPPER = new ItemStack("Ingredient_Bar_Copper");
     private static final int ROUNDS = 256;
-    private enum Phase { Seed, Interrupt, Quarantine, Recheck, Restore, Resume }
+    private enum Phase { Seed, Interrupt, Quarantine, Recheck, Restore, Resume, Probe, Blocked, Settled }
     private final Phase phase = Phase.valueOf(System.getProperty("infinite.test","").replaceFirst("^stowageRecovery",""));
     private final PretendPlayer first = new PretendPlayer(911), second = new PretendPlayer(912);
     private volatile World home;
@@ -92,6 +92,7 @@ public final class StowageRecovery extends JavaPlugin {
             }
             if (phase == Phase.Quarantine || phase == Phase.Recheck) unavailable();
             else if (phase == Phase.Interrupt) compete();
+            else if (phase == Phase.Probe || phase == Phase.Blocked || phase == Phase.Settled) probe();
             else restore();
         } catch (Throwable failure) {
             getLogger().atSevere().withCause(failure).log("[SelfTest] Recovery failure %s",phase);
@@ -152,6 +153,72 @@ public final class StowageRecovery extends JavaPlugin {
             require(COPPER.equals(port(home,HUB).extract(1,COPPER::isStackableWith,false)) && has(home,RIGHT,11),
                 "New work on an unaffected balance is allowed");
         }
+        stop(true);
+    }
+
+    // Optional external fault probe on a separate disposable copy of Seed. The test plugin
+    // never edits a ledger. Its parent temporarily removes or swaps ONE file at each gate.
+    // Run Settled on the result, or Blocked on a copy with a missing checkpoint component.
+    private ItemPort bagPort, echoPort, hubPort;
+    private static boolean refuses(ItemPort p) {
+        return p != null && !p.canInsert() && !p.canExtract() && !p.canInsertAll(java.util.List.of(COPPER))
+            && p.stockInputs(COPPER).isEmpty() && p.stockSources().isEmpty()
+            && p.insert(COPPER,false)==0 && p.extract(1,s -> true,false)==null
+            && p.extractStock(COPPER,1,false)==0 && p.insertStock(COPPER,1,false)==0;
+    }
+
+    private void probe() throws IOException {
+        if (phase != Phase.Probe) {
+            if (round++ != 0) { stop(true); return; }
+            if (phase == Phase.Blocked) {
+                require(closed(home,ONE) && closed(home,HUB) && closed(home,RIGHT)
+                    && port(home,BAG)==null && port(home,ALSO)==null, "No source or payment with an incomplete checkpoint");
+                peer = CompletableFuture.supplyAsync(() -> closed(other,TWO),other);
+            } else {
+                require(has(home,ONE,9) && has(home,HUB,11) && has(home,RIGHT,11)
+                    && has(home,BAG,10) && has(home,ALSO,10), "Exactly four withdrawals across live file faults and reboot");
+                peer = CompletableFuture.supplyAsync(() -> has(other,TWO,9),other);
+            }
+            return;
+        }
+        if (round == 0) {
+            bagPort = port(home,BAG);
+            echoPort = port(home,ONE);
+            hubPort = port(home,HUB);
+            require(has(home,ONE,10) && has(home,HUB,12) && has(home,BAG,12)
+                && move(home,ALSO,false) && has(home,BAG,11), "Start with one paid pack edit");
+            Files.createFile(Path.of("probe-ready-1"));
+            round++;
+            return;
+        }
+        // Gates 1..3 exercise the marker, ledger and receipt respectively.
+        if (round <= 9) {
+            int gate = (round+2)/3;
+            if (round%3 == 1) {
+                if (!Files.exists(Path.of("probe-obstructed-"+gate))) return;
+                require(refuses(bagPort) && refuses(echoPort) && refuses(hubPort),
+                    "Retained views refuse previews and transfers at gate " + gate);
+                require(closed(home,ONE) && closed(home,RIGHT) && port(home,ALSO)==null,
+                    "New lookups refuse transfers at gate " + gate);
+                peer = CompletableFuture.supplyAsync(() -> closed(other,TWO),other);
+            } else if (round%3 == 2) {
+                Files.createFile(Path.of("probe-refused-"+gate));
+            } else {
+                if (!Files.exists(Path.of("probe-restored-"+gate))) return;
+                require(has(home,ONE,10) && has(home,HUB,12) && has(home,RIGHT,12)
+                    && has(home,ALSO,11) && has(home,BAG,11), "Exact restoration at gate " + gate);
+                if (gate < 3) Files.createFile(Path.of("probe-ready-"+(gate+1)));
+            }
+            round++;
+            return;
+        }
+        if (round++ == 10) {
+            require(bagPort.extractStock(COPPER,1,false)==1 && hubPort.extractStock(COPPER,1,false)==1,
+                "Retained ports resume after exact restoration");
+            peer = CompletableFuture.supplyAsync(() -> move(other,TWO,false),other);
+            return;
+        }
+        require(has(home,ONE,9) && has(home,HUB,11) && has(home,ALSO,10), "One successful debit per restored channel");
         stop(true);
     }
 

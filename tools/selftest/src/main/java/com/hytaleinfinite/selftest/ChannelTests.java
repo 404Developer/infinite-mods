@@ -241,11 +241,20 @@ final class ChannelTests {
                 test(input.insert(new ItemStack(CU, 13), false) == 13 && count(BAG) == 13
                     && port(BAG).previewInsertFrom(input, new ItemStack(CU)) == 0, "Shared packs have one quantity and no feedback");
                 test(key != null && key == ParcelHandlers.identity(world, ALSO), "Both pack views retain one live parcel key");
+                var copper = new ItemStack(CU);
+                var peer = port(BAG);
+                test(input.extract(1,held -> copper.equals(peer.extract(1,copper::isStackableWith,false)),false)==null
+                    && count(BAG)==12 && count(ALSO)==12 && input.insert(copper,false)==1 && count(BAG)==13,
+                    "A competing withdrawal during a predicate invalidates only the older trial");
+                stale = input;
                 a.dismiss();
             }
             case 540 -> {
                 var carried = drop(ALSO);
                 test(Pack.read(carried) == null && count(BAG) == 13, "Do not expose a second ordinary bag");
+                test(stale.stockSources().isEmpty() && stale.stockInputs(new ItemStack(CU)).isEmpty()
+                    && stale.extract(1,s -> true,false)==null && stale.insert(new ItemStack(CU),false)==0,
+                    "The removed shared pack advertises no inputs or stock");
                 hold(carried);
                 var page = SharedPage.carried(world, a.ref());
                 test(page instanceof SharedPage, "Open a carried shared pack");

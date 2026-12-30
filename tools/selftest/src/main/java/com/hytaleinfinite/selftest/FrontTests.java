@@ -58,14 +58,14 @@ import static com.hytaleinfinite.api.world.Direction.*;
 /** Inspect native networked entities, not the drawing plan, after real inventory and page actions. */
 final class FrontTests {
     private static final long QUAD = pack(2054, 105, 2055), JARS = offset(QUAD, 4, 0, 0),
-        SINGLE = offset(QUAD, 7, 0, 0), BARREL = offset(QUAD, 11, 0, 0);
+        PLAIN = offset(QUAD, 2, 0, 0), SINGLE = offset(QUAD, 7, 0, 0), BARREL = offset(QUAD, 11, 0, 0);
     private static final String IRON = "Ingredient_Bar_Iron", COPPER = "Ingredient_Bar_Copper";
     private final World world;
     private final PretendPlayer a, b;
     private final BiConsumer<Boolean,String> check;
     private ItemContainer belt, pockets;
     private MachinePermissions.Registration claim;
-    private int step;
+    private int step, plainContacts;
     private List<Visual> previous;
     private record Visual(Ref<EntityStore> ref, String key, Vector3d at) {}
 
@@ -209,6 +209,8 @@ final class FrontTests {
                 put(offset(p, 2 * d.dx, -1, 2 * d.dz), "Rock_Stone");
         }
         put(QUAD, Cabinet.DRAWER + "_4");
+        put(offset(PLAIN, DOWN), "Rock_Stone");
+        put(PLAIN, "Stowage_Field_Barrel");
         put(JARS, "Stowage_Fluid_Drawer_4");
         put(SINGLE, Cabinet.DRAWER);
         put(BARREL, "Stowage_Iron_Limited_Barrel_3");
@@ -424,9 +426,12 @@ final class FrontTests {
                 a.dismiss();
                 hand(ItemStack.EMPTY);
                 aim(QUAD, -7, 9, true);
-                claim = MachinePermissions.register(c -> c.world() == world && c.x() == x(QUAD) && c.y() == y(QUAD)
-                    && c.z() == z(QUAD) && a.ref().getUuid().equals(c.builder())
-                    ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS);
+                claim = MachinePermissions.register(c -> {
+                    if (c.world() == world && c.x() == x(PLAIN) && c.y() == y(PLAIN) && c.z() == z(PLAIN)) plainContacts++;
+                    return c.world() == world && c.x() == x(QUAD) && c.y() == y(QUAD)
+                        && c.z() == z(QUAD) && a.ref().getUuid().equals(c.builder())
+                        ? MachinePermissions.Decision.DENY : MachinePermissions.Decision.PASS;
+                });
             }
             case 182 -> {
                 expect(QUAD);
@@ -434,6 +439,10 @@ final class FrontTests {
                 test(store(QUAD).count(3) == 37 && Containers.stacks(pockets).size() == 1,
                     "Denied target stays concealed and loses nothing to the forbidden user");
                 claim.close();
+                test(store(PLAIN).displaySlot() < 0 && plainContacts == 0,
+                    "An idle barrel with no display needs no observer permission checks, got " + plainContacts);
+                put(PLAIN, "air");
+                put(offset(PLAIN, DOWN), "air");
             }
             case 196 -> {
                 expect(QUAD, COPPER, "Digit0", "Level0", "Lock", "Pair37");

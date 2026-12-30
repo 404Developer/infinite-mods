@@ -7,7 +7,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.item.Containers;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +38,8 @@ final class Channels {
     private static Reporter report;
     private static Path file;
     private static ChannelSession session;
-    private static boolean writing, fault;
+    private static ChannelFiles files;
+    private static boolean writing, fault, unavailable;
     private static Map<UUID, BsonDocument> records;
     private static final Map<UUID, Balance> active = new HashMap<>();
 
@@ -56,16 +56,23 @@ final class Channels {
     }
 
     static synchronized void open(Path path, Reporter reporter) {
+        open(path, reporter, path == null ? null : new ChannelFiles());
+    }
+
+    static synchronized void open(Path path, Reporter reporter, ChannelFiles storage) {
+        if (writing) throw new IllegalStateException("A channel checkout is in progress");
         report = java.util.Objects.requireNonNull(reporter);
+        files = storage;
         file = path;
         session = null;
-        writing = fault = false;
+        writing = fault = unavailable = false;
         records = null;
         active.clear();
     }
     static synchronized void close() {
+        if (writing) throw new IllegalStateException("A channel checkout is in progress");
         try {
-            if (session != null && !writing && !fault) session.finish();
+            if (session != null && !fault) session.finish();
         } catch (IOException | RuntimeException failure) {
             report.log(System.Logger.Level.ERROR, "Could not end Stowage channel session. Keep the matching backup.", failure);
         } finally {
@@ -80,20 +87,32 @@ final class Channels {
 
     private static boolean ready() {
         if (fault || writing || file == null) return false;
-        if (records != null) return true;
+        if (records != null) {
+            try {
+                session.check(false);
+                if (unavailable) session.check(true);
+                unavailable = false;
+                return true;
+            } catch (IOException | RuntimeException bad) {
+                if (!unavailable) report.log(System.Logger.Level.ERROR,
+                    "Stowage channel files unavailable or changed. Transfers suspended.", bad);
+                unavailable = true;
+                return false;
+            }
+        }
         try {
-            session = new ChannelSession(file, report);
+            session = new ChannelSession(file, files);
             var entries = new LinkedHashMap<UUID, BsonDocument>();
-            if (!Files.notExists(file)) {
-                byte[] bytes = Files.readAllBytes(file);
-                if (bytes.length < 5 || ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt() != bytes.length) {
-                    throw new IOException("Bad channel ledger length");
-                }
+            byte[] bytes = session.ledger();
+            if (bytes != null) {
                 var data = new RawBsonDocument(bytes).decode(BSON);
-                if (data.size() != 2 || data.getInt32("Version").getValue() != 1) throw new IOException("Unsupported channel ledger");
+                session.verify(data.getInt32("Version").getValue(), report);
+                if (data.size() != 2 || !ByteBuffer.wrap(bytes).equals(new RawBsonDocument(data, BSON).getByteBuffer().asNIO()))
+                    throw new IOException("Unsupported or duplicate channel ledger fields");
                 for (var pair : data.getDocument("Channels").entrySet()) {
                     var id = UUID.fromString(pair.getKey());
-                    if (entries.put(id, pair.getValue().asDocument()) != null) throw new IOException("Duplicate channel");
+                    if (!id.toString().equals(pair.getKey()) || entries.put(id, pair.getValue().asDocument()) != null)
+                        throw new IOException("Invalid or duplicate channel");
                 }
             }
             records = entries;
@@ -259,25 +278,30 @@ final class Channels {
         return before.shared && commit(List.of(before), List.of(next), () -> true);
     }
     static synchronized boolean commit(List<Cabinet> before, List<Cabinet> after, BooleanSupplier pay) {
-        if (before.size() != after.size()) return false;
+        if (writing || before.size() != after.size()) return false;
+        boolean local = false;
+        var seen = new HashSet<UUID>();
         var changes = new LinkedHashMap<UUID, Balance>();
         for (int i = 0; i < before.size(); i++) {
             var old = before.get(i);
-            if (!old.shared) continue;
-            var now = get(old.id());
-            if (now == null || now.tray != old) return false;
             var next = after.get(i);
+            if (!old.shared) {
+                if (old.revision() != next.revision()) local = true;
+                continue;
+            }
+            var now = get(old.id());
+            if (now == null || now.tray != old || !seen.add(old.id())) return false;
             if (old.revision() == next.revision()) continue;
-            if (!next.shared || !old.id().equals(next.id()) || !next.intact() || next.spec() != old.spec()
-                    || changes.put(old.id(), now.change(next)) != null) return false;
+            if (!next.shared || !old.id().equals(next.id()) || !next.intact() || next.spec() != old.spec()) return false;
+            changes.put(old.id(), now.change(next));
         }
-        return changes.isEmpty() ? pay.getAsBoolean() : publish(changes, pay);
+        return changes.isEmpty() ? local && pay.getAsBoolean() : publish(changes, pay);
     }
 
     private static boolean publish(Map<UUID, Balance> changes, BooleanSupplier pay) {
         if (!ready()) return false;
         writing = true;
-        boolean saved = false, paid = false;
+        boolean[] accepted = {false};
         try {
             var next = new LinkedHashMap<>(records);
             var checked = new HashMap<UUID, Balance>();
@@ -285,22 +309,13 @@ final class Channels {
                 if (entry.getValue() == null) next.remove(entry.getKey());
                 else {
                     var raw = entry.getValue().encode();
+                    if (unchanged(records.get(entry.getKey()), raw)) return false;
                     // Publish the validated snapshot. Never keep a caller-owned, mutable trial.
                     checked.put(entry.getKey(), Balance.read(entry.getKey(), raw));
                     next.put(entry.getKey(), raw);
                 }
             }
-            session.mark(changes.keySet());
-            persist(next);
-            saved = true;
-            try {
-                paid = pay.getAsBoolean();
-            } catch (RuntimeException | Error uncertain) {
-                // A throwing inventory callback may already have paid. Keep the session marker.
-                fault = true;
-                throw uncertain;
-            }
-            if (!paid) return false;
+            if (!session.save(encode(next), changes.keySet(), () -> accepted[0] = pay.getAsBoolean())) return false;
             records = next;
             changes.forEach((id, view) -> {
                 if (view == null) active.remove(id);
@@ -308,31 +323,44 @@ final class Channels {
             });
             return true;
         } catch (IOException | RuntimeException failed) {
-            report.log(System.Logger.Level.ERROR, "Stowage channel transaction failed.", failed);
-            return false;
+            if (session.uncertain() || accepted[0]) fault = true;
+            report.log(System.Logger.Level.ERROR, fault
+                ? "Stowage channel settlement uncertain. Bank locked for recovery."
+                : "Stowage channel transaction failed.", failed);
+            // Never invite a retry when the inventory already confirmed its side of the exchange.
+            return accepted[0];
         } finally {
-            if (saved && !paid) {
-                try { persist(records); }
-                catch (IOException | RuntimeException bad) {
-                    fault = true;
-                    report.log(System.Logger.Level.ERROR, "Channel rollback failed. Bank locked for recovery.", bad);
-                }
-            }
+            if (session.uncertain()) fault = true;
             writing = false;
         }
     }
 
-    private static void persist(Map<UUID, BsonDocument> entries) throws IOException {
+    // A trial can move stock out and back, bumping just the local revision. That is not a payment.
+    private static boolean unchanged(BsonDocument old, BsonDocument next) {
+        if (old == null || !old.getArray("Seats").equals(next.getArray("Seats"))) return false;
+        var a = old.getDocument("Tray");
+        var b = next.getDocument("Tray");
+        if (a.size() != b.size()) return false;
+        for (var field : a.entrySet()) {
+            if (!field.getKey().equals("Revision") && !field.getValue().equals(b.get(field.getKey()))) return false;
+        }
+        return true;
+    }
+
+    private static byte[] encode(Map<UUID, BsonDocument> entries) throws IOException {
         var all = new BsonDocument();
         entries.forEach((id, raw) -> all.append(id.toString(), raw));
-        var root = new BsonDocument("Version", new BsonInt32(1)).append("Channels", all);
+        var root = new BsonDocument("Version", new BsonInt32(2)).append("Channels", all);
         var data = new RawBsonDocument(root, BSON).getByteBuffer().asNIO();
-        ChannelSession.replace(file, data);
+        if (data.remaining() > files.ledgerLimit()) throw new IOException("Channel ledger exceeds the server memory budget");
+        byte[] bytes = new byte[data.remaining()];
+        data.get(bytes);
+        return bytes;
     }
     static synchronized boolean retired(String token) {
         var ticket = Ticket.read(token);
-        if (ticket == null || !ready()) return false;
+        if (ticket == null || !ready() || session.ledger() == null) return false;
         var current = get(ticket.id);
-        return !fault && !session.held(ticket.id) && (current == null || !current.seats.contains(ticket.seat));
+        return !fault && !unavailable && !session.held(ticket.id) && (current == null || !current.seats.contains(ticket.seat));
     }
 }
