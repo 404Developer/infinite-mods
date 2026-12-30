@@ -107,6 +107,7 @@ public final class InventoryChecks {
             CisternChecks.run();
             ColumnChecks.run();
             StoreChecks.run(ORE, TORCH);
+            FrontChecks.run(ORE);
             FinishChecks.run(ORE);
             BulkChecks.run(ORE, TORCH);
             NetworkChecks.run(ORE, TORCH);

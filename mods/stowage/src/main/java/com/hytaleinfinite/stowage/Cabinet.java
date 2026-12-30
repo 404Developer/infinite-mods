@@ -118,8 +118,6 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
     private long fittingRevision = -1;
     private boolean validGear;
     boolean busy;
-    long labelRevision = -1;
-    Direction labelFace;
 
     public static boolean toggleLock(World world, long pos, UUID actor, ItemStack sample) {
         var port = Wall.open(world, pos, null, actor);

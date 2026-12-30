@@ -38,6 +38,7 @@ public final class CisternPage extends BlockScreen {
     private CisternPage(PlayerRef viewer, World world, Vector3i block, Cistern tank) {
         super(viewer, world, block, "Pages/Infinite/Stowage_Cistern.ui");
         this.tank = tank;
+        if (tank.spec().drawer()) index = Fronts.aimed(viewer, block, world, tank.spec().cells());
         pos = BlockPos.pack(x, y, z);
         rack = new RackControls(pos);
     }

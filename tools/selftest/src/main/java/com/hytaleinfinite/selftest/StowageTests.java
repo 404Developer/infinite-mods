@@ -194,6 +194,8 @@ public final class StowageTests extends JavaPlugin {
         extra.add(new Stage("Trail gear and fresh worlds", 1015, trail::play, () -> {}));
         trials = new ServiceTrials(world, partner("Rootstock"), this::check);
         extra.add(new Stage("Service permissions, tanks and third-party recipes", 955, trials::play, trials::verify));
+        var fronts = new FrontTests(world, a, b, this::check);
+        extra.add(new Stage("Physical drawer faces", 589, fronts::play, fronts::verify));
         if (family) {
             flow = new FlowTrials(world, a, b, this::check);
             extra.add(new Stage("Live liquid banks, signals and shared harvests", 799, flow::play, flow::verify));

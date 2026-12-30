@@ -1,6 +1,14 @@
 package com.hytaleinfinite.stowage;
 
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import org.joml.Vector3i;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
@@ -248,6 +256,62 @@ final class StoreControls {
         var clean = value.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").strip();
         if (field.equals("Find")) query = clean.substring(0, Math.min(40, clean.length()));
         else draft = clean.substring(0, Math.min(28, clean.length()));
+    }
+
+    /** Only a deliberate crouching Use of the wood face can bypass the ordinary menu.
+     * Tools, shared seats and compacting recipes keep their usual explicit controls. */
+    static boolean quick(World world, Vector3i at, Cabinet store, PlayerRef player) {
+        if (!store.drawer() || store.channel() || store.spec().compact() || store.spec().echo()) return false;
+        var carry = Carry.of(world, player);
+        if (carry == null || carry.at().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 36
+                || carry.active() < 0 || carry.active() >= carry.bar().getCapacity() || !ServiceState.adventure(carry)) return false;
+        var ref = player.getReference();
+        var motion = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
+        if (motion == null || motion.getMovementStates() == null || !motion.getMovementStates().crouching) return false;
+        var held = carry.hand().get();
+        boolean take = ItemStack.isEmpty(held);
+        if (!take && !Cargo.automatic(held)) return false;
+        var hit = BlockHit.of(world, ref.getStore(), ref, at);
+        var target = Fronts.target(hit, Blocks.rotation(world, at.x, at.y, at.z), store.spec().compartments());
+        if (target == null) return false;
+        var eye = BlockHit.eye(ref.getStore(), ref);
+        if (eye == null || !eye.isFinite()) return false;
+        double dx = at.x + .5 + hit.x() - eye.x, dy = at.y + .5 + hit.y() - eye.y, dz = at.z + .5 + hit.z() - eye.z;
+        int steps = (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) * 8);
+        if (steps <= 0 || steps > 48) return false;
+        for (int i = 0; i < steps; i++) {
+            int x = (int) Math.floor(eye.x + dx * i / steps), y = (int) Math.floor(eye.y + dy * i / steps);
+            int z = (int) Math.floor(eye.z + dz * i / steps);
+            if (!Blocks.isClear(Blocks.type(world, x, y, z))) return false;
+        }
+        var wall = Wall.open(world, BlockPos.pack(at.x, at.y, at.z), null, player.getUuid());
+        if (wall == null || wall.root != store) return false;
+        var control = new StoreControls(wall, target.part());
+        control.refresh();
+        // The shortcut never spends surplus on the disposal fitting. It can only fill actual space.
+        int moved = take ? control.takeStack(carry, target.pull())
+            : control.deposit(carry.hand(), target.pull() ? 1 : held.getQuantity());
+        player.sendMessage(Message.raw("Front " + (target.part() + 1) + "   /   " +
+            (moved == 0 ? "Nothing moved." : (take ? "Took " : "Stored ") + moved)));
+        return true;
+    }
+
+    private int takeStack(Carry carry, boolean single) {
+        var store = focus.root;
+        var sample = store.sample(part);
+        if (!Cargo.resolved(sample)) return 0;
+        int limit = single ? 1 : sample.getItem().getMaxStack();
+        if (store.bulk()) return withdraw(0, limit, carry);
+        int moved = 0;
+        // The first slot of a divided barrel may have been emptied by a pipe.
+        for (int i = 0; i < store.spec().stacks() && moved < limit; i++) {
+            if (!Cargo.same(store.visible(store.start(part) + i), sample)) continue;
+            int n = withdraw(i, limit - moved, carry);
+            if (n <= 0) break;
+            moved += n;
+            if (moved < limit) refresh();
+        }
+        return moved;
     }
 
     int deposit(ReturnTrip.Slot slot, int limit) {

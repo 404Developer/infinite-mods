@@ -33,6 +33,11 @@ Aim at a wild creature within five blocks, open the active carried pack with **P
 
 Capture is limited to these roles. Players, bosses, other roles, mounted creatures, passengers, reserved, dying, invulnerable or despawning creatures, known companions, storage inventories and creatures carrying equipment or items are excluded. Unrecognised saved components or data that cannot round-trip through the native holder codec also block capture. A claim can refuse capture or any cell of the release space.
 
+Individual animals vary in size. The whole body must fit inside the release
+area with room to spare. A particularly large grizzly can be too big even
+for an Advanced Creature Carrier. Leave that animal where it is and look
+for a smaller one.
+
 The server unloads the creature and saves its serialisable entity components, including the original UUID. The fitting holds a single-use receipt bound to this pack, keeper and world. Release relocates the creature and its leash point, then loads the holder. Only the keeper or an authorised operator can do this. Copying the shell cannot release a second animal. A blocked release keeps the creature in the carrier.
 
 An occupied carrier cannot be removed, paused, nested inside another pack or bound to a channel. You can still place and lift the whole pack, use the remaining cargo or upgrade it. An occupied dropped pack receives the same despawn and damage protection as a pack with Protection. Player death follows the world's inventory rules.
@@ -56,7 +61,9 @@ The server writes and flushes a temporary file and atomically replaces the anima
 
 - `WildsChecks` runs with `:stowage:check`. It covers both reservation costs across all canvas and tier variants, protected and occupied slots, active receipts, nesting and channel restrictions, template round trips and malformed archives.
 - `WildsTests` and `WildsFinds` use real server pack pages, a temporary bed mount, a disconnect, inventory and passenger exclusions, a chicken and spider, a generated stash, a rare equipped scout, player death, permission changes and a second server start. These fixtures choose winning coordinates and a winning NPC UUID deterministically. [The additional surveys](PERSONAL.md) check every outcome in two fresh worlds without choosing winners. Production rolls give eligible zone and portal stash locations one chance in 32. Eligible unarmoured scouts have one chance in 128 on spawn.
+- The [carrier trial](../../tools/selftest/src/main/java/com/hytaleinfinite/selftest/StowageCarriers.java) uses all fourteen roles. Each animal first wore an independent add-on bag, which prevented capture. After removing that item, the trial saved each creature in its own placed pack. The next boot returned each original UUID once. Copies of the receipts failed. A separate maximum-size grizzly remained in the world. The native server stores effects by ID, so the same cave spider immunities can appear in either order on reload. [The inventory checks](src/inventoryChecks/java/com/hytaleinfinite/stowage/WildsChecks.java) still require the same effect values, other fields and unrelated array order across encoding.
 - Only a non-empty stash whose original loot table has been consumed can receive a pack in a free slot. Scouts are Trork Unarmed, Hunter and Sentry, and Outlander Hunter, Peon and Stalker. A rare scout wears a Field Pack with fibre and a Bedroll. On death the original chest-slot item is removed and dropped once. The world stash variant contains fibre.
+- In [two fresh Overworlds](PERSONAL.md#natural-terrain), 22 out of 623 eligible natural stashes awarded a pack. All 709 observed containers retained their contents and pack identities across restart. These worlds used ordinary loot spawners with automatic NPC spawning off.
 - The automated fixture exercises native server state. Visual alignment of the sleeping pose, movement feel, client key conflicts and content supplied by other mods need a client playthrough.
 
 ### Verified on 0.8.3

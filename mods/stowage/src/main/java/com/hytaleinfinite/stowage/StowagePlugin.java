@@ -16,7 +16,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.Registrations;
 import com.hytaleinfinite.api.inspect.Inspector;
-import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ParcelHandlers;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
@@ -30,7 +29,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 
 public final class StowagePlugin extends JavaPlugin {
     private final Registrations registrations = new Registrations();
-    private final ItemDisplays labels = new ItemDisplays();
+    private BlockTracker liquids;
     private Tracker tracker;
     private final Unpack unpack = new Unpack();
 
@@ -61,7 +60,8 @@ public final class StowagePlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, StorePage.class, "StowageStore", SharedPage::placed);
         registrations.record(() -> {
             Finishing.register(this);
-            Cisterns.register(this, unpack);
+            liquids = Cisterns.register(this, unpack);
+            FrontPanels.register(this);
             PlacedPack.register(this, unpack);
             PackProtection.register(this);
             Collectors.register(this);
@@ -120,6 +120,9 @@ public final class StowagePlugin extends JavaPlugin {
                 }
                 var stock = Channels.stock(store);
                 if (!store.drawer() || stock == null) return;
+                if (!store.channel() && !store.spec().compact() && !store.spec().echo()) {
+                    lines.add("Crouch + Use to store a held stack or take with an empty hand. Aim at the pull for one.");
+                }
                 for (int i = 0; i < store.spec().compartments(); i++) {
                     var sample = stock.sample(i);
                     if (sample == null) continue;
@@ -206,8 +209,13 @@ public final class StowagePlugin extends JavaPlugin {
                                              CommandBuffer<ChunkStore> buffer) {
             super.onEntityRemove(ref, reason, store, buffer);
             var here = BlockEntities.position(ref, buffer);
-            if (here != null) Routes.changed(store.getExternalData().getWorld(), pack(here.x, here.y, here.z));
             var chest = buffer.getComponent(ref, Cabinet.type);
+            if (here != null) {
+                var world = store.getExternalData().getWorld();
+                long pos = pack(here.x, here.y, here.z);
+                Routes.changed(world, pos);
+                FrontPanels.removed(world, pos, chest);
+            }
             if (reason != RemoveReason.REMOVE || chest == null || chest.partner() == null || !chest.available()) return;
             var pos = BlockEntities.position(ref, buffer);
             if (pos == null) return;
@@ -224,17 +232,19 @@ public final class StowagePlugin extends JavaPlugin {
     }
 
     private void showLabels(World world) {
-        if (world.getTick() % 10 != 0) return;
+        if (world.getTick() % 10 != 0) {
+            if (FrontPanels.due(world)) FrontPanels.show(world, tracker.positions(world), liquids.positions(world));
+            return;
+        }
         long[] positions = tracker.positions(world);
-        labels.keep(world, positions);
         for (long pos : positions) {
             var drawer = Cabinet.at(world, pos);
             if (drawer != null && drawer.available()) {
                 MachineFeed.run(world, pos, drawer);
                 Collectors.stationary(world, pos, drawer);
                 DrawerAutomation.tick(world, pos, drawer, null);
-                Fronts.show(labels, world, pos, drawer);
             }
         }
+        FrontPanels.show(world, positions, liquids.positions(world));
     }
 }

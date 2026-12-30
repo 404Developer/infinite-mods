@@ -145,6 +145,30 @@ count or tag. Tag order uses the first tag key alphabetically, falling back to c
   Reinforced Tape makes four seals. A store with over 27 occupied slots tries to seal on break.
   If the contents cannot be encoded, breaking releases them separately.
 
+### Use the drawer front
+
+Stand in front of the store. Aim at a compartment and press **Use** to open
+that part of the menu. This also works on a divided Fluid Drawer. You can
+still select the compartment on screen.
+
+In Adventure mode you can move items directly on an ordinary Drawer or
+limited barrel within six blocks. **Crouch and Use** the front with ordinary
+supplies selected to put them in, or with an empty hand to take them out.
+Aim at the pull for one item. Aim at the wood for the held stack or up to
+one normal stack on withdrawal. A message gives the front number and amount.
+Locks, claims and available space still apply. The shortcut leaves excess
+supplies in your hand even with a disposal fitting installed.
+
+Use the menu for tools, compacting recipes, shared stores and Echo channels.
+The shortcut cannot move liquids. Check **Controls** for the count and fill
+settings. A locked empty compartment can still show its sample and zero.
+The fill bar has eight segments. Only a full compartment lights the last one.
+
+The small labels on the block are display models. They cannot be picked up.
+Keep the front clear and look at it from within twelve blocks. Very large
+walls draw the nearest and most directly viewed panels first. A claim can
+hide labels for everyone watching. The menu still checks individual access.
+
 ### Convert a small chest
 
 Close a small Hytale furniture chest and press **Secondary** on it with a Field Kit

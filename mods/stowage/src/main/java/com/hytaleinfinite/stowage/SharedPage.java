@@ -48,6 +48,7 @@ public final class SharedPage extends BlockScreen {
         var placed = ref.getStore().getComponent(ref, PlacedPack.type);
         if (at == null) return null;
         if (block != null && block.channel() || placed != null && Channels.bound(placed.slot().get())) return open(world, player, at);
+        if (block != null && StoreControls.quick(world, at, block, player)) return null;
         return StorePage.open(player, ref);
     }
 

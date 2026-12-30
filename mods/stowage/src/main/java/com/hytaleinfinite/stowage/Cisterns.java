@@ -31,7 +31,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
     private final Unpack unpack;
     private Cisterns(Unpack unpack) { this.unpack = unpack; }
 
-    static void register(JavaPlugin plugin, Unpack unpack) {
+    static BlockTracker register(JavaPlugin plugin, Unpack unpack) {
         var registry = plugin.getChunkStoreRegistry();
         Cistern.type = registry.registerComponent(Cistern.class, "StowageCistern", Cistern.CODEC);
         registry.registerSystem(new Cisterns(unpack));
@@ -78,6 +78,7 @@ final class Cisterns extends RefSystem<ChunkStore> {
                 if (port != null && port.permitted(null, null)) lines.add(summary(tank, i, port));
             }
         });
+        return tracker;
     }
 
     /** Direct drawers can override signal strength. A controller reports all accessible physical cells once. */
@@ -140,6 +141,11 @@ final class Cisterns extends RefSystem<ChunkStore> {
     @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
                                          CommandBuffer<ChunkStore> buffer) {
         var pos = BlockEntities.position(ref, buffer);
-        if (pos != null) Routes.changed(store.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z));
+        if (pos != null) {
+            var world = store.getExternalData().getWorld();
+            long here = BlockPos.pack(pos.x, pos.y, pos.z);
+            Routes.changed(world, here);
+            FrontPanels.removed(world, here, buffer.getComponent(ref, Cistern.type));
+        }
     }
 }

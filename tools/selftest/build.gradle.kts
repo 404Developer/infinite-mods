@@ -17,6 +17,8 @@ infiniteMod {
         migration -> "com.hytaleinfinite.selftest.StowageMigration"
         providers.gradleProperty("kineticTest").orNull == "stowageRecovery" -> "com.hytaleinfinite.selftest.StowageRecovery"
         providers.gradleProperty("kineticTest").orNull == "stowageRoutes" -> "com.hytaleinfinite.selftest.StowageRoutes"
+        providers.gradleProperty("kineticTest").orNull == "stowageSurvey" -> "com.hytaleinfinite.selftest.StowageSurvey"
+        providers.gradleProperty("kineticTest").orNull == "stowageCarriers" -> "com.hytaleinfinite.selftest.StowageCarriers"
         stowage -> "com.hytaleinfinite.selftest.StowageTests"
         else -> "com.hytaleinfinite.selftest.SelfTestPlugin"
     }
@@ -33,7 +35,7 @@ infiniteMod {
         dependencies.put("Infinite:Signals", "*")
         dependencies.put("Infinite:Rootstock", "*")
     }
-    if (providers.gradleProperty("kineticTest").orNull == "stowageInterop") dependencies.put("Trial:Interop", "*")
+    if (providers.gradleProperty("kineticTest").orNull in setOf("stowageInterop", "stowageCarriers")) dependencies.put("Trial:Interop", "*")
     for (partner in listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals")) {
         if (providers.gradleProperty("kineticTest").orNull?.removeSuffix("Restricted") == "stowage$partner") dependencies.put("Infinite:$partner", "*")
     }
