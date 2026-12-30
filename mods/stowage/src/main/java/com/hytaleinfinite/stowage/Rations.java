@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.livingentity.LivingEntityEffectSystem;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hytaleinfinite.api.entity.ServiceDose;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -107,7 +108,30 @@ final class Rations {
         return list;
     }
 
-    static ServiceJob plan(ServiceHost host, Fitting role, FittingRule rule, ServiceMode mode, short selected) {
+    private record Offer(Object host, ServiceDose declaration) {}
+
+    /** An add-on can opt a plain dose into a single, immediate restorative stat. No scripted chains. */
+    private static Dose extra(ServiceDose extra, Fitting role, ServiceMode mode, boolean automatic, FittingRule rule) {
+        if (extra == null || mode == TOXIC || mode == ANTIDOTE || HARM.containsKey(extra.item())
+                || FOOD.containsKey(extra.item()) || POTIONS.containsKey(extra.item())) return null;
+        if (automatic && (rule.deny || rule.mode != FittingRule.Mode.EXACT && rule.mode != FittingRule.Mode.TYPE)) return null;
+        boolean stamina = mode == STAMINA || mode == TIRED;
+        if (extra.kind() != (role == Fitting.FEEDING ? ServiceDose.Kind.FOOD
+                : stamina ? ServiceDose.Kind.STAMINA : ServiceDose.Kind.HEALTH)) return null;
+        var effect = EntityEffect.getAssetMap().getAsset(extra.effect());
+        if (effect == null || effect.isDebuff() || effect.getDamageCalculator() != null
+                || effect.getStatModifiers() != null && !effect.getStatModifiers().isEmpty()
+                || !(effect.getDuration() > 0 && effect.getDuration() <= 0.2f)) return null;
+        var stats = effect.getEntityStats();
+        if (stats == null || stats.size() != 1) return null;
+        float gain = stats.get(stamina ? DefaultEntityStatTypes.getStamina() : DefaultEntityStatTypes.getHealth());
+        if (!(gain > 0) || !Float.isFinite(gain)) return null;
+        if (extra.empty() != null && !Cargo.automatic(new ItemStack(extra.empty()))) return null;
+        int seconds = role == Fitting.FEEDING ? 3 : stamina ? 30 : 15;
+        return new Dose(List.of(extra.effect()), extra.empty(), seconds, (stamina ? "Restore stamina" : "Heal") + " · " + seconds + "s");
+    }
+
+    static ServiceJob plan(ServiceHost host, Fitting role, FittingRule rule, ServiceMode mode, short selected, boolean automatic) {
         var carry = host.carry;
         var ref = carry.player().getReference();
         var current = ref.getStore().getComponent(ref, EffectControllerComponent.getComponentType());
@@ -119,7 +143,9 @@ final class Rations {
             if (selected >= 0 && selected != i) continue;
             var input = host.usable(i);
             if (input == null || !input.getItem().isConsumable() || !rule.matches(input, host.stock)) continue;
-            var dose = dose(role, mode, input.getItemId());
+            var nativeDose = dose(role, mode, input.getItemId());
+            var declaration = nativeDose == null ? ServiceDose.find(input.getItemId()) : null;
+            var dose = nativeDose == null ? extra(declaration, role, mode, automatic, rule) : nativeDose;
             if (dose == null || !Cargo.same(new ItemStack(input.getItemId()), input)) continue;
             long delay = state == null ? 0 : state.remaining(dose.seconds);
             if (delay > 0) return stop("Cooldown · wait " + Math.ceilDiv(delay, 1000) + "s.");
@@ -128,12 +154,14 @@ final class Rations {
             var bottle = dose.vessel == null ? null : new ItemStack(dose.vessel);
             host.debit(i, 1);
             if (bottle != null && !host.give(bottle)) return stop("Make space for the empty bottle.");
-            var quote = new Quote(host.version(), i, input, bottle, List.of(input.withQuantity(1)), "Use " + name(input),
+            var quote = new Quote(new Offer(host.version(), declaration), i, input, bottle, List.of(input.withQuantity(1)), "Use " + name(input),
                 effects.size() == 1 && dose.effects.size() > 1 ? "Heal · active buffs retained" : dose.description, mode == TOXIC);
             return new ServiceJob(quote, () -> {
+                if (declaration != null && ServiceDose.find(input.getItemId()) != declaration) return false;
                 var paid = ServiceState.of(carry, true);
                 if (paid.remaining(dose.seconds) > 0 || !needed(carry, mode, current)) return false;
                 return host.dose(() -> {
+                    if (declaration != null && ServiceDose.find(input.getItemId()) != declaration) return false;
                     boolean applied = false;
                     for (var effect : effects) {
                         boolean success = mode == TOXIC ? current.addEffect(ref, effect, 2, OverlapBehavior.EXTEND, ref.getStore())

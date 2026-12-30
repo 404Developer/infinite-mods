@@ -3,7 +3,16 @@ package example.interop;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.RefSystem;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -28,12 +37,34 @@ public final class Bench implements Component<ChunkStore>, ItemPorts, FluidPorts
         .append(new KeyedCodec<>("Items",SimpleItemContainer.CODEC),(p,v)->p.cargo=v,p->p.cargo).add()
         .append(new KeyedCodec<>("Stopper",SimpleItemContainer.CODEC),(p,v)->p.stopper=v,p->p.stopper).add()
         .append(new KeyedCodec<>("Liquid",FluidStore.CODEC),(p,v)->p.liquid=v,p->p.liquid).add()
+        .append(new KeyedCodec<>("TankId",Codec.UUID_STRING),(p,v)->p.tankId=v,p->p.tankId).add()
         .append(new KeyedCodec<>("Charge",Codec.LONG),(p,v)->p.charge=v,p->p.charge).add()
         .build();
     private SimpleItemContainer cargo = new SimpleItemContainer((short)4);
     private SimpleItemContainer stopper = new SimpleItemContainer((short)1);
     private FluidStore liquid = new FluidStore(1250);
     private long charge;
+    private java.util.UUID tankId;
+
+    /** Block asset prototypes are cloned at placement. Allocate the bank identity on the live entity. */
+    static final class Identity extends RefSystem<ChunkStore> {
+        private final ComponentType<ChunkStore,Bench> type;
+        Identity(ComponentType<ChunkStore,Bench> type) { this.type=type; }
+
+        @Override public Query<ChunkStore> getQuery() {
+            return Query.and(BlockModule.BlockStateInfo.getComponentType(),type);
+        }
+        @Override public void onEntityAdded(Ref<ChunkStore> ref, AddReason reason, Store<ChunkStore> store,
+                                            CommandBuffer<ChunkStore> buffer) {
+            var bench=buffer.getComponent(ref,type);
+            if (reason==AddReason.SPAWN || bench.tankId==null) {
+                bench.tankId=java.util.UUID.randomUUID();
+                buffer.getComponent(ref,BlockModule.BlockStateInfo.getComponentType()).markNeedsSaving();
+            }
+        }
+        @Override public void onEntityRemove(Ref<ChunkStore> ref, RemoveReason reason, Store<ChunkStore> store,
+                                             CommandBuffer<ChunkStore> buffer) {}
+    }
 
     boolean open() { return stopper.isEmpty(); }
 
@@ -63,8 +94,26 @@ public final class Bench implements Component<ChunkStore>, ItemPorts, FluidPorts
 
     @Override public boolean localFluidFaces() { return true; }
     @Override public FluidPort fluidPort(Direction local) {
-        return local==Direction.UP && open() ? FluidStore.gated(liquid,this::open) : null;
+        if (local!=Direction.UP || !open()) return null;
+        return FluidStore.gated(meter,this::open);
     }
+
+    private final FluidPort meter = new FluidPort() {
+            @Override public Object storageKey(long adjacentBase) { return liquid; }
+            @Override public String fluid() { return liquid.fluid(); }
+            @Override public int amount() { return liquid.amount(); }
+            @Override public int capacity() { return liquid.capacity(); }
+            @Override public int insert(String id,int n,boolean simulate) { return liquid.insert(id,n,simulate); }
+            @Override public int extract(String id,int n,boolean simulate) { return liquid.extract(id,n,simulate); }
+            @Override public Balance balance(java.util.UUID actor) {
+                return actor!=null && tankId!=null && open() ? new Balance("Trial:"+tankId,fluid(),amount(),capacity()) : null;
+            }
+            @Override public boolean exchange(java.util.UUID actor,Balance expected,String id,int after) {
+                if (!expected.accepts(id,after) || !expected.equals(balance(actor))) return false;
+                liquid.set(id,after);
+                return true;
+            }
+    };
 
     EnergyStorage power(World w, int x, int y, int z, Direction face, BooleanSupplier current) {
         if (local(w,x,y,z,face)!=Direction.UP || !open()) return null;
@@ -96,6 +145,7 @@ public final class Bench implements Component<ChunkStore>, ItemPorts, FluidPorts
         Containers.copy(stopper,copy.stopper);
         copy.liquid = liquid.copy();
         copy.charge = charge;
+        copy.tankId = tankId;
         return copy;
     }
 }

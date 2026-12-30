@@ -67,7 +67,7 @@ public final class FittingProviders {
     }
 
     static ItemPort.StockStamp observe(ItemPort.StockStamp stamp) {
-        long revision = table.revision();
+        long revision = revision() + Compaction.revision();
         return stamp==null || stamp.dynamic() || revision==0 ? stamp
             : new ItemPort.StockStamp(new Token(stamp.token(),revision),false);
     }
@@ -105,7 +105,7 @@ public final class FittingProviders {
         return rule.isString("Provider") && rule.getString("Provider").getValue().equals(signature(item));
     }
 
-    static long revision() { return table.revision(); }
+    static long revision() { return table.revision() + Containers.portableRevision(); }
 
     static ItemStack mount(ItemStack module) {
         if (Fitting.ITEMS.containsKey(module.getItemId())) return Disposal.mount(module);

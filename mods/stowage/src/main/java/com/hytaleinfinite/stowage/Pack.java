@@ -156,7 +156,7 @@ public final class Pack {
             }
             var listed = new HashSet<ItemStack>();
             for (var target : Containers.stacks(pack.targets)) {
-                if (!Cargo.automatic(target) && !Cargo.legacyLiquid(target) || !listed.add(target.withQuantity(1))) return null;
+                if (!Cargo.stackCandidate(target) && !Cargo.legacyLiquid(target) || !listed.add(target.withQuantity(1))) return null;
             }
             if (nested && installed.contains(Fitting.NEST) || !StackSpace.valid(pack.space, pack.items, pack.sockets)) return null;
             var children = new HashSet<UUID>();
@@ -391,12 +391,12 @@ public final class Pack {
     }
 
     public boolean target(ItemStack sample, int quantity) {
-        if (!Cargo.automatic(sample) || quantity < 0 || quantity > sample.getItem().getMaxStack()) return false;
+        if (quantity < 0 || quantity > 0 && (!Cargo.automatic(sample) || quantity > sample.getItem().getMaxStack())) return false;
         short slot = -1;
         for (short i = 0; i < targets.getCapacity(); i++) {
             var there = targets.getItemStack(i);
             if (Cargo.same(there, sample)) { slot = i; break; }
-            if (slot < 0 && ItemStack.isEmpty(there)) slot = i;
+            if (quantity > 0 && slot < 0 && ItemStack.isEmpty(there)) slot = i;
         }
         if (slot < 0) return false;
         targets.setItemStackForSlot(slot, quantity == 0 ? ItemStack.EMPTY : sample.withQuantity(quantity), false);

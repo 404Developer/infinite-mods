@@ -29,6 +29,7 @@ Checked items are implemented. Playtesting helps decide what comes next.
   consecutive compression slots, hoppers and fluid pumps.
 - [x] **Personal services** with conditional food and potions, portable repairs, smithing,
   Rootstock experience exchange and private one or twelve-reel playback.
+- [x] Connect [liquid experience and add-on supplies](standard.md#optional-liquid-experience) with whole-point payments and revocable personal access.
 - [x] Run the workshop and restart trials with matching Hytale 0.8.3 server and assets.
 - [x] Check every native Workbench bill in Adventure, including short payment and a loaded input.
 - [x] Load a 256-drawer wall at the maximum paid range, reject a competing edit and reopen it.
@@ -38,7 +39,9 @@ Checked items are implemented. Playtesting helps decide what comes next.
 - [x] Cover [worn, placed and dropped equipment](../mods/stowage/PERSONAL.md) in server trials,
   including interrupted creature moves, a reconnect and checks of 512 eligible scouts.
 - [ ] Verify controls, labels, open screens, reconnects and dropped packs with real clients.
-- [ ] Complete the [Lattice trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic.
+- [x] Repeat the [Lattice server trials](stowage/compatibility.md#digital-storage-trials) for crafting, access changes and mixed traffic at 1, 64 and 256 stores.
+- [x] Interrupt a [two-world Echo transfer](../mods/stowage/NETWORKS.md#reproduce-an-interrupted-save) on a disposable server and test recovery from a stopped backup.
+- [ ] Check mixed traffic on a populated Lattice server with real clients and claims.
 - [x] **Infinite supply** for an authorised player with a server-issued fitting and a paid seed.
   Leave the survival recipe disabled until the pack economy is approved.
 - [x] Add [retained recipes, stonecutting and timed processing](../mods/stowage/PROCESSING.md) with manual and repeat controls.

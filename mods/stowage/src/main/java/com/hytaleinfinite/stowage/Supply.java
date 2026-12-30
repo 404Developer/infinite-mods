@@ -23,7 +23,7 @@ final class Supply {
 
     static boolean accepts(ItemStack module, ItemStack item) {
         if (Fitting.type(module) != Fitting.SUPPLY || !Cargo.automatic(item) || item.getQuantity()!=1
-                || item.getItem().getMaxStack()<2 || DrawerFittings.isFitting(item.getItemId())
+                || item.getItem().getMaxStack()<2
                 || item.getMaxDurability()>0) return false;
         return item.equals(new ItemStack(item.getItemId()));
     }

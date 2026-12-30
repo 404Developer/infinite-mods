@@ -33,8 +33,9 @@ import org.joml.Vector3i;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 final class ChannelTests {
+    static final String SHORE = "Stowage_Shore";
     private static final String CU = "Ingredient_Bar_Copper";
-    private static final long LEFT = pack(2071,195,2073), HUB = pack(2072,195,2073), RIGHT = pack(2073,195,2073),
+    static final long LEFT = pack(2071,195,2073), HUB = pack(2072,195,2073), RIGHT = pack(2073,195,2073),
         ONE = pack(2054,195,2074), TWO = pack(2056,195,2074), OTHER = pack(2058,195,2074),
         BAG = pack(2063,195,2074), ALSO = pack(2065,195,2074);
     private final World world;
@@ -166,7 +167,7 @@ final class ChannelTests {
     void play(int step) {
         arrival(step);
         switch (step) {
-            case 3 -> shore = Universe.get().addWorld("Stowage_Shore", "Void", null).thenCompose(peer ->
+            case 3 -> shore = Universe.get().addWorld(SHORE, "Void", null).thenCompose(peer ->
                 PeerWorld.prepare(peer, x(TWO), y(TWO), z(TWO), () ->
                     Blocks.place(peer, x(TWO), y(TWO)-1, z(TWO), "Rock_Stone", Direction.UP)
                     && Blocks.place(peer, x(TWO), y(TWO)-1, z(TWO)+2, "Rock_Stone", Direction.UP))

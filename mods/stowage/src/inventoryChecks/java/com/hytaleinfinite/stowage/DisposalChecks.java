@@ -53,6 +53,16 @@ final class DisposalChecks {
             edit(page,tray,"RigOption4",null);
             check(!armed(tray), "A changed source invalidates review");
             review(page,tray);
+            var paid = tray.getItemStack((short)0);
+            var old = FittingRule.read(paid);
+            var hardware = new ItemStack(DrawerFittings.PREFIX + "8");
+            old.samples.setItemStackForSlot((short)0,hardware,false);
+            tray.setItemStackForSlot((short)0,paid.withMetadata(FittingRule.DATA,old),false);
+            var recovered = Pack.read(bag.write(shell));
+            check(recovered != null && !armed(recovered.sockets())
+                && recovered.manual(hardware)==1 && recovered.total(hardware)==1,
+                "Old destructive hardware rule disarms without locking the pack");
+            tray.setItemStackForSlot((short)0,paid,false);
             check(bag.manual(ore)==6 && Cargo.count(bag.items(),ore)==6, "Overflow mode keeps what fits");
             for (short i = 1; i < bag.items().getCapacity(); i++) bag.items().setItemStackForSlot(i,torch,false);
             bag.items().setItemStackForSlot((short)0,ore.withQuantity(ore.getItem().getMaxStack()-2),false);
@@ -71,6 +81,13 @@ final class DisposalChecks {
             var restored = Pack.read(bag.write(shell));
             check(restored != null && armed(restored.sockets()) && restored.manual(ore)==6 && Cargo.count(restored.items(),ore)==6,
                 "Persist reviewed settings and real stock independently");
+            var broad = FittingRule.read(tray.getItemStack((short)0));
+            broad.mode = FittingRule.Mode.TYPE;
+            check(Disposal.admit(broad,changed,true,() -> 1,null)==1
+                && Disposal.admit(broad,changed,false,() -> 0,null)==0,
+                "Broad manual and collector rules leave marked excess at source");
+            check(broad.sample(changed,4) && Disposal.admit(broad,changed,false,() -> 0,null)==3,
+                "An identical custom sample explicitly authorises that variant");
             var lifted = tray.getItemStack((short)0);
             var again = Pack.read(shell);
             check(again.fit(lifted) && !armed(again.sockets()) && again.manual(ore)==6 && Cargo.count(again.items(),ore)==6,

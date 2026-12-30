@@ -21,7 +21,13 @@ public final class ReelMedia {
     }
 
     private static boolean key(String id) { return id != null && id.matches("[a-zA-Z0-9_:-]{1,140}"); }
-    private static final ConcurrentHashMap<String,Recording> ITEMS = new ConcurrentHashMap<>();
+    /** Re-registering even the same Recording creates a new lifetime. */
+    static final class Entry {
+        final Recording recording;
+        Entry(Recording recording) { this.recording = recording; }
+    }
+
+    private static final ConcurrentHashMap<String,Entry> ITEMS = new ConcurrentHashMap<>();
 
     static {
         stock("Rain","Rain on Canvas");
@@ -35,15 +41,18 @@ public final class ReelMedia {
     }
 
     public static Registration register(String itemId, Recording recording) {
-        if (!key(itemId) || recording == null || ITEMS.putIfAbsent(itemId,recording) != null)
+        var entry = new Entry(recording);
+        if (!key(itemId) || recording == null || ITEMS.putIfAbsent(itemId,entry) != null)
             throw new IllegalArgumentException("Invalid or already registered reel " + itemId);
-        var active = new java.util.concurrent.atomic.AtomicBoolean(true);
-        return () -> {
-            if (active.compareAndSet(true,false)) ITEMS.remove(itemId,recording);
-        };
+        return () -> ITEMS.remove(itemId,entry);
     }
 
     public static Recording lookup(ItemStack item) {
+        var entry = entry(item);
+        return entry == null ? null : entry.recording;
+    }
+
+    static Entry entry(ItemStack item) {
         return ItemStack.isEmpty(item) ? null : ITEMS.get(item.getItemId());
     }
 }

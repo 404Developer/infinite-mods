@@ -40,7 +40,7 @@ final class WildsPlans implements Component<EntityStore> {
 
         boolean valid() {
             return index >= 0 && index < COUNT && name(label) && guards != null && guards.matches("[01]{1,120}")
-                && samples != null && samples.getCapacity() == 9 && Containers.stacks(samples).stream().allMatch(Cargo::automatic);
+                && samples != null && samples.getCapacity() == 9 && Containers.stacks(samples).stream().allMatch(Cargo::stackCandidate);
         }
     }
 

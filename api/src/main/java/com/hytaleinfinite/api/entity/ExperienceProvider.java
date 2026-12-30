@@ -28,6 +28,22 @@ public interface ExperienceProvider {
      */
     boolean exchange(Ref<EntityStore> player, int expected, int replacement, BooleanSupplier commit);
 
+    /**
+     * Optional, dedicated liquid form of this account. The rate is part of the fluid ID so
+     * changing the rate never reprices saved stock. One operation moves whole points only.
+     * A provider must own its namespace and must not register a free source of this fluid.
+     */
+    record Liquid(String provider, int millibucketsPerPoint) {
+        public Liquid {
+            if (provider == null || !provider.matches("[A-Za-z][A-Za-z0-9_.-]{0,63}")
+                    || millibucketsPerPoint < 1 || millibucketsPerPoint > 1000)
+                throw new IllegalArgumentException("Invalid progression liquid");
+        }
+        public String id() { return "InfiniteXP:" + provider + ":" + millibucketsPerPoint; }
+    }
+    /** Null by default. The liquid's provider must equal name(). */
+    @Nullable default Liquid liquid() { return null; }
+
     /** A single, valid vessel. Return null for unsupported, stacked or malformed items. */
     record Vessel(int points, int capacity) {
         public Vessel {
@@ -47,17 +63,19 @@ public interface ExperienceProvider {
     @Nullable Repair mend(ItemStack item, int budget);
 
     static Runnable register(ExperienceProvider provider) {
-        Registry.entries.add(Objects.requireNonNull(provider));
-        return () -> Registry.entries.remove(provider);
+        var registration = new Registry(Objects.requireNonNull(provider));
+        Registry.entries.add(registration);
+        return () -> Registry.entries.remove(registration);
     }
 
     @Nullable static ExperienceProvider current() {
-        var all = Registry.entries.toArray(ExperienceProvider[]::new);
-        return all.length == 1 ? all[0] : null;
+        var all = Registry.entries.toArray(Registry[]::new);
+        return all.length == 1 ? all[0].provider : null;
     }
 
     final class Registry {
-        private Registry() {}
-        private static final CopyOnWriteArrayList<ExperienceProvider> entries = new CopyOnWriteArrayList<>();
+        private final ExperienceProvider provider;
+        private Registry(ExperienceProvider provider) { this.provider = provider; }
+        private static final CopyOnWriteArrayList<Registry> entries = new CopyOnWriteArrayList<>();
     }
 }

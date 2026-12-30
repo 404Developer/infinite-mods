@@ -86,7 +86,6 @@ public final class StowagePlugin extends JavaPlugin {
                 SignalReadings.register(block, (world, x, y, z, kind) -> {
                     if (kind != SignalReadings.Kind.ITEMS) return null;
                     var port = Wall.open(world, pack(x, y, z), null, null);
-                    if (port != null && !port.root.channel() && port.root.spec().rack() && port.canExtract()) return port.root.reading();
                     return port == null ? null : port.reading();
                 });
                 var link = ParcelHandlers.registerStorage(block, (world, pos) -> {

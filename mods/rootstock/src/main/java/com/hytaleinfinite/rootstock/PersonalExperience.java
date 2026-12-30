@@ -11,6 +11,8 @@ import static com.hytaleinfinite.rootstock.EssenceUse.*;
 /** Shares the saved reserve and capsule format used by EssenceUse. */
 final class PersonalExperience implements ExperienceProvider {
     @Override public String name() { return "Rootstock"; }
+    private static final Liquid ESSENCE = new Liquid("Rootstock", 10);
+    @Override public Liquid liquid() { return ESSENCE; }
     @Override public int level(int points) { return points < 0 ? -1 : EssenceUse.level(points); }
     @Override public int threshold(int target) {
         return target < 0 || target > 25000 || total(target) > Integer.MAX_VALUE ? -1 : (int) total(target);

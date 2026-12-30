@@ -1,6 +1,8 @@
 package com.hytaleinfinite.stowage;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.Registrations;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.stowage.FittingProviders.Definition;
 import com.hytaleinfinite.stowage.FittingProviders.Host;
@@ -55,7 +57,15 @@ final class ProviderChecks {
                     && !pack.fit(new ItemStack(Fitting.INPUT.id)),"Registered and built-in modules occupy the same role");
             saved = pack.write(shell);
             check(saved!=null && Pack.read(saved).fitted(ITEM),"Pack round trip");
-            check(!FittingProviders.observe(stamp).equals(stamp),"Registration invalidates route observations");
+            var normal = FittingProviders.observe(stamp);
+            check(barrel.available() && !normal.equals(stamp),"Registration invalidates route observations");
+            var bridge = new Registrations();
+            try {
+                bridge.record(() -> Containers.registerPortable(ITEM));
+                check(!normal.equals(FittingProviders.observe(stamp)) && !barrel.available(),
+                    "Adding portable storage to a fitted item closes its live inventory");
+            } finally { bridge.close(); }
+            check(barrel.available() && !Containers.holdsItems(module),"Removing the bridge restores the ordinary filter");
         } finally {
             handle.close();
         }

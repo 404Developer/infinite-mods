@@ -18,7 +18,48 @@ final class CisternChecks {
         return Cistern.CODEC.decode(new BsonDocument("Kind", new BsonString("Stowage_" + kind)));
     }
 
+    /** Real cisterns are accountable targets. Ordinary fluid insertion alone is insufficient. */
+    private static void transfers() {
+        var actor = java.util.UUID.randomUUID();
+        var id = new com.hytaleinfinite.api.entity.ExperienceProvider.Liquid("Example",7).id();
+        var a = create("Field_Cistern");
+        var b = create("Field_Cistern");
+        var body = new Cistern.Body(List.of(a,b),0);
+        check(body.balance(actor)==null && new FluidStore(1000).balance(actor)==null, "Unidentified tank has no debit authority");
+        a.identify(true);
+        b.identify(true);
+        var start = body.balance(actor);
+        var input = FluidStore.gated(body, () -> true,true,false);
+        var output = FluidStore.gated(body, () -> true,false,true);
+        check(start!=null && !output.exchange(actor,start,id,7) && !input.exchange(actor,start,id,16_001)
+            && input.exchange(actor,start,id,8_001) && body.amount()==8_001 && a.body(0).amount()==8_000
+            && b.body(0).amount()==1, "Exact volume spanning a bank, respecting direction and capacity");
+        var full = body.balance(actor);
+        check(!input.exchange(actor,start,id,7) && !input.exchange(actor,full,id,7)
+            && !output.exchange(actor,full,"Water",14) && body.amount()==8_001,
+            "Volume, liquid and direction all participate in exact exchange");
+        var stale = FluidStore.gated(body, () -> false);
+        var reordered = new Cistern.Body(List.of(b,a),0);
+        check(stale.balance(actor)==null && !stale.exchange(actor,full,id,0)
+            && !reordered.exchange(actor,full,id,0) && !a.body(0).exchange(actor,full,id,0) && body.amount()==8_001,
+            "Closed, reordered and split banks refuse outstanding payments");
+        b.identify(true);
+        check(!output.exchange(actor,full,id,0) && output.exchange(actor,body.balance(actor),id,0)
+            && body.amount()==0, "Replacing a single member requires fresh consent");
+        var drawer = create("Fluid_Drawer_2");
+        drawer.identify(true);
+        var first = drawer.body(0);
+        var other = drawer.body(1);
+        check(first.insert("Water",1,false)==1 && drawer.toggle(0) && first.extract("Water",1,false)==1,
+            "A matching lock can be empty");
+        var empty = first.balance(actor);
+        check(!first.exchange(actor,empty,id,7) && !other.exchange(actor,empty,id,7)
+            && other.exchange(actor,other.balance(actor),id,7) && first.amount()==0 && other.amount()==7,
+            "Respect the empty liquid lock and distinguish two cells of one drawer");
+    }
+
     static void run() {
+        transfers();
         var tank = new FluidStore(1000);
         var live = new java.util.concurrent.atomic.AtomicBoolean(true);
         var inlet = FluidStore.gated(tank, live::get, true, false);

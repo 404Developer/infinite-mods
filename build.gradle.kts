@@ -420,6 +420,49 @@ fun exerciseStowageMigration(seed: File, release: File, checksums: File, files: 
     check(backup == hashes(seed) && reference == hashes(upgraded)) { "The original worlds changed" }
 }
 
+// Only new, private fixtures beneath build/selftest-server are eligible for a recovery trial.
+fun exerciseStowageRecovery(seed: File, run: (String, File) -> Unit) {
+    val report = seed.parentFile.resolve("stowageRecovery.worlds.txt")
+    report.writeText("")
+    fun record(phase: String, world: File) {
+        report.appendText("$phase  ${world.name}\n")
+        world.resolve("disposable-recovery-world").writeText(phase)
+        run("stowageRecovery$phase", world)
+    }
+
+    record("Seed", seed)
+    val backup = seed.walkTopDown().onEnter {
+        require(!java.nio.file.Files.isSymbolicLink(it.toPath())) { "Unexpected link in $seed" }
+        it.parentFile != seed || it.name !in setOf("logs", "telemetry")
+    }.filter {
+        require(!java.nio.file.Files.isSymbolicLink(it.toPath())) { "Unexpected link in $seed" }
+        it.isFile && it.name != "disposable-recovery-world"
+    }.toList()
+    fun hashes() = backup.associate { it.relativeTo(seed).path to HexFormat.of().formatHex(
+        MessageDigest.getInstance("SHA-256").digest(it.readBytes())) }
+    val clean = hashes()
+    check(backup.any { it.name == "Channels.bson" } && backup.none { it.name == "Channels.bson.session" })
+    fun copy(): File {
+        val work = java.nio.file.Files.createTempDirectory(seed.parentFile.toPath(), "recovery-").toFile()
+        for (source in backup) source.copyTo(work.resolve(source.relativeTo(seed)))
+        return work
+    }
+    val interrupted = copy()
+    record("Interrupt", interrupted)
+    val marker = interrupted.resolve("mods").walkTopDown().single { it.name == "Channels.bson.session" }
+    val ids = marker.readLines()
+    check(ids.size == 2 && ids.first() == "Stowage channels 1") { "Expected one interrupted channel" }
+    record("Quarantine", interrupted)
+    check(marker.readLines() == ids) { "Clean shutdown lost the interrupted channel" }
+    record("Recheck", interrupted)
+    check(marker.readLines() == ids) { "The untouched group changed the interrupted list" }
+    check(hashes() == clean) { "The baseline save changed" }
+    val restored = copy()
+    record("Restore", restored)
+    record("Resume", restored)
+    check(hashes() == clean && restored.walkTopDown().none { it.name == marker.name })
+}
+
 tasks.register("selfTest") {
     group = "infinite"
     description = "Starts a headless Hytale server with a world, builds test machines with the self-test mod, and fails on any failed check."
@@ -430,16 +473,21 @@ tasks.register("selfTest") {
         val partners = listOf("Glyph", "Rootstock", "Kinetic", "Circuitry", "Signals", "GlyphRestricted")
             .map { "stowage$it" }
         val suites = listOf("full", "field", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart", "gateRide", "gateCab", "gateCold", "gatePet", "stockWorld", "building", "ports", "visitors", "printerRestart", "circuitry", "reactor", "accelerator", "augments", "layouts", "industry", "transmission", "construction", "arcana", "equipment", "automation", "circuitryRestart", "acceleratorRestart", "fissionRestart", "production20", "production60", "treeCorpus", "pulverizerGuard", "signals", "signalsDevices", "signalsWiring", "signalsGates", "signalsRails", "signalsReload", "signalsRandom", "signalsCost", "rootstock", "glyph", "stowage", "stowageFamily")
-        require(suite in suites || suite in partners || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
+        require(suite in suites || suite in partners || suite == "stowageRecovery" || suite == "stowageInterop" || suite == "stowageMigration") { "Unknown self-test selection: $suite" }
         // A busy build host may need more wall time for the same number of game ticks.
         val timeoutMinutes = providers.gradleProperty("selfTestTimeoutMinutes").orNull?.toLong()
-            ?: if (suite == "full") 30L else 10L
+            ?: when {
+                suite == "full" -> 30L
+                suite.startsWith("stowage") -> 20L
+                else -> 10L
+            }
         require(timeoutMinutes > 0) { "selfTestTimeoutMinutes must be positive" }
         // Each scenario has its own world, log and loopback port beside a running full suite.
         val testPort = when (suite) {
             in partners -> 55410 + partners.indexOf(suite)
             "stowageInterop" -> 55420
             "stowageMigration" -> 55421
+            "stowageRecovery" -> 55422
             else -> 55299 + suites.indexOf(suite)
         }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
@@ -515,7 +563,7 @@ tasks.register("selfTest") {
         }
         val subset = when (suite) {
             "direct" -> listOf(":api", ":kinetic")
-            "stowage" -> listOf(":api", ":stowage")
+            "stowage", "stowageRecovery" -> listOf(":api", ":stowage")
             "stowageInterop" -> listOf(":api", ":stowage", ":interop")
             "stowageMigration" -> emptyList()
             in partners -> listOf(":api", ":stowage", ":" + suite.removePrefix("stowage").removeSuffix("Restricted").lowercase())
@@ -552,6 +600,24 @@ tasks.register("selfTest") {
                 "--bind", "127.0.0.1:$testPort",
             ).directory(directory).redirectErrorStream(true).redirectOutput(log).start()
             process.outputStream.close()
+            if (suite == "stowageRecovery" && scenario == "stowageRecoveryInterrupt") {
+                // Stop only the disposable child created above. No PID lookup, external world or game client.
+                val ready = directory.resolve("recovery-stop-ready")
+                val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(timeoutMinutes)
+                try {
+                    while (!ready.isFile && System.nanoTime() < deadline && !process.waitFor(50, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                        // A fresh file can only appear after the test plugin has checked both loaded worlds.
+                    }
+                    check(process.isAlive && ready.isFile) { "No confirmed interruption point. See $log" }
+                } finally {
+                    if (process.isAlive) process.destroyForcibly()
+                    check(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) { "Disposable server did not exit" }
+                }
+                check(process.exitValue() != 0 && ready.readText() == "Echo debited") { "Unexpected interruption result" }
+                check(installedJars(directory) == jarManifest.readText()) { "Jar mismatch at interruption" }
+                logger.lifecycle("Interrupted the disposable server after a cross-world Echo withdrawal.")
+                return
+            }
             if (!process.waitFor(timeoutMinutes, java.util.concurrent.TimeUnit.MINUTES)) {
                 process.destroyForcibly()
                 throw GradleException("The self-test did not finish in $timeoutMinutes minutes. See $log")
@@ -572,6 +638,8 @@ tasks.register("selfTest") {
                 ?: layout.buildDirectory.dir("stowage-runtime/pack-0.0.10").get().asFile
             val trial = project(":interop").tasks.named<Jar>("jar").get().archiveFile.get().asFile
             exerciseStowageMigration(work, source, file("tools/selftest/pack-0.0.10.sha256"), modJars.get() + trial, ::runServer)
+        } else if (suite == "stowageRecovery") {
+            exerciseStowageRecovery(work, ::runServer)
         } else if (suite.startsWith("stowage")) {
             runServer(suite + "Freeze")
             runServer(suite + "Resume")

@@ -15,6 +15,7 @@ infiniteMod {
     description = "Automated in-world tests for the Infinite mods. Not for play: it builds in the world and stops the server."
     mainClass = when {
         migration -> "com.hytaleinfinite.selftest.StowageMigration"
+        providers.gradleProperty("kineticTest").orNull == "stowageRecovery" -> "com.hytaleinfinite.selftest.StowageRecovery"
         stowage -> "com.hytaleinfinite.selftest.StowageTests"
         else -> "com.hytaleinfinite.selftest.SelfTestPlugin"
     }

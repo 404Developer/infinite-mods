@@ -69,7 +69,7 @@ final class StackSpace {
             if (extra[i] < 0) return false;
             if (extra[i] == 0) {
                 if (!ItemStack.isEmpty(sample)) return false;
-            } else if (!Cargo.same(visible,sample) || sample.getQuantity() != 1 || !Cargo.automatic(sample)
+            } else if (!Cargo.same(visible,sample) || sample.getQuantity() != 1 || !Cargo.stackCandidate(sample)
                     || visible.getQuantity() != visible.getItem().getMaxStack()) return false;
             if (!ItemStack.isEmpty(visible) && (!Cargo.resolved(visible)
                     || (long)visible.getQuantity()+extra[i] > limit(next,visible))) return false;

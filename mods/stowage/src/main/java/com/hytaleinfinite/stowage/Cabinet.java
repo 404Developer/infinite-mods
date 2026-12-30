@@ -303,18 +303,9 @@ public final class Cabinet implements Component<ChunkStore>, ItemPorts, FluidPor
         totals.forEach((sample, n) -> { if (allowsOutput(sample)) sink.accept(sample, n); });
     }
 
+    /** Only count what could be supplied. Blocked stock must not make a Return Tag report a full pack. */
     int quantity(ItemStack sample) {
-        if (bulk == null) {
-            if (controller()) return 0;
-            var band = group(sample);
-            long linked = band != null && band.active() && band.form(sample) == 0 ? band.balance() : 0;
-            return (int) Math.min(Integer.MAX_VALUE, StackSpace.total(space, items, sample) + linked);
-        }
-        long n = 0;
-        for (int i = 0; i < (spec().compact() ? 1 : spec().compartments()); i++) {
-            if (Cargo.same(sample(i), sample)) n += count(i);
-        }
-        return (int) Math.min(Integer.MAX_VALUE, n);
+        return withdrawAmount(sample, Integer.MAX_VALUE, true);
     }
 
     SignalReadings.Reading reading() {

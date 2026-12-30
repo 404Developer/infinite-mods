@@ -52,6 +52,12 @@ final class Cargo {
     }
 
     static boolean automatic(ItemStack item) {
+        return stackCandidate(item) && !DrawerFittings.isFitting(item.getItemId());
+    }
+
+    // Manual stacks and saved samples may contain paid drawer hardware.
+    // Keep these readable without letting a collector or Return Tag move them.
+    static boolean stackCandidate(ItemStack item) {
         return allowed(item) && item.getMaxDurability() <= 0 && item.getItem().getArmor() == null
             && item.getItem().getWeapon() == null && item.getItem().getTool() == null
             && !Packed.tape(item) && !item.getItemId().equals(Pack.TAG) && !Pack.isKit(item.getItemId())

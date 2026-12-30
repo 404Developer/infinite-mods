@@ -926,6 +926,38 @@ must leave the inventory unchanged. Vessel updates and repair quotations must
 leave the original stack alone. See the [Rootstock provider](../mods/rootstock/src/main/java/com/hytaleinfinite/rootstock/PersonalExperience.java)
 and [Stowage pump](../mods/stowage/SERVICES.md#experience--u10).
 
+### Optional liquid experience
+
+A progression provider may return an `ExperienceProvider.Liquid`. Its name
+must match `name()`. Use a dedicated fluid with a stable rate of 1 to 1,000 mB
+per point. `Liquid.id()` includes both the provider and the rate. A new rate
+therefore cannot change the value of fluid already in a saved tank. Keep this
+fluid out of free sources. Move only whole points. Rootstock uses 10 mB per
+point and the [independent test account](../tools/interop/src/main/java/example/interop/Lessons.java)
+uses seven.
+
+A [tank](../api/src/main/java/com/hytaleinfinite/api/fluid/FluidPort.java)
+that supports payments returns `balance(actor)` with a persistent physical
+identity, fluid ID, amount and capacity. Replace the identity when replacing
+the reservoir or changing its membership. A coordinate on its own is unsafe.
+On the world thread, `exchange(actor, expected, id, after)` must recheck the
+entire balance and face permissions before setting the **absolute** volume
+in mB. Refuse a partial transfer or stale quote without changing the tank.
+Keep the default methods if the reservoir cannot guarantee this.
+
+### Optional food and medicine
+
+A mod can declare a plain consumable through
+[ServiceDose](../api/src/main/java/com/hytaleinfinite/api/entity/ServiceDose.java).
+Choose `FOOD`, `HEALTH` or `STAMINA`, one immediate positive native effect,
+and at most one empty vessel. Register in `Registrations.record` and pass the
+returned callback to `Registrations.undo`. Each item needs a single provider.
+Stowage excludes conflicting declarations, damage, debuffs, random or
+scripted doses and effects with lasting modifiers. For automatic use the
+player must allow the item explicitly by type or exact sample. See
+[the test registration](../tools/interop/src/main/java/example/interop/Interop.java)
+and [the service controls](../mods/stowage/SERVICES.md).
+
 ## Field reels
 
 An optional Stowage integration can register an ordinary item with
@@ -936,6 +968,10 @@ The interval can be 100 to 1,000 ms. Each recording can have up to 1,024 events.
 A duplicate item registration fails. Keep the returned registration and close it
 when your plug-in unloads. An ordinary valid item can still be ejected after you
 unregister its recording. Removing the item definition itself needs a migration.
+Playback belongs to the registration which started it. Closing it stops the
+queue, including when you register the same item again. The listener must
+start the new recording explicitly. Repeated closes only affect the original
+registration.
 
 ## Items
 
@@ -1198,6 +1234,9 @@ and the final change has a null `current()`. Reconnect to a replacement station.
   Only a stack with that top-level metadata key then counts as a container. Even an
   empty value counts. Declare the rule inside `Registrations.record` and close the
   registrations at shutdown. Each bridge can withdraw its own rule independently.
+  If you cache a decision, compare `Containers.portableRevision()` with the
+  value you read before resolving it. The number changes on registration
+  and removal, and is local to the current server process.
   Check the actual stack before accepting it into another portable store.
   Check the reverse path too. Check a mounted item and a picked-up machine before
   it becomes part of a carried inventory. Keep unknown item metadata intact if

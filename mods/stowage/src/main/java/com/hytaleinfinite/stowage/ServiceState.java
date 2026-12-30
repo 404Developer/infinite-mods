@@ -36,12 +36,14 @@ final class ServiceState implements Component<EntityStore> {
             .append(new KeyedCodec<>("Position", Codec.LONG), (b,v) -> b.pos = v, b -> b.pos).add()
             .append(new KeyedCodec<>("Mode", Codec.STRING), (b,v) -> b.mode = v, b -> b.mode).add()
             .append(new KeyedCodec<>("Level", Codec.INTEGER), (b,v) -> b.level = v, b -> b.level).add()
+            .append(new KeyedCodec<>("Fluid", Codec.STRING), (b,v) -> b.fluid = v, b -> b.fluid).add()
+            .append(new KeyedCodec<>("Tank", Codec.STRING), (b,v) -> b.tank = v, b -> b.tank).add()
             .append(new KeyedCodec<>("Provider", Codec.STRING), (b,v) -> b.provider = v, b -> b.provider).add()
             .build();
         UUID host, serial, world;
         long pos;
         int level;
-        String mode, provider;
+        String mode, provider, fluid, tank;
 
         ServiceMode setting(Fitting role) {
             for (var option : ServiceMode.choices(role, true))
@@ -56,6 +58,12 @@ final class ServiceState implements Component<EntityStore> {
             }
             if (current == null || !current.id.equals(host) || current.carried() != (world == null)
                     || world != null && (current.pos != pos || !world.equals(current.carry.world().getWorldConfig().getUuid()))) return false;
+            var operation = setting(role);
+            if (operation == null) return false;
+            if (operation.liquid()) {
+                var target = ExperienceTank.target(current);
+                if (target == null || !target.fluid().equals(fluid) || !target.tank().equals(tank)) return false;
+            }
             short i = role.index(current.tray);
             return i >= 0 && serial != null && serial.equals(current.tray.getItemStack(i).getFromMetadataOrNull(SERIAL));
         }
@@ -106,7 +114,8 @@ final class ServiceState implements Component<EntityStore> {
         return index < 0 ? null : bindings[index];
     }
 
-    String toggle(ServiceHost current, Fitting role, ServiceMode mode, int level) {
+    String toggle(ServiceHost current, Fitting role, ServiceMode mode, int level,
+                  ExperienceProvider offered, ExperienceTank.Target target) {
         int index = AUTOMATIC.indexOf(role);
         if (index < 0) return "Manual only.";
         if (bindings[index] != null) {
@@ -114,11 +123,18 @@ final class ServiceState implements Component<EntityStore> {
             return "Automatic use stopped.";
         }
         var provider = ExperienceProvider.current();
-        if (!mode.automatic(role) || !current.live() || role.active(current.tray) == null
-                || role == Fitting.EXPERIENCE && (provider == null || provider.threshold(level) < 0))
+        if (!mode.automatic(role) || !current.live() || !adventure(current.carry) || role.active(current.tray) == null
+                || role == Fitting.EXPERIENCE && (provider == null || provider != offered || provider.threshold(level) < 0))
             return "Automatic use unavailable.";
         var task = new Binding();
         if (role == Fitting.EXPERIENCE) task.provider = provider.name();
+        if (mode.liquid()) {
+            if (target == null || !target.equals(ExperienceTank.target(current))
+                    || role.active(current.tray).mode != FittingRule.Mode.DEFAULT)
+                return "Tank or filter changed. Check the connection.";
+            task.fluid = target.fluid();
+            task.tank = target.tank();
+        }
         task.host = current.id;
         task.world = current.carried() ? null : current.carry.world().getWorldConfig().getUuid();
         task.pos = current.pos;
@@ -164,6 +180,13 @@ final class ServiceState implements Component<EntityStore> {
             if (mode == null) continue;
             var host = task.locate(carry);
             if (task.matches(host, role)) {
+                host.requireConsent(() -> {
+                    var here = Carry.of(host.world, carry.player());
+                    return here != null && here.player().getReference() == ref && adventure(here)
+                        && of(here, false) == this && binding(role) == task && task.matches(host, role)
+                        && (task.world == null || here.at().distanceSquared(x(task.pos)+.5, y(task.pos)+.5, z(task.pos)+.5) <= 9
+                            && host.permitsRepeat());
+                });
                 var job = mode.plan(host, role, (short) -1, task.level, "", true, (short) -1);
                 if (job.commit() != null && job.commit().getAsBoolean()) return;
             }

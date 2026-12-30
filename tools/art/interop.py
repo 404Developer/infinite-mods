@@ -25,6 +25,14 @@ def generate():
                   + [p("Slot", x, 16, 4, 2, 12, 2, IRON) for x in (-4, 0, 4)],
         "Stopper": [p("Handle", 0, 19, 0, 18, 6, 18, PLUM), p("Seal", 0, 14, 0, 14, 4, 14, BRASS),
                     p("Plug", 0, 9, 0, 10, 6, 10, DARK)],
+        "Lens": [p("Rim", 0, 16, 0, 20, 20, 4, BRASS), p("Glass", 0, 16, 0, 16, 16, 6, TEAL),
+                 p("Glint", -4, 20, 0, 4, 4, 8, LINEN), p("Loop", 0, 28, 0, 8, 4, 4, DARK)],
+        "Cup": [p("Base", 0, 10, 0, 12, 4, 12, PLUM), p("Bowl", 0, 15, 0, 14, 6, 14, BRASS),
+                p("Lip", 0, 19, 0, 16, 2, 16, DARK)],
+        "Tonic": [p("Flask", 0, 14, 0, 14, 16, 14, TEAL), p("Seal", 0, 24, 0, 10, 4, 10, BRASS),
+                  p("Cross", 0, 14, 8, 4, 10, 2, LINEN), p("Arms", 0, 14, 10, 10, 4, 2, LINEN)],
+        "Draught": [p("Flask", 0, 14, 0, 14, 16, 14, PLUM), p("Seal", 0, 24, 0, 10, 4, 10, DARK),
+                    p("Warning", 0, 14, 8, 10, 4, 2, BRASS)],
         "Pearl": pearl(0, 16),
         "Bundle": [piece for x in (-6, 6) for y in (10, 22) for piece in pearl(x, y)]
                   + [p("Strap", 0, 16, 0, 2, 26, 14, BRASS)],
@@ -52,7 +60,7 @@ def generate():
         save_png(render_icon(model, yaw=-27, pitch=21), COMMON / icon)
         names.append(f"items.{key}.name = Trial {name}")
         item = dict(TranslationProperties=dict(Name=f"trial.items.{key}.name"), Icon=icon,
-                    MaxStack=17 if name in ("Pearl", "Bundle") else 1,
+                    MaxStack=17 if name in ("Pearl", "Bundle") else 4 if name == "Tonic" else 1,
                     PlayerAnimationsId="Block" if name == "Bench" else "Item")
         if name == "Bench":
             item["BlockType"] = dict(Material="Solid", DrawType="Model", Opacity="Transparent",
@@ -61,6 +69,16 @@ def generate():
                                      BlockEntity=dict(Components=dict(TrialBench={})))
         else:
             item.update(Model=path+".blockymodel", Texture=path+".png")
+        if name == "Lens":
+            item["Recipe"] = dict(Input=[dict(ItemId="Trial_Pearl", Quantity=3)], OutputQuantity=1,
+                                  BenchRequirement=[dict(Type="Crafting", Id="Workbench", Categories=["Workbench_Tinkering"])])
+        if name in ("Tonic", "Draught"):
+            item.update(Consumable=True, MaxStack=4)
+            bitter = name == "Draught"
+            effect = "Trial_Bitter" if bitter else "Trial_Restore"
+            write_json(ROOT / f"Server/Entity/Effects/Trial/{effect}.json",
+                       dict(StatModifiers=dict(Health=-5 if bitter else 12), ValueType="Percent",
+                            OverlapBehavior="Overwrite", Duration=0.1, DamageCalculatorCooldown=0))
         if name == "Bag":
             item["Tags"] = dict(Infinite=["PortableStorage"], Type=["Armor"])
             item["Armor"] = dict(ArmorSlot="Chest", BaseDamageResistance=0)

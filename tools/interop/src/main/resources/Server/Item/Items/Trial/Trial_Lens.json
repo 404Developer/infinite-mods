@@ -1,0 +1,28 @@
+{
+  "TranslationProperties": {
+    "Name": "trial.items.Trial_Lens.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Trial_Lens.png",
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Trial/Lens.blockymodel",
+  "Texture": "Items/Trial/Lens.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Trial_Pearl",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

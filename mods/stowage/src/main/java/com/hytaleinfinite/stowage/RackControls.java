@@ -70,7 +70,7 @@ final class RackControls {
         if (!tool.type().manual() || store == null) return "Use Start to enable the signal.";
         int cell = tool.cell();
         var sample = store.sample(cell);
-        if (!store.locked(cell) || !Cargo.automatic(sample) || DrawerFittings.isFitting(sample.getItemId())
+        if (!store.locked(cell) || !Cargo.automatic(sample)
                 || !Cargo.same(sample, new ItemStack(sample.getItemId()))) return "Lock a plain supply sample first.";
         if (tool.type() == DrawerUtility.Type.Provider) {
             if (!creative(carry)) return "Creative mode required.";

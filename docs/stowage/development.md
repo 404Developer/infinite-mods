@@ -2,7 +2,7 @@
 
 [Approved design](README.md) · [Gameplay coverage](coverage.md) · [Compatibility trials](compatibility.md)
 
-**29 December 2026 · Unreleased**
+**30 December 2026 · Unreleased**
 
 The `feature/stowage` branches in `infinite-mods` and [infinite-docs](https://github.com/404Developer/infinite-docs/blob/feature/stowage/Stowage.md) track the expanded workshop. Use the seven jars built together when testing with companion mods. The published pack remains Hytale: Infinite 0.0.10 with six Infinite 0.9.0 jars. Stowage's local jar version follows that library baseline. It does not reserve a release number.
 
@@ -85,7 +85,9 @@ The [Lattice branch](https://github.com/404Developer/infinite-mods/commit/4b724e
 
 ## Verification and handover
 
-From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task assembles a separate ZIP in `build/stowage-test` with [installation instructions](../../mods/stowage/PLAYTEST.txt), licences and checksums for the player jars. Use a matching 0.8.x server and game assets for the last four.
+From the repository root with JDK 25, run the following checks. The first three commands need no game installation. The playtest task assembles a separate ZIP in `build/stowage-test` with [installation instructions](../../mods/stowage/PLAYTEST.txt), licences and checksums for the player jars. Use a matching 0.8.3 server and game assets for the last five. The
+[recovery test](../../mods/stowage/NETWORKS.md#reproduce-an-interrupted-save) deliberately interrupts its own disposable server.
+Individual Stowage boots have a 20-minute timeout. Use `-PselfTestTimeoutMinutes` to change it.
 
 ```powershell
 .\gradlew.bat build
@@ -95,7 +97,10 @@ From the repository root with JDK 25, run the following checks. The first three 
 .\gradlew.bat selfTest -PkineticTest=stowage
 .\gradlew.bat selfTest -PkineticTest=stowageFamily
 .\gradlew.bat selfTest -PkineticTest=stowageInterop
+.\gradlew.bat selfTest -PkineticTest=stowageRecovery
 ```
+
+The [Field Guide](https://github.com/404Developer/infinite-docs/tree/cfcf9ad0add4137aa21446af7b1337dcd3d710dd) for [the seven-mod checkpoint](https://github.com/404Developer/infinite-mods/tree/a96807f756b2bfbc0dfcb29e91e27f734567d7bb) passed 454 automated tests, 564 browser layouts and 145 accessibility checks. The [optional Lattice build](compatibility.md#digital-storage-trials) uses a separate set of eight jars.
 
 | Check | Evidence and remaining work |
 | --- | --- |

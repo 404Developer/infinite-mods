@@ -15,7 +15,51 @@ final class BulkChecks {
         return tray;
     }
 
+    private static void reservedHardware() {
+        for (String size : DrawerFittings.SIZES) hardware(new ItemStack(DrawerFittings.PREFIX + size));
+        for (var tool : DrawerUtility.Type.values()) hardware(new ItemStack(tool.id()));
+    }
+
+    private static void hardware(ItemStack fitting) {
+        var shell = new ItemStack(Pack.IRON);
+        var bag = Pack.read(shell);
+        String id = fitting.getItemId();
+        check(Cargo.allowed(fitting) && !Cargo.automatic(fitting) && !Disposal.eligible(fitting),
+            "Drawer fitting is manual cargo only " + id);
+        check(bag.fit(new ItemStack(StackScale.FOUR.id)) && bag.fit(new ItemStack(Pack.PICKUP))
+                && !bag.target(fitting, 1), "Cannot create a fitting request " + id);
+        int limit = fitting.getItem().getMaxStack();
+        var stack = fitting.withQuantity(limit);
+        check(bag.manual(stack) == limit && bag.manual(stack) == limit && bag.pickup(fitting) == 0
+                && bag.insertAmount(fitting, 1) == 0 && bag.extractAmount(fitting, 1) == 0,
+            "No automatic collection or withdrawal of stored fittings " + id);
+        // Simulate a list created before drawer hardware was excluded.
+        bag.targets().setItemStackForSlot((short) 5, fitting, false);
+        var read = Pack.read(shell.withMetadata(Pack.DATA, bag));
+        check(read != null && read.total(fitting) == limit * 2L && read.units(0) == limit * 2
+                && read.pickup(fitting) == 0 && read.write(shell) != null, "Read legacy fitting stack " + id);
+        var plans = new WildsPlans();
+        check(plans.save(0, "Legacy", read) && read.target(fitting, 0) && read.targets().isEmpty()
+                && plans.apply(0, read) && read.pickup(fitting) == 0 && read.target(fitting, 0),
+            "Legacy fitting list entries remain inert and removable " + id);
+        var clean = Pack.read(read.write(shell));
+        check(clean != null && clean.targets().isEmpty() && clean.total(fitting) == limit * 2L,
+            "List removal preserves every paid fitting " + id);
+    }
+
     static void run(String ore, String torch) {
+        reservedHardware();
+        var hidden = create(Cabinet.CHEST);
+        var unit = new ItemStack(ore);
+        check(hidden.put(unit.withQuantity(2), false) == 2 && hidden.put(unit, false) == 1
+            && hidden.quantity(unit) == 3 && StockView.snapshot(hidden).stock().equals(java.util.List.of(
+                new StockView.Balance(unit, 3))), "StockView reports each variant once");
+        var trayFilter = hidden.gear();
+        var only = new FittingRule();
+        check(only.sample(new ItemStack(torch), 4), "Set separate supply sample");
+        trayFilter.setItemStackForSlot((short)0, only.write(new ItemStack(Fitting.OUTPUT.id)), false);
+        check(hidden.gear(trayFilter) && hidden.quantity(unit) == 0 && StockView.snapshot(hidden).stock().isEmpty()
+            && hidden.contents().getFirst().getQuantity() == 3, "Stock hidden by output filters cannot trigger a pack-full hint");
         compact();
         capacity(ore);
         RackMatrixChecks.run(ore);
