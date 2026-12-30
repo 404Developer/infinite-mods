@@ -1,5 +1,15 @@
 $C = "../../Common.ui";
-
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  @Side = 44;
+  Anchor: (Left: @X, Top: @Y, Width: @Side, Height: @Side);
+  LayoutMode: Full;
+  Background: #916842;
+  Group { Anchor: (Left: 2, Top: 2, Right: 2, Bottom: 2); Background: #23232f; }
+  Group { Anchor: (Left: 2, Top: 1, Right: 2, Height: 1); Background: #bd9358; }
+  Group { Anchor: (Left: 2, Bottom: 2, Right: 2, Height: 2); Background: #181b25; }
+};
 $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
@@ -47,10 +57,37 @@ $C.@PageOverlay {
       Text: ">";
     }
     }
+    @Well { @X = 28; @Y = 118; @Side = 44; }
+    @Well { @X = 76; @Y = 118; @Side = 44; }
+    @Well { @X = 124; @Y = 118; @Side = 44; }
+    @Well { @X = 172; @Y = 118; @Side = 44; }
+    @Well { @X = 220; @Y = 118; @Side = 44; }
+    @Well { @X = 268; @Y = 118; @Side = 44; }
+    @Well { @X = 316; @Y = 118; @Side = 44; }
+    @Well { @X = 364; @Y = 118; @Side = 44; }
+    @Well { @X = 412; @Y = 118; @Side = 44; }
+    @Well { @X = 28; @Y = 166; @Side = 44; }
+    @Well { @X = 76; @Y = 166; @Side = 44; }
+    @Well { @X = 124; @Y = 166; @Side = 44; }
+    @Well { @X = 172; @Y = 166; @Side = 44; }
+    @Well { @X = 220; @Y = 166; @Side = 44; }
+    @Well { @X = 268; @Y = 166; @Side = 44; }
+    @Well { @X = 316; @Y = 166; @Side = 44; }
+    @Well { @X = 364; @Y = 166; @Side = 44; }
+    @Well { @X = 412; @Y = 166; @Side = 44; }
+    @Well { @X = 28; @Y = 214; @Side = 44; }
+    @Well { @X = 76; @Y = 214; @Side = 44; }
+    @Well { @X = 124; @Y = 214; @Side = 44; }
+    @Well { @X = 172; @Y = 214; @Side = 44; }
+    @Well { @X = 220; @Y = 214; @Side = 44; }
+    @Well { @X = 268; @Y = 214; @Side = 44; }
+    @Well { @X = 316; @Y = 214; @Side = 44; }
+    @Well { @X = 364; @Y = 214; @Side = 44; }
+    @Well { @X = 412; @Y = 214; @Side = 44; }
     ItemGrid #Cargo { Anchor: (Left: 28, Top: 118, Width: 428, Height: 140);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
     }
     Group #PackLiquidGauge { LayoutMode: Full; Visible: false;
     Group { Anchor: (Left: 497, Top: 24, Width: 142, Height: 26); Background: #271d2c; }
@@ -231,16 +268,61 @@ $C.@PageOverlay {
       Text: "Settings";
     }
     }
+    @Well { @X = 28; @Y = 303; @Side = 44; }
+    @Well { @X = 76; @Y = 303; @Side = 44; }
+    @Well { @X = 124; @Y = 303; @Side = 44; }
+    @Well { @X = 172; @Y = 303; @Side = 44; }
+    @Well { @X = 220; @Y = 303; @Side = 44; }
+    @Well { @X = 268; @Y = 303; @Side = 44; }
+    @Well { @X = 316; @Y = 303; @Side = 44; }
+    @Well { @X = 364; @Y = 303; @Side = 44; }
+    @Well { @X = 412; @Y = 303; @Side = 44; }
+    @Well { @X = 28; @Y = 351; @Side = 44; }
+    @Well { @X = 76; @Y = 351; @Side = 44; }
+    @Well { @X = 124; @Y = 351; @Side = 44; }
+    @Well { @X = 172; @Y = 351; @Side = 44; }
+    @Well { @X = 220; @Y = 351; @Side = 44; }
+    @Well { @X = 268; @Y = 351; @Side = 44; }
+    @Well { @X = 316; @Y = 351; @Side = 44; }
+    @Well { @X = 364; @Y = 351; @Side = 44; }
+    @Well { @X = 412; @Y = 351; @Side = 44; }
+    @Well { @X = 28; @Y = 399; @Side = 44; }
+    @Well { @X = 76; @Y = 399; @Side = 44; }
+    @Well { @X = 124; @Y = 399; @Side = 44; }
+    @Well { @X = 172; @Y = 399; @Side = 44; }
+    @Well { @X = 220; @Y = 399; @Side = 44; }
+    @Well { @X = 268; @Y = 399; @Side = 44; }
+    @Well { @X = 316; @Y = 399; @Side = 44; }
+    @Well { @X = 364; @Y = 399; @Side = 44; }
+    @Well { @X = 412; @Y = 399; @Side = 44; }
+    @Well { @X = 28; @Y = 447; @Side = 44; }
+    @Well { @X = 76; @Y = 447; @Side = 44; }
+    @Well { @X = 124; @Y = 447; @Side = 44; }
+    @Well { @X = 172; @Y = 447; @Side = 44; }
+    @Well { @X = 220; @Y = 447; @Side = 44; }
+    @Well { @X = 268; @Y = 447; @Side = 44; }
+    @Well { @X = 316; @Y = 447; @Side = 44; }
+    @Well { @X = 364; @Y = 447; @Side = 44; }
+    @Well { @X = 412; @Y = 447; @Side = 44; }
     ItemGrid #Pockets { Anchor: (Left: 28, Top: 303, Width: 428, Height: 188);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
     }
     Group { Anchor: (Left: 22, Top: 501, Width: 440, Height: 56); Background: #54394c; }
+    @Well { @X = 28; @Y = 507; @Side = 44; }
+    @Well { @X = 76; @Y = 507; @Side = 44; }
+    @Well { @X = 124; @Y = 507; @Side = 44; }
+    @Well { @X = 172; @Y = 507; @Side = 44; }
+    @Well { @X = 220; @Y = 507; @Side = 44; }
+    @Well { @X = 268; @Y = 507; @Side = 44; }
+    @Well { @X = 316; @Y = 507; @Side = 44; }
+    @Well { @X = 364; @Y = 507; @Side = 44; }
+    @Well { @X = 412; @Y = 507; @Side = 44; }
     ItemGrid #Belt { Anchor: (Left: 28, Top: 507, Width: 428, Height: 44);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
     }
     Group { Anchor: (Left: 478, Top: 72, Width: 400, Height: 485); Background: #211e29; }
     Label #SideTitle { Anchor: (Left: 493, Top: 78, Width: 372, Height: 32);
@@ -251,10 +333,21 @@ $C.@PageOverlay {
       Style: (FontSize: 14, RenderBold: true, TextColor: #7cd9d7, VerticalAlignment: Center);
       Text: "";
     }
+    Group #ListRow { LayoutMode: Full; Visible: false;
+    @Well #ListWell0 { @X = 493; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell1 { @X = 534; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell2 { @X = 575; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell3 { @X = 616; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell4 { @X = 657; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell5 { @X = 698; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell6 { @X = 739; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell7 { @X = 780; @Y = 149; @Side = 37; Visible: false; }
+    @Well #ListWell8 { @X = 821; @Y = 149; @Side = 37; Visible: false; }
     ItemGrid #List { Anchor: (Left: 493, Top: 149, Width: 365, Height: 37);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4);
+    }
     }
     Group #Preferences { LayoutMode: Full; Visible: false;
     TextField #PresetName { Anchor: (Left: 493, Top: 150, Width: 244, Height: 34); Padding: (Left: 8, Right: 8); Background: #352f40;
@@ -417,10 +510,17 @@ $C.@PageOverlay {
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "FITTINGS";
     }
+    @Well #SocketsWell0 { @X = 493; @Y = 367; @Side = 44; Visible: false; }
+    @Well #SocketsWell1 { @X = 541; @Y = 367; @Side = 44; Visible: false; }
+    @Well #SocketsWell2 { @X = 589; @Y = 367; @Side = 44; Visible: false; }
+    @Well #SocketsWell3 { @X = 637; @Y = 367; @Side = 44; Visible: false; }
+    @Well #SocketsWell4 { @X = 685; @Y = 367; @Side = 44; Visible: false; }
+    @Well #SocketsWell5 { @X = 733; @Y = 367; @Side = 44; Visible: false; }
+    @Well #SocketsWell6 { @X = 781; @Y = 367; @Side = 44; Visible: false; }
     ItemGrid #Sockets { Anchor: (Left: 493, Top: 367, Width: 332, Height: 44);
-      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
     }
     Label { Anchor: (Left: 493, Top: 418, Width: 371, Height: 25);
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
@@ -462,10 +562,17 @@ $C.@PageOverlay {
     }
     }
     Group #WildPanel { LayoutMode: Full; Visible: false;
+    @Well #WildSocketsWell0 { @X = 493; @Y = 149; @Side = 44; Visible: false; }
+    @Well #WildSocketsWell1 { @X = 541; @Y = 149; @Side = 44; Visible: false; }
+    @Well #WildSocketsWell2 { @X = 589; @Y = 149; @Side = 44; Visible: false; }
+    @Well #WildSocketsWell3 { @X = 637; @Y = 149; @Side = 44; Visible: false; }
+    @Well #WildSocketsWell4 { @X = 685; @Y = 149; @Side = 44; Visible: false; }
+    @Well #WildSocketsWell5 { @X = 733; @Y = 149; @Side = 44; Visible: false; }
+    @Well #WildSocketsWell6 { @X = 781; @Y = 149; @Side = 44; Visible: false; }
     ItemGrid #WildSockets { Anchor: (Left: 493, Top: 149, Width: 332, Height: 44);
-      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
     }
     Label #WildLoad { Anchor: (Left: 493, Top: 201, Width: 370, Height: 24);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
@@ -559,10 +666,17 @@ $C.@PageOverlay {
     }
     }
     Group #RigPanel { LayoutMode: Full; Visible: false;
+    @Well #RigSocketsWell0 { @X = 493; @Y = 149; @Side = 44; Visible: false; }
+    @Well #RigSocketsWell1 { @X = 541; @Y = 149; @Side = 44; Visible: false; }
+    @Well #RigSocketsWell2 { @X = 589; @Y = 149; @Side = 44; Visible: false; }
+    @Well #RigSocketsWell3 { @X = 637; @Y = 149; @Side = 44; Visible: false; }
+    @Well #RigSocketsWell4 { @X = 685; @Y = 149; @Side = 44; Visible: false; }
+    @Well #RigSocketsWell5 { @X = 733; @Y = 149; @Side = 44; Visible: false; }
+    @Well #RigSocketsWell6 { @X = 781; @Y = 149; @Side = 44; Visible: false; }
     ItemGrid #RigSockets { Anchor: (Left: 493, Top: 149, Width: 332, Height: 44);
-      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 7; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
     }
     Button #RigPrev { Anchor: (Left: 493, Top: 202, Width: 88, Height: 34);
       Style: (Default: (Background: #593858), Hovered: (Background: #835175),
@@ -597,10 +711,11 @@ $C.@PageOverlay {
     }
     }
     Group #RigSupply { LayoutMode: Full; Visible: false;
+    @Well { @X = 493; @Y = 246; @Side = 48; }
     ItemGrid #SupplyItem { Anchor: (Left: 493, Top: 246, Width: 48, Height: 48);
-      SlotsPerRow: 1; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 1; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 48, SlotIconSize: 42, SlotSpacing: 4);
     }
     Label #SupplyMode { Anchor: (Left: 556, Top: 252, Width: 304, Height: 32);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
@@ -636,10 +751,22 @@ $C.@PageOverlay {
     }
     }
     Group #RigDeck { LayoutMode: Full; Visible: false;
+    @Well #ReelSlotsWell0 { @X = 493; @Y = 244; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell1 { @X = 531; @Y = 244; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell2 { @X = 569; @Y = 244; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell3 { @X = 607; @Y = 244; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell4 { @X = 645; @Y = 244; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell5 { @X = 683; @Y = 244; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell6 { @X = 493; @Y = 282; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell7 { @X = 531; @Y = 282; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell8 { @X = 569; @Y = 282; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell9 { @X = 607; @Y = 282; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell10 { @X = 645; @Y = 282; @Side = 34; Visible: false; }
+    @Well #ReelSlotsWell11 { @X = 683; @Y = 282; @Side = 34; Visible: false; }
     ItemGrid #ReelSlots { Anchor: (Left: 493, Top: 244, Width: 224, Height: 72);
-      SlotsPerRow: 6; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 6; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 34, SlotIconSize: 28, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 34, SlotIconSize: 28, SlotSpacing: 4);
     }
     Label #ReelTrack { Anchor: (Left: 728, Top: 245, Width: 135, Height: 23);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
@@ -756,10 +883,19 @@ $C.@PageOverlay {
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";
     }
+    @Well #RigReviewSamplesWell0 { @X = 493; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell1 { @X = 534; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell2 { @X = 575; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell3 { @X = 616; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell4 { @X = 657; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell5 { @X = 698; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell6 { @X = 739; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell7 { @X = 780; @Y = 288; @Side = 37; Visible: false; }
+    @Well #RigReviewSamplesWell8 { @X = 821; @Y = 288; @Side = 37; Visible: false; }
     ItemGrid #RigReviewSamples { Anchor: (Left: 493, Top: 288, Width: 365, Height: 37);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4);
     }
     }
     Label #RigOptionHint { Anchor: (Left: 493, Top: 374, Width: 370, Height: 35);
@@ -826,10 +962,19 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+    @Well #RigSamplesWell0 { @X = 493; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell1 { @X = 534; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell2 { @X = 575; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell3 { @X = 616; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell4 { @X = 657; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell5 { @X = 698; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell6 { @X = 739; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell7 { @X = 780; @Y = 292; @Side = 37; Visible: false; }
+    @Well #RigSamplesWell8 { @X = 821; @Y = 292; @Side = 37; Visible: false; }
     ItemGrid #RigSamples { Anchor: (Left: 493, Top: 292, Width: 365, Height: 37);
-      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 37, SlotIconSize: 31, SlotSpacing: 4);
     }
     Label #RigHint { Anchor: (Left: 493, Top: 334, Width: 370, Height: 28);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
@@ -927,19 +1072,38 @@ $C.@PageOverlay {
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";
     }
+    @Well { @X = 493; @Y = 220; @Side = 42; }
+    @Well { @X = 539; @Y = 220; @Side = 42; }
+    @Well { @X = 585; @Y = 220; @Side = 42; }
+    @Well { @X = 493; @Y = 266; @Side = 42; }
+    @Well { @X = 539; @Y = 266; @Side = 42; }
+    @Well { @X = 585; @Y = 266; @Side = 42; }
+    @Well { @X = 493; @Y = 312; @Side = 42; }
+    @Well { @X = 539; @Y = 312; @Side = 42; }
+    @Well { @X = 585; @Y = 312; @Side = 42; }
     ItemGrid #WorkGrid { Anchor: (Left: 493, Top: 220, Width: 134, Height: 134);
-      SlotsPerRow: 3; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 3; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 42, SlotIconSize: 36, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 42, SlotIconSize: 36, SlotSpacing: 4);
     }
     Label #WorkYield { Anchor: (Left: 649, Top: 220, Width: 214, Height: 25);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "PRODUCTS  +  RETURNS";
     }
+    @Well { @X = 649; @Y = 248; @Side = 39; }
+    @Well { @X = 692; @Y = 248; @Side = 39; }
+    @Well { @X = 735; @Y = 248; @Side = 39; }
+    @Well { @X = 778; @Y = 248; @Side = 39; }
+    @Well { @X = 821; @Y = 248; @Side = 39; }
+    @Well { @X = 649; @Y = 291; @Side = 39; }
+    @Well { @X = 692; @Y = 291; @Side = 39; }
+    @Well { @X = 735; @Y = 291; @Side = 39; }
+    @Well { @X = 778; @Y = 291; @Side = 39; }
+    @Well { @X = 821; @Y = 291; @Side = 39; }
     ItemGrid #WorkOutputs { Anchor: (Left: 649, Top: 248, Width: 211, Height: 82);
-      SlotsPerRow: 5; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 5; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 39, SlotIconSize: 33, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 39, SlotIconSize: 33, SlotSpacing: 4);
     }
     Label #WorkBench { Anchor: (Left: 649, Top: 332, Width: 214, Height: 24);
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);
@@ -1070,10 +1234,18 @@ $C.@PageOverlay {
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb89, VerticalAlignment: Center);
       Text: "";
     }
+    @Well #ServiceBillWell0 { @X = 493; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell1 { @X = 539; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell2 { @X = 585; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell3 { @X = 631; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell4 { @X = 677; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell5 { @X = 723; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell6 { @X = 769; @Y = 320; @Side = 42; Visible: false; }
+    @Well #ServiceBillWell7 { @X = 815; @Y = 320; @Side = 42; Visible: false; }
     ItemGrid #ServiceBill { Anchor: (Left: 493, Top: 320, Width: 364, Height: 42);
-      SlotsPerRow: 8; AreItemsDraggable: false; RenderEmptySlots: true;
+      SlotsPerRow: 8; AreItemsDraggable: false; RenderEmptySlots: false;
       RenderItemQualityBackground: false; ShowScrollbar: false;
-      Style: (SlotSize: 42, SlotIconSize: 36, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png");
+      Style: (SlotSize: 42, SlotIconSize: 36, SlotSpacing: 4);
     }
     Label #ServiceDetails { Anchor: (Left: 493, Top: 371, Width: 370, Height: 28);
       Style: (FontSize: 14, RenderBold: true, TextColor: #f2e9d6, VerticalAlignment: Center);

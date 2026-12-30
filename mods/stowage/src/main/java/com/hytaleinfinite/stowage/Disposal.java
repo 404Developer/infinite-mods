@@ -100,7 +100,7 @@ final class Disposal {
             String scope = bin.manual && bin.collector ? "manual + collector" : bin.manual ? "manual" : "collector";
             if (review) {
                 view.text("#RigReviewRule", rule.mode.title + "    /    " + scope);
-                view.slots("#RigReviewSamples", Cargo.grid(rule.samples, 0, FittingRule.limit(module)));
+                StorePage.row(view, "#RigReviewSamples", 9, Cargo.grid(rule.samples, 0, FittingRule.limit(module)));
             }
             view.text("#RigOptionHint", review ? (bin.whole ? "DESTROY all matching arrivals" : "DESTROY matching overflow only")
                 : bin.armed ? "Armed. Settings changes disarm it." : "Disarmed. Review before enabling.");

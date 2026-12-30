@@ -1,4 +1,15 @@
 $C = "../../Common.ui";
+@Well = Group {
+  @X = 0;
+  @Y = 0;
+  @Side = 44;
+  Anchor: (Left: @X, Top: @Y, Width: @Side, Height: @Side);
+  LayoutMode: Full;
+  Background: #916842;
+  Group { Anchor: (Left: 2, Top: 2, Right: 2, Bottom: 2); Background: #23232f; }
+  Group { Anchor: (Left: 2, Top: 1, Right: 2, Height: 1); Background: #bd9358; }
+  Group { Anchor: (Left: 2, Bottom: 2, Right: 2, Height: 2); Background: #181b25; }
+};
 $C.@PageOverlay { LayoutMode: Middle;
  Group { Anchor: (Width: 866, Height: 638); Background: #b77d3f;
   Group { Anchor: (Left: 3, Right: 3, Top: 3, Bottom: 3); Background: #211e29; }
@@ -18,10 +29,94 @@ $C.@PageOverlay { LayoutMode: Middle;
     Visible: false;
   Label { Anchor: (Left: 0, Top: 0, Width: 65, Height: 36); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ">"; }
   }
-  ItemGrid #Cargo { Anchor: (Left: 26, Top: 118, Width: 428, Height: 140); SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true; RenderItemQualityBackground: false; ShowScrollbar: false; Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png"); }
+    @Well { @X = 26; @Y = 118; @Side = 44; }
+    @Well { @X = 74; @Y = 118; @Side = 44; }
+    @Well { @X = 122; @Y = 118; @Side = 44; }
+    @Well { @X = 170; @Y = 118; @Side = 44; }
+    @Well { @X = 218; @Y = 118; @Side = 44; }
+    @Well { @X = 266; @Y = 118; @Side = 44; }
+    @Well { @X = 314; @Y = 118; @Side = 44; }
+    @Well { @X = 362; @Y = 118; @Side = 44; }
+    @Well { @X = 410; @Y = 118; @Side = 44; }
+    @Well { @X = 26; @Y = 166; @Side = 44; }
+    @Well { @X = 74; @Y = 166; @Side = 44; }
+    @Well { @X = 122; @Y = 166; @Side = 44; }
+    @Well { @X = 170; @Y = 166; @Side = 44; }
+    @Well { @X = 218; @Y = 166; @Side = 44; }
+    @Well { @X = 266; @Y = 166; @Side = 44; }
+    @Well { @X = 314; @Y = 166; @Side = 44; }
+    @Well { @X = 362; @Y = 166; @Side = 44; }
+    @Well { @X = 410; @Y = 166; @Side = 44; }
+    @Well { @X = 26; @Y = 214; @Side = 44; }
+    @Well { @X = 74; @Y = 214; @Side = 44; }
+    @Well { @X = 122; @Y = 214; @Side = 44; }
+    @Well { @X = 170; @Y = 214; @Side = 44; }
+    @Well { @X = 218; @Y = 214; @Side = 44; }
+    @Well { @X = 266; @Y = 214; @Side = 44; }
+    @Well { @X = 314; @Y = 214; @Side = 44; }
+    @Well { @X = 362; @Y = 214; @Side = 44; }
+    @Well { @X = 410; @Y = 214; @Side = 44; }
+    ItemGrid #Cargo { Anchor: (Left: 26, Top: 118, Width: 428, Height: 140);
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
+    }
   Label { Anchor: (Left: 26, Top: 268, Width: 425, Height: 30); Style: (FontSize: 15, TextColor: #ffdb89, RenderBold: true,  VerticalAlignment: Center); Text: "YOUR INVENTORY"; }
-  ItemGrid #Pockets { Anchor: (Left: 26, Top: 303, Width: 428, Height: 188); SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true; RenderItemQualityBackground: false; ShowScrollbar: false; Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png"); }
-  ItemGrid #Belt { Anchor: (Left: 26, Top: 505, Width: 428, Height: 44); SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: true; RenderItemQualityBackground: false; ShowScrollbar: false; Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4, SlotBackground: "Stowage_Slot.png"); }
+    @Well { @X = 26; @Y = 303; @Side = 44; }
+    @Well { @X = 74; @Y = 303; @Side = 44; }
+    @Well { @X = 122; @Y = 303; @Side = 44; }
+    @Well { @X = 170; @Y = 303; @Side = 44; }
+    @Well { @X = 218; @Y = 303; @Side = 44; }
+    @Well { @X = 266; @Y = 303; @Side = 44; }
+    @Well { @X = 314; @Y = 303; @Side = 44; }
+    @Well { @X = 362; @Y = 303; @Side = 44; }
+    @Well { @X = 410; @Y = 303; @Side = 44; }
+    @Well { @X = 26; @Y = 351; @Side = 44; }
+    @Well { @X = 74; @Y = 351; @Side = 44; }
+    @Well { @X = 122; @Y = 351; @Side = 44; }
+    @Well { @X = 170; @Y = 351; @Side = 44; }
+    @Well { @X = 218; @Y = 351; @Side = 44; }
+    @Well { @X = 266; @Y = 351; @Side = 44; }
+    @Well { @X = 314; @Y = 351; @Side = 44; }
+    @Well { @X = 362; @Y = 351; @Side = 44; }
+    @Well { @X = 410; @Y = 351; @Side = 44; }
+    @Well { @X = 26; @Y = 399; @Side = 44; }
+    @Well { @X = 74; @Y = 399; @Side = 44; }
+    @Well { @X = 122; @Y = 399; @Side = 44; }
+    @Well { @X = 170; @Y = 399; @Side = 44; }
+    @Well { @X = 218; @Y = 399; @Side = 44; }
+    @Well { @X = 266; @Y = 399; @Side = 44; }
+    @Well { @X = 314; @Y = 399; @Side = 44; }
+    @Well { @X = 362; @Y = 399; @Side = 44; }
+    @Well { @X = 410; @Y = 399; @Side = 44; }
+    @Well { @X = 26; @Y = 447; @Side = 44; }
+    @Well { @X = 74; @Y = 447; @Side = 44; }
+    @Well { @X = 122; @Y = 447; @Side = 44; }
+    @Well { @X = 170; @Y = 447; @Side = 44; }
+    @Well { @X = 218; @Y = 447; @Side = 44; }
+    @Well { @X = 266; @Y = 447; @Side = 44; }
+    @Well { @X = 314; @Y = 447; @Side = 44; }
+    @Well { @X = 362; @Y = 447; @Side = 44; }
+    @Well { @X = 410; @Y = 447; @Side = 44; }
+    ItemGrid #Pockets { Anchor: (Left: 26, Top: 303, Width: 428, Height: 188);
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
+    }
+    @Well { @X = 26; @Y = 505; @Side = 44; }
+    @Well { @X = 74; @Y = 505; @Side = 44; }
+    @Well { @X = 122; @Y = 505; @Side = 44; }
+    @Well { @X = 170; @Y = 505; @Side = 44; }
+    @Well { @X = 218; @Y = 505; @Side = 44; }
+    @Well { @X = 266; @Y = 505; @Side = 44; }
+    @Well { @X = 314; @Y = 505; @Side = 44; }
+    @Well { @X = 362; @Y = 505; @Side = 44; }
+    @Well { @X = 410; @Y = 505; @Side = 44; }
+    ItemGrid #Belt { Anchor: (Left: 26, Top: 505, Width: 428, Height: 44);
+      SlotsPerRow: 9; AreItemsDraggable: false; RenderEmptySlots: false;
+      RenderItemQualityBackground: false; ShowScrollbar: false;
+      Style: (SlotSize: 44, SlotIconSize: 38, SlotSpacing: 4);
+    }
   Label #Code { Anchor: (Left: 491, Top: 90, Width: 345, Height: 33); Style: (FontSize: 19, TextColor: #ffdb89, RenderBold: true,  VerticalAlignment: Center); Text: ""; }
   Label #Tool { Anchor: (Left: 491, Top: 126, Width: 345, Height: 30); Style: (FontSize: 15, TextColor: #f2e9d6, RenderBold: true,  VerticalAlignment: Center); Text: ""; }
   Button #Create { Anchor: (Left: 488, Top: 180, Width: 168, Height: 36); Style: (Default: (Background: #236268), Hovered: (Background: #2b8187), Pressed: (Background: #372139), Sounds: $C.@ButtonSounds);

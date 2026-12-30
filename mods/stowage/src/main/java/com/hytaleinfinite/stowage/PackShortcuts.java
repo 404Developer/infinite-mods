@@ -10,45 +10,46 @@ import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.stowage.ReturnTrip.Slot;
-import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
 /** Use the actual server aim and the selected hand. No inventory is mounted on a network by opening it. */
 final class PackShortcuts {
     private static final String OPEN = "Stowage_Open_Pack", TOOL = "Stowage_Select_Tool", SWITCH = "Stowage_Toggle_Fitting";
-    private static final Set<String> KEYS = Set.of(OPEN, TOOL, SWITCH);
     private PackShortcuts() {}
 
     static void register(JavaPlugin plugin) {
-        plugin.getEventRegistry().registerGlobal(PlayerInputActionEvent.Started.class, event -> {
-            var key = event.getActionId();
-            if (key == null || !KEYS.contains(key)) return;
-            var ref = event.getPlayerRef();
-            var player = event.getPlayerRefComponent();
-            if (ref == null || player == null || !ref.isValid()) return;
-            var world = ref.getStore().getExternalData().getWorld();
-            Runnable action = () -> {
-                if (!ref.isValid() || ref != player.getReference()) return;
-                var carry = Carry.of(world, player);
-                if (carry == null) return;
-                var body = ref.getStore().getComponent(ref, Player.getComponentType());
-                if (body == null || body.getPageManager().getCustomPage() != null) return;
-                var slot = carry.pack();
-                if (slot == null) return;
-                if (OPEN.equals(key)) {
-                    var page = StorePage.carried(world, player);
-                    if (page != null) body.getPageManager().openCustomPage(ref, ref.getStore(), page);
-                    return;
-                }
-                var expected = slot.get();
-                var bag = Pack.read(expected);
-                if (bag == null) return;
-                String message = SWITCH.equals(key) ? toggle(slot, expected, bag, player.getLanguage()) : aim(carry, slot, expected, bag);
-                if (!message.isBlank()) player.sendMessage(Message.raw(message));
-            };
-            if (world.isInThread()) action.run();
-            else world.execute(action);
-        });
+        plugin.registerInputAction(PlayerInputActionEvent.Started.class, OPEN, PackShortcuts::started);
+        plugin.registerInputAction(PlayerInputActionEvent.Started.class, SWITCH, PackShortcuts::started);
+        plugin.registerInputAction(PlayerInputActionEvent.Started.class, TOOL, PackShortcuts::started);
+    }
+
+    private static void started(PlayerInputActionEvent.Started event) {
+        var key = event.getActionId();
+        var ref = event.getPlayerRef();
+        var player = event.getPlayerRefComponent();
+        if (ref == null || player == null || !ref.isValid()) return;
+        var world = ref.getStore().getExternalData().getWorld();
+        Runnable action = () -> {
+            if (!ref.isValid() || ref != player.getReference()) return;
+            var body = ref.getStore().getComponent(ref, Player.getComponentType());
+            if (body == null || body.getPageManager().getCustomPage() != null) return;
+            if (OPEN.equals(key)) {
+                // Match Secondary, including the linked pack's channel and access checks.
+                var page = SharedPage.carried(world, player);
+                if (page != null) body.getPageManager().openCustomPage(ref, ref.getStore(), page);
+                return;
+            }
+            var carry = Carry.of(world, player);
+            var slot = carry == null ? null : carry.pack();
+            if (slot == null) return;
+            var expected = slot.get();
+            var bag = Pack.read(expected);
+            if (bag == null) return;
+            String message = SWITCH.equals(key) ? toggle(slot, expected, bag, player.getLanguage()) : aim(carry, slot, expected, bag);
+            if (!message.isBlank()) player.sendMessage(Message.raw(message));
+        };
+        if (world.isInThread()) action.run();
+        else world.execute(action);
     }
 
     static String toggle(Slot slot, ItemStack expected, Pack bag, String language) {
@@ -62,7 +63,8 @@ final class PackShortcuts {
     }
 
     private static String aim(Carry carry, Slot slot, ItemStack expected, Pack bag) {
-        if (!bag.fitted(Fitting.TOOL.id)) return "";
+        var rule = Fitting.TOOL.active(bag.sockets());
+        if (rule == null) return "Fit and enable a Tool Selector in the active pack.";
         var actor = carry.player().getReference();
         var target = TargetUtil.getTargetEntity(actor, 6f, actor.getStore());
         ToDoubleFunction<ItemStack> rating;
@@ -84,8 +86,6 @@ final class PackShortcuts {
             };
         }
         var hand = carry.hand().get();
-        var rule = Fitting.TOOL.active(bag.sockets());
-        if (rule == null) return "";
         double best = usable(hand) && rule.matches(hand, bag.items()) ? rating.applyAsDouble(hand) : 0;
         short choice = -1;
         for (short i = 0; i < bag.items().getCapacity(); i++) {

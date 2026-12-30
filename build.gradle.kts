@@ -68,7 +68,7 @@ val playtestChecksums = tasks.register("stowagePlaytestChecksums") {
             "formatVersion" to 1,
             "id" to if (previewLattice) "hytale-infinite-stowage-lattice" else "hytale-infinite-stowage",
             "name" to if (previewLattice) "Hytale: Infinite - Stowage + Lattice" else "Hytale: Infinite - Stowage",
-            "version" to "0.0.10-stowage.1",
+            "version" to "0.0.10-stowage.2",
             "summary" to "Unreleased workshop preview. Start a fresh world in this instance.",
             "authors" to listOf("Hytale: Infinite team"),
             "branding" to mapOf("icon" to "branding/icon.png", "accent" to "#36d6cb", "accentAlt" to "#f0bb5c"),

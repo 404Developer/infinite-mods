@@ -1,5 +1,5 @@
 {
   "Name": "server.stowagegear.shortcuts.Open_Pack.name",
   "Description": "server.stowagegear.shortcuts.Open_Pack.help",
-  "Scancode": "P"
+  "Keycode": "P"
 }

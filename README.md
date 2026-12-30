@@ -42,7 +42,7 @@ If your server stops mid-transfer, follow the [shared storage recovery steps](mo
 See the [development build and trials](docs/stowage/development.md) for controls and limits.
 Stowage is unreleased and the published pack still contains the six jars above.
 For the [Stowage playtest](mods/stowage/README.md), run `./gradlew stowagePlaytest`.
-In **Hytale: Infinite**, open **Modpacks → From a .infpack file…** and choose the file under
+In **Hytale: Infinite**, open **Library → Browse modpacks → From a .infpack file…** and choose the file under
 `build/stowage-test`. Play the new instance in a fresh Hytale 0.8.3 world.
 The combined `feature/stowage-lattice` preview installs as a separate instance.
 Try the [family workshop](mods/stowage/PARTNERS.md) or the [independent provider and migration trials](mods/stowage/INTEROP.md).

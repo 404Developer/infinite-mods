@@ -258,8 +258,9 @@ def generate(res, renders):
             ("Toggle_Fitting", "O", "Toggle Fitting", "Pause or enable the first fitting of your active pack.")):
         entry = "shortcuts." + key
         lang.extend([f"{entry}.name = {title}", f"{entry}.help = {help_text}"])
+        # Keep the advertised letters on different layouts. Hytale accepts just one binding kind.
         write_json(res / f"Server/InputActions/Stowage_{key}.json",
-                   dict(Name=f"server.stowagegear.{entry}.name", Description=f"server.stowagegear.{entry}.help", Scancode=code))
+                   dict(Name=f"server.stowagegear.{entry}.name", Description=f"server.stowagegear.{entry}.help", Keycode=code))
     for name, (description, bill) in RECIPES.items():
         key = "Stowage_" + name
         stem = "Items/Infinite/Stowage/" + name

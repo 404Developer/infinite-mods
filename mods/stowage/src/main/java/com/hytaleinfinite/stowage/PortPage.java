@@ -95,7 +95,8 @@ public final class PortPage extends BlockScreen {
         view.slots("#Belt", Cargo.grid(carry.bar(), 0, 9));
         view.text("#SideTitle", "Packing list");
         view.text("#Modules", (bag.fitted(Pack.DEPOSIT) ? "Deposit    " : "") + (bag.fitted(Pack.RESTOCK) ? "Restock" : ""));
-        view.slots("#List", Cargo.grid(bag.targets(), 0, 9));
+        view.visible("#ListRow", true);
+        StorePage.row(view, "#List", 9, Cargo.grid(bag.targets(), 0, 9));
         view.visible("#Single", true);
         view.text("#Offer", quote == null ? "Choose a stack to preview" : (quote.deposit ? "Stow " : "Restock ")
             + quote.stack.getQuantity() + "    " + Format.name(quote.stack.getItem(), playerRef.getLanguage()));

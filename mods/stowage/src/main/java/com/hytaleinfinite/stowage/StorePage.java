@@ -18,6 +18,12 @@ import static com.hytaleinfinite.api.world.BlockPos.pack;
 
 /** A page owns no stock. Clicks refer to the last acknowledged server grids. */
 public final class StorePage extends BlockScreen {
+    /** Show a well only for a slot supplied by this pack, drawer or fitting. */
+    static void row(View view, String grid, int maximum, List<ItemStack> stacks) {
+        view.slots(grid, stacks);
+        for (int i = 0; i < maximum; i++) view.visible(grid + "Well" + i, i < stacks.size());
+    }
+
     private enum Tool { MOVE, LIST, PROTECT }
     private static final List<String> EDIT = List.of("Back", "Next", "Move", "ListMode", "Guard",
         "Less", "More", "Sixteen", "Max", "Clear", "Refill", "Lift");
@@ -227,7 +233,7 @@ public final class StorePage extends BlockScreen {
         view.visible("#ArrangePanel", arranging);
         view.visible("#Settings", settings != null && !preferences && !gear.open);
         view.visible("#Preferences", preferences);
-        view.visible("#List", !preferences && !arranging && !gear.open && !wilds.open);
+        view.visible("#ListRow", !preferences && !arranging && !gear.open && !wilds.open);
         if (wilds.open) {
             wilds.show(view, carry, bag, placed != null);
             view.text("#Notice", notice);
@@ -284,11 +290,11 @@ public final class StorePage extends BlockScreen {
                     samples.add(sample == null ? ItemStack.EMPTY : sample);
                 }
             }
-            view.slots("#List", samples);
+            row(view, "#List", 9, samples);
             controls.show(view, reveal);
-        } else view.slots("#List", bag == null ? Collections.nCopies(9, ItemStack.EMPTY) : Cargo.grid(bag.targets(), 0, 9));
+        } else row(view, "#List", 9, bag == null ? Collections.nCopies(9, ItemStack.EMPTY) : Cargo.grid(bag.targets(), 0, 9));
         if (held != null) {
-            view.slots("#Sockets", Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
+            row(view, "#Sockets", 7, Cargo.grid(bag.sockets(), 0, bag.sockets().getCapacity()));
             view.visible("#Lift", placed != null && held == root);
             view.visible("#KitHint", placed == null || held != root);
             view.text("#Selection", selected == null ? "Select a supply to set its target"
